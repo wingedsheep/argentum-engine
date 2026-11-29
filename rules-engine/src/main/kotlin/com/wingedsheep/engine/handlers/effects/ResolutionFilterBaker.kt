@@ -3,7 +3,10 @@ package com.wingedsheep.engine.handlers.effects
 import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.battlefield.chosenSubtype
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
+import com.wingedsheep.engine.state.components.stack.chosenSubtype as snapshotChosenSubtype
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
@@ -199,6 +202,48 @@ object ResolutionFilterBaker {
         var found = false
         ScriptTreeWalker.forEachNode(DynamicAmount.serializer(), amount) { if (it == Player.Candidate) found = true }
         return found
+    }
+
+    /**
+     * [filter] with every predicate that reads a *choice* bound to that choice now, for a filter
+     * that outlives the resolution — and the resolving context, and possibly the source — that
+     * installed it:
+     * - [CardPredicate.HasChosenSubtype] ("a creature of the chosen type" — Circle of Solace's
+     *   shield, Progenitor's Icon's "the next spell of the chosen type") becomes
+     *   [CardPredicate.HasSubtype] of the type chosen on the source, read as the source last
+     *   existed when it has already left the battlefield;
+     * - [CardPredicate.HasChosenColor] ("sources of the color of your choice" — Avacyn, Guardian
+     *   Angel) becomes [CardPredicate.HasColor] of the color chosen while this effect resolves
+     *   (an enclosing `ChooseColorThen`).
+     * Only the choice is pinned: whether an object has that type or color is still read when the
+     * filter is used. Null when the filter asks for a choice that was never made.
+     */
+    fun bindChosenValues(filter: GameObjectFilter, context: EffectContext, state: GameState): GameObjectFilter? {
+        val chosenType by lazy {
+            context.sourceId?.let { id ->
+                context.lastKnownSourceSnapshot?.takeIf { it.entityId == id }?.snapshotChosenSubtype
+                    ?: state.getEntity(id)?.chosenSubtype()
+            }
+        }
+        var missing = false
+        fun bind(predicate: CardPredicate): CardPredicate = when (predicate) {
+            CardPredicate.HasChosenSubtype ->
+                chosenType?.let { CardPredicate.HasSubtype(Subtype(it)) } ?: predicate.also { missing = true }
+            CardPredicate.HasChosenColor ->
+                context.chosenColor?.let { CardPredicate.HasColor(it) } ?: predicate.also { missing = true }
+            is CardPredicate.And -> CardPredicate.And(predicate.predicates.map(::bind))
+            is CardPredicate.Or -> CardPredicate.Or(predicate.predicates.map(::bind))
+            is CardPredicate.Not -> CardPredicate.Not(bind(predicate.predicate))
+            else -> predicate
+        }
+        fun bindFilter(f: GameObjectFilter): GameObjectFilter {
+            val cardPredicates = f.cardPredicates.map(::bind)
+            val anyOf = f.anyOf.map(::bindFilter)
+            return if (cardPredicates == f.cardPredicates && anyOf == f.anyOf) f
+            else f.copy(cardPredicates = cardPredicates, anyOf = anyOf)
+        }
+        val bound = bindFilter(filter)
+        return if (missing) null else bound
     }
 
     /**

@@ -3,6 +3,7 @@ package com.wingedsheep.engine.handlers.effects.player
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
+import com.wingedsheep.engine.handlers.effects.ResolutionFilterBaker
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.player.FlashGrant
 import com.wingedsheep.engine.state.components.player.FlashGrantsComponent
@@ -19,6 +20,11 @@ import kotlin.reflect.KClass
  * `EndOfTurn` at cleanup, `UntilYourNextTurn` after the granting player's next untap step
  * (Teferi, Time Raveler's +1), `Permanent` never. A `NextUse` grant (Quicken) is one-shot: it also
  * lapses at end of turn, and the holder's next matching cast spends it (`CastTriggers`).
+ *
+ * The grant is read later, at cast time, with no resolving context and possibly after its source
+ * has left, so a choice the spell filter reads — Progenitor's Icon's "the next spell of the chosen
+ * type" — is bound now ([ResolutionFilterBaker.bindChosenValues]). A filter whose choice was never
+ * made grants nothing.
  *
  * Sibling of [GrantSpellsCantBeCounteredExecutor].
  */
@@ -48,8 +54,10 @@ class GrantFlashToSpellsExecutor : EffectExecutor<GrantFlashToSpellsEffect> {
         val grantingPlayer = context.effectControllerId ?: context.controllerId
         val expiresFor = if (removeOn == PlayerEffectRemoval.UntilYourNextTurn && grantingPlayer != targetId)
             grantingPlayer else null
+        val spellFilter = ResolutionFilterBaker.bindChosenValues(effect.spellFilter, context, state)
+            ?: return EffectResult.success(state)
         val grant = FlashGrant(
-            effect.spellFilter, removeOn, expiresFor,
+            spellFilter, removeOn, expiresFor,
             nextSpellOnly = effect.duration is Duration.NextUse
         )
 

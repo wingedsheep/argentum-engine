@@ -21,9 +21,7 @@ import com.wingedsheep.engine.mechanics.layers.addFloatingEffects
 import com.wingedsheep.engine.mechanics.layers.createFloatingEffect
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.battlefield.chosenSubtype
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -31,7 +29,6 @@ import com.wingedsheep.sdk.scripting.effects.PreventDamageEffect
 import com.wingedsheep.sdk.scripting.effects.PreventionDirection
 import com.wingedsheep.sdk.scripting.effects.PreventionScope
 import com.wingedsheep.sdk.scripting.effects.PreventionSourceFilter
-import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import kotlin.reflect.KClass
 
 /**
@@ -63,7 +60,7 @@ class PreventDamageExecutor(
             // resolving context — "creatures target opponent controls" (Encircling Fissure) — is
             // pinned now; which creatures that player controls stays live at damage time.
             val baked = ResolutionFilterBaker.bake(sources.filter, context, state)
-            val filter = bindChosenValues(state, baked, context)
+            val filter = ResolutionFilterBaker.bindChosenValues(baked, context, state)
             if (filter == null) {
                 EffectResult.error(state, "No chosen creature type or color for a prevention shield from ${context.sourceId}")
             } else {
@@ -171,39 +168,6 @@ class PreventDamageExecutor(
             referencedObjects = floating.referencedObjects.filter { it.entityId != sourceId } + listOfNotNull(sourceRef)
         )
         return EffectResult.success(withId.addFloatingEffects(listOf(pinned)))
-    }
-
-    /**
-     * A [PreventionSourceFilter.Matching] filter outlives the resolution that installs it, so a
-     * predicate reading a choice is bound to that choice now and the shield keeps working after
-     * the resolving context (and the ability's source) is gone:
-     * - "a creature of the chosen type" (Circle of Solace) reads the type chosen off the source;
-     * - "sources of the color of your choice" (Avacyn, Guardian Angel) reads the color chosen while
-     *   this effect resolves (an enclosing `ChooseColorThen`). Only the color is pinned: whether
-     *   a source has it is read when the damage would be dealt, so a source that turns that
-     *   color later is covered.
-     * Null when the filter asks for a choice that was never made.
-     */
-    private fun bindChosenValues(
-        state: GameState,
-        filter: GameObjectFilter,
-        context: EffectContext
-    ): GameObjectFilter? {
-        val predicates = filter.cardPredicates
-        val needsType = CardPredicate.HasChosenSubtype in predicates
-        val needsColor = CardPredicate.HasChosenColor in predicates
-        if (!needsType && !needsColor) return filter
-        val chosenType = if (needsType) context.sourceId?.let { state.getEntity(it) }?.chosenSubtype() ?: return null else null
-        val chosenColor = if (needsColor) context.chosenColor ?: return null else null
-        return filter.copy(
-            cardPredicates = predicates.map {
-                when {
-                    it == CardPredicate.HasChosenSubtype && chosenType != null -> CardPredicate.HasSubtype(Subtype(chosenType))
-                    it == CardPredicate.HasChosenColor && chosenColor != null -> CardPredicate.HasColor(chosenColor)
-                    else -> it
-                }
-            }
-        )
     }
 
     private fun handleChosenSource(
