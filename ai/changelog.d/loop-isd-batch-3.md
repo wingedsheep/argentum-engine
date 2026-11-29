@@ -1,0 +1,1 @@
+- #TBD Ghoulcaller's Chant-style "return two target cards from your graveyard" spelled ForEachTargetOf reads as recursion, not bounce removal
