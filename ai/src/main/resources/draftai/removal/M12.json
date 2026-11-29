@@ -1,0 +1,188 @@
+{
+  "Acidic Slime": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Arachnus Web": [
+    "removal",
+    "creature-removal"
+  ],
+  "Arbalest Elite": [
+    "removal",
+    "creature-removal"
+  ],
+  "Archon of Justice": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Brink of Disaster": [
+    "removal",
+    "creature-removal"
+  ],
+  "Celestial Purge": [
+    "removal",
+    "creature-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Chandra's Outrage": [
+    "removal",
+    "creature-removal"
+  ],
+  "Chandra, the Firebrand": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Combust": [
+    "removal",
+    "creature-removal"
+  ],
+  "Consume Spirit": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Day of Judgment": [
+    "removal",
+    "creature-removal"
+  ],
+  "Deathmark": [
+    "removal",
+    "creature-removal"
+  ],
+  "Demystify": [
+    "removal",
+    "enchantment-removal"
+  ],
+  "Doom Blade": [
+    "removal",
+    "creature-removal"
+  ],
+  "Fireball": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Flameblast Dragon": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Fling": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Gideon Jura": [
+    "removal",
+    "creature-removal"
+  ],
+  "Goblin Arsonist": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Goblin Grenade": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Grim Lavamancer": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Ice Cage": [
+    "removal",
+    "creature-removal"
+  ],
+  "Incinerate": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Inferno Titan": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Manic Vandal": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Master Thief": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Mind Control": [
+    "removal",
+    "creature-removal"
+  ],
+  "Naturalize": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Oblivion Ring": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Pacifism": [
+    "removal",
+    "creature-removal"
+  ],
+  "Plummet": [
+    "removal",
+    "creature-removal"
+  ],
+  "Royal Assassin": [
+    "removal",
+    "creature-removal"
+  ],
+  "Shock": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Sorin Markov": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Sorin's Thirst": [
+    "removal",
+    "creature-removal"
+  ],
+  "Stingerfling Spider": [
+    "removal",
+    "creature-removal"
+  ],
+  "Vengeful Pharaoh": [
+    "removal",
+    "creature-removal"
+  ],
+  "Warstorm Surge": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Worldslayer": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Wring Flesh": [
+    "removal",
+    "creature-removal"
+  ]
+}

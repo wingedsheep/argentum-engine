@@ -1634,6 +1634,37 @@
     ]
 }
 
+// Lifelink
+{
+    "name": "Lifelink",
+    "manaCost": "{W}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature has lifelink. (Damage dealt by the creature also causes its controller to gain that much life.)",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "LIFELINK"
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "18",
+        "artist": "Terese Nielsen",
+        "flavorText": "The spoils of war are not measured only in gold and silver.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/0/f0d881c1-24e7-4ce7-8ab1-474cb040ddd7.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Magma Phoenix
 {
     "name": "Magma Phoenix",
@@ -2687,6 +2718,30 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Stampeding Rhino
+{
+    "name": "Stampeding Rhino",
+    "manaCost": "{4}{G}",
+    "typeLine": "Creature — Rhino",
+    "oracleText": "Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "metadata": {
+        "collectorNumber": "204",
+        "artist": "Steven Belledin",
+        "flavorText": "\"Sometimes I wonder if our weapons and armor are a step backward.\"\n—Soron, rhox pikemaster",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/5/f5a33394-d26c-4dcd-948c-e7d370059b11.jpg"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 

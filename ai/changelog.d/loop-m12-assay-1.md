@@ -1,0 +1,1 @@
+- #TBD Drafts and builds Magic 2012 decks from a first-party pick-rating and removal table instead of guessing every M12 card from the effect heuristic

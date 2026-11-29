@@ -16,11 +16,14 @@ object Magic2012Set : MtgSet {
     override val code = "M12"
     override val displayName = "Magic 2012"
     override val releaseDate = "2011-07-15"
-    override val basicLandsFallbackCode = "POR"
     override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)
+    }
+
+    override val basicLands: List<CardDefinition> by lazy {
+        CardDiscovery.findBasicLandsIn(CARDS_PACKAGE, code)
     }
 
     override val printings: List<Printing> by lazy {
