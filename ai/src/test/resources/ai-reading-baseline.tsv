@@ -806,6 +806,7 @@ Arashin Sunshield
 Arashin War Beast
 Arasta of the Endless Web
 Araña, Heart of the Spider
+Arbalest Elite
 Arbalest Engineers
 Arbiter of Knollridge
 Arbiter of Woe
@@ -1247,6 +1248,7 @@ Aven Eternal
 Aven Farseer
 Aven Fateshaper
 Aven Fisher
+Aven Fleetwing
 Aven Flock
 Aven Fogbringer
 Aven Gagglemaster
@@ -1345,6 +1347,7 @@ Azula, Cunning Usurper
 Azula, On the Hunt
 Azure Beastbinder
 Azure Drake
+Azure Mage
 Azusa's Many Journeys	intent: Pipeline(BattlefieldMatching→?); intent: TapUntapCollectionEffect
 Azusa, Lost but Seeking
 Ba Sing Se
@@ -1706,6 +1709,7 @@ Benalish Lancer
 Benalish Marshal
 Benalish Sleeper
 Benalish Trapper
+Benalish Veteran
 Bend or Break
 Bender's Waterskin
 Beneath the Sands
@@ -3229,6 +3233,7 @@ Charred Foyer // Warped Space
 Chart a Course
 Chartooth Cougar
 Chase Inspiration
+Chasm Drake
 Chasm Guide
 Chasm Skulker
 Chatter of the Squirrel
@@ -4013,6 +4018,7 @@ Crimestopper Sprite
 Crimson Acolyte
 Crimson Caravaneer
 Crimson Kobolds
+Crimson Mage
 Crimson Manticore
 Crimson Muckwader
 Crimson Operative
@@ -5417,6 +5423,7 @@ Drifter il-Dal
 Driftgloom Coyote
 Drifting Djinn
 Drifting Meadow
+Drifting Shade
 Drill Bit
 Drill Too Deep	polarity: AddCountersEffect
 Drinker of Sorrow
@@ -5529,6 +5536,7 @@ Dungeon Crawler
 Dungeon Descent
 Dungeon Geists
 Dungeon Map
+Dungrove Elder
 Dunland Crebain
 Duplicant
 Durable Coilbug
@@ -6980,6 +6988,7 @@ Flame-Kin Zealot
 Flame-Wreathed Phoenix
 Flameblade Adept
 Flameblade Angel
+Flameblast Dragon
 Flameborn Viron
 Flamebraider
 Flamecache Gecko
@@ -7823,6 +7832,7 @@ Gibbering Kami
 Gideon Blackblade
 Gideon of the Trials
 Gideon the Oathless
+Gideon's Avenger
 Gideon's Battle Cry
 Gideon's Company	intent: AddCountersEffect
 Gideon's Defeat
@@ -8462,6 +8472,7 @@ Greater Mossdog
 Greater Realm of Preservation
 Greater Sandwurm
 Greater Tanuki
+Greatsword
 Greed
 Greed's Gambit
 Greedy Freebooter
@@ -8496,6 +8507,7 @@ Grievous Wound	polarity: Aura>LoseLifeEffect
 Griffin Aerie
 Griffin Dreamfinder
 Griffin Protector
+Griffin Rider
 Griffin Sentinel
 Griffnaut Tracker
 Grifter's Blade
@@ -8512,6 +8524,7 @@ Grim Guardian
 Grim Haruspex
 Grim Initiate
 Grim Javelineer
+Grim Lavamancer
 Grim Physician
 Grim Reaper's Sprint
 Grim Reaper, Lethal Legionnaire
@@ -8648,6 +8661,7 @@ Guardians of Akrasa
 Guardians of Koilos
 Guardians of Meletis
 Guardians of Oboro
+Guardians' Pledge
 Gudul Lurker
 Guerrilla Gorilla
 Guidance Failure
@@ -9164,6 +9178,7 @@ Hidden Volcano
 Hide in Plain Sight
 Hide on the Ceiling
 Hideous Laughter
+Hideous Visage
 Hidetsugu Consumes All
 Hidetsugu and Kairi
 Hidetsugu's Second Rite
@@ -10744,6 +10759,7 @@ Kismet
 Kiss of Death
 Kitchen Finks
 Kitchen Imp
+Kite Shield
 Kitesail
 Kitesail Cleric
 Kitesail Corsair
@@ -11294,6 +11310,7 @@ Lifecrafter's Gift
 Lifecreed Duo
 Lifeforce
 Lifelace	intent: ChangeColorEffect; polarity: ChangeColorEffect
+Lifelink
 Lifesmith
 Lifespark Spellbomb	polarity: AnimateLandEffect; timing: AnimateLandEffect
 Lifespring Druid
@@ -11873,6 +11890,7 @@ Mana Echoes
 Mana Flare
 Mana Geode
 Mana Geyser
+Mana Leak
 Mana Matrix
 Mana Maze
 Mana Prism
@@ -12246,6 +12264,7 @@ Merfolk Cave-Diver
 Merfolk Coralsmith
 Merfolk Falconer
 Merfolk Looter
+Merfolk Mesmerist
 Merfolk Mistbinder
 Merfolk Pupil
 Merfolk Seastalkers
@@ -13727,6 +13746,7 @@ Oni-Cult Anvil
 Onulet
 Onward // Victory
 Onyx Goblet
+Onyx Mage
 Onyx Talisman
 Oona's Gatewarden
 Oona's Prowler
@@ -14175,6 +14195,7 @@ Perch Protection
 Peregrin Took
 Peregrination
 Peregrine Drake	intent: Pipeline(BattlefieldMatching→?); intent: TapUntapCollectionEffect
+Peregrine Griffin
 Peregrine Mask
 Perennation
 Perennial Behemoth
@@ -14662,6 +14683,7 @@ Price of Loyalty
 Prickleboar
 Prickly Marmoset
 Prickly Pair
+Pride Guardian
 Pride Sovereign
 Pride of Conquerors
 Pride of Lions
@@ -16335,6 +16357,7 @@ Rust Harvester
 Rust Monster
 Rust Scarab
 Rust-Shield Rampager
+Rusted Sentinel
 Rustler Rampage
 Rustmouth Ogre
 Rustrazor Butcher
@@ -17883,6 +17906,7 @@ Skyward Spider
 Skywarp Skaab
 Skyway Sniper
 Skywhaler's Shot
+Skywinder Drake
 Skywing Aven
 Skywise Teachings
 Slab Hammer
@@ -18153,6 +18177,7 @@ Sorin of House Markov	polarity: AddCreatureTypeEffect
 Sorin the Mirthless
 Sorin's Guide
 Sorin's Thirst
+Sorin's Vengeance
 Sorin, Grim Nemesis
 Sorin, Imperious Bloodlord
 Sorin, Lord of Innistrad
@@ -18633,6 +18658,7 @@ Stampede Driver
 Stampede Rider
 Stampeding Elk Herd
 Stampeding Horncrest
+Stampeding Rhino
 Stampeding Scurryfoot
 Stand // Deliver
 Stand Firm
@@ -18706,6 +18732,7 @@ Staunch Crewmate
 Staunch Defenders
 Staunch Shieldmate
 Staunch-Hearted Warrior
+Stave Off
 Stay Hidden, Stay Silent
 Steadfast Armasaur
 Steadfast Cathar
@@ -19581,6 +19608,7 @@ Tasigur, the Golden Fang
 Task Force
 Taskmaster, Mercenary Mimic
 Tasseled Dromedary
+Taste of Blood
 Taste of Death
 Taster of Wares
 Tataru Taru
@@ -22017,6 +22045,7 @@ Wall of Stone
 Wall of Swords
 Wall of Tanglecord	intent: GrantKeywordEffect
 Wall of Tombstones
+Wall of Torches
 Wall of Vapor
 Wall of Vines
 Wall of Water
