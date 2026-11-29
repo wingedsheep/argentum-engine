@@ -1728,7 +1728,8 @@ internal object ExpiringGrantWindow {
                 // "Until end of turn, this creature loses defender and gains flying" (Gargoyle
                 // Sentinel, Manor Gargoyle): losing defender opens an attack this turn — spent only
                 // in one, see [Payoff.attacks].
-                leaf is RemoveKeywordEffect && leaf.duration == Duration.EndOfTurn && leaf.target == EffectTarget.Self ->
+                leaf is RemoveKeywordEffect && leaf.duration == Duration.EndOfTurn && leaf.target == EffectTarget.Self &&
+                    leaf.keyword == Keyword.DEFENDER.name ->
                     payoffs += Payoff(PayoffKind.CREATURE, leaf.target, attacks = true)
                 leaf is ForEachEffect && leaf.space is IterationSpace.Group -> {
                     val body = expiringPayoffs(leaf.body, readShrinks, source = source) ?: return null

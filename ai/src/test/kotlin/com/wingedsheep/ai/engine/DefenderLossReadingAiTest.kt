@@ -56,7 +56,7 @@ class DefenderLossReadingAiTest : ScenarioTestBase() {
             withClue("$reading") { reading.readFully shouldBe true }
         }
 
-        test("the activation is open before our attack and refused after it or on their turn") {
+        test("the activation is open before our attack and refused after it, when sick, or at their end step") {
             withClue("in our first main phase the Gargoyle can still attack") {
                 verdictOn(activePlayer = 1, step = Step.PRECOMBAT_MAIN) shouldNotBe TimingVerdict.NoWindow
             }
