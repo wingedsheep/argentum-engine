@@ -4155,6 +4155,116 @@
     ]
 }
 
+// Evil Twin
+{
+    "name": "Evil Twin",
+    "manaCost": "{2}{U}{B}",
+    "typeLine": "Creature — Shapeshifter",
+    "oracleText": "You may have this creature enter as a copy of any creature on the battlefield, except it has \"{U}{B}, {T}: Destroy target creature with the same name as this creature.\"",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 0
+    },
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "EntersAsCopy",
+                "exceptions": {
+                    "addedActivatedAbilities": [
+                        {
+                            "id": "Evil Twin:1",
+                            "cost": {
+                                "type": "CostComposite",
+                                "costs": [
+                                    {
+                                        "type": "CostAtomWrapper",
+                                        "atom": {
+                                            "type": "AtomMana",
+                                            "cost": "{U}{B}"
+                                        }
+                                    },
+                                    "CostTap"
+                                ]
+                            },
+                            "effect": {
+                                "type": "MoveToZone",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "destination": "Graveyard",
+                                "byDestruction": true
+                            },
+                            "targetRequirements": [
+                                {
+                                    "type": "TargetObject",
+                                    "filter": {
+                                        "baseFilter": {
+                                            "cardPredicates": [
+                                                "IsCreature",
+                                                {
+                                                    "type": "SharesNameWith",
+                                                    "entity": "Self"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "id": "t0"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "212",
+        "rarity": "RARE",
+        "artist": "Greg Staples",
+        "flavorText": "You can always tell the evil one by the dagger he's sticking in you.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/a/3a53487a-c00b-42da-904c-f022a0c5b1ed.jpg?1783940907",
+        "rulings": [
+            {
+                "date": "2017-03-14",
+                "text": "The activated ability that Evil Twin gains as part of its copy effect is a copiable value that other effects may copy."
+            },
+            {
+                "date": "2017-03-14",
+                "text": "If the chosen creature has {X} in its mana cost, X is considered to be 0."
+            },
+            {
+                "date": "2017-03-14",
+                "text": "If the chosen creature is copying something else (for example, if the chosen creature is another Evil Twin), then your Evil Twin enters the battlefield as whatever the chosen creature copied."
+            },
+            {
+                "date": "2017-03-14",
+                "text": "Evil Twin copies exactly what was printed on the original creature (unless that creature is copying something else or is a token; see below) and it gains the activated ability. It doesn't copy whether that creature is tapped or untapped, whether it has any counters on it or any Auras and Equipment attached to it, or any non-copy effects that have changed its power, toughness, types, color, or so on."
+            },
+            {
+                "date": "2017-03-14",
+                "text": "Any enters-the-battlefield abilities of the copied creature will trigger when Evil Twin enters the battlefield. Any \"as [this creature] enters the battlefield\" or \"[this creature] enters the battlefield with\" abilities of the chosen creature will also work."
+            },
+            {
+                "date": "2017-03-14",
+                "text": "If Evil Twin somehow enters the battlefield at the same time as another creature, Evil Twin can't become a copy of that creature. You may choose only a creature that's already on the battlefield."
+            },
+            {
+                "date": "2017-03-14",
+                "text": "You can choose not to copy anything. In that case, Evil Twin enters the battlefield as a 0/0 creature, and is probably put into the graveyard immediately."
+            },
+            {
+                "date": "2017-03-14",
+                "text": "If the chosen creature is a token, Evil Twin copies the original characteristics of that token as stated by the effect that created the token. Evil Twin is not a token in this case."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK"
+    ]
+}
+
 // Falkenrath Marauders
 {
     "name": "Falkenrath Marauders",
@@ -8977,6 +9087,116 @@
         "rarity": "RARE",
         "artist": "Dave Kendall",
         "imageUri": "https://cards.scryfall.io/normal/front/a/b/ab1e52af-6746-4ec6-afbf-008594c874f8.jpg?1783940971"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Mirror-Mad Phantasm
+{
+    "name": "Mirror-Mad Phantasm",
+    "manaCost": "{3}{U}{U}",
+    "typeLine": "Creature — Spirit",
+    "oracleText": "Flying\n{1}{U}: This creature's owner shuffles it into their library. If that player does, they reveal cards from the top of that library until a card named Mirror-Mad Phantasm is revealed. The player puts that card onto the battlefield and all other cards revealed this way into their graveyard.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Mirror-Mad Phantasm:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}{U}"
+                    }
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.DoAction",
+                        "action": {
+                            "type": "MoveToZone",
+                            "target": "Self",
+                            "destination": "Library",
+                            "placement": "Shuffled",
+                            "fromZone": "Battlefield"
+                        }
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherUntilMatch",
+                                "player": "OwnerOfSource",
+                                "filter": "name:Mirror-Mad Phantasm",
+                                "storeMatch": "matched0",
+                                "storeRevealed": "revealed0"
+                            },
+                            {
+                                "type": "RevealCollection",
+                                "from": "revealed0",
+                                "fromZone": "Library",
+                                "toZone": "Battlefield"
+                            },
+                            {
+                                "type": "FilterCollection",
+                                "from": "revealed0",
+                                "collectionFilter": {
+                                    "type": "ExcludeOtherCollection",
+                                    "otherCollectionName": "matched0"
+                                },
+                                "storeMatching": "matching2"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "matched0",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Battlefield",
+                                    "player": "OwnerOfSource"
+                                }
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "matching2",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Graveyard",
+                                    "player": "OwnerOfSource"
+                                }
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "68",
+        "rarity": "MYTHIC",
+        "artist": "Howard Lyon",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/2/b20eea41-9daf-4ac1-8bad-bb4aa211bb53.jpg?1783940970",
+        "rulings": [
+            {
+                "date": "2011-09-22",
+                "text": "You can only activate the ability if you control Mirror-Mad Phantasm, even if you don't own it."
+            },
+            {
+                "date": "2011-09-22",
+                "text": "If no card named Mirror-Mad Phantasm is revealed (possibly because it was a card copying Mirror-Mad Phantasm or it was a token), all cards from that library will be put into their owner's graveyard."
+            },
+            {
+                "date": "2011-09-22",
+                "text": "If another creature (such as Necrotic Ooze) gains Mirror-Mad Phantasm's activated ability, its owner reveals cards until they reveal a card named Mirror-Mad Phantasm."
+            }
+        ]
     },
     "colorIdentityOverride": [
         "BLUE"

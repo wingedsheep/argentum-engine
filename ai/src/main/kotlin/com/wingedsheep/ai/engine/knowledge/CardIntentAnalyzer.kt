@@ -1559,6 +1559,7 @@ object CardIntentAnalyzer {
         if (revealsAnotherHand(readingLeaves(root))) add(IntentTag.HIDDEN_INFO)
         if (selectsOwnLibraryTop(readingLeaves(root))) add(IntentTag.CARD_SELECTION)
         if (EffectWalker.blinkMoves(root).isNotEmpty()) add(IntentTag.PROTECTION)
+        if (reshufflesItselfIntoPlay(root)) add(IntentTag.PROTECTION)
         // "Exile up to two target creatures you control, then return those cards to the battlefield"
         // (Displace, Ghostly Flicker, Illusionist's Stratagem) as a gather → exile → return pipeline:
         // the blink [EffectWalker.blinkMoves] reads in its single-move spelling, a save and an ETB re-buy.
@@ -1948,6 +1949,28 @@ object CardIntentAnalyzer {
             move.from in wished && to.zone == Zone.HAND && to.player == Player.You
         }
         return if (toOurHand) setOf(IntentTag.TUTOR) else emptySet()
+    }
+
+    /**
+     * "Its owner shuffles it into their library. If that player does, they reveal cards until a card
+     * named Mirror-Mad Phantasm is revealed and put that card onto the battlefield" (Mirror-Mad
+     * Phantasm): the source leaves for its own library and a dig of that library puts the card found
+     * back into play — a blink spelled through the library, answered removal fizzling on a new object,
+     * so [IntentTag.PROTECTION] as [EffectWalker.blinkMoves] reads. The cards binned on the way are
+     * self-mill fuel, no MILL claim ([revealUntilMillTags] reads only an opponent's library).
+     */
+    private fun reshufflesItselfIntoPlay(root: Effect): Boolean {
+        // The shuffle is usually the action an "if that player does" gate ([Gate.DoAction]) checks.
+        val shufflesSelf = gateInteriorLeaves(root).any {
+            it is MoveToZoneEffect && it.target == EffectTarget.Self && it.destination == Zone.LIBRARY
+        }
+        if (!shufflesSelf) return false
+        val leaves = readingLeaves(root)
+        val dug = collectionsFromTop(leaves) { it == Player.You || it == Player.OwnerOfSource }
+        return leaves.any {
+            it is MoveCollectionEffect && it.from in dug && it.faceDown == null &&
+                (it.destination as? CardDestination.ToZone)?.zone == Zone.BATTLEFIELD
+        }
     }
 
     /**
