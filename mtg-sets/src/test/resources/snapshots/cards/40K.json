@@ -482,7 +482,8 @@
                         }
                     }
                 ],
-                "isManaAbility": true
+                "isManaAbility": true,
+                "descriptionOverride": "Add three mana of any one color"
             }
         ]
     },

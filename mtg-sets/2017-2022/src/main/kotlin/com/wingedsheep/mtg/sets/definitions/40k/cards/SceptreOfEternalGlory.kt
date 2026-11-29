@@ -43,6 +43,8 @@ val SceptreOfEternalGlory = card("Sceptre of Eternal Glory") {
         effect = Effects.AddAnyColorMana(3)
         manaAbility = true
         timing = TimingRule.ManaAbility
+        // The generated label reads "Add 3 mana of any color", which suggests a mix of colors.
+        description = "Add three mana of any one color"
         restrictions = listOf(
             ActivationRestriction.OnlyIfCondition(
                 Conditions.CompareAmounts(
