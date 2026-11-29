@@ -63,6 +63,8 @@ val AOneRing = card("A-The One Ring") {
         rarity = Rarity.MYTHIC
         collectorNumber = "A-246"
         artist = "Veli Nyström"
-        imageUri = "https://cards.scryfall.io/normal/front/2/3/23b91af8-eff9-402a-8ba8-ab470c5c1a44.jpg?1730837118"
+        // Scryfall has removed Alchemy rebalanced cards, so A-246 has no image of its own any more.
+        // Show the base LTR #246 printing: same art and artist, only the rules text differs.
+        imageUri = "https://cards.scryfall.io/normal/front/d/5/d5806e68-1054-458e-866d-1f2470f682b2.jpg?1763472900"
     }
 }

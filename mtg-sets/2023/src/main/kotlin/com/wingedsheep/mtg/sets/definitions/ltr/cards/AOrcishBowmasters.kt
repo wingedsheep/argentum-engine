@@ -42,7 +42,9 @@ val AOrcishBowmasters = card("A-Orcish Bowmasters") {
         rarity = Rarity.RARE
         collectorNumber = "A-103"
         artist = "Maxim Kostin"
-        imageUri = "https://cards.scryfall.io/normal/front/f/f/ff7c57ab-f07d-4653-9451-42821cb431c0.jpg?1730837116"
+        // Scryfall has removed Alchemy rebalanced cards, so A-103 has no image of its own any more.
+        // Show the base LTR #103 printing: same art and artist, only the rules text differs.
+        imageUri = "https://cards.scryfall.io/normal/front/7/c/7c024bae-5631-4e20-ac69-df392ac9e109.jpg?1745319944"
         // Alchemy rebalance — Scryfall booster:false; keep it out of the LTR draft/sealed pool.
         inBooster = false
     }
