@@ -1,0 +1,1 @@
+- #4925 The AI aims Bitterheart Witch's tutored Curse at an opponent, and reads Tree of Redemption's life-for-toughness swap as life gain and Tree of Perdition's (aimed at an opponent) as a drain
