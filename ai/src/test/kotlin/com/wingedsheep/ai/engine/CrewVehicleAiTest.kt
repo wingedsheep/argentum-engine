@@ -136,6 +136,21 @@ class CrewVehicleAiTest : ScenarioTestBase() {
             game.candidates().filterIsInstance<CrewVehicle>().size shouldBe 1
         }
 
+        // Gearshift Ace's "whenever this creature crews a Vehicle" pays out on a tapped Vehicle too.
+        test("still considers crewing a tapped Vehicle with a creature that triggers on crewing") {
+            val game = scenario()
+                .withPlayers()
+                .withTurnNumber(10)
+                .withActivePlayer(2)
+                .withCardOnBattlefield(1, "Unidentified Hovership", tapped = true)
+                .withCardOnBattlefield(1, "Gearshift Ace")
+                .withCardOnBattlefield(2, "Hill Giant")
+                .build()
+                .advanceToPriority(1, Step.PRECOMBAT_MAIN)
+
+            game.candidates().filterIsInstance<CrewVehicle>().size shouldBe 1
+        }
+
         // Saddle shares the payment. Saddled, the Charger attacks as a 5/5 menace past the lone
         // Hill Giant for lethal; unsaddled, the Giant blocks it. Either Bear's power saddles it, and
         // the summoning-sick one can't attack anyway, so it is the one tapped.

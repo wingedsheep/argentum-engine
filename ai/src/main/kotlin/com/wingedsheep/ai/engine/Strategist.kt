@@ -973,9 +973,10 @@ class Strategist(
      * priority window paid a simulation to find out (local game log 2026-11-29, turn 11:
      * Unidentified Hovership crewed twice on the opponent's turn).
      *
-     * The exception is a "whenever … becomes crewed" trigger on our side (Mobilizer Mech), which
-     * pays out each time a crew ability resolves (CR 702.122e); those keep their simulation. With
-     * the catalog off there is no way to read that, so nothing is set aside.
+     * The exception is a crew trigger on our side — "whenever … becomes crewed" (Mobilizer Mech),
+     * which pays out each time a crew ability resolves (CR 702.122e), or "whenever this creature
+     * crews a Vehicle" (Gearshift Ace) — where the activation itself is the point; those keep
+     * their simulation. With the catalog off there is no way to read that, so nothing is set aside.
      */
     private fun idleCrew(state: GameState, action: LegalAction): String? {
         val crew = action.action as? CrewVehicle ?: return null
@@ -990,7 +991,7 @@ class Strategist(
         val crewPaysOut = projected.getBattlefieldControlledBy(crew.playerId).any { id ->
             val name = state.getEntity(id)?.get<CardComponent>()?.name ?: return@any false
             intents.definition(name)?.script?.triggeredAbilities.orEmpty()
-                .any { it.trigger is EventPattern.BecameCrewedEvent }
+                .any { it.trigger is EventPattern.BecameCrewedEvent || it.trigger is EventPattern.CrewsEvent }
         }
         return why.takeUnless { crewPaysOut }
     }
