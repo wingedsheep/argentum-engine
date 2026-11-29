@@ -1962,7 +1962,8 @@ object CardIntentAnalyzer {
     private fun reshufflesItselfIntoPlay(root: Effect): Boolean {
         // The shuffle is usually the action an "if that player does" gate ([Gate.DoAction]) checks.
         val shufflesSelf = gateInteriorLeaves(root).any {
-            it is MoveToZoneEffect && it.target == EffectTarget.Self && it.destination == Zone.LIBRARY
+            it is MoveToZoneEffect && it.target == EffectTarget.Self && it.destination == Zone.LIBRARY &&
+                it.placement == ZonePlacement.Shuffled
         }
         if (!shufflesSelf) return false
         val leaves = readingLeaves(root)
