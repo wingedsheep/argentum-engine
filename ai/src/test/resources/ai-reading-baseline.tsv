@@ -6285,6 +6285,7 @@ Evidence Examiner	intent: CollectEvidenceEffect
 Evil Eye of Orms-by-Gore
 Evil Presence	polarity: Aura>SetEnchantedLandType
 Evil Reawakened
+Evil Twin
 Evil's Thrall	polarity: mixed(GainControlEffect+GrantKeywordEffect+TapUntapEffect)
 Eviscerate
 Eviscerator
@@ -12506,6 +12507,7 @@ Mirror Shield
 Mirror Universe
 Mirror Universe Intrusion
 Mirror of Galadriel
+Mirror-Mad Phantasm
 Mirror-Shield Hoplite
 Mirrorform
 Mirrorhall Mimic
