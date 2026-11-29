@@ -73,6 +73,7 @@ import com.wingedsheep.sdk.scripting.AdditionalCostPayment
 import com.wingedsheep.sdk.scripting.AlternativePaymentChoice
 import com.wingedsheep.sdk.scripting.ConvokePayment
 import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.TimingRule
 import com.wingedsheep.sdk.scripting.effects.DrawCardsEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
@@ -402,9 +403,14 @@ class Strategist(
         }
 
         val pass = legalActions.find { it.actionType == "PassPriority" }
-        val candidates = if (forcedPlay) {
+        val offered = if (forcedPlay) {
             legalActions.filter { it.affordable && !it.hasUnfillableTargetRequirement }
         } else candidatesFrom(legalActions)
+        // Crew activations that buy nothing are set aside before they cost a simulation — see [idleCrew].
+        val idleCrews = if (forcedPlay) emptyList() else offered.mapNotNull { action ->
+            idleCrew(state, action)?.let { action to it }
+        }
+        val candidates = if (idleCrews.isEmpty()) offered else offered.filter { o -> idleCrews.none { it.first === o } }
         // A forced play has to play *something*, so nothing is vetoed there.
         val aimed = if (targetPolarityFromEffect && !forcedPlay) {
             candidates.filterNot { TargetSelection.aimsOnlyAtTheWrongSide(state, it, playerId, intents) }
@@ -430,6 +436,9 @@ class Strategist(
         // Local testing mode only: the candidates that never reached scoring. Reading the panel
         // without them makes the AI look like it never considered a play it in fact discarded.
         val dropped = if (insightSink != null) mutableListOf<AiActionOption>() else null
+        idleCrews.forEach { (action, why) ->
+            dropped?.add(droppedOption(evaluationState, action, action.action, note = "not searched — $why", submittable = false))
+        }
         var searched = 0
         // Leaves whose line starts with a sacrifice-mana activation rather than the action itself —
         // see [sacrificeManaFirst]. Keyed by identity: the leaf is scored as the cast it leads to.
@@ -953,6 +962,39 @@ class Strategist(
      * Mana abilities are excluded either way: activating one on its own is never the AI's move —
      * mana is produced as part of paying for something, by the engine's own auto-tap.
      */
+    /**
+     * Why crewing is certain to buy nothing here, or null when it might.
+     *
+     * Crew may be activated at any time and any number of times, so the enumerator keeps offering
+     * it on a Vehicle that is already a creature, and on a tapped one. Neither activation changes
+     * what the Vehicle can do: crewing a creature makes it the creature it already is, and a tapped
+     * Vehicle crewed neither attacks nor blocks. Both tap the crew for it. The leaf can't tell —
+     * it prices the first as a tapped creature of ours and the second as one more body — and every
+     * priority window paid a simulation to find out (local game log 2026-11-29, turn 11:
+     * Unidentified Hovership crewed twice on the opponent's turn).
+     *
+     * The exception is a "whenever … becomes crewed" trigger on our side (Mobilizer Mech), which
+     * pays out each time a crew ability resolves (CR 702.122e); those keep their simulation. With
+     * the catalog off there is no way to read that, so nothing is set aside.
+     */
+    private fun idleCrew(state: GameState, action: LegalAction): String? {
+        val crew = action.action as? CrewVehicle ?: return null
+        if (!intents.isEnabled) return null
+        val vehicle = state.getEntity(crew.vehicleId) ?: return null
+        val projected = state.projectedState
+        val why = when {
+            vehicle.has<TappedComponent>() -> "a tapped Vehicle neither attacks nor blocks"
+            projected.isCreature(crew.vehicleId) -> "the Vehicle is already a creature"
+            else -> return null
+        }
+        val crewPaysOut = projected.getBattlefieldControlledBy(crew.playerId).any { id ->
+            val name = state.getEntity(id)?.get<CardComponent>()?.name ?: return@any false
+            intents.definition(name)?.script?.triggeredAbilities.orEmpty()
+                .any { it.trigger is EventPattern.BecameCrewedEvent }
+        }
+        return why.takeUnless { crewPaysOut }
+    }
+
     private fun candidatesFrom(legalActions: List<LegalAction>): List<LegalAction> =
         if (useMeaningfulFilter) {
             MeaningfulActionFilter.filterMeaningful(legalActions).filter { it.affordable && !it.isManaAbility }
