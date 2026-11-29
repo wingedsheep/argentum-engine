@@ -42,7 +42,7 @@ internal class EffectSorter {
 
         for (effectA in effects) {
             val dependsOn = mutableSetOf<ContinuousEffect>()
-            val readKeywords = effectA.affectsFilter?.let(::keywordsReadBy).orEmpty()
+            val readKeywords = keywordsRead(effectA)
             for (effectB in effects) {
                 if (effectA === effectB) continue
                 if (dependsOn(effectA, effectB, readKeywords, state)) {
@@ -111,12 +111,22 @@ internal class EffectSorter {
             // its abilities (a Rune stripped of its abilities stops the Equipment's trample).
             if (effectA.grantedBy != null && effectA.grantedBy in effectB.affectedEntities) return true
         }
-        // An effect whose affected set reads keywords ("creatures with flying have vigilance")
-        // depends on a same-layer effect that grants or removes one of those keywords
-        // (CR 613.8a): applying that one changes what this one applies to. StateProjector
-        // re-resolves the keyword-reading set when it applies.
+        // An effect whose affected set reads keywords ("creatures with flying have vigilance"),
+        // or whose existence is gated by a condition reading them ("has indestructible as long as
+        // it has defender"), depends on a same-layer effect that grants or removes one of those
+        // keywords (CR 613.8a): applying that one changes what this one applies to or whether it
+        // applies. StateProjector re-resolves the keyword-reading set when it applies, and
+        // EffectApplicator evaluates the conditions against the projection built so far.
         if (readKeywords.isNotEmpty() && changesKeywords(effectB.modification, readKeywords)) return true
         return false
+    }
+
+    /** Keywords [effect]'s affected set, source condition or grant condition reads. */
+    private fun keywordsRead(effect: ContinuousEffect): Set<Keyword> {
+        val fromFilter = effect.affectsFilter?.let { keywordsReadBy(it) }.orEmpty()
+        val fromSource = effect.sourceCondition?.let { keywordsReadBy(it) }.orEmpty()
+        val fromGrant = effect.grantCondition?.let { keywordsReadBy(it) }.orEmpty()
+        return if (fromSource.isEmpty() && fromGrant.isEmpty()) fromFilter else fromFilter + fromSource + fromGrant
     }
 
     private fun changesKeywords(modification: Modification, keywords: Set<Keyword>): Boolean = when (modification) {

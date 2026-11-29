@@ -427,12 +427,14 @@ internal object ExpiringGrantWindow {
                     val pendingOnSelf = pendingSelfGrant && payoff.target == EffectTarget.Self
                     val fresh = affected.filterNot { id ->
                         val alreadyHas = keyword != null && projected.hasKeyword(id, keyword)
-                        alreadyHas || (pendingOnSelf && (keyword != null || payoff.animates))
+                        // Losing defender on a creature that has none opens nothing.
+                        val alreadyFree = payoff.attacks && !projected.hasKeyword(id, Keyword.DEFENDER)
+                        alreadyHas || alreadyFree || (pendingOnSelf && (keyword != null || payoff.animates || payoff.attacks))
                     }
                     fresh.any {
                         canStillFight(
                             state, projected, playerId, it, sourceId, sourceTaps, keyword, payoff.animates,
-                            connects = payoff.connects, blocks = payoff.blocks,
+                            connects = payoff.connects, blocks = payoff.blocks, attacks = payoff.attacks,
                         )
                     }
                 }
@@ -1049,9 +1051,21 @@ internal object ExpiringGrantWindow {
          * when more than one creature attacks, since a single attacker needs no extra block.
          */
         blocks: Boolean = false,
+        /**
+         * The payoff only lets [creature] attack ("loses defender until end of turn"). A blocker
+         * never needed it — defender doesn't stop a block — so their turn has no fight for it; on
+         * ours it is spent only while attackers are still to be declared, by an untapped creature
+         * that the ability doesn't tap. Summoning sickness is left to the leaf, as for `animates`.
+         */
+        attacks: Boolean = false,
     ): Boolean {
         val entity = state.getEntity(creature) ?: return false
         if (connects && !state.isActiveTurnFor(playerId)) return false
+        if (attacks) {
+            return state.isActiveTurnFor(playerId) && state.step in UNTIL_ATTACKERS_DECLARED &&
+                projected.isCreature(creature) && !(sourceTaps && creature == sourceId) &&
+                !entity.has<TappedComponent>()
+        }
         if (blocks) {
             if (state.isActiveTurnFor(playerId) || !projected.isCreature(creature)) return false
             if (sourceTaps && creature == sourceId || entity.has<TappedComponent>()) return false
@@ -1615,6 +1629,8 @@ internal object ExpiringGrantWindow {
         val animates: Boolean = false,
         /** For a [PayoffKind.CREATURE]: the payoff is only more blocks — see [canStillFight]'s `blocks`. */
         val blocks: Boolean = false,
+        /** For a [PayoffKind.CREATURE]: the payoff is only an attack it opens — see [canStillFight]'s `attacks`. */
+        val attacks: Boolean = false,
         /**
          * For a [PayoffKind.CREATURE]: the payoff is a trigger granted for the turn that only a fight
          * fires ([firesOnlyInAFight]) — read with the keyword grants by [readsSpellKeywordGrant].
@@ -1705,6 +1721,11 @@ internal object ExpiringGrantWindow {
                 leaf is RemoveKeywordEffect && leaf.duration == Duration.EndOfTurn && leaf.target == EffectTarget.Self &&
                     leaf.keyword != Keyword.DEFENDER.name ->
                     watchRiders += leaf.target
+                // "Until end of turn, this creature loses defender and gains flying" (Gargoyle
+                // Sentinel, Manor Gargoyle): losing defender opens an attack this turn — spent only
+                // in one, see [Payoff.attacks].
+                leaf is RemoveKeywordEffect && leaf.duration == Duration.EndOfTurn && leaf.target == EffectTarget.Self ->
+                    payoffs += Payoff(PayoffKind.CREATURE, leaf.target, attacks = true)
                 leaf is ForEachEffect && leaf.space is IterationSpace.Group -> {
                     val body = expiringPayoffs(leaf.body, readShrinks, source = source) ?: return null
                     if (body.any { it.target != EffectTarget.IterationEntity }) return null

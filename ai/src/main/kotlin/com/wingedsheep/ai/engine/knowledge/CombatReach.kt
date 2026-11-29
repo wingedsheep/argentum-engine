@@ -1,6 +1,7 @@
 package com.wingedsheep.ai.engine.knowledge
 
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.effects.AddCountersEffect
 import com.wingedsheep.sdk.scripting.effects.AddDynamicCountersEffect
@@ -61,7 +62,16 @@ internal enum class CombatReach {
      * [com.wingedsheep.ai.engine.CrackBackStress] plays out against the swing back. A can't-block
      * on the ability's own source is a drawback, not a reach.
      */
-    BLOCK_DENIAL;
+    BLOCK_DENIAL,
+
+    /**
+     * Lets a creature attack that could not — "this creature loses defender until end of turn"
+     * (Gargoyle Sentinel, Manor Gargoyle). Only worth anything to the active player before
+     * attackers are declared: an opponent's next-turn swing back, which
+     * [com.wingedsheep.ai.engine.CrackBackStress] plays out with the new attacker in it. Once a
+     * fight is under way it changes nothing in it.
+     */
+    ATTACKER;
 
     companion object {
         /** [IntentTag]s whose effect reshapes a fight: the analyzer's removal, pump, protection, combat-enhancement and Equipment-moving reads. */
@@ -105,7 +115,12 @@ internal enum class CombatReach {
                 // turn" (Bonds of Mortality), "target creature loses flying": a keyword taken off
                 // another creature mid-fight lets damage kill it, a blocker reach it, or the same
                 // player's removal aim at it — the granted keyword's reading, from the other side.
-                is RemoveKeywordEffect -> if (leaf.target != EffectTarget.Self) reach += FIGHT
+                is RemoveKeywordEffect -> when {
+                    leaf.target != EffectTarget.Self -> reach += FIGHT
+                    // "This creature loses defender until end of turn": an attacker the swing back
+                    // didn't have.
+                    leaf.keyword == Keyword.DEFENDER.name -> reach += ATTACKER
+                }
                 // "Tap two artifacts: put two +1/+1 counters on this creature" grows a blocker the
                 // same as a pump does, and keeps it grown; a -1/-1 counter shrinks one.
                 is AddCountersEffect -> if (changesStats(leaf.counterType)) reach += FIGHT

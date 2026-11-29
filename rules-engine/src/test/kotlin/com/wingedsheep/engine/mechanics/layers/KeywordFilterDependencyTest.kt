@@ -4,15 +4,19 @@ import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Filters
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.CantAttack
 import com.wingedsheep.sdk.scripting.CantBlock
+import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.ModifyStats
+import com.wingedsheep.sdk.scripting.conditions.NotCondition
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import io.kotest.core.spec.style.FunSpec
@@ -22,7 +26,9 @@ import io.kotest.matchers.shouldBe
  * CR 613.8a: a Layer-6 effect whose affected set reads keywords ("creatures with flying have
  * vigilance") depends on the same-layer effects that grant or remove those keywords, so it applies
  * after them whatever the timestamps. "Can't attack"/"can't block" restrictions apply after all
- * other continuous effects (CR 613.11), and Layer 7 reads the keywords Layer 6 settled.
+ * other continuous effects (CR 613.11), and Layer 7 reads the keywords Layer 6 settled. A static
+ * whose condition reads a keyword ("has indestructible as long as it has defender") depends the
+ * same way: it is checked after the same-layer effects that grant or remove that keyword.
  */
 class KeywordFilterDependencyTest : FunSpec({
     val moat = card("Keyword Dependency Moat") {
@@ -58,8 +64,39 @@ class KeywordFilterDependencyTest : FunSpec({
         spell { val t = target(TargetFilter.Creature); effect = Effects.RemoveAllAbilities(t) }
     }
 
+    val wall = card("Keyword Dependency Warded Wall") {
+        manaCost = "{0}"; typeLine = "Creature — Wall"; power = 0; toughness = 4
+        keywords(Keyword.DEFENDER)
+        staticAbility {
+            ability = ConditionalStaticAbility(
+                GrantKeyword(Keyword.INDESTRUCTIBLE, Filters.Self),
+                Conditions.SourceHasKeyword(Keyword.DEFENDER)
+            )
+        }
+    }
+    val freeWall = card("Keyword Dependency Free Wall") {
+        manaCost = "{0}"; typeLine = "Creature — Wall"; power = 0; toughness = 4
+        keywords(Keyword.DEFENDER)
+        staticAbility {
+            ability = ConditionalStaticAbility(
+                GrantKeyword(Keyword.HASTE, Filters.Self),
+                NotCondition(Conditions.SourceHasKeyword(Keyword.DEFENDER))
+            )
+        }
+    }
+    val unwall = card("Keyword Dependency Unwall") {
+        manaCost = "{0}"; typeLine = "Instant"
+        spell { val t = target(TargetFilter.Creature); effect = Effects.RemoveKeyword(Keyword.DEFENDER, t) }
+    }
+    val rewall = card("Keyword Dependency Rewall") {
+        manaCost = "{0}"; typeLine = "Instant"
+        spell { val t = target(TargetFilter.Creature); effect = Effects.GrantKeyword(Keyword.DEFENDER, t) }
+    }
+
     fun driver() = GameTestDriver().apply {
-        registerCards(TestCards.all + listOf(moat, skyAnthem, skyWatch, groundedSky, flyer, jump, ground, mute))
+        registerCards(
+            TestCards.all + listOf(moat, skyAnthem, skyWatch, groundedSky, flyer, jump, ground, mute, wall, freeWall, unwall, rewall)
+        )
         initMirrorMatch(Deck.of("Forest" to 40))
         passPriorityUntil(Step.PRECOMBAT_MAIN)
     }
@@ -153,5 +190,30 @@ class KeywordFilterDependencyTest : FunSpec({
         d.state.projectedState.getPower(bird) shouldBe 2
         d.cast(ground.name, bird)
         d.state.projectedState.getPower(bird) shouldBe 1
+    }
+
+    test("a keyword-reading source condition is re-checked after a newer removal of that keyword") {
+        val d = driver()
+        val me = d.activePlayer!!
+        val w = d.putCreatureOnBattlefield(me, wall.name)
+        d.state.projectedState.hasKeyword(w, Keyword.INDESTRUCTIBLE) shouldBe true
+
+        d.cast(unwall.name, w)
+        d.state.projectedState.hasKeyword(w, Keyword.DEFENDER) shouldBe false
+        d.state.projectedState.hasKeyword(w, Keyword.INDESTRUCTIBLE) shouldBe false
+
+        d.cast(rewall.name, w)
+        d.state.projectedState.hasKeyword(w, Keyword.DEFENDER) shouldBe true
+        d.state.projectedState.hasKeyword(w, Keyword.INDESTRUCTIBLE) shouldBe true
+    }
+
+    test("a negated keyword condition reads the newer removal too") {
+        val d = driver()
+        val me = d.activePlayer!!
+        val w = d.putCreatureOnBattlefield(me, freeWall.name)
+        d.state.projectedState.hasKeyword(w, Keyword.HASTE) shouldBe false
+
+        d.cast(unwall.name, w)
+        d.state.projectedState.hasKeyword(w, Keyword.HASTE) shouldBe true
     }
 })

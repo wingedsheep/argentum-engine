@@ -7453,6 +7453,83 @@
     ]
 }
 
+// Manor Gargoyle
+{
+    "name": "Manor Gargoyle",
+    "manaCost": "{5}",
+    "typeLine": "Artifact Creature — Gargoyle",
+    "oracleText": "Defender\nThis creature has indestructible as long as it has defender.\n{1}: Until end of turn, this creature loses defender and gains flying.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "DEFENDER"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Manor Gargoyle:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "RemoveKeyword",
+                            "keyword": "DEFENDER",
+                            "target": "Self"
+                        },
+                        {
+                            "type": "GrantKeyword",
+                            "keyword": "FLYING",
+                            "target": "Self"
+                        }
+                    ]
+                },
+                "descriptionOverride": "{1}: Until end of turn, this creature loses defender and gains flying."
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantKeyword",
+                    "keyword": "INDESTRUCTIBLE",
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "kw:defender"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "228",
+        "rarity": "RARE",
+        "artist": "Matt Stewart",
+        "flavorText": "Nothing could break it but the fall.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/b/6bb40965-9096-4a19-b71d-4da2a5b36baa.jpg?1783940900",
+        "rulings": [
+            {
+                "date": "2013-07-01",
+                "text": "Lethal damage dealt to Manor Gargoyle while it has indestructible will stay marked on it that turn. If Manor Gargoyle loses indestructible after having been dealt lethal damage earlier in the turn, it will be destroyed."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
+}
+
 // Manor Skeleton
 {
     "name": "Manor Skeleton",
