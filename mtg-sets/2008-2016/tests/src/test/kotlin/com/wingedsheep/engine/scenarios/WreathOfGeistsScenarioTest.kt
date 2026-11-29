@@ -10,7 +10,7 @@ import io.kotest.matchers.shouldBe
  * cards in your graveyard."
  *
  * Pins that X counts the Aura controller's graveyard — not the enchanted creature's controller's —
- * and only creature cards in it, and that X tracks the graveyard as it changes.
+ * and only creature cards in it.
  */
 class WreathOfGeistsScenarioTest : ScenarioTestBase() {
 

@@ -3078,7 +3078,7 @@ object CardIntentAnalyzer {
         // and its controller only casts it to be that player: Psychic Transfer at 4 against 9.
         is ExchangeLifeTotalsEffect -> setOf(IntentTag.LIFEGAIN)
         // "Exchange your life total with this creature's toughness" (Tree of Redemption) is the same
-        // swap against a stat: its controller only makes it when the total goes up (rule 701.12c).
+        // swap against a stat: its controller only makes it when the total goes up (rule 701.12g).
         // Pointed at an opponent's life (Tree of Perdition) it is only made to drop that total — a
         // clock on the player, the reading "target opponent loses life" gets.
         is ExchangeLifeAndStatEffect -> when {
