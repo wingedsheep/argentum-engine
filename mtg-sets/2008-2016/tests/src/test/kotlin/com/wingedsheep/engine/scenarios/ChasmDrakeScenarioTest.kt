@@ -28,7 +28,8 @@ class ChasmDrakeScenarioTest : ScenarioTestBase() {
 
             game.passUntilPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
             game.declareAttackers(mapOf("Chasm Drake" to 2, "Grizzly Bears" to 2)).error shouldBe null
-            if (game.hasPendingDecision()) game.selectTargets(listOf(bears)).error shouldBe null
+            game.hasPendingDecision() shouldBe true
+            game.selectTargets(listOf(bears)).error shouldBe null
             game.resolveStack()
 
             game.state.projectedState.hasKeyword(bears, Keyword.FLYING) shouldBe true
