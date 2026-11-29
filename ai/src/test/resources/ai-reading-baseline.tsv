@@ -1823,6 +1823,7 @@ Bitterblade Warrior
 Bitterbloom Bearer
 Bitterblossom
 Bitterbow Sharpshooters
+Bitterheart Witch
 Bituminous Blast
 Black Cat
 Black Cat, Cunning Thief
@@ -2864,6 +2865,7 @@ Captured by the Consulate
 Caradora, Heart of Alacria
 Carapace Forger
 Caravan Hurda
+Caravan Vigil
 Carbonize
 Cardassia Prime
 Careening Mine Cart
@@ -3992,6 +3994,7 @@ Creeping Corrosion
 Creeping Dread
 Creeping Mold
 Creeping Peeper
+Creeping Renaissance
 Creeping Trailblazer
 Creepy Doll
 Creepy Puppeteer
@@ -4480,6 +4483,7 @@ Daybreak Chaplain
 Daybreak Charger
 Daybreak Chimera
 Daybreak Combatants
+Daybreak Ranger
 Daydream
 Daysquad Marshal
 Dazzling Angel
@@ -6214,6 +6218,7 @@ Essence Symbiote
 Essence Warden
 Essence of Antiquity
 Essence of Orthodoxy
+Essence of the Wild
 Essenceknit Scholar
 Estrid's Invocation
 Estwald Shieldbasher
@@ -6293,7 +6298,7 @@ Evolved Spinoderm
 Evolving Adaptive
 Evolving Door
 Evolving Wilds
-Evra, Halcyon Witness	intent: ExchangeLifeAndStatEffect
+Evra, Halcyon Witness
 Exalted Angel
 Exalted Flamer of Tzeentch
 Exalted Sunborn
@@ -7405,6 +7410,7 @@ Fugitive Droid
 Fugitive Listener
 Fugitive Wizard
 Full Bore
+Full Moon's Rise
 Full Steam Ahead
 Full Throttle	intent: AddCombatPhaseEffect; intent: ForEach>TapUntapEffect
 Fully Grown
@@ -7604,6 +7610,7 @@ Gathering Stone
 Gathering Throng
 Gathering of Darkness
 Gatstaf Arsonists
+Gatstaf Shepherd
 Gauntlet of Might
 Gauntlets of Chaos	polarity: Pipeline(AttachedTo→graveyard)
 Gauntlets of Light
@@ -7739,6 +7746,7 @@ Ghitu Lavarunner
 Ghitu War Cry
 Ghor-Clan Rampager
 Ghor-Clan Wrecker
+Ghost Quarter
 Ghost Ship
 Ghost Tactician
 Ghost Town
@@ -8540,6 +8548,7 @@ Grixis Battlemage
 Grixis Charm
 Grizzled Angler
 Grizzled Leotau
+Grizzled Outcasts
 Grizzled Outrider
 Grizzly Bears
 Grizzly Ghoul
@@ -11804,6 +11813,7 @@ Make Your Mark
 Make Your Move
 Make Your Own Luck
 Make a Stand
+Make a Wish
 Makeshift Battalion
 Makeshift Binding
 Makeshift Mannequin
@@ -12632,6 +12642,7 @@ Moldering Karok
 Moldervine Cloak
 Moldervine Reclamation
 Moldgraf Millipede
+Moldgraf Monstrosity
 Moldgraf Scavenger
 Mole Man, Moloid Master
 Molecular Modifier
@@ -20745,7 +20756,8 @@ Treasure Vault
 Treasured Find
 Treasury Thrull
 Tree Monkey
-Tree of Perdition	intent: ExchangeLifeAndStatEffect; polarity: ExchangeLifeAndStatEffect
+Tree of Perdition
+Tree of Redemption
 Tree of Tales
 Treefolk Harbinger
 Treefolk Healer
@@ -21051,6 +21063,7 @@ Ulvenwald Bear
 Ulvenwald Captive
 Ulvenwald Hydra
 Ulvenwald Mysteries
+Ulvenwald Mystics
 Ulvenwald Observer
 Ulvenwald Oddity
 Ulvenwald Tracker
@@ -22685,6 +22698,7 @@ Woodland Guidance
 Woodland Liege
 Woodland Mystic
 Woodland Patrol
+Woodland Sleuth
 Woodland Stream
 Woodland Wanderer
 Woodland Weavemaster
@@ -22740,6 +22754,7 @@ Wrath of God
 Wrath of the Bloodmane
 Wrath of the Skies
 Wrathful Red Dragon
+Wreath of Geists
 Wreck Remover
 Wreckage Wickerfolk
 Wrecking Beast
