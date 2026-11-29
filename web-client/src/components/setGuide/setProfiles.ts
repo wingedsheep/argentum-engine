@@ -452,6 +452,24 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Clash', inPlay: 'Both players reveal their top card for a bonus, which also lets you send bad draws to the bottom.' },
     ],
   },
+  ISD: {
+    tagline: "Gothic horror on Innistrad: a tribal, graveyard-heavy format where flashback spells strike twice and Human Werewolves flip when the table goes quiet.",
+    setting: 'Innistrad, a plane where the last human parishes hold out against werewolves, vampires, zombies and restless spirits.',
+    gameplay: "Games are mid-paced and reward planning around the graveyard. Flashback lets many spells be cast again from the graveyard, so self-mill, looting and creature trades are real card advantage, and morbid cards get a bonus if a creature died this turn. Human Werewolves transform when a turn passes with no spells cast, so both players weigh casting something every turn. Every pack carries one double-faced card, and the tribes pull towards colour pairs: Spirits in white-blue, Zombies in blue-black, Vampires in black-red, Werewolves in red-green, and Humans in white with green or red.",
+    tips: [
+      'Count flashback as card advantage: a spell you can cast twice is worth more than its front half, so self-mill is a plan, not a cost.',
+      'Mind the werewolves: cast a spell each turn while an opposing Werewolf is on its human side, or it flips and outgrows your blockers.',
+      'Trade before your morbid spells: kill or sacrifice a creature first in the turn, then cast the card that rewards a death.',
+    ],
+    tryIf: 'tribal synergies, graveyard value and transforming double-faced cards',
+    power: 3, speed: 3, complexity: 3,
+    themes: ['tribal', 'graveyard'],
+    mechanics: [
+      { name: 'Flashback', inPlay: 'Many instants and sorceries can be cast a second time from your graveyard for their flashback cost, so milling yourself and discarding them can be a gain.' },
+      { name: 'Transform', inPlay: 'Double-faced cards flip; Human Werewolves turn into bigger night faces when a turn passes with no spells cast and flip back when a player casts two spells in a turn.' },
+      { name: 'Morbid', inPlay: 'Cards get a bonus if a creature died this turn, so combat trades and sacrifices are worth sequencing before you cast them.' },
+    ],
+  },
   DKA: {
     tagline: "Night falls on Innistrad: a tribal, graveyard-heavy format where flashback spells strike twice and undying creatures refuse to stay dead.",
     setting: 'Innistrad as the darkness deepens, with werewolves, vampires, zombies and spirits pressing the last human strongholds.',

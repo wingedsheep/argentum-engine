@@ -1434,6 +1434,47 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         (dfcRares.toDouble() / packs) shouldBe ((1.0 / 6) plusOrMinus 0.03)
     }
 
+    test("Innistrad draft pack opens a double-faced card of any rarity beside 9 commons, 3 uncommons and a rare") {
+        // Draft Booster (collation per taw/magic-search-engine data/boosters/isd/draft.yaml): 9 single-faced commons,
+        // 3 single-faced uncommons, a single-faced rare or mythic, a basic (supplied at deck building), and a
+        // double-faced slot replacing a common (121-card sheet: each common x11, each uncommon x6, each rare x2, the
+        // mythic x1). The foil replacing a common in 9 packs of 40 is cosmetic and not modelled.
+        val isd = boosterGenerator.availableSets["ISD"].shouldNotBeNull()
+        isd.fullyImplemented shouldBe true
+        isd.boosterStrategy.shouldBeInstanceOf<DedicatedSlotBooster>()
+        val eligible = isd.cards.filter { it.metadata.inBooster && !it.typeLine.isBasicLand }
+        // Scryfall `set:isd is:booster -t:basic`.
+        eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.COMMON to 107, Rarity.UNCOMMON to 67, Rarity.RARE to 59, Rarity.MYTHIC to 16,
+        )
+        // Scryfall `set:isd is:dfc`: 6 commons, 7 uncommons, 6 rares, 1 mythic.
+        eligible.filter { it.isDoubleFaced }.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.COMMON to 6, Rarity.UNCOMMON to 7, Rarity.RARE to 6, Rarity.MYTHIC to 1,
+        )
+        val eligibleNames = eligible.mapTo(hashSetOf()) { it.name }
+        val dfcRarities = mutableMapOf<Rarity, Int>()
+        val packs = 4000
+        repeat(packs) {
+            val pack = boosterGenerator.generateBooster("ISD")
+            val (dfcs, singles) = pack.partition { it.isDoubleFaced }
+            withClue("pack ${pack.map { it.name }}") {
+                pack.size shouldBe 14
+                pack.map { it.name }.toSet().size shouldBe 14
+                pack.all { it.name in eligibleNames } shouldBe true
+                dfcs.size shouldBe 1
+                singles.count { it.metadata.rarity == Rarity.COMMON } shouldBe 9
+                singles.count { it.metadata.rarity == Rarity.UNCOMMON } shouldBe 3
+                singles.count { it.metadata.rarity == Rarity.RARE || it.metadata.rarity == Rarity.MYTHIC } shouldBe 1
+            }
+            dfcRarities.merge(dfcs.single().metadata.rarity, 1, Int::plus)
+        }
+        // 66 : 42 : 12 : 1 out of 121.
+        (dfcRarities.getOrDefault(Rarity.COMMON, 0).toDouble() / packs) shouldBe ((66.0 / 121) plusOrMinus 0.03)
+        (dfcRarities.getOrDefault(Rarity.UNCOMMON, 0).toDouble() / packs) shouldBe ((42.0 / 121) plusOrMinus 0.03)
+        (dfcRarities.getOrDefault(Rarity.RARE, 0).toDouble() / packs) shouldBe ((12.0 / 121) plusOrMinus 0.015)
+        (dfcRarities.getOrDefault(Rarity.MYTHIC, 0).toDouble() / packs) shouldBe ((1.0 / 121) plusOrMinus 0.006)
+    }
+
     test("Dark Ascension draft pack opens a double-faced card of any rarity beside 9 commons, 3 uncommons and a rare") {
         // Draft Booster (collation per taw/magic-search-engine data/boosters/dka/draft.yaml): 9 single-faced commons,
         // 3 single-faced uncommons, a single-faced rare or mythic, and an extra double-faced slot (sheet: each common
