@@ -936,6 +936,16 @@ object CardIntentAnalyzer {
                     leaf.space == IterationSpace.Targets && requirements.size == 1 &&
                         EffectWalker.payoffLeaves(leaf.body).all { it is MoveToZoneEffect } ->
                         readingLeaves(leaf.body, requirements)
+                    // The same return spelled `Effects.ForEachTargetOf` (Ghoulcaller's Chant, Inscription
+                    // of Insight) visits one declaration's picks as `IterationEntity`: read each move
+                    // against that declaration's slot, so a card out of our graveyard is recursion.
+                    iteratedSlot(leaf, requirements) >= 0 &&
+                        EffectWalker.payoffLeaves(leaf.body).all { it is MoveToZoneEffect && it.target == EffectTarget.IterationEntity } -> {
+                        val slot = iteratedSlot(leaf, requirements)
+                        EffectWalker.payoffLeaves(leaf.body).flatMap {
+                            readingLeaves((it as MoveToZoneEffect).copy(target = EffectTarget.ContextTarget(slot)), requirements)
+                        }
+                    }
                     // "Exile any number of target creatures. For each creature exiled this way, its
                     // controller creates a 4/4 Sphinx" (Hour of Need) gathers each target as
                     // `ContextTarget(0)` and exiles it behind an "if you do" gate, to ask what left:
@@ -1332,6 +1342,12 @@ object CardIntentAnalyzer {
         return exiles && usesTheExiledCard(leaves.flatMap { leaf ->
             if (leaf is ForEachEffect) EffectWalker.payoffLeaves(leaf.body) else listOf(leaf)
         })
+    }
+
+    /** The requirement slot a `ForEachTargetOf` loop visits, or -1 for any other loop. */
+    private fun iteratedSlot(loop: ForEachEffect, requirements: List<TargetRequirement>): Int {
+        val space = loop.space as? IterationSpace.TargetsOf ?: return -1
+        return requirements.indexOfFirst { it.id == space.group }
     }
 
     internal fun graveyardMoveOf(move: MoveToZoneEffect, requirements: List<TargetRequirement>): GraveyardMove? {
