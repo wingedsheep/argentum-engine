@@ -96,6 +96,25 @@ token-art-gaps:
 token-art-sync:
     scripts/gradle-locked :mtg-sets:syncTokenArt
 
+# Writes mtg-sets/src/main/resources/printing-catalog.jsonl: every paper printing of an implemented
+# card the corpus doesn't author, so the deckbuilder's printing picker offers its art. Downloads
+# Scryfall's Default Cards bulk (~80 MB, cached a day under ~/.cache/scryfall).
+# Refresh the alternate-art printing catalog (Secret Lair, promos, showcase) — re-run after adding cards
+[group: 'build']
+sync-printing-catalog:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    dump="$HOME/.cache/scryfall/_bulk-default-cards.jsonl.gz"
+    mkdir -p "$(dirname "$dump")"
+    if [[ ! -f "$dump" || -n "$(find "$dump" -mtime +1)" ]]; then
+        uri=$(curl -fsS -H 'User-Agent: argentum-engine/printing-catalog' -H 'Accept: application/json' \
+            https://api.scryfall.com/bulk-data/default-cards \
+            | python3 -c 'import sys, json; print(json.load(sys.stdin)["jsonl_download_uri"])')
+        curl -fsS -H 'User-Agent: argentum-engine/printing-catalog' -o "$dump.tmp" "$uri"
+        mv "$dump.tmp" "$dump"
+    fi
+    scripts/gradle-locked :mtg-sets:syncPrintingCatalogFromDump --args="$dump"
+
 # CLASS options (all in :ai): AdvisorBenchmark   - AI advisor vs random, per-card timing
 #                             GameBenchmark      - full AI-vs-AI games, sealed decks
 #                             RandomActionBenchmark - raw engine throughput (see benchmark-random)

@@ -3,6 +3,7 @@ package com.wingedsheep.gameserver.controller
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.registry.PrintingRegistry
 import com.wingedsheep.mtg.sets.MtgSetCatalog
+import com.wingedsheep.mtg.sets.printings.PrintingCatalog
 import com.wingedsheep.sdk.model.Printing
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
@@ -13,7 +14,8 @@ import org.springframework.web.bind.annotation.RestController
 /**
  * Per-printing catalog endpoints for the deckbuilder picker and the saved-deck browser.
  *
- * - `GET /api/cards/{name}/printings`  — every known printing of a single card.
+ * - `GET /api/cards/{name}/printings`  — every pinnable printing of a single card: the authored
+ *   ones plus the supplementary Scryfall catalog (Secret Lair, promos, alternate frames).
  * - `GET /api/printings?names=A,B,C`   — batched lookup keyed by card name (saved-deck preview).
  *
  * Sits next to [CardsController] (which serves the canonical/default printing per card)
@@ -47,13 +49,13 @@ class PrintingsController(
     }
 
     /**
-     * Resolve every known printing of [name]. Falls back to the default printing synthesised
+     * Resolve every pinnable printing of [name] (authored + supplementary catalog). Falls back to the default printing synthesised
      * from the card's own [com.wingedsheep.sdk.model.CardDefinition] when the registry has no
      * explicit rows — this keeps the picker functional for cards whose Scryfall ingestion
      * hasn't run yet. Returns `null` when neither registry knows the card.
      */
     private fun resolvePrintings(name: String): List<PrintingDTO>? {
-        val fromRegistry = printingRegistry.printingsOf(name)
+        val fromRegistry = printingRegistry.pickablePrintingsOf(name)
         if (fromRegistry.isNotEmpty()) {
             return fromRegistry
                 .sortedWith(printingOrder)
@@ -96,7 +98,7 @@ class PrintingsController(
 
     private fun Printing.toDto(): PrintingDTO = PrintingDTO(
         setCode = setCode,
-        setName = MtgSetCatalog.byCode(setCode)?.displayName,
+        setName = MtgSetCatalog.byCode(setCode)?.displayName ?: PrintingCatalog.setName(setCode),
         collectorNumber = collectorNumber,
         imageUri = imageUri,
         backFaceImageUri = backFaceImageUri,

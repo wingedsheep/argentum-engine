@@ -195,4 +195,22 @@ class PrintingsControllerTest : FunSpec({
         val dto = response.body.shouldNotBeNull().single()
         dto.setName shouldBe "Edge of Eternities"
     }
+
+    test("supplementary catalog printings are listed alongside the authored ones") {
+        val printings = PrintingRegistry().apply {
+            register(Printing(
+                oracleId = "bolt-oracle", name = "Lightning Bolt", setCode = "M10", collectorNumber = "146",
+                releaseDate = "2009-07-17",
+            ))
+            registerSupplementary(Printing(
+                oracleId = "bolt-oracle", name = "Lightning Bolt", setCode = "SLD", collectorNumber = "999",
+                releaseDate = "2024-01-01", borderColor = "borderless",
+            ))
+        }
+        val body = PrintingsController(registry, printings).getPrintingsForCard("Lightning Bolt").body.shouldNotBeNull()
+
+        body.map { it.setCode } shouldContainExactly listOf("SLD", "M10")
+        body.first().borderColor shouldBe "borderless"
+        body.first().setName shouldBe "Secret Lair Drop"
+    }
 })

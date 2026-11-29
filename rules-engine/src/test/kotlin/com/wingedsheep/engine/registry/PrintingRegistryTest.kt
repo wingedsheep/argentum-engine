@@ -200,4 +200,37 @@ class PrintingRegistryTest : FunSpec({
         registry.printingsOf("Lightning Bolt") shouldBe emptyList()
         registry.printingsOfOracle("bolt-oracle") shouldBe emptyList()
     }
+    test("supplementary printings resolve and are pickable but stay out of the authored indexes") {
+        val registry = PrintingRegistry()
+        val m10 = bolt("M10", "146", releaseDate = "2009-07-17")
+        val sld = bolt("SLD", "1001", releaseDate = "2024-01-01")
+        registry.register(m10)
+        registry.registerSupplementary(sld)
+
+        registry.getPrinting(sld.ref) shouldBe sld
+        registry.hasPrinting(sld.ref) shouldBe true
+        registry.pickablePrintingsOf("Lightning Bolt") shouldContainExactlyInAnyOrder listOf(m10, sld)
+        // Newer, but supplementary: never the default, never in the authored indexes.
+        registry.defaultPrinting("Lightning Bolt") shouldBe m10
+        registry.printingsOf("Lightning Bolt") shouldBe listOf(m10)
+        registry.allPrintings() shouldBe listOf(m10)
+        registry.supplementarySize shouldBe 1
+    }
+
+    test("a primary printing always wins over a supplementary one with the same ref") {
+        val registry = PrintingRegistry()
+        val authored = bolt("M10", "146").copy(artist = "Authored")
+        val catalog = bolt("M10", "146").copy(artist = "Catalog")
+
+        registry.register(authored)
+        registry.registerSupplementary(catalog)
+        registry.getPrinting(authored.ref) shouldBe authored
+        registry.supplementarySize shouldBe 0
+
+        val later = PrintingRegistry()
+        later.registerSupplementary(catalog)
+        later.register(authored)
+        later.getPrinting(authored.ref) shouldBe authored
+        later.pickablePrintingsOf("Lightning Bolt") shouldBe listOf(authored)
+    }
 })

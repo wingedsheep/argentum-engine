@@ -2,7 +2,10 @@ package com.wingedsheep.gameserver.config
 
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 
 /**
  * Guards the deckbuilder default-printing wiring against the regression where a set that ships
@@ -33,5 +36,14 @@ class GameBeansConfigPrintingTest : FunSpec({
         val default = printingRegistry.defaultPrinting("Dawnhand Dissident").shouldNotBeNull()
         default.collectorNumber shouldBe "98"
         default.isAlternateFrame shouldBe false
+    }
+
+    test("catalog printings (FDN's Massacre Wurm reprint) are pinnable but never the default") {
+        val fdn = printingRegistry.getPrinting("FDN", "754").shouldNotBeNull()
+        fdn.name shouldBe "Massacre Wurm"
+        printingRegistry.pickablePrintingsOf("Massacre Wurm").map { it.ref } shouldContain fdn.ref
+        // The newest printing of all, yet the catalog default stays an authored one.
+        printingRegistry.printingsOf("Massacre Wurm").map { it.ref } shouldNotContain fdn.ref
+        printingRegistry.defaultPrinting("Massacre Wurm").shouldNotBeNull().ref shouldNotBe fdn.ref
     }
 })
