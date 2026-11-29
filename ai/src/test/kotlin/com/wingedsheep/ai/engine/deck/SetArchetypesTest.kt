@@ -1027,6 +1027,33 @@ class SetArchetypesTest : StringSpec({
         )
     }
 
+    "Innistrad has no gold signposts, so it models all ten pairs from its tribes and graveyard mechanics" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("isd"))
+
+        synergies.setName shouldBe "Innistrad"
+        synergies.archetypes.map { it.name } shouldContainExactly listOf(
+            "Spirits",
+            "Zombies",
+            "Vampires",
+            "Werewolves",
+            "Travel Preparations",
+            "Humans Sacrifice",
+            "Burning Vengeance",
+            "Spider Spawning",
+            "Humans Aggro",
+            "Self-Mill",
+        )
+        synergies.archetypes.map { it.colors.toSet() } shouldContainExactly ALL_COLOR_PAIRS.toList()
+        synergies.archetypes.filter { it.creatureTypes.isNotEmpty() }.associate { it.name to it.creatureTypes } shouldBe mapOf(
+            "Spirits" to listOf("Spirit"),
+            "Zombies" to listOf("Zombie"),
+            "Vampires" to listOf("Vampire"),
+            "Werewolves" to listOf("Werewolf", "Wolf"),
+            "Travel Preparations" to listOf("Human"),
+            "Humans Aggro" to listOf("Human"),
+        )
+    }
+
     "Dark Ascension pairs its four gold signposts' tribes with six mechanic-led decks" {
         val synergies = requireNotNull(SetArchetypes.getForSet("dka"))
 
