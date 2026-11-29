@@ -939,10 +939,9 @@ object CardIntentAnalyzer {
                     // The same return spelled `Effects.ForEachTargetOf` (Ghoulcaller's Chant, Inscription
                     // of Insight) visits one declaration's picks as `IterationEntity`: read each move
                     // against that declaration's slot, so a card out of our graveyard is recursion.
-                    leaf.space is IterationSpace.TargetsOf &&
-                        requirements.any { it.id == (leaf.space as IterationSpace.TargetsOf).group } &&
+                    iteratedSlot(leaf, requirements) >= 0 &&
                         EffectWalker.payoffLeaves(leaf.body).all { it is MoveToZoneEffect && it.target == EffectTarget.IterationEntity } -> {
-                        val slot = requirements.indexOfFirst { it.id == (leaf.space as IterationSpace.TargetsOf).group }
+                        val slot = iteratedSlot(leaf, requirements)
                         EffectWalker.payoffLeaves(leaf.body).flatMap {
                             readingLeaves((it as MoveToZoneEffect).copy(target = EffectTarget.ContextTarget(slot)), requirements)
                         }
@@ -1343,6 +1342,12 @@ object CardIntentAnalyzer {
         return exiles && usesTheExiledCard(leaves.flatMap { leaf ->
             if (leaf is ForEachEffect) EffectWalker.payoffLeaves(leaf.body) else listOf(leaf)
         })
+    }
+
+    /** The requirement slot a `ForEachTargetOf` loop visits, or -1 for any other loop. */
+    private fun iteratedSlot(loop: ForEachEffect, requirements: List<TargetRequirement>): Int {
+        val space = loop.space as? IterationSpace.TargetsOf ?: return -1
+        return requirements.indexOfFirst { it.id == space.group }
     }
 
     internal fun graveyardMoveOf(move: MoveToZoneEffect, requirements: List<TargetRequirement>): GraveyardMove? {
