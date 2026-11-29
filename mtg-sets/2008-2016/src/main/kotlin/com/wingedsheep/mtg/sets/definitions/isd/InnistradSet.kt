@@ -8,8 +8,7 @@ import com.wingedsheep.sdk.model.Printing
 /**
  * Innistrad (2011)
  *
- * mtgish-tooling auto-generated seed: only the cards relocated here as their canonical
- * earliest printing. Intentionally incomplete relative to the official set.
+ * Innistrad, every card authored.
  *
  * Set Code: ISD
  * Release Date: 2011-09-30
@@ -21,7 +20,6 @@ object InnistradSet : MtgSet {
     override val releaseDate = "2011-09-30"
     override val block = "Innistrad"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)
