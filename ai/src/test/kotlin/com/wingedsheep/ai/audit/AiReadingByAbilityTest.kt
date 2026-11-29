@@ -69,15 +69,15 @@ class AiReadingByAbilityTest : FunSpec({
     }
 
     test("combat and timing gaps are placed on the activated ability that has them") {
-        // "{3}: Until end of turn, this creature loses defender and gains flying."
-        val reading = AiReadingAudit.read(card("Gargoyle Sentinel"))
+        // "{1}: This creature can't be blocked this turn except by creatures with haste."
+        val reading = AiReadingAudit.read(card("Gingerbrute"))
         val activated = reading.abilities.filter { it.ability.kind == AbilityKind.ACTIVATED }
-        activated shouldHaveSize 1
-        val ability = activated.single()
+        activated shouldHaveSize 2
+        val ability = activated.first()
         ability.readFully shouldBe false
         ability.ability.title shouldBe "Activated ability ${ability.ability.number}"
-        ability.findings.filter { it.check == Check.COMBAT && !it.read }.map { it.effectType } shouldBe listOf("RemoveKeywordEffect")
-        ability.findings.filter { it.check == Check.TIMING && !it.read }.map { it.effectType } shouldBe listOf("RemoveKeywordEffect")
+        ability.findings.filter { it.check == Check.COMBAT && !it.read }.map { it.effectType } shouldBe listOf("GrantCantBeBlockedExceptByEffect")
+        ability.findings.filter { it.check == Check.TIMING && !it.read }.map { it.effectType } shouldBe listOf("GrantCantBeBlockedExceptByEffect")
         ability.findings.first { it.check == Check.TIMING && !it.read }.reason shouldBe "no timing for this until-end-of-turn effect"
     }
 

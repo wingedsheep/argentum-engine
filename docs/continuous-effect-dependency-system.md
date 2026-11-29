@@ -279,6 +279,13 @@ same-layer `GrantKeyword`/`RemoveKeyword` of one of those keywords, and on `Remo
 `GrantLandwalkFromChosen` and `GrantKeywordsOfCards`; `StateProjector` re-resolves the keyword-reading set
 where it applies (a CR 613.6 locked group keeps its frozen set).
 
+A static whose **condition** reads a keyword depends the same way: Manor Gargoyle's "has indestructible as long
+as it has defender" must apply after its own activation's newer "loses defender until end of turn", or the older
+grant would see defender still present. `keywordsReadBy(Condition)` reads the `EntityMatches` filters of an
+effect's `sourceCondition` and `grantCondition` (through `AllConditions`/`AnyCondition`/`NotCondition`), and
+those keywords join the filter's in the same dependency check. No re-resolve is needed: `EffectApplicator`
+evaluates the condition against the projection built so far, so ordering alone is enough.
+
 "Can't attack" and "can't block" are not characteristics but rules effects, applied after all other
 continuous effects (CR 613.11), so `StateProjector` defers `SetCantAttack` and `SetCantBlock` past Layer 6 and
 re-resolves their keyword-reading sets there: Moat's "creatures without flying can't attack" sees the flying

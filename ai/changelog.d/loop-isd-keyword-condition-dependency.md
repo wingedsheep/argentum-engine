@@ -1,0 +1,1 @@
+- #4924 The AI reads "this creature loses defender until end of turn" (Manor Gargoyle, Gargoyle Sentinel) as an attack opened for the turn: it activates it only before its own attackers are declared and counts the new attacker in an opponent's crack-back.

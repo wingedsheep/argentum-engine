@@ -17760,7 +17760,10 @@ that works in both resolution and static-ability (projection) contexts.
   flying gate of Beast, Erudite Aerialist.
 - `SourceHasSubtype(subtype)` — `SourceMatches(GameObjectFilter.Any.withSubtype(...))`;
   Changeling is honored.
-- `SourceHasKeyword(keyword)` — `SourceMatches(GameObjectFilter.Any.withKeyword(...))`.
+- `SourceHasKeyword(keyword)` — `SourceMatches(GameObjectFilter.Any.withKeyword(...))`. As a
+  `ConditionalStaticAbility` condition ("has indestructible as long as it has defender", Manor Gargoyle) it is
+  checked after same-layer effects that grant or remove that keyword, whatever their timestamps (CR 613.8a) —
+  any `EntityMatches` keyword predicate in a static's condition is read this way.
 - `SourceHasAnotherActivatedAbility` — "Activate only if this creature has another activated
   ability": `SourceMatches(GameObjectFilter.Any.withActivatedAbilities(atLeast = 2))`. On an
   ability's own `ActivationRestriction.OnlyIfCondition`, the ability being activated is one of the

@@ -164,13 +164,14 @@ internal class CrackBackStress(
 
     /**
      * An affordable non-mana activation whose effect can change a fight — or keep one of our
-     * creatures out of the block that would hold their attack off ([CombatReach.BLOCK_DENIAL]).
+     * creatures out of the block that would hold their attack off ([CombatReach.BLOCK_DENIAL]) — or
+     * add an attacker to it ([CombatReach.ATTACKER]: one of theirs losing defender).
      */
     private fun usable(state: GameState, offer: LegalAction): Boolean {
         if (!offer.affordable || offer.isManaAbility || offer.hasUnfillableTargetRequirement) return false
         val activation = offer.action as? ActivateAbility ?: return false
         val reach = CombatResponses.reachOf(state, activation, cardRegistry).orEmpty()
-        return CombatReach.FIGHT in reach || CombatReach.BLOCK_DENIAL in reach
+        return CombatReach.FIGHT in reach || CombatReach.BLOCK_DENIAL in reach || CombatReach.ATTACKER in reach
     }
 
     companion object {

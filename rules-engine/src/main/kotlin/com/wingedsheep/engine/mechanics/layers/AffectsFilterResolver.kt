@@ -35,6 +35,12 @@ import com.wingedsheep.engine.state.components.identity.MorphDataComponent
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.conditions.AllConditions
+import com.wingedsheep.sdk.scripting.conditions.AnyCondition
+import com.wingedsheep.sdk.scripting.conditions.Condition
+import com.wingedsheep.sdk.scripting.conditions.EntityMatches
+import com.wingedsheep.sdk.scripting.conditions.NotCondition
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
@@ -1256,6 +1262,23 @@ internal class AffectsFilterResolver(
  */
 internal fun keywordsReadBy(filter: AffectsFilter): Set<Keyword> {
     if (filter !is AffectsFilter.Generic) return emptySet()
+    return keywordsReadBy(filter.groupFilter.baseFilter)
+}
+
+/**
+ * The keywords a condition reads through an [EntityMatches] filter ("as long as it has
+ * defender", Manor Gargoyle), looking through [AllConditions] / [AnyCondition] / [NotCondition];
+ * empty for every other condition shape.
+ */
+internal fun keywordsReadBy(condition: Condition): Set<Keyword> = when (condition) {
+    is EntityMatches -> keywordsReadBy(condition.filter)
+    is AllConditions -> condition.conditions.flatMapTo(mutableSetOf(), ::keywordsReadBy)
+    is AnyCondition -> condition.conditions.flatMapTo(mutableSetOf(), ::keywordsReadBy)
+    is NotCondition -> keywordsReadBy(condition.condition)
+    else -> emptySet()
+}
+
+private fun keywordsReadBy(filter: GameObjectFilter): Set<Keyword> {
     val out = mutableSetOf<Keyword>()
     fun visit(p: CardPredicate) {
         when (p) {
@@ -1267,6 +1290,6 @@ internal fun keywordsReadBy(filter: AffectsFilter): Set<Keyword> {
             else -> {}
         }
     }
-    filter.groupFilter.baseFilter.cardPredicates.forEach(::visit)
+    filter.cardPredicates.forEach(::visit)
     return out
 }
