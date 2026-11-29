@@ -69,6 +69,7 @@ import com.wingedsheep.sdk.scripting.effects.SelectFromCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.RemoveFromCombatEffect
 import com.wingedsheep.sdk.scripting.effects.IterationSpace
 import com.wingedsheep.sdk.scripting.effects.CantCastSpellsEffect
+import com.wingedsheep.sdk.scripting.effects.ExchangeLifeAndStatEffect
 import com.wingedsheep.sdk.scripting.effects.ExchangeLifeTotalsEffect
 import com.wingedsheep.sdk.scripting.effects.SetLifeTotalEffect
 import com.wingedsheep.sdk.scripting.effects.GainLifeEffect
@@ -739,6 +740,13 @@ object TargetPolarityAnalyzer {
             // "Target player reveals cards from the top of their library until they reveal a land
             // card, then puts those cards into their graveyard" (Balustrade Spy): a dig of unknown
             // depth off that player's top, read as the fixed-count gather above — binned, it is a mill.
+            // "Search your library for a Curse card, put it onto the battlefield attached to target
+            // player" (Bitterheart Witch): the player gets the Curse it is made to wear, and every
+            // Curse is an Aura aimed at its player's harm — the reading the enchanted-player move of
+            // Curse of Misfortunes gets ([enchantedPlayerCurseMoves]).
+            if (leaf is MoveCollectionEffect && leaf.from in curseGatherKeys(effect)) {
+                leaf.attachTo?.let { slotOf(it, requirements) }?.let { perSlot[it] += TargetPolarity.HARMFUL }
+            }
             if (leaf is GatherUntilMatchEffect) {
                 val reading = libraryTopPolarity(setOf(leaf.storeMatch, leaf.storeRevealed), effect)
                 if (reading != null) playerSlotOf(leaf.player, requirements)?.let { perSlot[it] += reading }
@@ -2422,6 +2430,13 @@ object TargetPolarityAnalyzer {
                 leaf.target.isSlot() -> listOf(leaf.target to TargetPolarity.HARMFUL)
                 else -> emptyList()
             }
+            // "Exchange target opponent's life total with this creature's toughness" (Tree of
+            // Perdition): the swap is only worth aiming at a player whose total it drops, so the
+            // life side is the opponent's. The creature whose stat is traded stays the board's call.
+            is ExchangeLifeAndStatEffect -> return buildList {
+                if (leaf.player.isSlot()) add(leaf.player to TargetPolarity.HARMFUL)
+                if (leaf.target.isSlot()) add(leaf.target to TargetPolarity.FLEXIBLE)
+            }
             // "Target player's life total becomes 1" (Vraska, Relic Seeker's −10):
             // a total set low is a loss for whoever holds it, and set high (20 or more) a gain. A
             // total in between, or one that depends on the board, could go either way for either
@@ -3222,16 +3237,29 @@ object TargetPolarityAnalyzer {
      * the enchant slot is cast on the side the Curses will pile onto.
      */
     private fun enchantedPlayerCurseMoves(effect: Effect): List<TargetPolarity> {
-        val leaves = EffectWalker.leaves(effect)
-        val gathersCurses = leaves.filterIsInstance<GatherCardsEffect>().any { gather ->
-            val filter = (gather.source as? CardSource.FromZone)?.filter ?: return@any false
-            filter.cardPredicates.any { it == CardPredicate.HasSubtype(Subtype("Curse")) }
-        }
-        if (!gathersCurses) return emptyList()
+        val curses = curseGatherKeys(effect)
+        if (curses.isEmpty()) return emptyList()
         val enchanted = EffectTarget.PlayerRef(Player.EnchantedPlayer)
-        return leaves.filterIsInstance<MoveCollectionEffect>()
-            .filter { it.attachTo == enchanted }
+        return EffectWalker.leaves(effect).filterIsInstance<MoveCollectionEffect>()
+            .filter { it.from in curses && it.attachTo == enchanted }
             .map { TargetPolarity.HARMFUL }
+    }
+
+    /**
+     * The collections [effect]'s pipeline holds Curse cards in: the gather of a search for "a Curse
+     * card", and the piles chosen out of it (choosing narrows a pile without changing what it holds).
+     */
+    private fun curseGatherKeys(effect: Effect): Set<String> {
+        val leaves = EffectWalker.leaves(effect)
+        val keys = leaves.filterIsInstance<GatherCardsEffect>().filter { gather ->
+            val filter = (gather.source as? CardSource.FromZone)?.filter ?: return@filter false
+            filter.cardPredicates.any { it == CardPredicate.HasSubtype(Subtype("Curse")) }
+        }.mapTo(mutableSetOf()) { it.storeAs }
+        if (keys.isEmpty()) return keys
+        for (select in leaves.filterIsInstance<SelectFromCollectionEffect>()) {
+            if (select.from in keys) keys += select.storeSelected
+        }
+        return keys
     }
 
     /**
