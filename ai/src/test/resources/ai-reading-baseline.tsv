@@ -7546,7 +7546,7 @@ Garenbrig Squire
 Gargadon
 Gargantuan Leech
 Gargos, Vicious Watcher
-Gargoyle Sentinel	combat: RemoveKeywordEffect; timing: RemoveKeywordEffect
+Gargoyle Sentinel
 Garland, Knight of Cornelia
 Garna, Bloodfist of Keld
 Garna, the Bloodflame	intent: ReturnCreaturesPutInGraveyardThisTurnEffect
@@ -8575,7 +8575,7 @@ Growth Curve
 Growth Cycle
 Growth Spiral
 Growth-Chamber Guardian
-Grozoth	combat: RemoveKeywordEffect; intent: RemoveKeywordEffect; timing: RemoveKeywordEffect
+Grozoth	intent: RemoveKeywordEffect
 Grub's Command
 Grub, Storied Matriarch
 Gruesome Deformity
@@ -11891,6 +11891,7 @@ Manifestation Sage
 Manifold Key
 Manifold Mouse
 Manipulate Fate
+Manor Gargoyle
 Manor Skeleton
 Manta Riders
 Manticore
@@ -19214,7 +19215,7 @@ Supreme Will
 Sure Strike
 Sure-Footed Infiltrator
 Sureshot Sower
-Surge Engine	combat: RemoveKeywordEffect; intent: ChangeColorEffect
+Surge Engine	intent: ChangeColorEffect
 Surge Mare
 Surge of Righteousness
 Surge of Salvation	timing: ForEach>GrantKeywordEffect; timing: GrantEvasionKeywordEffect
@@ -20389,7 +20390,7 @@ Tidehollow Strix
 Tidepool Turtle
 Tideshaper Mystic	intent: ChooseOptionEffect; intent: SetLandTypeEffect; polarity: SetLandTypeEffect
 Tidespout Tyrant
-Tidewater Minion	combat: RemoveKeywordEffect; intent: RemoveKeywordEffect; timing: RemoveKeywordEffect
+Tidewater Minion	intent: RemoveKeywordEffect
 Tidings
 Tidings of War
 Tidus, Blitzball Star
@@ -20578,7 +20579,7 @@ Tormenting Voice
 Tormentor's Helm
 Tormentor's Trident
 Tormod's Crypt
-Torpid Moloch	combat: RemoveKeywordEffect; intent: RemoveKeywordEffect; timing: RemoveKeywordEffect
+Torpid Moloch	intent: RemoveKeywordEffect
 Torpor Dust
 Torpor Orb
 Torrent Elemental
@@ -22575,7 +22576,7 @@ Wisecrack
 Wish	intent: GrantMayPlayFromExileEffect; intent: Pipeline(sideboard→?)
 Wishclaw Talisman
 Wishcoin Crab
-Wishful Merfolk	combat: RemoveKeywordEffect; intent: RemoveKeywordEffect; timing: RemoveKeywordEffect; timing: SetCreatureSubtypesEffect
+Wishful Merfolk	intent: RemoveKeywordEffect; timing: SetCreatureSubtypesEffect
 Wishing Well
 Wispdrinker Vampire
 Wispmare
