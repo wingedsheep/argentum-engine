@@ -43,7 +43,7 @@ class AuthControllerAvatarTest : FunSpec({
         every { cards.allCardNames() } returns setOf("Lightning Bolt")
         every { cards.getCard("Lightning Bolt") } returns bolt
         val printings = mockk<PrintingRegistry>()
-        every { printings.printingsOf(any()) } returns emptyList()
+        every { printings.pickablePrintingsOf(any()) } returns emptyList()
         val registry = SessionRegistry()
         val controller = AuthController(magicLinks, auth, mockk(), registry, AvatarValidator(cards, printings), false)
         return Triple(controller, magicLinks, registry)

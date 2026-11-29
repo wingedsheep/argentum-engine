@@ -103,6 +103,17 @@ tasks.register<JavaExec>("syncLegalityFromDump") {
     workingDir = rootProject.projectDir
 }
 
+// Offline sync of the supplementary printing catalog (alternate arts, Secret Lair, promos) from a
+// Scryfall "Default Cards" bulk dump. Prefer `just sync-printing-catalog`, which downloads the dump.
+// Run with: ./gradlew :mtg-sets:syncPrintingCatalogFromDump --args="/path/to/default-cards.jsonl.gz"
+tasks.register<JavaExec>("syncPrintingCatalogFromDump") {
+    description = "Populate printing-catalog.jsonl from a local Scryfall Default Cards dump."
+    group = "build"
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("com.wingedsheep.mtg.sets.printings.SyncPrintingCatalogFromDumpKt")
+    workingDir = rootProject.projectDir
+}
+
 // Offline sync of color identities. Walks every card definition .kt file under
 // mtg-sets/.../definitions/<set>/cards/ and adds or updates `colorIdentity = "..."` from a
 // Scryfall bulk-data dump.

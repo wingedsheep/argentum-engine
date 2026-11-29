@@ -12,6 +12,7 @@ import com.wingedsheep.gameserver.coverage.SetCoverageService
 import com.wingedsheep.gameserver.deck.PrimordialCardPool
 import com.wingedsheep.mtg.sets.tokens.TokenArtData
 import com.wingedsheep.mtg.sets.MtgSetCatalog
+import com.wingedsheep.mtg.sets.printings.PrintingCatalog
 import com.wingedsheep.mtg.sets.basicLandsFallback
 import com.wingedsheep.mtg.sets.definitions.custom.JustOneGlassToken
 import com.wingedsheep.mtg.sets.definitions.custom.SekshaasEarlySleeper
@@ -64,7 +65,7 @@ class GameBeansConfig(
     }
 
     /**
-     * Per-printing index. Populated in two passes:
+     * Per-printing index. Populated in three passes:
      *
      * 1. Synthesised defaults from every registered card — one printing row per
      *    `CardDefinition` derived from its `setCode` + `metadata.collectorNumber`.
@@ -72,10 +73,9 @@ class GameBeansConfig(
      * 2. Explicit reprint rows contributed by each [MtgSet] via `MtgSet.printings`.
      *    Reprints overwrite synthesised entries with the same `(setCode, collectorNumber)`
      *    so a hand-curated reprint always wins over auto-derivation.
-     *
-     * Real Scryfall printing data lands in a later phase via a classpath-loaded jsonl;
-     * until then these two passes are enough for the deckbuilder picker and the
-     * game-init art override to function.
+     * 3. The Scryfall [PrintingCatalog] — every other paper printing of a registered card
+     *    (Secret Lair, promos, showcase/borderless, unauthored sets), registered as
+     *    *supplementary*: pinnable from the printing picker, but never a card's default art.
      */
     @Bean
     fun printingRegistry(cardRegistry: CardRegistry): PrintingRegistry = PrintingRegistry().apply {
@@ -85,6 +85,7 @@ class GameBeansConfig(
         for (set in MtgSetCatalog.all) {
             register(set.printings)
         }
+        registerSupplementary(PrintingCatalog.printings.filter { cardRegistry.getCard(it.name) != null })
     }
 
     /** Primordial's per-pool printing index, shared by the deck validator and the card catalog. */

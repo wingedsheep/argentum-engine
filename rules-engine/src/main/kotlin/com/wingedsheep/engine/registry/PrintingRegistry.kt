@@ -34,6 +34,18 @@ class PrintingRegistry {
     private val byOracle = mutableMapOf<String, MutableList<Printing>>()
 
     /**
+     * Supplementary printings: every other paper printing of an implemented card (Secret Lair,
+     * promos, showcase and borderless variants, reprints in sets we haven't authored) loaded from
+     * the bundled Scryfall printing catalog. Players can pin them — [getPrinting] resolves them for
+     * deck validation and game-init art — and the picker lists them via [pickablePrintingsOf], but
+     * they deliberately stay out of [printingsOf], [defaultPrinting] and [allPrintings]: those
+     * describe the printings the *authored* corpus carries, which drive catalog art, the
+     * deckbuilder's set filter and Primordial's pools.
+     */
+    private val supplementaryByRef = mutableMapOf<PrintingRef, Printing>()
+    private val supplementaryByName = mutableMapOf<String, MutableList<Printing>>()
+
+    /**
      * Register a single printing. Idempotent on `PrintingRef` — re-registering the same
      * `(setCode, collectorNumber)` overwrites the prior entry. Useful when reloading
      * printing data from a refreshed Scryfall dump.
@@ -52,6 +64,22 @@ class PrintingRegistry {
 
     fun register(printings: Iterable<Printing>) {
         printings.forEach(::register)
+    }
+
+    /**
+     * Register a supplementary (catalog-only) printing — see [supplementaryByRef]. Never shadows a
+     * primary printing: a ref already registered through [register] is skipped, and a later
+     * [register] of the same ref takes precedence on lookup.
+     */
+    fun registerSupplementary(printing: Printing) {
+        val ref = printing.ref
+        if (ref in byRef || ref in supplementaryByRef) return
+        supplementaryByRef[ref] = printing
+        supplementaryByName.getOrPut(printing.name) { mutableListOf() }.add(printing)
+    }
+
+    fun registerSupplementary(printings: Iterable<Printing>) {
+        printings.forEach(::registerSupplementary)
     }
 
     /**
@@ -79,12 +107,24 @@ class PrintingRegistry {
         return synth
     }
 
-    fun getPrinting(ref: PrintingRef): Printing? = byRef[ref]
+    /** The printing at [ref], primary or supplementary — anything a deck may pin. */
+    fun getPrinting(ref: PrintingRef): Printing? = byRef[ref] ?: supplementaryByRef[ref]
 
     fun getPrinting(setCode: String, collectorNumber: String): Printing? =
-        byRef[PrintingRef(setCode, collectorNumber)]
+        getPrinting(PrintingRef(setCode, collectorNumber))
 
+    /** The authored (primary) printings of [name] — excludes the supplementary catalog. */
     fun printingsOf(name: String): List<Printing> = byName[name].orEmpty().toList()
+
+    /**
+     * Every printing a player can pin for [name]: the primary ones plus the supplementary catalog,
+     * minus any supplementary row a primary printing has since claimed.
+     */
+    fun pickablePrintingsOf(name: String): List<Printing> {
+        val primary = byName[name].orEmpty()
+        val extra = supplementaryByName[name].orEmpty().filter { it.ref !in byRef }
+        return primary + extra
+    }
 
     fun printingsOfOracle(oracleId: String): List<Printing> =
         byOracle[oracleId].orEmpty().toList()
@@ -114,16 +154,25 @@ class PrintingRegistry {
             .value
     }
 
-    fun hasPrinting(ref: PrintingRef): Boolean = ref in byRef
+    fun hasPrinting(ref: PrintingRef): Boolean = ref in byRef || ref in supplementaryByRef
 
-    /** Every registered printing, in no particular order — for indexes built over the whole corpus. */
+    /**
+     * Every registered primary printing, in no particular order — for indexes built over the whole
+     * corpus. Supplementary printings are excluded.
+     */
     fun allPrintings(): Collection<Printing> = byRef.values.toList()
 
+    /** Number of primary printings. */
     val size: Int get() = byRef.size
+
+    /** Number of supplementary printings. */
+    val supplementarySize: Int get() = supplementaryByRef.size
 
     fun clear() {
         byRef.clear()
         byName.clear()
         byOracle.clear()
+        supplementaryByRef.clear()
+        supplementaryByName.clear()
     }
 }

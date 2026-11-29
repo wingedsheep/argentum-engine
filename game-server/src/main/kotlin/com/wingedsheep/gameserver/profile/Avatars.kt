@@ -104,7 +104,7 @@ class AvatarValidator(
                 val card = cardRegistry.getCard(name) ?: continue
                 CardArtAvatar.pathOf(card.metadata.imageUri)?.let(::add)
                 CardArtAvatar.pathOf(card.backFace?.metadata?.imageUri)?.let(::add)
-                for (printing in printingRegistry.printingsOf(name)) {
+                for (printing in printingRegistry.pickablePrintingsOf(name)) {
                     CardArtAvatar.pathOf(printing.imageUri)?.let(::add)
                     CardArtAvatar.pathOf(printing.backFaceImageUri)?.let(::add)
                 }
