@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-isd',
+    date: '2026-11-29',
+    kind: 'set',
+    setCode: 'ISD',
+    title: 'Innistrad is complete',
+    body:
+      "The original gothic-horror plane: double-faced werewolves transform when a turn passes without spells, flashback turns your graveyard into a second hand, and morbid rewards you for every creature that died this turn. Drafts are tribal two-colour decks (Spirits fly, Zombies and self-mill skaabs recur, Vampires and Werewolves hit hard) where the humans hold the line.",
+    tryIf: 'tribal synergies, graveyard value and transforming double-faced cards',
+  },
+  {
     id: 'set-dka',
     date: '2026-11-28',
     kind: 'set',

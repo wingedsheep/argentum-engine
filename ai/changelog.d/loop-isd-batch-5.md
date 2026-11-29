@@ -1,0 +1,1 @@
+- #4926 The AI reads a self-shuffle whose dig puts the named card back into play (Mirror-Mad Phantasm) as a save (PROTECTION), not an unread ability
