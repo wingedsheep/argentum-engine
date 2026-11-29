@@ -1,1 +1,1 @@
-- #TBD The AI no longer weighs (or activates) crew on a Vehicle that is already a creature or is tapped — it sets the activation aside before simulating it, unless a "becomes crewed" trigger makes it pay
+- #4921 The AI no longer weighs (or activates) crew on a Vehicle that is already a creature or is tapped — it sets the activation aside before simulating it, unless a "becomes crewed" trigger makes it pay
