@@ -31,12 +31,12 @@ class DefenderLossReadingAiTest : ScenarioTestBase() {
 
     private val policy by lazy { HoldPolicy(intents, refuseUnspendableGrants = true) }
 
-    private fun verdictOn(activePlayer: Int, step: Step): TimingVerdict {
+    private fun verdictOn(activePlayer: Int, step: Step, summoningSick: Boolean = false): TimingVerdict {
         val game = scenario()
             .withPlayers()
             .withTurnNumber(6)
             .withActivePlayer(activePlayer)
-            .withCardOnBattlefield(1, "Manor Gargoyle")
+            .withCardOnBattlefield(1, "Manor Gargoyle", summoningSickness = summoningSick)
             .withLandsOnBattlefield(1, "Plains", 2)
             .withCardOnBattlefield(2, "Grizzly Bears")
             .build()
@@ -59,6 +59,9 @@ class DefenderLossReadingAiTest : ScenarioTestBase() {
         test("the activation is open before our attack and refused after it or on their turn") {
             withClue("in our first main phase the Gargoyle can still attack") {
                 verdictOn(activePlayer = 1, step = Step.PRECOMBAT_MAIN) shouldNotBe TimingVerdict.NoWindow
+            }
+            withClue("a Gargoyle that entered this turn can't attack whatever it loses") {
+                verdictOn(activePlayer = 1, step = Step.PRECOMBAT_MAIN, summoningSick = true) shouldBe TimingVerdict.NoWindow
             }
             withClue("in our second main phase the attack it opens is gone") {
                 verdictOn(activePlayer = 1, step = Step.POSTCOMBAT_MAIN) shouldBe TimingVerdict.NoWindow

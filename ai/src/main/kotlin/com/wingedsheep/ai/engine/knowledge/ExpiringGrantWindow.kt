@@ -1,6 +1,7 @@
 package com.wingedsheep.ai.engine.knowledge
 
 import com.wingedsheep.ai.engine.CombatMath
+import com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComponent
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.engine.handlers.PredicateContext
@@ -1055,7 +1056,8 @@ internal object ExpiringGrantWindow {
          * The payoff only lets [creature] attack ("loses defender until end of turn"). A blocker
          * never needed it — defender doesn't stop a block — so their turn has no fight for it; on
          * ours it is spent only while attackers are still to be declared, by an untapped creature
-         * that the ability doesn't tap. Summoning sickness is left to the leaf, as for `animates`.
+         * that the ability doesn't tap, isn't summoning sick and isn't kept home by another
+         * restriction — the defender it is about to lose aside.
          */
         attacks: Boolean = false,
     ): Boolean {
@@ -1064,7 +1066,9 @@ internal object ExpiringGrantWindow {
         if (attacks) {
             return state.isActiveTurnFor(playerId) && state.step in UNTIL_ATTACKERS_DECLARED &&
                 projected.isCreature(creature) && !(sourceTaps && creature == sourceId) &&
-                !entity.has<TappedComponent>()
+                !entity.has<TappedComponent>() && !projected.cantAttack(creature) &&
+                (!entity.has<SummoningSicknessComponent>() || projected.hasKeyword(creature, Keyword.HASTE) ||
+                    projected.canAttackAsThoughHasty(creature))
         }
         if (blocks) {
             if (state.isActiveTurnFor(playerId) || !projected.isCreature(creature)) return false
