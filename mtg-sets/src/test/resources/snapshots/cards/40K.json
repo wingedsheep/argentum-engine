@@ -437,6 +437,64 @@
     ]
 }
 
+// Sceptre of Eternal Glory
+{
+    "name": "Sceptre of Eternal Glory",
+    "manaCost": "{4}",
+    "typeLine": "Legendary Artifact",
+    "oracleText": "{T}: Add one mana of any color.\n{T}: Add three mana of any one color. Activate only if you control three or more lands with the same name.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Sceptre of Eternal Glory:1",
+                "cost": "CostTap",
+                "effect": "AddManaOfChoice",
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Sceptre of Eternal Glory:2",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddManaOfChoice",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 3
+                    }
+                },
+                "timing": "ManaAbility",
+                "restrictions": [
+                    {
+                        "type": "ActivationOnlyIfCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "AggregateBattlefield",
+                                "player": "You",
+                                "filter": "land",
+                                "aggregation": "LARGEST_SAME_NAME_GROUP"
+                            },
+                            "operator": "GTE",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 3
+                            }
+                        }
+                    }
+                ],
+                "isManaAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "166",
+        "rarity": "RARE",
+        "artist": "Michał Miłkowski",
+        "flavorText": "It burns with the very fire that doomed Szarekh's species, and channels it to devastate his foes.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/c/bc7f3009-c852-41e7-8e62-d2ee637b3998.jpg?1783920812"
+    }
+}
+
 // The Horus Heresy
 {
     "name": "The Horus Heresy",

@@ -3496,6 +3496,39 @@
     ]
 }
 
+// Innocent Blood
+{
+    "name": "Innocent Blood",
+    "manaCost": "{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Each player sacrifices a creature of their choice.",
+    "script": {
+        "spellEffect": {
+            "type": "ForceSacrifice",
+            "filter": "creature",
+            "target": {
+                "type": "PlayerRef",
+                "player": "Each"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "145",
+        "artist": "Carl Critchlow",
+        "flavorText": "Zombies mourn for the living and celebrate those who will soon be given the gift of death.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/2/d26af8f6-df64-4027-880c-f2fae2d8103f.jpg?1783945243",
+        "rulings": [
+            {
+                "date": "2016-06-08",
+                "text": "You can cast Innocent Blood even if some (or all) players control no creatures. Those players are simply unaffected."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Ivy Elemental
 {
     "name": "Ivy Elemental",
