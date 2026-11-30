@@ -129,6 +129,7 @@ import com.wingedsheep.sdk.scripting.effects.SacrificeTargetEffect
 import com.wingedsheep.sdk.scripting.effects.SetBaseStatsEffect
 import com.wingedsheep.sdk.scripting.effects.SetCreatureSubtypesEffect
 import com.wingedsheep.sdk.scripting.effects.SetLifeTotalEffect
+import com.wingedsheep.sdk.scripting.effects.SkipStepOrPhaseEffect
 import com.wingedsheep.sdk.scripting.effects.SkipUntapEffect
 import com.wingedsheep.sdk.scripting.effects.ScryEffect
 import com.wingedsheep.sdk.scripting.effects.SurveilEffect
@@ -1219,6 +1220,9 @@ object AiReadingAudit {
         // the card's payoff, with no target to aim and nothing to hold. Skipping an opponent's untap
         // (Exhaustion, Mana Vapors) is a tempo payoff and stays flagged.
         if (leaf is SkipUntapEffect && (leaf.target == EffectTarget.Controller || leaf.target == EffectTarget.PlayerRef(Player.You))) return true
+        // "You skip your next draw step" (Fasting, Elfhame Sanctuary) binds its own controller the
+        // same way: the price of the card's payoff. Skipping part of an opponent's turn is read.
+        if (leaf is SkipStepOrPhaseEffect && (leaf.target == EffectTarget.Controller || leaf.target == EffectTarget.PlayerRef(Player.You))) return true
         // A cast ban that binds its controller too — "you can't cast spells this turn" (Conduit of
         // Worlds), "each player can't cast noncreature spells this turn" (Calamity's Wake) — is the
         // price of the card's payoff, not its point. A ban on an opponent reads CAST_BAN.

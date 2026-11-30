@@ -3089,6 +3089,52 @@
     ]
 }
 
+// Stonehorn Dignitary
+{
+    "name": "Stonehorn Dignitary",
+    "manaCost": "{3}{W}",
+    "typeLine": "Creature — Rhino Soldier",
+    "oracleText": "When this creature enters, target opponent skips their next combat phase.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Stonehorn Dignitary:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "SkipStepOrPhaseEffect",
+                    "part": "COMBAT_PHASE",
+                    "duration": "NEXT",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetOpponent",
+                    "id": "t0"
+                },
+                "descriptionOverride": "When this creature enters, target opponent skips their next combat phase."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "37",
+        "artist": "Dave Kendall",
+        "flavorText": "It did not escape the ambassador's notice that the sound of war drums could also marshal the city to attention.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/3/c3797f7f-489d-4735-af56-6359e0fa0a6b.jpg?1783941097"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Swiftfoot Boots
 {
     "name": "Swiftfoot Boots",

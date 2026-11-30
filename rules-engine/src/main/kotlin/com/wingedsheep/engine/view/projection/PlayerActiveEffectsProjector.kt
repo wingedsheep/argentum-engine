@@ -398,6 +398,19 @@ internal class PlayerActiveEffectsProjector(
             )
         }
 
+        // Pending "skip your next combat phase" (Stonehorn Dignitary)
+        container.get<com.wingedsheep.engine.state.components.player.SkipNextCombatPhaseComponent>()?.let { skip ->
+            effects.add(
+                ClientPlayerEffect(
+                    effectId = "skip_next_combat_phase",
+                    name = "Skip Combat Phase",
+                    description = if (skip.phases == 1) "You skip your next combat phase"
+                    else "You skip your next ${skip.phases} combat phases",
+                    icon = "shield-off"
+                )
+            )
+        }
+
         // Turn-scoped step/phase skips (Fatespinner). One badge per chosen part, so a player who
         // has been hit by two of them sees both.
         container.get<SkippedTurnPartsComponent>()?.parts?.forEach { part ->

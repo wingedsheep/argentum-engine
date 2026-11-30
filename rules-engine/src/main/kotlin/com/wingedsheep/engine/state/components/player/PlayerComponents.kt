@@ -793,6 +793,29 @@ data class SkipUntapComponent(
 data class SkipNextUntapStepComponent(val steps: Int = 1) : Component
 
 /**
+ * This player skips their next [phases] combat phases — Stonehorn Dignitary's "target opponent
+ * skips their next combat phase". Only a combat phase of a turn this player (or their shared-turn
+ * team, CR 805.8) is active in counts, natural or inserted (Relentless Assault), and only one that
+ * would otherwise happen: a combat phase another effect already skips (Fatespinner) doesn't use
+ * one up (CR 614.10a). Stacks per CR 614.10a — two such effects skip the next two combat phases.
+ *
+ * `TurnManager` consumes one as such a combat phase would begin. A skipped natural combat phase is
+ * then marked by [SkippingCombatPhaseComponent] until it is over, so each of its steps is proceeded
+ * past as though it didn't exist (CR 500.11): no priority, no "at the beginning of combat" trigger.
+ */
+@Serializable
+data class SkipNextCombatPhaseComponent(val phases: Int = 1) : Component
+
+/**
+ * Transient marker on the active player while the natural combat phase that consumed a
+ * [SkipNextCombatPhaseComponent] is being proceeded past. `TurnManager.skipsTurnPart` treats every
+ * combat step as skipped while it stands; it is removed as the postcombat main phase begins, and
+ * end-of-turn cleanup drops a stray one.
+ */
+@Serializable
+data object SkippingCombatPhaseComponent : Component
+
+/**
  * The parts of the *current* turn this player skips every instance of — Fatespinner's "the player
  * skips each instance of the chosen step or phase this turn".
  *

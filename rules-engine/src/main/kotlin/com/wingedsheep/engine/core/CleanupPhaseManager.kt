@@ -46,6 +46,7 @@ import com.wingedsheep.engine.state.components.identity.RevertCopyAtEndOfTurnCom
 import com.wingedsheep.engine.state.components.identity.RevertCopyAtNextEndStepComponent
 import com.wingedsheep.engine.state.components.identity.RevertCopyAtYourNextTurnComponent
 import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
+import com.wingedsheep.engine.state.components.player.SkippingCombatPhaseComponent
 import com.wingedsheep.engine.state.components.player.AdditionalPhasesComponent
 import com.wingedsheep.engine.state.components.player.PlayerCountersRemovedThisTurnComponent
 import com.wingedsheep.engine.state.components.player.PlusOneCountersPutOnYourCreaturesThisTurnComponent
@@ -879,6 +880,9 @@ class CleanupPhaseManager(
                 // first occurrence it skips.
                 if (result.has<SkippedTurnPartsComponent>()) {
                     result = result.without<SkippedTurnPartsComponent>()
+                }
+                if (result.has<SkippingCombatPhaseComponent>()) {
+                    result = result.without<SkippingCombatPhaseComponent>()
                 }
                 // Drop a Mindslaver-style hijack at end of the controlled turn (ACTIVE state).
                 // Scheduled hijacks (SCHEDULED) survive cleanup so they fire on the player's
