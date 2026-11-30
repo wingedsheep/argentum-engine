@@ -1936,7 +1936,7 @@ Blessing of Belzenlok
 Blessing of Frost
 Blessings of Nature
 Blex, Vexing Pest
-Blight	polarity: Aura>MoveToZoneEffect
+Blight
 Blight Herder
 Blight Keeper
 Blight Pile
@@ -2022,6 +2022,7 @@ Blood Lust	polarity: ModifyStatsEffect
 Blood Mist
 Blood Money
 Blood Moon
+Blood Ogre
 Blood Operative
 Blood Pact
 Blood Pet
@@ -2460,7 +2461,7 @@ Breathe Your Last
 Breathstealer
 Bred for the Hunt
 Breeches, Eager Pillager
-Breeches, the Blastmaker	polarity: CopyTargetSpellEffect
+Breeches, the Blastmaker
 Breeding Pit
 Breeding Pool
 Breena, the Demagogue
@@ -2515,6 +2516,7 @@ Bring the Ending
 Bring to Light
 Bring to Trial
 Bringer of the Last Gift
+Brink of Disaster
 Brion Stoutarm
 Brisela, Voice of Nightmares
 Bristlebane Battler
@@ -2886,6 +2888,7 @@ Cargo Ship
 Carnage Altar
 Carnage Gladiator
 Carnage Tyrant
+Carnage Wurm
 Carnage, Crimson Chaos
 Carnelian Orb of Dragonkind
 Carnival // Carnage
@@ -3194,7 +3197,7 @@ Chaos Spewer
 Chaos Wand
 Chaos Warp
 Chaoslace	intent: ChangeColorEffect; polarity: ChangeColorEffect
-Chaotic Strike	polarity: DrawCardsEffect
+Chaotic Strike
 Chaotic Transformation
 Chapel Geist
 Chaplain of Alms
@@ -3637,6 +3640,7 @@ Combat Research
 Combat Thresher
 Combat Tutorial
 Combine Guildmage
+Combust
 Combustible Gearhulk
 Combustion Man	polarity: ChooseActionEffect
 Combustion Technique
@@ -5561,6 +5565,7 @@ Dusk Rose Reliquary
 Duskborne Skymarcher
 Duskdale Wurm
 Duskfang Mentor
+Duskhunter Bat
 Duskmantle Guildmage
 Duskmantle Operative
 Duskmantle Prowler
@@ -7467,6 +7472,7 @@ Furtive Courier
 Furtive Homunculus
 Fury Sliver
 Furyblade Vampire
+Furyborn Hellkite
 Furycalm Snarl
 Fusion Elemental
 Fuss // Bother
@@ -8102,11 +8108,12 @@ Gobbling Ooze
 Goblin Anarchomancer
 Goblin Arsonist
 Goblin Artillery
-Goblin Artisans	polarity: DrawCardsEffect
+Goblin Artisans
 Goblin Assailant
 Goblin Assassin
 Goblin Assault Team
 Goblin Balloon Brigade
+Goblin Bangchuckers
 Goblin Banneret
 Goblin Barrage
 Goblin Battle Jester
@@ -8326,6 +8333,7 @@ Gorbag of Minas Morgul
 Gore Swine
 Gore-House Chainwalker
 Goreclaw, Terror of Qal Sisma
+Gorehorn Minotaurs
 Gorehorn Raider
 Goremand
 Goretusk Firebeast
@@ -9772,6 +9780,7 @@ Incendiary Command
 Incendiary Flow
 Incendiary Oracle
 Incendiary Sabotage
+Incinerate
 Incinerating Blast
 Incinerator of the Guilty
 Incisor Glider
@@ -10045,7 +10054,7 @@ Inventor's Goggles
 Inventors' Fair
 Inventory Management	intent: ForEach>AttachToChosenHostEffect
 Invert // Invent	polarity: ForEachEffect; timing: ForEach>SwitchPowerToughnessEffect
-Invert Polarity	polarity: mixed(ChangeTriggeringObjectTargetsEffect+CounterEffect+GainControlEffect)
+Invert Polarity
 Inverted Iceberg
 Inverter of Truth
 Investigator's Journal
@@ -10992,7 +11001,7 @@ Kruphix, God of Horizons
 Kry Shield	polarity: mixed(ModifyStatsEffect+PreventDamageEffect)
 Krydle of Baldur's Gate
 Kudo, King Among Bears
-Kudzu	polarity: Aura>ForEachEffect; polarity: Aura>MoveToZoneEffect
+Kudzu
 Kuja, Genome Sorcerer
 Kujar Seedsculptor
 Kuldotha Cackler
@@ -12739,6 +12748,7 @@ Monk's Fist
 Monkey Cage
 Monoist Circuit-Feeder
 Monoist Sentry
+Monomania
 Monoskelion
 Mons's Goblin Raiders
 Monstrous Emergence
@@ -14511,7 +14521,7 @@ Plargg, Dean of Chaos
 Plasm Capture
 Plasma Bolt
 Plasma Cascade
-Plasma Caster	polarity: (slot named by no leaf)
+Plasma Caster
 Plasma Elemental
 Plasma Jockey
 Plate Armor
@@ -16017,7 +16027,7 @@ Rising Miasma
 Rising Populace
 Rising of the Day
 Risk Factor
-Risky Move	intent: GainControlByActivePlayerEffect; intent: GiveControlToTargetPlayerEffect; polarity: (slot named by no leaf)
+Risky Move	intent: GainControlByActivePlayerEffect; intent: GiveControlToTargetPlayerEffect
 Risky Research
 Risky Shortcut
 Risona, Asari Commander
@@ -18020,6 +18030,7 @@ Slumbering Keepguard
 Slumbering Trudge
 Slumbering Walker
 Sly Requisitioner
+Smallpox
 Smash
 Smash to Dust
 Smash to Smithereens
@@ -18188,6 +18199,7 @@ Sorceress Queen
 Sorceress's Schemes
 Sorcerous Sight
 Sorcerous Spyglass
+Sorin Markov
 Sorin of House Markov	polarity: AddCreatureTypeEffect
 Sorin the Mirthless
 Sorin's Guide
@@ -18490,7 +18502,7 @@ Spirit Away
 Spirit Bonds
 Spirit Link
 Spirit Mascot
-Spirit Shackle	polarity: Aura>AddCountersEffect
+Spirit Shackle
 Spirit Shield
 Spirit Summoning
 Spirit Water Revival
@@ -18942,6 +18954,7 @@ Storm, Windrider
 Storm-Kiln Artist
 Stormbeacon Blade
 Stormbind
+Stormblood Berserker
 Stormbound Geist
 Stormbreath Dragon
 Stormcaller of Keranos
@@ -21455,6 +21468,7 @@ Vampire Nighthawk
 Vampire Noble
 Vampire Nocturnus
 Vampire Opportunist
+Vampire Outcasts
 Vampire Revenant
 Vampire Scrivener
 Vampire Slayer
