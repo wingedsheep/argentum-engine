@@ -107,6 +107,67 @@
     ]
 }
 
+// Alluring Siren
+{
+    "name": "Alluring Siren",
+    "manaCost": "{1}{U}",
+    "typeLine": "Creature — Siren",
+    "oracleText": "{T}: Target creature an opponent controls attacks you this turn if able.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Alluring Siren:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "MarkMustAttack",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "defender": "Controller"
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:opponent"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "43",
+        "rarity": "UNCOMMON",
+        "artist": "Chippy",
+        "flavorText": "\"The ground polluted floats with human gore,\nAnd human carnage taints the dreadful shore\nFly swift the dangerous coast: let every ear\nBe stopp'd against the song! 'tis death to hear!\"\n—Homer, *The Odyssey*, trans. Pope",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/f/df4e1cc3-4e47-4eff-9047-c6d1cc84d635.jpg?1783942395",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "After the ability resolves, the targeted creature attacks you only if it's able to do so as that turn's declare attackers step begins. If, at that time, the creature is tapped, is affected by a spell or ability that says it can't attack, or is affected by \"summoning sickness,\" it can't attack. If there's a cost associated with having that creature attack, its controller isn't forced to pay that cost, so the creature doesn't have to attack in that case either."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If the targeted creature would be able to attack either you or a planeswalker you control, it must attack you, not the planeswalker."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "Activating the ability during your opponent's turn after attackers have been declared will have no effect. The same is true if you activate the ability during your own turn."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Angel's Mercy
 {
     "name": "Angel's Mercy",
@@ -1593,6 +1654,91 @@
     ]
 }
 
+// Ice Cage
+{
+    "name": "Ice Cage",
+    "manaCost": "{1}{U}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature can't attack or block, and its activated abilities can't be activated.\nWhen enchanted creature becomes the target of a spell or ability, destroy this Aura.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ice Cage:1",
+                "trigger": {
+                    "type": "BecomesTargetEvent",
+                    "targetFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            "IsAttachedToBySource"
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": "Self",
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                "descriptionOverride": "When enchanted creature becomes the target of a spell or ability, destroy this Aura."
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "CantAttack",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "AttachedTo"
+                }
+            },
+            {
+                "type": "CantBlock",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "AttachedTo"
+                }
+            },
+            {
+                "type": "PreventActivatedAbilities",
+                "filter": {
+                    "cardPredicates": [
+                        "IsPermanent"
+                    ],
+                    "statePredicates": [
+                        "IsAttachedToBySource"
+                    ]
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "56",
+        "artist": "Mike Bierek",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/d/4d18c4d7-c779-473b-9b41-f22b439bb501.jpg?1783942392",
+        "rulings": [
+            {
+                "date": "2016-06-08",
+                "text": "Activated abilities contain a colon. They're generally written \"[Cost]: [Effect].\" Some keywords are activated abilities and will have colons in their reminder text."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If the enchanted creature becomes the target of a spell or ability, Ice Cage's ability triggers and is put on the stack on top of that spell or ability. Ice Cage's ability will resolve (causing Ice Cage to be destroyed) first."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Indestructibility
 {
     "name": "Indestructibility",
@@ -1930,6 +2076,35 @@
                 "text": "To have any effect, Merfolk Sovereign's activated ability must be activated before the declare blockers step begins. Once a Merfolk has become blocked, activating Merfolk Sovereign's ability won't change that."
             }
         ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Mind Control
+{
+    "name": "Mind Control",
+    "manaCost": "{3}{U}{U}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nYou control enchanted creature.",
+    "script": {
+        "staticAbilities": [
+            "ControlEnchantedPermanent"
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "63",
+        "rarity": "UNCOMMON",
+        "artist": "Mark Tedin",
+        "flavorText": "\"Why fight the body when you can dominate the mind that rules it?\"\n—Jace Beleren",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/7/37151305-e489-4df1-9b0a-c5e11c77d2f1.jpg?1783942390"
     },
     "colorIdentityOverride": [
         "BLUE"

@@ -2369,6 +2369,58 @@
     "colorIdentityOverride": []
 }
 
+// Master Thief
+{
+    "name": "Master Thief",
+    "manaCost": "{2}{U}{U}",
+    "typeLine": "Creature — Human Rogue",
+    "oracleText": "When this creature enters, gain control of target artifact for as long as you control this creature.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Master Thief:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "GainControl",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "duration": {
+                        "type": "WhileYouControlSource",
+                        "sourceDescription": "Master Thief"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "artifact"
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "When this creature enters, gain control of target artifact for as long as you control this creature."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "64",
+        "rarity": "UNCOMMON",
+        "artist": "Christopher Moeller",
+        "flavorText": "Possession is ten-tenths of the law.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/7/77c273d3-ef0f-40c6-baf5-e39279d10509.jpg?1783941089"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Merfolk Mesmerist
 {
     "name": "Merfolk Mesmerist",
@@ -2444,6 +2496,64 @@
         "artist": "Jana Schirmer & Johannes Voss",
         "flavorText": "\"Don't you think if I saw a half-woman, half-fish with three glowing eyes, I'd have remembered?\"\n—Drugo, town guard",
         "imageUri": "https://cards.scryfall.io/normal/front/2/2/220dede5-472c-4a09-bdf0-73e722d9d4d2.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Mind Unbound
+{
+    "name": "Mind Unbound",
+    "manaCost": "{4}{U}{U}",
+    "typeLine": "Enchantment",
+    "oracleText": "At the beginning of your upkeep, put a lore counter on this enchantment, then draw a card for each lore counter on this enchantment.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Mind Unbound:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "LORE",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "EntityProperty",
+                                "entity": "Self",
+                                "numericProperty": {
+                                    "type": "CounterCount",
+                                    "counterType": "LORE"
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "68",
+        "rarity": "RARE",
+        "artist": "Jason Felix",
+        "flavorText": "The creations of the hand are confined by reality. The creations of the mind know no such limits.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/d/fd90cf36-9841-4adf-b5cb-0a7bf103eb93.jpg?1783941089",
+        "rulings": [
+            {
+                "date": "2011-09-22",
+                "text": "The ability is mandatory. You can't choose to draw fewer cards than the number of lore counters on Mind Unbound."
+            }
+        ]
     },
     "colorIdentityOverride": [
         "BLUE"
@@ -2526,6 +2636,120 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Phantasmal Bear
+{
+    "name": "Phantasmal Bear",
+    "manaCost": "{U}",
+    "typeLine": "Creature — Bear Illusion",
+    "oracleText": "When this creature becomes the target of a spell or ability, sacrifice it.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Phantasmal Bear:1",
+                "trigger": "BecomesTargetEvent",
+                "effect": {
+                    "type": "SacrificeTarget",
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "70",
+        "artist": "Ryan Yee",
+        "flavorText": "\"You know it to be false, but when its claws find you, what you know won't matter much at all.\"\n—Pol Jamaar, illusionist",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/6/06cc574a-f687-4e41-b0a0-62a0eedea7c2.jpg?1783941088"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Phantasmal Dragon
+{
+    "name": "Phantasmal Dragon",
+    "manaCost": "{2}{U}{U}",
+    "typeLine": "Creature — Dragon Illusion",
+    "oracleText": "Flying\nWhen this creature becomes the target of a spell or ability, sacrifice it.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Phantasmal Dragon:1",
+                "trigger": "BecomesTargetEvent",
+                "effect": {
+                    "type": "SacrificeTarget",
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "71",
+        "rarity": "UNCOMMON",
+        "artist": "Wayne Reynolds",
+        "flavorText": "Its hunger and ire are no less for being wrought of lies and mist.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/2/a2cd015c-0569-4e7f-9daf-b39e67fc7096.jpg?1783941092"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Phantasmal Image
+{
+    "name": "Phantasmal Image",
+    "manaCost": "{1}{U}",
+    "typeLine": "Creature — Illusion",
+    "oracleText": "You may have this creature enter as a copy of any creature on the battlefield, except it's an Illusion in addition to its other types and it has \"When this creature becomes the target of a spell or ability, sacrifice it.\"",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 0
+    },
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "EntersAsCopy",
+                "exceptions": {
+                    "addedSubtypes": [
+                        "Illusion"
+                    ],
+                    "addedTriggeredAbilities": [
+                        {
+                            "id": "Phantasmal Image:1",
+                            "trigger": "BecomesTargetEvent",
+                            "effect": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            },
+                            "descriptionOverride": "When this creature becomes the target of a spell or ability, sacrifice it."
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "72",
+        "rarity": "RARE",
+        "artist": "Nils Hamm",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/8/98e7bf8f-dba7-4005-8cee-634c9153931d.jpg?1792506383"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -3592,6 +3816,55 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Visions of Beyond
+{
+    "name": "Visions of Beyond",
+    "manaCost": "{U}",
+    "typeLine": "Instant",
+    "oracleText": "Draw a card. If a graveyard has twenty or more cards in it, draw three cards instead.",
+    "script": {
+        "spellEffect": {
+            "type": "DrawCards",
+            "count": {
+                "type": "Conditional",
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "GreatestAmongPlayers",
+                        "inner": {
+                            "type": "AggregateZone",
+                            "player": "You",
+                            "zone": "Graveyard"
+                        }
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 20
+                    }
+                },
+                "ifTrue": {
+                    "type": "Fixed",
+                    "amount": 3
+                },
+                "ifFalse": {
+                    "type": "Fixed",
+                    "amount": 1
+                }
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "80",
+        "rarity": "RARE",
+        "artist": "Terese Nielsen",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/5/75657d26-b0f8-4892-8684-533c103c921d.jpg?1783941085"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
