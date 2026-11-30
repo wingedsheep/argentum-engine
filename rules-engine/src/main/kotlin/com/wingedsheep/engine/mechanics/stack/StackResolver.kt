@@ -377,8 +377,13 @@ class StackResolver(
         spellCounterer.counterSpellOrAbility(state, entityId, countererId, counteringSourceId)
 
     /** Counter a spell on the stack. See [SpellCounterer.counterSpell]. */
-    fun counterSpell(state: GameState, spellId: EntityId, countererId: EntityId? = null): ExecutionResult =
-        spellCounterer.counterSpell(state, spellId, countererId)
+    fun counterSpell(
+        state: GameState,
+        spellId: EntityId,
+        countererId: EntityId? = null,
+        counteringSourceId: EntityId? = null
+    ): ExecutionResult =
+        spellCounterer.counterSpell(state, spellId, countererId, counteringSourceId)
 
     /** Counter a spell into its owner's hand (Remand). See [SpellCounterer.counterSpellToHand]. */
     fun counterSpellToHand(

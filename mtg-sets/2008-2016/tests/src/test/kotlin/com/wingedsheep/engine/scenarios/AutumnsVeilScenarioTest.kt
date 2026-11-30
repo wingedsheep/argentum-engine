@@ -71,14 +71,28 @@ class AutumnsVeilScenarioTest : ScenarioTestBase() {
             game.bearsPower() shouldBe 5
         }
 
-        test("an unpaid Mana Leak doesn't counter your spell either") {
-            val game = counterGame("Mana Leak")
+        test("a declined Mana Leak doesn't counter your spell either") {
+            val game = scenario()
+                .withPlayers("Veiled", "Opponent")
+                .withCardInHand(1, "Autumn's Veil")
+                .withCardInHand(1, "Giant Growth")
+                .withCardOnBattlefield(1, "Grizzly Bears")
+                .withLandsOnBattlefield(1, "Forest", 5)
+                .withCardInHand(2, "Mana Leak")
+                .withLandsOnBattlefield(2, "Island", 2)
+                .withActivePlayer(1)
+                .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                .build()
             game.veilThenGrowth()
             val growth = game.stackObject("Giant Growth")
             game.execute(CastSpell(game.player2Id, game.cardInHand(game.player2Id, "Mana Leak"),
                 listOf(ChosenTarget.Spell(growth)))).error shouldBe null
-            game.resolveStack()
-            if (game.hasPendingDecision()) game.answerYesNo(false)
+            game.execute(PassPriority(game.player2Id))
+            game.execute(PassPriority(game.player1Id))
+            withClue("with three Forests spare, Mana Leak asks whether to pay") {
+                game.hasPendingDecision() shouldBe true
+            }
+            game.answerYesNo(false).error shouldBe null
             game.resolveStack()
             game.bearsPower() shouldBe 5
         }
