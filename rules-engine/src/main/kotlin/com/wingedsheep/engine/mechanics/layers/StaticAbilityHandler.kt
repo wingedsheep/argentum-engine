@@ -1050,6 +1050,8 @@ class StaticAbilityHandler(
                 // Whether it binds a creature depends on who is declaring attackers, so it is
                 // enforced at declaration (DirectedAttackRequirements), never projected.
                 MustAttackDefender.EnchantedCreatureController -> null
+                // Rejected by MustAttack's init: only a resolved group effect names its source.
+                MustAttackDefender.Source -> null
             }
             is ControlEnchantedPermanent -> {
                 // "You control enchanted permanent" - Layer 2 control-changing effect

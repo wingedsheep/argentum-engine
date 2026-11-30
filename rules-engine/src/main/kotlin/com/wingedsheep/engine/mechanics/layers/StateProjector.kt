@@ -624,6 +624,7 @@ class StateProjector {
                 mustAttack = v.mustAttack,
                 mustAttackPlayer = v.mustAttackPlayer,
                 mustAttackOtherThan = v.mustAttackOtherThan.toList(),
+                mustAttackDefenders = v.mustAttackDefenders.toList(),
                 mustBlock = v.mustBlock,
                 cantBeBlockedExceptByFilters = v.cantBeBlockedExceptByFilters.toList(),
                 canOnlyBlockCreaturesWithFilters = v.canOnlyBlockCreaturesWithFilters.toList(),
@@ -1025,6 +1026,10 @@ class StateProjector {
 
         // 2. Collect floating effects (from resolved spells like Giant Growth)
         for (floating in state.floatingEffects) {
+            // "During that player's next turn" (Gideon Jura): dormant until that turn begins.
+            if (floating.duration is Duration.DuringAffectedPlayersNextTurn && !floating.inAffectedPlayersTurn(state)) {
+                continue
+            }
             if ((floating.duration is Duration.WhileSourceTapped ||
                     floating.duration is Duration.WhileSourceTappedAndAffectedPowerAtMostSource) &&
                 !GrantDurationGate.sourceTapped(state, floating)

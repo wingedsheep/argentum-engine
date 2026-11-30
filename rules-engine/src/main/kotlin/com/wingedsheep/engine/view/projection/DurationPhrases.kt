@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.view.projection
 
 import com.wingedsheep.engine.mechanics.layers.ActiveFloatingEffect
+import com.wingedsheep.engine.mechanics.layers.inAffectedPlayersTurn
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.PlayerComponent
 import com.wingedsheep.sdk.model.EntityId
@@ -44,6 +45,10 @@ internal fun durationPhrase(state: GameState, floating: ActiveFloatingEffect): S
         if (floating.effect.affectedEntities.any { state.projectedState.getController(it) in activeTeam }) {
             return Duration.EndOfTurn.description
         }
+    }
+    // "During that player's next turn" only shows while it applies — on that turn, ending at its cleanup.
+    if (floating.duration == Duration.DuringAffectedPlayersNextTurn && floating.inAffectedPlayersTurn(state)) {
+        return Duration.EndOfTurn.description
     }
     return durationPhrase(state, floating.duration, floating.controllerId, floating.expiresAfterTurn)
 }

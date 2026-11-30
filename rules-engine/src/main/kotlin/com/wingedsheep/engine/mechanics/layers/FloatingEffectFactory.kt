@@ -27,7 +27,8 @@ fun GameState.addFloatingEffect(
     sublayer: Sublayer? = null,
     dynamicGroupFilter: GroupFilter? = null,
     sourceCondition: Condition? = null,
-    timestamp: Long = this.timestamp
+    timestamp: Long = this.timestamp,
+    duringTurnOf: EntityId? = null
 ): GameState {
     val (effectId, stateWithId) = newEntity()
     // Built on this state rather than the copy: only the entity counter differs, and this one's
@@ -42,7 +43,8 @@ fun GameState.addFloatingEffect(
         sublayer = sublayer,
         dynamicGroupFilter = dynamicGroupFilter,
         sourceCondition = sourceCondition,
-        timestamp = timestamp
+        timestamp = timestamp,
+        duringTurnOf = duringTurnOf
     )
     return stateWithId.copy(floatingEffects = stateWithId.floatingEffects + effect)
 }
@@ -66,7 +68,8 @@ fun GameState.createFloatingEffect(
     dynamicGroupFilter: GroupFilter? = null,
     sourceCondition: Condition? = null,
     timestamp: Long = this.timestamp,
-    id: EntityId
+    id: EntityId,
+    duringTurnOf: EntityId? = null
 ): ActiveFloatingEffect {
     val sourceName = context.sourceId?.let { getEntity(it)?.get<CardComponent>()?.name }
     // An object that "can't have or gain" a keyword never gets a resolving grant of it: the effect
@@ -106,9 +109,11 @@ fun GameState.createFloatingEffect(
         expiresAfterTurn = when (duration) {
             Duration.EndOfYourNextTurn,
             Duration.EndOfYourNextUpkeep,
-            Duration.EndOfAffectedControllersNextTurn -> turnNumber + 1
+            Duration.EndOfAffectedControllersNextTurn,
+            Duration.DuringAffectedPlayersNextTurn -> turnNumber + 1
             else -> null
         },
+        duringTurnOf = duringTurnOf.takeIf { duration == Duration.DuringAffectedPlayersNextTurn },
         sourceUntapCount = when (duration) {
             is Duration.WhileSourceTapped,
             is Duration.WhileSourceTappedAndAffectedPowerAtMostSource,

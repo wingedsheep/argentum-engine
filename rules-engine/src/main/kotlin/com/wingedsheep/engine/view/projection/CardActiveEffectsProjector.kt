@@ -244,6 +244,9 @@ internal class CardActiveEffectsProjector(
             is SerializableModification.SetMustAttack -> when (mod.defender) {
                 MustAttackDefender.PlayerOtherThanYou -> mod.otherThan in projectedState.mustAttackOtherThan(entityId)
                 MustAttackDefender.APlayer -> projectedState.mustAttackPlayer(entityId)
+                // Projection keeps the ref after the source leaves; only a current object binds.
+                MustAttackDefender.Source -> mod.defenderRef?.let(state::isCurrentObject) == true &&
+                    mod.defenderRef in projectedState.mustAttackDefenders(entityId)
                 else -> projectedState.mustAttack(entityId)
             }
             else -> false
@@ -530,7 +533,7 @@ internal class CardActiveEffectsProjector(
         // the attacking player sees whom to send it at before declaring. One id per requirement
         // shape, so two of them on one creature stay two badges.
         is SerializableModification.SetMustAttack -> ClientCardEffect(
-            effectId = "must_attack_group_${modification.otherThan?.value ?: modification.defender.name}",
+            effectId = "must_attack_group_${modification.otherThan?.value ?: modification.defenderRef?.entityId?.value ?: modification.defender.name}",
             name = "Must Attack",
             description = when (modification.defender) {
                 MustAttackDefender.APlayer -> "This creature attacks a player each combat if able"
@@ -538,6 +541,11 @@ internal class CardActiveEffectsProjector(
                     val name = modification.otherThan
                         ?.let { state.getEntity(it)?.get<PlayerComponent>()?.name } ?: "the player who created this requirement"
                     "This creature attacks each combat if able and attacks a player other than $name if able"
+                }
+                MustAttackDefender.Source -> {
+                    val name = modification.defenderRef
+                        ?.let { state.getEntity(it.entityId)?.get<CardComponent>()?.name } ?: "the permanent that created this requirement"
+                    "This creature attacks $name if able"
                 }
                 else -> "This creature attacks each combat if able"
             },

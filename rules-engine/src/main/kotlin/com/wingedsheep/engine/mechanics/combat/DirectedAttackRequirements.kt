@@ -19,8 +19,11 @@ import com.wingedsheep.sdk.scripting.MustAttackDefender
  * It also reads the per-creature mark a resolved effect leaves naming the defender to attack —
  * encore's "a token … that attacks that opponent this turn if able" (CR 702.141a) or Gideon,
  * Battle-Forged's "attacks Gideon during its controller's next turn if able"
- * ([MustAttackDefendersThisTurnComponent]). All are the same kind of requirement: attack this
- * defender if able. Only a mark names a planeswalker; the statics name players.
+ * ([MustAttackDefendersThisTurnComponent]), and the projected requirement a resolved group effect
+ * leaves naming its source — Gideon Jura's "creatures that player controls attack Gideon Jura if
+ * able" ([MustAttackDefender.Source], `ProjectedState.mustAttackDefenders`). All are the same kind
+ * of requirement: attack this defender if able. Marks and the group effect name planeswalkers;
+ * the statics name players.
  *
  * This only says whom the requirements *name*; [AttackPhaseManager] decides which of them can
  * bind the creature this combat (a defender it could attack at no cost — CR 508.1d).
@@ -39,24 +42,33 @@ class DirectedAttackRequirements(
         state.getEntity(it)?.has<MustAttackDefendersThisTurnComponent>() == true
     }
 
-    /** No such requirement is in play — the overwhelmingly common case. */
-    val isEmpty: Boolean get() = entries.isEmpty() && !hasMarks
+    private val projected = state.projectedState
 
-    /** Defenders — players, or planeswalkers a mark names — [creatureId] is told to attack. */
+    private val hasProjected: Boolean = state.getBattlefield().any { projected.mustAttackDefenders(it).isNotEmpty() }
+
+    /** No such requirement is in play — the overwhelmingly common case. */
+    val isEmpty: Boolean get() = entries.isEmpty() && !hasMarks && !hasProjected
+
+    /**
+     * Defenders — players, or planeswalkers a mark or group effect names — [creatureId] is told
+     * to attack. A named object that has left the battlefield, or became a new object, names nobody.
+     */
     fun namedDefendersOf(creatureId: EntityId): Set<EntityId> {
-        val marked = if (hasMarks) {
-            state.getEntity(creatureId)?.get<MustAttackDefendersThisTurnComponent>()?.defenders?.current(state).orEmpty()
-        } else {
-            emptySet()
+        val named = mutableSetOf<EntityId>()
+        if (hasMarks) {
+            state.getEntity(creatureId)?.get<MustAttackDefendersThisTurnComponent>()?.defenders?.current(state)
+                ?.let(named::addAll)
         }
-        if (entries.isEmpty()) return marked
-        return entries.mapNotNullTo(marked.toMutableSet()) { entry ->
+        if (hasProjected) {
+            projected.mustAttackDefenders(creatureId).filter(state::isCurrentObject).mapTo(named) { it.entityId }
+        }
+        return entries.mapNotNullTo(named) { entry ->
             if (!CombatStaticScan.covers(state, predicates, entry.holder, entry.controller, entry.ability.filter, creatureId)) {
                 return@mapNotNullTo null
             }
             val attached = state.getEntity(entry.holder)?.get<AttachedToComponent>()?.targetId
                 ?: return@mapNotNullTo null
-            state.projectedState.getController(attached)
+            projected.getController(attached)
         }
     }
 }

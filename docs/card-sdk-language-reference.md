@@ -3740,7 +3740,8 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   (`CantPlayCardsFromHand` / `RevealCardInHand` on a card). **`Duration.DuringAffectedPlayersNextTurn`**
   is the one duration that doesn't start at once: "… during that player's next turn" lies dormant
   through the rest of this turn and every other turn, applies throughout each affected player's own next
-  turn, and ends at its cleanup (Sphinx's Decree). Honoured by `CantCastSpellsEffect` only. For the
+  turn, and ends at its cleanup (Sphinx's Decree). Honoured by `CantCastSpellsEffect` and by a
+  `MustAttackGroupEffect` whose filter names one player's creatures (Gideon Jura). For the
   "if <condition>, … **instead**" duration switch, wrap two `GainControlEffect`s that differ only in
   `duration` in one `Effects.If` — never a short steal followed by a second grab; that would
   be two control changes where the card describes one. Pair with
@@ -3976,9 +3977,19 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   form of the printed `MustAttack` static. One floating effect over a dynamic group, so creatures that
   arrive later are bound too (CR 611.2c), unlike `MarkMustAttackEffect`, which marks only the objects it
   names. `defender` takes `Any`, `APlayer` or `PlayerOtherThanYou` ("you" = the effect's controller,
-  fixed at resolution); `EnchantedCreatureController` is rejected. Kardur, Doomscourge:
+  fixed at resolution) or `Source`; `EnchantedCreatureController` is rejected. Kardur, Doomscourge:
   `Effects.MustAttackGroup(GroupFilter.AllCreaturesOpponentsControl, MustAttackDefender.PlayerOtherThanYou, Duration.UntilYourNextTurn)`.
   Badged "Must Attack" on each creature it binds.
+  `MustAttackDefender.Source` sends the creatures at the effect's source — "creatures that player controls
+  attack **Gideon Jura** if able". The source is captured as an object at resolution (gone by then, the effect
+  isn't created) and projected onto each covered creature's `mustAttackDefenders`; `DirectedAttackRequirements`
+  reads it like a directed mark: only an attack on that planeswalker obeys it, and once it has left the
+  battlefield or become a new object the creature is under no requirement at all. `Duration.DuringAffectedPlayersNextTurn`
+  is accepted when `filter`'s controller predicate names one player bound at resolution (`ControlledByTargetPlayer`,
+  `ControlledByTargetOpponent`, `ControlledByTriggeringPlayer`, `ControlledByReferencedPlayer`): the floating effect
+  is dormant until that player's next turn, binds every combat of it, and is dropped at its cleanup. Gideon Jura:
+  `target(Targets.Opponent)` then `Effects.MustAttackGroup(GroupFilter(Filters.Creature.targetOpponentControls()),
+  MustAttackDefender.Source, Duration.DuringAffectedPlayersNextTurn)`.
 - `Effects.MarkMustAttackThisTurn(target = ContextTarget(0))` (`MarkMustAttackEffect`, window
   `MustAttackWindow.ThisTurn`) — require one creature to attack this turn if able. The transient marker is
   enforced by `AttackPhaseManager` and removed during cleanup. It composes with the token pipeline for “that
@@ -12266,6 +12277,7 @@ staticAbility {
   with goad: `GoadRules.playersToAttackOtherThan` lists one entry per "other than X" requirement
   (goaders included), and the attacked player must be named no more often than another opponent player
   the creature could legally attack (CR 508.1d). The durational group form is `Effects.MustAttackGroup`.
+  `MustAttackDefender.Source` is rejected here; only the resolved group effect names its source.
   Grant it for a
   duration with `Effects.GrantStaticAbility(MustAttack(defender = MustAttackDefender.APlayer), creature, Duration.UntilYourNextTurn)`
   (Nahiri, the Unforgiving) — a granted static's `UntilYourNextTurn` ends at the start of the *granting*
