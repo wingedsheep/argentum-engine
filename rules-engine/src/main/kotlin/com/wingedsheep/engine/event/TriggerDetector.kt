@@ -4261,9 +4261,9 @@ class TriggerDetector(
         if (combatDamageByController.isEmpty() && combatDamageToPlaneswalkersByController.isEmpty()) return
 
         // A card's graveyard-functioning ability triggers only if the card was already in the
-        // graveyard when the event happened (CR 603.10 looks back only for leaves-the-battlefield
-        // abilities): a creature killed by this same combat damage can't trigger from the graveyard
-        // it just reached (Vengeful Pharaoh's ruling).
+        // graveyard when the combat damage was dealt (Vengeful Pharaoh's ruling). A creature killed
+        // by that damage reaches the graveyard through the state-based actions that follow it, and
+        // their zone change rides in this same event batch — so a card that arrived in it is skipped.
         val arrivedInGraveyard: Set<EntityId> = events.asSequence()
             .filterIsInstance<ZoneChangeEvent>()
             .filter { it.toZone == Zone.GRAVEYARD }

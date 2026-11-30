@@ -4049,7 +4049,8 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
      * you control that was dealt combat damage (Vengeful Pharaoh's ruling: damage to you and to a
      * planeswalker you control at once triggers it twice). A planeswalker the same damage destroyed
      * still counts, judged by its controller when it was dealt the damage (last-known information).
-     * A planeswalker firing binds no triggering player; the firing for you binds you.
+     * A planeswalker firing binds that planeswalker as the damage recipient; the firing for you
+     * binds only a triggering (damaging) entity, as the default does.
      *
      * Examples:
      *   → OneOrMoreDealCombatDamageToYouEvent()

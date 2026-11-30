@@ -25,7 +25,9 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * control that was dealt combat damage (`orPlaneswalkersYouControl`). A Pharaoh killed by the same
  * combat damage wasn't in the graveyard when it was dealt, so it doesn't trigger. The intervening
  * "if" is re-checked on resolution: once the first trigger has put it on top of the library, a
- * second one does nothing.
+ * second one does nothing. (`SourceInZone` reads zone membership by entity id, so a Pharaoh that
+ * left and came back to the graveyard before the second trigger resolves isn't told apart from the
+ * one that triggered — an engine-wide object-identity limit shared by every graveyard trigger.)
  */
 val VengefulPharaoh = card("Vengeful Pharaoh") {
     manaCost = "{2}{B}{B}{B}"
