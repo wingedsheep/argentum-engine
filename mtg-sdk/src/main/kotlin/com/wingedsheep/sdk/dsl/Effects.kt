@@ -7079,6 +7079,9 @@ object Effects {
      * step": Shisato, Whispering Hunter — CR 500.11, 614.10a; nothing untaps or phases, and
      * repeated skips stack). The untap form is wider than [SkipUntap], which only holds creatures
      * and/or lands tapped during an untap step that still happens.
+     * `TurnPart.COMBAT_PHASE` is "skips their next combat phase" (Stonehorn Dignitary): the
+     * player's next combat phase that would happen, natural or additional — not every combat of
+     * their next turn, which is `SkipCombatPhases` (False Peace).
      */
     fun SkipNextStepOrPhase(
         part: com.wingedsheep.sdk.core.TurnPart,

@@ -6,6 +6,7 @@ import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.player.SkipDrawStepComponent
+import com.wingedsheep.engine.state.components.player.SkipNextCombatPhaseComponent
 import com.wingedsheep.engine.state.components.player.SkipNextUntapStepComponent
 import com.wingedsheep.engine.state.components.player.SkippedTurnPartsComponent
 import com.wingedsheep.sdk.core.TurnPart
@@ -22,6 +23,9 @@ import kotlin.reflect.KClass
  * - [TurnPart.UNTAP_STEP] adds one pending skip to [SkipNextUntapStepComponent]; a second skip on
  *   the same player stacks rather than overwriting (CR 614.10a — they skip the next two untap
  *   steps).
+ * - [TurnPart.COMBAT_PHASE] adds one pending skip to [SkipNextCombatPhaseComponent] (Stonehorn
+ *   Dignitary), stacking the same way; `TurnManager` consumes it as the player's next combat phase
+ *   that would actually happen begins.
  *
  * [SkipDuration.THIS_TURN] adds the part to the player's [SkippedTurnPartsComponent], which
  * `TurnManager.advanceStepFromEndedStep` consults before it enters each step. The set is additive,
@@ -52,7 +56,11 @@ class SkipStepOrPhaseExecutor : EffectExecutor<SkipStepOrPhaseEffect> {
                         val pending = container.get<SkipNextUntapStepComponent>()?.steps ?: 0
                         container.with(SkipNextUntapStepComponent(steps = pending + 1))
                     }
-                    TurnPart.MAIN_PHASE, TurnPart.COMBAT_PHASE ->
+                    TurnPart.COMBAT_PHASE -> {
+                        val pending = container.get<SkipNextCombatPhaseComponent>()?.phases ?: 0
+                        container.with(SkipNextCombatPhaseComponent(phases = pending + 1))
+                    }
+                    TurnPart.MAIN_PHASE ->
                         error("A next-instance skip of ${effect.part} is rejected at construction")
                 }
             }

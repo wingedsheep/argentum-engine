@@ -139,7 +139,9 @@ enum class SkipDuration {
     /**
      * A one-shot marker consumed by the next instance of the part — "you skip your next draw step"
      * (Elfhame Sanctuary, Fasting), "that player skips their next untap step" (Shisato, Whispering
-     * Hunter; Yosei, the Morning Star). Only [TurnPart.UNTAP_STEP] and [TurnPart.DRAW_STEP] have one.
+     * Hunter; Yosei, the Morning Star), "target opponent skips their next combat phase" (Stonehorn
+     * Dignitary — one combat phase, natural or additional, never every combat of a turn). Every part
+     * but [TurnPart.MAIN_PHASE] has one.
      */
     NEXT,
 
@@ -192,7 +194,7 @@ data class SkipStepOrPhaseEffect(
 
     companion object {
         /** The parts that have a one-shot "skip your next …" marker in the engine. */
-        val NEXT_SUPPORTED: Set<TurnPart> = setOf(TurnPart.UNTAP_STEP, TurnPart.DRAW_STEP)
+        val NEXT_SUPPORTED: Set<TurnPart> = setOf(TurnPart.UNTAP_STEP, TurnPart.DRAW_STEP, TurnPart.COMBAT_PHASE)
     }
 }
 

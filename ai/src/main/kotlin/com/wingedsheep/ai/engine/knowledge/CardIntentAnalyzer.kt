@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.core.TurnPart
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.CardFace
@@ -3041,6 +3042,18 @@ object CardIntentAnalyzer {
         // opponent. The god spells' "lands you control don't untap" price binds its controller,
         // which `AiReadingAudit` reads as needing no intent.
         is SkipUntapEffect -> if (bansAnOpponent(effect.target)) setOf(IntentTag.TAPPER) else emptySet()
+        // "Target opponent skips their next combat phase" (Stonehorn Dignitary), "that player skips
+        // their next untap step" (Shisato, Yosei), Fatespinner's chosen part: a part of an opponent's
+        // turn taken away. A skipped combat is a turn of their attacks shut off — a fog for a whole
+        // turn; a skipped untap step keeps their permanents tapped, the tapper's payoff; a skipped draw
+        // step is a draw denied; skipped main phases are a turn of spells they can't cast at sorcery
+        // speed. On its own controller (Fasting, Elfhame Sanctuary) it is a price, read by the audit.
+        is SkipStepOrPhaseEffect -> if (losesAnOpponent(effect.target)) when (effect.part) {
+            TurnPart.COMBAT_PHASE -> setOf(IntentTag.PROTECTION)
+            TurnPart.UNTAP_STEP -> setOf(IntentTag.TAPPER)
+            TurnPart.DRAW_STEP -> setOf(IntentTag.DRAW_LOCK)
+            TurnPart.MAIN_PHASE -> setOf(IntentTag.CAST_BAN)
+        } else emptySet()
         is TapUntapCollectionEffect -> if (effect.tap) setOf(IntentTag.TAPPER) else emptySet()
 
         is DrawCardsEffect, is DrawUpToEffect -> setOf(IntentTag.DRAW)

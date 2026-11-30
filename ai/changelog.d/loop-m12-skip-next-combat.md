@@ -1,0 +1,1 @@
+- #TBD The AI now reads "target opponent skips their next combat phase" (Stonehorn Dignitary) and the other skip-part-of-a-turn effects: harmful to the player who skips, read as a turn-long fog, a tapper's lock, a draw denied or a cast ban by the part skipped

@@ -55,6 +55,8 @@ import com.wingedsheep.engine.state.components.player.PlayerLostComponent
 import com.wingedsheep.engine.state.components.player.PlayerTurnHijackedComponent
 import com.wingedsheep.engine.state.components.player.PlayerTurnsTakenComponent
 import com.wingedsheep.engine.state.components.player.SkipCombatPhasesComponent
+import com.wingedsheep.engine.state.components.player.SkipNextCombatPhaseComponent
+import com.wingedsheep.engine.state.components.player.SkippingCombatPhaseComponent
 import com.wingedsheep.engine.state.components.player.SkippedTurnPartsComponent
 import com.wingedsheep.engine.state.components.player.SkipNextTurnComponent
 import com.wingedsheep.engine.state.components.player.ExtraTurnsComponent
@@ -381,6 +383,13 @@ class TurnManager(
             val skipped = skipsTurnPart(current, step, activePlayer) ||
                 (next.kind == ExtraPhaseKind.COMBAT &&
                     current.getEntity(activePlayer)?.has<SkipCombatPhasesComponent>() == true)
+            // "Skips their next combat phase" (Stonehorn Dignitary) is satisfied by an inserted
+            // combat phase as well, provided nothing else already skips it.
+            if (!skipped && next.kind == ExtraPhaseKind.COMBAT && hasNextCombatSkip(current, activePlayer)) {
+                current = consumeNextCombatSkip(redirectedState, activePlayer)
+                skippedAnEntry = true
+                continue
+            }
             if (skipped) {
                 current = redirectedState
                 skippedAnEntry = true
@@ -568,9 +577,35 @@ class TurnManager(
      */
     private fun skipsTurnPart(state: GameState, step: Step, playerId: EntityId): Boolean =
         state.sharedTurnTeam(playerId).any { member ->
-            state.getEntity(member)?.get<SkippedTurnPartsComponent>()?.parts
-                ?.any { it.covers(step) } == true
+            val entity = state.getEntity(member)
+            entity?.get<SkippedTurnPartsComponent>()?.parts?.any { it.covers(step) } == true ||
+                (step.phase == Phase.COMBAT && entity?.has<SkippingCombatPhaseComponent>() == true)
         }
+
+    /** True when a member of [playerId]'s (shared-turn) team has a pending "skip your next combat phase". */
+    private fun hasNextCombatSkip(state: GameState, playerId: EntityId): Boolean =
+        state.sharedTurnTeam(playerId).any { state.getEntity(it)?.has<SkipNextCombatPhaseComponent>() == true }
+
+    /**
+     * Use up one pending [SkipNextCombatPhaseComponent] from [playerId]'s team. A player's skip is
+     * their team's (CR 805.8) and each skip effect is satisfied by one skipped occurrence
+     * (CR 614.10a), so two teammates' pending skips skip the team's next two combat phases.
+     */
+    private fun consumeNextCombatSkip(state: GameState, playerId: EntityId): GameState {
+        val member = state.sharedTurnTeam(playerId)
+            .firstOrNull { state.getEntity(it)?.has<SkipNextCombatPhaseComponent>() == true } ?: return state
+        val pending = requireNotNull(state.getEntity(member)?.get<SkipNextCombatPhaseComponent>())
+        return state.updateEntity(member) {
+            if (pending.phases > 1) it.with(SkipNextCombatPhaseComponent(pending.phases - 1))
+            else it.without<SkipNextCombatPhaseComponent>()
+        }
+    }
+
+    /** The skipped natural combat phase is over: drop its [SkippingCombatPhaseComponent]. */
+    private fun endCombatPhaseSkip(state: GameState, activePlayer: EntityId): GameState =
+        if (state.getEntity(activePlayer)?.has<SkippingCombatPhaseComponent>() == true) {
+            state.updateEntity(activePlayer) { it.without<SkippingCombatPhaseComponent>() }
+        } else state
 
     /**
      * @param combatAlreadyClosed The combat phase that just ended was already closed (resuming after
@@ -771,6 +806,18 @@ class TurnManager(
 
         val nextStep = currentStep.next()
 
+        // "Skips their next combat phase" (Stonehorn Dignitary): the natural combat phase is about
+        // to begin, nothing else skips it, so it uses up one pending skip and every one of its
+        // steps is proceeded past by the skip below (SkippingCombatPhaseComponent). A False Peace
+        // marker skips this combat itself, so the pending skip waits for the next one.
+        if (nextStep == Step.BEGIN_COMBAT && hasNextCombatSkip(state, activePlayer) &&
+            !skipsTurnPart(state, Step.BEGIN_COMBAT, activePlayer) &&
+            state.getEntity(activePlayer)?.has<SkipCombatPhasesComponent>() != true
+        ) {
+            state = consumeNextCombatSkip(state, activePlayer)
+                .updateEntity(activePlayer) { it.with(SkippingCombatPhaseComponent) }
+        }
+
         // CR 500.11 / 614.10 — to skip a step or phase is to proceed past it as though it didn't
         // exist. That has to happen *here*, before the StepChangedEvent below is built: that event
         // is what `PassPriorityHandler` feeds to `detectPhaseStepTriggers`, so emitting it for a
@@ -793,7 +840,7 @@ class TurnManager(
                     skipped, combatPhaseRan = !skipsTurnPart(skipped, Step.BEGIN_COMBAT, activePlayer)
                 )
                 if (endCombatResult.outcome !is Outcome.Done) return endCombatResult
-                skipped = endCombatResult.newState
+                skipped = endCombatPhaseSkip(endCombatResult.newState, activePlayer)
                 skipEvents.addAll(endCombatResult.events)
             }
             val onward = advanceStep(skipped)
@@ -894,6 +941,7 @@ class TurnManager(
                     newState = endCombatResult.newState
                     events.addAll(endCombatResult.events)
                 }
+                newState = endCombatPhaseSkip(newState, activePlayer)
 
                 newState = newState.withPriority(activePlayer)
             }

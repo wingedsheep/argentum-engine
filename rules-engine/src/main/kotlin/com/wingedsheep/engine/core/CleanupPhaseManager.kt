@@ -880,6 +880,9 @@ class CleanupPhaseManager(
                 if (result.has<SkippedTurnPartsComponent>()) {
                     result = result.without<SkippedTurnPartsComponent>()
                 }
+                if (result.has<com.wingedsheep.engine.state.components.player.SkippingCombatPhaseComponent>()) {
+                    result = result.without<com.wingedsheep.engine.state.components.player.SkippingCombatPhaseComponent>()
+                }
                 // Drop a Mindslaver-style hijack at end of the controlled turn (ACTIVE state).
                 // Scheduled hijacks (SCHEDULED) survive cleanup so they fire on the player's
                 // actual next turn, even if intervening turns are skipped.

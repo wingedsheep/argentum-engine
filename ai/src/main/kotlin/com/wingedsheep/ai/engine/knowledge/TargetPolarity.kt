@@ -123,6 +123,7 @@ import com.wingedsheep.sdk.scripting.effects.DealDamageEffect
 import com.wingedsheep.sdk.scripting.effects.DividedDamageEffect
 import com.wingedsheep.sdk.scripting.effects.DistributeCountersAmongTargetsEffect
 import com.wingedsheep.sdk.scripting.effects.DoubleCountersEffect
+import com.wingedsheep.sdk.scripting.effects.SkipStepOrPhaseEffect
 import com.wingedsheep.sdk.scripting.effects.SkipUntapEffect
 import com.wingedsheep.sdk.scripting.effects.EachPermanentBecomesCopyOfTargetEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
@@ -2165,6 +2166,9 @@ object TargetPolarityAnalyzer {
             // (Imaginary Threats, Exhaustion, Mana Vapors): the target player's permanents stay
             // tapped through a turn — a tapper's lock on that player, never a gift.
             is SkipUntapEffect -> leaf.target to TargetPolarity.HARMFUL
+            // "Target opponent skips their next combat phase" (Stonehorn Dignitary) and its kin: a
+            // part of the target player's turn taken away — aimed at ourselves it only costs us.
+            is SkipStepOrPhaseEffect -> leaf.target to TargetPolarity.HARMFUL
             // "You control target player during that player's next turn" (Mindslaver, Worst Fears):
             // their turn is played against them; aimed at ourselves it does nothing.
             is HijackNextTurnEffect -> leaf.target to TargetPolarity.HARMFUL
