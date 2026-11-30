@@ -1216,6 +1216,7 @@ Automated Assembly Line
 Automated Warfare System
 Automatic Librarian
 Autonomous Assembler
+Autumn's Veil
 Autumnal Gloom
 Auxiliary Boosters
 Avabruck Caretaker
@@ -21526,7 +21527,7 @@ Vedalken Orrery
 Vedalken Outlander
 Vega, the Watcher
 Veil of Assimilation
-Veil of Summer	timing: ForEach>GrantEvasionKeywordEffect; timing: GrantEvasionKeywordEffect; timing: GrantSpellsCantBeCounteredEffect
+Veil of Summer	timing: ForEach>GrantEvasionKeywordEffect; timing: GrantEvasionKeywordEffect
 Veilborn Ghoul
 Veiled Shade
 Vein Ripper
