@@ -21,8 +21,8 @@ import io.kotest.matchers.shouldNotBe
  * Gideon Jura (ROE #21) — "+2: During target opponent's next turn, creatures that player controls
  * attack Gideon Jura if able." and "−2: Destroy target tapped creature."
  *
- * Rulings (2010-06-15): the +2 applies during each combat of that player's next turn, doesn't lock
- * in its creatures, and a creature that can't attack Gideon (he's gone) may attack anyone or nothing.
+ * Rulings (2010-06-15): the +2 applies during each combat of that player's next turn and doesn't
+ * lock in its creatures. (A gone Gideon binding nobody is pinned in MustAttackSourceNextTurnTest.)
  */
 class GideonJuraScenarioTest : FunSpec({
 

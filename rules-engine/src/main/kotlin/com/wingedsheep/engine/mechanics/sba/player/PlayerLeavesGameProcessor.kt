@@ -97,6 +97,8 @@ object PlayerLeavesGameProcessor {
                 m is SerializableModification.ChangeController && m.newControllerId == leaver
             }
         )
+        //    An effect waiting for the leaver's next turn (Gideon Jura's +2) will never apply.
+        s = s.copy(floatingEffects = s.floatingEffects.filterNot { it.duringTurnOf == leaver })
 
         // 2. Collect every object the leaver owns (all zones), plus the leaver's stack
         //    abilities that aren't represented by a card — all of which leave the game. The

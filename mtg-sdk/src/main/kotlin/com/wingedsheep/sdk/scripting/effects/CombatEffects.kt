@@ -503,11 +503,20 @@ data class MustAttackGroupEffect(
     }
 
     private companion object {
-        fun namesOnePlayer(filter: GroupFilter): Boolean = when (filter.baseFilter.controllerPredicate) {
+        fun namesOnePlayer(filter: GroupFilter): Boolean = when (val controller = filter.baseFilter.controllerPredicate) {
             ControllerPredicate.ControlledByTargetPlayer,
             ControllerPredicate.ControlledByTargetOpponent,
-            ControllerPredicate.ControlledByTriggeringPlayer,
-            is ControllerPredicate.ControlledByReferencedPlayer -> true
+            ControllerPredicate.ControlledByTriggeringPlayer -> true
+            // Only a player fixed when the effect resolves can key the window.
+            is ControllerPredicate.ControlledByReferencedPlayer -> when (val target = controller.target) {
+                is EffectTarget.SpecificEntity, is EffectTarget.ContextTarget,
+                is EffectTarget.BoundVariable, is EffectTarget.PipelineTarget -> true
+                is EffectTarget.PlayerRef -> target.player in setOf(
+                    Player.TargetPlayer, Player.TargetOpponent, Player.TriggeringPlayer,
+                    Player.ChosenOpponent, Player.ChosenPlayer
+                )
+                else -> false
+            }
             else -> false
         }
     }

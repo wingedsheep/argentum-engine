@@ -19,6 +19,7 @@ import com.wingedsheep.sdk.scripting.MustAttackDefender
 import com.wingedsheep.sdk.scripting.effects.MustAttackGroupEffect
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
@@ -149,12 +150,26 @@ class MustAttackSourceNextTurnTest : FunSpec({
         val view = ClientStateTransformer(d.cardRegistry, predicateEvaluator = PredicateEvaluator(cardRegistry = d.cardRegistry))
             .transform(d.state, d.player2)
         val badge = view.cards.getValue(theirs).activeEffects.single { it.effectId.startsWith("must_attack_group") }
-        badge.description!! shouldContain "Test Jura Walker"
+        badge.description shouldBe "This creature attacks Test Jura Walker if able (until end of turn)"
+
+        d.moveToGraveyard(gideon)
+        val after = ClientStateTransformer(d.cardRegistry, predicateEvaluator = PredicateEvaluator(cardRegistry = d.cardRegistry))
+            .transform(d.state, d.player2)
+        after.cards.getValue(theirs).activeEffects.none { it.effectId.startsWith("must_attack_group") } shouldBe true
     }
 
     test("the window needs a filter naming one player, and the printed static can't name its source") {
         shouldThrow<IllegalArgumentException> {
             MustAttackGroupEffect(GroupFilter.AllCreaturesOpponentsControl, MustAttackDefender.Source, Duration.DuringAffectedPlayersNextTurn)
+        }
+        shouldThrow<IllegalArgumentException> {
+            MustAttackGroupEffect(
+                GroupFilter(Filters.Creature.withControllerPredicate(
+                    ControllerPredicate.ControlledByReferencedPlayer(EffectTarget.PlayerRef(Player.You))
+                )),
+                MustAttackDefender.Source,
+                Duration.DuringAffectedPlayersNextTurn
+            )
         }
         shouldThrow<IllegalArgumentException> { MustAttack(GroupFilter.AllCreatures, MustAttackDefender.Source) }
     }

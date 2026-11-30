@@ -244,7 +244,9 @@ internal class CardActiveEffectsProjector(
             is SerializableModification.SetMustAttack -> when (mod.defender) {
                 MustAttackDefender.PlayerOtherThanYou -> mod.otherThan in projectedState.mustAttackOtherThan(entityId)
                 MustAttackDefender.APlayer -> projectedState.mustAttackPlayer(entityId)
-                MustAttackDefender.Source -> mod.defenderRef in projectedState.mustAttackDefenders(entityId)
+                // Projection keeps the ref after the source leaves; only a current object binds.
+                MustAttackDefender.Source -> mod.defenderRef?.let(state::isCurrentObject) == true &&
+                    mod.defenderRef in projectedState.mustAttackDefenders(entityId)
                 else -> projectedState.mustAttack(entityId)
             }
             else -> false
@@ -543,7 +545,7 @@ internal class CardActiveEffectsProjector(
                 MustAttackDefender.Source -> {
                     val name = modification.defenderRef
                         ?.let { state.getEntity(it.entityId)?.get<CardComponent>()?.name } ?: "the permanent that created this requirement"
-                    "This creature attacks $name this turn if able"
+                    "This creature attacks $name if able"
                 }
                 else -> "This creature attacks each combat if able"
             },

@@ -1554,7 +1554,23 @@
             },
             {
                 "date": "2010-06-15",
-                "text": "Gideon Jura's third ability causes him to become a creature with the creature types Human Soldier. He remains a planeswalker with the planeswalker type Gideon. (He also retains any other card types or subtypes he may have had.)"
+                "text": "Gideon Jura's third ability causes him to become a creature with the creature types Human Soldier. He remains a planeswalker with the planeswalker type Gideon. (He also retains any other card types or subtypes he may have had.) Each subtype is correlated to the proper card type: Gideon is just a planeswalker type (not a creature type), and Human and Soldier are just creature types (not planeswalker types)."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "If Gideon Jura becomes a creature due to his third ability, that doesn't count as having a creature enter. Gideon Jura was already on the battlefield; he only changed his types. Abilities that trigger whenever a creature enters won't trigger."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "If you activate Gideon Jura's third ability and then unpreventable damage is dealt to him (due to Unstable Footing, for example), that damage has all applicable results: specifically, the damage is marked on Gideon Jura (since he's a creature) and that damage causes that many loyalty counters to be removed from him (since he's a planeswalker). If the total amount of damage marked on Gideon Jura is lethal damage, he's destroyed as a state-based action. If Gideon Jura has no loyalty counters on him, he's put into his owner's graveyard as a state-based action."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "Say you activate Gideon Jura's third ability, then an opponent gains control of him before combat. You may have any of your creatures attack Gideon Jura (since he's still a planeswalker). Then Gideon Jura may block (since he's a creature). He may block any eligible attacking creature, including one that's attacking him! During combat, he behaves as an attacked planeswalker and/or a blocking creature, as appropriate. For example, he deals combat damage to any creatures he's blocking, but he doesn't deal combat damage to any unblocked creatures that are attacking him."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "If Gideon Jura becomes a creature, he may be affected by \"summoning sickness.\" You can't attack with him or use any of his {T} abilities (if he gains any) unless he began your most recent turn on the battlefield under your control. Note that summoning sickness cares about when Gideon Jura came under your control, not when he became a creature."
             }
         ]
     },
