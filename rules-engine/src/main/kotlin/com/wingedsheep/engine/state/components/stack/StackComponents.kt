@@ -58,6 +58,16 @@ data class SpellOnStackComponent(
      */
     val entryKeywordGrants: List<EntryKeywordGrant> = emptyList(),
     /**
+     * Self-scoped (`selfOnly`) "enters with counters" replacement effects the permanent this spell becomes has
+     * gained while it was on the stack — Bloodlord of Vaasgoth's "whenever you cast a Vampire
+     * creature spell, it gains bloodthirst 3" (`GrantReplacementEffect` aimed at the spell). Effects
+     * of triggered abilities that change a permanent spell continue to apply to the permanent it
+     * becomes (CR 400.7a), so each one is applied as that permanent's own enters-with replacement,
+     * its condition judged as it enters. Kept on the stack object so a spell that never resolves
+     * carries nothing onward; not copied (CR 707.2).
+     */
+    val entryReplacementGrants: List<com.wingedsheep.sdk.scripting.ReplacementEffect> = emptyList(),
+    /**
      * The opponent promised this spell's gift additional cost (CR 702.174a), or null when the gift
      * wasn't promised. A resolving permanent carries the fact onward in its cast-choices bag
      * (ChoiceSlot.GIFT_PROMISED + ChoiceSlot.OPPONENT) so its gift trigger and

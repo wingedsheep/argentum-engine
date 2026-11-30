@@ -9,7 +9,9 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.captureCopiableSnapshot
+import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.sdk.scripting.EntersAsCopy
+import com.wingedsheep.sdk.scripting.EntersWithCounters
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.effects.GrantReplacementEffectEffect
 import kotlin.reflect.KClass
@@ -61,6 +63,22 @@ class GrantReplacementEffectExecutor(
             return EffectResult.error(state, "Target is not a card")
         }
 
+        // A permanent spell on the stack gaining a self-scoped "enters with counters" replacement
+        // (Bloodlord of Vaasgoth: "whenever you cast a Vampire creature spell, it gains bloodthirst
+        // 3"): the grant is recorded on the spell itself and applied as the permanent it becomes
+        // enters (CR 400.7a), with its condition judged then — see
+        // [SpellOnStackComponent.entryReplacementGrants]. Kept off GameState.grantedReplacementEffects,
+        // whose entries are dropped when their holder changes zones (CR 400.7).
+        val spellOnStack = targetContainer?.get<SpellOnStackComponent>()
+        if (spellOnStack != null && targetId in state.stack && targetId != context.sourceId &&
+            isSelfEntryReplacement(effect.replacement)
+        ) {
+            val newState = state.updateEntity(targetId) { c ->
+                c.with(spellOnStack.copy(entryReplacementGrants = spellOnStack.entryReplacementGrants + effect.replacement))
+            }
+            return EffectResult.success(newState)
+        }
+
         val onBattlefield = state.getBattlefield().contains(targetId)
         // A resolving instant/sorcery (its `EffectTarget.Self` is the spell on the stack, not a
         // battlefield permanent) may grant a *floating, controller-scoped* global replacement —
@@ -105,4 +123,11 @@ class GrantReplacementEffectExecutor(
 
         return EffectResult.success(newState)
     }
+
+    /**
+     * A self-scoped "this enters with counters" replacement — the only kind a spell carries into
+     * play. A non-self one granted while resolving is the floating global rider handled below.
+     */
+    private fun isSelfEntryReplacement(replacement: com.wingedsheep.sdk.scripting.ReplacementEffect): Boolean =
+        replacement is EntersWithCounters && replacement.selfOnly && !replacement.otherOnly
 }

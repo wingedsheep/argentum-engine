@@ -3304,8 +3304,16 @@ object CardIntentAnalyzer {
             // "This turn, each creature you control enters with an additional +1/+1 counter on it"
             // (Zameck Guildmage, Combine Guildmage): the creatures we put down this turn arrive
             // bigger — the lasting growth the next-spell rider of the same counter reads as.
-            is com.wingedsheep.sdk.scripting.EntersWithCounters ->
-                if (countersOwnEnteringCreatures(replacement)) setOf(IntentTag.PUMP) else emptySet()
+            is com.wingedsheep.sdk.scripting.EntersWithCounters -> when {
+                countersOwnEnteringCreatures(replacement) -> setOf(IntentTag.PUMP)
+                // "Whenever you cast a Vampire creature spell, it gains bloodthirst 3" (Bloodlord of
+                // Vaasgoth): the spell's own enters-with counters, granted to it on the stack — the
+                // same growth as putting the counters on the spell (Runadi, Behemoth Caller).
+                replacement.selfOnly && !replacement.otherOnly &&
+                    replacement.placedBy == com.wingedsheep.sdk.scripting.references.Player.You &&
+                    effect.target != EffectTarget.Self -> counterTags(replacement.counterType, effect.target)
+                else -> emptySet()
+            }
             else -> emptySet()
         }
 

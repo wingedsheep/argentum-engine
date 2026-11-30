@@ -2151,6 +2151,13 @@ object Conditions {
         trackerAtLeast(com.wingedsheep.sdk.scripting.values.TurnTracker.LIFE_LOST, player = Player.EachOpponent)
 
     /**
+     * If an opponent was dealt damage this turn, combat or noncombat — bloodthirst's condition
+     * (CR 702.54a). Damage, not life loss: Blood Seeker's life loss doesn't count.
+     */
+    val OpponentWasDealtDamageThisTurn: ConditionInterface =
+        trackerAtLeast(com.wingedsheep.sdk.scripting.values.TurnTracker.DAMAGE_RECEIVED, player = Player.EachOpponent)
+
+    /**
      * If an opponent lost life last turn — the turn before this one, whoever's it was (Feast on
      * the Fallen).
      */

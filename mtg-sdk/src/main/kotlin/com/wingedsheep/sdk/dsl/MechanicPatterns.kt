@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.scripting.EntersWithCounters
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.AddCountersEffect
 import com.wingedsheep.sdk.scripting.effects.AddCountersToCollectionEffect
@@ -47,7 +48,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 /**
- * Named MTG keyword-mechanic recipes (Blight, Bolster, Empower Jace, Explore, Forage, Gift, Incubate,
+ * Named MTG keyword-mechanic recipes (Blight, Bloodthirst, Bolster, Empower Jace, Explore, Forage, Gift, Incubate,
  * Learn, Recruit, Tempting offer).
  *
  * Reached through the [Patterns] index — `Patterns.Mechanic.blight(...)`. Each composes existing
@@ -55,6 +56,25 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount
  * pattern object) because they're identified by their rules-name, not the zone they touch.
  */
 object MechanicPatterns {
+
+    /**
+     * Bloodthirst N (CR 702.54a) — "If an opponent was dealt damage this turn, this permanent
+     * enters with N +1/+1 counters on it." A static replacement on the card itself
+     * (`replacementEffect(Patterns.Mechanic.bloodthirst(2))`), or granted to a creature spell on the
+     * stack — Bloodlord of Vaasgoth's "it gains bloodthirst 3" is
+     * `Effects.GrantReplacementEffect(Patterns.Mechanic.bloodthirst(3), EffectTarget.TriggeringEntity,
+     * Duration.Permanent)`, which the permanent the spell becomes applies as it enters (CR 400.7a).
+     * Each instance applies separately (CR 702.54c). The condition is judged as it enters.
+     */
+    fun bloodthirst(n: Int): EntersWithCounters {
+        require(n > 0) { "Bloodthirst needs a positive N, got $n" }
+        return EntersWithCounters(
+            counterType = CounterType.PLUS_ONE_PLUS_ONE,
+            count = n,
+            selfOnly = true,
+            condition = Conditions.OpponentWasDealtDamageThisTurn,
+        )
+    }
 
     /**
      * Blight N — the given player puts N -1/-1 counters on a creature they control.
