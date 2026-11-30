@@ -1,1 +1,1 @@
-- #PR Reads a cast trigger that grants the cast creature spell its own enters-with +1/+1 counters (Bloodlord of Vaasgoth's "it gains bloodthirst 3") as growth for that creature.
+- #4932 Reads a cast trigger that grants the cast creature spell its own enters-with +1/+1 counters (Bloodlord of Vaasgoth's "it gains bloodthirst 3") as growth for that creature.
