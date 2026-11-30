@@ -589,7 +589,9 @@ class TurnManager(
     /**
      * Use up one pending [SkipNextCombatPhaseComponent] from [playerId]'s team. A player's skip is
      * their team's (CR 805.8) and each skip effect is satisfied by one skipped occurrence
-     * (CR 614.10a), so two teammates' pending skips skip the team's next two combat phases.
+     * (CR 614.10a), so two teammates' pending skips skip the team's next two combat phases. The
+     * skips aren't told apart by the effect that made them, so a single effect arming both
+     * teammates would cost the team two phases rather than one; no card does that today.
      */
     private fun consumeNextCombatSkip(state: GameState, playerId: EntityId): GameState {
         val member = state.sharedTurnTeam(playerId)
