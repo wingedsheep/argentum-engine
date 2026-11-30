@@ -255,7 +255,8 @@ class ManaPaymentContinuationResumer(
             return counterForUnpaidCost(
                 state, continuation.spellEntityId, continuation.counterDestination,
                 continuation.controllerId ?: continuation.payingPlayerId, checkForMore,
-                storeCounteredAs = continuation.storeCounteredAs
+                storeCounteredAs = continuation.storeCounteredAs,
+                counteringSourceId = continuation.sourceId
             )
         }
     }
@@ -708,18 +709,22 @@ class ManaPaymentContinuationResumer(
         controllerId: EntityId,
         checkForMore: CheckForMore,
         precedingEvents: List<GameEvent> = emptyList(),
-        storeCounteredAs: String? = null
+        storeCounteredAs: String? = null,
+        counteringSourceId: EntityId? = null
     ): ExecutionResult {
         val result = when (destination) {
             is CounterDestination.Exile -> services.stackResolver.counterSpellToExile(
-                state, spellEntityId, grantFreeCast = false, controllerId = controllerId
+                state, spellEntityId, grantFreeCast = false, controllerId = controllerId,
+                counteringSourceId = counteringSourceId
             )
-            CounterDestination.Hand ->
-                services.stackResolver.counterSpellToHand(state, spellEntityId, countererId = controllerId)
-            CounterDestination.Graveyard ->
-                services.stackResolver.counterSpellOrAbility(state, spellEntityId, countererId = controllerId)
+            CounterDestination.Hand -> services.stackResolver.counterSpellToHand(
+                state, spellEntityId, countererId = controllerId, counteringSourceId = counteringSourceId
+            )
+            CounterDestination.Graveyard -> services.stackResolver.counterSpellOrAbility(
+                state, spellEntityId, countererId = controllerId, counteringSourceId = counteringSourceId
+            )
             is CounterDestination.Library -> counterSpellToLibrary(
-                state, services.spellCounterer, spellEntityId, destination, controllerId, sourceId = null,
+                state, services.spellCounterer, spellEntityId, destination, controllerId, sourceId = counteringSourceId,
                 storeCounteredAs = storeCounteredAs
             )
         }
@@ -778,7 +783,8 @@ class ManaPaymentContinuationResumer(
             return counterForUnpaidCost(
                 state, continuation.spellEntityId, continuation.counterDestination,
                 continuation.controllerId ?: continuation.payingPlayerId, checkForMore,
-                storeCounteredAs = continuation.storeCounteredAs
+                storeCounteredAs = continuation.storeCounteredAs,
+                counteringSourceId = continuation.sourceId
             )
         }
 
@@ -866,7 +872,8 @@ class ManaPaymentContinuationResumer(
             return counterForUnpaidCost(
                 state, continuation.spellEntityId, continuation.counterDestination,
                 continuation.controllerId ?: continuation.payingPlayerId, checkForMore,
-                storeCounteredAs = continuation.storeCounteredAs
+                storeCounteredAs = continuation.storeCounteredAs,
+                counteringSourceId = continuation.sourceId
             )
         }
 

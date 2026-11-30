@@ -824,7 +824,7 @@ class LibraryAndZoneContinuationResumer(
             ?: return ExecutionResult.error(state, "Invalid option index: ${response.optionIndex}")
         if (continuation.spellId !in state.stack) return checkForMore(state, emptyList())
         val result = services.spellCounterer.counterSpellToLibrary(
-            state, continuation.spellId, position, continuation.countererId
+            state, continuation.spellId, position, continuation.countererId, continuation.sourceId
         )
         val published = continuation.storeCounteredAs?.let { key ->
             exposeCollectionsToNextFrame(

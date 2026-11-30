@@ -1315,20 +1315,28 @@ data class GrantFlashToSpellsEffect(
  * @property target Whose spells gain the protection (default: controller).
  * @property spellFilter Which spell types are protected (defaults to creature spells).
  * @property duration How long the protection lasts (default: end of turn).
+ * @property counteredBy When set, the protection only stops counters from *spells* matching this
+ *   filter — "can't be countered by blue or black spells" (Autumn's Veil). The countering spell is
+ *   judged as it resolves; abilities (from any source) can still counter. Null (the default)
+ *   stops every counter.
  */
 @SerialName("GrantSpellsCantBeCountered")
 @Serializable
 data class GrantSpellsCantBeCounteredEffect(
     val target: EffectTarget = EffectTarget.Controller,
     val spellFilter: GameObjectFilter = GameObjectFilter.Creature,
-    val duration: Duration = Duration.EndOfTurn
+    val duration: Duration = Duration.EndOfTurn,
+    val counteredBy: GameObjectFilter? = null
 ) : Effect {
     override val description: String =
-        "${if (spellFilter == GameObjectFilter.Any) "" else "${spellFilter.description} "}spells ${target.description} cast${if (duration == Duration.Permanent) "" else " ${duration.description}"} can't be countered"
+        "${if (spellFilter == GameObjectFilter.Any) "" else "${spellFilter.description} "}spells ${target.description} cast${if (duration == Duration.Permanent) "" else " ${duration.description}"} can't be countered" +
+            (counteredBy?.let { " by ${it.description} spells" } ?: "")
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newFilter = spellFilter.applyTextReplacement(replacer)
-        return if (newFilter !== spellFilter) copy(spellFilter = newFilter) else this
+        val newCounteredBy = counteredBy?.applyTextReplacement(replacer)
+        return if (newFilter !== spellFilter || newCounteredBy !== counteredBy)
+            copy(spellFilter = newFilter, counteredBy = newCounteredBy) else this
     }
 }
 

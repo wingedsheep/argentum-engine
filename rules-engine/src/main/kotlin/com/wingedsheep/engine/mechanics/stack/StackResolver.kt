@@ -368,25 +368,36 @@ class StackResolver(
     // =========================================================================
 
     /** Counter whatever stack object [entityId] is, spell or ability. See [SpellCounterer.counterSpellOrAbility]. */
-    fun counterSpellOrAbility(state: GameState, entityId: EntityId, countererId: EntityId? = null): ExecutionResult =
-        spellCounterer.counterSpellOrAbility(state, entityId, countererId)
+    fun counterSpellOrAbility(
+        state: GameState,
+        entityId: EntityId,
+        countererId: EntityId? = null,
+        counteringSourceId: EntityId? = null
+    ): ExecutionResult =
+        spellCounterer.counterSpellOrAbility(state, entityId, countererId, counteringSourceId)
 
     /** Counter a spell on the stack. See [SpellCounterer.counterSpell]. */
     fun counterSpell(state: GameState, spellId: EntityId, countererId: EntityId? = null): ExecutionResult =
         spellCounterer.counterSpell(state, spellId, countererId)
 
     /** Counter a spell into its owner's hand (Remand). See [SpellCounterer.counterSpellToHand]. */
-    fun counterSpellToHand(state: GameState, spellId: EntityId, countererId: EntityId? = null): ExecutionResult =
-        spellCounterer.counterSpellToHand(state, spellId, countererId)
+    fun counterSpellToHand(
+        state: GameState,
+        spellId: EntityId,
+        countererId: EntityId? = null,
+        counteringSourceId: EntityId? = null
+    ): ExecutionResult =
+        spellCounterer.counterSpellToHand(state, spellId, countererId, counteringSourceId)
 
     /** Counter a spell into exile. See [SpellCounterer.counterSpellToExile]. */
     fun counterSpellToExile(
         state: GameState,
         spellId: EntityId,
         grantFreeCast: Boolean,
-        controllerId: EntityId
+        controllerId: EntityId,
+        counteringSourceId: EntityId? = null
     ): ExecutionResult =
-        spellCounterer.counterSpellToExile(state, spellId, grantFreeCast, controllerId)
+        spellCounterer.counterSpellToExile(state, spellId, grantFreeCast, controllerId, counteringSourceId)
 
     /** Exile a spell on the stack — not a counter. See [SpellCounterer.exileSpell]. */
     fun exileSpell(

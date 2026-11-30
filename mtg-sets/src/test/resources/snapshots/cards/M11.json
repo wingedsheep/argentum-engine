@@ -382,6 +382,102 @@
     ]
 }
 
+// Autumn's Veil
+{
+    "name": "Autumn's Veil",
+    "manaCost": "{G}",
+    "typeLine": "Instant",
+    "oracleText": "Spells you control can't be countered by blue or black spells this turn, and creatures you control can't be the targets of blue or black spells this turn.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GrantSpellsCantBeCountered",
+                    "spellFilter": {},
+                    "counteredBy": {
+                        "cardPredicates": [
+                            {
+                                "type": "Or",
+                                "predicates": [
+                                    {
+                                        "type": "HasColor",
+                                        "color": "BLUE"
+                                    },
+                                    {
+                                        "type": "HasColor",
+                                        "color": "BLACK"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                },
+                {
+                    "type": "GrantStaticAbility",
+                    "ability": {
+                        "type": "CardsInZonesCantBeTargeted",
+                        "zones": [
+                            "Battlefield"
+                        ],
+                        "filter": "creature ctrl:you",
+                        "spellFilter": {
+                            "cardPredicates": [
+                                {
+                                    "type": "Or",
+                                    "predicates": [
+                                        {
+                                            "type": "HasColor",
+                                            "color": "BLUE"
+                                        },
+                                        {
+                                            "type": "HasColor",
+                                            "color": "BLACK"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "target": "Controller"
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "162",
+        "rarity": "UNCOMMON",
+        "artist": "Kekai Kotaki",
+        "flavorText": "The rustling of leaves and a passing shadow are a dryad's only trace.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/e/7e354ce5-b4c1-4a9c-99d1-7624301b594b.jpg?1783941801",
+        "rulings": [
+            {
+                "date": "2010-08-15",
+                "text": "After Autumn's Veil resolves, no new blue or black spell may be cast that turn targeting a creature you control."
+            },
+            {
+                "date": "2010-08-15",
+                "text": "Autumn's Veil itself may be countered by blue or black spells. Its effect doesn't apply until after it resolves."
+            },
+            {
+                "date": "2010-08-15",
+                "text": "After Autumn's Veil resolves, any spell you control that turn can still be targeted by spells that try to counter it (such as Cancel), regardless of their color. If those spells are blue or black at the time they would resolve, they will resolve, but the part of their effect that would counter the spell you control simply won't do anything. Any other effects those spells have will work as normal."
+            },
+            {
+                "date": "2010-08-15",
+                "text": "Autumn's Veil affects any spells and creatures you happen to control at any point during the rest of the turn, not just spells and creatures you control as it resolves. That's because it doesn't grant an ability to those spells or creatures; rather, it affects the game rules and states something that's now true about those spells and creatures."
+            },
+            {
+                "date": "2010-08-15",
+                "text": "Autumn's Veil has no effect on abilities. After it resolves, spells you control may be countered by abilities from blue or black sources, and creatures you control may be targeted by abilities from blue or black sources."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Back to Nature
 {
     "name": "Back to Nature",

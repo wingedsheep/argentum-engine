@@ -1,5 +1,8 @@
 package com.wingedsheep.ai.engine.knowledge
 
+import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.scripting.CardsInZonesCantBeTargeted
+import com.wingedsheep.sdk.scripting.effects.GrantSpellsCantBeCounteredEffect
 import com.wingedsheep.ai.engine.CombatMath
 import com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComponent
 import com.wingedsheep.engine.core.ActivateAbility
@@ -2052,6 +2055,29 @@ internal object ExpiringGrantWindow {
     fun shieldsFromDestructionThisTurn(effect: Effect): Boolean =
         effect is GrantKeywordEffect && effect.duration == Duration.EndOfTurn &&
             effect.keyword == Keyword.INDESTRUCTIBLE.name
+
+    /**
+     * Whether [effect] shields our side from opposing spells until end of turn — "spells you control
+     * can't be countered [by blue or black spells] this turn" (Autumn's Veil, Veil of Summer) or
+     * "creatures you control can't be the targets of blue or black spells this turn", a
+     * battlefield-wide [CardsInZonesCantBeTargeted] lock its caster holds for the turn (Autumn's
+     * Veil, Display of Dominance). Like [shieldsFromDestructionThisTurn] it is spent only on a spell
+     * cast at us before cleanup, so cast on an empty stack it is thrown away. Public for
+     * [HoldPolicy], which holds such a spell for the counter or removal it answers, and for the AI
+     * card-reading audit.
+     */
+    fun shieldsFromSpellsThisTurn(effect: Effect): Boolean = when (effect) {
+        is GrantSpellsCantBeCounteredEffect ->
+            effect.duration == Duration.EndOfTurn && effect.target == EffectTarget.Controller
+        is GrantStaticAbilityEffect ->
+            effect.duration == Duration.EndOfTurn && effect.target == EffectTarget.Controller &&
+                (effect.ability as? CardsInZonesCantBeTargeted)?.let { Zone.BATTLEFIELD in it.zones } == true
+        else -> false
+    }
+
+    /** Whether [effect] is the counter half of [shieldsFromSpellsThisTurn]. */
+    fun shieldsFromCountersThisTurn(effect: Effect): Boolean =
+        effect is GrantSpellsCantBeCounteredEffect && shieldsFromSpellsThisTurn(effect)
 
     /**
      * Whether [effect] grants, until end of turn, a battlefield-entry exile — "if a creature would
