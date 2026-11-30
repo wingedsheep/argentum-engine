@@ -815,6 +815,61 @@
     ]
 }
 
+// Combust
+{
+    "name": "Combust",
+    "manaCost": "{1}{R}",
+    "typeLine": "Instant",
+    "oracleText": "This spell can't be countered.\nCombust deals 5 damage to target white or blue creature. The damage can't be prevented.",
+    "script": {
+        "spellEffect": {
+            "type": "DealDamage",
+            "amount": {
+                "type": "Fixed",
+                "amount": 5
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "cantBePrevented": true
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature white|blue"
+                },
+                "id": "t0"
+            }
+        ],
+        "cantBeCountered": true
+    },
+    "metadata": {
+        "collectorNumber": "130",
+        "rarity": "UNCOMMON",
+        "artist": "Jaime Jones",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/f/cf23a422-25a7-4c8a-9cff-24563ec20ea7.jpg?1783941808",
+        "rulings": [
+            {
+                "date": "2010-08-15",
+                "text": "Combust can be targeted by spells and abilities that try to counter it (such as Cancel). Those spells and abilities will resolve, but the part of their effect that would counter Combust won't do anything. Any other effects those spells and abilities have will work as normal."
+            },
+            {
+                "date": "2010-08-15",
+                "text": "Damage prevention shields (including those created before Combust was cast) don't have any effect on the damage dealt by Combust. If such a prevention effect has an additional effect, the additional effect will still work (if possible)."
+            },
+            {
+                "date": "2010-08-15",
+                "text": "Effects that replace or redirect damage without using the word \"prevent\" aren't affected by Combust; they'll work as normal."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Crystal Ball
 {
     "name": "Crystal Ball",

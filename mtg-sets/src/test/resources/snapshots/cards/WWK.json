@@ -350,6 +350,58 @@
     ]
 }
 
+// Brink of Disaster
+{
+    "name": "Brink of Disaster",
+    "manaCost": "{2}{B}{B}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature or land\nWhen enchanted permanent becomes tapped, destroy it.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Brink of Disaster:1",
+                "trigger": "TapEvent",
+                "binding": "ATTACHED",
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": "TriggeringEntity",
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature|land"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "52",
+        "artist": "Alex Horley-Orlandelli",
+        "flavorText": "\"You always have a choice. That doesn't mean you always have a good choice.\"\n—Alubri, Guul Draz gatekeeper",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/c/0c841c3e-e0d1-49d7-bcec-3c45f73c13c5.jpg?1783942057",
+        "rulings": [
+            {
+                "date": "2010-03-01",
+                "text": "Brink of Disaster may target and may enchant a permanent that's already tapped. It won't do anything until the enchanted permanent changes from being untapped to being tapped."
+            },
+            {
+                "date": "2010-03-01",
+                "text": "When the enchanted permanent becomes tapped, Brink of Disaster's ability triggers. That permanent will be destroyed when the ability resolves, even if Brink of Disaster has left the battlefield or is somehow enchanting a different permanent by then."
+            },
+            {
+                "date": "2010-03-01",
+                "text": "If the enchanted permanent is tapped as a cost to activate a mana ability, the mana ability resolves immediately, then Brink of Disaster's ability goes on the stack."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Butcher of Malakir
 {
     "name": "Butcher of Malakir",

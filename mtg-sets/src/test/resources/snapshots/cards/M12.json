@@ -475,6 +475,51 @@
     ]
 }
 
+// Blood Ogre
+{
+    "name": "Blood Ogre",
+    "manaCost": "{2}{R}",
+    "typeLine": "Creature — Ogre Warrior",
+    "oracleText": "Bloodthirst 1 (If an opponent was dealt damage this turn, this creature enters with a +1/+1 counter on it.)\nFirst strike (This creature deals combat damage before creatures without first strike.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FIRST_STRIKE"
+    ],
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "EntersWithCounters",
+                "count": 1,
+                "selfOnly": true,
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "TurnTracking",
+                        "player": "EachOpponent",
+                        "tracker": "DAMAGE_RECEIVED"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "122",
+        "artist": "Christopher Moeller",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/8/b85ecba6-fc22-48c7-9f00-066cc1fce6b5.jpg?1783941075"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Bloodlord of Vaasgoth
 {
     "name": "Bloodlord of Vaasgoth",
@@ -706,6 +751,52 @@
         "imageUri": "https://cards.scryfall.io/normal/front/e/9/e910cf59-f7aa-44b1-bb8a-c2211179137c.jpg?1783941046"
     },
     "colorIdentityOverride": []
+}
+
+// Carnage Wurm
+{
+    "name": "Carnage Wurm",
+    "manaCost": "{6}{G}",
+    "typeLine": "Creature — Wurm",
+    "oracleText": "Bloodthirst 3 (If an opponent was dealt damage this turn, this creature enters with three +1/+1 counters on it.)\nTrample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 6
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "EntersWithCounters",
+                "count": 3,
+                "selfOnly": true,
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "TurnTracking",
+                        "player": "EachOpponent",
+                        "tracker": "DAMAGE_RECEIVED"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "168",
+        "rarity": "UNCOMMON",
+        "artist": "Dave Kendall",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/0/c086eb41-3524-4815-97c9-761ba86a30b2.jpg?1783941062"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
 }
 
 // Chandra's Phoenix
@@ -1300,6 +1391,52 @@
     ]
 }
 
+// Duskhunter Bat
+{
+    "name": "Duskhunter Bat",
+    "manaCost": "{1}{B}",
+    "typeLine": "Creature — Bat",
+    "oracleText": "Bloodthirst 1 (If an opponent was dealt damage this turn, this creature enters with a +1/+1 counter on it.)\nFlying",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "EntersWithCounters",
+                "count": 1,
+                "selfOnly": true,
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "TurnTracking",
+                        "player": "EachOpponent",
+                        "tracker": "DAMAGE_RECEIVED"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "97",
+        "artist": "Jesper Ejsing",
+        "flavorText": "The swamps go silent at its approach, but it still hears the heartbeat of the prey within.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/5/4560ee1a-1076-4ec5-a177-55ffe12e2165.jpg?1783941081"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Frost Breath
 {
     "name": "Frost Breath",
@@ -1358,6 +1495,53 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Furyborn Hellkite
+{
+    "name": "Furyborn Hellkite",
+    "manaCost": "{4}{R}{R}{R}",
+    "typeLine": "Creature — Dragon",
+    "oracleText": "Bloodthirst 6 (If an opponent was dealt damage this turn, this creature enters with six +1/+1 counters on it.)\nFlying",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 6
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "EntersWithCounters",
+                "count": 6,
+                "selfOnly": true,
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "TurnTracking",
+                        "player": "EachOpponent",
+                        "tracker": "DAMAGE_RECEIVED"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "135",
+        "rarity": "MYTHIC",
+        "artist": "Brad Rigney",
+        "flavorText": "\"Careful. A drop of blood here means death for us all.\"\n—Kalek, mountain guide",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/5/b5b735e5-da9d-4740-acff-aac9dd24334c.jpg?1783941071"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -1640,6 +1824,73 @@
     ]
 }
 
+// Goblin Bangchuckers
+{
+    "name": "Goblin Bangchuckers",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Creature — Goblin Warrior",
+    "oracleText": "{T}: Flip a coin. If you win the flip, this creature deals 2 damage to any target. If you lose the flip, this creature deals 2 damage to itself.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Goblin Bangchuckers:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "FlipCoin",
+                    "wonEffect": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "lostEffect": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "target": "Self"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "AnyTarget",
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "137",
+        "rarity": "UNCOMMON",
+        "artist": "Wayne Reynolds",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/5/b56ddad0-23ea-4139-a200-c76c9c46e8c5.jpg?1783941070",
+        "rulings": [
+            {
+                "date": "2011-09-22",
+                "text": "You choose the target when you activate the ability. You don't flip the coin until the ability resolves. Players may respond to the ability, but they won't know the results of the coin flip."
+            },
+            {
+                "date": "2011-09-22",
+                "text": "If the permanent or player is an illegal target when Goblin Bangchuckers' ability tries to resolve, it won't resolve and none of its effects will happen. You won't flip a coin and no damage will be dealt."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Goblin Fireslinger
 {
     "name": "Goblin Fireslinger",
@@ -1680,6 +1931,49 @@
         "artist": "Pete Venters",
         "flavorText": "A rock between your eyes hurts. A burning rock between your eyes ruins your whole day.",
         "imageUri": "https://cards.scryfall.io/normal/front/3/c/3c11db78-f506-4af2-a7be-c7ac2c0ffcf3.jpg?1783941070"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Gorehorn Minotaurs
+{
+    "name": "Gorehorn Minotaurs",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Creature — Minotaur Warrior",
+    "oracleText": "Bloodthirst 2 (If an opponent was dealt damage this turn, this creature enters with two +1/+1 counters on it.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "EntersWithCounters",
+                "count": 2,
+                "selfOnly": true,
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "TurnTracking",
+                        "player": "EachOpponent",
+                        "tracker": "DAMAGE_RECEIVED"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "144",
+        "artist": "Wayne Reynolds",
+        "flavorText": "Some of the eleven minotaur clans of Mirtiin are expert crafters and learned philosophers. Others just like to hit stuff.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/0/1087e015-a3c4-4207-8285-5bda6bb50e52.jpg?1783941068"
     },
     "colorIdentityOverride": [
         "RED"
@@ -2560,6 +2854,83 @@
     ]
 }
 
+// Monomania
+{
+    "name": "Monomania",
+    "manaCost": "{3}{B}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Target player chooses a card in their hand and discards the rest.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Hand",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "gathered0",
+                    "selection": {
+                        "type": "ChooseExactly",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "chooser": "TargetPlayer",
+                    "storeSelected": "selected1",
+                    "storeRemainder": "remainder1",
+                    "prompt": "Choose a card to keep. You discard the rest of your hand.",
+                    "selectedLabel": "Keep",
+                    "remainderLabel": "Discard"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "remainder1",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "moveType": "Discard"
+                }
+            ],
+            "descriptionOverride": "Target player chooses a card in their hand and discards the rest."
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "102",
+        "rarity": "RARE",
+        "artist": "James Ryman",
+        "flavorText": "\"What do vermin cling to when all hope is lost?\"\n—Sorin Markov",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/a/6af53d7f-7f02-4c35-b6f4-7365d121ba54.jpg?1783941080",
+        "rulings": [
+            {
+                "date": "2011-09-22",
+                "text": "If there are one or zero cards in the player's hand, they will discard no cards."
+            }
+        ]
+    }
+}
+
 // Onyx Mage
 {
     "name": "Onyx Mage",
@@ -3359,6 +3730,53 @@
     ]
 }
 
+// Stormblood Berserker
+{
+    "name": "Stormblood Berserker",
+    "manaCost": "{1}{R}",
+    "typeLine": "Creature — Human Berserker",
+    "oracleText": "Bloodthirst 2 (If an opponent was dealt damage this turn, this creature enters with two +1/+1 counters on it.)\nMenace (This creature can't be blocked except by two or more creatures.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "MENACE"
+    ],
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "EntersWithCounters",
+                "count": 2,
+                "selfOnly": true,
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "TurnTracking",
+                        "player": "EachOpponent",
+                        "tracker": "DAMAGE_RECEIVED"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "156",
+        "rarity": "UNCOMMON",
+        "artist": "Min Yum",
+        "flavorText": "Blood is holy to those whose god is War.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/c/fc9a50af-ca3e-461a-9dcb-444f56284165.jpg?1783941065"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Swiftfoot Boots
 {
     "name": "Swiftfoot Boots",
@@ -3743,6 +4161,52 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Vampire Outcasts
+{
+    "name": "Vampire Outcasts",
+    "manaCost": "{2}{B}{B}",
+    "typeLine": "Creature — Vampire",
+    "oracleText": "Bloodthirst 2 (If an opponent was dealt damage this turn, this creature enters with two +1/+1 counters on it.)\nLifelink (Damage dealt by this creature also causes you to gain that much life.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "LIFELINK"
+    ],
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "EntersWithCounters",
+                "count": 2,
+                "selfOnly": true,
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "TurnTracking",
+                        "player": "EachOpponent",
+                        "tracker": "DAMAGE_RECEIVED"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "115",
+        "rarity": "UNCOMMON",
+        "artist": "Clint Cearley",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/2/1286132d-1697-44da-ab97-387735265c01.jpg?1783941076"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 

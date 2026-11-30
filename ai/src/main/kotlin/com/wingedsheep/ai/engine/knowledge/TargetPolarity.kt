@@ -1088,6 +1088,11 @@ object TargetPolarityAnalyzer {
                 listOfNotNull(leaf.ifNotEmpty, leaf.ifEmpty).flatMap(::targetLeaves)
             leaf is com.wingedsheep.sdk.scripting.effects.RepeatDynamicTimesEffect -> targetLeaves(leaf.body)
             leaf is com.wingedsheep.sdk.scripting.effects.RepeatWhileEffect -> targetLeaves(leaf.body)
+            // "Flip a coin. If you win the flip, this creature deals 2 damage to any target"
+            // (Goblin Bangchuckers): the coin only picks which branch happens, so a slot is read
+            // from the branches that name it, as [EffectWalker.payoffLeaves] opens the flip.
+            leaf is com.wingedsheep.sdk.scripting.effects.FlipCoinEffect ->
+                listOfNotNull(leaf.wonEffect, leaf.lostEffect).flatMap(::targetLeaves)
             leaf is ChooseActionEffect && EffectWalker.choosesOwnBranch(leaf) ->
                 leaf.choices.flatMap { targetLeaves(it.effect) }
             // "Target creature gains your choice of double strike or lifelink" (Practiced Offense,
@@ -3432,11 +3437,17 @@ object TargetPolarityAnalyzer {
      * side (`Triggers.attached.becomesTapped`): the tapped host is the triggering entity, so
      * draining or burning its controller is a tax on using it — Psychic Venom, Contaminated Ground.
      * Milling that player is the same tax (Chronic Flooding's "that land's controller mills three cards").
+     * What it does to the triggering entity itself is done to the host, read as any effect on an
+     * object is: "when enchanted permanent becomes tapped, destroy it" (Brink of Disaster) is removal.
      */
     private fun hostTapTriggerReadings(ability: TriggeredAbility): List<TargetPolarity> {
         if (ability.binding != TriggerBinding.ATTACHED || ability.trigger !is EventPattern.TapEvent) return emptyList()
         val hostController = EffectTarget.ControllerOfTriggeringEntity
-        return EffectWalker.payoffLeaves(ability.effect).mapNotNull { leaf ->
+        val leaves = EffectWalker.payoffLeaves(ability.effect)
+        val onHost = leaves.flatMap { leaf ->
+            classify(leaf).filter { (target, _) -> target == EffectTarget.TriggeringEntity }.map { it.second }
+        }
+        return onHost + leaves.mapNotNull { leaf ->
             when (leaf) {
                 is LoseLifeEffect -> TargetPolarity.HARMFUL.takeIf { leaf.target == hostController }
                 is DealDamageEffect -> TargetPolarity.HARMFUL.takeIf { leaf.target == hostController }
