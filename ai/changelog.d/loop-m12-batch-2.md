@@ -1,0 +1,1 @@
+- #TBD The AI now reads a target named inside a coin flip's won/lost branches (Goblin Bangchuckers aims its burn at opponents), and an Aura that destroys its host when it becomes tapped (Brink of Disaster) as removal to cast on an opponent's permanent.

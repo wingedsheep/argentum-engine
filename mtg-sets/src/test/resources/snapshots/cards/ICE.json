@@ -1532,6 +1532,71 @@
     ]
 }
 
+// Incinerate
+{
+    "name": "Incinerate",
+    "manaCost": "{1}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Incinerate deals 3 damage to any target. A creature dealt damage this way can't be regenerated this turn.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 3
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "storeDamagedAs": "stored0"
+                },
+                {
+                    "type": "FilterCollection",
+                    "from": "stored0",
+                    "filter": "creature",
+                    "storeMatching": "matching1"
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Collection",
+                        "collection": "matching1"
+                    },
+                    "body": {
+                        "type": "CantBeRegenerated",
+                        "target": "IterationEntity"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "194",
+        "artist": "Mark Poole",
+        "flavorText": "\"Yes, I think 'toast' is an appropriate description.\"\n—Jaya Ballard, Task Mage",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/c/9c3f00af-010d-4485-b8b7-47400d99c496.jpg?1783947487",
+        "rulings": [
+            {
+                "date": "2007-07-15",
+                "text": "Regeneration abilities that would affect that creature can still be activated; they just won't do anything. The creature can't be regenerated for any reason, even if an effect other than Incinerate would deal lethal damage to it or otherwise destroy it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Juniper Order Druid
 {
     "name": "Juniper Order Druid",
