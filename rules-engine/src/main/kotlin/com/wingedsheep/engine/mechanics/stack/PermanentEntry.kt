@@ -769,7 +769,8 @@ internal class PermanentEntry(
                 spellComponent.manaSpentBlack + spellComponent.manaSpentRed +
                 spellComponent.manaSpentGreen + spellComponent.manaSpentColorless
             val (counterState, events) = applyEntersWithReplacements(
-                newState, spellId, cardDef, controllerId, spellComponent.xValue, totalManaSpent
+                newState, spellId, cardDef, controllerId, spellComponent.xValue, totalManaSpent,
+                grantedReplacements = spellComponent.entryReplacementGrants
             )
             newState = counterState
             counterEvents.addAll(events)
@@ -1175,14 +1176,16 @@ internal class PermanentEntry(
         cardDef: com.wingedsheep.sdk.model.CardDefinition,
         controllerId: EntityId,
         xValue: Int? = null,
-        totalManaSpent: Int = 0
+        totalManaSpent: Int = 0,
+        grantedReplacements: List<com.wingedsheep.sdk.scripting.ReplacementEffect> = emptyList()
     ): Pair<GameState, List<GameEvent>> {
         var newState = state
         val events = mutableListOf<GameEvent>()
 
         val (ownState, ownEvents) = EntersWithReplacements.applyFromDefinition(
             newState, entityId, cardDef, controllerId, xValue, totalManaSpent,
-            predicateEvaluator = conditionEvaluator.predicates
+            predicateEvaluator = conditionEvaluator.predicates,
+            grantedReplacements = grantedReplacements
         )
         newState = ownState
         events.addAll(ownEvents)

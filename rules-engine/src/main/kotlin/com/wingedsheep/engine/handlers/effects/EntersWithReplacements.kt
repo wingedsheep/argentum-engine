@@ -212,7 +212,8 @@ object EntersWithReplacements {
         totalManaSpent: Int = 0,
         predicateEvaluator: PredicateEvaluator,
         preEntryZone: ZoneKey? = null,
-        counterTotals: MutableMap<CounterType, Int>? = null
+        counterTotals: MutableMap<CounterType, Int>? = null,
+        grantedReplacements: List<com.wingedsheep.sdk.scripting.ReplacementEffect> = emptyList()
     ): Pair<GameState, List<GameEvent>> {
         var newState = state
         val events = mutableListOf<GameEvent>()
@@ -224,7 +225,10 @@ object EntersWithReplacements {
         // authored one. Same `printed + listOfNotNull(synthetic)` shape as granted Riot's
         // enters-with choice in StackResolver.
         val vanishingEntry = Vanishing.printedCount(cardDef)?.let { Vanishing.entersWithCounters(it) }
-        val replacementEffects = cardDef.script.replacementEffects + listOfNotNull(vanishingEntry)
+        // [grantedReplacements]: enters-with effects the resolving spell gained on the stack
+        // (CR 400.7a — Bloodlord of Vaasgoth's "it gains bloodthirst 3"), applied as its own.
+        val replacementEffects = cardDef.script.replacementEffects + listOfNotNull(vanishingEntry) +
+            grantedReplacements
 
         for (effect in replacementEffects) {
             // A replacement effect that functions only from another zone (Dearly Departed's
