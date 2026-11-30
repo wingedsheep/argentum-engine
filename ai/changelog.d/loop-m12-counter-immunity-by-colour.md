@@ -1,0 +1,1 @@
+- #4933 Holds "spells you control can't be countered / creatures you control can't be the targets of … spells this turn" shields (Autumn's Veil, Veil of Summer) for the counterspell or removal they answer, reading them as protection

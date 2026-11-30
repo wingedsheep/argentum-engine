@@ -16,6 +16,7 @@ import com.wingedsheep.engine.state.components.combat.AttackingComponent
 import com.wingedsheep.engine.state.components.combat.BlockingComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
+import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.state.components.stack.TargetsComponent
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
@@ -564,9 +565,34 @@ class HoldPolicy(
         val definition = intents.definition(name) ?: return false
         return castEffects(definition, cast)?.any { effect ->
             EffectWalker.payoffLeaves(effect).any {
-                ExpiringGrantWindow.returnsFromDeathThisTurn(it) || ExpiringGrantWindow.shieldsFromDestructionThisTurn(it)
+                ExpiringGrantWindow.returnsFromDeathThisTurn(it) || ExpiringGrantWindow.shieldsFromDestructionThisTurn(it) ||
+                    ExpiringGrantWindow.shieldsFromSpellsThisTurn(it)
             }
         } == true
+    }
+
+    /** Whether casting [cast] makes our spells uncounterable this turn (Autumn's Veil, Veil of Summer). */
+    private fun castShieldsOurSpells(state: GameState, cast: CastSpell?): Boolean {
+        if (cast == null) return false
+        val name = state.getEntity(cast.cardId)?.get<CardComponent>()?.name ?: return false
+        val definition = intents.definition(name) ?: return false
+        return castEffects(definition, cast)?.any { effect ->
+            EffectWalker.payoffLeaves(effect).any(ExpiringGrantWindow::shieldsFromCountersThisTurn)
+        } == true
+    }
+
+    /**
+     * Whether a counterspell on the stack is aimed at a spell of [playerId]'s — the window a
+     * "spells you control can't be countered this turn" shield answers. Whether this shield stops
+     * *that* counter (Autumn's Veil only stops blue and black ones) is the simulation's call.
+     */
+    private fun counterAimedAtOurSpell(state: GameState, playerId: EntityId): Boolean = state.stack.any { stackId ->
+        val container = state.getEntity(stackId) ?: return@any false
+        IntentTag.COUNTERSPELL in (intents.forStackObject(container)?.tags ?: emptySet()) &&
+            container.get<TargetsComponent>()?.targets.orEmpty().any { target ->
+                val spellId = (target as? ChosenTarget.Spell)?.spellEntityId ?: return@any false
+                state.getEntity(spellId)?.get<SpellOnStackComponent>()?.casterId == playerId
+            }
     }
 
     private fun castCreatesTemporaryTrigger(state: GameState, cast: CastSpell?): Boolean {
@@ -765,6 +791,10 @@ class HoldPolicy(
             // Indestructible until end of turn is the same protection (Renegade's Getaway, whose
             // Servo is the rider the cantrip's draw is here).
             refuseUnspendableGrants && IntentTag.PROTECTION in intent.tags && castProtectsUntilCleanup(state, cast) -> when {
+                // "Spells you control can't be countered this turn" cast into a counterspell aimed at
+                // ours: the simulation sees our spell resolve where it would have been countered.
+                stackHasSomething && castShieldsOurSpells(state, cast) && counterAimedAtOurSpell(state, playerId) ->
+                    TimingVerdict.Neutral
                 stackHasSomething -> responseWindowFor(state, playerId, intent, castTargets = castPermanentTargets(cast))
                 cast!!.targets.any { (it as? ChosenTarget.Permanent)?.entityId?.let { id -> ExpiringGrantWindow.inFightNow(state, id) } == true } ->
                     TimingVerdict.Neutral

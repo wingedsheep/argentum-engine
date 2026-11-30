@@ -506,15 +506,17 @@ internal class PlayerActiveEffectsProjector(
 
         // Check for SpellsCantBeCounteredComponent (e.g., Domri, Anarch of Bolas +1)
         container.get<SpellsCantBeCounteredComponent>()?.let { component ->
-            val filterDescription = component.filters
-                .joinToString(", ") { it.description }
-                .ifBlank { "Spells" }
+            val description = component.grants.joinToString("; ") { grant ->
+                val spells = if (grant.spellFilter == GameObjectFilter.Any) "Spells"
+                else "${grant.spellFilter.description.replaceFirstChar { it.uppercase() }} spells"
+                val by = grant.counteredBy?.let { " by ${it.description} spells" } ?: ""
+                "$spells you cast this turn can't be countered$by"
+            }
             effects.add(
                 ClientPlayerEffect(
                     effectId = "spells_cant_be_countered",
                     name = "Uncounterable",
-                    description = "${filterDescription.replaceFirstChar { it.uppercase() }} " +
-                        "spells you cast this turn can't be countered",
+                    description = description,
                     icon = "no-counter"
                 )
             )

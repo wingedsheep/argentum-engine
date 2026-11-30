@@ -476,6 +476,10 @@ object AiReadingAudit {
                             // Indestructible until end of turn (Renegade's Getaway): the same hold,
                             // whatever permanent rider (a Servo) rides beside it.
                             (ExpiringGrantWindow.shieldsFromDestructionThisTurn(leaf) && IntentTag.PROTECTION in intent.tags) ||
+                            // A shield from opposing spells for the turn (Autumn's Veil, Veil of
+                            // Summer's uncounterable half): HoldPolicy holds it for the counter or
+                            // removal it answers.
+                            (ExpiringGrantWindow.shieldsFromSpellsThisTurn(leaf) && IntentTag.PROTECTION in intent.tags) ||
                             // An instant-speed cast ban on an opponent: HoldPolicy rewards casting it
                             // before their main phase, where it covers their whole turn. Not a face
                             // (Revel in Silence): CastBanWindow reads the card's own spell only.

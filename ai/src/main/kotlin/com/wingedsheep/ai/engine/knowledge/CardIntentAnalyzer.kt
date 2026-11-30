@@ -3189,9 +3189,15 @@ object CardIntentAnalyzer {
         // chosen permanent for a turn, the Icy Manipulator's payoff (a tapped permanent can't use
         // its tap abilities or fight either), while ACTIVATION_LOCK is the standing, board-wide
         // hoser lock the draft heuristic prices low.
+        // "Spells you control can't be countered this turn", "creatures you control can't be the
+        // targets of blue or black spells this turn" (Autumn's Veil, Veil of Summer, Display of
+        // Dominance): a shield over our side, held by HoldPolicy for the spell it answers.
+        is GrantSpellsCantBeCounteredEffect ->
+            if (ExpiringGrantWindow.shieldsFromSpellsThisTurn(effect)) setOf(IntentTag.PROTECTION) else emptySet()
         is GrantStaticAbilityEffect -> {
             val ability = effect.ability
-            if (ability is PreventActivatedAbilities && StatePredicate.IsSource in ability.filter.statePredicates &&
+            if (ExpiringGrantWindow.shieldsFromSpellsThisTurn(effect)) setOf(IntentTag.PROTECTION)
+            else if (ability is PreventActivatedAbilities && StatePredicate.IsSource in ability.filter.statePredicates &&
                 hitsAnotherPermanent(effect.target)
             ) setOf(IntentTag.TAPPER)
             else tagsOf(ability).filterTo(mutableSetOf()) { it == IntentTag.EXTRA_BLOCKING }

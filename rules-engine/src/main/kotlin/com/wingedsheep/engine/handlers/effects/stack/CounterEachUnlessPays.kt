@@ -41,9 +41,10 @@ internal fun counterStackObject(
     }
     if (!asSpell) return counterer.counterAbility(state, entityId)
     return when (destination) {
-        CounterDestination.Graveyard -> counterer.counterSpell(state, entityId, countererId)
-        is CounterDestination.Exile -> counterer.counterSpellToExile(state, entityId, destination.grantFreeCast, countererId)
-        CounterDestination.Hand -> counterer.counterSpellToHand(state, entityId, countererId)
+        CounterDestination.Graveyard -> counterer.counterSpell(state, entityId, countererId, sourceId)
+        is CounterDestination.Exile ->
+            counterer.counterSpellToExile(state, entityId, destination.grantFreeCast, countererId, sourceId)
+        CounterDestination.Hand -> counterer.counterSpellToHand(state, entityId, countererId, sourceId)
         is CounterDestination.Library ->
             counterSpellToLibrary(state, counterer, entityId, destination, countererId, sourceId, storeCounteredAs)
     }

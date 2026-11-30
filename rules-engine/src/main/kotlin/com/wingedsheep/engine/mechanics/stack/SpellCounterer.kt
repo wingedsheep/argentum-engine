@@ -58,11 +58,12 @@ class SpellCounterer(
     fun counterSpellOrAbility(
         state: GameState,
         entityId: EntityId,
-        countererId: EntityId? = null
+        countererId: EntityId? = null,
+        counteringSourceId: EntityId? = null
     ): ExecutionResult {
         val container = state.getEntity(entityId)
             ?: return ExecutionResult.error(state, "Stack object not found: $entityId")
-        return if (container.has<SpellOnStackComponent>()) counterSpell(state, entityId, countererId)
+        return if (container.has<SpellOnStackComponent>()) counterSpell(state, entityId, countererId, counteringSourceId)
         else counterAbility(state, entityId)
     }
 
@@ -72,8 +73,17 @@ class SpellCounterer(
      * @param countererId the controller of the spell or ability doing the countering — the "you"
      *   of a counter replacement ([ExileCounteredSpellInstead], Guile). Null when unknown, in which
      *   case no such replacement applies.
+     * @param counteringSourceId the source of the counter — the resolving spell, or an ability's
+     *   source — when known. A "can't be countered by <filter> spells" grant (Autumn's Veil) only
+     *   stops a counter whose source is a spell on the stack matching its filter; with no known
+     *   source such a grant doesn't apply.
      */
-    fun counterSpell(state: GameState, spellId: EntityId, countererId: EntityId? = null): ExecutionResult {
+    fun counterSpell(
+        state: GameState,
+        spellId: EntityId,
+        countererId: EntityId? = null,
+        counteringSourceId: EntityId? = null
+    ): ExecutionResult {
         if (spellId !in state.stack) {
             return ExecutionResult.error(state, "Spell not on stack: $spellId")
         }
@@ -83,7 +93,7 @@ class SpellCounterer(
 
         val cardComponent = container.get<CardComponent>()
 
-        if (isUncounterable(state, spellId, container)) {
+        if (isUncounterable(state, spellId, container, counteringSourceId)) {
             return ExecutionResult.success(state)
         }
 
@@ -174,8 +184,13 @@ class SpellCounterer(
      * replacement) still wins over the hand, exactly as it does over the graveyard in
      * [counterSpell].
      */
-    fun counterSpellToHand(state: GameState, spellId: EntityId, countererId: EntityId? = null): ExecutionResult =
-        counterSpellIntoOwnersZone(state, spellId, countererId, Zone.HAND, position = null)
+    fun counterSpellToHand(
+        state: GameState,
+        spellId: EntityId,
+        countererId: EntityId? = null,
+        counteringSourceId: EntityId? = null
+    ): ExecutionResult =
+        counterSpellIntoOwnersZone(state, spellId, countererId, Zone.HAND, position = null, counteringSourceId)
 
     /**
      * Counter a spell on the stack and put it into its owner's **library** at [position] instead
@@ -192,8 +207,9 @@ class SpellCounterer(
         state: GameState,
         spellId: EntityId,
         position: LibraryChoicePosition,
-        countererId: EntityId? = null
-    ): ExecutionResult = counterSpellIntoOwnersZone(state, spellId, countererId, Zone.LIBRARY, position)
+        countererId: EntityId? = null,
+        counteringSourceId: EntityId? = null
+    ): ExecutionResult = counterSpellIntoOwnersZone(state, spellId, countererId, Zone.LIBRARY, position, counteringSourceId)
 
     /**
      * Whether countering [spellId] now would actually send it to the countering effect's printed
@@ -202,10 +218,15 @@ class SpellCounterer(
      * would send it elsewhere. A destination that needs a choice (Hinder's top or bottom) asks only
      * when this holds, so an uncounterable spell never prompts for a pointless choice.
      */
-    fun wouldReachCounterDestination(state: GameState, spellId: EntityId, countererId: EntityId?): Boolean {
+    fun wouldReachCounterDestination(
+        state: GameState,
+        spellId: EntityId,
+        countererId: EntityId?,
+        counteringSourceId: EntityId? = null
+    ): Boolean {
         val container = state.getEntity(spellId) ?: return false
         if (spellId !in state.stack) return false
-        if (isUncounterable(state, spellId, container)) return false
+        if (isUncounterable(state, spellId, container, counteringSourceId)) return false
         if (counterRiderZone(container) != null) return false
         return findExileInsteadReplacement(state, countererId) == null
     }
@@ -235,7 +256,8 @@ class SpellCounterer(
         spellId: EntityId,
         countererId: EntityId?,
         printedZone: Zone,
-        position: LibraryChoicePosition?
+        position: LibraryChoicePosition?,
+        counteringSourceId: EntityId?
     ): ExecutionResult {
         if (spellId !in state.stack) {
             return ExecutionResult.error(state, "Spell not on stack: $spellId")
@@ -246,7 +268,7 @@ class SpellCounterer(
 
         val cardComponent = container.get<CardComponent>()
 
-        if (isUncounterable(state, spellId, container)) {
+        if (isUncounterable(state, spellId, container, counteringSourceId)) {
             return ExecutionResult.success(state)
         }
 
@@ -322,7 +344,8 @@ class SpellCounterer(
         state: GameState,
         spellId: EntityId,
         grantFreeCast: Boolean,
-        controllerId: EntityId
+        controllerId: EntityId,
+        counteringSourceId: EntityId? = null
     ): ExecutionResult {
         if (spellId !in state.stack) {
             return ExecutionResult.error(state, "Spell not on stack: $spellId")
@@ -334,7 +357,7 @@ class SpellCounterer(
         val cardComponent = container.get<CardComponent>()
 
         // Check if the spell can't be countered
-        if (isUncounterable(state, spellId, container)) {
+        if (isUncounterable(state, spellId, container, counteringSourceId)) {
             return ExecutionResult.success(state)
         }
 
@@ -670,10 +693,15 @@ class SpellCounterer(
      * `cantBeCountered`, a Cavern-style mana rider), its own `cantBeCounteredIf` holds, or a
      * permanent or player grant covers it.
      */
-    private fun isUncounterable(state: GameState, spellId: EntityId, container: ComponentContainer): Boolean =
+    private fun isUncounterable(
+        state: GameState,
+        spellId: EntityId,
+        container: ComponentContainer,
+        counteringSourceId: EntityId?
+    ): Boolean =
         container.has<CantBeCounteredComponent>() ||
             ownConditionMakesUncounterable(state, spellId, container) ||
-            isGrantedCantBeCountered(state, spellId)
+            isGrantedCantBeCountered(state, spellId, counteringSourceId)
 
     /**
      * The spell's own "if …, this spell can't be countered" (Banefire's "if X is 5 or more",
@@ -689,7 +717,7 @@ class SpellCounterer(
         return predicateEvaluator.conditions.evaluate(state, condition, EffectContext.forSpellOnStack(spellId, spell))
     }
 
-    private fun isGrantedCantBeCountered(state: GameState, spellId: EntityId): Boolean {
+    private fun isGrantedCantBeCountered(state: GameState, spellId: EntityId, counteringSourceId: EntityId?): Boolean {
         for (playerId in state.turnOrder) {
             for (entityId in state.getBattlefield(playerId)) {
                 val def = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
@@ -718,10 +746,15 @@ class SpellCounterer(
                 ?.get<com.wingedsheep.engine.state.components.player.SpellsCantBeCounteredComponent>()
             if (component != null) {
                 val context = PredicateContext(controllerId = spellController, sourceId = spellController)
-                for (filter in component.filters) {
-                    if (predicateEvaluator.matches(state, state.projectedState, spellId, filter, context)) {
-                        return true
-                    }
+                for (grant in component.grants) {
+                    if (!predicateEvaluator.matches(state, state.projectedState, spellId, grant.spellFilter, context)) continue
+                    val counteredBy = grant.counteredBy ?: return true
+                    // "Can't be countered by <filter> spells" (Autumn's Veil): only a counter whose
+                    // source is a spell — judged as it is on the stack, while it resolves — and
+                    // matches the filter is stopped. An ability (from any source) still counters.
+                    if (counteringSourceId != null && state.isSpellOnStack(counteringSourceId) &&
+                        predicateEvaluator.matches(state, state.projectedState, counteringSourceId, counteredBy, context)
+                    ) return true
                 }
             }
         }

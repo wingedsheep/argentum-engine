@@ -8337,12 +8337,15 @@ object Effects {
     /**
      * Spells matching [spellFilter] that [target] casts can't be countered for [duration].
      * Used for Domri, Anarch of Bolas's +1 ("Creature spells you cast this turn can't be countered.").
+     * With [counteredBy], only counters from spells matching it are stopped — Autumn's Veil's
+     * "can't be countered by blue or black spells this turn".
      */
     fun GrantSpellsCantBeCountered(
         target: com.wingedsheep.sdk.scripting.targets.EffectTarget = com.wingedsheep.sdk.scripting.targets.EffectTarget.Controller,
         spellFilter: com.wingedsheep.sdk.scripting.GameObjectFilter = com.wingedsheep.sdk.scripting.GameObjectFilter.Creature,
-        duration: com.wingedsheep.sdk.scripting.Duration = com.wingedsheep.sdk.scripting.Duration.EndOfTurn
-    ): Effect = GrantSpellsCantBeCounteredEffect(target, spellFilter, duration)
+        duration: com.wingedsheep.sdk.scripting.Duration = com.wingedsheep.sdk.scripting.Duration.EndOfTurn,
+        counteredBy: com.wingedsheep.sdk.scripting.GameObjectFilter? = null
+    ): Effect = GrantSpellsCantBeCounteredEffect(target, spellFilter, duration, counteredBy)
 
     /**
      * [target] may cast spells matching [spellFilter] as though they had flash for [duration].

@@ -32,8 +32,8 @@ internal fun counterSpellToLibrary(
     storeCounteredAs: String? = null
 ): ExecutionResult {
     val positions = destination.positions
-    if (positions.size == 1 || !counterer.wouldReachCounterDestination(state, spellId, countererId)) {
-        return counterer.counterSpellToLibrary(state, spellId, positions.first(), countererId)
+    if (positions.size == 1 || !counterer.wouldReachCounterDestination(state, spellId, countererId, sourceId)) {
+        return counterer.counterSpellToLibrary(state, spellId, positions.first(), countererId, sourceId)
     }
     val spellName = state.getEntity(spellId)?.get<CardComponent>()?.name ?: "the spell"
     val sourceName = sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name }

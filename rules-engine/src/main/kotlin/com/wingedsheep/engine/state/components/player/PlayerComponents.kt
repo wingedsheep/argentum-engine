@@ -1216,17 +1216,28 @@ enum class PlayerEffectRemoval {
  * is a player rather than a battlefield permanent, so the protection survives the granter
  * leaving the battlefield (Domri, Anarch of Bolas's +1).
  *
- * Multiple grants stack additively — each call appends to [filters]; a spell is uncounterable
- * if it matches any entry. The whole component is removed in one shot when the duration elapses.
+ * Multiple grants stack additively — each call appends to [grants]; a spell is uncounterable
+ * if any entry covers it. The whole component is removed in one shot when the duration elapses.
  *
- * @property filters Filters matched against the spell on the stack.
+ * @property grants The live grants.
  * @property removeOn When this component is removed.
  */
 @Serializable
 data class SpellsCantBeCounteredComponent(
-    val filters: List<GameObjectFilter> = emptyList(),
+    val grants: List<CounterImmunityGrant> = emptyList(),
     val removeOn: PlayerEffectRemoval = PlayerEffectRemoval.EndOfTurn
 ) : Component
+
+/**
+ * One "spells matching [spellFilter] can't be countered" grant. [counteredBy], when set, narrows
+ * it to counters from spells matching that filter ("… by blue or black spells" — Autumn's Veil);
+ * null stops every counter.
+ */
+@Serializable
+data class CounterImmunityGrant(
+    val spellFilter: GameObjectFilter,
+    val counteredBy: GameObjectFilter? = null
+)
 
 /**
  * Spells matching any of [filters] that the player owning this component casts may be cast as
