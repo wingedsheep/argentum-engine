@@ -4,6 +4,7 @@ import com.wingedsheep.engine.handlers.effects.copy.expireCopyLayers
 import com.wingedsheep.engine.handlers.DecisionHandler
 import com.wingedsheep.engine.handlers.effects.DamageUtils
 import com.wingedsheep.engine.mechanics.layers.ActiveFloatingEffect
+import com.wingedsheep.engine.mechanics.layers.inAffectedPlayersTurn
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.AbilityActivatedThisTurnComponent
@@ -733,9 +734,11 @@ class CleanupPhaseManager(
                             floatingEffect.effect.affectedEntities.any { projectedController(it) in activeTeam })
                     }
                 }
-                // Only CantCastSpellsEffect's player ban honours it; a floating effect can't sleep
-                // until a later turn, so fail closed like an "until end of turn" effect.
-                is Duration.DuringAffectedPlayersNextTurn -> false
+                // Dormant until the recorded player's next turn (StateProjector skips it until
+                // then) and dropped at that turn's cleanup. One recorded without a player never
+                // applies, so it fails closed like an "until end of turn" effect.
+                is Duration.DuringAffectedPlayersNextTurn ->
+                    floatingEffect.duringTurnOf != null && !floatingEffect.inAffectedPlayersTurn(newState)
                 is Duration.UntilNextEndStep -> true  // Expired on entry to the next end step (performNextEndStepExpiry)
                 is Duration.Permanent -> true  // Never expires
                 // Event-bounded ("until this card is cast from exile"): never a turn boundary. Only

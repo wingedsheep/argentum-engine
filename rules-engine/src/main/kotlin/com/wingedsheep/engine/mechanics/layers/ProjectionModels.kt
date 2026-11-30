@@ -808,6 +808,16 @@ sealed interface Modification {
     data class SetMustAttackOtherThan(val playerId: EntityId) : Modification {
         override val layer get() = Layer.ABILITY
     }
+    /**
+     * "Attacks [defender] if able" — adds [defender] to `mustAttackDefenders` (Gideon Jura's +2:
+     * creatures that player controls attack Gideon Jura if able). A directed requirement read at
+     * declaration by `DirectedAttackRequirements`; it doesn't set `mustAttack`, because once the
+     * named object is gone the creature is under no requirement at all.
+     */
+    @Serializable
+    data class SetMustAttackDefender(val defender: com.wingedsheep.engine.state.ObjectRef) : Modification {
+        override val layer get() = Layer.ABILITY
+    }
     @Serializable
     data object SetMustBlock : Modification {
         override val layer get() = Layer.ABILITY
@@ -981,6 +991,7 @@ internal data class MutableProjectedValues(
     var mustAttack: Boolean = false,
     var mustAttackPlayer: Boolean = false,
     val mustAttackOtherThan: MutableList<EntityId> = mutableListOf(),
+    val mustAttackDefenders: MutableList<com.wingedsheep.engine.state.ObjectRef> = mutableListOf(),
     var mustBlock: Boolean = false,
     val cantBeBlockedExceptByFilters: MutableList<GameObjectFilter> = mutableListOf(),
     val canOnlyBlockCreaturesWithFilters: MutableList<GameObjectFilter> = mutableListOf(),

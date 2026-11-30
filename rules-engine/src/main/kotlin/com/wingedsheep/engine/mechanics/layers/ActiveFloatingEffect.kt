@@ -71,6 +71,15 @@ data class ActiveFloatingEffect(
      * has its own expiry hook.
      */
     val expiresAfterTurn: Int? = null,
+    /**
+     * The player whose next turn a [Duration.DuringAffectedPlayersNextTurn] effect lives in: the
+     * effect is dormant until a turn of theirs at or after [expiresAfterTurn] begins and is
+     * dropped at that turn's cleanup. Null for every other duration — and an effect with that
+     * duration but no player never applies (fail closed).
+     */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val duringTurnOf: EntityId? = null,
     /** Objects referred to by this effect, captured before later zone changes. Used for source choices. */
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
@@ -86,6 +95,17 @@ data class ActiveFloatingEffect(
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val sourceUntapCount: Int? = null
 )
+
+/**
+ * Whether a [Duration.DuringAffectedPlayersNextTurn] effect is in its window: a turn of
+ * [ActiveFloatingEffect.duringTurnOf] at or after the creating turn's successor. False for an
+ * effect recorded without that player.
+ */
+fun ActiveFloatingEffect.inAffectedPlayersTurn(state: com.wingedsheep.engine.state.GameState): Boolean {
+    val player = duringTurnOf ?: return false
+    val floor = expiresAfterTurn ?: return false
+    return state.turnNumber >= floor && state.isActiveTurnFor(player)
+}
 
 /**
  * Data for a floating continuous effect.
@@ -565,12 +585,16 @@ sealed interface SerializableModification {
      * Floating counterpart of the static [com.wingedsheep.sdk.scripting.MustAttack]: both project
      * onto `ProjectedState.mustAttack` and its defender halves. [otherThan] is the player
      * [MustAttackDefender.PlayerOtherThanYou] names — the effect's controller, fixed at resolution —
-     * and is null for every other defender.
+     * and is null for every other defender. [defenderRef] is the object [MustAttackDefender.Source]
+     * names — the effect's source as it was at resolution (Gideon Jura) — and is null otherwise.
      */
     @Serializable
     data class SetMustAttack(
         val defender: MustAttackDefender = MustAttackDefender.Any,
-        val otherThan: EntityId? = null
+        val otherThan: EntityId? = null,
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val defenderRef: com.wingedsheep.engine.state.ObjectRef? = null
     ) : SerializableModification
 
     /**
@@ -1039,6 +1063,8 @@ fun SerializableModification.toModification(): Modification = when (this) {
             otherThan?.let { Modification.SetMustAttackOtherThan(it) } ?: Modification.SetMustAttack
         // Never built: MustAttackGroupEffect rejects it, as a resolved effect has no attached source.
         MustAttackDefender.EnchantedCreatureController -> Modification.SetMustAttack
+        // MustAttackGroupExecutor always records the source; without one there's nothing to attack.
+        MustAttackDefender.Source -> defenderRef?.let { Modification.SetMustAttackDefender(it) } ?: Modification.NoOp
     }
     // SetSuspected maps to the layer modification for the "suspected" status projection
     is SerializableModification.SetSuspected -> Modification.SetSuspected

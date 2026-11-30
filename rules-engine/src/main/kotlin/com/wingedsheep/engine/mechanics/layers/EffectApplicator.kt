@@ -514,6 +514,9 @@ internal class EffectApplicator(
                     values.mustAttack = true
                     values.mustAttackOtherThan.add(mod.playerId)
                 }
+                is Modification.SetMustAttackDefender -> {
+                    values.mustAttackDefenders.add(mod.defender)
+                }
                 is Modification.SetMustBlock -> {
                     values.mustBlock = true
                 }

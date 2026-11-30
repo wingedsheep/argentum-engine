@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.MustAttackDefender
 import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
+import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -461,6 +462,17 @@ data class ForceBlockEffect(
  * and never reaches a later one. "You" in the filter and in [defender] is the effect's controller,
  * fixed when it resolves.
  *
+ * [MustAttackDefender.Source] names the effect's source permanent as the defender — Gideon Jura's
+ * "+2: During target opponent's next turn, creatures that player controls attack Gideon Jura if
+ * able" is `MustAttackGroup(<creatures target opponent controls>, MustAttackDefender.Source,
+ * Duration.DuringAffectedPlayersNextTurn)`.
+ *
+ * [Duration.DuringAffectedPlayersNextTurn] keys the window to the one player whose creatures
+ * [filter] names — "creatures that player controls" — so the filter's controller predicate must
+ * name a single player bound at resolution (target player or opponent, triggering player, or a
+ * referenced player). The effect lies dormant until that player's next turn begins and ends at
+ * that turn's cleanup.
+ *
  * [MustAttackDefender.EnchantedCreatureController] names a player through an attached source, which
  * a resolved effect doesn't have, so it isn't accepted here.
  */
@@ -475,6 +487,9 @@ data class MustAttackGroupEffect(
         require(defender != MustAttackDefender.EnchantedCreatureController) {
             "MustAttackGroupEffect can't name enchanted creature's controller"
         }
+        require(duration != Duration.DuringAffectedPlayersNextTurn || namesOnePlayer(filter)) {
+            "MustAttackGroupEffect during that player's next turn needs a filter naming that player's creatures"
+        }
     }
 
     override val description: String = defender.describe(filter.description).let { requirement ->
@@ -485,6 +500,16 @@ data class MustAttackGroupEffect(
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newFilter = filter.applyTextReplacement(replacer)
         return if (newFilter !== filter) copy(filter = newFilter) else this
+    }
+
+    private companion object {
+        fun namesOnePlayer(filter: GroupFilter): Boolean = when (filter.baseFilter.controllerPredicate) {
+            ControllerPredicate.ControlledByTargetPlayer,
+            ControllerPredicate.ControlledByTargetOpponent,
+            ControllerPredicate.ControlledByTriggeringPlayer,
+            is ControllerPredicate.ControlledByReferencedPlayer -> true
+            else -> false
+        }
     }
 }
 

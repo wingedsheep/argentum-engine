@@ -146,6 +146,7 @@ import com.wingedsheep.sdk.scripting.effects.GrantTriggeredAbilityEffect
 import com.wingedsheep.sdk.scripting.effects.MarkExileOnDeathEffect
 import com.wingedsheep.sdk.scripting.effects.MustBeBlockedEffect
 import com.wingedsheep.sdk.scripting.effects.MarkMustAttackEffect
+import com.wingedsheep.sdk.scripting.effects.MustAttackGroupEffect
 import com.wingedsheep.sdk.scripting.effects.MarkMustBlockEffect
 import com.wingedsheep.sdk.scripting.effects.ForceBlockEffect
 import com.wingedsheep.sdk.scripting.effects.TransformEffect
@@ -756,6 +757,12 @@ object TargetPolarityAnalyzer {
             // one) still reads through the classification below.
             preventionSourceOwnerSlot(leaf, requirements)?.let { perSlot[it] += TargetPolarity.HARMFUL }
             preventionSparedSlot(leaf, requirements)?.let { perSlot[it] += TargetPolarity.BENEFICIAL }
+            // "During target opponent's next turn, creatures that player controls attack Gideon Jura
+            // if able" (Gideon Jura): a group attack requirement over a target player's creatures
+            // takes that player's attack choice away — the group mirror of MarkMustAttackEffect.
+            if (leaf is MustAttackGroupEffect) {
+                controllingPlayerSlot(leaf.filter.baseFilter, requirements)?.let { perSlot[it] += TargetPolarity.HARMFUL }
+            }
             val offenceWatch = offenceWatchSlot(leaf, requirements)
             if (offenceWatch != null) {
                 perSlot[offenceWatch] += TargetPolarity.BENEFICIAL

@@ -122,6 +122,12 @@ data class ProjectedValues(
      * ([Modification.SetMustAttackOtherThan]); a player named twice stays twice.
      */
     val mustAttackOtherThan: List<EntityId> = emptyList(),
+    /**
+     * Objects this creature must attack if able — one entry per requirement
+     * ([Modification.SetMustAttackDefender], Gideon Jura). Read at declaration by
+     * `DirectedAttackRequirements`, which drops an object that has since left or changed zones.
+     */
+    val mustAttackDefenders: List<com.wingedsheep.engine.state.ObjectRef> = emptyList(),
     val mustBlock: Boolean = false,
     val cantBeBlockedExceptByFilters: List<com.wingedsheep.sdk.scripting.GameObjectFilter> = emptyList(),
     val canOnlyBlockCreaturesWithFilters: List<com.wingedsheep.sdk.scripting.GameObjectFilter> = emptyList(),
@@ -517,6 +523,9 @@ class ProjectedState(
     fun mustAttackOtherThan(entityId: EntityId): List<EntityId> =
         projectedValues[entityId]?.mustAttackOtherThan.orEmpty()
 
+    fun mustAttackDefenders(entityId: EntityId): List<com.wingedsheep.engine.state.ObjectRef> =
+        projectedValues[entityId]?.mustAttackDefenders.orEmpty()
+
     fun mustBlock(entityId: EntityId): Boolean = projectedValues[entityId]?.mustBlock == true
 
     fun getCantBeBlockedExceptByFilters(entityId: EntityId): List<com.wingedsheep.sdk.scripting.GameObjectFilter> =
@@ -622,6 +631,7 @@ internal fun buildIntermediateProjectedState(
             mustAttack = v.mustAttack,
             mustAttackPlayer = v.mustAttackPlayer,
             mustAttackOtherThan = v.mustAttackOtherThan.toList(),
+            mustAttackDefenders = v.mustAttackDefenders.toList(),
             mustBlock = v.mustBlock,
             cantBeBlockedExceptByFilters = v.cantBeBlockedExceptByFilters.toList(),
             canOnlyBlockCreaturesWithFilters = v.canOnlyBlockCreaturesWithFilters.toList(),

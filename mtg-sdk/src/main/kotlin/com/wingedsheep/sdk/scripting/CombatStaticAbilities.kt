@@ -71,6 +71,12 @@ data class MustAttack(
     val filter: GroupFilter = GroupFilter.source(),
     val defender: MustAttackDefender = MustAttackDefender.Any
 ) : StaticAbility {
+    init {
+        require(defender != MustAttackDefender.Source) {
+            "MustAttack can't name its source as the defender; only MustAttackGroupEffect can"
+        }
+    }
+
     override val description: String = defender.describe(filter.description)
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
@@ -124,7 +130,18 @@ enum class MustAttackDefender(
      * requirement points at players only, like goad's: attacking another player's planeswalker
      * doesn't break it. It stacks with goad, each naming its own player.
      */
-    PlayerOtherThanYou("", rider = " and attack a player other than you if able");
+    PlayerOtherThanYou("", rider = " and attack a player other than you if able"),
+
+    /**
+     * "creatures that player controls attack **Gideon Jura** if able" (Gideon Jura's +2): the
+     * named defender is the planeswalker (or battle) that is the effect's source, fixed when a
+     * [com.wingedsheep.sdk.scripting.effects.MustAttackGroupEffect] resolves. Like
+     * [EnchantedCreatureController] it binds a creature only while that defender could legally be
+     * attacked at no cost; once the source has left the battlefield — or became a new object — the
+     * creature is under no requirement at all, not even to attack someone else. Only the group
+     * effect accepts it: a printed [MustAttack] static has no use for it.
+     */
+    Source(" this permanent");
 
     /** "<subject> attack… each combat if able…" for a requirement on [subject]. */
     fun describe(subject: String): String = "$subject attack$phrase each combat if able$rider"
