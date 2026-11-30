@@ -1,1 +1,1 @@
-- #PR The AI aims a group "creatures target player controls attack … if able" effect (Gideon Jura's +2) at an opponent, reading it as harmful to that player
+- #4935 The AI aims a group "creatures target player controls attack … if able" effect (Gideon Jura's +2) at an opponent, reading it as harmful to that player
