@@ -61,6 +61,7 @@ import com.wingedsheep.sdk.scripting.Suspend
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AbilityId
@@ -247,8 +248,11 @@ class TriggerDetector(
                             if (cat in TriggerIndex.NON_BATTLEFIELD_BATCH_CATEGORIES) entityCategories.add(cat)
                         }
                     }
+                    // The batch detectors walk every ability on the entry, so file only the
+                    // abilities that function from this zone (a battlefield-only batch trigger
+                    // must not fire from the graveyard beside a graveyard one).
                     for (cat in entityCategories) {
-                        categoryMap.getOrPut(cat) { mutableListOf() }.add(entry)
+                        categoryMap.getOrPut(cat) { mutableListOf() }.add(zoneEntry)
                     }
                 }
             }
@@ -4169,6 +4173,28 @@ class TriggerDetector(
         return predicateEvaluator.matches(state, projected, sourceId, filter, context)
     }
 
+    /**
+     * The controller of the planeswalker a combat [event] was dealt to, when it was dealt the
+     * damage: read live while it is still on the battlefield, or from the recipient's last-known
+     * snapshot once the same damage destroyed it. Null when the recipient isn't a planeswalker.
+     */
+    private fun combatDamagedPlaneswalkerController(
+        state: GameState,
+        projected: ProjectedState,
+        event: DamageDealtEvent
+    ): EntityId? {
+        val targetId = event.targetId
+        if (targetId in state.getBattlefield()) {
+            return if (projected.isPlaneswalker(targetId)) projected.getController(targetId) else null
+        }
+        val lastKnown = event.targetLastKnown ?: return null
+        return if (lastKnown.typeLine?.cardTypes?.contains(CardType.PLANESWALKER) == true) {
+            lastKnown.controllerId
+        } else {
+            null
+        }
+    }
+
     private fun detectCombatDamageBatchTriggers(
         state: GameState,
         events: List<EngineGameEvent>,
@@ -4197,12 +4223,13 @@ class TriggerDetector(
         )
         val combatDamageByController = mutableMapOf<EntityId, MutableList<CombatDamageInfo>>()
         val combatDamageByDamagedPlayer = mutableMapOf<EntityId, MutableList<CombatDamageInfo>>()
+        // Combat damage dealt to planeswalkers, keyed by the planeswalker's controller when it was
+        // dealt the damage (live, or last-known if the same damage destroyed it) — the
+        // "… to you or a planeswalker you control" recipients. `targetPlayerId` holds the planeswalker.
+        val combatDamageToPlaneswalkersByController = mutableMapOf<EntityId, MutableList<CombatDamageInfo>>()
         for (event in events) {
             if (event !is DamageDealtEvent || !event.isCombatDamage || event.sourceId == null) continue
             val toPlayer = event.targetId in state.turnOrder
-            // Read the recipient's snapshot: a battle the same damage defeated is already gone
-            // (combat-damage SBAs run before detection), but it was still dealt the damage.
-            if (!toPlayer && event.targetLastKnown?.typeLine?.isBattle != true) continue
             val onBattlefield = event.sourceId in state.getBattlefield()
             val lastKnown = if (onBattlefield) null else event.sourceLastKnown
             val controller = if (onBattlefield) {
@@ -4210,6 +4237,20 @@ class TriggerDetector(
             } else {
                 lastKnown?.controllerId
             } ?: continue
+            if (!toPlayer) {
+                val planeswalkerController = combatDamagedPlaneswalkerController(state, projected, event)
+                if (planeswalkerController != null) {
+                    combatDamageToPlaneswalkersByController.getOrPut(planeswalkerController) { mutableListOf() }.add(
+                        CombatDamageInfo(
+                            event.sourceId, event.targetId, lastKnown = lastKnown,
+                            sourceControllerId = controller, amount = event.amount
+                        )
+                    )
+                }
+            }
+            // Read the recipient's snapshot: a battle the same damage defeated is already gone
+            // (combat-damage SBAs run before detection), but it was still dealt the damage.
+            if (!toPlayer && event.targetLastKnown?.typeLine?.isBattle != true) continue
             val info = CombatDamageInfo(
                 event.sourceId, event.targetId, toBattle = !toPlayer, lastKnown = lastKnown,
                 sourceControllerId = controller, amount = event.amount
@@ -4217,7 +4258,17 @@ class TriggerDetector(
             combatDamageByController.getOrPut(controller) { mutableListOf() }.add(info)
             if (toPlayer) combatDamageByDamagedPlayer.getOrPut(event.targetId) { mutableListOf() }.add(info)
         }
-        if (combatDamageByController.isEmpty()) return
+        if (combatDamageByController.isEmpty() && combatDamageToPlaneswalkersByController.isEmpty()) return
+
+        // A card's graveyard-functioning ability triggers only if the card was already in the
+        // graveyard when the event happened (CR 603.10 looks back only for leaves-the-battlefield
+        // abilities): a creature killed by this same combat damage can't trigger from the graveyard
+        // it just reached (Vengeful Pharaoh's ruling).
+        val arrivedInGraveyard: Set<EntityId> = events.asSequence()
+            .filterIsInstance<ZoneChangeEvent>()
+            .filter { it.toZone == Zone.GRAVEYARD }
+            .map { it.entityId }
+            .toSet()
 
         fun detect(ability: TriggeredAbility, sourceId: EntityId, sourceName: String, controllerId: EntityId) {
             val trigger = ability.trigger
@@ -4225,6 +4276,34 @@ class TriggerDetector(
             // Defensive variant: "one or more creatures deal combat damage to you" — group by
             // the damaged player (the observer's controller) instead of the source controller.
             if (trigger is EventPattern.OneOrMoreDealCombatDamageToYouEvent) {
+                // "… to you or a planeswalker you control": one firing per damaged planeswalker
+                // you control, beside the firing for you below.
+                if (trigger.orPlaneswalkersYouControl) {
+                    val toPlaneswalkers = combatDamageToPlaneswalkersByController[controllerId].orEmpty()
+                    for ((planeswalkerId, infos) in toPlaneswalkers.groupBy { it.targetPlayerId }) {
+                        val matching = infos.filter { info ->
+                            combatDamageSourceMatches(
+                                state, projected, info.sourceId, info.lastKnown, trigger.sourceFilter,
+                                PredicateContext(controllerId = controllerId, sourceId = sourceId)
+                            )
+                        }
+                        if (matching.isEmpty()) continue
+                        triggers.add(
+                            PendingTrigger(
+                                ability = ability,
+                                sourceId = sourceId,
+                                sourceName = sourceName,
+                                controllerId = controllerId,
+                                triggerContext = TriggerContext(
+                                    triggeringEntityId = matching.first().sourceId,
+                                    damageRecipientId = planeswalkerId,
+                                    capturedEntityIds = matching.map { it.sourceId }.distinct(),
+                                    damageAmount = matching.sumOf { it.amount }
+                                )
+                            )
+                        )
+                    }
+                }
                 val damageEvents = combatDamageByDamagedPlayer[controllerId] ?: return
                 // "… creatures an opponent controls deal combat damage to you, that opponent …":
                 // one trigger per player controlling matching sources that hit you, binding that
@@ -4367,6 +4446,9 @@ class TriggerDetector(
         }
 
         for (entry in index.getEntitiesForCategory(TriggerCategory.COMBAT_DAMAGE_BATCH)) {
+            if (entry.entityId in arrivedInGraveyard &&
+                state.getZone(entry.controllerId, Zone.GRAVEYARD).contains(entry.entityId)
+            ) continue
             for (ability in entry.abilities) {
                 detect(ability, entry.entityId, entry.cardComponent.name, entry.controllerId)
             }

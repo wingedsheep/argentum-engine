@@ -4044,24 +4044,42 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
      * opponent") and capturing that player's matching creatures. A creature killed by the same
      * damage counts for its controller at the time it dealt the damage (last-known information).
      *
+     * [orPlaneswalkersYouControl] widens the recipients to "you **or a planeswalker you control**":
+     * the batch is split by **recipient** — one firing for you, and one more for each planeswalker
+     * you control that was dealt combat damage (Vengeful Pharaoh's ruling: damage to you and to a
+     * planeswalker you control at once triggers it twice). A planeswalker the same damage destroyed
+     * still counts, judged by its controller when it was dealt the damage (last-known information).
+     * A planeswalker firing binds no triggering player; the firing for you binds you.
+     *
      * Examples:
      *   → OneOrMoreDealCombatDamageToYouEvent()
      *     "Whenever one or more creatures deal combat damage to you" (Witch-king of Angmar)
      *   → OneOrMoreDealCombatDamageToYouEvent(Creature.opponentControls(), perSourceController = true)
      *     "Whenever one or more creatures an opponent controls deal combat damage to you, that
      *     opponent gets a poison counter" (Norn's Decree)
+     *   → OneOrMoreDealCombatDamageToYouEvent(orPlaneswalkersYouControl = true)
+     *     "Whenever combat damage is dealt to you or a planeswalker you control" (Vengeful Pharaoh)
      */
     @SerialName("OneOrMoreDealCombatDamageToYouEvent")
     @Serializable
     data class OneOrMoreDealCombatDamageToYouEvent(
         val sourceFilter: GameObjectFilter = GameObjectFilter.Companion.Creature,
         /** Fire once per controller of the damaging creatures, binding that controller. */
-        val perSourceController: Boolean = false
+        val perSourceController: Boolean = false,
+        /** Also fire once for each planeswalker you control dealt combat damage in the batch. */
+        val orPlaneswalkersYouControl: Boolean = false
     ) : EventPattern {
+        init {
+            require(!(perSourceController && orPlaneswalkersYouControl)) {
+                "perSourceController splits by damaging player, orPlaneswalkersYouControl by recipient — pick one"
+            }
+        }
+
         override val description: String = buildString {
             append("one or more ")
             append(describeObjectForEvent(sourceFilter))
             append(" deal combat damage to you")
+            if (orPlaneswalkersYouControl) append(" or a planeswalker you control")
         }
 
         override fun applyTextReplacement(replacer: TextReplacer): EventPattern {
