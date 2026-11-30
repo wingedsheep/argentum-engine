@@ -5217,7 +5217,7 @@ Dovin's Acuity
 Dovin's Automaton
 Dovin's Dismissal
 Dovin's Veto
-Dovin, Architect of Law	polarity: SkipStepOrPhaseEffect
+Dovin, Architect of Law
 Dovin, Grand Arbiter
 Dovin, Hand of Control
 Down // Dirty
@@ -5837,7 +5837,7 @@ Elesh Norn, Mother of Machines
 Elf Replica
 Elfhame Druid
 Elfhame Palace
-Elfhame Sanctuary	intent: SkipStepOrPhaseEffect
+Elfhame Sanctuary
 Elfhame Wurm
 Elfsworn Giant
 Elgaud Inquisitor
@@ -6630,7 +6630,7 @@ Fatehold Charm
 Fatehold Chronologist
 Fates' Reversal
 Fateshaper Aspirant
-Fatespinner	intent: ChooseActionEffect
+Fatespinner
 Fathom Feeder
 Fathom Fleet Boarder
 Fathom Fleet Captain
@@ -17428,7 +17428,7 @@ Shipwreck Singer
 Shire Scarecrow
 Shire Shirriff
 Shire Terrace
-Shisato, Whispering Hunter	intent: SkipStepOrPhaseEffect
+Shisato, Whispering Hunter
 Shiv's Embrace
 Shivan Branch-Burner
 Shivan Devastator
@@ -18885,6 +18885,7 @@ Stoneforge Acolyte
 Stoneforge Masterwork
 Stonefury
 Stonehorn Chanter
+Stonehorn Dignitary
 Stonerise Spirit
 Stoneshaker Shaman
 Stoneshock Giant
@@ -22901,7 +22902,7 @@ Yoked Ox
 Yoked Plowbeast
 Yorion, Sky Nomad
 Yorvo, Lord of Garenbrig
-Yosei, the Morning Star	polarity: SkipStepOrPhaseEffect
+Yosei, the Morning Star
 Yoshimaru, Beloved Companion
 Yoshimaru, Ever Faithful
 Yoshimaru, Scrappy Stray
