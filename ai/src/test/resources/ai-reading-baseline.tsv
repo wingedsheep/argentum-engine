@@ -479,6 +479,7 @@ Alloy Golem
 Alloy Myr
 Allure of the Unknown
 Alluring Scent
+Alluring Siren
 Alluring Suitor
 Ally Encampment
 Almighty Brushwagg
@@ -3034,6 +3035,7 @@ Celestial Flare
 Celestial Gatekeeper
 Celestial Messenger
 Celestial Prism
+Celestial Purge
 Celestial Regulator
 Celestial Reunion
 Celestial Unicorn
@@ -7397,6 +7399,7 @@ Frost Breath
 Frost Giant
 Frost Lynx
 Frost Ogre
+Frost Titan
 Frost Trickster
 Frost Walker
 Frostbite Pyromental
@@ -9598,6 +9601,7 @@ Icatian Scout
 Icatian Skirmishers
 Icatian Store
 Icatian Town
+Ice Cage
 Ice Cream Kitty
 Ice Flan
 Ice Magic
@@ -10191,6 +10195,7 @@ Jace Beleren
 Jace Reawakened	intent: MakePlottedEffect; intent: Pipeline(hand→exile)
 Jace's Archivist
 Jace's Defeat
+Jace's Erasure
 Jace's Ingenuity
 Jace's Machinations
 Jace's Mindseeker
@@ -12087,6 +12092,7 @@ Master Piandao
 Master Skald
 Master Splicer
 Master Symmetrist
+Master Thief
 Master Transmuter
 Master Trinketeer
 Master Warcraft
@@ -12415,6 +12421,7 @@ Minas Tirith
 Minas Tirith Garrison
 Mind Bomb
 Mind Carver
+Mind Control
 Mind Drain
 Mind Drill Assailant
 Mind Flayer
@@ -12431,6 +12438,7 @@ Mind Spring
 Mind Stone
 Mind Transfer Protocol	polarity: AddCardTypeEffect; timing: AddCardTypeEffect; timing: BecomeCreatureEffect
 Mind Twist
+Mind Unbound
 Mind into Matter
 Mind's Desire
 Mind's Dilation
@@ -14268,8 +14276,11 @@ Phalanx Formation
 Phalanx Leader
 Phalanx Tactics
 Phalanx Vanguard
+Phantasmal Bear
+Phantasmal Dragon
 Phantasmal Forces
 Phantasmal Form
+Phantasmal Image
 Phantasmal Shieldback
 Phantasmal Terrain	polarity: Aura>SetEnchantedLandTypeFromChosen
 Phantatog
@@ -20465,6 +20476,7 @@ Timberpack Wolf
 Timberwatch Elf
 Time Ebb
 Time Elemental
+Time Reversal
 Time Sieve
 Time Stop
 Time Vault
@@ -21773,6 +21785,7 @@ Vision of Love
 Visionary Augmenter
 Visionary's Dance
 Visions	intent: Pipeline(TopOfLibrary→?); polarity: Pipeline(TopOfLibrary→?)
+Visions of Beyond
 Visions of Brutality
 Visions of Phyrexia
 Visions of Villainy
