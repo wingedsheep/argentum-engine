@@ -11,7 +11,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Master Thief
  * {2}{U}{U}
  * Creature — Human Rogue
- * 1/1
+ * 2/2
  *
  * When this creature enters, gain control of target artifact for as long as you control this
  * creature.
@@ -23,8 +23,8 @@ val MasterThief = card("Master Thief") {
     manaCost = "{2}{U}{U}"
     colorIdentity = "U"
     typeLine = "Creature — Human Rogue"
-    power = 1
-    toughness = 1
+    power = 2
+    toughness = 2
     oracleText = "When this creature enters, gain control of target artifact for as long as you control this creature."
 
     triggeredAbility {

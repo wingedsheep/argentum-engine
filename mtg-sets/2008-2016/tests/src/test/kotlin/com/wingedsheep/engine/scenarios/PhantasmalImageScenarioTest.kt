@@ -60,7 +60,7 @@ class PhantasmalImageScenarioTest : FunSpec({
         d.state.projectedState.hasSubtype(bears, "Illusion") shouldBe false
     }
 
-    test("becoming the target of a spell sacrifices it, and the spell fizzles") {
+    test("becoming the target of a spell sacrifices it and Giant Growth goes to the graveyard") {
         val d = driver()
         val bears = d.putPermanentOnBattlefield(d.player2, "Grizzly Bears")
         val image = castImage(d, bears)
@@ -73,6 +73,8 @@ class PhantasmalImageScenarioTest : FunSpec({
         resolveStack(d)
 
         (image in d.state.getZone(d.player1, Zone.GRAVEYARD)) shouldBe true
+        (growth in d.state.getZone(d.player1, Zone.GRAVEYARD)) shouldBe true
+        d.state.stack.size shouldBe 0
         (bears in d.state.getBattlefield()) shouldBe true
     }
 

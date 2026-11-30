@@ -2376,8 +2376,8 @@
     "typeLine": "Creature — Human Rogue",
     "oracleText": "When this creature enters, gain control of target artifact for as long as you control this creature.",
     "creatureStats": {
-        "power": 1,
-        "toughness": 1
+        "power": 2,
+        "toughness": 2
     },
     "script": {
         "triggeredAbilities": [
