@@ -746,7 +746,7 @@ object Triggers {
                 "whenever one or more {filter} deal combat damage to you",
                 "whenever one or more creatures deal combat damage to you",
                 Filters.pluralSubject,
-                { (it as? EventPattern.OneOrMoreDealCombatDamageToYouEvent)?.takeUnless { e -> e.perSourceController }?.sourceFilter },
+                { (it as? EventPattern.OneOrMoreDealCombatDamageToYouEvent)?.takeUnless { e -> e.perSourceController || e.orPlaneswalkersYouControl }?.sourceFilter },
             ) { SdkTriggers.oneOrMore(it).dealCombatDamageToYou() },
             batchRule(
                 "whenever one or more {filter} leave your graveyard",

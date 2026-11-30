@@ -853,10 +853,22 @@ class BatchTriggerSubject internal constructor(
      * [perSourceController] fires once per player controlling matching creatures that hit you,
      * binding that player as `Player.TriggeringPlayer` — "whenever one or more creatures an
      * opponent controls deal combat damage to you, that opponent …" (Norn's Decree).
+     *
+     * [orPlaneswalkersYouControl] — "… to you or a planeswalker you control": one firing for you
+     * and one for each planeswalker you control dealt combat damage (Vengeful Pharaoh).
      */
-    fun dealCombatDamageToYou(perSourceController: Boolean = false): TriggerSpec {
+    fun dealCombatDamageToYou(
+        perSourceController: Boolean = false,
+        orPlaneswalkersYouControl: Boolean = false,
+    ): TriggerSpec {
         noOther("dealCombatDamageToYou")
-        return spec(OneOrMoreDealCombatDamageToYouEvent(sourceFilter = filter, perSourceController = perSourceController))
+        return spec(
+            OneOrMoreDealCombatDamageToYouEvent(
+                sourceFilter = filter,
+                perSourceController = perSourceController,
+                orPlaneswalkersYouControl = orPlaneswalkersYouControl,
+            )
+        )
     }
 
     /**
