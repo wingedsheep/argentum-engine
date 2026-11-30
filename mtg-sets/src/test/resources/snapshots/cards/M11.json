@@ -1276,6 +1276,133 @@
     ]
 }
 
+// Frost Titan
+{
+    "name": "Frost Titan",
+    "manaCost": "{4}{U}{U}",
+    "typeLine": "Creature — Giant",
+    "oracleText": "Whenever this creature becomes the target of a spell or ability an opponent controls, counter that spell or ability unless its controller pays {2}.\nWhenever this creature enters or attacks, tap target permanent. It doesn't untap during its controller's next untap step.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 6
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Frost Titan:1",
+                "trigger": {
+                    "type": "BecomesTargetEvent",
+                    "byOpponent": true
+                },
+                "effect": {
+                    "type": "WardCounter",
+                    "cost": {
+                        "type": "WardCost.Mana",
+                        "manaCost": "{2}"
+                    }
+                },
+                "descriptionOverride": "Whenever this creature becomes the target of a spell or ability an opponent controls, counter that spell or ability unless its controller pays {2}."
+            },
+            {
+                "id": "Frost Titan:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "TapUntap",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "GrantKeyword",
+                            "keyword": "DOESNT_UNTAP",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "duration": "UntilAfterAffectedControllersNextUntap"
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "permanent"
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "Whenever this creature enters or attacks, tap target permanent. It doesn't untap during its controller's next untap step."
+            },
+            {
+                "id": "Frost Titan:3",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "TapUntap",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t1"
+                            }
+                        },
+                        {
+                            "type": "GrantKeyword",
+                            "keyword": "DOESNT_UNTAP",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t1"
+                            },
+                            "duration": "UntilAfterAffectedControllersNextUntap"
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "permanent"
+                    },
+                    "id": "t1"
+                },
+                "descriptionOverride": "Whenever this creature enters or attacks, tap target permanent. It doesn't untap during its controller's next untap step."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "55",
+        "rarity": "MYTHIC",
+        "artist": "Mike Bierek",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/6/065addc8-c235-43cc-a54f-b582826e5df1.jpg?1783941826",
+        "rulings": [
+            {
+                "date": "2010-08-15",
+                "text": "Frost Titan's first ability affects each spell (including Aura spells), activated ability, and triggered ability that's controlled by an opponent and that Frost Titan becomes a target of."
+            },
+            {
+                "date": "2010-08-15",
+                "text": "You may target any permanent with Frost Titan's second ability. It's okay if that permanent is already tapped."
+            },
+            {
+                "date": "2010-08-15",
+                "text": "If the permanent affected by Frost Titan's second ability is untapped at the time that permanent's controller's next untap step begins, the last part of Frost Titan's second ability has no effect."
+            },
+            {
+                "date": "2010-08-15",
+                "text": "If the permanent affected by Frost Titan's second ability changes controllers before its old controller's next untap step, Frost Titan's second ability will prevent it from being untapped during its new controller's next untap step."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Gaea's Revenge
 {
     "name": "Gaea's Revenge",
@@ -1873,6 +2000,73 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Jace's Erasure
+{
+    "name": "Jace's Erasure",
+    "manaCost": "{1}{U}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever you draw a card, you may have target player mill a card.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Jace's Erasure:1",
+                "trigger": "DrawEvent",
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "TopOfLibrary",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    },
+                                    "player": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    },
+                                    "isMill": true
+                                },
+                                "storeAs": "milled"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "milled",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Graveyard",
+                                    "player": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetPlayer",
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "59",
+        "artist": "Jason Chan",
+        "flavorText": "\"You should try to clear your mind of idle thoughts. And if you can't, I will.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/6/3662d1cc-1279-409f-9f0a-9c15c3407103.jpg?1783941824"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -3466,6 +3660,78 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Time Reversal
+{
+    "name": "Time Reversal",
+    "manaCost": "{3}{U}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "Each player shuffles their hand and graveyard into their library, then draws seven cards. Exile Time Reversal.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "Each"
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromMultipleZones",
+                                    "zones": [
+                                        "Hand",
+                                        "Graveyard"
+                                    ]
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "gathered0",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Library",
+                                    "placement": "Shuffled"
+                                }
+                            }
+                        ]
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "Each"
+                    },
+                    "body": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 7
+                        }
+                    }
+                }
+            ]
+        },
+        "selfExileOnResolve": true
+    },
+    "metadata": {
+        "collectorNumber": "75",
+        "rarity": "MYTHIC",
+        "artist": "Howard Lyon",
+        "flavorText": "\"Optimists see the world as they wish it to be. Pessimists see the world as it is. Must these roles be mutually exclusive?\"\n—Evo Ragus",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/4/1468c851-b20e-4c78-9fcb-45e60b7149db.jpg?1783941821"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
