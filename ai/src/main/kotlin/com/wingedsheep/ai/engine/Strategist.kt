@@ -11,6 +11,7 @@ import com.wingedsheep.ai.engine.evaluation.EvaluationWeights
 import com.wingedsheep.ai.engine.evaluation.LibraryClock
 import com.wingedsheep.ai.engine.evaluation.ThreatAssessment
 import com.wingedsheep.ai.engine.knowledge.CastBanWindow
+import com.wingedsheep.ai.engine.knowledge.CounterThresholds
 import com.wingedsheep.ai.engine.knowledge.ForcedAttackWindow
 import com.wingedsheep.ai.engine.knowledge.EffectWalker
 import com.wingedsheep.ai.engine.knowledge.ExpiringGrantWindow
@@ -407,8 +408,10 @@ class Strategist(
             legalActions.filter { it.affordable && !it.hasUnfillableTargetRequirement }
         } else candidatesFrom(legalActions)
         // Crew activations that buy nothing are set aside before they cost a simulation — see [idleCrew].
+        // So is an activation that only charges a permanent already past its last threshold — see
+        // [CounterThresholds.idle].
         val idleCrews = if (forcedPlay) emptyList() else offered.mapNotNull { action ->
-            idleCrew(state, action)?.let { action to it }
+            (idleCrew(state, action) ?: idleCharge(state, action))?.let { action to it }
         }
         val candidates = if (idleCrews.isEmpty()) offered else offered.filter { o -> idleCrews.none { it.first === o } }
         // A forced play has to play *something*, so nothing is vetoed there.
@@ -995,6 +998,17 @@ class Strategist(
         }
         return why.takeUnless { crewPaysOut }
     }
+
+    /**
+     * Why an activation that only adds counters to its own source buys nothing here, or null when
+     * it might: the source reads those counters by thresholds alone and is already past the last
+     * one ([CounterThresholds]). A stationed Spacecraft keeps offering Station, and the leaf can't
+     * tell the counter is worthless — it scored charging a Warmaker Gunship at 8 exactly as it
+     * scored charging one at 0.
+     */
+    private fun idleCharge(state: GameState, action: LegalAction): String? =
+        "its source is already past its last counter threshold"
+            .takeIf { CounterThresholds.idle(state, action.action, intents) }
 
     private fun candidatesFrom(legalActions: List<LegalAction>): List<LegalAction> =
         if (useMeaningfulFilter) {
@@ -2396,7 +2410,8 @@ class Strategist(
             costReductionPicks(state, action, gameAction.playerId, info, existing, cheapestFirst)
         } else null
         val payoffPicks = exiledCardPayoffPicks(state, gameAction, info, existing)
-        val primary = discountPicks ?: payoffPicks ?: SelectionCostPayment.plain(info, existing, cheapestFirst, xValue) ?: when (info.costType) {
+        val thresholdPick = SelectionCostPayment.thresholdTap(state, gameAction, info, existing, cheapestFirst, intents)
+        val primary = discountPicks ?: payoffPicks ?: thresholdPick ?: SelectionCostPayment.plain(info, existing, cheapestFirst, xValue) ?: when (info.costType) {
             // Teamwork N (CR 702.194a): tap as *few* creatures as will clear the total-power
             // threshold, and among equally-few selections the *smallest* bodies — a board with a
             // 5/5 and a 1/1 paying teamwork 1 should turn the 1/1 sideways and keep the better

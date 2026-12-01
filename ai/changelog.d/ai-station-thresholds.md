@@ -1,0 +1,1 @@
+- #0000 The AI reads Station's charge thresholds: it no longer charges a Spacecraft or Planet that is already past its last threshold, and it taps the creatures whose power just reaches the next one instead of the cheapest bodies first
