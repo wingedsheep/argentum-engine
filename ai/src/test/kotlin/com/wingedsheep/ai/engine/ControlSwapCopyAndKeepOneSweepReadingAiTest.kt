@@ -14,6 +14,7 @@ import com.wingedsheep.sdk.core.Step
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 
 /**
@@ -59,6 +60,14 @@ class ControlSwapCopyAndKeepOneSweepReadingAiTest : ScenarioTestBase() {
             intents.spellTargetPolarities("Shrewd Negotiation") shouldBe
                 listOf(TargetPolarity.FLEXIBLE, TargetPolarity.HARMFUL)
             tags("Shrewd Negotiation") shouldContain IntentTag.REMOVAL
+        }
+
+        test("a random redistribution of every nonland permanent is a steal, read as removal") {
+            val reading = AiReadingAudit.read(cardRegistry.requireCard("Scrambleverse"))
+            withClue("Scrambleverse: $reading") { reading.readFully shouldBe true }
+            tags("Scrambleverse") shouldContain IntentTag.REMOVAL
+            // Handing our own Kobolds to the chosen opponent stays a giveaway, never a steal.
+            tags("Rohgahh of Kher Keep") shouldNotContain IntentTag.REMOVAL
         }
 
         test("keep one of each, sacrifice the rest, is a sweeper that hits our own side too") {

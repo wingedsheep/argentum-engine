@@ -1,0 +1,1 @@
+- #TBD The AI reads Scrambleverse-style random control redistribution of every nonland permanent as removal (a steal), instead of an effect it does not understand.
