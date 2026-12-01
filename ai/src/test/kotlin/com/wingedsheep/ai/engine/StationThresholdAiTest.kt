@@ -13,6 +13,7 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.mtg.sets.definitions.blb.cards.EssenceChanneler
 import com.wingedsheep.mtg.sets.definitions.dsk.cards.Chainsaw
+import com.wingedsheep.mtg.sets.definitions.eoe.cards.LumenClassFrigate
 import com.wingedsheep.mtg.sets.definitions.eoe.cards.TheEternityElevator
 import com.wingedsheep.mtg.sets.definitions.eoe.cards.WarmakerGunship
 import com.wingedsheep.mtg.sets.definitions.sos.cards.RubbleRouser
@@ -84,7 +85,7 @@ class StationThresholdAiTest : ScenarioTestBase() {
 
     init {
         cardRegistry.register(
-            listOf(WarmakerGunship, StadiumHeadliner, RubbleRouser, Chainsaw, EssenceChanneler, TheEternityElevator)
+            listOf(WarmakerGunship, StadiumHeadliner, RubbleRouser, Chainsaw, EssenceChanneler, TheEternityElevator, LumenClassFrigate)
         )
 
         test("a Spacecraft's charge is read as its thresholds, and one that counts its charge is left alone") {
@@ -96,6 +97,23 @@ class StationThresholdAiTest : ScenarioTestBase() {
             val elevator = cardRegistry.getCard("The Eternity Elevator")!!
             elevator.script.activatedAbilities
                 .mapNotNull { CounterThresholds.reading(elevator, it) }.firstOrNull().shouldBeNull()
+        }
+
+        test("a two-threshold Spacecraft aims at the next threshold and is idle only past the last") {
+            val frigate = cardRegistry.getCard("Lumen-Class Frigate")!!
+            val reading = frigate.script.activatedAbilities.firstNotNullOf { CounterThresholds.reading(frigate, it) }
+            reading.thresholds shouldContainExactly listOf(2, 12)
+
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(1, "Lumen-Class Frigate")
+                .apply { repeat(4) { withCardInLibrary(1, "Mountain"); withCardInLibrary(2, "Plains") } }
+                .build()
+            val ship = game.findPermanent("Lumen-Class Frigate")!!
+            CounterThresholds.shortfall(game.state, ship, reading) shouldBe CounterThresholds.Shortfall(toNext = 2, toLast = 12)
+            game.counters(ship, CounterType.CHARGE, 5)
+            CounterThresholds.shortfall(game.state, ship, reading) shouldBe CounterThresholds.Shortfall(toNext = 7, toLast = 7)
+            game.counters(ship, CounterType.CHARGE, 12)
+            CounterThresholds.shortfall(game.state, ship, reading) shouldBe CounterThresholds.Shortfall(toNext = 0, toLast = 0)
         }
 
         test("six short, no creature reaches alone: the biggest power is tapped, not the cheapest body") {
