@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-m12',
+    date: '2026-12-01',
+    kind: 'set',
+    setCode: 'M12',
+    title: 'Magic 2012 is complete',
+    body:
+      "The 2012 core set: bloodthirst creatures arrive bigger if you dealt damage first, cheap Phantasmal Illusions hit hard but die to any targeting, and the Titans and Mages anchor a classic toolbox of removal, fliers and burn. Drafts are straightforward two-colour decks where tempo, evasion and smart combat tricks decide the game.",
+    tryIf: 'classic core-set Limited, aggressive starts and clean two-colour decks',
+  },
+  {
     id: 'set-isd',
     date: '2026-11-29',
     kind: 'set',
