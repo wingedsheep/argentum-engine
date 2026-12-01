@@ -12,9 +12,13 @@ import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.nph.cards.CagedSun
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.AbilityCost
 import com.wingedsheep.sdk.scripting.ChoiceSlot
+import com.wingedsheep.sdk.scripting.TimingRule
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
@@ -28,13 +32,28 @@ import io.kotest.matchers.shouldBe
  */
 class CagedSunScenarioTest : FunSpec({
 
+    // A land whose one ability adds two colors, the chosen one second (Azorius Chancery's shape).
+    val bounceLand = card("Test Chancery") {
+        typeLine = "Land"
+        activatedAbility {
+            cost = AbilityCost.Tap
+            effect = Effects.AddMana(Color.BLUE) then Effects.AddMana(Color.WHITE)
+            manaAbility = true
+            timing = TimingRule.ManaAbility
+        }
+    }
+
     fun createDriver(): GameTestDriver {
         val driver = GameTestDriver()
-        driver.registerCards(TestCards.all + listOf(CagedSun))
+        driver.registerCards(TestCards.all + listOf(CagedSun, bounceLand))
         return driver
     }
 
-    /** Put Caged Sun onto [player]'s battlefield having chosen [color]. */
+    /**
+     * Put Caged Sun onto [player]'s battlefield having chosen [color]. The choice is written
+     * straight to `CastChoicesComponent`, where `EntersWithChoice(COLOR)` records it — that entry
+     * choice is proven by every chosen-color card (Heraldic Banner's test casts one).
+     */
     fun GameTestDriver.cagedSun(player: EntityId, color: Color): EntityId {
         val sun = putPermanentOnBattlefield(player, "Caged Sun")
         replaceState(state.updateEntity(sun) {
@@ -64,6 +83,21 @@ class CagedSunScenarioTest : FunSpec({
         d.tapForMana(you, plains)
 
         d.pool(you)?.white shouldBe 2
+    }
+
+    test("an ability adding several colors fires when the chosen color is among them") {
+        val d = createDriver()
+        d.initMirrorMatch(deck = Deck.of("Island" to 40), startingLife = 20)
+        val you = d.activePlayer!!
+        d.passPriorityUntil(Step.PRECOMBAT_MAIN)
+
+        d.cagedSun(you, Color.WHITE)
+        val chancery = d.putPermanentOnBattlefield(you, "Test Chancery")
+        d.tapForMana(you, chancery)
+
+        val pool = d.pool(you)
+        pool?.blue shouldBe 1
+        pool?.white shouldBe 2
     }
 
     test("a land tapped for another color gets no bonus") {

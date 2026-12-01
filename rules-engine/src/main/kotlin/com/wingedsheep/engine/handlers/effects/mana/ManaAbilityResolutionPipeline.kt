@@ -377,8 +377,8 @@ class ManaAbilityResolutionPipeline(
         TappedForManaType.ANY -> true
         TappedForManaType.COLORLESS -> producedColorless
         TappedForManaType.COLORED -> producedColor != null
-        // Needs the static's chosen color; checked by the caller against every produced color.
-        TappedForManaType.CHOSEN_COLOR -> producedColor != null
+        // Needs the static's chosen color; the caller checks it against every produced color.
+        TappedForManaType.CHOSEN_COLOR -> true
     }
 
     /**
