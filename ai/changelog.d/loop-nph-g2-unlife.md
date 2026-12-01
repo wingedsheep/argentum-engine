@@ -1,0 +1,1 @@
+- #PR The AI reads "you don't lose the game for having 0 or less life" (Phyrexian Unlife, Lich, Marina Vendrell's Grimoire) as protection instead of an unrecognised static

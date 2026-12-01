@@ -272,7 +272,9 @@ object DamageUtils {
             sourceHasInfect(state, projected, sourceId, sourceSnapshot) ||
                 (sourceSnapshot == null && sourceHasGrantedDamageKeyword(zones.cardRegistry, state, sourceId, Keyword.INFECT))
         )
-        if (lifeComponent != null && sourceId != null && hasInfect) {
+        if (lifeComponent != null && sourceId != null &&
+            (hasInfect || playerDealtDamageAsThoughInfect(newState, targetId, zones.predicateEvaluator))
+        ) {
             // CR 120.3b / 702.90b: damage to a player by a source with infect doesn't cause life
             // loss; its controller gives the player that many poison counters instead. It is
             // still damage dealt to the player, so the damage tallies (and lifelink below) apply.
@@ -816,6 +818,18 @@ object DamageUtils {
     ): Boolean =
         sourceHasKeyword(state, projected, sourceId, Keyword.INFECT, sourceSnapshot) ||
             (sourceSnapshot == null && state.getEntity(sourceId)?.get<SpellGrantedKeywordsComponent>()?.keywords?.contains(Keyword.INFECT.name) == true)
+
+    /**
+     * Whether damage dealt to [playerId] right now is dealt as though its source had infect,
+     * whatever the source — [playerId] controls a permanent granting
+     * [com.wingedsheep.sdk.scripting.DamageToYouAsThoughInfect] whose gate holds (Phyrexian
+     * Unlife). Only the damage-to-player result reads this; damage to permanents doesn't.
+     */
+    fun playerDealtDamageAsThoughInfect(state: GameState, playerId: EntityId, predicateEvaluator: PredicateEvaluator): Boolean =
+        com.wingedsheep.engine.mechanics.ControllerGrants
+            .anyGranting<com.wingedsheep.engine.state.components.battlefield.GrantsDamageToYouAsThoughInfectComponent>(
+                state, predicateEvaluator = predicateEvaluator
+            ) { it == playerId }
 
     /**
      * [placerId] gives [playerId] [amount] poison counters as the result of damage — infect

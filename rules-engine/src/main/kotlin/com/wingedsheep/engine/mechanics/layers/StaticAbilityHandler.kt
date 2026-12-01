@@ -374,6 +374,11 @@ class StaticAbilityHandler(
         allStaticAbilities.controllerGrant<GrantCantLoseGameFromLife>()?.let {
             result = result.with(GrantsCantLoseGameFromLifeComponent(it.condition))
         }
+        allStaticAbilities.controllerGrant<com.wingedsheep.sdk.scripting.DamageToYouAsThoughInfect>()?.let {
+            result = result.with(
+                com.wingedsheep.engine.state.components.battlefield.GrantsDamageToYouAsThoughInfectComponent(it.condition)
+            )
+        }
         allStaticAbilities.controllerGrant<StationUsingToughness>()?.let {
             result = result.with(GrantsStationUsingToughnessComponent(it.condition))
         }
@@ -1491,6 +1496,7 @@ class StaticAbilityHandler(
             is com.wingedsheep.sdk.scripting.ControlOpponentsLibrarySearches,
             is com.wingedsheep.sdk.scripting.ModifyDevotion,
             is com.wingedsheep.sdk.scripting.GrantCantLoseGameFromLife,
+            is com.wingedsheep.sdk.scripting.DamageToYouAsThoughInfect,
             is GrantHexproofToController,
             is GrantProtectionToController,
             is GrantShroudToController,
