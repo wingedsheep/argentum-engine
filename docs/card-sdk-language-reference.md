@@ -1523,6 +1523,12 @@ preview — in the turn-face-up handler.)
   paying its own printed cost, coloured pips included and any {X} as 0 (CR 107.3h); lowered by the same pass as
   `AttachedPermanentManaCost`. An object with no mana cost (a land, or a card printed without one) can't pay
   it (CR 118.6) and the ability isn't offered; a printed {0} is payable. Built by `scavengeAbility()`.
+- `AbilityCost.OwnManaValue` — pay **{X}, where X is this object's mana value**, in generic mana: the
+  equip cost Bludgeon Brawl grants ("an Equipment with equip {X} … where X is that artifact's mana value").
+  The generic-only sibling of `OwnManaCost` (which pays the printed symbols, coloured pips included); lowered
+  by the same pass to `{N}`, so equip-cost reductions apply to it. An object with no mana cost has mana value
+  0 (CR 202.3a) and pays {0}. Build a granted equip with it through `ActivatedAbility.equip(AbilityCost)`, the
+  overload of the printed `equip(ManaCost)` lowering for a cost that isn't a printed mana cost.
 - `Costs.ExileAndPayItsManaCost(filter = Any)` — "exile a creature card from your
   graveyard **and pay its mana cost**" (Back from the Brink): a `Composite` of the one-card
   `CostAtom.ExileFrom` and `AbilityCost.ExiledCardManaCost`, the third member of the referenced-mana-cost
@@ -11618,7 +11624,18 @@ staticAbility {
   this creature cost {2} more to cast'" = `GrantStaticAbility(ModifySpellCost(OpponentsCastTargeting(GroupFilter.source()),
   IncreaseGeneric(2)), GroupFilter(Creature.youControl().withKeyword(FLYING)))`, so a spell targeting two of those
   flyers costs {4} more (the scan in `CostCalculator.scanModifySpellCost` adds projected instances to printed ones). To grant another point-of-use kind this way, route its read through projection and
-  mark it. **A granted ability that lowers to a continuous effect** (`ModifyStats`, `GrantKeyword`, a
+  mark it. **A granted `GrantActivatedAbility`** is the one unmarked point-of-use kind also read through
+  projection: `CastPermissionUtils.getStaticGrantedAbilitiesWithGranter` scans every permanent's projected statics
+  for it, with the holder as granter, so `GrantStaticAbility(GrantActivatedAbility(ability, GroupFilter.source()),
+  group)` gives each member of `group` the activated ability itself. Inside a `CompositeStaticAbility` it rides
+  the composite's CR 613.6 locked set — Bludgeon Brawl's "Each noncreature, non-Equipment artifact is an Equipment
+  with equip {X} and 'Equipped creature gets +X/+0'" = `CompositeStaticAbility(GrantAdditionalTypesToGroup(group,
+  addSubtypes = ["Equipment"]), GrantStaticAbility(GrantActivatedAbility(ActivatedAbility.equip(AbilityCost.OwnManaValue),
+  GroupFilter.source()), group), GrantStaticAbility(GrantDynamicStats(GroupFilter.attachedCreature(),
+  DynamicAmounts.manaValueOf(EffectTarget.Self), DynamicAmounts.fixed(0)), group))`, whose grants stay on an
+  artifact that, once an Equipment, no longer reads "non-Equipment". A group filter that reads creature status —
+  `notCreature()` as much as `Creature` — is re-resolved after the other Layer-4 effects (CR 613.8a), so an
+  artifact a later effect animates (Ensoul Artifact) drops out of it. **A granted ability that lowers to a continuous effect** (`ModifyStats`, `GrantKeyword`, a
   `CompositeStaticAbility` of them, …) is generated *by the holder* exactly as if printed on it — sourced from the
   holder, its filters resolved relative to the holder, timestamped at the later of holder and granter (CR 613.7a),
   and stopped when the holder loses its abilities, the granter loses its abilities, or the grant's own condition

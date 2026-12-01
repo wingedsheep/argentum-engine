@@ -260,7 +260,7 @@ class StateProjector {
         val typeLayerEffects = nonControlNonPTEffects.filter { it.layer == Layer.TEXT || it.layer == Layer.TYPE }
         val (creatureDependentTypeEffects, plainTypeEffects) = typeLayerEffects.partition { effect ->
             val filter = effect.affectsFilter
-            filter != null && filterResolver.isCreatureDependentFilter(filter)
+            filter != null && filterResolver.isCreatureStatusDependentFilter(filter)
         }
         for (effect in plainTypeEffects) {
             effectApplicator.applyEffect(
