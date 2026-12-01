@@ -1786,6 +1786,7 @@ class CastPermissionUtils(
                     continue
                 }
                 if (ability !is com.wingedsheep.sdk.scripting.GrantActivatedAbility) continue
+                if (projected.hasLostAllAbilities(permanentId)) continue
                 if (grantReaches(state, projected, permanentId, container, ability, entityId)) {
                     result.add(StaticGrantedAbility(ability.ability, permanentId))
                 }
@@ -1797,13 +1798,14 @@ class CastPermissionUtils(
             // change, so the artifact keeps its equip ability even though, once it is an Equipment,
             // it no longer matches "non-Equipment". The holder is the granter, so `Scope.Self`
             // binds the ability to the artifact itself. Printed grants never reach projection
-            // (StaticAbilityHandler reads them here, above), so nothing is counted twice.
-            if (!projected.hasLostAllAbilities(permanentId)) {
-                for (held in projected.getStaticAbilities(permanentId)) {
-                    if (held !is com.wingedsheep.sdk.scripting.GrantActivatedAbility) continue
-                    if (grantReaches(state, projected, permanentId, container, held, entityId)) {
-                        result.add(StaticGrantedAbility(held.ability, permanentId))
-                    }
+            // (StaticAbilityHandler reads them here, above), so nothing is counted twice. Projection
+            // already applied any lose-all-abilities effect in timestamp order, so a grant held here
+            // is live as it stands. A *mana* ability granted this way would be activatable but isn't
+            // indexed for auto-pay (ManaStaticsIndex reads printed grants); no card does that yet.
+            for (held in projected.getStaticAbilities(permanentId)) {
+                if (held !is com.wingedsheep.sdk.scripting.GrantActivatedAbility) continue
+                if (grantReaches(state, projected, permanentId, container, held, entityId)) {
+                    result.add(StaticGrantedAbility(held.ability, permanentId))
                 }
             }
         }
@@ -1836,8 +1838,8 @@ class CastPermissionUtils(
 
     /**
      * Whether the [GrantActivatedAbility] [ability] held by the permanent [permanentId] reaches
-     * [entityId] — the recipient-zone, lose-all-abilities and scope checks shared by a printed
-     * grant and one the permanent holds in projection.
+     * [entityId] — the recipient-zone and scope checks shared by a printed grant and one the
+     * permanent holds in projection.
      */
     private fun grantReaches(
         state: GameState,
@@ -1848,7 +1850,6 @@ class CastPermissionUtils(
         entityId: EntityId,
     ): Boolean {
         if (state.logicalZone(entityId)?.zoneType != ability.recipientZone) return false
-        if (projected.hasLostAllAbilities(permanentId)) return false
         return when (val scope = ability.filter.scope) {
             is Scope.Battlefield -> {
                 if (ability.filter.excludeSelf && permanentId == entityId) return false

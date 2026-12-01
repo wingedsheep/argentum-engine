@@ -944,8 +944,8 @@ sealed interface AbilityCost : TextReplaceable<AbilityCost> {
      * symbol (coloured pips stay coloured), while this pays only generic mana equal to the mana
      * value. Lowered to a plain generic [Atom] by the same pass, so every downstream path —
      * pricing, equip-cost reductions, payment — sees a uniform shape. An object with no mana cost
-     * has mana value 0 and lowers to {0}, which is payable (unlike [OwnManaCost], CR 118.6 is about
-     * paying a cost that doesn't exist, not a {0} one).
+     * has mana value 0 (CR 202.3a) and lowers to a payable {0} — unlike [OwnManaCost], whose cost
+     * names a mana cost such an object doesn't have (CR 118.6).
      */
     @SerialName("OwnManaValue")
     @Serializable

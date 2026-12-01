@@ -81,5 +81,15 @@ val BludgeonBrawl = card("Bludgeon Brawl") {
                 "from any creature it was attached to; it will remain on the battlefield. The same thing " +
                 "if Bludgeon Brawl leaves the battlefield."
         )
+        ruling(
+            "2011-06-01",
+            "While Bludgeon Brawl is on the battlefield, an Aura enchantment that somehow becomes an artifact " +
+                "in addition to its other types will also become an Equipment. Any of its abilities that refer " +
+                "to either \"enchanted creature\" or \"equipped creature\" refer to the creature it's currently " +
+                "attached to. It can be attached to other creatures using its equip ability. If you try to attach " +
+                "the Aura Equipment to a creature it can't legally be attached to, it remains where it is. If the " +
+                "creature it's attached to becomes an illegal permanent for it to enchant, the Aura Equipment will " +
+                "be put into its owner's graveyard as a state-based action."
+        )
     }
 }

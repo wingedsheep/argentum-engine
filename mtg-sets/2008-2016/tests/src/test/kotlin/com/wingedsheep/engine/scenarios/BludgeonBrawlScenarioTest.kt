@@ -80,6 +80,22 @@ class BludgeonBrawlScenarioTest : ScenarioTestBase() {
             game.equipActions(stone).single().isAffordable shouldBe false
         }
 
+        test("an artifact with mana value 0 gets a free equip {0} and gives +0/+0") {
+            val game = board(mountains = 0).withCardOnBattlefield(1, "Darksteel Relic").build()
+            val relic = game.findPermanent("Darksteel Relic")!!
+            val bears = game.findPermanent("Grizzly Bears")!!
+
+            val equip = game.equipActions(relic).single()
+            equip.manaCostString shouldBe "{0}"
+            equip.isAffordable shouldBe true
+
+            game.equip(relic, bears).error shouldBe null
+            if (game.hasPendingDecision()) game.submitManaSourcesAutoPay()
+            game.resolveStack()
+            game.state.getEntity(relic)?.get<AttachedToComponent>()?.targetId shouldBe bears
+            game.state.projectedState.getPower(bears) shouldBe 2
+        }
+
         test("Equipment and artifact creatures are left alone") {
             val game = board(mountains = 2)
                 .withCardOnBattlefield(1, "Bonesplitter")

@@ -61,8 +61,20 @@ class ProjectedActivatedAbilityGrantTest : FunSpec({
         staticAbility { ability = GrantCardType("CREATURE", GroupFilter(GameObjectFilter.Artifact)) }
     }
 
+    // March of the Machines' Layer-4 half, and a creature-reading type effect (Maskwood Nexus's shape).
+    val marcher = card("Test Marcher") {
+        manaCost = "{3}"
+        typeLine = "Enchantment"
+        staticAbility { ability = GrantCardType("CREATURE", GroupFilter(GameObjectFilter.Artifact.notCreature())) }
+    }
+    val elfLord = card("Test Elf Lord") {
+        manaCost = "{3}"
+        typeLine = "Enchantment"
+        staticAbility { ability = GrantAdditionalTypesToGroup(GroupFilter(GameObjectFilter.Creature), addSubtypes = listOf("Elf")) }
+    }
+
     fun driver(): GameTestDriver = GameTestDriver().apply {
-        registerCards(TestCards.all + listOf(totemizer, rock, freeRock, animator))
+        registerCards(TestCards.all + listOf(totemizer, rock, freeRock, animator, marcher, elfLord))
         initMirrorMatch(deck = Deck.of("Plains" to 60), startingLife = 20)
         passPriorityUntil(Step.PRECOMBAT_MAIN)
     }
@@ -105,5 +117,16 @@ class ProjectedActivatedAbilityGrantTest : FunSpec({
         d.state.projectedState.isCreature(rockId) shouldBe true
         d.state.projectedState.hasSubtype(rockId, "Totem") shouldBe false
         d.grantedOn(rockId) shouldBe emptyList()
+    }
+
+    test("an animation over a noncreature group still lands before an earlier creature-reading type effect") {
+        val d = driver()
+        val me = d.activePlayer!!
+        d.putPermanentOnBattlefield(me, "Test Elf Lord")
+        val rockId = d.putPermanentOnBattlefield(me, "Test Rock")
+        d.putPermanentOnBattlefield(me, "Test Marcher")
+
+        d.state.projectedState.isCreature(rockId) shouldBe true
+        d.state.projectedState.hasSubtype(rockId, "Elf") shouldBe true
     }
 })
