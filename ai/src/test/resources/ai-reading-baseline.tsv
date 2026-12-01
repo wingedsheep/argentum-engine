@@ -792,6 +792,8 @@ Arachnoform
 Arachnogenesis
 Arachnoid
 Arachnoid Adaptation
+Arachnus Spinner
+Arachnus Web
 Aradara Express
 Aradesh, the Founder
 Aragorn and Arwen, Wed
@@ -4068,6 +4070,7 @@ Crowded Crypt
 Crown of Ascension	intent: GrantToEnchantedCreatureTypeGroupEffect; timing: GrantToEnchantedCreatureTypeGroupEffect
 Crown of Awe	intent: GrantToEnchantedCreatureTypeGroupEffect; timing: GrantToEnchantedCreatureTypeGroupEffect
 Crown of Convergence
+Crown of Empires
 Crown of Flames
 Crown of Fury	intent: GrantToEnchantedCreatureTypeGroupEffect; timing: GrantToEnchantedCreatureTypeGroupEffect
 Crown of Skemfar
@@ -4102,6 +4105,7 @@ Crumb and Get It
 Crumble
 Crumble to Dust
 Crumbling Ashes
+Crumbling Colossus
 Crumbling Necropolis
 Crumbling Vestige
 Crusade
@@ -5502,6 +5506,7 @@ Druid of the Cowl
 Druid of the Spade
 Druid's Deliverance
 Druid's Familiar
+Druidic Satchel
 Druids' Repository
 Drumbellower
 Drunau Corpse Trawler
@@ -9536,6 +9541,7 @@ Hunter's Ambush
 Hunter's Axe
 Hunter's Blowgun
 Hunter's Edge
+Hunter's Insight
 Hunter's Mark
 Hunter's Prowess
 Hunter's Talent
@@ -11708,6 +11714,7 @@ Lure	polarity: Aura>MustBeBlocked
 Lurker
 Lurking Arynx
 Lurking Chupacabra
+Lurking Crocodile
 Lurking Deadeye
 Lurking Informant	intent: Pipeline(TopOfLibrary→graveyard|library)
 Lurking Lizards
@@ -14250,6 +14257,7 @@ Persistent Petitioners
 Persistent Specimen
 Person of Interest
 Personal Incarnation	timing: RedirectNextDamageEffect
+Personal Sanctuary
 Personal Tutor
 Personify
 Persuasion
@@ -14751,6 +14759,7 @@ Primeval Bounty
 Primeval Force
 Primeval Herald
 Primeval Shambler
+Primeval Titan
 Primevals' Glorious Rebirth
 Primitive Etchings
 Primoc Escapee
@@ -15072,6 +15081,7 @@ Quicken
 Quickling
 Quicksand
 Quicksand Whirlpool
+Quicksilver Amulet
 Quicksilver Dragon	intent: ChangeSpellTargetEffect; polarity: ChangeSpellTargetEffect
 Quicksilver Elemental	intent: GainAllActivatedAbilitiesOfEffect; polarity: GainAllActivatedAbilitiesOfEffect; timing: GainAllActivatedAbilitiesOfEffect
 Quicksilver Fisher
@@ -16768,6 +16778,7 @@ Scavenging Ooze
 Scavenging Scarab
 Scene of the Crime
 Scepter of Dominance
+Scepter of Empires
 Scepter of Fugue
 Scepter of Insight
 Scheming Aspirant
@@ -17794,6 +17805,7 @@ Skillful Lunge
 Skin Invasion
 Skinbrand Goblin
 Skinrender
+Skinshifter
 Skinthinner
 Skirge Familiar
 Skirk Alarmist	intent: TurnFaceUpEffect; polarity: CreateDelayedTriggerEffect; polarity: TurnFaceUpEffect
@@ -18501,6 +18513,7 @@ Spirespine
 Spirit Away
 Spirit Bonds
 Spirit Link
+Spirit Mantle
 Spirit Mascot
 Spirit Shackle
 Spirit Shield
@@ -20368,6 +20381,7 @@ Thriving Turtle
 Throat Slitter
 Throne of Bone
 Throne of Eldraine
+Throne of Empires
 Throne of Makindi
 Throne of the God-Pharaoh
 Throne of the Grim Captain
