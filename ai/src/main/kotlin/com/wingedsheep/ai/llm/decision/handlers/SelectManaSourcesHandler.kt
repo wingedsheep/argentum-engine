@@ -24,7 +24,7 @@ class SelectManaSourcesHandler : AiDecisionHandler<SelectManaSourcesDecision> {
      * re-raises the same decision, looping forever. Mirrors the engine AI's `DecisionResponder`.
      */
     private fun bestEffortResponse(decision: SelectManaSourcesDecision): ManaSourcesSelectedResponse {
-        if (decision.autoPaySuggestion.isNotEmpty()) {
+        if (decision.autoPayable) {
             return ManaSourcesSelectedResponse(decisionId = decision.id, autoPay = true)
         }
         // Optional payment with no clean solution — don't burn permanents on it.

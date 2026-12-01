@@ -32,6 +32,7 @@ import {
   trimAutoTapPreview,
   manaCostAfterPhyrexianLife,
   defaultPhyrexianLifePips,
+  phyrexianLifePaymentColors,
 } from '@/utils/manaCost'
 
 /** Mirrors `CostCalculator.TARGET_PRICE_MATCHED_STRIDE`: how a per-target price key packs matched targets. */
@@ -890,10 +891,7 @@ export const createSelectionSlice: SliceCreator<SelectionSlice> = (set, get) => 
       advancePipeline({
         type: 'manaSource',
         selectedSources: [...manaSelectionState.selectedSources],
-        phyrexianLifePayments: manaSelectionState.phyrexianLifePipIndices.map((pipIndex) => {
-          const pip = manaSelectionState.manaCost.match(/\{([^}]+)\}/g)?.[pipIndex]?.slice(1, -1).split('/')[0]
-          return pip === 'B' ? 'BLACK' : pip === 'W' ? 'WHITE' : pip === 'U' ? 'BLUE' : pip === 'R' ? 'RED' : 'GREEN'
-        }),
+        phyrexianLifePayments: phyrexianLifePaymentColors(manaSelectionState.manaCost, manaSelectionState.phyrexianLifePipIndices),
       })
       return
     }
@@ -902,13 +900,7 @@ export const createSelectionSlice: SliceCreator<SelectionSlice> = (set, get) => 
     const paymentStrategy = {
       type: 'Explicit' as const,
       manaAbilitiesToActivate: [...manaSelectionState.selectedSources],
-      phyrexianLifePayments: manaSelectionState.phyrexianLifePipIndices.map((pipIndex) => {
-        const symbol = manaSelectionState.manaCost.match(/\{([^}]+)\}/g)?.[pipIndex] ?? ''
-        return symbol.slice(1, -1).split('/')[0] === 'B' ? 'BLACK'
-          : symbol.slice(1, -1).split('/')[0] === 'W' ? 'WHITE'
-          : symbol.slice(1, -1).split('/')[0] === 'U' ? 'BLUE'
-          : symbol.slice(1, -1).split('/')[0] === 'R' ? 'RED' : 'GREEN'
-      }),
+      phyrexianLifePayments: phyrexianLifePaymentColors(manaSelectionState.manaCost, manaSelectionState.phyrexianLifePipIndices),
     }
     // Cast to add paymentStrategy - only actions with mana costs reach here
     const modifiedAction = { ...manaSelectionState.action, paymentStrategy } as import('@/types').GameAction

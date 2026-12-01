@@ -155,9 +155,12 @@ class LegacySuspensionMigrationTest : ScenarioTestBase() {
             reopen.getValue("type") shouldBe JsonPrimitive(CORE + "ReopenManaPaymentDecisionContinuation")
             val saved = reopen.getValue("suspension").jsonObject
             val original = fixtureStack("suspended-mana-window")
-            saved.getValue("question") shouldBe JsonObject(
+            // Compared on the captured keys: a field the decision gained since (defaulted on decode,
+            // e.g. suggestedPhyrexianLifePayments) is not the reader's doing.
+            val savedQuestion = JsonObject(
                 original[1].jsonObject.getValue("decision").jsonObject + ("type" to JsonPrimitive("SelectManaSourcesDecision"))
             )
+            restrictTo(saved.getValue("question"), savedQuestion) shouldBe savedQuestion
             // Every field the legacy frame carried survives untouched. Fields added since the
             // capture (object identity's, and anything later) decode to their defaults and are
             // not the reader's doing, so the comparison is restricted to the captured shape. The
@@ -167,8 +170,8 @@ class LegacySuspensionMigrationTest : ScenarioTestBase() {
             restrictTo(saved.getValue("answer"), capturedAnswer) shouldBe capturedAnswer
             // Same rule for the pending question: fields added to the decision since the capture
             // (ChooseColorDecision.maxColors) decode to their defaults, so compare the captured shape.
-            val capturedQuestion = fixtureObject("suspended-mana-window", "state.json").getValue("pendingDecision")
-            restrictTo(migrated.last().jsonObject.getValue("question"), capturedQuestion) shouldBe capturedQuestion
+            val legacyQuestion = fixtureObject("suspended-mana-window", "state.json").getValue("pendingDecision")
+            restrictTo(migrated.last().jsonObject.getValue("question"), legacyQuestion) shouldBe legacyQuestion
         }
 
         test("legacy combat question is retained once and the duplicate answer shape is removed") {

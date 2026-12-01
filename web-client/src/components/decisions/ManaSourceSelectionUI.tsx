@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useGameStore } from '@/store/gameStore.ts'
 import { usePlayer } from '@/store/selectors'
 import type { DecisionSelectionState } from '@/store/slices'
@@ -6,9 +6,15 @@ import type {
   ManaSourceOption,
   SelectManaSourcesDecision,
 } from '@/types'
-import { parseManaCost } from '@/utils/manaCost'
-import { computeCoverage, isCovered } from './manaCoverage'
+import {
+  manaCostAfterPhyrexianLife,
+  parseManaCost,
+  phyrexianLifePaymentColors,
+  trimAutoTapPreview,
+} from '@/utils/manaCost'
+import { computeCoverage, isCovered, toPip } from './manaCoverage'
 import { AbilityText, ManaSymbol } from '../ui/ManaSymbols'
+import { PhyrexianLifeToggles } from '../ui/PhyrexianLifeToggles'
 import { DraggableBanner } from './DraggableBanner'
 import styles from './DecisionUI.module.css'
 
@@ -25,6 +31,22 @@ import styles from './DecisionUI.module.css'
  *     — Ashnod's Altar, a Forage sub-cost, an ability with no `{T}` in its activation cost. That
  *     mana lands in the pool immediately, so the readout below counts it as already paid.
  */
+/**
+ * The indices of [costSymbols]' Phyrexian pips that [colors] (server enum names) pay with life —
+ * the server's suggestion, mapped onto the pips the prompt shows.
+ */
+function lifePipIndicesFor(costSymbols: readonly string[], colors: readonly string[]): number[] {
+  const used = new Set<number>()
+  for (const color of colors) {
+    const pip = toPip(color)
+    const index = costSymbols.findIndex(
+      (symbol, i) => !used.has(i) && symbol.endsWith('/P') && symbol.split('/')[0] === pip,
+    )
+    if (index >= 0) used.add(index)
+  }
+  return [...used].sort((a, b) => a - b)
+}
+
 export function ManaSourceSelectionUI({
   decision,
 }: {
@@ -33,6 +55,7 @@ export function ManaSourceSelectionUI({
   const startDecisionSelection = useGameStore((s) => s.startDecisionSelection)
   const decisionSelectionState = useGameStore((s) => s.decisionSelectionState)
   const cancelDecisionSelection = useGameStore((s) => s.cancelDecisionSelection)
+  const setDecisionSelection = useGameStore((s) => s.setDecisionSelection)
   const submitManaSourcesDecision = useGameStore((s) => s.submitManaSourcesDecision)
   const player = usePlayer(decision.playerId)
   const manaPool = player?.manaPool ?? null
@@ -97,18 +120,45 @@ export function ManaSourceSelectionUI({
     () => parseManaCost(decision.requiredCost),
     [decision.requiredCost],
   )
+  // Phyrexian pips the player pays with 2 life instead of mana, seeded from the server's suggestion
+  // once per decision: a mid-payment refresh (a mana ability activated) re-seeds the sources but
+  // keeps the player's life choices, which don't depend on what is tapped.
+  const [lifePips, setLifePips] = useState<number[]>([])
+  useEffect(() => {
+    setLifePips(lifePipIndicesFor(costSymbols, decision.suggestedPhyrexianLifePayments ?? []))
+  }, [decision.id, decision.requiredCost])
+  const life = player?.life ?? 0
+  const manaSymbols = useMemo(
+    () => costSymbols.filter((_, i) => !lifePips.includes(i)),
+    [costSymbols, lifePips],
+  )
+  // Flipping a pip re-fits the selected sources to the mana still owed — paying a pip with life
+  // frees the land that was making it, paying it with mana again picks one up — keeping the
+  // player's own picks first, as the cast-time picker does.
+  const toggleLifePip = (index: number) => {
+    const next = lifePips.includes(index)
+      ? lifePips.filter((i) => i !== index)
+      : [...lifePips, index].sort((a, b) => a - b)
+    setLifePips(next)
+    const available = decision.availableSources.map((s) => s.entityId)
+    const order = [...selectedManaSources, ...available.filter((id) => !selectedManaSources.includes(id))]
+    const owed = parseManaCost(manaCostAfterPhyrexianLife(decision.requiredCost, next))
+    setDecisionSelection([...trimAutoTapPreview(order, decision.availableSources, owed), ...selectedWaterbend])
+  }
+
   const coverage = useMemo(
     () =>
       computeCoverage(
-        costSymbols,
+        manaSymbols,
         manaPool,
         selectedManaSources,
         decision.availableSources,
         selectedWaterbend.length,
         acceptedColors,
       ),
-    [costSymbols, manaPool, selectedManaSources, selectedWaterbend, decision.availableSources, acceptedColors],
+    [manaSymbols, manaPool, selectedManaSources, selectedWaterbend, decision.availableSources, acceptedColors],
   )
+  const lifePayments = phyrexianLifePaymentColors(decision.requiredCost, lifePips)
   const isCostCovered = coverage.every(isCovered)
   const floatingCoversAll = coverage.every((pip) => pip.floating || pip.symbol === 'X')
 
@@ -121,7 +171,10 @@ export function ManaSourceSelectionUI({
     if (!isCostCovered) return
     // A payment made entirely from mana the player floated themselves submits no sources; the
     // server distinguishes it from a refusal by the absence of the `declined` flag.
-    submitManaSourcesDecision(decision.id, selectedManaSources, false, selectedWaterbend)
+    // Every pip paid with life leaves nothing for the selected sources to pay; don't tap them.
+    const sources = manaSymbols.length === 0 ? [] : selectedManaSources
+    const waterbend = manaSymbols.length === 0 ? [] : selectedWaterbend
+    submitManaSourcesDecision(decision.id, sources, false, waterbend, false, lifePayments)
     cancelDecisionSelection(decision.id)
   }
 
@@ -130,7 +183,9 @@ export function ManaSourceSelectionUI({
     cancelDecisionSelection(decision.id)
   }
 
-  const payLabel = floatingCoversAll && selectedManaSources.length === 0 ? 'Pay' : `Pay (${selectedManaSources.length})`
+  const payLabel = manaSymbols.length === 0
+    ? 'Pay'
+    : floatingCoversAll && selectedManaSources.length === 0 ? 'Pay' : `Pay (${selectedManaSources.length})`
 
   return (
     <DraggableBanner className={styles.sideBannerSelection}>
@@ -145,6 +200,15 @@ export function ManaSourceSelectionUI({
 
       {/* Live readout: solid = already floating, outlined = will be tapped on Pay, dim = missing. */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '6px 0' }}>
+        {lifePips.map((i) => (
+          <span
+            key={`life-${i}`}
+            title="Paid with 2 life"
+            style={{ display: 'inline-flex', borderRadius: '50%', boxShadow: '0 0 0 2px rgba(239, 68, 68, 0.9)' }}
+          >
+            <ManaSymbol symbol={costSymbols[i]!} size={20} />
+          </span>
+        ))}
         {coverage.map((pip, i) => (
           <span
             key={i}
@@ -162,6 +226,19 @@ export function ManaSourceSelectionUI({
           </span>
         ))}
       </div>
+
+      {decision.phyrexianLifePayable && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, margin: '2px 0 6px' }}>
+          <PhyrexianLifeToggles
+            symbols={costSymbols}
+            lifePipIndices={lifePips}
+            life={life}
+            onToggle={toggleLifePip}
+            fontSize={12}
+            pipSize={18}
+          />
+        </div>
+      )}
 
       <div className={styles.hint}>
         {isCostCovered ? 'Cost covered — press Pay.' : 'Click a highlighted source to tap it.'}

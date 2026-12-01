@@ -447,6 +447,31 @@ class AIPlayerTest : FunSpec({
         autoPayResponse.autoPay shouldBe true
     }
 
+    // Norn's Annex with no white source: every {W/P} of the attack tax goes to life, so the engine
+    // suggests no sources at all, only life. Declining would cancel the attack the AI just priced as
+    // payable (CombatTaxBudget) and it would propose the same attack again — the AI must auto-pay.
+    test("AI auto-pays an attack tax payable entirely with life") {
+        val registry = createCardRegistry()
+        val (state, _) = initGame(registry, Deck.of("Forest" to 17, "Grizzly Bears" to 3))
+        val playerId = state.turnOrder[0]
+        val responder = DecisionResponder(GameSimulator(registry), AIPlayer.defaultEvaluator())
+
+        val lifeOnlyTax = SelectManaSourcesDecision(
+            id = "d1",
+            playerId = playerId,
+            prompt = "Pay {W/P}{W/P} to attack",
+            context = DecisionContext(sourceId = null, sourceName = "Attack tax", phase = DecisionPhase.COMBAT),
+            availableSources = emptyList(),
+            requiredCost = "{W/P}{W/P}",
+            autoPaySuggestion = emptyList(),
+            canDecline = true,
+            suggestedPhyrexianLifePayments = listOf(com.wingedsheep.sdk.core.Color.WHITE, com.wingedsheep.sdk.core.Color.WHITE),
+            phyrexianLifePayable = true,
+        )
+        val response = responder.respond(state, lifeOnlyTax, playerId) as ManaSourcesSelectedResponse
+        response.autoPay shouldBe true
+    }
+
     // Regression: a targeted *activated* ability (e.g. "{T}: deal 2 damage to target creature")
     // must come back from the AI with its target filled. Previously the strategist only filled
     // targets for CastSpell, so a chosen ActivateAbility was submitted with no target, rejected by

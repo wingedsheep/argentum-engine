@@ -2264,6 +2264,32 @@
     "colorIdentityOverride": []
 }
 
+// Norn's Annex
+{
+    "name": "Norn's Annex",
+    "manaCost": "{3}{W/P}{W/P}",
+    "typeLine": "Artifact",
+    "oracleText": "({W/P} can be paid with either {W} or 2 life.)\nCreatures can't attack you or planeswalkers you control unless their controller pays {W/P} for each of those creatures.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "AttackTax",
+                "coversPlaneswalkers": true,
+                "manaPerAttacker": "{W/P}"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "17",
+        "rarity": "RARE",
+        "artist": "James Paick",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/6/a64073f2-99f5-4dc7-9403-e7cb94ce0e60.jpg?1783941325"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Noxious Revival
 {
     "name": "Noxious Revival",

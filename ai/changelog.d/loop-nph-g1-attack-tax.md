@@ -1,0 +1,1 @@
+- #4949 Reads attack taxes (Ghostly Prison, Propaganda, Norn's Annex) as protection for their controller, and prices and pays Norn's Annex's {W/P} attack tax with life when mana falls short.

@@ -1055,7 +1055,7 @@ class DecisionResponder(
 
     /** [respondManaSelection]'s decline: an optional payment with no auto-pay solution. */
     private fun declinesPayment(decision: SelectManaSourcesDecision): Boolean =
-        decision.autoPaySuggestion.isEmpty() && decision.canDecline
+        !decision.autoPayable && decision.canDecline
 
     /**
      * Whether saying yes buys nothing but end-of-turn grants on creatures that cannot use them —
@@ -1713,7 +1713,7 @@ class DecisionResponder(
         // autoPay=true would error inside the resumer ("Cannot pay mana cost with
         // auto-pay") and the engine would re-prompt the same decision, freezing the
         // AI in an infinite retry loop.
-        if (decision.autoPaySuggestion.isNotEmpty()) {
+        if (decision.autoPayable) {
             return ManaSourcesSelectedResponse(decision.id, autoPay = true)
         }
 

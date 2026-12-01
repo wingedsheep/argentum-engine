@@ -219,7 +219,7 @@ internal class AttackPhaseManager(
         }
         val enlistInstances = EnlistAttackCosts.instances(tappedState, attackers.keys)
         // Only a cancellable tax window needs rollback state or a routing handle.
-        val rollback = if (calculateTotalAttackTax(tappedState, attackers, tappedState.projectedState) > 0) {
+        val rollback = if (!calculateTotalAttackTax(tappedState, attackers, tappedState.projectedState).isEmpty()) {
             val (declarationId, allocated) = tappedState.newRoutingId()
             tappedState = allocated
             AttackDeclarationCheckpoint.capture(declarationId, state, tappedState, attackers.keys, events)
@@ -270,7 +270,7 @@ internal class AttackPhaseManager(
         // player to confirm before we tap any of their mana — otherwise auto-tapping the
         // pool would steal sources they were saving for instants/post-combat plays.
         val totalTax = calculateTotalAttackTax(state, attackers, projected)
-        if (totalTax > 0) {
+        if (!totalTax.isEmpty()) {
             return pauseForAttackTaxConfirmation(state, attackingPlayer, attackers, totalTax, bands, enlistments, rollback, carryEvents)
         }
 
@@ -516,15 +516,12 @@ internal class AttackPhaseManager(
         state: GameState,
         attackingPlayer: EntityId,
         attackers: Map<EntityId, EntityId>,
-        totalTax: Int,
+        manaCost: com.wingedsheep.sdk.core.ManaCost,
         bands: List<Set<EntityId>> = emptyList(),
         enlistments: List<EnlistPayment> = emptyList(),
         rollback: AttackDeclarationCheckpoint? = null,
         carryEvents: List<GameEvent> = emptyList(),
     ): ExecutionResult {
-        val manaCost = com.wingedsheep.sdk.core.ManaCost(
-            List(totalTax) { com.wingedsheep.sdk.core.ManaSymbol.generic(1) }
-        )
         val manaSolver = com.wingedsheep.engine.mechanics.mana.ManaSolver(cardRegistry, predicateEvaluator)
         val reserved = enlistments.mapTo(mutableSetOf()) { it.enlistedId }
         // Sources with a "tap another permanent" sub-cost (Springleaf Drum, Gene Pollinator) stay
@@ -542,7 +539,15 @@ internal class AttackPhaseManager(
                 manaAmount = source.manaAmount,
             )
         }
-        val solution = manaSolver.solve(state, attackingPlayer, manaCost, excludeSources = reserved)
+        // A Phyrexian pip (Norn's Annex's {W/P}) may be paid with 2 life (CR 107.4f): suggest the
+        // fewest life payments that leave the rest payable, and the sources for that rest.
+        val suggestedLife = manaSolver.choosePhyrexianLifePayments(
+            state, attackingPlayer, manaCost, excludeSources = reserved,
+            purpose = com.wingedsheep.engine.state.LifePaymentPurpose.OTHER,
+        ).orEmpty()
+        val manaPart = manaCost.withPhyrexianPaidByLife(suggestedLife) ?: manaCost
+        val solution = if (manaPart.isEmpty()) null
+            else manaSolver.solve(state, attackingPlayer, manaPart, excludeSources = reserved)
         val autoPaySuggestion = solution?.sources?.map { it.entityId } ?: emptyList()
 
         val attackerNames = attackers.keys.mapNotNull { state.getEntity(it)?.get<CardComponent>()?.name }
@@ -566,7 +571,7 @@ internal class AttackPhaseManager(
                 com.wingedsheep.engine.core.SelectManaSourcesDecision(
                     id = decisionId,
                     playerId = attackingPlayer,
-                    prompt = "Pay {$totalTax} to attack with $attackerListing",
+                    prompt = "Pay $manaCost to attack with $attackerListing",
                     context = com.wingedsheep.engine.core.DecisionContext(
                         sourceId = null,
                         sourceName = "Attack tax",
@@ -576,6 +581,8 @@ internal class AttackPhaseManager(
                     requiredCost = manaCost.toString(),
                     autoPaySuggestion = autoPaySuggestion,
                     canDecline = true,
+                    suggestedPhyrexianLifePayments = suggestedLife,
+                    phyrexianLifePayable = manaCost.phyrexianSymbols.isNotEmpty(),
                 )
             },
             answer = continuation,
@@ -1463,7 +1470,7 @@ internal class AttackPhaseManager(
             if (AttackPermanentCosts.requirementFor(state, attackerId, cardRegistry) != null) return@filterTo true
             val ctx = AttackCheckContext(state, projected, attackerId, attackingPlayer, cardRegistry)
             val legal = defenders.filter { defenderId -> attackDefenderRules.all { it.check(ctx, defenderId) == null } }
-            legal.isNotEmpty() && legal.none { calculateTotalAttackTax(state, mapOf(attackerId to it), projected) == 0 }
+            legal.isNotEmpty() && legal.none { calculateTotalAttackTax(state, mapOf(attackerId to it), projected).isEmpty() }
         }
     }
 
@@ -1483,7 +1490,7 @@ internal class AttackPhaseManager(
         if (AttackPermanentCosts.requirementFor(state, attackerId, cardRegistry) != null) return false
         val ctx = AttackCheckContext(state, projected, attackerId, attackingPlayer, cardRegistry)
         return attackDefenderRules.all { it.check(ctx, defenderId) == null } &&
-            calculateTotalAttackTax(state, mapOf(attackerId to defenderId), projected) == 0
+            calculateTotalAttackTax(state, mapOf(attackerId to defenderId), projected).isEmpty()
     }
 
     // =========================================================================
@@ -1491,7 +1498,7 @@ internal class AttackPhaseManager(
     // =========================================================================
 
     /**
-     * Compute the total generic-mana attack tax owed for [attackers] without paying it.
+     * Compute the total attack tax owed for [attackers] without paying it — empty when untaxed.
      * Used by [declareAttackers] to decide whether to pause for player confirmation
      * before tapping any mana. Shared with the AI via [CombatTaxes], which prices a
      * proposed attack before proposing it.
@@ -1500,7 +1507,7 @@ internal class AttackPhaseManager(
         state: GameState,
         attackers: Map<EntityId, EntityId>,
         projected: ProjectedState
-    ): Int = CombatTaxes.attackTax(state, cardRegistry, attackers, projected, predicateEvaluator = predicateEvaluator)
+    ): com.wingedsheep.sdk.core.ManaCost = CombatTaxes.attackTax(state, cardRegistry, attackers, projected, predicateEvaluator = predicateEvaluator)
 
     /**
      * Each attacker's characteristics as declared (CR 508.1), read off the pre-declaration

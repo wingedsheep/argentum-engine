@@ -12437,7 +12437,7 @@ in the declare-blockers step, even before the turn-based block action has comple
   creatures you control" = `CantBeBlockedByCreaturesWithLessPower(GroupFilter(GameObjectFilter.Creature.youControl()))`
   (the host matches its own group, so it is covered too; `excludeSelf` leaves it out).
 - `Effects.CreatePermanentEmblem(...)` — emblem with static abilities (planeswalker ultimates).
-- `AttackTax(amountPerAttacker: DynamicAmount, condition: Condition? = null, coversPlaneswalkers: Boolean = false)`
+- `AttackTax(amountPerAttacker: DynamicAmount = Fixed(0), condition: Condition? = null, coversPlaneswalkers: Boolean = false, manaPerAttacker: ManaCost = ManaCost.ZERO)`
   — Propaganda / Ghostly Prison / Windborn Muse / Collective Restraint. Per-attacker generic-mana tax
   for attacking the source's controller ("creatures can't attack you"). `coversPlaneswalkers = true`
   widens it to "you or planeswalkers you control" (Archangel of Tithes, Baird). An attack on a battle
@@ -12449,6 +12449,18 @@ in the declare-blockers step, even before the turn-based block action has comple
   the tax is always active. When `totalTax > 0`, the engine pauses `DeclareAttackers` for a
   `SelectManaSourcesDecision` *before* tapping any mana — declining is a clean no-op that leaves the
   player in `DECLARE_ATTACKERS` to re-declare.
+  - **Coloured or Phyrexian taxes** — `manaPerAttacker` holds fixed non-generic symbols owed per
+    attacker on top of the generic amount. Norn's Annex ("…unless their controller pays {W/P} for
+    each of those creatures") = `AttackTax(manaPerAttacker = ManaCost.parse("{W/P}"), coversPlaneswalkers = true)`.
+    `CombatTaxes.attackTax` returns the whole tax as a `ManaCost`. At the payment prompt each
+    Phyrexian pip may be paid with 2 life (CR 107.4f): the `SelectManaSourcesDecision` carries
+    `suggestedPhyrexianLifePayments` (the fewest life payments that leave the rest payable, which
+    the client seeds its per-pip Mana | 2 Life toggles from), the player's choice comes back in
+    `ManaSourcesSelectedResponse.phyrexianLifePayments`, and auto-pay (the AI) picks the fewest
+    itself. The prompt sets `phyrexianLifePayable` (the client shows the toggles only then), and
+    `autoPayable` counts a cost paid wholly with life, which leaves no sources to suggest. The
+    generic part of a tax always goes in `amountPerAttacker` (`manaPerAttacker` rejects generic). The life is paid with `LifePaymentPurpose.OTHER` — an attack isn't a spell or an
+    ability, so a cast/activate-scoped ban (Karn's Sylex) doesn't reach it; "can't lose life" does.
   - **Floating, from a resolved effect** — "until your next turn, creatures can't attack you unless
     their controller pays {2} for each of those creatures" (Summon: Yojimbo chapters II–III) is the
     same tax granted to the player: `Effects.GrantStaticAbility(AttackTax(DynamicAmounts.fixed(2)),

@@ -33,11 +33,13 @@ import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
  */
 object CombatTaxes {
 
-    /** [total] generic mana, the shape every combat tax is paid in. */
-    fun genericCost(total: Int): ManaCost = ManaCost(List(total) { ManaSymbol.generic(1) })
+    /** [total] generic mana — the shape of every block tax and of most attack taxes. */
+    fun genericCost(total: Int): ManaCost = if (total <= 0) ManaCost.ZERO else ManaCost(listOf(ManaSymbol.generic(total)))
 
     /**
-     * The generic-mana tax owed for declaring [attackers] (creature → defender), without paying it.
+     * The tax owed for declaring [attackers] (creature → defender), without paying it — generic mana
+     * for every tax but one naming coloured or Phyrexian symbols ([AttackTax.manaPerAttacker],
+     * Norn's Annex's {W/P}), which is owed once per taxed attacker. [ManaCost.ZERO] when untaxed.
      *
      * [AttackTax] is a per-defender restriction: only permanents controlled by the player being
      * attacked tax, and only for the attackers aimed at them — at that player, or at a planeswalker
@@ -51,8 +53,8 @@ object CombatTaxes {
         attackers: Map<EntityId, EntityId>,
         projected: ProjectedState,
         predicateEvaluator: PredicateEvaluator
-    ): Int {
-        if (attackers.isEmpty()) return 0
+    ): ManaCost {
+        if (attackers.isEmpty()) return ManaCost.ZERO
         // Per taxing player: attackers aimed at them directly, and attackers aimed at a planeswalker
         // they control. Battles fall in neither bucket.
         val attackersAtPlayer = mutableMapOf<EntityId, Int>()
@@ -67,20 +69,20 @@ object CombatTaxes {
         }
 
         // One tax ability held on behalf of [you], the player it protects, with [holder] as its source.
-        fun taxFrom(ability: AttackTax, holder: EntityId, you: EntityId): Int {
+        fun taxFrom(ability: AttackTax, holder: EntityId, you: EntityId): ManaCost {
             val attackerCount = (attackersAtPlayer[you] ?: 0) +
                 if (ability.coversPlaneswalkers) attackersAtPlaneswalkers[you] ?: 0 else 0
-            if (attackerCount == 0) return 0
+            if (attackerCount == 0) return ManaCost.ZERO
             val ctx = EffectContext(sourceId = holder, controllerId = you)
             // Gate on the source's state (e.g. Archangel of Tithes — only while untapped).
             val condition = ability.condition
-            if (condition != null && !predicateEvaluator.conditions.evaluate(state, condition, ctx)) return 0
+            if (condition != null && !predicateEvaluator.conditions.evaluate(state, condition, ctx)) return ManaCost.ZERO
             val taxPerAttacker =
                 maxOf(0, predicateEvaluator.amounts.evaluate(state, ability.amountPerAttacker, ctx, projected))
-            return taxPerAttacker * attackerCount
+            return genericCost(taxPerAttacker * attackerCount) + ability.manaPerAttacker * attackerCount
         }
 
-        var totalGenericTax = 0
+        var totalTax = ManaCost.ZERO
         for (defenderId in attackersAtPlayer.keys + attackersAtPlaneswalkers.keys) {
             val defenderPermanents = projected.getBattlefieldControlledBy(defenderId)
             for (entityId in defenderPermanents) {
@@ -88,7 +90,7 @@ object CombatTaxes {
                 val cardDef = container.faceUpCardDefinition(cardRegistry) ?: continue
                 for (ability in cardDef.staticAbilities) {
                     if (ability !is AttackTax) continue
-                    totalGenericTax += taxFrom(ability, entityId, defenderId)
+                    totalTax += taxFrom(ability, entityId, defenderId)
                 }
             }
         }
@@ -108,11 +110,13 @@ object CombatTaxes {
                 else -> continue
             }
             if (!GrantDurationGate.holds(state, holder, grant.sourceId, grant.duration)) continue
-            totalGenericTax += taxFrom(ability, holder, you)
+            totalTax += taxFrom(ability, holder, you)
         }
 
-        return totalGenericTax + perCreatureTax(state, attackers.keys, projected) +
-            selfTax(state, cardRegistry, attackers.keys, projected, taxingBlockers = false, predicateEvaluator = predicateEvaluator)
+        return totalTax + genericCost(
+            perCreatureTax(state, attackers.keys, projected) +
+                selfTax(state, cardRegistry, attackers.keys, projected, taxingBlockers = false, predicateEvaluator = predicateEvaluator)
+        )
     }
 
     /**

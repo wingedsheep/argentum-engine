@@ -68,7 +68,7 @@ class SummonYojimboScenarioTest : ScenarioTestBase() {
             val result = game.execute(DeclareAttackers(game.player2Id, bears.associateWith { game.player1Id }))
             result.error shouldBe null
             game.getPendingDecision().shouldBeInstanceOf<SelectManaSourcesDecision>()
-                .requiredCost shouldBe "{1}{1}{1}{1}"
+                .requiredCost shouldBe "{4}"
         }
 
         test("chapter IV makes a Treasure per opponent controlling a creature with power 4 or greater") {

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.combat
 
+import com.wingedsheep.engine.core.ManaSourcesSelectedResponse
 import com.wingedsheep.engine.core.SelectManaSourcesDecision
 import com.wingedsheep.engine.event.GrantedStaticAbility
 import com.wingedsheep.engine.legalactions.LegalActionEnumerator
@@ -8,7 +9,9 @@ import com.wingedsheep.engine.state.components.combat.MustAttackPlayerComponent
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
@@ -90,7 +93,83 @@ class PlayerHeldAttackTaxTest : FunSpec({
 
         val result = driver.declareAttackers(driver.player1, listOf(a, b), driver.player2)
         val decision = result.newState.pendingDecision.shouldBeInstanceOf<SelectManaSourcesDecision>()
-        decision.requiredCost shouldBe "{1}{1}{1}{1}"
+        decision.requiredCost shouldBe "{4}"
+    }
+
+    test("a Phyrexian tax is owed per attacker and its pips can be paid with life") {
+        val driver = newDriver()
+        val a = driver.readyCreature("Centaur Courser")
+        val b = driver.readyCreature("Savannah Lions")
+        driver.replaceState(
+            driver.state.copy(
+                grantedStaticAbilities = driver.state.grantedStaticAbilities + GrantedStaticAbility(
+                    entityId = driver.player2,
+                    ability = AttackTax(DynamicAmount.Fixed(1), manaPerAttacker = ManaCost.parse("{W/P}")),
+                    duration = Duration.UntilYourNextTurn,
+                    controllerId = driver.player2,
+                )
+            )
+        )
+        // No white source: two Forests cover the generic part, both {W/P} go to life.
+        val forests = List(2) { driver.putPermanentOnBattlefield(driver.player1, "Forest") }
+        driver.passPriorityUntil(Step.DECLARE_ATTACKERS)
+
+        val decision = driver.declareAttackers(driver.player1, listOf(a, b), driver.player2)
+            .newState.pendingDecision.shouldBeInstanceOf<SelectManaSourcesDecision>()
+        decision.requiredCost shouldBe "{2}{W/P}{W/P}"
+        decision.suggestedPhyrexianLifePayments shouldBe listOf(Color.WHITE, Color.WHITE)
+        driver.submitDecision(
+            driver.player1,
+            ManaSourcesSelectedResponse(decision.id, selectedSources = forests, phyrexianLifePayments = listOf(Color.WHITE, Color.WHITE)),
+        ).error shouldBe null
+        driver.getLifeTotal(driver.player1) shouldBe 16
+    }
+
+    fun GameTestDriver.grantPhyrexianTax() = replaceState(
+        state.copy(
+            grantedStaticAbilities = state.grantedStaticAbilities + GrantedStaticAbility(
+                entityId = player2,
+                ability = AttackTax(manaPerAttacker = ManaCost.parse("{W/P}")),
+                duration = Duration.UntilYourNextTurn,
+                controllerId = player2,
+            )
+        )
+    )
+
+    test("auto-pay covers a Phyrexian tax no source can pay with life, and the attack commits") {
+        val driver = newDriver()
+        val a = driver.readyCreature("Centaur Courser")
+        driver.grantPhyrexianTax()
+        driver.passPriorityUntil(Step.DECLARE_ATTACKERS)
+
+        val decision = driver.declareAttackers(driver.player1, listOf(a), driver.player2)
+            .newState.pendingDecision.shouldBeInstanceOf<SelectManaSourcesDecision>()
+        decision.autoPaySuggestion shouldBe emptyList()
+        decision.autoPayable shouldBe true
+        decision.phyrexianLifePayable shouldBe true
+
+        driver.submitDecision(driver.player1, ManaSourcesSelectedResponse(decision.id, autoPay = true)).error shouldBe null
+        driver.getLifeTotal(driver.player1) shouldBe 18
+        driver.state.pendingDecision shouldBe null
+    }
+
+    test("a life payment for a pip the tax doesn't hold is rejected and nothing is paid") {
+        val driver = newDriver()
+        val a = driver.readyCreature("Centaur Courser")
+        driver.grantPhyrexianTax()
+        driver.passPriorityUntil(Step.DECLARE_ATTACKERS)
+
+        val decision = driver.declareAttackers(driver.player1, listOf(a), driver.player2)
+            .newState.pendingDecision.shouldBeInstanceOf<SelectManaSourcesDecision>()
+        driver.submitDecision(
+            driver.player1,
+            ManaSourcesSelectedResponse(decision.id, phyrexianLifePayments = listOf(Color.BLACK)),
+        ).error shouldNotBe null
+        driver.submitDecision(
+            driver.player1,
+            ManaSourcesSelectedResponse(decision.id, phyrexianLifePayments = listOf(Color.WHITE, Color.WHITE)),
+        ).error shouldNotBe null
+        driver.getLifeTotal(driver.player1) shouldBe 20
     }
 
     test("a tax held by the attacking player charges nothing") {
@@ -131,7 +210,7 @@ class PlayerHeldAttackTaxTest : FunSpec({
 
         val result = driver.declareAttackers(driver.player1, mapOf(a to pw))
         result.newState.pendingDecision.shouldBeInstanceOf<SelectManaSourcesDecision>()
-            .requiredCost shouldBe "{1}{1}"
+            .requiredCost shouldBe "{2}"
     }
 
     test("a creature that must attack isn't forced to pay the tax (CR 508.1d)") {
