@@ -2647,6 +2647,9 @@ object TargetPolarityAnalyzer {
         // Loyalty is what a planeswalker spends and what damage takes away: more is always better
         // for its controller (Teyo's "put a loyalty counter on it if it's a planeswalker").
         CounterType.SHIELD, CounterType.LOYALTY,
+        // A charge counter is fuel its permanent's own abilities spend (Surge Node's "put a charge
+        // counter on target artifact" topping up a Trigon): more is better for its controller.
+        CounterType.CHARGE,
         CounterType.FLYING, CounterType.FIRST_STRIKE, CounterType.DOUBLE_STRIKE, CounterType.VIGILANCE,
         CounterType.LIFELINK, CounterType.INDESTRUCTIBLE, CounterType.DEATHTOUCH, CounterType.TRAMPLE,
         CounterType.HEXPROOF, CounterType.REACH, CounterType.HASTE, CounterType.MENACE, CounterType.SHADOW,

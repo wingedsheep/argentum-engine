@@ -1077,6 +1077,11 @@ object AiReadingAudit {
         // Changeling granted: its payoff is whatever typal effects then see the creature, which the
         // simulation prices on the board; which creature gets it is the polarity check's (a gift).
         if (leaf is GrantKeywordEffect && leaf.keyword == Keyword.CHANGELING.name) return true
+        // "Put a charge counter on target artifact" (Surge Node): the counter does nothing of its
+        // own — its payoff is the ability of the artifact that spends it, which the simulation
+        // prices on the board; which artifact gets it is the polarity check's (a gift).
+        if (leaf is AddCountersEffect && leaf.counterType == CounterType.CHARGE) return true
+        if (leaf is AddDynamicCountersEffect && leaf.counterType == CounterType.CHARGE) return true
         // "Change the text of target spell or permanent by replacing all instances of one color word
         // with another" (Sleight of Mind, Trait Doctoring): the rewrite does nothing of its own — its
         // payoff is whatever the rewritten protection, landwalk or colour-matters text then does,

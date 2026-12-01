@@ -3129,6 +3129,66 @@
     "colorIdentityOverride": []
 }
 
+// Slag Fiend
+{
+    "name": "Slag Fiend",
+    "manaCost": "{R}",
+    "typeLine": "Creature — Phyrexian Construct",
+    "oracleText": "Slag Fiend's power and toughness are each equal to the number of artifact cards in all graveyards.",
+    "creatureStats": {
+        "power": {
+            "type": "Dynamic",
+            "source": {
+                "type": "Count",
+                "player": "Each",
+                "zone": "Graveyard",
+                "filter": "artifact"
+            }
+        },
+        "toughness": {
+            "type": "Dynamic",
+            "source": {
+                "type": "Count",
+                "player": "Each",
+                "zone": "Graveyard",
+                "filter": "artifact"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "95",
+        "rarity": "RARE",
+        "artist": "Mike Bierek",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/0/c0d1ee33-e247-4ada-bb01-518611cd7d00.jpg?1783941305"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Slash Panther
+{
+    "name": "Slash Panther",
+    "manaCost": "{4}{R/P}",
+    "typeLine": "Artifact Creature — Phyrexian Cat",
+    "oracleText": "({R/P} can be paid with either {R} or 2 life.)\nHaste",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 2
+    },
+    "keywords": [
+        "HASTE"
+    ],
+    "metadata": {
+        "collectorNumber": "96",
+        "artist": "Matt Stewart",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/f/2f510946-34de-4c12-8998-f61887d1a0e1.jpg?1783941305"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Spellskite
 {
     "name": "Spellskite",
@@ -3212,6 +3272,122 @@
     "colorIdentityOverride": [
         "BLUE"
     ]
+}
+
+// Spined Thopter
+{
+    "name": "Spined Thopter",
+    "manaCost": "{2}{U/P}",
+    "typeLine": "Artifact Creature — Phyrexian Thopter",
+    "oracleText": "({U/P} can be paid with either {U} or 2 life.)\nFlying",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "metadata": {
+        "collectorNumber": "45",
+        "artist": "Pete Venters",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/d/bd27f71a-cd22-4b5e-9536-3e160111875a.jpg?1783941317"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Spire Monitor
+{
+    "name": "Spire Monitor",
+    "manaCost": "{4}{U}",
+    "typeLine": "Creature — Phyrexian Drake",
+    "oracleText": "Flash (You may cast this spell any time you could cast an instant.)\nFlying",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLASH",
+        "FLYING"
+    ],
+    "metadata": {
+        "collectorNumber": "46",
+        "artist": "Daniel Ljunggren",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/8/189f83aa-264b-4d09-b45f-099597a789d4.jpg?1783941317"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Surge Node
+{
+    "name": "Surge Node",
+    "manaCost": "{1}",
+    "typeLine": "Artifact",
+    "oracleText": "This artifact enters with six charge counters on it.\n{1}, {T}, Remove a charge counter from this artifact: Put a charge counter on target artifact.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Surge Node:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}"
+                            }
+                        },
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomRemoveCounters",
+                                "counterType": "CHARGE",
+                                "self": true
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "CHARGE",
+                    "count": 1,
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "artifact"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithCounters",
+                "counterType": "CHARGE",
+                "count": 6,
+                "selfOnly": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "160",
+        "rarity": "UNCOMMON",
+        "artist": "Lars Grant-West",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/2/12414fc0-bb24-4244-baf4-adad0125376e.jpg?1783941290"
+    },
+    "colorIdentityOverride": []
 }
 
 // Suture Priest
@@ -3325,6 +3501,120 @@
     ]
 }
 
+// Thundering Tanadon
+{
+    "name": "Thundering Tanadon",
+    "manaCost": "{4}{G/P}{G/P}",
+    "typeLine": "Artifact Creature — Phyrexian Beast",
+    "oracleText": "({G/P} can be paid with either {G} or 2 life.)\nTrample",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 4
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "metadata": {
+        "collectorNumber": "122",
+        "artist": "Dan Murayama Scott",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/2/e2fab443-0f4b-45ea-8a6d-435b93803409.jpg?1783941299"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Tormentor Exarch
+{
+    "name": "Tormentor Exarch",
+    "manaCost": "{3}{R}",
+    "typeLine": "Creature — Phyrexian Cleric",
+    "oracleText": "When this creature enters, choose one —\n• Target creature gets +2/+0 until end of turn.\n• Target creature gets -0/-2 until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Tormentor Exarch:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Modal",
+                    "modes": [
+                        {
+                            "effect": {
+                                "type": "ModifyStats",
+                                "powerModifier": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                },
+                                "toughnessModifier": {
+                                    "type": "Fixed",
+                                    "amount": 0
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "targetRequirements": [
+                                {
+                                    "type": "TargetObject",
+                                    "filter": {
+                                        "baseFilter": "creature"
+                                    },
+                                    "id": "t0"
+                                }
+                            ],
+                            "description": "Target creature gets +2/+0 until end of turn"
+                        },
+                        {
+                            "effect": {
+                                "type": "ModifyStats",
+                                "powerModifier": {
+                                    "type": "Fixed",
+                                    "amount": 0
+                                },
+                                "toughnessModifier": {
+                                    "type": "Fixed",
+                                    "amount": -2
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                }
+                            },
+                            "targetRequirements": [
+                                {
+                                    "type": "TargetObject",
+                                    "filter": {
+                                        "baseFilter": "creature"
+                                    },
+                                    "id": "t1"
+                                }
+                            ],
+                            "description": "Target creature gets -0/-2 until end of turn"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "97",
+        "rarity": "UNCOMMON",
+        "artist": "Brad Rigney",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/8/4886eb6a-0f6a-4ea7-8e85-4a27d1a6f03b.jpg?1783941304"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Torpor Orb
 {
     "name": "Torpor Orb",
@@ -3343,6 +3633,45 @@
         "flavorText": "\"Phyrexia is certainly dangerous, but I have to admire some of its innovations.\"\n—Tezzeret",
         "imageUri": "https://cards.scryfall.io/normal/front/9/5/953610f6-ea96-4e71-969f-50ecac09c091.jpg?1722108794"
     }
+}
+
+// Trespassing Souleater
+{
+    "name": "Trespassing Souleater",
+    "manaCost": "{3}",
+    "typeLine": "Artifact Creature — Phyrexian Construct",
+    "oracleText": "{U/P}: This creature can't be blocked this turn. ({U/P} can be paid with either {U} or 2 life.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Trespassing Souleater:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{U/P}"
+                    }
+                },
+                "effect": {
+                    "type": "GrantKeyword",
+                    "keyword": "CANT_BE_BLOCKED",
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "163",
+        "artist": "Scott Chou",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/5/b5263269-9f64-43de-9e82-408644dbc628.jpg?1783941289"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
 }
 
 // Triumph of the Hordes
@@ -3430,6 +3759,198 @@
     "colorIdentityOverride": []
 }
 
+// Vapor Snag
+{
+    "name": "Vapor Snag",
+    "manaCost": "{U}",
+    "typeLine": "Instant",
+    "oracleText": "Return target creature to its owner's hand. Its controller loses 1 life.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Hand"
+                },
+                {
+                    "type": "LoseLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": "TargetController"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "48",
+        "artist": "Raymond Swanland",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/0/70305148-23bd-41dd-9de5-13cf5ae591ae.jpg?1783941317"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Vault Skirge
+{
+    "name": "Vault Skirge",
+    "manaCost": "{1}{B/P}",
+    "typeLine": "Artifact Creature — Phyrexian Imp",
+    "oracleText": "({B/P} can be paid with either {B} or 2 life.)\nFlying\nLifelink (Damage dealt by this creature also causes you to gain that much life.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING",
+        "LIFELINK"
+    ],
+    "metadata": {
+        "collectorNumber": "76",
+        "artist": "Brad Rigney",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/2/f254239c-c07a-4c41-98f7-8f4de539c73e.jpg?1783941310"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Victorious Destruction
+{
+    "name": "Victorious Destruction",
+    "manaCost": "{4}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Destroy target artifact or land. Its controller loses 1 life.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                {
+                    "type": "LoseLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": "TargetController"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "artifact|land"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "99",
+        "artist": "Jung Park",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/b/7b81cb30-e9f8-41f3-a10b-26e0ba2503aa.jpg?1783941304"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Vital Splicer
+{
+    "name": "Vital Splicer",
+    "manaCost": "{3}{G}",
+    "typeLine": "Creature — Phyrexian Human Artificer",
+    "oracleText": "When this creature enters, create a 3/3 colorless Phyrexian Golem artifact creature token.\n{1}: Regenerate target Golem you control.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Vital Splicer:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 3,
+                    "toughness": 3,
+                    "colors": [],
+                    "creatureTypes": [
+                        "Phyrexian",
+                        "Golem"
+                    ],
+                    "artifactToken": true
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Vital Splicer:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}"
+                    }
+                },
+                "effect": {
+                    "type": "Regenerate",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "permanent Golem ctrl:you"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "126",
+        "rarity": "UNCOMMON",
+        "artist": "Daarken",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/7/273b982d-bca2-4418-8618-c711d28fc901.jpg?1783941298"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Volt Charge
 {
     "name": "Volt Charge",
@@ -3477,6 +3998,36 @@
     ]
 }
 
+// Vulshok Refugee
+{
+    "name": "Vulshok Refugee",
+    "manaCost": "{1}{R}{R}",
+    "typeLine": "Creature — Human Warrior",
+    "oracleText": "Protection from red",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "keywordAbilities": [
+        {
+            "type": "Protection",
+            "scope": {
+                "type": "ProtectionScope.Color",
+                "color": "RED"
+            }
+        }
+    ],
+    "metadata": {
+        "collectorNumber": "101",
+        "rarity": "UNCOMMON",
+        "artist": "Wayne Reynolds",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/b/0b1615ec-21b3-4575-8b02-fd2bccb930ba.jpg?1783941304"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // War Report
 {
     "name": "War Report",
@@ -3515,5 +4066,57 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Wing Splicer
+{
+    "name": "Wing Splicer",
+    "manaCost": "{3}{U}",
+    "typeLine": "Creature — Phyrexian Human Artificer",
+    "oracleText": "When this creature enters, create a 3/3 colorless Phyrexian Golem artifact creature token.\nGolem creatures you control have flying.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Wing Splicer:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 3,
+                    "toughness": 3,
+                    "colors": [],
+                    "creatureTypes": [
+                        "Phyrexian",
+                        "Golem"
+                    ],
+                    "artifactToken": true
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "FLYING",
+                "filter": {
+                    "baseFilter": "creature Golem ctrl:you"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "50",
+        "rarity": "UNCOMMON",
+        "artist": "Kev Walker",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/2/e2dbfb1b-092c-44a3-932d-a8b27be0a72b.jpg?1783941316"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }

@@ -1,0 +1,1 @@
+- #4948 The AI reads a charge counter put on another permanent (Surge Node) as fuel for its controller, so it tops up its own artifacts
