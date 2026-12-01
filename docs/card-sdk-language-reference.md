@@ -13794,12 +13794,17 @@ riders, matching how the engine already treats e.g. City of Brass's damage durin
   mirror). The mirror fires for both fixed-color producers (handled synchronously) and **any-color**
   producers whose color is chosen at tap time (e.g. Roxanne's Meteorite "{T}: Add one mana of any
   color" — the mirror is applied after the color choice resolves, in the color-choice continuation).
-  `whenProducing` (`TappedForManaType.{ANY, COLORLESS, COLORED}`, default `ANY`) restricts which
+  `whenProducing` (`TappedForManaType.{ANY, COLORLESS, COLORED, CHOSEN_COLOR}`, default `ANY`) restricts which
   produced-mana type fires the bonus: `COLORLESS` models "tap a land **for {C}**" (a Forest tapped for
   {G} doesn't fire it) and, paired with `color = null`, mirrors the {C} back — **Ultima, Origin of
   Oblivion** = `GameObjectFilter.Land.youControl()`, `color = null`, `whenProducing = COLORLESS`. Gated
   on all three mana paths (manual tap, color-choice-resume mirror, and the auto-pay `ManaSolver`, whose
-  colorless bonus floats as a colorless `BonusManaEntry`).
+  colorless bonus floats as a colorless `BonusManaEntry`). `CHOSEN_COLOR` fires only when the ability
+  added mana of the color the static's own permanent chose as it entered (`EntersWithChoice(COLOR)`),
+  and with `color = null` the bonus is one mana of that chosen color — **Caged Sun** =
+  `GameObjectFilter.Land.youControl()`, `color = null`, `whenProducing = CHOSEN_COLOR`. Auto-pay predicts
+  it only for a source producing the chosen color alone (a basic); a multi-color land gets it when
+  tapped manually, where the produced color is known.
 - `MultiplyManaOnSourceTap(sourceFilter, multiplier)` — global: "If you tap a `<sourceFilter>` for mana, it
   produces `<multiplier>` times as much of that mana instead." The **multiplicative** sibling of
   `AdditionalManaOnSourceTap`, sharing its filter convention (the filter is evaluated from the static's own
