@@ -1739,6 +1739,116 @@
     ]
 }
 
+// Doubling Chant
+{
+    "name": "Doubling Chant",
+    "manaCost": "{5}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "For each creature you control, you may search your library for a creature card with the same name as that creature. Put those cards onto the battlefield, then shuffle.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        }
+                    },
+                    "body": {
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.MayDecide",
+                            "prompt": "Search your library for a creature card with the same name as this creature?"
+                        },
+                        "then": {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherCards",
+                                    "source": {
+                                        "type": "FromZone",
+                                        "zone": "Library",
+                                        "filter": {
+                                            "cardPredicates": [
+                                                "IsCreature",
+                                                {
+                                                    "type": "SharesNameWith",
+                                                    "entity": "IterationEntity"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "storeAs": "gathered2",
+                                    "search": true
+                                },
+                                {
+                                    "type": "FilterCollection",
+                                    "from": "gathered2",
+                                    "collectionFilter": {
+                                        "type": "ExcludeOtherCollection",
+                                        "otherCollectionName": "collected1"
+                                    },
+                                    "storeMatching": "matching3"
+                                },
+                                {
+                                    "type": "SelectFromCollection",
+                                    "from": "matching3",
+                                    "selection": {
+                                        "type": "ChooseUpTo",
+                                        "count": {
+                                            "type": "Fixed",
+                                            "amount": 1
+                                        }
+                                    },
+                                    "storeSelected": "selected4",
+                                    "prompt": "Search for a creature card with the same name"
+                                },
+                                "EmitLibrarySearchedEvent"
+                            ]
+                        }
+                    },
+                    "collectCollections": {
+                        "selected4": "collected1"
+                    }
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "collected1",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Battlefield"
+                    }
+                },
+                "ShuffleLibrary"
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "170",
+        "rarity": "RARE",
+        "artist": "Wayne England",
+        "flavorText": "What's scarier than one of every beast in the forest?",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/7/f71dc232-9b7e-4c0e-ac05-8e48b4936aa9.jpg?1783941065",
+        "rulings": [
+            {
+                "date": "2011-09-22",
+                "text": "The cards you find in your library must be creature cards. For example, you can't put a land card onto the battlefield even if it has the same name as a land you control that's also a creature (perhaps because of an ability of that land)."
+            },
+            {
+                "date": "2011-09-22",
+                "text": "If you control a creature whose name has been changed by an effect (for example, a Clone that's copying another creature), you'll search for a card with the new name, not one with the original name."
+            },
+            {
+                "date": "2011-09-22",
+                "text": "If you control no creatures when Doubling Chant resolves, you may still search your library and you must shuffle your library."
+            }
+        ]
+    }
+}
+
 // Drifting Shade
 {
     "name": "Drifting Shade",
