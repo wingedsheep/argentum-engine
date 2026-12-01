@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.handlers.effects
 
+import com.wingedsheep.engine.state.components.battlefield.GrantsDamageToYouAsThoughInfectComponent
+import com.wingedsheep.engine.mechanics.ControllerGrants
 import com.wingedsheep.engine.mechanics.targeting.TypeQualityProtection
 import com.wingedsheep.engine.mechanics.FaceUpInstead
 import com.wingedsheep.engine.mechanics.targeting.ColorProtection
@@ -252,7 +254,9 @@ object DamageUtils {
         isCombatDamage: Boolean = false,
         excessToController: Boolean = false,
         damageSourceRef: com.wingedsheep.engine.state.ObjectRef? = sourceId?.let(state::objectRef),
-        sourceSnapshot: EntitySnapshot? = null
+        sourceSnapshot: EntitySnapshot? = null,
+        /** Players whose Phyrexian Unlife gate held as this damage event began; null reads it live. */
+        damagedAsThoughInfect: Set<EntityId>? = null
     ): EffectResult {
         if (amount <= 0) return EffectResult.success(state)
         var effectiveAmount = amount
@@ -273,7 +277,8 @@ object DamageUtils {
                 (sourceSnapshot == null && sourceHasGrantedDamageKeyword(zones.cardRegistry, state, sourceId, Keyword.INFECT))
         )
         if (lifeComponent != null && sourceId != null &&
-            (hasInfect || playerDealtDamageAsThoughInfect(newState, targetId, zones.predicateEvaluator))
+            (hasInfect || (damagedAsThoughInfect?.contains(targetId)
+                ?: playerDealtDamageAsThoughInfect(newState, targetId, zones.predicateEvaluator)))
         ) {
             // CR 120.3b / 702.90b: damage to a player by a source with infect doesn't cause life
             // loss; its controller gives the player that many poison counters instead. It is
@@ -826,10 +831,9 @@ object DamageUtils {
      * Unlife). Only the damage-to-player result reads this; damage to permanents doesn't.
      */
     fun playerDealtDamageAsThoughInfect(state: GameState, playerId: EntityId, predicateEvaluator: PredicateEvaluator): Boolean =
-        com.wingedsheep.engine.mechanics.ControllerGrants
-            .anyGranting<com.wingedsheep.engine.state.components.battlefield.GrantsDamageToYouAsThoughInfectComponent>(
-                state, predicateEvaluator = predicateEvaluator
-            ) { it == playerId }
+        ControllerGrants.anyGranting<GrantsDamageToYouAsThoughInfectComponent>(
+            state, predicateEvaluator = predicateEvaluator
+        ) { it == playerId }
 
     /**
      * [placerId] gives [playerId] [amount] poison counters as the result of damage — infect

@@ -13559,8 +13559,8 @@ staticAbility {
   source's controller) instead of causing life loss. It is still damage dealt, so lifelink and damage
   triggers see it; damage to the player's permanents is untouched. Phyrexian Unlife gates it:
   `ConditionalStaticAbility(DamageToYouAsThoughInfect, Conditions.LifeAtMost(0))` beside
-  `GrantCantLoseGameFromLife`. The gate is read as damage is dealt — once per combat damage step, before
-  any of it (CR 510.2), so a step that takes the player from positive life below 0 is all life loss.
+  `GrantCantLoseGameFromLife`. The gate is read once per damage event, before any of it is dealt (a combat
+  damage step is one event, CR 510.2), so damage that takes the player from positive life below 0 is all life loss.
   Stamped as `GrantsDamageToYouAsThoughInfectComponent`, read by `DamageUtils.playerDealtDamageAsThoughInfect`.
 - `GrantProtectionToController(scope = ProtectionScope.EachOpponent)` — controller "has protection from
   [scope]" while this permanent is on the battlefield (Absolute Virtue: "You have protection from each

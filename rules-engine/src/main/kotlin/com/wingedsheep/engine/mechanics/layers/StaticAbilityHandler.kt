@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.mechanics.layers
 
+import com.wingedsheep.engine.state.components.battlefield.GrantsDamageToYouAsThoughInfectComponent
+import com.wingedsheep.sdk.scripting.DamageToYouAsThoughInfect
 import com.wingedsheep.sdk.scripting.SpendManaAsColor
 import com.wingedsheep.sdk.scripting.SetColors
 import com.wingedsheep.sdk.scripting.conditions.Condition
@@ -374,9 +376,9 @@ class StaticAbilityHandler(
         allStaticAbilities.controllerGrant<GrantCantLoseGameFromLife>()?.let {
             result = result.with(GrantsCantLoseGameFromLifeComponent(it.condition))
         }
-        allStaticAbilities.controllerGrant<com.wingedsheep.sdk.scripting.DamageToYouAsThoughInfect>()?.let {
+        allStaticAbilities.controllerGrant<DamageToYouAsThoughInfect>()?.let {
             result = result.with(
-                com.wingedsheep.engine.state.components.battlefield.GrantsDamageToYouAsThoughInfectComponent(it.condition)
+                GrantsDamageToYouAsThoughInfectComponent(it.condition)
             )
         }
         allStaticAbilities.controllerGrant<StationUsingToughness>()?.let {
@@ -1496,7 +1498,7 @@ class StaticAbilityHandler(
             is com.wingedsheep.sdk.scripting.ControlOpponentsLibrarySearches,
             is com.wingedsheep.sdk.scripting.ModifyDevotion,
             is com.wingedsheep.sdk.scripting.GrantCantLoseGameFromLife,
-            is com.wingedsheep.sdk.scripting.DamageToYouAsThoughInfect,
+            is DamageToYouAsThoughInfect,
             is GrantHexproofToController,
             is GrantProtectionToController,
             is GrantShroudToController,

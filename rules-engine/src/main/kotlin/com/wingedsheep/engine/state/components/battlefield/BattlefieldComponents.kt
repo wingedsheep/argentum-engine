@@ -1385,7 +1385,7 @@ data class GrantsCantLoseGameFromLifeComponent(
  * Marks a permanent as granting "all damage is dealt to you as though its source had infect" to
  * its controller ([com.wingedsheep.sdk.scripting.DamageToYouAsThoughInfect], Phyrexian Unlife).
  * Read by the damage-to-player result through
- * [com.wingedsheep.engine.handlers.effects.DamageUtils.damageToPlayerHasInfect]; damage to
+ * [com.wingedsheep.engine.handlers.effects.DamageUtils.playerDealtDamageAsThoughInfect]; damage to
  * permanents is unaffected. Controller-scoped, not team-wide. Leaves with the permanent.
  *
  * See [ControllerGrantMarker] for why [condition] travels on the marker.
