@@ -1702,15 +1702,15 @@ class DynamicAmountEvaluator(
             Aggregation.COUNT -> matchingEntities.size
             Aggregation.MAX -> {
                 val prop = amount.property ?: return 0
-                matchingEntities.maxOfOrNull { resolveCardNumericProperty(state, null, it, prop) } ?: 0
+                matchingEntities.maxOfOrNull { resolveCardNumericProperty(state, null, it, prop, explicitProjection) } ?: 0
             }
             Aggregation.MIN -> {
                 val prop = amount.property ?: return 0
-                matchingEntities.minOfOrNull { resolveCardNumericProperty(state, null, it, prop) } ?: 0
+                matchingEntities.minOfOrNull { resolveCardNumericProperty(state, null, it, prop, explicitProjection) } ?: 0
             }
             Aggregation.SUM -> {
                 val prop = amount.property ?: return 0
-                matchingEntities.sumOf { resolveCardNumericProperty(state, null, it, prop) }
+                matchingEntities.sumOf { resolveCardNumericProperty(state, null, it, prop, explicitProjection) }
             }
             Aggregation.DISTINCT_TYPES -> {
                 matchingEntities.flatMapTo(mutableSetOf()) { entityId ->
@@ -1779,7 +1779,7 @@ class DynamicAmountEvaluator(
             Aggregation.DISTINCT_VALUES -> {
                 val prop = amount.property ?: return 0
                 matchingEntities.mapTo(mutableSetOf()) {
-                    resolveCardNumericProperty(state, null, it, prop)
+                    resolveCardNumericProperty(state, null, it, prop, explicitProjection)
                 }.size
             }
             Aggregation.DISTINCT_MANA_COSTS -> distinctManaCostCount(state, matchingEntities)
@@ -1885,11 +1885,20 @@ class DynamicAmountEvaluator(
             }
         }.size
 
+    /**
+     * [entityId]'s [property]. Power and toughness come from [projected] when the object has an
+     * entry there (a creature on the battlefield); anywhere else they are its [offBattlefieldStat] —
+     * a characteristic-defining ability still functions in exile or a graveyard (CR 604.3), so a
+     * `*` creature card counts its CDA value, not its printed `0` (Sutured Ghoul exiling a Dungrove
+     * Elder). [cdaProjection] is the projection that CDA reads the battlefield through — a
+     * mid-projection caller passes its intermediate one so it doesn't re-enter the lazy projection.
+     */
     private fun resolveCardNumericProperty(
         state: GameState,
         projected: ProjectedState?,
         entityId: EntityId,
-        property: CardNumericProperty
+        property: CardNumericProperty,
+        cdaProjection: ProjectedState? = projected
     ): Int {
         return when (property) {
             CardNumericProperty.MANA_VALUE -> {
@@ -1898,16 +1907,14 @@ class DynamicAmountEvaluator(
                 if (entity?.has<FaceDownComponent>() == true) 0
                 else ManaValues.of(state, entityId)
             }
-            CardNumericProperty.POWER -> {
+            CardNumericProperty.POWER ->
                 projected?.getPower(entityId)
-                    ?: state.getEntity(entityId)?.get<CardComponent>()?.baseStats?.basePower
+                    ?: offBattlefieldStat(state, entityId, isPower = true, cdaProjection)
                     ?: 0
-            }
-            CardNumericProperty.TOUGHNESS -> {
+            CardNumericProperty.TOUGHNESS ->
                 projected?.getToughness(entityId)
-                    ?: state.getEntity(entityId)?.get<CardComponent>()?.baseStats?.baseToughness
+                    ?: offBattlefieldStat(state, entityId, isPower = false, cdaProjection)
                     ?: 0
-            }
             CardNumericProperty.COUNTERS -> counterCountOf(state, entityId, counterType = null)
             CardNumericProperty.COLOR_COUNT ->
                 resolveColorCount(state, entityId, useProjected = projected != null, explicitProjected = projected)

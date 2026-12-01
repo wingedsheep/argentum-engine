@@ -391,6 +391,18 @@ object DynamicAmounts {
         fun sumManaValue(): DynamicAmount =
             DynamicAmount.AggregateZone(player, zone, filter, Aggregation.SUM, CardNumericProperty.MANA_VALUE)
 
+        /**
+         * The total power of the matched cards ("the total power of the exiled cards" — Sutured
+         * Ghoul). A `*` creature card counts what its characteristic-defining ability says in that
+         * zone (CR 604.3), not its printed `0`.
+         */
+        fun sumPower(): DynamicAmount =
+            DynamicAmount.AggregateZone(player, zone, filter, Aggregation.SUM, CardNumericProperty.POWER)
+
+        /** The total toughness of the matched cards — the [sumPower] counterpart. */
+        fun sumToughness(): DynamicAmount =
+            DynamicAmount.AggregateZone(player, zone, filter, Aggregation.SUM, CardNumericProperty.TOUGHNESS)
+
         /** The number of card types among the matched cards ("card types among cards in your graveyard"). */
         fun distinctTypes(): DynamicAmount =
             DynamicAmount.AggregateZone(player, zone, filter, Aggregation.DISTINCT_TYPES)

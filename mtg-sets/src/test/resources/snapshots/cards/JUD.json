@@ -1848,6 +1848,125 @@
     ]
 }
 
+// Sutured Ghoul
+{
+    "name": "Sutured Ghoul",
+    "manaCost": "{4}{B}{B}{B}",
+    "typeLine": "Creature — Zombie",
+    "oracleText": "Trample\nAs this creature enters, exile any number of creature cards from your graveyard.\nSutured Ghoul's power is equal to the total power of the exiled cards and its toughness is equal to their total toughness.",
+    "creatureStats": {
+        "power": {
+            "type": "Dynamic",
+            "source": {
+                "type": "Conditional",
+                "condition": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Battlefield"
+                    ]
+                },
+                "ifTrue": {
+                    "type": "AggregateZone",
+                    "player": "Each",
+                    "zone": "Exile",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            "ExiledWithSource"
+                        ]
+                    },
+                    "aggregation": "SUM",
+                    "property": "POWER"
+                },
+                "ifFalse": {
+                    "type": "Fixed",
+                    "amount": 0
+                }
+            }
+        },
+        "toughness": {
+            "type": "Dynamic",
+            "source": {
+                "type": "Conditional",
+                "condition": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Battlefield"
+                    ]
+                },
+                "ifTrue": {
+                    "type": "AggregateZone",
+                    "player": "Each",
+                    "zone": "Exile",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            "ExiledWithSource"
+                        ]
+                    },
+                    "aggregation": "SUM",
+                    "property": "TOUGHNESS"
+                },
+                "ifFalse": {
+                    "type": "Fixed",
+                    "amount": 0
+                }
+            }
+        }
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "OnEnterRunEffect",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Graveyard",
+                                "filter": "creature"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": "ChooseAnyNumber",
+                            "storeSelected": "selected1",
+                            "prompt": "Choose any number of creature cards to exile with Sutured Ghoul",
+                            "selectedLabel": "Exile"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile"
+                            },
+                            "linkToSource": true
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "73",
+        "rarity": "RARE",
+        "artist": "Carl Critchlow",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/7/f769536f-def1-40b8-863f-ba12c7cb0d87.jpg?1783945121"
+    }
+}
+
 // Swelter
 {
     "name": "Swelter",

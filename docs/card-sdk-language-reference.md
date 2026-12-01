@@ -18408,7 +18408,7 @@ forbids `DynamicAmount.X` in card definitions.
   excludeSelf).count() / sumPower() / sumToughness() / sumManaValue() / maxPower() / maxToughness() /
   maxManaValue() / minToughness() / distinctValues(p) / distinctNames() / largestSameNameGroup() / distinctColors() /
   distinctTypes() / totalCounters(type) / totalCounters()` (no type = every kind of counter,
-  `CardNumericProperty.COUNTERS` — Hydra Trainer's "the number of counters on permanents you control"), `zone(player, zone, filter).count() / distinctTypes() / distinctValues(p) / …` (`distinctValues(MANA_VALUE)` over your graveyard — All-Seeing Arbiter's "the number of different mana values among cards in your graveyard"),
+  `CardNumericProperty.COUNTERS` — Hydra Trainer's "the number of counters on permanents you control"), `zone(player, zone, filter).count() / distinctTypes() / distinctValues(p) / sumPower() / sumToughness() / …` (`distinctValues(MANA_VALUE)` over your graveyard — All-Seeing Arbiter's "the number of different mana values among cards in your graveyard"),
   `lifeTotal(player)`, `yourLifeTotal()`, `startingLifeTotal(player)`, `playerCount(scope)`,
   `countPlayersWith(scope, condition)`, `greatestAmongPlayers(inner, players)`,
   `leastAmongPlayers(inner, players)`, `fewestControlledBySinglePlayer(filter, players)`, `totalManaSpent()`,
@@ -18643,6 +18643,14 @@ forbids `DynamicAmount.X` in card definitions.
   `DynamicAmounts.zone(Player.You, Zone.GRAVEYARD, GameObjectFilter.Nonland).distinctManaCosts()` —
   Embodiment of Agonies' "a +1/+1 counter on it for each different mana cost among nonland cards in
   your graveyard". The aggregation works over `AggregateBattlefield` too.
+  `SUM` / `MAX` / `MIN` over `POWER` or `TOUGHNESS` (facades `zone(…).sumPower()` /
+  `sumToughness()` / `maxPower()` / `maxToughness()`) read each card's stat in *that* zone: a `*`
+  creature card counts what its characteristic-defining ability says there (CR 604.3), not its
+  printed `0`. Sutured Ghoul's "power equal to the total power of the exiled cards" is
+  `zone(Player.Each, Zone.EXILE, GameObjectFilter.Creature.exiledWithSource()).sumPower()` — an
+  exiled Dungrove Elder keeps counting its owner's Forests — wrapped in
+  `conditional(SourceInZone(BATTLEFIELD), …, fixed(0))` because the linked-exile pile outlives the
+  permanent and the Ghoul is 0/0 in every other zone.
 - `CountPermanentsOfType(player, subtype)` — count by creature type.
 - `CountCreaturesYouControl` — shorthand for "your creatures".
 
