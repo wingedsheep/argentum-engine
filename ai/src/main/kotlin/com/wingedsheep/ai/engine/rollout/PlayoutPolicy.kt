@@ -2,6 +2,7 @@ package com.wingedsheep.ai.engine.rollout
 
 import com.wingedsheep.ai.engine.CombatAdvisor
 import com.wingedsheep.ai.engine.CombatSeed
+import com.wingedsheep.ai.engine.SelectionCostPayment
 import com.wingedsheep.ai.engine.TargetSelection
 import com.wingedsheep.ai.engine.XCostSelection
 import com.wingedsheep.ai.engine.budget.BudgetTier
@@ -47,6 +48,8 @@ import kotlin.math.exp
  *    making it a softmax entry would only add noise.
  * 4. Otherwise → softmax over a zero-simulation priority score, with passing as one of the options.
  * 5. Targets → [TargetSelection]'s heuristic rank only.
+ * 6. Selection costs (tap, sacrifice, discard N of something) → [SelectionCostPayment], the
+ *    candidates worth least to the payer.
  */
 class PlayoutPolicy(
     private val combatAdvisor: CombatAdvisor,
@@ -126,9 +129,17 @@ class PlayoutPolicy(
         // *sampled* rather than maximized, because always taking the largest affordable X would
         // make every playout of this line identical, which is the second rule above.
         val (chosen, xRng) = XCostSelection.sampleX(state, candidates[index], nextRng)
-        return TargetSelection.fillHeuristically(
+        val targeted = TargetSelection.fillHeuristically(
             state, chosen, playerId, fillPartialRequirements = true, intents = intents
-        ) to xRng
+        )
+        // Selection costs last, and paid the way the real decision pays them: the engine never
+        // picks "tap another creature" or "sacrifice a Goblin" for the activator, so an action
+        // that names nothing is refused — and [PlayoutEngine] answers a refusal by passing
+        // priority, which threw the whole main phase away. Station ("Tap another untapped creature
+        // you control") was sampled, refused and turned into a pass in every playout that drew it,
+        // so whether a line kept its main phase came down to the draw rather than the position.
+        // A read of the offer's candidates, not a simulation.
+        return SelectionCostPayment.withPlainCosts(state, chosen, targeted, intents) to xRng
     }
 
     /**
