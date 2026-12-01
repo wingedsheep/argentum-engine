@@ -1024,6 +1024,7 @@ Artificer's Hex
 Artificial Anomaly
 Artificial Evolution	intent: ChangeCreatureTypeTextEffect; polarity: ChangeCreatureTypeTextEffect
 Artifist Acumen
+Artillerize
 Artillery Blast
 Artisan of Forms
 Artisan of Kozilek
@@ -1974,6 +1975,7 @@ Blinding Flare
 Blinding Fog	timing: ForEach>GrantKeywordEffect
 Blinding Light
 Blinding Mage
+Blinding Souleater
 Blinding Spray
 Blink Dog	intent: PhaseOutEffect
 Blink of an Eye
@@ -4424,6 +4426,7 @@ Darksteel Gargoyle
 Darksteel Ingot
 Darksteel Myr
 Darksteel Pendant
+Darksteel Relic
 Darksteel Sentinel
 Darkthicket Wolf
 Darkwatch Elves
@@ -4574,6 +4577,7 @@ Death's Caress
 Death's Oasis
 Death's Presence
 Death's-Head Buzzard
+Death-Hood Cobra
 Death-Priest of Myrkul
 Death-Rattle Oni
 Deathbellow Raider
@@ -4696,6 +4700,7 @@ Defenestrate
 Defenestrated Phantom
 Defense Force Aggressor
 Defensive Maneuvers
+Defensive Stance
 Defiant Bloodlord
 Defiant Elf
 Defiant Falcon
@@ -4743,6 +4748,7 @@ Delver's Torch
 Demand Answers
 Demanding Dragon
 Dematerialize
+Dementia Bat
 Demilich
 Demogorgon's Clutches
 Demolish
@@ -6252,6 +6258,7 @@ Etali, Primal Storm
 Etched Cornfield
 Etched Familiar
 Etched Host Doombringer	polarity: AddCountersEffect; polarity: RemoveCountersEffect
+Etched Monstrosity
 Etched Slith
 Eternal Dragon
 Eternal Flame
@@ -7381,7 +7388,7 @@ Frillscare Mentor
 Frodo Baggins
 Frodo, Determined Hero
 Frodo, Sauron's Bane
-Frog Butler	intent: GrantKeywordEffect
+Frog Butler
 Frog Tongue
 Froghemoth	polarity: AddDynamicCountersEffect; polarity: GainLifeEffect; polarity: Pipeline(ChosenTargets→exile)
 Frogify
@@ -8017,6 +8024,7 @@ Glint-Sleeve Siphoner
 Glintwing Invoker
 Glissa Sunseeker
 Glissa Sunslayer
+Glissa's Scorn
 Glissa, Herald of Predation
 Glistener Seer
 Glistening Dawn
@@ -8532,6 +8540,7 @@ Griffin Rider
 Griffin Sentinel
 Griffnaut Tracker
 Grifter's Blade
+Grim Affliction
 Grim Backwoods
 Grim Bauble
 Grim Bounty
@@ -9448,6 +9457,7 @@ Hovel Hurler
 Hover Barrier
 Hoverguard Observer
 Hoverguard Sweepers
+Hovermyr
 Hoverstone Pilgrim
 How to Start a Riot	timing: GrantKeywordEffect
 Howl from Beyond
@@ -9711,6 +9721,7 @@ Immerwolf
 Imminent Doom
 Immobilizer Eldrazi
 Immolating Glare
+Immolating Souleater
 Immolation
 Immolation Shaman
 Immortal Phoenix
@@ -9916,6 +9927,7 @@ Inordinate Rage
 Inquisition
 Inquisitive Glimmer
 Inquisitive Puppet
+Inquisitor Exarch
 Inquisitor's Flail
 Inquisitor's Ox
 Insatiable Appetite
@@ -9925,6 +9937,7 @@ Insatiable Gorgers
 Insatiable Harpy
 Insatiable Hemophage
 Insatiable Skittermaw
+Insatiable Souleater
 Inscribed Tablet
 Inscription of Abundance
 Inscription of Insight
@@ -10720,6 +10733,7 @@ Killing Glare
 Killing Wave
 Killmonger, Scourge of Wakanda
 Kiln Fiend
+Kiln Walker
 Kilnmouth Dragon
 Kin-Tree Invocation
 Kin-Tree Nurturer
@@ -12045,6 +12059,7 @@ Markov Waltzer
 Markov Warlord
 Marooned
 Marrow Bats
+Marrow Shards
 Marrow-Gnawer
 Marsh Boa
 Marsh Flats
@@ -12146,6 +12161,7 @@ Matter Reshaper
 Matterbending Mage
 Matzalantli, the Great Door
 Mauhúr, Uruk-hai Captain
+Maul Splicer
 Maul of the Skyclaves
 Maulfist Doorbuster
 Maulfist Revolutionary
@@ -12464,6 +12480,7 @@ Mindblaze
 Mindbreak Trap	intent: ForEach>ExileTargetSpellEffect
 Mindclaw Shaman
 Mindcrank
+Mindculling
 Mindeye Drake
 Mindful Biomancer
 Mindleech Ghoul
@@ -12719,6 +12736,7 @@ Molten Sentry
 Molten Tributary
 Molten Vortex
 Molten-Core Maestro
+Moltensteel Dragon
 Molting Harpy
 Molting Snakeskin
 Moment of Craving
@@ -12803,7 +12821,7 @@ Moonstone Harbinger
 Moonstone, Harsh Mistress	intent: GrantMayPlayFromExileEffect; intent: Pipeline(Entity→exile)
 Moonveil Dragon
 Moonveil Regent
-Moopsy	intent: GrantKeywordEffect
+Moopsy
 Moor Fiend
 Moorish Cavalry
 Moorland Drifter
@@ -12848,6 +12866,7 @@ Mortality Spear
 Mortify
 Mortipede
 Mortiphobia
+Mortis Dogs
 Mortuary Mire
 Mortus Strider
 Moseo, Vein's New Dean
@@ -12967,6 +12986,7 @@ Muster the Departed
 Mutable Explorer
 Mutagen Connoisseur
 Mutagen Man, Living Ooze
+Mutagenic Growth
 Mutant Chain Reaction
 Mutant Surveyor
 Mutant Town
@@ -12983,6 +13003,7 @@ Mwonvuli Beast Tracker
 My Precious
 Mycologist
 Mycosynth Lattice
+Mycosynth Wellspring
 Myojin of Cleansing Fire
 Myojin of Infinite Rage
 Myojin of Life's Web
@@ -14340,6 +14361,7 @@ Photosynthetic Physician
 Phylactery Lich
 Phylath, World Sculptor
 Phyresis Outbreak
+Phyrexia's Core
 Phyrexian Altar
 Phyrexian Archivist
 Phyrexian Arena
@@ -14476,6 +14498,7 @@ Pit Scorpion
 Pit Trap
 Pit of Offerings
 Pitchburn Devils
+Pith Driller
 Pithing Needle
 Pitiless Carnage
 Pitiless Fists
@@ -14609,6 +14632,7 @@ Ponyback Brigade
 Pop Quiz
 Poppet Stitcher
 Popular Egotist
+Porcelain Legionnaire
 Porcelain Zealot
 Porcuparrot
 Pore Over the Pages
@@ -14732,6 +14756,7 @@ Priest of Forgotten Gods
 Priest of Gix
 Priest of Iroas
 Priest of Titania
+Priest of Urabrask
 Priest of Yawgmoth
 Priest of the Blood Rite
 Priest of the Haunted Edge
@@ -15671,6 +15696,7 @@ Reluctant Dounguard
 Reluctant Role Model
 Rem Karolus, Stalwart Slayer
 Remand
+Remember the Fallen
 Reminisce	intent: Pipeline(graveyard→library)
 Remnant Elemental
 Remorseful Cleric
@@ -16867,6 +16893,7 @@ Scrapwork Mutt
 Scrapwork Rager
 Scrapyard Mongrel
 Scrapyard Recombiner
+Scrapyard Salvo
 Scrapyard Steelbreaker
 Scrawling Crawler
 Scream Puff
@@ -17136,6 +17163,7 @@ Sengir Vampire
 Sensei Golden-Tail	intent: AddCountersEffect; intent: AddCreatureTypeEffect; intent: GrantKeywordEffect; polarity: AddCountersEffect; polarity: AddCreatureTypeEffect; polarity: GrantKeywordEffect
 Sensei's Divining Top
 Senseless Rage
+Sensor Splicer
 Sensory Deprivation
 Sentinel	polarity: SetBaseStatsEffect
 Sentinel Sarah Lyons
@@ -17356,6 +17384,7 @@ Shatter the Oath
 Shatter the Sky
 Shatter the Source
 Shattered Acolyte
+Shattered Angel
 Shattered Landscape
 Shattered Perception
 Shattered Sanctum
@@ -17538,6 +17567,7 @@ Shrike Harpy
 Shrill Howler
 Shrine Keeper
 Shrine Steward
+Shrine of Burning Rage
 Shrine of the Forsaken Gods
 Shrivel
 Shroofus Sproutsire
@@ -20846,7 +20876,7 @@ Treeshaker Chimera
 Treespring Lorian
 Treetop Ambusher
 Treetop Bracers
-Treetop Defense	intent: ForEach>GrantKeywordEffect
+Treetop Defense
 Treetop Freedom Fighters
 Treetop Rangers
 Treetop Scout
@@ -22096,7 +22126,7 @@ Wall of Shields
 Wall of Spears
 Wall of Stone
 Wall of Swords
-Wall of Tanglecord	intent: GrantKeywordEffect
+Wall of Tanglecord
 Wall of Tombstones
 Wall of Torches
 Wall of Vapor
