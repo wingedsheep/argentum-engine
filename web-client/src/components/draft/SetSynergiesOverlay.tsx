@@ -3668,6 +3668,54 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  M12: {
+    setCode: 'M12',
+    setName: 'Magic 2012',
+    archetypes: [
+      {
+        name: 'Fliers',
+        colors: ['W', 'U'],
+        keyCard: 'Stormfront Pegasus',
+        description: 'Take to the air with Stormfront Pegasus, Assault Griffin, Peregrine Griffin, Chasm Drake and Serra Angel, and keep ground attackers out of the way with Pacifism, Frost Breath and Ice Cage. A tempo deck that races in the sky while the ground stays stalled.',
+      },
+      {
+        name: 'Control',
+        colors: ['U', 'B'],
+        keyCard: 'Merfolk Looter',
+        description: 'Filter draws with Merfolk Looter, answer threats with Doom Blade, Deathmark, Mind Control and Mana Leak, and finish with Consume Spirit or Sengir Vampire. A patient control deck that wins once the opponent runs out of threats.',
+      },
+      {
+        name: 'Bloodthirst Aggro',
+        colors: ['B', 'R'],
+        keyCard: 'Bloodrage Vampire',
+        description: 'Ping the opponent early with Goblin Fireslinger, Shock and evasive attackers like Duskhunter Bat, then cast bloodthirst creatures like Bloodrage Vampire, Gorehorn Minotaurs and Stormblood Berserker with their counters. A fast deck that punishes an opponent who can\'t block every early threat.',
+      },
+      {
+        name: 'Big Creatures',
+        colors: ['R', 'G'],
+        keyCard: 'Garruk\'s Companion',
+        description: 'Ramp with Llanowar Elves and Rampant Growth into Garruk\'s Companion, Bonebreaker Giant, Greater Basilisk and Carnage Wurm, and push the last points through with Titanic Growth or Fling. A stompy midrange deck that wins on the ground.',
+      },
+      {
+        name: 'Hexproof Auras',
+        colors: ['G', 'W'],
+        keyCard: 'Gladecover Scout',
+        description: 'Suit up a hard-to-answer creature like Gladecover Scout with Spirit Mantle, Divine Favor, Trollhide and Lure, and rebuy a lost Aura with Auramancer. An aggressive deck that bets on one creature at a time.',
+      },
+      {
+        name: 'Illusion Tempo',
+        colors: ['U', 'R'],
+        keyCard: 'Phantasmal Bear',
+        description: 'Deploy cheap, oversized Illusions like Phantasmal Bear and Phantasmal Image early, bounce blockers with Aether Adept and Unsummon, and burn the rest away with Shock, Incinerate and Chandra\'s Outrage. A tempo deck that wins before its fragile threats get targeted.',
+      },
+      {
+        name: 'Graveyard Value',
+        colors: ['B', 'G'],
+        keyCard: 'Gravedigger',
+        description: 'Trade creatures freely with Giant Spider, Reassembling Skeleton and Acidic Slime, then get them back with Gravedigger, Disentomb and Reclaim. A grindy midrange deck that gets two uses out of every creature.',
+      },
+    ],
+  },
   M13: {
     setCode: 'M13',
     setName: 'Magic 2013',
