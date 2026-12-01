@@ -3270,10 +3270,6 @@ object TargetPolarityAnalyzer {
     }
 
     /**
-     * The collections [effect]'s pipeline holds Curse cards in: the gather of a search for "a Curse
-     * card", and the piles chosen out of it (choosing narrows a pile without changing what it holds).
-     */
-    /**
      * Pipeline keys holding cards gathered by an exact card name that [definitions] resolves to an
      * Aura (Arachnus Spinner's Arachnus Web), mapped to that Aura — with the selections drawn from them.
      */
@@ -3299,6 +3295,10 @@ object TargetPolarityAnalyzer {
         return keys
     }
 
+    /**
+     * The collections [effect]'s pipeline holds Curse cards in: the gather of a search for "a Curse
+     * card", and the piles chosen out of it (choosing narrows a pile without changing what it holds).
+     */
     private fun curseGatherKeys(effect: Effect): Set<String> {
         val leaves = EffectWalker.leaves(effect)
         val keys = leaves.filterIsInstance<GatherCardsEffect>().filter { gather ->
