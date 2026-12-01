@@ -7,6 +7,7 @@ import com.wingedsheep.ai.engine.XCostSelection
 import com.wingedsheep.ai.engine.budget.BudgetTier
 import com.wingedsheep.ai.engine.budget.DecisionBudget
 import com.wingedsheep.ai.engine.budget.SearchAllowances
+import com.wingedsheep.ai.engine.knowledge.CounterThresholds
 import com.wingedsheep.ai.engine.knowledge.IntentCatalog
 import com.wingedsheep.ai.engine.knowledge.IntentTag
 import com.wingedsheep.engine.core.CastSpell
@@ -106,6 +107,9 @@ class PlayoutPolicy(
 
         val candidates = (if (forced) legalActions else MeaningfulActionFilter.filterMeaningful(legalActions))
             .filter { it.affordable && !it.isManaAbility }
+            // Charging a permanent already past its last threshold buys nothing — the real
+            // decision sets it aside for the same reason ([CounterThresholds.idle]).
+            .filter { forced || !CounterThresholds.idle(state, it.action, intents) }
         if (candidates.isEmpty()) return PassPriority(playerId) to rng
 
         // Lands are free and never wrong.

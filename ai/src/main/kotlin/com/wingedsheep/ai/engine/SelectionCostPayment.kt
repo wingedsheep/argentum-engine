@@ -1,6 +1,7 @@
 package com.wingedsheep.ai.engine
 
 import com.wingedsheep.ai.engine.evaluation.BoardPresence
+import com.wingedsheep.ai.engine.knowledge.CounterThresholds
 import com.wingedsheep.ai.engine.knowledge.IntentCatalog
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.CastSpell
@@ -54,13 +55,53 @@ internal object SelectionCostPayment {
             tapsForPayoff(state, gameAction, intents),
         )
         val xValue = (gameAction as? CastSpell)?.xValue ?: 0
-        val primary = plain(info, existing, order, xValue) ?: return gameAction
+        val primary = thresholdTap(state, gameAction, info, existing, order, intents)
+            ?: plain(info, existing, order, xValue) ?: return gameAction
         val payment = info.alsoRequired.fold(primary) { acc, extra -> plain(extra, acc, order, xValue) ?: acc }
         return when (gameAction) {
             is CastSpell -> gameAction.copy(additionalCostPayment = payment)
             is ActivateAbility -> gameAction.copy(costPayment = payment)
             else -> gameAction
         }
+    }
+
+    /**
+     * The creature Station taps (CR 702.184a: charge counters equal to the tapped creature's
+     * power), when the source reads its charge by thresholds alone ([CounterThresholds]); null for
+     * every other cost, which keeps "take the cheapest".
+     *
+     * Cheapest-first is the wrong order here, because the payment is also the payoff. The cheapest
+     * creature whose power alone reaches the next threshold if there is one, so a 5/5 stays up
+     * when a 2/2 would do; otherwise the largest power on offer, cheapest among equals, so the
+     * threshold takes as few taps as it can. A Warmaker Gunship six short with a 1/4, a 5/1 and a
+     * stationed 4/3 flyer beside it used to take the 1/4 first — onto whichever ship was listed
+     * first — and then needed the flyer as well.
+     *
+     * Power is read as it stands; "station using toughness" (CR 702.184c) is not, so beside a
+     * Tapestry Warden this under-reads a high-toughness creature. It then taps one creature more
+     * than it needed, which is the old behaviour.
+     */
+    fun thresholdTap(
+        state: GameState,
+        gameAction: GameAction,
+        info: AdditionalCostData,
+        existing: AdditionalCostPayment,
+        cheapestFirst: CandidateOrder,
+        intents: IntentCatalog,
+    ): AdditionalCostPayment? {
+        if (info.costType != "TapPermanents" || info.tapCount != 1 || info.validTapTargets.size < 2) return null
+        val activation = gameAction as? ActivateAbility ?: return null
+        val name = state.getEntity(activation.sourceId)?.get<CardComponent>()?.name ?: return null
+        val ability = intents.activatedAbility(name, activation.abilityId) ?: return null
+        if (!CounterThresholds.chargesByTappedPower(ability)) return null
+        val shortfall = CounterThresholds.shortfall(state, gameAction, intents) ?: return null
+        if (shortfall.toNext <= 0) return null
+        val projected = state.projectedState
+        val ranked = cheapestFirst.permanents(info.validTapTargets).map { it to (projected.getPower(it) ?: 0) }
+        val pick = ranked.firstOrNull { (_, power) -> power >= shortfall.toNext }
+            ?: ranked.maxByOrNull { (_, power) -> power }
+            ?: return null
+        return existing.copy(tappedPermanents = listOf(pick.first))
     }
 
     /**
