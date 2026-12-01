@@ -8,6 +8,8 @@ import com.wingedsheep.engine.mechanics.mana.ManaSolver
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
+import com.wingedsheep.engine.state.LifePaymentPurpose
+import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.model.EntityId
 
 /**
@@ -82,7 +84,7 @@ object CombatTaxBudget {
         fun unpaidControllers(plan: Map<EntityId, List<EntityId>>): Set<EntityId> =
             plan.keys.groupBy { projected.getController(it) ?: playerId }.filter { (controller, ownedBlockers) ->
                 !payable(state, controller, solver,
-                    CombatTaxes.blockTax(state, cardRegistry, ownedBlockers.toSet(), projected, predicateEvaluator))
+                    CombatTaxes.genericCost(CombatTaxes.blockTax(state, cardRegistry, ownedBlockers.toSet(), projected, predicateEvaluator)))
             }.keys
 
         var plan = declared
@@ -100,7 +102,8 @@ object CombatTaxBudget {
     }
 
     /**
-     * Whether [playerId] can cover a [tax] of generic mana right now.
+     * Whether [playerId] can cover [tax] right now — generic mana, or Norn's Annex's {W/P} pips, which
+     * may each be paid with 2 life instead (the fewest such payments, as auto-pay would make them).
      *
      * Deliberately the *narrower* question than [ManaSolver.canPay]: floating mana first, then the
      * auto-tap solver for what is left, which is exactly what
@@ -109,12 +112,16 @@ object CombatTaxBudget {
      * trusting it here would leave the AI declaring an attack whose prompt it can only decline,
      * which is the livelock this class exists to prevent.
      */
-    private fun payable(state: GameState, playerId: EntityId, solver: ManaSolver, tax: Int): Boolean {
-        if (tax <= 0) return true
+    private fun payable(state: GameState, playerId: EntityId, solver: ManaSolver, tax: ManaCost): Boolean {
+        if (tax.isEmpty()) return true
+        val lifePips = solver.choosePhyrexianLifePayments(state, playerId, tax, purpose = LifePaymentPurpose.OTHER)
+            ?: return false
+        val manaPart = tax.withPhyrexianPaidByLife(lifePips) ?: return false
+        if (manaPart.isEmpty()) return true
         val pool = state.getEntity(playerId)?.get<ManaPoolComponent>()?.let {
             ManaPool(it.white, it.blue, it.black, it.red, it.green, it.colorless, it.restrictedMana, snowMana = it.snowMana, snowColorless = it.snowColorless)
         } ?: ManaPool()
-        val remaining = pool.payPartial(CombatTaxes.genericCost(tax)).remainingCost
+        val remaining = pool.payPartial(manaPart).remainingCost
         return remaining.isEmpty() || solver.solve(state, playerId, remaining) != null
     }
 

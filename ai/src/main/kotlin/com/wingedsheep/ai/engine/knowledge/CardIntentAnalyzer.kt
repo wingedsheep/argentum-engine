@@ -45,6 +45,7 @@ import com.wingedsheep.sdk.scripting.CantBeBlockedByFewerThan
 import com.wingedsheep.sdk.scripting.CantBeBlockedByMoreThan
 import com.wingedsheep.sdk.scripting.CantBeBlockedUnlessAllDefendersBlock
 import com.wingedsheep.sdk.scripting.CantBeBlockedExceptBy
+import com.wingedsheep.sdk.scripting.AttackTax
 import com.wingedsheep.sdk.scripting.CantAttack
 import com.wingedsheep.sdk.scripting.CantAttackOrBlockUnlessPay
 import com.wingedsheep.sdk.scripting.CantBlock
@@ -4674,6 +4675,10 @@ object CardIntentAnalyzer {
         // "Your opponents can't block with creatures with even mana values" (Void Winnower), "creatures
         // your opponents control can't block": a lasting [CantBlockGroupEffect] on their side of the
         // table — evasion for every attacker you have, as the one-shot form reads.
+        // "Creatures can't attack you unless their controller pays {2}/{W/P} for each" (Ghostly
+        // Prison, Propaganda, Norn's Annex): a price on every attack aimed at its controller — the
+        // softer form of Moat's lock, a shield all the same.
+        is AttackTax -> setOf(IntentTag.PROTECTION)
         is CantBlock -> when {
             static.filter.scope == Scope.Self -> setOf(IntentTag.COMBAT_RESTRICTION)
             static.filter.scope == Scope.Battlefield && opponentsOnly(static.filter.baseFilter.controllerPredicate) ->

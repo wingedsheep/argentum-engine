@@ -56,7 +56,7 @@ class MyrPrototypeScenarioTest : FunSpec({
             attackers.associateWith { defender },
             state.projectedState,
             predicateEvaluator = PredicateEvaluator(cardRegistry = null)
-        )
+        ).cmc
 
     test("a Prototype with no counters attacks for free") {
         val d = driver()

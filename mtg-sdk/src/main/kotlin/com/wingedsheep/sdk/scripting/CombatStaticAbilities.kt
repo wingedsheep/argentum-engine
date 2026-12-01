@@ -1,5 +1,6 @@
 package com.wingedsheep.sdk.scripting
 
+import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
@@ -644,22 +645,35 @@ data class CantBlockUnlessCoBlocker(
  * ("As long as this creature is untapped, …") via [com.wingedsheep.sdk.dsl.Conditions.SourceIsUntapped].
  * When null (the default) the tax is always active (Ghostly Prison, Propaganda, Windborn Muse).
  *
+ * A tax that names coloured or Phyrexian mana — Norn's Annex's "unless their controller pays {W/P}
+ * for each creature they control that's attacking you" — puts those symbols in [manaPerAttacker].
+ * The two parts add: each attacker owes `{amountPerAttacker}` generic plus [manaPerAttacker]. A
+ * Phyrexian symbol in the tax may be paid with 2 life (CR 107.4f) like any other cost's.
+ *
  * @property amountPerAttacker Generic mana to pay per attacking creature.
  * @property condition Optional gate on the source's state; tax is inactive when it fails.
  * @property coversPlaneswalkers Also tax attacks on planeswalkers the controller controls.
+ * @property manaPerAttacker Fixed non-generic symbols owed per attacking creature, on top of the
+ *   generic [amountPerAttacker]. Empty for the generic-only taxes.
  */
 @SerialName("AttackTax")
 @Serializable
 data class AttackTax(
-    val amountPerAttacker: DynamicAmount,
+    val amountPerAttacker: DynamicAmount = DynamicAmount.Fixed(0),
     val condition: Condition? = null,
     val coversPlaneswalkers: Boolean = false,
+    val manaPerAttacker: ManaCost = ManaCost.ZERO,
 ) : StaticAbility {
     override val description: String = buildString {
         if (condition != null) append("As long as ${condition.description}, ")
         append("creatures can't attack you")
         if (coversPlaneswalkers) append(" or planeswalkers you control")
-        append(" unless their controller pays {${amountPerAttacker.description}} for each ")
+        val price = when {
+            manaPerAttacker.isEmpty() -> "{${amountPerAttacker.description}}"
+            amountPerAttacker == DynamicAmount.Fixed(0) -> manaPerAttacker.toString()
+            else -> "{${amountPerAttacker.description}}$manaPerAttacker"
+        }
+        append(" unless their controller pays $price for each ")
         append(if (coversPlaneswalkers) "of those creatures" else "creature they control that's attacking you")
     }
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {

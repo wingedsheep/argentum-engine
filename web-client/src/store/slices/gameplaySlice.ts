@@ -93,6 +93,7 @@ export interface GameplaySliceActions {
     autoPay: boolean,
     waterbendPermanents?: readonly EntityId[],
     declined?: boolean,
+    phyrexianLifePayments?: readonly string[],
   ) => void
   submitCancelDecision: (decisionId: string) => void
   submitSplitPilesDecision: (decisionId: string, piles: readonly (readonly EntityId[])[]) => void
@@ -505,6 +506,7 @@ export const createGameplaySlice: SliceCreator<GameplaySlice> = (set, get) => ({
     autoPay: boolean,
     waterbendPermanents: readonly EntityId[] = [],
     declined = false,
+    phyrexianLifePayments: readonly string[] = [],
   ) => {
     const { pendingDecision, playerId } = get()
     if (!pendingDecision || pendingDecision.id !== decisionId || !playerId) return
@@ -525,6 +527,8 @@ export const createGameplaySlice: SliceCreator<GameplaySlice> = (set, get) => ({
         // Explicit refusal. An empty submission alone is ambiguous now that the player can float
         // mana themselves during the payment (CR 605.3a) and then confirm with nothing selected.
         declined,
+        // Phyrexian pips paid with 2 life each instead of mana (CR 107.4f), by colour name.
+        phyrexianLifePayments: [...phyrexianLifePayments],
       },
     }
     get().submitAction(action, decisionInteractionEpoch(action.response.decisionId))

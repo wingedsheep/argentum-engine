@@ -775,6 +775,12 @@ export interface SelectManaSourcesDecision extends PendingDecisionBase {
    * Waterbend (e.g. Ward—Waterbend). Empty for ordinary mana-only costs.
    */
   readonly waterbendPermanents?: readonly WaterbendPermanentChoice[]
+  /**
+   * Colours (server enum names, e.g. "WHITE") of the Phyrexian pips the server suggests paying with
+   * 2 life each — the fewest that leave the rest payable by `autoPaySuggestion` (Norn's Annex's
+   * {W/P} attack tax). Seeds the prompt's per-pip Mana | 2 Life toggles.
+   */
+  readonly suggestedPhyrexianLifePayments?: readonly string[]
 }
 
 /**

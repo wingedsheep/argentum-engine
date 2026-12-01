@@ -902,7 +902,14 @@ data class SelectManaSourcesDecision(
      * returned in [ManaSourcesSelectedResponse.waterbendPermanents]; mirrors the activated-ability
      * waterbend surface (`LegalAction.waterbendPermanents`).
      */
-    val waterbendPermanents: List<WaterbendPermanentChoice> = emptyList()
+    val waterbendPermanents: List<WaterbendPermanentChoice> = emptyList(),
+    /**
+     * When [requiredCost] holds Phyrexian symbols (Norn's Annex's {W/P} attack tax), the pips the
+     * engine suggests paying with 2 life each (CR 107.4f) — the fewest that leave the rest payable
+     * by [autoPaySuggestion]. The client seeds its per-pip life toggles from it; the player's own
+     * choice comes back in [ManaSourcesSelectedResponse.phyrexianLifePayments]. Empty otherwise.
+     */
+    val suggestedPhyrexianLifePayments: List<com.wingedsheep.sdk.core.Color> = emptyList(),
 ) : PendingDecision
 
 /**
@@ -1232,7 +1239,14 @@ data class ManaSourcesSelectedResponse(
      * separates the two; [isDecline] keeps the old inference as the fallback for clients and AI
      * players that don't set it.
      */
-    val declined: Boolean = false
+    val declined: Boolean = false,
+    /**
+     * Colours of the Phyrexian pips of the required cost the player pays with 2 life each instead
+     * of mana (CR 107.4f) — a multiset, like [PaymentStrategy.Explicit.phyrexianLifePayments].
+     * Ignored with [autoPay], where the engine picks the fewest life payments that make the cost
+     * payable. Only combat-tax payments read it; a cost without Phyrexian symbols rejects it.
+     */
+    val phyrexianLifePayments: List<com.wingedsheep.sdk.core.Color> = emptyList(),
 ) : DecisionResponse {
 
     /**
@@ -1244,7 +1258,7 @@ data class ManaSourcesSelectedResponse(
     fun isDecline(floatingCoversCost: Boolean): Boolean = when {
         declined -> true
         autoPay -> false
-        selectedSources.isNotEmpty() || waterbendPermanents.isNotEmpty() -> false
+        selectedSources.isNotEmpty() || waterbendPermanents.isNotEmpty() || phyrexianLifePayments.isNotEmpty() -> false
         else -> !floatingCoversCost
     }
 }

@@ -2982,14 +2982,19 @@ class ManaSolver private constructor(
         xValue: Int = 0,
         excludeSources: Set<EntityId> = emptySet(),
         spellContext: SpellPaymentContext? = null,
-        xManaRestriction: Set<Color> = emptySet()
+        xManaRestriction: Set<Color> = emptySet(),
+        /**
+         * What the life pays for. A Phyrexian pip mostly appears in a spell's or a non-mana
+         * ability's cost, and every cost-scoped prohibition (Karn's Sylex) covers both alike; an
+         * attack tax (Norn's Annex) is neither, so it passes [LifePaymentPurpose.OTHER].
+         */
+        purpose: LifePaymentPurpose = LifePaymentPurpose.ACTIVATE_ABILITY,
     ): List<Color>? {
         val pipColors = cost.phyrexianSymbols.mapNotNull { it.phyrexianLifeColor }
         if (pipColors.isEmpty()) return emptyList()
         // CR 119.8 — a player who can't lose life pays no Phyrexian pip with life; nor does one
-        // forbidden to pay life for costs (Karn's Sylex). A Phyrexian pip only appears in a spell's
-        // or a non-mana ability's cost, and every such prohibition covers both alike.
-        val life = if (state.isLifePaymentBlocked(playerId, LifePaymentPurpose.ACTIVATE_ABILITY)) 0 else (state.lifeTotal(playerId) - reservedLife).coerceAtLeast(0)
+        // forbidden to pay life for [purpose] (Karn's Sylex).
+        val life = if (state.isLifePaymentBlocked(playerId, purpose)) 0 else (state.lifeTotal(playerId) - reservedLife).coerceAtLeast(0)
         for (lifePips in 0..pipColors.size) {
             // A player can't pay more life than they have (CR 119.4).
             if (lifePips * 2 > life) return null

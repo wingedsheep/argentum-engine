@@ -1148,6 +1148,7 @@ export type GameStore = {
     autoPay: boolean,
     waterbendPermanents?: readonly EntityId[],
     declined?: boolean,
+    phyrexianLifePayments?: readonly string[],
   ) => void
   submitCancelDecision: (decisionId: string) => void
   submitSplitPilesDecision: (decisionId: string, piles: readonly (readonly EntityId[])[]) => void

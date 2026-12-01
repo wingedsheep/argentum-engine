@@ -12,6 +12,8 @@ import com.wingedsheep.engine.core.ManaSourceOption
 import com.wingedsheep.engine.core.ManaSourcesSelectedResponse
 import com.wingedsheep.engine.mechanics.mana.ManaPool
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.LifePaymentPurpose
+import com.wingedsheep.engine.handlers.effects.life.LifePaymentService
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.model.EntityId
@@ -19,8 +21,8 @@ import com.wingedsheep.engine.core.Outcome
 
 /**
  * Resumes attack / block declarations that paused for the player to pick mana sources
- * for a generic mana tax (Propaganda, Ghostly Prison, Windborn Muse, Collective
- * Restraint, Whipgrass Entangler, etc.).
+ * for a mana tax (Propaganda, Ghostly Prison, Windborn Muse, Collective Restraint,
+ * Whipgrass Entangler, and Norn's Annex, whose {W/P} pips may be paid with life).
  *
  * The prompt is a [com.wingedsheep.engine.core.SelectManaSourcesDecision] with the
  * auto-pay suggestion pre-selected, so the default response taps the same lands the
@@ -261,7 +263,28 @@ class CombatTaxContinuationResumer(
         response: ManaSourcesSelectedResponse,
         reserved: Set<EntityId> = emptySet(),
     ): TaxPayment? {
-        val playerEntity = state.getEntity(playerId) ?: return null
+        var currentState = state
+        val events = mutableListOf<GameEvent>()
+
+        // Phyrexian pips paid with 2 life each (CR 107.4f) — Norn's Annex's {W/P} per attacker. The
+        // player names them; auto-pay spends the fewest that leave the rest payable with mana. An
+        // attack tax is not a spell or an ability, so only a total ban on paying life reaches it.
+        val lifePips = if (response.autoPay) {
+            services.manaSolver.choosePhyrexianLifePayments(
+                state, playerId, manaCost, excludeSources = reserved, purpose = LifePaymentPurpose.OTHER,
+            ) ?: return null
+        } else response.phyrexianLifePayments
+        val manaOwed = if (lifePips.isEmpty()) manaCost else {
+            val reduced = manaCost.withPhyrexianPaidByLife(lifePips) ?: return null
+            val life = lifePips.size * 2
+            if (!state.canPayLife(playerId, life, LifePaymentPurpose.OTHER)) return null
+            val (paidState, lifeEvents) = LifePaymentService.pay(services.zones, state, playerId, life) ?: return null
+            currentState = paidState
+            events.addAll(lifeEvents)
+            reduced
+        }
+
+        val playerEntity = currentState.getEntity(playerId) ?: return null
         val poolComponent = playerEntity.get<ManaPoolComponent>() ?: return null
         var pool = ManaPool(
             poolComponent.white, poolComponent.blue, poolComponent.black,
@@ -270,12 +293,10 @@ class CombatTaxContinuationResumer(
             snowMana = poolComponent.snowMana,
             manaUnits = poolComponent.manaUnits,
             snowColorless = poolComponent.snowColorless
-        ).withSpendingColors(state, playerId)
+        ).withSpendingColors(currentState, playerId)
 
-        val partial = pool.payPartial(manaCost)
+        val partial = pool.payPartial(manaOwed)
         var remainingCost = partial.remainingCost
-        var currentState = state
-        val events = mutableListOf<GameEvent>()
 
         if (!remainingCost.isEmpty()) {
             if (response.autoPay) {
@@ -313,7 +334,7 @@ class CombatTaxContinuationResumer(
             }
         }
 
-        val newPool = pool.pay(manaCost) ?: return null
+        val newPool = pool.pay(manaOwed) ?: return null
         currentState = currentState.updateEntity(playerId) { container ->
             container.with(
                 ManaPoolComponent(
