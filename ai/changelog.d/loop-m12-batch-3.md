@@ -1,0 +1,1 @@
+- #4941 The AI reads a named Aura tutored "attached to target creature" (Arachnus Spinner's Arachnus Web) as that Aura's polarity, aiming the lock at an opponent's creature
