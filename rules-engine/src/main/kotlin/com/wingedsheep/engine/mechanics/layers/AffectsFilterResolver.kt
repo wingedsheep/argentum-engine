@@ -329,6 +329,28 @@ internal class AffectsFilterResolver(
             })
     }
 
+    /**
+     * The Layer-4 form of [isCreatureDependentFilter]: also true for a group that reads
+     * *non*creature status, at any depth. Inside Layer 4 a "noncreature artifact" group (Bludgeon
+     * Brawl, March of the Machines) depends on the type effects that make an artifact a creature
+     * (Ensoul Artifact) exactly as a "creature" group does (CR 613.8a), so it applies after them with
+     * its set re-resolved. Only the type layer asks this: a later-layer part of such an effect keeps
+     * the set its Layer-4 part saw (a CR 613.6 group lock, or March's own "noncreature" P/T static,
+     * which must still reach the artifacts it just animated).
+     */
+    fun isCreatureStatusDependentFilter(filter: AffectsFilter): Boolean =
+        isCreatureDependentFilter(filter) ||
+            (filter is AffectsFilter.Generic && filter.groupFilter.baseFilter.cardPredicates.any(::readsCreatureStatus))
+
+    /** Whether [predicate] reads creature status — "creature" or "noncreature", at any depth. */
+    private fun readsCreatureStatus(predicate: CardPredicate): Boolean = when (predicate) {
+        is CardPredicate.IsCreature, is CardPredicate.IsNoncreature -> true
+        is CardPredicate.Not -> readsCreatureStatus(predicate.predicate)
+        is CardPredicate.And -> predicate.predicates.any(::readsCreatureStatus)
+        is CardPredicate.Or -> predicate.predicates.any(::readsCreatureStatus)
+        else -> false
+    }
+
     private fun resolveGenericFilter(
         state: GameState,
         sourceId: EntityId,

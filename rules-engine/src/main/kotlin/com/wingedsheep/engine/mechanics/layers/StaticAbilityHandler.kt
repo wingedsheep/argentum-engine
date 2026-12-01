@@ -842,11 +842,16 @@ class StaticAbilityHandler(
                 affectsFilter = AffectsFilter.Self,
             )
             // A point-of-use ability is read off the holder's projected statics; any other kind
-            // must lower, and the holder generates its effects (StateProjector step 1).
+            // must lower, and the holder generates its effects (StateProjector step 1). A granted
+            // GrantActivatedAbility is read off projection too — CastPermissionUtils's
+            // getStaticGrantedAbilitiesWithGranter scans each permanent's projected statics for it
+            // (Bludgeon Brawl's "is an Equipment with equip {X}").
             is com.wingedsheep.sdk.scripting.GrantStaticAbility -> ContinuousEffectData(
                 modification = Modification.GrantStaticAbility(
                     ability.ability,
-                    holderEffects = if (ability.ability is com.wingedsheep.sdk.scripting.ProjectedStaticAbility) {
+                    holderEffects = if (ability.ability is com.wingedsheep.sdk.scripting.ProjectedStaticAbility ||
+                        ability.ability is GrantActivatedAbility
+                    ) {
                         emptyList()
                     } else {
                         lowerToContinuousEffectData(listOf(ability.ability)).also {

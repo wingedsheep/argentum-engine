@@ -258,9 +258,16 @@ class StateProjector {
         // bands. Effects whose filters don't read creature status keep plain timestamp order among
         // themselves, and a locked CR 613.6 group keeps its frozen set through the re-resolve.
         val typeLayerEffects = nonControlNonPTEffects.filter { it.layer == Layer.TEXT || it.layer == Layer.TYPE }
+        //
+        // A group that reads *non*creature status ("noncreature, non-Equipment artifact" — Bludgeon
+        // Brawl) depends on those animations too, unless the effect is itself one: March of the
+        // Machines' "each noncreature artifact is an artifact creature" is what the creature-reading
+        // effects (Maskwood Nexus's creature types) depend on, so it stays in the plain pass, ahead
+        // of them.
         val (creatureDependentTypeEffects, plainTypeEffects) = typeLayerEffects.partition { effect ->
-            val filter = effect.affectsFilter
-            filter != null && filterResolver.isCreatureDependentFilter(filter)
+            val filter = effect.affectsFilter ?: return@partition false
+            filterResolver.isCreatureDependentFilter(filter) ||
+                (filterResolver.isCreatureStatusDependentFilter(filter) && !changesCreatureType(effect.modification))
         }
         for (effect in plainTypeEffects) {
             effectApplicator.applyEffect(
@@ -1389,6 +1396,14 @@ class StateProjector {
                 if (qualifies) values.keywords.add(AbilityFlag.CANT_BE_BLOCKED.name)
             }
         }
+    }
+
+    /** Whether [modification] grants, removes or sets the CREATURE card type — an animation. */
+    private fun changesCreatureType(modification: Modification): Boolean = when (modification) {
+        is Modification.AddType -> modification.type == "CREATURE"
+        is Modification.RemoveType -> modification.type == "CREATURE"
+        is Modification.SetCardTypes -> true
+        else -> false
     }
 }
 

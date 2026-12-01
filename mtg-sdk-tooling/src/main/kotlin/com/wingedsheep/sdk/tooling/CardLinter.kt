@@ -91,6 +91,9 @@ object CardLinter {
     /** `Scope.AttachedTo`'s serial name. */
     private const val ATTACHED_TO = "AttachedTo"
 
+    /** `GrantStaticAbility`'s serial name. */
+    private const val GRANT_STATIC_ABILITY = "GrantStaticAbility"
+
 
     fun lint(card: CardDefinition): List<CardValidationError> {
         val findings = mutableListOf<CardValidationError>()
@@ -512,7 +515,14 @@ object CardLinter {
                 is JsonObject -> (scope["type"] as? JsonPrimitive)?.contentOrNull == ATTACHED_TO
                 else -> false
             }
-            isAttached || tree.values.any { hasAttachedScope(it) }
+            // A GrantStaticAbility's inner ability is read relative to each *holder*, not this card:
+            // Bludgeon Brawl hands its artifacts "Equipped creature gets +X/+0", attach-scoped to
+            // the artifact once it is an Equipment. Only the grant's own filter speaks for the card.
+            if ((tree["type"] as? JsonPrimitive)?.contentOrNull == GRANT_STATIC_ABILITY) {
+                isAttached || tree["filter"]?.let { hasAttachedScope(it) } == true
+            } else {
+                isAttached || tree.values.any { hasAttachedScope(it) }
+            }
         }
         is JsonArray -> tree.any { hasAttachedScope(it) }
         else -> false

@@ -403,11 +403,24 @@ data class ActivatedAbility(
             targetFilter: TargetFilter = TargetFilter.CreatureYouControl,
             genericCostReduction: DynamicAmount? = null,
             id: AbilityId = AbilityId.next(),
+        ): ActivatedAbility = equip(AbilityCost.Atom(CostAtom.Mana(cost)), quality, targetFilter, genericCostReduction, id)
+
+        /**
+         * [equip] with a cost that isn't a printed mana cost — the "equip {X}, where X is that
+         * artifact's mana value" Bludgeon Brawl grants ([AbilityCost.OwnManaValue]). A granted
+         * equip ability has no `CardDefinition.equipCost` to record, so only this body is shared.
+         */
+        fun equip(
+            cost: AbilityCost,
+            quality: String? = null,
+            targetFilter: TargetFilter = TargetFilter.CreatureYouControl,
+            genericCostReduction: DynamicAmount? = null,
+            id: AbilityId = AbilityId.next(),
         ): ActivatedAbility {
             val label = equipTargetLabel(quality)
             return ActivatedAbility(
                 id = id,
-                cost = AbilityCost.Atom(CostAtom.Mana(cost)),
+                cost = cost,
                 effect = AttachEquipmentEffect(EffectTarget.BoundVariable(label)),
                 targetRequirements = listOf(TargetObject(filter = targetFilter, id = label)),
                 isManaAbility = false,
@@ -919,6 +932,25 @@ sealed interface AbilityCost : TextReplaceable<AbilityCost> {
     @Serializable
     data object OwnManaCost : AbilityCost {
         override val description: String = "Pay its mana cost"
+    }
+
+    /**
+     * Pay {X}, where X is this object's mana value — the equip cost Bludgeon Brawl grants: "Each
+     * noncreature, non-Equipment artifact is an Equipment with equip {X} … where X is that
+     * artifact's mana value." One granted ability, a different generic price per permanent.
+     *
+     * A member of the referenced-mana-cost family beside [OwnManaCost] and
+     * [AttachedPermanentManaCost], neither of which takes it: both pay a printed cost symbol for
+     * symbol (coloured pips stay coloured), while this pays only generic mana equal to the mana
+     * value. Lowered to a plain generic [Atom] by the same pass, so every downstream path —
+     * pricing, equip-cost reductions, payment — sees a uniform shape. An object with no mana cost
+     * has mana value 0 (CR 202.3a) and lowers to a payable {0} — unlike [OwnManaCost], whose cost
+     * names a mana cost such an object doesn't have (CR 118.6).
+     */
+    @SerialName("OwnManaValue")
+    @Serializable
+    data object OwnManaValue : AbilityCost {
+        override val description: String = "{X}, where X is its mana value"
     }
 
     /**

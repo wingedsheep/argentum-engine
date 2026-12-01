@@ -4485,8 +4485,10 @@ object CardIntentAnalyzer {
         // Endbringer) and the same granted to an enchanted land (Urban Burgeoning): the one
         // permanent's tap — mana or an ability — is ready again on every opponent's turn.
         is UntapSelfDuringOtherUntapSteps -> setOf(IntentTag.OFF_TURN_PLAY)
-        is GrantStaticAbility ->
-            if (static.ability is UntapSelfDuringOtherUntapSteps) setOf(IntentTag.OFF_TURN_PLAY) else emptySet()
+        // "[group] have '<static ability>'": each holder carries the ability as if printed on it, so
+        // it reads as the ability does — Urban Burgeoning's granted untap, and Bludgeon Brawl's
+        // artifacts each turned into an Equipment whose "Equipped creature gets +X/+0" is a pump.
+        is GrantStaticAbility -> tagsOf(static.ability)
         // "You may cast creature spells as though they had flash" (Prophet of Kruphix, Vedalken
         // Orrery): a card held up and cast on the opponent's turn. A grant to every player (Quick
         // Sliver's "any player may cast Sliver spells …") is as much theirs, so reads as no plan.

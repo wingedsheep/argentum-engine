@@ -1786,48 +1786,26 @@ class CastPermissionUtils(
                     continue
                 }
                 if (ability !is com.wingedsheep.sdk.scripting.GrantActivatedAbility) continue
-                if (state.logicalZone(entityId)?.zoneType != ability.recipientZone) continue
                 if (projected.hasLostAllAbilities(permanentId)) continue
-                when (val scope = ability.filter.scope) {
-                    is com.wingedsheep.sdk.scripting.filters.unified.Scope.Battlefield -> {
-                        if (ability.filter.excludeSelf && permanentId == entityId) continue
-                        val granterController = projected.getController(permanentId) ?: continue
-                        val matches = predicateEvaluator.matches(
-                            state,
-                            projected,
-                            entityId,
-                            ability.filter.baseFilter,
-                            PredicateContext(controllerId = granterController, sourceId = permanentId)
-                        )
-                        if (matches) {
-                            result.add(StaticGrantedAbility(ability.ability, permanentId))
-                        }
-                    }
-                    is com.wingedsheep.sdk.scripting.filters.unified.Scope.AttachedTo -> {
-                        val attachedTo = container.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
-                        if (attachedTo != null && attachedTo.targetId == entityId) {
-                            result.add(StaticGrantedAbility(ability.ability, permanentId))
-                        }
-                    }
-                    is com.wingedsheep.sdk.scripting.filters.unified.Scope.Self -> {
-                        if (permanentId == entityId) result.add(StaticGrantedAbility(ability.ability, permanentId))
-                    }
-                    // Soulbond payoff (CR 702.95b): "each of those creatures has …" hands the
-                    // ability to both halves of the granter's pair — Deadeye Navigator's blink
-                    // ability appears on the Navigator and on the creature it's paired with. The
-                    // granter stays the Navigator, so the ability's cost and controller are read
-                    // from it, while `{T}` / self-references bind to the receiver.
-                    is com.wingedsheep.sdk.scripting.filters.unified.Scope.SoulbondPair -> {
-                        if (com.wingedsheep.engine.mechanics.SoulbondPairing.isInPairOf(state, permanentId, entityId)) {
-                            result.add(StaticGrantedAbility(ability.ability, permanentId))
-                        }
-                    }
-                    is com.wingedsheep.sdk.scripting.filters.unified.Scope.Specific -> {
-                        if (scope.entityId == entityId) result.add(StaticGrantedAbility(ability.ability, permanentId))
-                    }
-                    is com.wingedsheep.sdk.scripting.filters.unified.Scope.ChosenCreature -> {
-                        if (state.chosenCreatureOf(permanentId) == entityId) result.add(StaticGrantedAbility(ability.ability, permanentId))
-                    }
+                if (grantReaches(state, projected, permanentId, container, ability, entityId)) {
+                    result.add(StaticGrantedAbility(ability.ability, permanentId))
+                }
+            }
+            // A GrantActivatedAbility the permanent *holds in projection* — handed to it by a
+            // layer-6 GrantStaticAbility rather than printed on it. Bludgeon Brawl's one ability
+            // (a CompositeStaticAbility) makes each noncreature, non-Equipment artifact an Equipment
+            // *and* gives it "equip {X}": the grant rides the same locked CR 613.6 set as the type
+            // change, so the artifact keeps its equip ability even though, once it is an Equipment,
+            // it no longer matches "non-Equipment". The holder is the granter, so `Scope.Self`
+            // binds the ability to the artifact itself. Printed grants never reach projection
+            // (StaticAbilityHandler reads them here, above), so nothing is counted twice. Projection
+            // already applied any lose-all-abilities effect in timestamp order, so a grant held here
+            // is live as it stands. A *mana* ability granted this way would be activatable but isn't
+            // indexed for auto-pay (ManaStaticsIndex reads printed grants); no card does that yet.
+            for (held in projected.getStaticAbilities(permanentId)) {
+                if (held !is com.wingedsheep.sdk.scripting.GrantActivatedAbility) continue
+                if (grantReaches(state, projected, permanentId, container, held, entityId)) {
+                    result.add(StaticGrantedAbility(held.ability, permanentId))
                 }
             }
         }
@@ -1855,6 +1833,46 @@ class CastPermissionUtils(
         // first granter found.
         return result.groupBy { it.ability.id }.values.map { grants ->
             grants.maxBy { state.getEntity(it.granterId)?.get<TimestampComponent>()?.timestamp ?: Long.MIN_VALUE }
+        }
+    }
+
+    /**
+     * Whether the [GrantActivatedAbility] [ability] held by the permanent [permanentId] reaches
+     * [entityId] — the recipient-zone and scope checks shared by a printed grant and one the
+     * permanent holds in projection.
+     */
+    private fun grantReaches(
+        state: GameState,
+        projected: ProjectedState,
+        permanentId: EntityId,
+        container: com.wingedsheep.engine.state.ComponentContainer,
+        ability: GrantActivatedAbility,
+        entityId: EntityId,
+    ): Boolean {
+        if (state.logicalZone(entityId)?.zoneType != ability.recipientZone) return false
+        return when (val scope = ability.filter.scope) {
+            is Scope.Battlefield -> {
+                if (ability.filter.excludeSelf && permanentId == entityId) return false
+                val granterController = projected.getController(permanentId) ?: return false
+                predicateEvaluator.matches(
+                    state,
+                    projected,
+                    entityId,
+                    ability.filter.baseFilter,
+                    PredicateContext(controllerId = granterController, sourceId = permanentId)
+                )
+            }
+            is Scope.AttachedTo ->
+                container.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()?.targetId == entityId
+            is Scope.Self -> permanentId == entityId
+            // Soulbond payoff (CR 702.95b): "each of those creatures has …" hands the
+            // ability to both halves of the granter's pair — Deadeye Navigator's blink
+            // ability appears on the Navigator and on the creature it's paired with. The
+            // granter stays the Navigator, so the ability's cost and controller are read
+            // from it, while `{T}` / self-references bind to the receiver.
+            is Scope.SoulbondPair -> com.wingedsheep.engine.mechanics.SoulbondPairing.isInPairOf(state, permanentId, entityId)
+            is Scope.Specific -> scope.entityId == entityId
+            is Scope.ChosenCreature -> state.chosenCreatureOf(permanentId) == entityId
         }
     }
 
@@ -2074,6 +2092,9 @@ class CastPermissionUtils(
      *   to its mana cost", Young Deathclaws). A source with no mana cost — a land, or a card printed
      *   without one — is left un-lowered: such a cost can't be paid (CR 118.6), and the cost
      *   handler reports it unpayable. A printed {0} lowers to {0}.
+     * - [AbilityCost.OwnManaValue] reads the source's mana value and lowers to that much generic
+     *   mana (Bludgeon Brawl's granted "equip {X}, where X is that artifact's mana value"). An
+     *   object with no mana cost has mana value 0 and lowers to {0}.
      */
     fun lowerReferencedManaCost(
         state: GameState,
@@ -2099,6 +2120,7 @@ class CastPermissionUtils(
             }
             is AbilityCost.OwnManaCost -> com.wingedsheep.engine.handlers.ownManaCostOrNull(state, sourceId)
                 ?.let { AbilityCost.Atom(CostAtom.Mana(it)) } ?: c
+            is AbilityCost.OwnManaValue -> AbilityCost.Atom(CostAtom.Mana(com.wingedsheep.engine.handlers.ownManaValueCost(state, sourceId)))
             is AbilityCost.ExiledCardManaCost -> exiledCards?.firstOrNull()
                 ?.let { com.wingedsheep.engine.handlers.ownManaCostOrNull(state, it) }
                 ?.let { AbilityCost.Atom(CostAtom.Mana(it)) } ?: c

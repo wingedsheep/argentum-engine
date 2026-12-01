@@ -131,6 +131,9 @@ class CostHandler(
             is AbilityCost.OwnManaCost -> ownManaCostOrNull(state, sourceId)?.let {
                 canPayAtom(state, CostAtom.Mana(it), sourceId, controllerId, manaPool, lifePurpose, abilityContext)
             } ?: false
+            is AbilityCost.OwnManaValue -> canPayAtom(
+                state, CostAtom.Mana(ownManaValueCost(state, sourceId)), sourceId, controllerId, manaPool, lifePurpose, abilityContext
+            )
             is AbilityCost.Atom -> {
                 val atom = cost.atom
                 // "Unattach Toralf's Hammer" in an ability the Hammer grants gates on the *granter's*
@@ -324,6 +327,8 @@ class CostHandler(
             is AbilityCost.OwnManaCost -> ownManaCostOrNull(state, sourceId)?.let {
                 payAtom(state, CostAtom.Mana(it), sourceId, controllerId, manaPool, choices, abilityContext)
             } ?: CostPaymentResult.failure("It has no mana cost to pay")
+            is AbilityCost.OwnManaValue ->
+                payAtom(state, CostAtom.Mana(ownManaValueCost(state, sourceId)), sourceId, controllerId, manaPool, choices, abilityContext)
             is AbilityCost.Atom -> payAtom(state, cost.atom, sourceId, controllerId, manaPool, choices, abilityContext)
             is AbilityCost.Tap -> {
                 // Route through the tap atom so the "{T}:" cost emits its TappedEvent — every
@@ -2239,3 +2244,10 @@ data class CostPaymentChoices(
 internal fun ownManaCostOrNull(state: GameState, sourceId: EntityId): com.wingedsheep.sdk.core.ManaCost? =
     state.getEntity(sourceId)?.get<CardComponent>()?.manaCost?.takeIf { it.symbols.isNotEmpty() }?.withXAs(0)
 
+/**
+ * [sourceId]'s mana value as generic mana, as [AbilityCost.OwnManaValue] prices it — {0} for an
+ * object with no mana cost (CR 202.3a: its mana value is 0). On the battlefield an {X} counts as 0
+ * (CR 202.3e), which [com.wingedsheep.engine.mechanics.ManaValues] already applies off the stack.
+ */
+internal fun ownManaValueCost(state: GameState, sourceId: EntityId): com.wingedsheep.sdk.core.ManaCost =
+    com.wingedsheep.sdk.core.ManaCost.parse("{${com.wingedsheep.engine.mechanics.ManaValues.of(state, sourceId)}}")

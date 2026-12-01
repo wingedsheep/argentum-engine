@@ -264,6 +264,152 @@
     ]
 }
 
+// Bludgeon Brawl
+{
+    "name": "Bludgeon Brawl",
+    "manaCost": "{2}{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "Each noncreature, non-Equipment artifact is an Equipment with equip {X} and \"Equipped creature gets +X/+0,\" where X is that artifact's mana value.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "CompositeStaticAbility",
+                "abilities": [
+                    {
+                        "type": "GrantAdditionalTypesToGroup",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsArtifact",
+                                    {
+                                        "type": "Not",
+                                        "predicate": "IsCreature"
+                                    },
+                                    {
+                                        "type": "NotSubtype",
+                                        "subtype": "Equipment"
+                                    }
+                                ]
+                            }
+                        },
+                        "addSubtypes": [
+                            "Equipment"
+                        ]
+                    },
+                    {
+                        "type": "GrantStaticAbility",
+                        "ability": {
+                            "type": "GrantActivatedAbility",
+                            "ability": {
+                                "id": "Bludgeon Brawl:1",
+                                "cost": "OwnManaValue",
+                                "effect": {
+                                    "type": "AttachEquipment",
+                                    "target": {
+                                        "type": "BoundVariable",
+                                        "name": "creature you control"
+                                    }
+                                },
+                                "targetRequirements": [
+                                    {
+                                        "type": "TargetObject",
+                                        "filter": {
+                                            "baseFilter": "creature ctrl:you"
+                                        },
+                                        "id": "creature you control"
+                                    }
+                                ],
+                                "timing": "SorcerySpeed",
+                                "isEquipAbility": true
+                            },
+                            "filter": {
+                                "baseFilter": "permanent",
+                                "scope": "Self"
+                            }
+                        },
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsArtifact",
+                                    {
+                                        "type": "Not",
+                                        "predicate": "IsCreature"
+                                    },
+                                    {
+                                        "type": "NotSubtype",
+                                        "subtype": "Equipment"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "type": "GrantStaticAbility",
+                        "ability": {
+                            "type": "GrantDynamicStats",
+                            "filter": {
+                                "baseFilter": "permanent",
+                                "scope": "AttachedTo"
+                            },
+                            "powerBonus": {
+                                "type": "EntityProperty",
+                                "entity": "Self",
+                                "numericProperty": "ManaValue"
+                            },
+                            "toughnessBonus": {
+                                "type": "Fixed",
+                                "amount": 0
+                            }
+                        },
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsArtifact",
+                                    {
+                                        "type": "Not",
+                                        "predicate": "IsCreature"
+                                    },
+                                    {
+                                        "type": "NotSubtype",
+                                        "subtype": "Equipment"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "80",
+        "rarity": "RARE",
+        "artist": "Kev Walker",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/3/a30fa96d-64d1-423e-a62e-d43453ea838d.jpg?1783941309",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "The affected artifacts retain their other types and abilities."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "An Equipment that's also a creature can't be equipped to anything."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "If an artifact affected by Bludgeon Brawl later becomes a creature, Bludgeon Brawl's effect no longer applies to it. That artifact will stop being an Equipment and become unattached from any creature it was attached to; it will remain on the battlefield. The same thing if Bludgeon Brawl leaves the battlefield."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "While Bludgeon Brawl is on the battlefield, an Aura enchantment that somehow becomes an artifact in addition to its other types will also become an Equipment. Any of its abilities that refer to either \"enchanted creature\" or \"equipped creature\" refer to the creature it's currently attached to. It can be attached to other creatures using its equip ability. If you try to attach the Aura Equipment to a creature it can't legally be attached to, it remains where it is. If the creature it's attached to becomes an illegal permanent for it to enchant, the Aura Equipment will be put into its owner's graveyard as a state-based action."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Darksteel Relic
 {
     "name": "Darksteel Relic",
