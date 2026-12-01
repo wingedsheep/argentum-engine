@@ -43,7 +43,7 @@ class ForbiddingSpiritScenarioTest : ScenarioTestBase() {
             val bears = game.findPermanents("Grizzly Bears")
             game.execute(DeclareAttackers(game.player2Id, bears.associateWith { game.player1Id })).error shouldBe null
             game.getPendingDecision().shouldBeInstanceOf<SelectManaSourcesDecision>()
-                .requiredCost shouldBe "{1}{1}{1}{1}"
+                .requiredCost shouldBe "{4}"
         }
     }
 }
