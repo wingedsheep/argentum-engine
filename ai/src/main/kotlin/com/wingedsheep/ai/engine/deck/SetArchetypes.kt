@@ -1546,7 +1546,7 @@ object SetArchetypes {
                 Archetype("Fliers", listOf(Color.WHITE, Color.BLUE),
                     "Take to the air with Stormfront Pegasus, Assault Griffin, Peregrine Griffin, Chasm Drake and Serra Angel, and keep ground attackers out of the way with Pacifism, Frost Breath and Ice Cage. A tempo deck that races in the sky while the ground stays stalled."),
                 Archetype("Control", listOf(Color.BLUE, Color.BLACK),
-                    "Filter draws with Merfolk Looter, answer threats with Doom Blade, Deathmark, Mind Control and Mana Leak, and drain the opponent out with Consume Spirit or Sengir Vampire. A patient control deck that wins once the opponent runs out of threats."),
+                    "Filter draws with Merfolk Looter, answer threats with Doom Blade, Deathmark, Mind Control and Mana Leak, and finish with Consume Spirit or Sengir Vampire. A patient control deck that wins once the opponent runs out of threats."),
                 Archetype("Bloodthirst Aggro", listOf(Color.BLACK, Color.RED),
                     "Ping the opponent early with Goblin Fireslinger, Shock and evasive attackers like Duskhunter Bat, then cast bloodthirst creatures like Bloodrage Vampire, Gorehorn Minotaurs and Stormblood Berserker with their counters. A fast deck that punishes an opponent who can't block every early threat."),
                 Archetype("Big Creatures", listOf(Color.RED, Color.GREEN),
@@ -1554,7 +1554,7 @@ object SetArchetypes {
                 Archetype("Hexproof Auras", listOf(Color.GREEN, Color.WHITE),
                     "Suit up a hard-to-answer creature like Gladecover Scout with Spirit Mantle, Divine Favor, Trollhide and Lure, and rebuy a lost Aura with Auramancer. An aggressive deck that bets on one creature at a time."),
                 Archetype("Illusion Tempo", listOf(Color.BLUE, Color.RED),
-                    "Deploy cheap Illusions like Phantasmal Bear and Phantasmal Dragon early, bounce blockers with Aether Adept and Unsummon, and burn the rest away with Shock, Incinerate and Chandra's Outrage. A tempo deck that wins before its fragile threats get targeted."),
+                    "Deploy cheap, oversized Illusions like Phantasmal Bear and Phantasmal Image early, bounce blockers with Aether Adept and Unsummon, and burn the rest away with Shock, Incinerate and Chandra's Outrage. A tempo deck that wins before its fragile threats get targeted."),
                 Archetype("Graveyard Value", listOf(Color.BLACK, Color.GREEN),
                     "Trade creatures freely with Giant Spider, Reassembling Skeleton and Acidic Slime, then get them back with Gravedigger, Disentomb and Reclaim. A grindy midrange deck that gets two uses out of every creature."),
             )

@@ -3682,7 +3682,7 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
         name: 'Control',
         colors: ['U', 'B'],
         keyCard: 'Merfolk Looter',
-        description: 'Filter draws with Merfolk Looter, answer threats with Doom Blade, Deathmark, Mind Control and Mana Leak, and drain the opponent out with Consume Spirit or Sengir Vampire. A patient control deck that wins once the opponent runs out of threats.',
+        description: 'Filter draws with Merfolk Looter, answer threats with Doom Blade, Deathmark, Mind Control and Mana Leak, and finish with Consume Spirit or Sengir Vampire. A patient control deck that wins once the opponent runs out of threats.',
       },
       {
         name: 'Bloodthirst Aggro',
@@ -3706,7 +3706,7 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
         name: 'Illusion Tempo',
         colors: ['U', 'R'],
         keyCard: 'Phantasmal Bear',
-        description: 'Deploy cheap Illusions like Phantasmal Bear and Phantasmal Dragon early, bounce blockers with Aether Adept and Unsummon, and burn the rest away with Shock, Incinerate and Chandra\'s Outrage. A tempo deck that wins before its fragile threats get targeted.',
+        description: 'Deploy cheap, oversized Illusions like Phantasmal Bear and Phantasmal Image early, bounce blockers with Aether Adept and Unsummon, and burn the rest away with Shock, Incinerate and Chandra\'s Outrage. A tempo deck that wins before its fragile threats get targeted.',
       },
       {
         name: 'Graveyard Value',
