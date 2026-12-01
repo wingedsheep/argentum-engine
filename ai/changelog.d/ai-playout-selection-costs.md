@@ -1,1 +1,1 @@
-- #0000 Playouts now pay an activation's selection cost (tap, sacrifice or discard N of something) instead of submitting it unpaid, so a sampled Station or "tap another creature" ability resolves in the rollout rather than being refused and costing the line its main phase
+- #4945 Playouts now pay an activation's selection cost (tap, sacrifice or discard N of something) instead of submitting it unpaid, so a sampled Station or "tap another creature" ability resolves in the rollout rather than being refused and costing the line its main phase
