@@ -781,6 +781,8 @@ export interface SelectManaSourcesDecision extends PendingDecisionBase {
    * {W/P} attack tax). Seeds the prompt's per-pip Mana | 2 Life toggles.
    */
   readonly suggestedPhyrexianLifePayments?: readonly string[]
+  /** Whether this payment accepts 2 life for each Phyrexian pip (only combat taxes today). */
+  readonly phyrexianLifePayable?: boolean
 }
 
 /**

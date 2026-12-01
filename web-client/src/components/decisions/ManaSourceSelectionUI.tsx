@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useGameStore } from '@/store/gameStore.ts'
 import { usePlayer } from '@/store/selectors'
 import type { DecisionSelectionState } from '@/store/slices'
@@ -6,9 +6,15 @@ import type {
   ManaSourceOption,
   SelectManaSourcesDecision,
 } from '@/types'
-import { parseManaCost } from '@/utils/manaCost'
+import {
+  manaCostAfterPhyrexianLife,
+  parseManaCost,
+  phyrexianLifePaymentColors,
+  trimAutoTapPreview,
+} from '@/utils/manaCost'
 import { computeCoverage, isCovered, toPip } from './manaCoverage'
 import { AbilityText, ManaSymbol } from '../ui/ManaSymbols'
+import { PhyrexianLifeToggles } from '../ui/PhyrexianLifeToggles'
 import { DraggableBanner } from './DraggableBanner'
 import styles from './DecisionUI.module.css'
 
@@ -25,14 +31,6 @@ import styles from './DecisionUI.module.css'
  *     — Ashnod's Altar, a Forage sub-cost, an ability with no `{T}` in its activation cost. That
  *     mana lands in the pool immediately, so the readout below counts it as already paid.
  */
-const PIP_TO_COLOR_NAME: Record<string, string> = {
-  W: 'WHITE', U: 'BLUE', B: 'BLACK', R: 'RED', G: 'GREEN',
-}
-
-/** A Phyrexian pip (`W/P`, `W/U/P`) may be paid with 2 life (CR 107.4f); its life colour is its first half. */
-const isPhyrexianPip = (symbol: string) => symbol.endsWith('/P')
-const phyrexianPipColor = (symbol: string) => symbol.split('/')[0]!
-
 /**
  * The indices of [costSymbols]' Phyrexian pips that [colors] (server enum names) pay with life —
  * the server's suggestion, mapped onto the pips the prompt shows.
@@ -42,7 +40,7 @@ function lifePipIndicesFor(costSymbols: readonly string[], colors: readonly stri
   for (const color of colors) {
     const pip = toPip(color)
     const index = costSymbols.findIndex(
-      (symbol, i) => !used.has(i) && isPhyrexianPip(symbol) && phyrexianPipColor(symbol) === pip,
+      (symbol, i) => !used.has(i) && symbol.endsWith('/P') && symbol.split('/')[0] === pip,
     )
     if (index >= 0) used.add(index)
   }
@@ -57,6 +55,7 @@ export function ManaSourceSelectionUI({
   const startDecisionSelection = useGameStore((s) => s.startDecisionSelection)
   const decisionSelectionState = useGameStore((s) => s.decisionSelectionState)
   const cancelDecisionSelection = useGameStore((s) => s.cancelDecisionSelection)
+  const setDecisionSelection = useGameStore((s) => s.setDecisionSelection)
   const submitManaSourcesDecision = useGameStore((s) => s.submitManaSourcesDecision)
   const player = usePlayer(decision.playerId)
   const manaPool = player?.manaPool ?? null
@@ -122,22 +121,30 @@ export function ManaSourceSelectionUI({
     [decision.requiredCost],
   )
   // Phyrexian pips the player pays with 2 life instead of mana, seeded from the server's suggestion
-  // and re-seeded whenever the decision is refreshed (same trigger as the source selection above).
-  const suggestedLifeKey = (decision.suggestedPhyrexianLifePayments ?? []).join(',')
+  // once per decision: a mid-payment refresh (a mana ability activated) re-seeds the sources but
+  // keeps the player's life choices, which don't depend on what is tapped.
   const [lifePips, setLifePips] = useState<number[]>([])
   useEffect(() => {
     setLifePips(lifePipIndicesFor(costSymbols, decision.suggestedPhyrexianLifePayments ?? []))
-  }, [decision.id, suggestionKey, suggestedLifeKey, costSymbols])
+  }, [decision.id, decision.requiredCost])
   const life = player?.life ?? 0
-  const hasPhyrexianPips = costSymbols.some(isPhyrexianPip)
   const manaSymbols = useMemo(
     () => costSymbols.filter((_, i) => !lifePips.includes(i)),
     [costSymbols, lifePips],
   )
-  const toggleLifePip = (index: number) =>
-    setLifePips((current) =>
-      current.includes(index) ? current.filter((i) => i !== index) : [...current, index].sort((a, b) => a - b),
-    )
+  // Flipping a pip re-fits the selected sources to the mana still owed — paying a pip with life
+  // frees the land that was making it, paying it with mana again picks one up — keeping the
+  // player's own picks first, as the cast-time picker does.
+  const toggleLifePip = (index: number) => {
+    const next = lifePips.includes(index)
+      ? lifePips.filter((i) => i !== index)
+      : [...lifePips, index].sort((a, b) => a - b)
+    setLifePips(next)
+    const available = decision.availableSources.map((s) => s.entityId)
+    const order = [...selectedManaSources, ...available.filter((id) => !selectedManaSources.includes(id))]
+    const owed = parseManaCost(manaCostAfterPhyrexianLife(decision.requiredCost, next))
+    setDecisionSelection([...trimAutoTapPreview(order, decision.availableSources, owed), ...selectedWaterbend])
+  }
 
   const coverage = useMemo(
     () =>
@@ -151,7 +158,7 @@ export function ManaSourceSelectionUI({
       ),
     [manaSymbols, manaPool, selectedManaSources, selectedWaterbend, decision.availableSources, acceptedColors],
   )
-  const lifePayments = lifePips.map((i) => PIP_TO_COLOR_NAME[phyrexianPipColor(costSymbols[i]!)] ?? phyrexianPipColor(costSymbols[i]!))
+  const lifePayments = phyrexianLifePaymentColors(decision.requiredCost, lifePips)
   const isCostCovered = coverage.every(isCovered)
   const floatingCoversAll = coverage.every((pip) => pip.floating || pip.symbol === 'X')
 
@@ -220,61 +227,16 @@ export function ManaSourceSelectionUI({
         ))}
       </div>
 
-      {hasPhyrexianPips && (
+      {decision.phyrexianLifePayable && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4, margin: '2px 0 6px' }}>
-          {costSymbols.map((symbol, index) => {
-            if (!isPhyrexianPip(symbol)) return null
-            const paidWithLife = lifePips.includes(index)
-            const canPayLife = paidWithLife || (lifePips.length + 1) * 2 <= life
-            const segment = (active: boolean, enabled: boolean, accent: string): CSSProperties => ({
-              padding: '2px 8px',
-              border: 'none',
-              background: active ? accent : 'transparent',
-              color: active ? '#fff' : enabled ? '#bbb' : '#555',
-              fontWeight: active ? 700 : 500,
-              fontSize: 12,
-              cursor: enabled && !active ? 'pointer' : 'default',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 4,
-            })
-            return (
-              <div key={index} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <ManaSymbol symbol={symbol} size={18} />
-                <div
-                  role="radiogroup"
-                  aria-label={`Pay {${symbol}} with`}
-                  style={{ display: 'flex', borderRadius: 6, border: '1px solid #555', overflow: 'hidden' }}
-                >
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={!paidWithLife}
-                    onClick={paidWithLife ? () => toggleLifePip(index) : undefined}
-                    style={segment(!paidWithLife, true, 'rgba(37, 99, 235, 0.85)')}
-                  >
-                    <ManaSymbol symbol={phyrexianPipColor(symbol)} size={12} /> Mana
-                  </button>
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={paidWithLife}
-                    disabled={!canPayLife}
-                    title={canPayLife ? undefined : 'Not enough life'}
-                    onClick={paidWithLife ? undefined : () => toggleLifePip(index)}
-                    style={segment(paidWithLife, canPayLife, 'rgba(185, 28, 28, 0.9)')}
-                  >
-                    ♥ 2 Life
-                  </button>
-                </div>
-              </div>
-            )
-          })}
-          {lifePips.length > 0 && (
-            <span style={{ color: '#fca5a5', fontSize: 12 }}>
-              Life {life} → {life - lifePips.length * 2}
-            </span>
-          )}
+          <PhyrexianLifeToggles
+            symbols={costSymbols}
+            lifePipIndices={lifePips}
+            life={life}
+            onToggle={toggleLifePip}
+            fontSize={12}
+            pipSize={18}
+          />
         </div>
       )}
 

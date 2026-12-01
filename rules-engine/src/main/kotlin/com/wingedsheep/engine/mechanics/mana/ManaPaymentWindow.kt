@@ -454,15 +454,24 @@ object ManaPaymentWindow {
         val availableSources = decision.availableSources.filter { it.entityId in stillAvailable }
 
         val remaining = remainingCost(state, decision)
+        // A life-payable prompt (Norn's Annex) re-splits its Phyrexian pips between life and mana
+        // for what is still owed, so the refreshed suggestion never offers both for one pip.
+        val suggestedLife = if (decision.phyrexianLifePayable && remaining != null && !remaining.isEmpty()) {
+            solver.choosePhyrexianLifePayments(
+                state, decision.playerId, remaining, purpose = com.wingedsheep.engine.state.LifePaymentPurpose.OTHER,
+            ).orEmpty()
+        } else emptyList()
+        val manaOwed = remaining?.withPhyrexianPaidByLife(suggestedLife) ?: remaining
         val autoPaySuggestion = when {
-            remaining == null || remaining.isEmpty() -> emptyList()
-            else -> solver.solve(state, decision.playerId, remaining)?.sources?.map { it.entityId }
+            manaOwed == null || manaOwed.isEmpty() -> emptyList()
+            else -> solver.solve(state, decision.playerId, manaOwed)?.sources?.map { it.entityId }
                 ?: emptyList()
         }
 
         return decision.copy(
             availableSources = availableSources,
-            autoPaySuggestion = autoPaySuggestion.filter { id -> availableSources.any { it.entityId == id } }
+            autoPaySuggestion = autoPaySuggestion.filter { id -> availableSources.any { it.entityId == id } },
+            suggestedPhyrexianLifePayments = if (decision.phyrexianLifePayable) suggestedLife else decision.suggestedPhyrexianLifePayments,
         )
     }
 

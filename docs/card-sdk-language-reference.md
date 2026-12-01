@@ -12457,7 +12457,9 @@ in the declare-blockers step, even before the turn-based block action has comple
     `suggestedPhyrexianLifePayments` (the fewest life payments that leave the rest payable, which
     the client seeds its per-pip Mana | 2 Life toggles from), the player's choice comes back in
     `ManaSourcesSelectedResponse.phyrexianLifePayments`, and auto-pay (the AI) picks the fewest
-    itself. The life is paid with `LifePaymentPurpose.OTHER` — an attack isn't a spell or an
+    itself. The prompt sets `phyrexianLifePayable` (the client shows the toggles only then), and
+    `autoPayable` counts a cost paid wholly with life, which leaves no sources to suggest. The
+    generic part of a tax always goes in `amountPerAttacker` (`manaPerAttacker` rejects generic). The life is paid with `LifePaymentPurpose.OTHER` — an attack isn't a spell or an
     ability, so a cast/activate-scoped ban (Karn's Sylex) doesn't reach it; "can't lose life" does.
   - **Floating, from a resolved effect** — "until your next turn, creatures can't attack you unless
     their controller pays {2} for each of those creatures" (Summon: Yojimbo chapters II–III) is the

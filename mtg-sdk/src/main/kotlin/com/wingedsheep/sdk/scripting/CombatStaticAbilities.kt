@@ -626,9 +626,9 @@ data class CantBlockUnlessCoBlocker(
 }
 
 /**
- * Creatures can't attack you unless their controller pays generic mana for each
- * attacking creature. Used for Ghostly Prison, Propaganda, Windborn Muse, and
- * Domain-scaled variants like Collective Restraint.
+ * Creatures can't attack you unless their controller pays a mana tax (generic, coloured or
+ * Phyrexian) for each attacking creature. Used for Ghostly Prison, Propaganda, Windborn Muse,
+ * Domain-scaled variants like Collective Restraint, and Norn's Annex's {W/P}.
  *
  * Only attacks on this permanent's controller are taxed — "creatures can't attack you" — unless
  * [coversPlaneswalkers] widens it to "you or planeswalkers you control" (Archangel of Tithes, Baird).
@@ -646,7 +646,7 @@ data class CantBlockUnlessCoBlocker(
  * When null (the default) the tax is always active (Ghostly Prison, Propaganda, Windborn Muse).
  *
  * A tax that names coloured or Phyrexian mana — Norn's Annex's "unless their controller pays {W/P}
- * for each creature they control that's attacking you" — puts those symbols in [manaPerAttacker].
+ * for each of those creatures" — puts those symbols in [manaPerAttacker].
  * The two parts add: each attacker owes `{amountPerAttacker}` generic plus [manaPerAttacker]. A
  * Phyrexian symbol in the tax may be paid with 2 life (CR 107.4f) like any other cost's.
  *
@@ -654,7 +654,7 @@ data class CantBlockUnlessCoBlocker(
  * @property condition Optional gate on the source's state; tax is inactive when it fails.
  * @property coversPlaneswalkers Also tax attacks on planeswalkers the controller controls.
  * @property manaPerAttacker Fixed non-generic symbols owed per attacking creature, on top of the
- *   generic [amountPerAttacker]. Empty for the generic-only taxes.
+ *   generic [amountPerAttacker] (which alone carries the generic part). Empty for the generic-only taxes.
  */
 @SerialName("AttackTax")
 @Serializable
@@ -664,6 +664,10 @@ data class AttackTax(
     val coversPlaneswalkers: Boolean = false,
     val manaPerAttacker: ManaCost = ManaCost.ZERO,
 ) : StaticAbility {
+    init {
+        require(manaPerAttacker.genericAmount == 0) { "AttackTax's generic part goes in amountPerAttacker, not manaPerAttacker" }
+    }
+
     override val description: String = buildString {
         if (condition != null) append("As long as ${condition.description}, ")
         append("creatures can't attack you")

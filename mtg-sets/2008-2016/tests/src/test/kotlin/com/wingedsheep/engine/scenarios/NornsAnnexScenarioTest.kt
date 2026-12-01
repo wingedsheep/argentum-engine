@@ -6,7 +6,10 @@ import com.wingedsheep.engine.state.components.combat.AttackingComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.nph.cards.NornsAnnex
+import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
@@ -109,7 +112,30 @@ class NornsAnnexScenarioTest : FunSpec({
         driver.getLifeTotal(attacker) shouldBe 3
     }
 
-    test("an attack on another player is not taxed") {
+    test("an attack on a planeswalker the Annex's controller controls is taxed too") {
+        val walker = card("Test Walker") {
+            manaCost = "{3}"
+            typeLine = "Legendary Planeswalker — Test"
+            startingLoyalty = 3
+            oracleText = ""
+        }
+        val driver = GameTestDriver()
+        driver.registerCards(TestCards.all + NornsAnnex + walker)
+        driver.initMirrorMatch(deck = Deck.of("Plains" to 30, "Forest" to 30))
+        val attacker = driver.activePlayer!!
+        val defender = driver.getOpponent(attacker)
+        driver.putPermanentOnBattlefield(defender, "Norn's Annex")
+        val pw = driver.putPermanentOnBattlefield(defender, "Test Walker")
+        driver.replaceState(driver.state.updateEntity(pw) { it.with(CountersComponent().withAdded(CounterType.LOYALTY, 3)) })
+        val courser = driver.putCreatureOnBattlefield(attacker, "Centaur Courser").also { driver.removeSummoningSickness(it) }
+        driver.passPriorityUntil(Step.DECLARE_ATTACKERS)
+
+        driver.declareAttackers(attacker, mapOf(courser to pw))
+            .newState.pendingDecision.shouldBeInstanceOf<SelectManaSourcesDecision>()
+            .requiredCost shouldBe "{W/P}"
+    }
+
+    test("the Annex doesn't tax its own controller's attacks") {
         val driver = GameTestDriver()
         driver.registerCards(TestCards.all + NornsAnnex)
         driver.initMirrorMatch(deck = Deck.of("Plains" to 30, "Forest" to 30))

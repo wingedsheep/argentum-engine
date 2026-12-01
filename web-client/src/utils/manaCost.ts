@@ -508,3 +508,20 @@ export function pickConvokeColor(remainingSymbols: readonly string[], creatureCo
   }
   return null
 }
+
+const PHYREXIAN_PIP_COLOR_NAME: Record<string, string> = {
+  W: 'WHITE', U: 'BLUE', B: 'BLACK', R: 'RED', G: 'GREEN',
+}
+
+/**
+ * The server colour names (`"WHITE"`, …) of [manaCost]'s Phyrexian pips at [lifePipIndices] — the
+ * multiset the engine's `phyrexianLifePayments` fields take. A hybrid Phyrexian pip pays its life
+ * as its first colour.
+ */
+export function phyrexianLifePaymentColors(manaCost: string, lifePipIndices: readonly number[]): string[] {
+  const symbols = parseManaCost(manaCost)
+  return lifePipIndices.map((index) => {
+    const color = symbols[index]?.split('/')[0] ?? ''
+    return PHYREXIAN_PIP_COLOR_NAME[color] ?? color
+  })
+}

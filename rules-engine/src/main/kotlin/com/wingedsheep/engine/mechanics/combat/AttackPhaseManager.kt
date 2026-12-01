@@ -582,6 +582,7 @@ internal class AttackPhaseManager(
                     autoPaySuggestion = autoPaySuggestion,
                     canDecline = true,
                     suggestedPhyrexianLifePayments = suggestedLife,
+                    phyrexianLifePayable = manaCost.phyrexianSymbols.isNotEmpty(),
                 )
             },
             answer = continuation,

@@ -910,7 +910,20 @@ data class SelectManaSourcesDecision(
      * choice comes back in [ManaSourcesSelectedResponse.phyrexianLifePayments]. Empty otherwise.
      */
     val suggestedPhyrexianLifePayments: List<com.wingedsheep.sdk.core.Color> = emptyList(),
-) : PendingDecision
+    /**
+     * Whether this payment accepts 2 life for each Phyrexian pip of [requiredCost] — only combat
+     * taxes read [ManaSourcesSelectedResponse.phyrexianLifePayments] today, so only their prompts
+     * set it, and the client shows its Mana | 2 Life toggles only when it is set.
+     */
+    val phyrexianLifePayable: Boolean = false,
+) : PendingDecision {
+    /**
+     * Whether `autoPay = true` can pay this: the solver found sources, or the whole cost goes to
+     * life (Norn's Annex's {W/P} with no white source), which leaves no sources to suggest.
+     */
+    val autoPayable: Boolean
+        get() = autoPaySuggestion.isNotEmpty() || suggestedPhyrexianLifePayments.isNotEmpty()
+}
 
 /**
  * An untapped artifact/creature offered as a Waterbend tap-to-help for a Ward—Waterbend payment.
@@ -1244,7 +1257,8 @@ data class ManaSourcesSelectedResponse(
      * Colours of the Phyrexian pips of the required cost the player pays with 2 life each instead
      * of mana (CR 107.4f) — a multiset, like [PaymentStrategy.Explicit.phyrexianLifePayments].
      * Ignored with [autoPay], where the engine picks the fewest life payments that make the cost
-     * payable. Only combat-tax payments read it; a cost without Phyrexian symbols rejects it.
+     * payable. Only combat-tax payments ([SelectManaSourcesDecision.phyrexianLifePayable]) read it,
+     * rejecting a multiset the cost's Phyrexian pips don't hold; other payment prompts ignore it.
      */
     val phyrexianLifePayments: List<com.wingedsheep.sdk.core.Color> = emptyList(),
 ) : DecisionResponse {
