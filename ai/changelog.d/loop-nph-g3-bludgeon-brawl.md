@@ -1,1 +1,1 @@
-- #TBD The AI now reads a granted static ability ("[group] have '<static>'") as the ability itself — Bludgeon Brawl reads as a pump instead of an unrecognised static, and the AI uses the equip abilities it grants
+- #4951 The AI now reads a granted static ability ("[group] have '<static>'") as the ability itself — Bludgeon Brawl reads as a pump instead of an unrecognised static, and the AI uses the equip abilities it grants
