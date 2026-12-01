@@ -886,16 +886,26 @@ object Conditions {
         )
 
     /**
-     * If you have more life than an opponent.
+     * If you have more life than an opponent — any single opponent, so it compares against the
+     * fewest life among opponents.
      */
     val MoreLifeThanOpponent: ConditionInterface =
-        Compare(DynamicAmount.LifeTotal(Player.You), ComparisonOperator.GT, DynamicAmount.LifeTotal(Player.EachOpponent))
+        Compare(
+            DynamicAmount.LifeTotal(Player.You),
+            ComparisonOperator.GT,
+            DynamicAmount.LeastAmongPlayers(Player.EachOpponent, DynamicAmount.LifeTotal(Player.You))
+        )
 
     /**
-     * If you have less life than an opponent.
+     * If you have less life than an opponent — any single opponent, so it compares against the
+     * greatest life among opponents.
      */
     val LessLifeThanOpponent: ConditionInterface =
-        Compare(DynamicAmount.LifeTotal(Player.You), ComparisonOperator.LT, DynamicAmount.LifeTotal(Player.EachOpponent))
+        Compare(
+            DynamicAmount.LifeTotal(Player.You),
+            ComparisonOperator.LT,
+            DynamicAmount.GreatestAmongPlayers(Player.EachOpponent, DynamicAmount.LifeTotal(Player.You))
+        )
 
     // =========================================================================
     // Hand Conditions (via Compare / Exists)

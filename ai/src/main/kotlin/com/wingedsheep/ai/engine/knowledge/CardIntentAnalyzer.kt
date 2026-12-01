@@ -3615,8 +3615,7 @@ object CardIntentAnalyzer {
         if (group.baseFilter.controllerPredicate == ControllerPredicate.ControlledByYou) return false
         return EffectWalker.payoffLeaves(body).any {
             it is GiveControlToTargetPlayerEffect && it.permanent == EffectTarget.IterationEntity &&
-                (it.newController is EffectTarget.PipelineTarget || it.newController is EffectTarget.BoundVariable ||
-                    it.newController is EffectTarget.ContextTarget)
+                (it.newController is EffectTarget.PipelineTarget || it.newController is EffectTarget.BoundVariable)
         }
     }
 
