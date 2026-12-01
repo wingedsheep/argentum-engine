@@ -1335,6 +1335,35 @@ class PipelineBuilder private constructor(private val shared: Shared) {
     }
 
     /**
+     * [forEachInGroupCollecting] for one collection whose **running union is visible to the body**:
+     * [block] receives `soFar` — everything earlier iterations recorded — and returns this
+     * iteration's handle, which is appended to it. The body can then exclude what earlier
+     * members already found, so repeated finds stay distinct. "For each creature you control, you
+     * may search your library for a creature card with the same name as that creature. Put those
+     * cards onto the battlefield" (Doubling Chant): two Grizzly Bears find two different Bears —
+     * `gather(library, SharesNameWith(IterationEntity))` then `exclude(it, soFar)` before choosing.
+     * Same engine effect ([com.wingedsheep.sdk.scripting.effects.ForEachInGroupCollectingEffect]):
+     * the loop already publishes the aggregate to the outer scope after each iteration.
+     */
+    fun forEachInGroupAccumulating(
+        filter: GroupFilter,
+        block: PipelineBuilder.(soFar: CollectionSlot) -> CollectionSlot
+    ): CollectionSlot {
+        nextIndex()
+        val aggregate = CollectionSlot(slotKey("collected", nextIndex(), null))
+        val inner = PipelineBuilder(shared)
+        val each = inner.block(aggregate)
+        require(inner.steps.isNotEmpty()) { "forEachInGroupAccumulating { } must add at least one step" }
+        require(each.key != aggregate.key) { "forEachInGroupAccumulating { } must return this iteration's slot, not soFar" }
+        steps += com.wingedsheep.sdk.scripting.effects.ForEachInGroupCollectingEffect(
+            filter = filter,
+            effects = inner.steps.toList(),
+            collectCollections = mapOf(each.key to aggregate.key)
+        )
+        return aggregate
+    }
+
+    /**
      * Run [block] as the body of a do-while loop ([com.wingedsheep.sdk.scripting.effects.RepeatWhileEffect])
      * — once, then again while [repeatCondition] holds — and return, for each collection handle
      * [block] returns, the union of that collection across every pass. Each pass starts from a

@@ -5277,7 +5277,9 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   `forEachInGroupCollecting` pipeline verb with `storeEntity(onlyIf = …)` recording the members:
   **Rakdos, the Showstopper** ("flip a coin for each creature that isn't a Demon, Devil, or Imp.
   Destroy each creature whose coin comes up tails") flips per creature, records it on tails, then
-  destroys the aggregate in one simultaneous destroy.
+  destroys the aggregate in one simultaneous destroy. The aggregate is published to the outer scope
+  after every iteration (and on resuming from a paused body), so a body may read it too: the
+  `forEachInGroupAccumulating` verb hands it in as `soFar` for "distinct finds" (Doubling Chant).
 - `Effects.If(condition, then, otherwise?, descriptionOverride?)` — "If [condition], [then].
   Otherwise, [otherwise]." Lowers to `GatedEffect(Gate.WhenCondition(condition), then, otherwise)`. It
   is a synchronous state test — no decision, no pause. Engine paths that recognize a conditional branch
@@ -5998,6 +6000,7 @@ with cards):
 | `forEachCaptured(collection, original, controllers) { count -> … }` | `ForEachCapturedControllerEffect` |
 | `forEachPlayerCollecting(players) { …; listOf(slotA, slotB) }` → the per-iteration collections unioned across players | `ForEachPlayerCollectingEffect` |
 | `forEachInGroupCollecting(filter) { …; listOf(slotA) }` → the per-member collections unioned across every battlefield object matching `filter` (visited object = `IterationEntity`). Rakdos, the Showstopper: `val (tails) = forEachInGroupCollecting(GroupFilter(Creature.notSubtype(DEMON).notSubtype(DEVIL).notSubtype(IMP))) { val heads = runStoringNumber { Effects.FlipCoins(1, storeHeadsAs = it) }; listOf(storeEntity(onlyIf = Compare(heads.amount, EQ, Fixed(0)))) }` then `destroy(tails)` | `ForEachInGroupCollectingEffect` |
+| `forEachInGroupAccumulating(filter) { soFar -> …; slot }` → `forEachInGroupCollecting` for one collection whose **running union is visible to the body** as `soFar` (everything earlier iterations recorded), so repeated finds stay distinct. Doubling Chant: `val found = forEachInGroupAccumulating(GroupFilter(Creature.youControl())) { soFar -> run(May(Pipeline { val same = gather(FromZone(LIBRARY, You, Creature.sharingNameWith(IterationEntity)), search = true); pick = chooseUpTo(1, exclude(same, soFar)) })); pick }` (the May's inline pipeline hands its handle out through a captured local `var`) then `move(found, battlefield)` — two Grizzly Bears find two different Bears | `ForEachInGroupCollectingEffect` |
 | `repeatCollecting(repeatCondition) { …; listOf(slotA, slotB) }` → the body run as a do-while loop, each returned collection unioned across every pass (published once the loop stops). Struggle for Sanity: `repeatCollecting(WhileCondition(Exists(opponent.asPlayer, Zone.HAND))) { gather hand; chooseExactlySplit(1, chooser = TargetPlayer) → exile; chooseExactly(1, rest) → exile; listOf(theirPick, yourPick) }` then `toHand(theirs)` / `toGraveyard(yours)` | `RepeatWhileEffect(collectCollections = …)` |
 | `repeatProcess { …; RepeatCondition }` → the body run as a do-while loop whose condition the block *returns*, so it can read the slots the body just filled. Delina, Wild Mage: `repeatProcess { val roll = rollDiceResult(sides = 20); ifThen(…) { run(token) }; PlayerChooses(Controller, "Roll again?", onlyIf = between(15, 20)) }` | `RepeatWhileEffect` |
 | `eachPlayerChoosesCreatureType()` → `StringListSlot` | `EachPlayerChoosesCreatureTypeEffect` |

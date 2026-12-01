@@ -67,8 +67,24 @@ class ForEachInGroupCollectingTest : FunSpec({
         }
     }
 
+    // Running union visible to the body: each iteration picks a creature no earlier one picked.
+    val distinctPicks = card("Distinct Picks") {
+        manaCost = "{B}"
+        typeLine = "Sorcery"
+        oracleText = "For each creature, choose a creature not already chosen. Destroy each chosen creature."
+        spell {
+            effect = Effects.Pipeline {
+                val chosen = forEachInGroupAccumulating(GroupFilter(GameObjectFilter.Creature)) { soFar ->
+                    val all = gather(GameObjectFilter.Creature)
+                    chooseExactly(1, from = exclude(all, soFar), alwaysPrompt = true)
+                }
+                destroy(chosen)
+            }
+        }
+    }
+
     fun driver(): GameTestDriver = GameTestDriver().apply {
-        registerCards(TestCards.all + listOf(cullTheSmall, pickAndPurge))
+        registerCards(TestCards.all + listOf(cullTheSmall, pickAndPurge, distinctPicks))
         initMirrorMatch(deck = Deck.of("Swamp" to 20), startingLife = 20)
         passPriorityUntil(Step.PRECOMBAT_MAIN)
     }
@@ -120,6 +136,41 @@ class ForEachInGroupCollectingTest : FunSpec({
             d.getGraveyardCardNames(them) shouldBe listOf("Savannah Lions")
             d.getPermanents(me).filter { it == lions || it == courser } shouldBe listOf(courser)
             d.getPermanents(them).contains(theirLions) shouldBe false
+        }
+    }
+
+    test("forEachInGroupAccumulating shows each body what earlier iterations recorded, across pauses") {
+        val d = driver()
+        val me = d.activePlayer!!
+        val them = d.getOpponent(me)
+        d.putCreatureOnBattlefield(me, "Savannah Lions")
+        d.putCreatureOnBattlefield(me, "Centaur Courser")
+        d.putCreatureOnBattlefield(them, "Savannah Lions")
+        val spell = d.putCardInHand(me, "Distinct Picks")
+        d.giveMana(me, Color.BLACK, 1)
+
+        d.castSpell(me, spell)
+        d.bothPass()
+
+        val picked = mutableListOf<com.wingedsheep.sdk.model.EntityId>()
+        val offerSizes = mutableListOf<Int>()
+        repeat(3) {
+            val decision = d.state.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>()
+            withClue("no earlier pick is offered again") {
+                decision.options.none { it in picked } shouldBe true
+            }
+            offerSizes += decision.options.size
+            val pick = decision.options.first()
+            picked += pick
+            d.submitCardSelection(me, listOf(pick))
+        }
+
+        withClue("the offers shrink by one per iteration, and every distinct pick is destroyed") {
+            offerSizes shouldBe listOf(3, 2, 1)
+            d.state.pendingDecision shouldBe null
+            d.getGraveyardCardNames(me) shouldContainExactlyInAnyOrder
+                listOf("Distinct Picks", "Savannah Lions", "Centaur Courser")
+            d.getGraveyardCardNames(them) shouldBe listOf("Savannah Lions")
         }
     }
 })
