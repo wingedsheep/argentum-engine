@@ -724,7 +724,7 @@ Also (1–2 cards each): `APlayerControlsMostOfSubtype`, `AnOpponentLifeAtMost`,
 | `SharesCreatureTypeWith` | 4 | Konda's Banner; Invasion of New Capenna; Mana Echoes; Alpha Status |
 | `SharesNameWith` | 4 | Extraplanar Lens; Spellweaver Helix; Bloodbond March; Circle of Confinement |
 | `AbilitySourceMatches` | 3 | Brown Ouphe; Echo, Perceptive Prodigy; Scientist Supreme of A.I.M. |
-| `HasXInManaCost` | 3 | Gaddock Teeg; Rosheen, Roaring Prophet; Paradox Surveyor |
+| `HasManaSymbolInCost(X)` | 3 | Gaddock Teeg; Rosheen, Roaring Prophet; Paradox Surveyor |
 | `IsDoubleFaced` | 3 | Invasion of Pyrulea; Overgrown Pest; Nick Fury, Agent of S.H.I.E.L.D. |
 | `IsTriggeredAbility` | 3 | Kirol, Attentive First-Year; Consign to Memory; Spider-Sense |
 | `NameEqualsChosenComponent` | 3 | Skyseer's Chariot; Petrified Hamlet; Sorcerous Spyglass |

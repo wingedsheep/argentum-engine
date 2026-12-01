@@ -500,7 +500,7 @@ Cards: Colfenor's Plans
 
 Forbid noncreature spells above the printed mana-value threshold and noncreature spells with X in their mana costs.
 
-**Engine support:** Supported vocabulary: `PlayersCantCastSpells(spellFilter=...)` (used by [Grid Monitor](../../../mtg-sets/2003-2007/src/main/kotlin/com/wingedsheep/mtg/sets/definitions/mrd/cards/GridMonitor.kt)), `CardPredicate.HasXInManaCost` and mana-value predicates. Gaddock Teeg remains unauthored; use both restrictions together and test alternative/free casts.
+**Engine support:** Supported vocabulary: `PlayersCantCastSpells(spellFilter=...)` (used by [Grid Monitor](../../../mtg-sets/2003-2007/src/main/kotlin/com/wingedsheep/mtg/sets/definitions/mrd/cards/GridMonitor.kt)), `CardPredicate.HasManaSymbolInCost(ManaSymbolKind.X)` and mana-value predicates. Gaddock Teeg remains unauthored; use both restrictions together and test alternative/free casts.
 
 Cards: Gaddock Teeg
 

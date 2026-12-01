@@ -161,7 +161,8 @@ enum class ManaSymbolKind(val oracleSymbol: String) {
 
     /**
      * A Phyrexian symbol, `{B/P}`, or a hybrid Phyrexian one, `{R/G/P}` (CR 107.4f) — Rage
-     * Extractor's "a spell with {H} in its mana cost" (Oracle's {H} is "any Phyrexian symbol"). The symbol counts however it was paid.
+     * Extractor's "a spell with {H} in its mana cost" (Oracle's {H} is "any Phyrexian symbol").
+     * The symbol counts however it was paid.
      */
     PHYREXIAN("{H}");
 
