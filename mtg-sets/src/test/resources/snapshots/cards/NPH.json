@@ -2946,6 +2946,69 @@
     ]
 }
 
+// Rage Extractor
+{
+    "name": "Rage Extractor",
+    "manaCost": "{4}{R/P}",
+    "typeLine": "Artifact",
+    "oracleText": "({R/P} can be paid with either {R} or 2 life.)\nWhenever you cast a spell with {H} in its mana cost, this artifact deals damage equal to that spell's mana value to any target.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Rage Extractor:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "HasManaSymbolInCost",
+                                "kind": "PHYREXIAN"
+                            }
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "ContextProperty",
+                        "key": "TRIGGERING_SPELL_MANA_VALUE"
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "AnyTarget",
+                    "id": "t0"
+                },
+                "descriptionOverride": "Whenever you cast a spell with {H} in its mana cost, Rage Extractor deals damage equal to that spell's mana value to any target."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "91",
+        "rarity": "UNCOMMON",
+        "artist": "Raymond Swanland",
+        "flavorText": "New Phyrexia is an engine that both consumes and creates malice.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/8/d8cebc2c-a46b-4459-b62b-7fce1a744b11.jpg?1783941307",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "Rage Extractor's ability checks for any spell you cast with any Phyrexian mana symbol in its mana cost, regardless of that symbol's color or how the cost was paid."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "To calculate the mana value of a card with Phyrexian mana symbols in its cost, count each Phyrexian mana symbol as 1."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Remember the Fallen
 {
     "name": "Remember the Fallen",

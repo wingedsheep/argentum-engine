@@ -1372,7 +1372,7 @@ class CastZoneResolver(
                 is CardPredicate.ManaValueAtLeast -> cmc >= predicate.min
                 is CardPredicate.ManaValueIsEven -> cmc % 2 == 0
                 is CardPredicate.ManaValueIsOdd -> cmc % 2 != 0
-                is CardPredicate.HasXInManaCost -> card.manaCost.hasX
+                is CardPredicate.HasManaSymbolInCost -> card.manaCost.has(predicate.kind)
                 is CardPredicate.HasRepeatedManaSymbol -> card.manaCost.hasRepeatedSymbol
                 is CardPredicate.ManaCostIs -> card.manaCost == predicate.manaCost
                 is CardPredicate.ColoredManaSymbolsAtLeast ->

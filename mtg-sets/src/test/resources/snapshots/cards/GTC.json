@@ -5216,7 +5216,10 @@
                         "filter": {
                             "baseFilter": {
                                 "cardPredicates": [
-                                    "HasXInManaCost"
+                                    {
+                                        "type": "HasManaSymbolInCost",
+                                        "kind": "X"
+                                    }
                                 ]
                             },
                             "zone": "Stack"

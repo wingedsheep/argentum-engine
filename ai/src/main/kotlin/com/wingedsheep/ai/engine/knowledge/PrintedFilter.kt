@@ -104,7 +104,7 @@ internal object PrintedFilter {
             is CardPredicate.ManaValueAtLeast -> manaValue >= predicate.min
             CardPredicate.ManaValueIsEven -> manaValue % 2 == 0
             CardPredicate.ManaValueIsOdd -> manaValue % 2 == 1
-            CardPredicate.HasXInManaCost -> manaCost.hasX
+            is CardPredicate.HasManaSymbolInCost -> manaCost.has(predicate.kind)
             CardPredicate.HasCycling -> card.hasCycling
             is CardPredicate.PowerEquals -> stat(card, power = true) { it == predicate.value }
             is CardPredicate.BasePowerEquals -> stat(card, power = true) { it == predicate.value }

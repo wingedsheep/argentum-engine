@@ -10929,7 +10929,10 @@
                                         "type": "Or",
                                         "predicates": [
                                             "IsLand",
-                                            "HasXInManaCost"
+                                            {
+                                                "type": "HasManaSymbolInCost",
+                                                "kind": "X"
+                                            }
                                         ]
                                     }
                                 ]

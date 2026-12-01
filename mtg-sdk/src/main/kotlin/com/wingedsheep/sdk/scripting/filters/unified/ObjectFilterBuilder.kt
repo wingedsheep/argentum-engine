@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
+import com.wingedsheep.sdk.core.ManaSymbolKind
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.events.DamageType
@@ -280,7 +281,10 @@ interface ObjectFilterBuilder<out Self> {
     fun manaValueIsOdd() = withCardPredicate(CardPredicate.ManaValueIsOdd)
 
     /** Printed mana cost contains an {X} symbol (Paradox Surveyor). */
-    fun hasXInManaCost() = withCardPredicate(CardPredicate.HasXInManaCost)
+    fun hasXInManaCost() = withCardPredicate(CardPredicate.HasManaSymbolInCost(ManaSymbolKind.X))
+
+    /** Printed mana cost contains a Phyrexian (or hybrid Phyrexian) symbol — "with {H} in its mana cost" (Rage Extractor). */
+    fun hasPhyrexianManaSymbol() = withCardPredicate(CardPredicate.HasManaSymbolInCost(ManaSymbolKind.PHYREXIAN))
 
     /** Printed mana cost has the same mana symbol more than once — `{X}{X}{R}`, `{G}{G}` (Jegantha). */
     fun hasRepeatedManaSymbol() = withCardPredicate(CardPredicate.HasRepeatedManaSymbol)

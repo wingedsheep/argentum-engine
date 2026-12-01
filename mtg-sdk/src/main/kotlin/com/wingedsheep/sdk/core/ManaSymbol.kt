@@ -149,3 +149,24 @@ sealed interface ManaSymbol {
         fun generic(amount: Int): ManaSymbol = Generic(amount)
     }
 }
+
+/**
+ * A family of mana symbols a "with {…} in its mana cost" read asks about — the axis of
+ * `CardPredicate.HasManaSymbolInCost`. One symbol may belong to several kinds.
+ */
+@Serializable
+enum class ManaSymbolKind(val oracleSymbol: String) {
+    /** `{X}` (CR 107.3) — Paradox Surveyor, Gaddock Teeg, Frontline Medic. */
+    X("{X}"),
+
+    /**
+     * A Phyrexian symbol, `{B/P}`, or a hybrid Phyrexian one, `{R/G/P}` (CR 107.4f) — Rage
+     * Extractor's "a spell with {H} in its mana cost" (Oracle's {H} is "any Phyrexian symbol"). The symbol counts however it was paid.
+     */
+    PHYREXIAN("{H}");
+
+    fun matches(symbol: ManaSymbol): Boolean = when (this) {
+        X -> symbol is ManaSymbol.X
+        PHYREXIAN -> symbol is ManaSymbol.Phyrexian || symbol is ManaSymbol.HybridPhyrexian
+    }
+}

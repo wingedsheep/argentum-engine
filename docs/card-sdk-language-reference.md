@@ -7938,11 +7938,15 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
   no mana cost, CR 708.2) in every path — resolution, triggers, a cast proposed face down, and a static
   ability's affects-filter during projection — so *Void Winnower*'s `CantBlock(GroupFilter(Creature
   .opponentControls().manaValueIsEven()))` stops a face-down creature from blocking.
-- `.hasXInManaCost()` — the card's **printed** mana cost contains an `{X}` symbol (inspects
-  `manaCost.hasX`, not the computed mana value), so a spell cast with X=0 still matches by its
-  printed cost. Face-down objects (no mana cost) never match; the cast-record path returns `false`
-  (a record stores the resolved mana value, not the printed cost). Used by *Paradox Surveyor*
-  ("a card with {X} in its mana cost"). Underlying predicate: `CardPredicate.HasXInManaCost`.
+- `.hasXInManaCost()` / `.hasPhyrexianManaSymbol()` — the card's **printed** mana cost contains a
+  symbol of a `ManaSymbolKind`: `X` (`{X}`) or `PHYREXIAN` (any Phyrexian or hybrid Phyrexian pip,
+  `{R/P}` / `{R/G/P}`, CR 107.4f — Oracle writes "{H} in its mana cost"). It inspects the printed
+  symbols (`manaCost.has(kind)`), not the computed mana value or how the cost was paid, so a spell
+  cast with X=0, or with its Phyrexian pip paid by 2 life, still matches. Face-down objects (no mana
+  cost) never match; the cast-record path returns `false` (a record stores the resolved mana value,
+  not the printed cost). Used by *Paradox Surveyor* ("a card with {X} in its mana cost") and *Rage
+  Extractor* ("whenever you cast a spell with {H} in its mana cost"). Underlying predicate:
+  `CardPredicate.HasManaSymbolInCost(kind)`.
 - `.hasRepeatedManaSymbol()` — the card's **printed** mana cost holds the same symbol more than once
   (`{1}{G}{G}`, `{X}{X}{R}`, `{R/G}{R/G}`). Exact symbols compare, per Jegantha's ruling: hybrid
   `{R/G}` is its own symbol (`{R}{R/G}` has no repeat) and `{4}` is one symbol. No mana cost and

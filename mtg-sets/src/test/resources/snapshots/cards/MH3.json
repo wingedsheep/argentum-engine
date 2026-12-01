@@ -16260,7 +16260,10 @@
                             },
                             "filter": {
                                 "cardPredicates": [
-                                    "HasXInManaCost"
+                                    {
+                                        "type": "HasManaSymbolInCost",
+                                        "kind": "X"
+                                    }
                                 ]
                             },
                             "storeSelected": "selected2",
@@ -16296,7 +16299,10 @@
                                 "zone": "Hand",
                                 "filter": {
                                     "cardPredicates": [
-                                        "HasXInManaCost"
+                                        {
+                                            "type": "HasManaSymbolInCost",
+                                            "kind": "X"
+                                        }
                                     ]
                                 }
                             },

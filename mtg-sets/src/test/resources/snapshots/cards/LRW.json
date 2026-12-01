@@ -6325,7 +6325,10 @@
                             "type": "Not",
                             "predicate": "IsCreature"
                         },
-                        "HasXInManaCost"
+                        {
+                            "type": "HasManaSymbolInCost",
+                            "kind": "X"
+                        }
                     ]
                 }
             }

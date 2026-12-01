@@ -20,7 +20,7 @@ import io.kotest.matchers.shouldNotBe
  * or a card with {X} in its mana cost from among them and put it into your hand. Put the rest on the
  * bottom of your library in a random order.
  *
- * Exercises the new `CardPredicate.HasXInManaCost` (a "card with {X} in its mana cost") OR'd with
+ * Exercises the new `CardPredicate.HasManaSymbolInCost(ManaSymbolKind.X)` (a "card with {X} in its mana cost") OR'd with
  * land, surfaced as the optional reveal-to-hand selection.
  */
 class ParadoxSurveyorScenarioTest : FunSpec({

@@ -575,7 +575,7 @@ class PredicateEvaluator(
             is CardPredicate.HasSubtypeFromVariable,
             is CardPredicate.HasSubtypeInEachStoredGroup,
             is CardPredicate.HasSubtypeInStoredList,
-            CardPredicate.HasXInManaCost,
+            is CardPredicate.HasManaSymbolInCost,
             CardPredicate.HasRepeatedManaSymbol,
             is CardPredicate.ManaCostIs,
             CardPredicate.IsActivatedAbility,
@@ -1185,10 +1185,10 @@ class PredicateEvaluator(
                 val cmc = if (projectedValues?.isFaceDown == true) 0 else ManaValues.of(state, entityId, card)
                 cmc % 2 != 0
             }
-            CardPredicate.HasXInManaCost -> {
-                // Inspect the printed cost's {X} symbol, not the computed CMC. Face-down objects
+            is CardPredicate.HasManaSymbolInCost -> {
+                // Inspect the printed cost's symbols, not the computed CMC. Face-down objects
                 // (Rule 708.2 — no mana cost) never match.
-                if (projectedValues?.isFaceDown == true) false else card.manaCost.hasX
+                if (projectedValues?.isFaceDown == true) false else card.manaCost.has(predicate.kind)
             }
             CardPredicate.HasRepeatedManaSymbol ->
                 if (projectedValues?.isFaceDown == true) false else card.manaCost.hasRepeatedSymbol
@@ -3045,8 +3045,8 @@ class PredicateEvaluator(
             CardPredicate.ManaValueIsEven -> record.manaValue % 2 == 0
             CardPredicate.ManaValueIsOdd -> record.manaValue % 2 != 0
             // A cast-spell record stores the resolved mana value, not the printed cost, so we
-            // cannot recover whether {X} was in the printed cost — nor its colored pips.
-            CardPredicate.HasXInManaCost -> false
+            // cannot recover which symbols were in the printed cost — nor its colored pips.
+            is CardPredicate.HasManaSymbolInCost -> false
             CardPredicate.HasRepeatedManaSymbol -> false
             is CardPredicate.ManaCostIs -> false
             is CardPredicate.ColoredManaSymbolsAtLeast -> false
