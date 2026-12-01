@@ -5445,7 +5445,7 @@ Drifting Djinn
 Drifting Meadow
 Drifting Shade
 Drill Bit
-Drill Too Deep	polarity: AddCountersEffect
+Drill Too Deep
 Drinker of Sorrow
 Dripping Dead
 Dripping-Tongue Zubera
@@ -14663,7 +14663,7 @@ Pouncing Shoreshark
 Powder Ganger
 Power Armor
 Power Artifact	polarity: Aura>ReduceActivatedAbilityCost
-Power Conduit	polarity: AddCountersEffect
+Power Conduit
 Power Fist
 Power Leak
 Power Matrix
@@ -17979,12 +17979,14 @@ Skywinder Drake
 Skywing Aven
 Skywise Teachings
 Slab Hammer
+Slag Fiend
 Slag Strider
 Slagdrill Scrapper
 Slagstone Refinery
 Slagstorm
 Slagwoods Bridge
 Slagwurm Armor
+Slash Panther
 Slash of Light
 Slash of Talons
 Slash the Ranks
@@ -18515,6 +18517,7 @@ Spined Basher
 Spined Fluke
 Spined Karok
 Spined Megalodon
+Spined Thopter
 Spined Tyrranax
 Spined Wurm
 Spineless Thug
@@ -18534,6 +18537,7 @@ Spire Garden
 Spire Golem
 Spire Mangler
 Spire Mechcycle
+Spire Monitor
 Spire Owl
 Spire Patrol
 Spire Tracer
@@ -19332,6 +19336,7 @@ Sure-Footed Infiltrator
 Sureshot Sower
 Surge Engine	intent: ChangeColorEffect
 Surge Mare
+Surge Node
 Surge of Righteousness
 Surge of Salvation	timing: ForEach>GrantKeywordEffect; timing: GrantEvasionKeywordEffect
 Surge of Thoughtweft
@@ -19523,7 +19528,7 @@ Syr Gwyn, Hero of Ashvale
 Syr Konrad, the Grim
 Syr Vondam, Sunstar Exemplar
 Syr Vondam, the Lucent
-Systems Override	polarity: AddCountersEffect; polarity: CreateDelayedTriggerEffect
+Systems Override
 Sythis, Harvest's Hand
 Szadek, Lord of Secrets
 Szarel, Genesis Shepherd
@@ -20465,6 +20470,7 @@ Thundering Raiju
 Thundering Rebuke
 Thundering Sparkmage
 Thundering Spineback
+Thundering Tanadon
 Thundering Wurm
 Thunderkin Awakener
 Thundermane Dragon
@@ -20697,6 +20703,7 @@ Tormented Pariah
 Tormented Soul
 Tormented Thoughts
 Tormenting Voice
+Tormentor Exarch
 Tormentor's Helm
 Tormentor's Trident
 Tormod's Crypt
@@ -20894,6 +20901,7 @@ Treno, Dark City
 Trepanation Blade
 Trespasser il-Vec
 Trespasser's Curse
+Trespassing Souleater
 Trestle Troll
 Treva's Attendant
 Treva, the Renewer
@@ -21559,6 +21567,7 @@ Vanquisher's Banner
 Vantress Gargoyle
 Vantress Paladin
 Vantress Transmuter
+Vapor Snag
 Vaporkin
 Vaporous Djinn
 Variable Chaser
@@ -21585,6 +21594,7 @@ Vault 75: Middle School
 Vault 87: Forced Evolution
 Vault Plunderer
 Vault Robber
+Vault Skirge
 Vault of Champions
 Vault of Whispers
 Vault of the Archangel
@@ -21749,6 +21759,7 @@ Vicious Rumors
 Victim of Night
 Victimize
 Victor, Valgavoth's Seneschal
+Victorious Destruction
 Victory's Envoy
 View from Above	timing: GrantKeywordEffect
 Vigilance
@@ -21853,6 +21864,7 @@ Visions of Beyond
 Visions of Brutality
 Visions of Phyrexia
 Visions of Villainy
+Vital Splicer
 Vitality Charm
 Vitalize
 Vitalizing Cascade
@@ -22052,6 +22064,7 @@ Vulshok Berserker
 Vulshok Gauntlets
 Vulshok Heartstoker
 Vulshok Morningstar
+Vulshok Refugee
 Vulshok Replica
 Vulshok Sorcerer
 Vulshok Splitter
@@ -22238,7 +22251,7 @@ Warmind Infantry
 Warmth
 Warning
 Warp Artifact
-Warp Core	intent: AddCountersEffect; polarity: AddCountersEffect
+Warp Core
 Warp Speed
 Warp World
 Warpath Ghoul
@@ -22646,6 +22659,7 @@ Wing Commando
 Wing It
 Wing Shards
 Wing Snare
+Wing Splicer
 Wingbeat Warrior
 Wingblade Disciple
 Wingcrafter
