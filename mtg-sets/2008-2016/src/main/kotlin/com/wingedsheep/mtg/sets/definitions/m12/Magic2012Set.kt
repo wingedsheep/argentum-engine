@@ -16,7 +16,6 @@ object Magic2012Set : MtgSet {
     override val code = "M12"
     override val displayName = "Magic 2012"
     override val releaseDate = "2011-07-15"
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

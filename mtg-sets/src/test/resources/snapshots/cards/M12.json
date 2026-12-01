@@ -4255,6 +4255,97 @@
     "colorIdentityOverride": []
 }
 
+// Scrambleverse
+{
+    "name": "Scrambleverse",
+    "manaCost": "{6}{R}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "For each nonland permanent, choose a player at random. Then each player gains control of each permanent for which they were chosen. Untap those permanents.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "nonland permanent"
+                        }
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "SelectTarget",
+                                "requirement": {
+                                    "type": "TargetPlayer",
+                                    "descriptionOverride": "a player"
+                                },
+                                "storeAs": "target1",
+                                "nonTargeting": true,
+                                "atRandom": true
+                            },
+                            {
+                                "type": "GiveControlToTargetPlayer",
+                                "permanent": "IterationEntity",
+                                "newController": {
+                                    "type": "PipelineTarget",
+                                    "collectionName": "target1"
+                                }
+                            },
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "Entity",
+                                    "entity": "IterationEntity"
+                                },
+                                "storeAs": "entities3"
+                            }
+                        ]
+                    },
+                    "collectCollections": {
+                        "entities3": "collected4"
+                    }
+                },
+                {
+                    "type": "TapUntapCollection",
+                    "collectionName": "collected4",
+                    "tap": false
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "153",
+        "rarity": "RARE",
+        "artist": "Dan Murayama Scott",
+        "flavorText": "Sometimes a little chaos is in order.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/b/2b61fa9d-3f69-4632-be0e-09924ca88501.jpg?1783941065",
+        "rulings": [
+            {
+                "date": "2011-09-22",
+                "text": "Once Scrambleverse starts to resolve, no player may respond until it has finished resolving. For example, you can’t wait to see who will control a creature before deciding whether or not to activate one of its abilities."
+            },
+            {
+                "date": "2011-09-22",
+                "text": "For each nonland permanent, any player may be randomly chosen, including the permanent’s current controller."
+            },
+            {
+                "date": "2011-09-22",
+                "text": "All of the control-change effects happen at the same time."
+            },
+            {
+                "date": "2011-09-22",
+                "text": "Each nonland permanent will untap, no matter which player was randomly chosen to gain control of it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Skinshifter
 {
     "name": "Skinshifter",
@@ -4844,6 +4935,45 @@
     ]
 }
 
+// Sundial of the Infinite
+{
+    "name": "Sundial of the Infinite",
+    "manaCost": "{2}",
+    "typeLine": "Artifact",
+    "oracleText": "{1}, {T}: End the turn. Activate only during your turn. (Exile all spells and abilities from the stack. Discard down to your maximum hand size. Damage wears off, and \"this turn\" and \"until end of turn\" effects end.)",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Sundial of the Infinite:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": "EndTheTurn",
+                "restrictions": [
+                    "OnlyDuringYourTurn"
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "218",
+        "rarity": "RARE",
+        "artist": "Vincent Proce",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/6/36d3da9c-cb7a-4cea-b6e6-6722bd16c73c.jpg?1783941047"
+    },
+    "colorIdentityOverride": []
+}
+
 // Swiftfoot Boots
 {
     "name": "Swiftfoot Boots",
@@ -5128,6 +5258,114 @@
         ]
     },
     "colorIdentityOverride": []
+}
+
+// Timely Reinforcements
+{
+    "name": "Timely Reinforcements",
+    "manaCost": "{2}{W}",
+    "typeLine": "Sorcery",
+    "oracleText": "If you have less life than an opponent, you gain 6 life. If you control fewer creatures than an opponent, create three 1/1 white Soldier creature tokens.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "LifeTotal",
+                                "player": "You"
+                            },
+                            "operator": "LT",
+                            "right": {
+                                "type": "GreatestAmongPlayers",
+                                "players": "EachOpponent",
+                                "inner": {
+                                    "type": "LifeTotal",
+                                    "player": "You"
+                                }
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "GainLife",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 6
+                        }
+                    }
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "GreatestAmongPlayers",
+                                "players": "EachOpponent",
+                                "inner": {
+                                    "type": "AggregateBattlefield",
+                                    "player": "You",
+                                    "filter": "creature"
+                                }
+                            },
+                            "operator": "GT",
+                            "right": {
+                                "type": "AggregateBattlefield",
+                                "player": "You",
+                                "filter": "creature"
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "CreateToken",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 3
+                        },
+                        "power": 1,
+                        "toughness": 1,
+                        "colors": [
+                            "WHITE"
+                        ],
+                        "creatureTypes": [
+                            "Soldier"
+                        ],
+                        "imageUri": "https://cards.scryfall.io/normal/front/7/c/7c2a26d0-2687-41f6-99b9-6ed4e5e8a5e4.jpg?1783941037"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "40",
+        "rarity": "UNCOMMON",
+        "artist": "Tomasz Jedruszek",
+        "flavorText": "The gods are not always kind, but they do have a soft spot for plucky underdogs.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/a/6ae4669c-e526-4c24-9c25-38cb5c5ef59b.jpg?1783941096",
+        "rulings": [
+            {
+                "date": "2011-09-22",
+                "text": "You compare life totals with each of your opponents when Timely Reinforcements resolves. At that time, if you have less life than an opponent, you'll gain 6 life. Similarly, you compare the number of creatures you control with the number of creatures each opponent controls when Timely Reinforcements resolves."
+            },
+            {
+                "date": "2011-09-22",
+                "text": "In a multiplayer game, you consider each opponent. If you have less life than one of your opponents and fewer creatures than one of your opponents (although this may be a different opponent), you'll get both bonuses."
+            },
+            {
+                "date": "2011-09-22",
+                "text": "In a Two-Headed Giant game, you'll compare your team's life total with the opposing team's life total. You'll then compare the number of creatures you control (ignoring creatures your teammate controls) to the number of creatures each opponent controls separately."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
 }
 
 // Titanic Growth

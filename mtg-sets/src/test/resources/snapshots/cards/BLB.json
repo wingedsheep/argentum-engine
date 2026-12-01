@@ -1111,8 +1111,12 @@
                                     },
                                     "operator": "LT",
                                     "right": {
-                                        "type": "LifeTotal",
-                                        "player": "EachOpponent"
+                                        "type": "GreatestAmongPlayers",
+                                        "players": "EachOpponent",
+                                        "inner": {
+                                            "type": "LifeTotal",
+                                            "player": "You"
+                                        }
                                     }
                                 }
                             },

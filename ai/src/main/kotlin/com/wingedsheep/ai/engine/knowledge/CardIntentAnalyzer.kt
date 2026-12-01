@@ -3376,6 +3376,11 @@ object CardIntentAnalyzer {
             val space = effect.space
             when {
                 space is IterationSpace.Group && IntentTag.REMOVAL in inner && !bitesOnlyAChosenTarget(effect.body) -> inner + IntentTag.SWEEPER
+                // "For each nonland permanent, choose a player at random. Then each player gains
+                // control of each permanent for which they were chosen" (Scrambleverse): their
+                // permanents handed out one by one to a player picked per visit — some land with us,
+                // taken as [GainControlEffect] takes them — a steal, priced as removal.
+                space is IterationSpace.Group && redistributesControl(space.filter, effect.body) -> inner + IntentTag.REMOVAL
                 // "For each player, destroy the creatures they control (but one)": the pipeline
                 // gathers `You` — the iterated player — so it only reads as a wrath in the
                 // iteration's frame. See [destroyAll].
@@ -3598,6 +3603,20 @@ object CardIntentAnalyzer {
     private fun untapsOurCreatures(effect: Effect): Boolean {
         val space = (effect as? ForEachEffect)?.space as? IterationSpace.Group ?: return false
         return untapsOurCreatures(space.filter, effect.body)
+    }
+
+    /**
+     * Whether [body], iterated over [group], hands each visited permanent to a player chosen inside
+     * the iteration (a pipeline, bound or context slot, not a named opponent) — Scrambleverse's redistribution.
+     * The group must reach past our own side, so opponents' permanents are among those moved; an
+     * opponent named outright (Rohgahh of Kher Keep's Kobolds to the chosen opponent) is a giveaway.
+     */
+    private fun redistributesControl(group: GroupFilter, body: Effect): Boolean {
+        if (group.baseFilter.controllerPredicate == ControllerPredicate.ControlledByYou) return false
+        return EffectWalker.payoffLeaves(body).any {
+            it is GiveControlToTargetPlayerEffect && it.permanent == EffectTarget.IterationEntity &&
+                (it.newController is EffectTarget.PipelineTarget || it.newController is EffectTarget.BoundVariable)
+        }
     }
 
     private fun untapsOurCreatures(group: GroupFilter, body: Effect): Boolean {

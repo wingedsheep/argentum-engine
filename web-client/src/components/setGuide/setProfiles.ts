@@ -606,6 +606,23 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Devotion', inPlay: 'Gods and devotion payoffs reward heavy commitment to one or two colours, making splashes costlier.' },
     ],
   },
+  M12: {
+    tagline: 'A classic core set where red and black bloodthirst decks punish a player who cannot block, blue Phantasmal illusions hit hard but vanish when targeted, and five Titans loom over the late game.',
+    setting: 'A core set gathered from across the Multiverse, led by Chandra, Garruk, Gideon, Jace and Sorin Markov.',
+    gameplay: 'Games are straightforward and creature-driven, decided by curve, combat tricks and the removal at common. Bloodthirst creatures enter with +1/+1 counters if an opponent took damage this turn, so red and black decks attack early and often to keep them online. Blue Phantasmal creatures are cheap and oversized but die the moment anything targets them, and the Titans and Sorin Markov end long games on their own.',
+    tips: [
+      'Bloodthirst checks damage this turn: attack or ping first, then cast the bloodthirst creature in your second main phase.',
+      'Any targeted spell or ability kills a Phantasmal creature, even a cheap pump or an aura, so hold one for the illusion across the table.',
+      'Removal like Doom Blade, Pacifism and Chandra\'s Outrage is plentiful at common: pick it early.',
+    ],
+    tryIf: 'classic core-set Limited and early aggression that rewards connecting',
+    power: 3, speed: 3, complexity: 2,
+    themes: ['aggro', 'flyers', 'bigThings'],
+    mechanics: [
+      { name: 'Bloodthirst', inPlay: 'A creature with bloodthirst grows only if an opponent was dealt damage this turn, so the order of your attack and your main-phase casts matters.' },
+      { name: 'Phantasmal illusions', inPlay: 'Illusions are sacrificed when they become the target of a spell or ability, so they trade badly against any targeted effect but well against everything else.' },
+    ],
+  },
   M13: {
     tagline: 'A classic core set built around exalted: knights, soldiers and Sublime Archangel reward attacking with one creature at a time.',
     setting: 'A core set gathered from across the Multiverse, led by Nicol Bolas, Ajani, Chandra, Garruk, Jace and Liliana.',
