@@ -2098,7 +2098,7 @@ class CostCalculator(
             CardPredicate.PowerGreaterThanBase -> false
             CardPredicate.ManaValueIsEven -> manaValue % 2 == 0
             CardPredicate.ManaValueIsOdd -> manaValue % 2 != 0
-            CardPredicate.HasXInManaCost -> cardDef.manaCost.hasX
+            is CardPredicate.HasManaSymbolInCost -> cardDef.manaCost.has(predicate.kind)
             CardPredicate.HasRepeatedManaSymbol -> cardDef.manaCost.hasRepeatedSymbol
             is CardPredicate.ManaCostIs -> cardDef.manaCost == predicate.manaCost
             is CardPredicate.ColoredManaSymbolsAtLeast ->

@@ -1926,9 +1926,9 @@ class TriggerMatcher(
                 val cmc = if (isFaceDown) 0 else ManaValues.of(projected.getBaseState(), entityId, cardComponent)
                 cmc % 2 != 0
             }
-            com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasXInManaCost ->
-                // Printed cost's {X} symbol, not the computed CMC. Face-down has no mana cost.
-                if (isFaceDown) false else cardComponent.manaCost.hasX
+            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasManaSymbolInCost ->
+                // Printed cost's symbols, not the computed CMC. Face-down has no mana cost.
+                if (isFaceDown) false else cardComponent.manaCost.has(predicate.kind)
             com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasRepeatedManaSymbol ->
                 if (isFaceDown) false else cardComponent.manaCost.hasRepeatedSymbol
             is com.wingedsheep.sdk.scripting.predicates.CardPredicate.ManaCostIs ->

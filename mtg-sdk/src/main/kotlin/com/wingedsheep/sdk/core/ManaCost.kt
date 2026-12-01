@@ -48,6 +48,9 @@ data class ManaCost(val symbols: List<ManaSymbol>) {
     val hasX: Boolean
         get() = symbols.any { it is ManaSymbol.X }
 
+    /** True when at least one symbol of this cost is of [kind] — `{X}`, `{P}` (see [ManaSymbolKind]). */
+    fun has(kind: ManaSymbolKind): Boolean = symbols.any { kind.matches(it) }
+
     val xCount: Int
         get() = symbols.count { it is ManaSymbol.X }
 

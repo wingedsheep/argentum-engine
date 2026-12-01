@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.sos.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.ManaSymbolKind
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -19,7 +20,7 @@ import com.wingedsheep.sdk.scripting.predicates.CardPredicate
  * or a card with {X} in its mana cost from among them and put it into your hand. Put the rest on the
  * bottom of your library in a random order.
  *
- * "A card with {X} in its mana cost" is the new `CardPredicate.HasXInManaCost` (inspects the printed
+ * "A card with {X} in its mana cost" is `CardPredicate.HasManaSymbolInCost(ManaSymbolKind.X)` (inspects the printed
  * cost's {X} symbol, not the computed mana value), OR'd with `IsLand`. The reveal-and-take is the
  * look-at-top filtered-keep / bottom pipeline (Gather top 5 → optional `ChooseUpTo(1)` filtered
  * Select → kept revealed to hand, rest to the bottom in a random order).
@@ -45,7 +46,7 @@ val ParadoxSurveyor = card("Paradox Surveyor") {
                 from = looked,
                 filter = GameObjectFilter(
                     cardPredicates = listOf(
-                        CardPredicate.Or(listOf(CardPredicate.IsLand, CardPredicate.HasXInManaCost))
+                        CardPredicate.Or(listOf(CardPredicate.IsLand, CardPredicate.HasManaSymbolInCost(ManaSymbolKind.X)))
                     )
                 ),
                 selectedLabel = "Put in hand",

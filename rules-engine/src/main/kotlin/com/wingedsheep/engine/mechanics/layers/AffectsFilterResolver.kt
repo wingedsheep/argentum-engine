@@ -1194,7 +1194,7 @@ internal class AffectsFilterResolver(
         }
         CardPredicate.ManaValueIsEven -> faceDownAwareManaValue(card, isFaceDown) % 2 == 0
         CardPredicate.ManaValueIsOdd -> faceDownAwareManaValue(card, isFaceDown) % 2 != 0
-        CardPredicate.HasXInManaCost -> if (isFaceDown) false else card.manaCost.hasX
+        is CardPredicate.HasManaSymbolInCost -> if (isFaceDown) false else card.manaCost.has(predicate.kind)
         CardPredicate.HasRepeatedManaSymbol -> if (isFaceDown) false else card.manaCost.hasRepeatedSymbol
         is CardPredicate.ManaCostIs -> if (isFaceDown) false else card.manaCost == predicate.manaCost
         is CardPredicate.ColoredManaSymbolsAtLeast ->

@@ -161,7 +161,7 @@ object CompanionEligibility {
             is CardPredicate.ManaValueAtLeast -> manaValue >= predicate.min
             CardPredicate.ManaValueIsEven -> manaValue % 2 == 0
             CardPredicate.ManaValueIsOdd -> manaValue % 2 == 1
-            CardPredicate.HasXInManaCost -> manaCost.hasX
+            is CardPredicate.HasManaSymbolInCost -> manaCost.has(predicate.kind)
             CardPredicate.HasRepeatedManaSymbol -> manaCost.hasRepeatedSymbol
             is CardPredicate.ManaCostIs -> manaCost == predicate.manaCost
             // Zirda's "has an activated ability" in deck construction (ruling): any printed
