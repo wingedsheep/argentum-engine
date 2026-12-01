@@ -21,7 +21,6 @@ object NewPhyrexiaSet : MtgSet {
     override val displayName = "New Phyrexia"
     override val releaseDate = "2011-05-13"
     override val block = "Scars of Mirrodin"
-    override val basicLandsFallbackCode = "POR"
     override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
@@ -30,6 +29,10 @@ object NewPhyrexiaSet : MtgSet {
 
     override val printings: List<Printing> by lazy {
         CardDiscovery.findPrintingsIn(CARDS_PACKAGE)
+    }
+
+    override val basicLands: List<CardDefinition> by lazy {
+        CardDiscovery.findBasicLandsIn(CARDS_PACKAGE, code)
     }
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.nph.cards"

@@ -1,0 +1,149 @@
+{
+  "Artillerize": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Beast Within": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Blind Zealot": [
+    "removal",
+    "creature-removal"
+  ],
+  "Brutalizer Exarch": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Cathedral Membrane": [
+    "removal",
+    "creature-removal"
+  ],
+  "Corrosive Gale": [
+    "removal",
+    "creature-removal"
+  ],
+  "Dismember": [
+    "removal",
+    "creature-removal"
+  ],
+  "Dispatch": [
+    "removal",
+    "creature-removal"
+  ],
+  "Elesh Norn, Grand Cenobite": [
+    "removal",
+    "creature-removal"
+  ],
+  "Enslave": [
+    "removal",
+    "creature-removal"
+  ],
+  "Exclusion Ritual": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Fallen Ferromancer": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Geth's Verdict": [
+    "removal",
+    "creature-removal"
+  ],
+  "Glissa's Scorn": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Gremlin Mine": [
+    "removal",
+    "creature-removal",
+    "artifact-removal"
+  ],
+  "Grim Affliction": [
+    "removal",
+    "creature-removal"
+  ],
+  "Gut Shot": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Ichor Explosion": [
+    "removal",
+    "creature-removal"
+  ],
+  "Karn Liberated": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Leeching Bite": [
+    "removal",
+    "creature-removal"
+  ],
+  "Life's Finale": [
+    "removal",
+    "creature-removal"
+  ],
+  "Numbing Dose": [
+    "removal",
+    "creature-removal",
+    "artifact-removal"
+  ],
+  "Parasitic Implant": [
+    "removal",
+    "creature-removal"
+  ],
+  "Phyrexian Ingester": [
+    "removal",
+    "creature-removal"
+  ],
+  "Pith Driller": [
+    "removal",
+    "creature-removal"
+  ],
+  "Rage Extractor": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Sheoldred, Whispering One": [
+    "removal",
+    "creature-removal"
+  ],
+  "Shrine of Burning Rage": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Tormentor Exarch": [
+    "removal",
+    "creature-removal"
+  ],
+  "Victorious Destruction": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Volt Charge": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Whipflare": [
+    "removal",
+    "creature-removal"
+  ]
+}

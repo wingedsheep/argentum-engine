@@ -1,0 +1,1 @@
+- #PR The AI drafts New Phyrexia from a first-party pick table instead of guessing, and reads a one-shot "gains reach until end of turn" as opening fliers to its blocks

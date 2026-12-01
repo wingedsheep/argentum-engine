@@ -3188,7 +3188,13 @@ object CardIntentAnalyzer {
                     // Cleric of Chill Depths): the trigger's own object is the creature it fought.
                     effect.target == EffectTarget.TriggeringEntity)
             ) setOf(IntentTag.TAPPER)
-            else keywordTags(effect.keyword)
+            // "This creature gains reach until end of turn" (Death-Hood Cobra, Wall of Tanglecord):
+            // reach is a blocker's keyword, not a gift to an attacker, so it isn't a combat
+            // enhancement — it opens fliers to the creature as blockers, the one-shot form of the
+            // standing grant [GrantKeyword] reads as more blocks.
+            else keywordTags(effect.keyword).ifEmpty {
+                if (effect.keyword == Keyword.REACH.name) setOf(IntentTag.EXTRA_BLOCKING) else emptySet()
+            }
         // "It gains rebound" / "that spell gains lifelink" (Narset Transcendent's −2, Ojer Pakpatiq):
         // a keyword handed to one of our spells on the stack, read for what it does to the spell.
         // "This creature can block an additional creature this turn" (Coastline Chimera, Act of
@@ -4536,7 +4542,7 @@ object CardIntentAnalyzer {
 
         // A standing reach grant to other creatures (Geist Trappers' "both creatures have reach"
         // while soulbond-paired) opens fliers to them as blockers — more blocks, as Dragon Hunter's
-        // [CanBlockAsThoughHadReach] is. The one-shot "gains reach until end of turn" stays as it was.
+        // [CanBlockAsThoughHadReach] is; the one-shot "gains reach until end of turn" reads the same.
         is GrantKeyword -> keywordTags(static.keyword).ifEmpty {
             if (static.keyword == Keyword.REACH.name && static.filter.scope != Scope.Self) setOf(IntentTag.EXTRA_BLOCKING) else emptySet()
         }
