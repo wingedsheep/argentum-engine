@@ -83,8 +83,28 @@ class ForEachInGroupCollectingTest : FunSpec({
         }
     }
 
+    // Synchronous body reading the running union: only the first creature visited is recorded.
+    val firstOnly = card("First Only") {
+        manaCost = "{B}"
+        typeLine = "Sorcery"
+        oracleText = "For each creature, note it if no creature is noted yet. Destroy the noted creature."
+        spell {
+            effect = Effects.Pipeline {
+                val noted = forEachInGroupAccumulating(GroupFilter(GameObjectFilter.Creature)) { soFar ->
+                    storeEntity(
+                        onlyIf = Conditions.CompareAmounts(
+                            com.wingedsheep.sdk.scripting.values.DynamicAmount.DistinctEntitiesInCollections(listOf(soFar.key)),
+                            ComparisonOperator.EQ, 0
+                        )
+                    )
+                }
+                destroy(noted)
+            }
+        }
+    }
+
     fun driver(): GameTestDriver = GameTestDriver().apply {
-        registerCards(TestCards.all + listOf(cullTheSmall, pickAndPurge, distinctPicks))
+        registerCards(TestCards.all + listOf(cullTheSmall, pickAndPurge, distinctPicks, firstOnly))
         initMirrorMatch(deck = Deck.of("Swamp" to 20), startingLife = 20)
         passPriorityUntil(Step.PRECOMBAT_MAIN)
     }
@@ -171,6 +191,25 @@ class ForEachInGroupCollectingTest : FunSpec({
             d.getGraveyardCardNames(me) shouldContainExactlyInAnyOrder
                 listOf("Distinct Picks", "Savannah Lions", "Centaur Courser")
             d.getGraveyardCardNames(them) shouldBe listOf("Savannah Lions")
+        }
+    }
+
+    test("forEachInGroupAccumulating's soFar is visible to a synchronous body too") {
+        val d = driver()
+        val me = d.activePlayer!!
+        val them = d.getOpponent(me)
+        d.putCreatureOnBattlefield(me, "Savannah Lions")
+        d.putCreatureOnBattlefield(me, "Centaur Courser")
+        d.putCreatureOnBattlefield(them, "Savannah Lions")
+        val spell = d.putCardInHand(me, "First Only")
+        d.giveMana(me, Color.BLACK, 1)
+
+        d.castSpell(me, spell)
+        d.bothPass()
+
+        withClue("later iterations saw the first record and recorded nothing, so exactly one creature died") {
+            d.state.pendingDecision shouldBe null
+            (d.getGraveyardCardNames(me).size - 1 + d.getGraveyardCardNames(them).size) shouldBe 1
         }
     }
 })
