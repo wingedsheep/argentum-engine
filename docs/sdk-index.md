@@ -1927,6 +1927,7 @@ Families:
 - `CreaturesDamagedBySourceAreDoomed(cantBeRegenerated: Boolean, exileInsteadOfDying: Boolean)`
 - `CrewSaddleContribution(characteristic: CrewSaddleCharacteristic, modifier: Int, costs: Set<CrewSaddleCost>)` — Changes the value a creature contributes when it is tapped to crew a Vehicle or saddle a Mount.
 - `DamagePersistsThroughCleanup` — Marked damage isn't removed from this permanent during cleanup steps — an exception to the CR 514.2 turn-based action that normally removes all marked damage.
+- `DamageToYouAsThoughInfect` — Grants the controller "all damage is dealt to you as though its source had infect" — Phyrexian Unlife (NPH): "As long as you have 0 or less life, all damage is dealt to you as though its source had…
 - `DampLandManaProduction` — Replaces land mana production when a land would produce two or more mana.
 - `DivideCombatDamageFreely(filter: GroupFilter)` — This creature's combat damage may be divided as its controller chooses among the defending player and/or any number of creatures they control.
 - `DrawDuringOtherDrawSteps(duringStepsOf: Player)` — "You draw a card during each opponent's draw step." (Teferi, Who Slows the Sunset's emblem.) The draw-step sibling of UntapDuringOtherUntapSteps: a standing static, not a trigger — the controller d…

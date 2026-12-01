@@ -349,8 +349,14 @@ internal class CombatDamageManager(
         val lifeBeforeStep = newState.turnOrder.associate { newState.teamLifeOwnerOf(it) to newState.lifeTotal(it) }
         val ridersBeforeStep = newState.pendingReplacementRiders.size
         val eventsBeforeStep = events.size
+        // Phyrexian Unlife's "as long as you have 0 or less life" gate is read once, before the
+        // step's damage: combat damage is simultaneous (CR 510.2), so damage that takes a player
+        // from positive life to 0 or less all results in life loss (the card's ruling).
+        val damagedAsThoughInfect = newState.turnOrder.filterTo(HashSet()) {
+            DamageUtils.playerDealtDamageAsThoughInfect(newState, it, predicateEvaluator)
+        }
         for (assignment in finalAssignments) {
-            newState = dealFinalDamage(newState, assignment.sourceId, assignment.targetId, assignment.amount, events)
+            newState = dealFinalDamage(newState, assignment.sourceId, assignment.targetId, assignment.amount, events, damagedAsThoughInfect)
         }
         newState = replaceWholeStepLifeReduction(newState, lifeBeforeStep, ridersBeforeStep, events, eventsBeforeStep)
         val replacementResults = DamageReplacementChain.applyResults(zones, newState, replacement.results)
@@ -971,7 +977,9 @@ internal class CombatDamageManager(
         sourceId: EntityId,
         targetId: EntityId,
         effectiveAmount: Int,
-        events: MutableList<GameEvent>
+        events: MutableList<GameEvent>,
+        /** The player's Phyrexian Unlife gate, read once before the step's damage. */
+        damagedAsThoughInfect: Boolean
     ): GameState {
         var newState = state
         // Reduce life. Per CR 120.3a, damage to a player without infect causes that
@@ -984,8 +992,9 @@ internal class CombatDamageManager(
         // Read before trackDamageReceivedByPlayer marks the loss ("for the first time each turn").
         val firstLoss = DamageUtils.isFirstLifeLossThisTurn(newState, targetId)
         // CR 702.90b — damage from a source with infect gives poison counters (below) instead of
-        // causing life loss, so the life-loss replacements never see it.
-        val hasInfect = DamageUtils.sourceHasInfect(newState, newState.projectedState, sourceId)
+        // causing life loss, so the life-loss replacements never see it. Phyrexian Unlife deals
+        // every source's damage to its controller as though it had infect.
+        val hasInfect = damagedAsThoughInfect || DamageUtils.sourceHasInfect(newState, newState.projectedState, sourceId)
         val (written, newLife) = if (hasInfect) newState to currentLife else {
             var lifeLossAmount = DamageUtils.applyStaticLifeLossModification(newState, targetId, effectiveAmount, predicateEvaluator = predicateEvaluator)
             lifeLossAmount = DamageUtils.applyLifeLossFloors(newState, targetId, currentLife, lifeLossAmount, predicateEvaluator = predicateEvaluator)
@@ -1129,7 +1138,8 @@ internal class CombatDamageManager(
         sourceId: EntityId,
         targetId: EntityId,
         incomingAmount: Int,
-        events: MutableList<GameEvent>
+        events: MutableList<GameEvent>,
+        damagedAsThoughInfect: Set<EntityId>
     ): GameState {
         if (incomingAmount <= 0) return state
         var newState = state
@@ -1144,7 +1154,7 @@ internal class CombatDamageManager(
         val isBattle = !isPlayer && !isPlaneswalker && projected.isBattle(targetId)
 
         if (isPlayer) {
-            return applyFinalDamageToPlayer(newState, sourceId, targetId, amount, events)
+            return applyFinalDamageToPlayer(newState, sourceId, targetId, amount, events, targetId in damagedAsThoughInfect)
         } else if (isPlaneswalker || isBattle) {
             if (targetId !in newState.getBattlefield()) return newState
             val counterType = if (isPlaneswalker) com.wingedsheep.sdk.core.CounterType.LOYALTY

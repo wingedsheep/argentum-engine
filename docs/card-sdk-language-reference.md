@@ -11980,7 +11980,8 @@ staticAbility {
   granted mana ability switches on/off continuously with the host's type.
   The same holds for the **player-level controller grants** — `GrantShroudToController`,
   `GrantHexproofToController`, `GrantProtectionToController`, `OpponentsCantCauseYouTo`,
-  `GrantCantLoseGame`, `GrantOpponentsCantWinGame`, `GrantCantLoseGameFromLife`, `StationUsingToughness`,
+  `GrantCantLoseGame`, `GrantOpponentsCantWinGame`, `GrantCantLoseGameFromLife`, `DamageToYouAsThoughInfect`,
+  `StationUsingToughness`,
   `CantBeTargetedByOpponentAbilities`. Those are stamped as marker components once, as the permanent
   enters, rather than projected each pass, so the gate travels on the marker and every reader
   re-evaluates it against current state via `ControllerGrants` (Captain America, Super-Soldier:
@@ -13553,6 +13554,14 @@ staticAbility {
   less life" alongside its "if you have no cards in hand, you lose the game" clause, which still fires).
   Projected to `GrantsCantLoseGameFromLifeComponent`, read only by `PlayerLifeLossCheck` (controller-
   scoped, not a team-wide grant).
+- `DamageToYouAsThoughInfect` — controller "is dealt all damage as though its source had infect"
+  (CR 702.90b): damage to that player from any source, combat or not, gives poison counters (from the
+  source's controller) instead of causing life loss. It is still damage dealt, so lifelink and damage
+  triggers see it; damage to the player's permanents is untouched. Phyrexian Unlife gates it:
+  `ConditionalStaticAbility(DamageToYouAsThoughInfect, Conditions.LifeAtMost(0))` beside
+  `GrantCantLoseGameFromLife`. The gate is read once per damage event, before any of it is dealt (a combat
+  damage step is one event, CR 510.2), so damage that takes the player from positive life below 0 is all life loss.
+  Stamped as `GrantsDamageToYouAsThoughInfectComponent`, read by `DamageUtils.playerDealtDamageAsThoughInfect`.
 - `GrantProtectionToController(scope = ProtectionScope.EachOpponent)` — controller "has protection from
   [scope]" while this permanent is on the battlefield (Absolute Virtue: "You have protection from each
   of your opponents."). The continuous, static counterpart of the one-shot `GrantPlayerProtection`

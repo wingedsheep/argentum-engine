@@ -2504,6 +2504,44 @@
     ]
 }
 
+// Phyrexian Unlife
+{
+    "name": "Phyrexian Unlife",
+    "manaCost": "{2}{W}",
+    "typeLine": "Enchantment",
+    "oracleText": "You don't lose the game for having 0 or less life.\nAs long as you have 0 or less life, all damage is dealt to you as though its source had infect. (Damage is dealt to you in the form of poison counters.)",
+    "script": {
+        "staticAbilities": [
+            "GrantCantLoseGameFromLife",
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": "DamageToYouAsThoughInfect",
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "LifeTotal",
+                        "player": "You"
+                    },
+                    "operator": "LTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 0
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "18",
+        "rarity": "RARE",
+        "artist": "Jason Chan",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/4/b4a1e16a-39f0-47ab-aba8-73e82ba9ab18.jpg?1783941325"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Pith Driller
 {
     "name": "Pith Driller",

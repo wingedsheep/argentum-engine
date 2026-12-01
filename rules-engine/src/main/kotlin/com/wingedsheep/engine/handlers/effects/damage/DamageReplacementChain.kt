@@ -88,9 +88,14 @@ object DamageReplacementChain {
             is Result.Done -> {
                 var working = result.state
                 val events = result.events.toMutableList()
+                // One damage event is simultaneous: Phyrexian Unlife's gate is read once, before any of it.
+                val damagedAsThoughInfect = working.turnOrder.filterTo(HashSet()) {
+                    DamageUtils.playerDealtDamageAsThoughInfect(working, it, zones.predicateEvaluator)
+                }
                 for (damage in result.instances) {
                     val dealt = DamageUtils.applyReplacedDamage(zones, working, damage.targetId, damage.amount, damage.sourceId,
-                        damage.cantBePrevented, damage.isCombatDamage, false, damage.sourceRef, sourceSnapshot = damage.sourceSnapshot)
+                        damage.cantBePrevented, damage.isCombatDamage, false, damage.sourceRef, sourceSnapshot = damage.sourceSnapshot,
+                        damagedAsThoughInfect = damagedAsThoughInfect)
                     working = dealt.state
                     events += dealt.events
                 }

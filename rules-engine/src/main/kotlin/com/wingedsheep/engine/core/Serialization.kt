@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.core
 
+import com.wingedsheep.engine.state.components.battlefield.GrantsDamageToYouAsThoughInfectComponent
 import com.wingedsheep.engine.state.Component
 import com.wingedsheep.engine.state.components.battlefield.*
 import com.wingedsheep.engine.state.components.combat.*
@@ -692,6 +693,7 @@ val engineSerializersModule = SerializersModule {
         subclass(com.wingedsheep.engine.state.components.battlefield.IncreasesDevotionComponent::class)
         subclass(GrantsOpponentsCantWinGameComponent::class)
         subclass(GrantsCantLoseGameFromLifeComponent::class)
+        subclass(GrantsDamageToYouAsThoughInfectComponent::class)
         subclass(GrantsControllerHexproofComponent::class)
         subclass(GrantsControllerProtectionComponent::class)
         subclass(GrantsControllerShroudComponent::class)

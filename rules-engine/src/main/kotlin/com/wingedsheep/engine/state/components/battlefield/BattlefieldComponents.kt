@@ -1382,6 +1382,20 @@ data class GrantsCantLoseGameFromLifeComponent(
 ) : Component, ControllerGrantMarker
 
 /**
+ * Marks a permanent as granting "all damage is dealt to you as though its source had infect" to
+ * its controller ([com.wingedsheep.sdk.scripting.DamageToYouAsThoughInfect], Phyrexian Unlife).
+ * Read by the damage-to-player result through
+ * [com.wingedsheep.engine.handlers.effects.DamageUtils.playerDealtDamageAsThoughInfect]; damage to
+ * permanents is unaffected. Controller-scoped, not team-wide. Leaves with the permanent.
+ *
+ * See [ControllerGrantMarker] for why [condition] travels on the marker.
+ */
+@Serializable
+data class GrantsDamageToYouAsThoughInfectComponent(
+    override val condition: Condition? = null
+) : Component, ControllerGrantMarker
+
+/**
  * Marks a permanent whose static ability forbids every player from paying life as a cost of casting
  * a spell or activating an ability — [com.wingedsheep.sdk.scripting.PlayersCantPayLifeForCosts]
  * (Karn's Sylex). Read through [com.wingedsheep.engine.state.GameState.canPayLife] with a

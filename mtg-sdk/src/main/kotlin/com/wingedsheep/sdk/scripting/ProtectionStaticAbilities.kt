@@ -859,6 +859,31 @@ data object GrantCantLoseGameFromLife : StaticAbility {
 }
 
 /**
+ * Grants the controller "all damage is dealt to you as though its source had infect" — Phyrexian
+ * Unlife (NPH): "As long as you have 0 or less life, all damage is dealt to you as though its
+ * source had infect." Gate it with [ConditionalStaticAbility] (`Conditions.LifeAtMost(0)`); the
+ * condition travels on the marker and is re-read each time damage is dealt.
+ *
+ * Damage to the controller from any source — combat or not — gives poison counters instead of
+ * causing life loss (CR 702.90b, CR 120.3b), and the source's controller gives them. It is still
+ * damage dealt to the player, so lifelink, "whenever ~ deals damage" and "whenever you're dealt
+ * damage" all see it. Damage to the controller's creatures and planeswalkers is untouched — the
+ * source doesn't actually gain infect.
+ *
+ * Not [com.wingedsheep.sdk.scripting.GrantKeyword] of INFECT: that hands the keyword to sources,
+ * so it would also wither their damage to creatures and show up to "creatures with infect"
+ * counts. Not [ReplaceDamageWithCounters]: that is an "instead" replacement, so the damage is
+ * never dealt and lifelink and damage triggers miss it. Not an axis on
+ * [GrantCantLoseGameFromLife], the grant it is usually printed beside: that one is read by the
+ * life SBA, this one by the damage-to-player result.
+ */
+@SerialName("DamageToYouAsThoughInfect")
+@Serializable
+data object DamageToYouAsThoughInfect : StaticAbility {
+    override val description: String = "All damage is dealt to you as though its source had infect"
+}
+
+/**
  * Permanents matching [filter], and the [players] named, can be the targets of spells and abilities
  * you control as though they didn't have hexproof.
  *

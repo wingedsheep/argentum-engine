@@ -4449,6 +4449,11 @@ object CardIntentAnalyzer {
         // the Trials' emblem): a shield over its controller rather than any permanent — the game
         // can't be taken from them while it holds.
         is GrantCantLoseGame, is GrantOpponentsCantWinGame -> setOf(IntentTag.PROTECTION)
+        // "You don't lose the game for having 0 or less life" (Phyrexian Unlife, Lich, Marina
+        // Vendrell's Grimoire): the narrower shield — damage and drain can't finish its controller
+        // off. Phyrexian Unlife's "damage is dealt to you as though its source had infect" beside it
+        // is that shield's price, not a plan, so it earns no tag of its own.
+        com.wingedsheep.sdk.scripting.GrantCantLoseGameFromLife -> setOf(IntentTag.PROTECTION)
         // "You have hexproof" (Leyline of Sanctity, Aegis of the Gods, Shalai) and "you have shroud"
         // (True Believer): the same shield over its controller — no burn, discard or drain aimed at
         // them gets through. The player-level form of the hexproof [keywordTags] reads on a creature.
