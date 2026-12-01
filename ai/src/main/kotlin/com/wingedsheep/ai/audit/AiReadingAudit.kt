@@ -727,7 +727,10 @@ object AiReadingAudit {
                     CardIntentAnalyzer.graveyardMoveOf(leaf, reqs) == CardIntentAnalyzer.GraveyardMove.OWN_EXILE) ||
                 // Exiling a permanent we control (Identity Echo's polymorph) is the price of what
                 // follows, like a sacrifice of our own choosing — no answer to anything.
-                (leaf is MoveToZoneEffect && CardIntentAnalyzer.removesOurOwnPermanent(leaf, reqs))
+                (leaf is MoveToZoneEffect && CardIntentAnalyzer.removesOurOwnPermanent(leaf, reqs)) ||
+                // "Choose one — this creature becomes a 4/4 Rhino …, a 2/2 Bird …, or a 0/8 Plant"
+                // (Skinshifter): a modal body whose every mode needs no intent needs none either.
+                (leaf is ModalEffect && leaf.modes.all { mode -> fired(EffectWalker.payoffLeaves(mode.effect)).all(::needsNoIntent) })
         }
         val tags = CardIntentAnalyzer.analyzeEffect(root, reqs, turnAhead = turnAhead, ownPile = ownPile, pileCast = pileCast, source = source, opposingTriggeringEntity = opposingTriggeringEntity).tags
         // Card selection alone doesn't read an ability: scry is a rider on half the cards that

@@ -749,6 +749,14 @@ object TargetPolarityAnalyzer {
             if (leaf is MoveCollectionEffect && leaf.from in curseGatherKeys(effect)) {
                 leaf.attachTo?.let { slotOf(it, requirements) }?.let { perSlot[it] += TargetPolarity.HARMFUL }
             }
+            // "Search your graveyard and/or library for a card named Arachnus Web and put it onto the
+            // battlefield attached to target creature" (Arachnus Spinner): the named Aura is known, so
+            // the target reads as wearing it would — the enchant reading the cast Aura gets.
+            if (leaf is MoveCollectionEffect && leaf.attachTo != null) {
+                namedAuraGathers(effect, definitions)[leaf.from]?.let { aura ->
+                    slotOf(leaf.attachTo!!, requirements)?.let { perSlot[it] += attachmentPolarity(aura, definitions) }
+                }
+            }
             if (leaf is GatherUntilMatchEffect) {
                 val reading = libraryTopPolarity(setOf(leaf.storeMatch, leaf.storeRevealed), effect)
                 if (reading != null) playerSlotOf(leaf.player, requirements)?.let { perSlot[it] += reading }
@@ -3265,6 +3273,32 @@ object TargetPolarityAnalyzer {
      * The collections [effect]'s pipeline holds Curse cards in: the gather of a search for "a Curse
      * card", and the piles chosen out of it (choosing narrows a pile without changing what it holds).
      */
+    /**
+     * Pipeline keys holding cards gathered by an exact card name that [definitions] resolves to an
+     * Aura (Arachnus Spinner's Arachnus Web), mapped to that Aura — with the selections drawn from them.
+     */
+    private fun namedAuraGathers(effect: Effect, definitions: CardLookup): Map<String, CardDefinition> {
+        // [targetLeaves] opens the controller's own branch choice (Arachnus Spinner's "graveyard
+        // and/or library"), where the gather and its move both sit.
+        val leaves = targetLeaves(effect)
+        val keys = HashMap<String, CardDefinition>()
+        for (gather in leaves.filterIsInstance<GatherCardsEffect>()) {
+            val filter = when (val source = gather.source) {
+                is CardSource.FromZone -> source.filter
+                is CardSource.FromMultipleZones -> source.filter
+                else -> continue
+            }
+            val name = filter.cardPredicates.firstNotNullOfOrNull { (it as? CardPredicate.NameEquals)?.name } ?: continue
+            val card = definitions(name)?.takeIf { it.script.auraTarget != null } ?: continue
+            keys[gather.storeAs] = card
+        }
+        if (keys.isEmpty()) return keys
+        for (select in leaves.filterIsInstance<SelectFromCollectionEffect>()) {
+            keys[select.from]?.let { keys[select.storeSelected] = it }
+        }
+        return keys
+    }
+
     private fun curseGatherKeys(effect: Effect): Set<String> {
         val leaves = EffectWalker.leaves(effect)
         val keys = leaves.filterIsInstance<GatherCardsEffect>().filter { gather ->
