@@ -161,6 +161,18 @@ class CastSpellEnumerator(
             // Look up card definition for target requirements and cast restrictions
             val cardDef = context.cardRegistry.getCard(cardComponent.name) ?: continue
 
+            // "Spend only mana produced by <sources> to cast this spell" (Myr Superion): every
+            // affordability check and auto-tap preview for this card runs inside the same restricted
+            // view the handler validates and pays in (CastCostPayer.manaSourceRestriction).
+            @Suppress("NAME_SHADOWING")
+            val state = cardDef.script.castManaSources?.let { sources ->
+                com.wingedsheep.engine.mechanics.mana.ManaSourceRestrictedPayment.open(
+                    state, playerId, sources,
+                    com.wingedsheep.engine.handlers.EffectContext(sourceId = cardId, controllerId = playerId),
+                    context.predicateEvaluator,
+                ).state
+            } ?: state
+
             // Check cast restrictions first
             val castRestrictions = cardDef.script.castRestrictions
             if (!context.legality.castRestrictionsMet(state, playerId, castRestrictions)) {

@@ -150,8 +150,22 @@ class CastFromZoneEnumerator(
                 FlashbackGrants.effectiveFlashback(state, action.cardId, cardDef, playerId, context.cardRegistry, context.predicateEvaluator)
                     ?.minimumXValue ?: 0
             } else offer.minX
+            // "Spend only mana produced by <sources> to cast this spell" (Myr Superion): re-judge the
+            // offer's mana inside the restricted view the handler pays in, so a cast from another
+            // zone isn't offered on mana it can't spend.
+            val sourceRestrictedAffordable = cardDef?.script?.castManaSources?.let { sources ->
+                val cost = offer.manaCostString?.let { com.wingedsheep.sdk.core.ManaCost.parse(it) }
+                if (action.useWithoutPayingManaCost || cost == null || cost.isEmpty()) return@let true
+                val view = com.wingedsheep.engine.mechanics.mana.ManaSourceRestrictedPayment.open(
+                    state, playerId, sources,
+                    com.wingedsheep.engine.handlers.EffectContext(sourceId = action.cardId, controllerId = playerId),
+                    context.predicateEvaluator,
+                ).state
+                context.manaSolver.canPay(view, playerId, cost, precomputedSources = context.availableManaSources)
+            } ?: true
             offer.copy(
-                affordable = offer.affordable && PlayerCounterPayment.canAffordSpell(state, playerId, owed, action.cardId) &&
+                affordable = offer.affordable && sourceRestrictedAffordable &&
+                    PlayerCounterPayment.canAffordSpell(state, playerId, owed, action.cardId) &&
                     (!hasXCost || (maxAffordableX ?: 0) >= minX),
                 hasXCost = hasXCost,
                 maxAffordableX = maxAffordableX,

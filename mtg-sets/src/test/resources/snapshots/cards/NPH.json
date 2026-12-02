@@ -2454,6 +2454,33 @@
     "colorIdentityOverride": []
 }
 
+// Myr Superion
+{
+    "name": "Myr Superion",
+    "manaCost": "{2}",
+    "typeLine": "Artifact Creature — Myr",
+    "oracleText": "Spend only mana produced by creatures to cast this spell.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 6
+    },
+    "script": {
+        "castManaSources": {
+            "cardPredicates": [
+                "IsCreature"
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "146",
+        "rarity": "RARE",
+        "artist": "Jana Schirmer & Johannes Voss",
+        "flavorText": "Two kinds of myr survive: the powerful and those that stay close by them.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/9/290c6036-02a3-43fa-b0d4-af3818794c3c.jpg?1783941293"
+    },
+    "colorIdentityOverride": []
+}
+
 // Norn's Annex
 {
     "name": "Norn's Annex",
