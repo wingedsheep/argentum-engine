@@ -573,6 +573,15 @@ class GatherCardsExecutor(
             state
         }
 
+        // Remember who this pipeline told to look at which cards: exiling one face down leaves that
+        // player able to look at it (CR 406.3). A public reveal is not a look.
+        val lookedAtCollections = if (effect.revealed || cards.isEmpty()) emptyMap() else {
+            revealAudience.associate { playerId ->
+                val key = com.wingedsheep.engine.handlers.PipelineState.lookedAtKey(playerId)
+                key to (context.pipeline.storedCollections[key].orEmpty() + cards).distinct()
+            }
+        }
+
         // A search marks itself with its searcher, so the pick that follows can say it is one (a
         // found card is a gain; an empty pick is "fail to find"), even when it found nothing. A
         // later non-search gather into the same name clears a stale mark.
@@ -597,7 +606,7 @@ class GatherCardsExecutor(
             collections + com.wingedsheep.engine.handlers.effects.EffectDiscardDestinations.clearUnknown(context, effect.storeAs)
         }
         val hiddenMarks = HiddenPools.marks(listOf(effect.storeAs), poolDeciders, context.pipeline.storedCollections)
-        return EffectResult.success(newState, events).copy(updatedCollections = updatedCollections + hiddenMarks + searcherCollection + searchControlCollections)
+        return EffectResult.success(newState, events).copy(updatedCollections = updatedCollections + hiddenMarks + searcherCollection + searchControlCollections + lookedAtCollections)
     }
 
 

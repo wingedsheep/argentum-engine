@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.scripting.ReplaceDrawWith
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.FaceDownMode
+import com.wingedsheep.sdk.scripting.effects.LookAudience
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -37,7 +38,7 @@ val AsmodeusTheArchfiend = card("Asmodeus the Archfiend") {
     replacementEffect(
         ReplaceDrawWith(
             replacementEffect = Effects.Pipeline {
-                val top = gather(CardSource.TopOfLibrary(1))
+                val top = gather(CardSource.TopOfLibrary(1), lookAudience = LookAudience.None)
                 move(
                     top,
                     CardDestination.ToZone(Zone.EXILE),

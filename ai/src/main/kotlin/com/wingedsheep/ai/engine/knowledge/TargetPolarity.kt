@@ -196,6 +196,7 @@ import com.wingedsheep.sdk.scripting.effects.GatherUntilMatchEffect
 import com.wingedsheep.sdk.scripting.effects.GrantMayPlayFromExileEffect
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
+import com.wingedsheep.sdk.scripting.effects.SecretChoiceEffect
 import com.wingedsheep.sdk.scripting.effects.MoveType
 import com.wingedsheep.sdk.scripting.effects.RevealHandEffect
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
@@ -876,7 +877,10 @@ object TargetPolarityAnalyzer {
         // chooses two of those cards" (Gifts Ungiven): the slot only names who decides a split of our
         // cards ([Chooser.TargetPlayer]). The decider works against us, so it is the opponent's side
         // — and an opponent slot can't name anyone else. Only when nothing else reads the slot.
-        if (perSlot[0].isEmpty() && decidedByTargetOpponent(leaves, requirements)) perSlot[0] += TargetPolarity.HARMFUL
+        // A target opponent who secretly chooses a number against us (Expert-Level Safe) is the same.
+        if (perSlot[0].isEmpty() && (decidedByTargetOpponent(leaves, requirements) || secretlyChoosesAgainstUs(effect, requirements))) {
+            perSlot[0] += TargetPolarity.HARMFUL
+        }
         // "Target opponent gets an emblem with 'Whenever a player draws a card, you lose 2 life'"
         // (Ob Nixilis Reignited's −8): inside an iteration over the targeted player, `you` is that
         // player, so the life the body costs them is harm aimed at the slot — as is an emblem that
@@ -1517,6 +1521,8 @@ object TargetPolarityAnalyzer {
      *
      * A slot's **library** searched and its cards put into the graveyard or exiled (Supreme
      * Inquisitor, Life's Finale) is that loss too: the caster picks the best cards out of the deck.
+     * From a target opponent's library it is their loss even when we go on to play the card
+     * (Praetor's Grasp).
      *
      * The player may also be named off an object slot: "search its owner's graveyard, hand, and
      * library for … and exile them" (Surgical Extraction) strips the owner of the target card, so
@@ -1608,8 +1614,8 @@ object TargetPolarityAnalyzer {
                 // Exiled to be cast (Mnemonic Betrayal's kin) is a theft, not a loss to read here.
                 when (move.from) {
                     in graveyards -> zone == Zone.EXILE && !CardIntentAnalyzer.usesTheExiledCard(leaves)
-                    in libraries -> zone == Zone.GRAVEYARD ||
-                        (zone == Zone.EXILE && !CardIntentAnalyzer.usesTheExiledCard(leaves))
+                    in libraries -> zone == Zone.GRAVEYARD || (zone == Zone.EXILE &&
+                        (requirements[it] is TargetOpponent || !CardIntentAnalyzer.usesTheExiledCard(leaves)))
                     else -> zone == Zone.GRAVEYARD || zone == Zone.EXILE || zone == Zone.LIBRARY
                 }
             }
@@ -2060,6 +2066,12 @@ object TargetPolarityAnalyzer {
                 (it is ChoosePileEffect && it.chooser == Chooser.TargetPlayer)
         }
     }
+
+    /** Whether [requirements]' first slot is a target opponent taking part in a secret choice of [effect]'s. */
+    private fun secretlyChoosesAgainstUs(effect: Effect, requirements: List<TargetRequirement>): Boolean =
+        requirements.firstOrNull() is TargetOpponent && EffectWalker.leaves(effect).any { leaf ->
+            leaf is SecretChoiceEffect && leaf.participants.any { playerSlotOf(it, requirements) == 0 }
+        }
 
     /**
      * The own-graveyard slots of [requirements] whose card's name [effect] notes

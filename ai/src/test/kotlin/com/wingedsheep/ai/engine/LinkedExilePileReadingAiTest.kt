@@ -3,6 +3,8 @@ package com.wingedsheep.ai.engine
 import com.wingedsheep.ai.audit.AiReadingAudit
 import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.IntentTag
+import com.wingedsheep.ai.engine.knowledge.TargetPolarity
+import com.wingedsheep.ai.engine.knowledge.TargetPolarityAnalyzer
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.GrantMayCastFromLinkedExile
@@ -76,6 +78,26 @@ class LinkedExilePileReadingAiTest : ScenarioTestBase() {
             withClue("Pyxis of Pandemonium: $reading") { reading.readFully shouldBe true }
             withClue("a pile filled by targeted exiles is not a library bank (Endless Sands)") {
                 CardIntentAnalyzer.pileCastTags(listOf(card("Endless Sands").script)) shouldNotContain IntentTag.FREE_SPELL
+            }
+        }
+
+        test("every way of filling and cashing an own-library pile reads as the draw") {
+            // Asmodeus fills it by replacing our draws, Knowledge Vault cashes it behind a sacrifice,
+            // Moonring Mirror swaps our hand through it, Expert-Level Safe cashes it on a matched guess.
+            for (name in listOf("Asmodeus the Archfiend", "Knowledge Vault", "Moonring Mirror", "Expert-Level Safe")) {
+                withClue(name) { tags(name) shouldContain IntentTag.DRAW }
+                val reading = AiReadingAudit.read(card(name))
+                withClue("$name: $reading") { reading.readFully shouldBe true }
+            }
+        }
+
+        test("a card we search out of an opponent's library to play reads as a tutor aimed at them") {
+            withClue("Praetor's Grasp") { tags("Praetor's Grasp") shouldContain IntentTag.TUTOR }
+            TargetPolarityAnalyzer.forSpell(card("Praetor's Grasp")) shouldBe listOf(TargetPolarity.HARMFUL)
+            val reading = AiReadingAudit.read(card("Praetor's Grasp"))
+            withClue("Praetor's Grasp: $reading") { reading.readFully shouldBe true }
+            withClue("a library searched only to strip it finds us nothing") {
+                tags("Supreme Inquisitor") shouldNotContain IntentTag.TUTOR
             }
         }
 

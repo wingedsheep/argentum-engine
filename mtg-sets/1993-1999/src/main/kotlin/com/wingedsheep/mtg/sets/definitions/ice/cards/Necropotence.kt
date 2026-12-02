@@ -12,6 +12,7 @@ import com.wingedsheep.sdk.scripting.SkipStepOrPhase
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.DelayedTriggerTiming
 import com.wingedsheep.sdk.scripting.effects.FaceDownMode
+import com.wingedsheep.sdk.scripting.effects.LookAudience
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -66,7 +67,7 @@ val Necropotence = card("Necropotence") {
     activatedAbility {
         cost = Costs.PayLife(1)
         effect = Effects.Pipeline {
-            val exiledFaceDown = gather(CardSource.TopOfLibrary(1))
+            val exiledFaceDown = gather(CardSource.TopOfLibrary(1), lookAudience = LookAudience.None)
             exile(exiledFaceDown, faceDown = FaceDownMode.HIDDEN)
             run(
                 Effects.CreateDelayedTrigger(

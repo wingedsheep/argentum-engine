@@ -5,6 +5,8 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
+import com.wingedsheep.engine.state.components.identity.MayLookAtInExileComponent
+import com.wingedsheep.engine.state.components.identity.RevealedToComponent
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.ShufflePileEffect
@@ -40,7 +42,10 @@ class ShufflePileExecutor : EffectExecutor<ShufflePileEffect> {
         val result = shuffled.map { cardId ->
             if (!isHiddenFaceDown(current, cardId)) return@map cardId
             val (newId, next) = current.reidentify(cardId)
-            current = next
+            // A look at a face-down exiled card lasts until its pile is shuffled (CR 406.3).
+            current = next.updateEntity(newId) {
+                it.without<MayLookAtInExileComponent>().without<RevealedToComponent>()
+            }
             if (newId != cardId) renamed[cardId] = newId
             newId
         }

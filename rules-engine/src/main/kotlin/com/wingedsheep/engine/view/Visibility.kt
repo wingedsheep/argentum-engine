@@ -277,6 +277,9 @@ class Visibility(
      * - **May-play grants** — Gonti's "you may look at that card for as long as it remains
      *   exiled", and the filter-defined grants [hasMayPlayFor] derives. Keyed on the same check
      *   that drives castability, so a card the viewer may cast is never one they cannot see.
+     * - **Looked at, then exiled face down** — a player the exiling effect told to look at the card
+     *   keeps that look (CR 406.3), stamped as [MayLookAtInExileComponent] too. Any older knowledge
+     *   of the card ended when it was exiled.
      * - **A bare look grant** — [MayLookAtInExileComponent], stamped by an effect whose text
      *   grants the look and nothing else (Jacob Hauken, Inspector: "exile a card from your hand
      *   face down. You may look at that card for as long as it remains exiled", with no permission

@@ -4904,7 +4904,8 @@
                                     "amount": 1
                                 }
                             },
-                            "storeAs": "gathered1"
+                            "storeAs": "gathered1",
+                            "lookAudience": "None"
                         },
                         {
                             "type": "MoveCollection",

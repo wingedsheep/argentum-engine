@@ -4536,7 +4536,12 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   Inspector**'s front face grants neither ("exile a card from your hand face down. You may look at
   that card…", with the permission to play arriving only on the back face). Ignored for a card that
   ends up face up or outside exile; the grant is read only from the exile branch, so it ends when the
-  card leaves exile.
+  card leaves exile. It is **not** needed when the same pipeline looked at the card first: a library
+  `gather` (a look or a `search`) lets its `lookAudience` keep looking at whatever it then exiles face
+  down (CR 406.3: hideaway, Hoarding Broodlord, **Praetor's Grasp**), until the card leaves exile or its
+  pile is shuffled (`order = CardOrder.Random`, `shufflePile`). Everyone else's older knowledge of the
+  card (a scry, a reveal) ends as it is exiled face down. So a "you can't look at it" exile (**Necropotence**,
+  **Bomat Courier**) gathers with `lookAudience = LookAudience.None`.
 - `CardDestination.ToZoneExiledFrom(fallback = Zone.BATTLEFIELD)` — a **per-card** destination: each
   card goes back to the zone it was exiled from, i.e. CR 610.3's "this second one-shot effect returns
   the object to its previous zone". Backed by `ExiledFromZoneComponent`, which

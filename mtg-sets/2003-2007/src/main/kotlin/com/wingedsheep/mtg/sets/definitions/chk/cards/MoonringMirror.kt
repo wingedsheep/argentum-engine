@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.FaceDownMode
+import com.wingedsheep.sdk.scripting.effects.LookAudience
 import com.wingedsheep.sdk.scripting.references.Player
 
 /**
@@ -36,7 +37,7 @@ val MoonringMirror = card("Moonring Mirror") {
     triggeredAbility {
         trigger = Triggers.you.draws()
         effect = Effects.Pipeline {
-            val top = gather(CardSource.TopOfLibrary(count = 1, player = Player.You))
+            val top = gather(CardSource.TopOfLibrary(count = 1, player = Player.You), lookAudience = LookAudience.None)
             exile(top, faceDown = FaceDownMode.HIDDEN, linkToSource = true)
         }
     }

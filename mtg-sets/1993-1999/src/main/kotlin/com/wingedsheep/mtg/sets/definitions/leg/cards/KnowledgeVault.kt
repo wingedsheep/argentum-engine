@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.FaceDownMode
+import com.wingedsheep.sdk.scripting.effects.LookAudience
 import com.wingedsheep.sdk.scripting.effects.SacrificeSelfEffect
 import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 
@@ -49,7 +50,7 @@ val KnowledgeVault = card("Knowledge Vault") {
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{2}"), Costs.Tap)
         effect = Effects.Pipeline {
-            val vaultTop = gather(CardSource.TopOfLibrary(1))
+            val vaultTop = gather(CardSource.TopOfLibrary(1), lookAudience = LookAudience.None)
             exile(vaultTop, faceDown = FaceDownMode.HIDDEN, linkToSource = true)
         }
         description = "{2}, {T}: Exile the top card of your library face down."

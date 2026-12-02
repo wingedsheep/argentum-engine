@@ -3,6 +3,7 @@ package com.wingedsheep.engine.scenarios
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.engine.view.Visibility
 import com.wingedsheep.mtg.sets.definitions.ice.cards.Necropotence
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
@@ -58,6 +59,12 @@ class NecropotenceScenarioTest : FunSpec({
         driver.getLifeTotal(me) shouldBe 19
         driver.state.getZone(me, Zone.EXILE).contains(exiled).shouldBeTrue()
         driver.state.getZone(me, Zone.HAND).contains(exiled).shouldBeFalse()
+        withClue("you can't look at the card while it's face down (2023-09-01 ruling)") {
+            val visibility = Visibility(
+                driver.cardRegistry, conditionEvaluator = driver.services.predicateEvaluator.conditions
+            )
+            visibility.isCardIdentityVisibleTo(driver.state, Zone.EXILE, exiled, me).shouldBeFalse()
+        }
 
         driver.passPriorityUntil(Step.END)
         driver.settle()

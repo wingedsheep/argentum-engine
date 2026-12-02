@@ -32,6 +32,8 @@ import com.wingedsheep.sdk.scripting.effects.ConniveEffect
 import com.wingedsheep.sdk.scripting.effects.LearnEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.ForEachEffect
+import com.wingedsheep.sdk.scripting.effects.SecretChoice
+import com.wingedsheep.sdk.scripting.effects.SecretChoiceEffect
 import com.wingedsheep.sdk.scripting.effects.IterationSpace
 import com.wingedsheep.sdk.scripting.effects.GatedEffect
 import com.wingedsheep.sdk.scripting.effects.MoveToZoneEffect
@@ -368,7 +370,9 @@ object EffectWalker {
      * do-while ([RepeatWhileEffect], Ad Nauseam's "you may repeat this process"): whether it goes
      * round again is the loop's condition, what each round does is the card's payoff.
      * A coin flip ([FlipCoinEffect], Volatile Rig, Skittish Valesk) opens onto both its won and
-     * lost branches the same way: the coin only picks which one happens.
+     * lost branches the same way: the coin only picks which one happens. So does a secret number
+     * choice read in its own context ([SecretChoice.Number]'s matched and unmatched branches,
+     * Expert-Level Safe).
      *
      * The static readers that ask what a card is *for* ([CardIntentAnalyzer], [TargetPolarityAnalyzer])
      * read this walk. [leaves] keeps stopping at the gate, because widening it would move the rater's
@@ -384,12 +388,21 @@ object EffectWalker {
             leaf is RepeatDynamicTimesEffect -> payoffLeaves(leaf.body)
             leaf is RepeatWhileEffect -> payoffLeaves(leaf.body)
             leaf is FlipCoinEffect -> listOfNotNull(leaf.wonEffect, leaf.lostEffect).flatMap { payoffLeaves(it) }
+            leaf is SecretChoiceEffect && secretBranches(leaf).isNotEmpty() ->
+                secretBranches(leaf).flatMap { payoffLeaves(it) }
             leaf is ChooseActionEffect && choosesOwnBranch(leaf) ->
                 leaf.choices.flatMap { payoffLeaves(it.effect) }
             leaf !is GatedEffect || leaf.decisionMaker != null -> listOf(leaf)
             else -> listOfNotNull(leaf.then, leaf.otherwise).flatMap { payoffLeaves(it) }
         }
     }
+
+    /** The branches a secret number choice runs once for its controller, and what follows them. */
+    private fun secretBranches(choice: SecretChoiceEffect): List<Effect> =
+        (choice.choice as? SecretChoice.Number)?.let {
+            if (it.highestEffect != null || it.lowestEffect != null || it.tiedEffect != null) return emptyList()
+            listOfNotNull(it.matchedEffect, it.unmatchedEffect)
+        }.orEmpty().let { branches -> if (branches.isEmpty()) branches else branches + listOfNotNull(choice.then) }
 
     /**
      * [leaves] plus what every delayed trigger among them does when it fires, recursively — for a
