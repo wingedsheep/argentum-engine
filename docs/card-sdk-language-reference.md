@@ -260,7 +260,12 @@ multi-paragraph entry down the same way when you touch it.
   Destiny's "at the beginning of your first upkeep, …" is
   `Effects.CreateDelayedTrigger(step = Step.UPKEEP, fireOnPlayer = EffectTarget.PlayerRef(Player.You), effect = …)`
   — created before turn 1, so the controller's next upkeep is their first. Omit `fireOnPlayer` for "the first
-  upkeep" (whoever's turn it is). Each revealed copy creates its own trigger.
+  upkeep" (whoever's turn it is). Each revealed copy creates its own trigger. "When each opponent casts their
+  first spell of the game, …" (Chancellor of the Annex) is one event-based trigger per opponent:
+  `Effects.ForEachPlayer(Player.EachOpponent, Effects.CreateDelayedTrigger(trigger = Triggers.anyPlayer.casts(),
+  watchedTarget = EffectTarget.PlayerRef(Player.You), expiry = DelayedTriggerExpiry.Never, fireOnce = true, effect = …))`
+  — inside the loop `Player.You` names the iterated opponent, while each trigger stays the revealer's: a delayed
+  trigger is always controlled by the creating ability's controller (CR 603.7d–g), even when a per-player loop made it.
 
 ### Battles (CR 310)
 

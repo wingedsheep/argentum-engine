@@ -861,6 +861,96 @@
     ]
 }
 
+// Chancellor of the Annex
+{
+    "name": "Chancellor of the Annex",
+    "manaCost": "{4}{W}{W}{W}",
+    "typeLine": "Creature — Phyrexian Angel",
+    "oracleText": "You may reveal this card from your opening hand. If you do, when each opponent casts their first spell of the game, counter that spell unless that player pays {1}.\nFlying\nWhenever an opponent casts a spell, counter it unless that player pays {1}.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 6
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Chancellor of the Annex:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "player": "EachOpponent"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Counter",
+                    "targetSource": "CounterTargetSource.TriggeringEntity",
+                    "condition": {
+                        "type": "CounterCondition.UnlessPaysMana",
+                        "cost": "{1}"
+                    }
+                },
+                "descriptionOverride": "Whenever an opponent casts a spell, counter it unless that player pays {1}."
+            }
+        ],
+        "openingHandReveal": {
+            "type": "ForEach",
+            "space": {
+                "type": "IterationSpace.Players",
+                "players": "EachOpponent"
+            },
+            "body": {
+                "type": "CreateDelayedTrigger",
+                "effect": {
+                    "type": "Counter",
+                    "targetSource": "CounterTargetSource.TriggeringEntity",
+                    "condition": {
+                        "type": "CounterCondition.UnlessPaysMana",
+                        "cost": "{1}"
+                    }
+                },
+                "trigger": {
+                    "event": {
+                        "type": "SpellCastEvent",
+                        "player": "Each"
+                    },
+                    "binding": "ANY"
+                },
+                "watchedTarget": {
+                    "type": "PlayerRef",
+                    "player": "You"
+                },
+                "expiry": "DelayedTriggerExpiry.Never",
+                "fireOnce": true
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "6",
+        "rarity": "RARE",
+        "artist": "Min Yum",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/e/be1b482a-badb-4b9a-ab63-2e7944826aa0.jpg?1783941327",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "A player's \"opening hand\" is the hand of cards the player has after all players have taken mulligans. If players have any cards in hand that allow actions to be taken with them from a player's opening hand, the starting player takes all such actions first in any order, followed by each other player in turn order. Then the first turn begins."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "If you reveal more than one Chancellor of the Annex from your opening hand, each will trigger when an opponent casts their first spell of the game. That player will have to pay {1} that many times or the spell will be countered."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "In a multiplayer game, if you reveal Chancellor of the Annex from your opening hand, it will trigger each time an opponent casts their first spell of the game."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Chancellor of the Spires
 {
     "name": "Chancellor of the Spires",
