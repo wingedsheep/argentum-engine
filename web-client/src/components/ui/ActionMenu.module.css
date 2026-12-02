@@ -332,6 +332,13 @@
   opacity: 0.75;
 }
 
+/* Why a legal action would do nothing right now; must read as a warning, not a footnote. */
+.actionButtonWarning {
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--color-highlight);
+}
+
 /* "printed cost → as low as reduced cost" for casts whose own choices reduce the cost. */
 .actionButtonCostReduction {
   display: inline-flex;
@@ -389,6 +396,13 @@
 
 .actionDisabled {
   background: var(--gradient-disabled);
+}
+
+/* Legal but pointless right now: muted like a disabled row, yet still clickable (a player may be
+ * stacking abilities so the condition is met by resolution). */
+.actionInert {
+  background: var(--gradient-disabled);
+  border-style: dashed;
 }
 
 /* =========================================================================

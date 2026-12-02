@@ -1201,8 +1201,9 @@ export interface LegalActionInfo {
   readonly isAffordable?: boolean
   /**
    * Why taking this action right now would do nothing — its resolution-time choice has no eligible
-   * option yet (Forcefield's "unblocked creature" before blockers are declared). The card doesn't
-   * glow and the menu greys the option out with this line under it.
+   * option yet (Forcefield's "unblocked creature" before blockers are declared), or its "if this
+   * creature is a Scout" gate is unmet (Figure of Fable). Still legal: the card doesn't glow for it,
+   * and the menu keeps the option clickable but muted, with this line as a warning under it.
    */
   readonly inertReason?: string
   /** Additional cost info (sacrifice, etc.) */

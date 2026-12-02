@@ -60,8 +60,10 @@ interface PriorityAction {
     /**
      * Why taking this action right now would do nothing, or null when it can matter. Set when the
      * choice the effect makes on resolution has no eligible option yet — Forcefield's "unblocked
-     * creature of your choice" before blockers are declared. Still legal to take (nothing requires
-     * the effect to do anything), but never worth a stop, and the client greys it out with this text.
+     * creature of your choice" before blockers are declared — or when the effect's "if this creature
+     * is a Scout" gate is unmet (Figure of Fable). Still legal to take (nothing requires the effect
+     * to do anything, and a response can change the answer), but never worth a stop, and the client
+     * marks it with this text.
      */
     val inertReason: String? get() = null
 }
@@ -220,7 +222,7 @@ object MeaningfulActionFilter {
         if (action.requiresTargets && action.validTargets.isNullOrEmpty() && action.minTargets > 0) return false
         if (action.hasUnfillableTargetRequirement) return false
 
-        // An ability whose resolution-time choice has nothing to choose from would do nothing.
+        // An ability that would do nothing as things stand ([PriorityAction.inertReason]).
         if (action.inertReason != null) return false
 
         // Everything else is meaningful only if it can be paid. The enumerators offer unpayable

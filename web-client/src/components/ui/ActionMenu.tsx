@@ -385,7 +385,7 @@ function ActionOptionButton({
       <button
         onClick={onClick}
         disabled={!option.isAvailable}
-        className={`${styles.actionButton} ${styleClass}`}
+        className={`${styles.actionButton} ${styleClass} ${option.inert ? styles.actionInert : ''}`}
         style={hasManaSelection ? { borderTopRightRadius: 0, borderBottomRightRadius: 0 } : undefined}
         onMouseEnter={() => {
           onPoint?.()
@@ -410,7 +410,7 @@ function ActionOptionButton({
               <AbilityText text={option.label} size={14} />
             </span>
             {option.hint && (
-              <span className={styles.actionButtonHint}>{option.hint}</span>
+              <span className={option.inert ? styles.actionButtonWarning : styles.actionButtonHint}>{option.hint}</span>
             )}
           </span>
         </span>
