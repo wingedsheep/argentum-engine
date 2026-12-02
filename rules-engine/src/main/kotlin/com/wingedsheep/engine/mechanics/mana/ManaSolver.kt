@@ -2660,7 +2660,16 @@ class ManaSolver private constructor(
                 TappedForManaType.ANY -> {}
                 TappedForManaType.COLORLESS -> if (!source.producesColorless) continue
                 TappedForManaType.COLORED -> if (source.producesColors.isEmpty()) continue
+                // Predicted only for a source producing the chosen color alone (a basic): which
+                // color a multi-color source will be tapped for isn't known at solve time, and a
+                // bonus credited for a tap of another color would be mana the card never gives.
+                TappedForManaType.CHOSEN_COLOR -> {}
             }
+            val chosenColor: Color? = if (onSourceTap.whenProducing == TappedForManaType.CHOSEN_COLOR) {
+                val chosen = state.getEntity(entry.sourceId)?.chosenColor() ?: continue
+                if (source.producesColorless || source.producesColors != setOf(chosen)) continue
+                chosen
+            } else null
 
             // Filter from the static-ability controller's perspective — see
             // AdditionalManaOnSourceTap kdoc.
@@ -2691,7 +2700,7 @@ class ManaSolver private constructor(
             }
 
             // Resolve the bonus color: explicit color wins; null means mirror the source's produced color.
-            val resolvedColor = onSourceTap.color ?: source.producesColors.firstOrNull() ?: continue
+            val resolvedColor = onSourceTap.color ?: chosenColor ?: source.producesColors.firstOrNull() ?: continue
             totalBonus += amount
             bonusColor = bonusColor ?: resolvedColor
         }

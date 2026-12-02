@@ -385,12 +385,15 @@ data class AdditionalManaOnSourceTap(
                 TappedForManaType.ANY -> "mana"
                 TappedForManaType.COLORLESS -> "{C}"
                 TappedForManaType.COLORED -> "colored mana"
+                TappedForManaType.CHOSEN_COLOR -> "mana of the chosen color"
             }
         )
         append(", ")
         when {
             color == null && whenProducing == TappedForManaType.COLORLESS ->
                 append("add an additional {C}.")
+            color == null && whenProducing == TappedForManaType.CHOSEN_COLOR ->
+                append("add an additional one mana of that color.")
             color == null ->
                 append("that player adds one mana of any type that source produced.")
             else ->
@@ -426,6 +429,17 @@ enum class TappedForManaType {
 
     /** Only a tap that produced colored mana fires the bonus. */
     COLORED,
+
+    /**
+     * Only a tap that produced mana of the color **this static's source chose as it entered**
+     * (`EntersWithChoice(ChoiceType.COLOR)`) fires the bonus; with `color = null` the bonus is one
+     * mana of that chosen color (Caged Sun: "Whenever a land's ability causes you to add one or
+     * more mana of the chosen color, add an additional one mana of that color"). A source with no
+     * chosen color never fires. Auto-pay predicts the bonus only for sources that produce the
+     * chosen color alone (basics); a multi-color source gets it when tapped manually, where the
+     * produced color is known.
+     */
+    CHOSEN_COLOR,
 }
 
 /**

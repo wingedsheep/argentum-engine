@@ -127,7 +127,7 @@ class ManaAbilityResolutionPipeline(
     ): ExecutionResult {
         val onTap = resolveAdditionalManaOnTap(state, sourceId, tapperId, carriedEvents)
         val onSourceTap = resolveAdditionalManaOnSourceTap(
-            onTap.state, sourceId, tapperId, manaEvent, onTap.events
+            onTap.state, sourceId, tapperId, manaEvent, producedColors, onTap.events
         )
         var allManaEvents = onSourceTap.events
 
@@ -241,6 +241,7 @@ class ManaAbilityResolutionPipeline(
         sourceId: EntityId,
         tappingPlayerId: EntityId,
         manaEvent: ManaAddedEvent?,
+        producedColors: Set<Color>,
         existingEvents: List<GameEvent>
     ): AdditionalManaResult {
         state.getEntity(sourceId) ?: return AdditionalManaResult(state, existingEvents)
@@ -283,6 +284,13 @@ class ManaAbilityResolutionPipeline(
                 // Gate on the produced-mana type ("tap a land for {C}" only fires on a colorless tap).
                 if (!producedManaMatches(onSourceTap.whenProducing, producedColor, producedColorless)) continue
 
+                // "…add one or more mana of the chosen color" (Caged Sun): the color this static's
+                // permanent chose as it entered must be among what the ability added — every color
+                // of the ability, not just its first, so a {W}{U} producer fires a white Caged Sun.
+                val chosenColor: Color? = if (onSourceTap.whenProducing == TappedForManaType.CHOSEN_COLOR) {
+                    container?.chosenColor()?.takeIf { it in producedColors } ?: continue
+                } else null
+
                 // A grant held by a player entity has no controller of its own; the holder *is*
                 // the player, which is the right "you" for any controller predicate in the filter.
                 val staticController = currentState.projectedState.getController(entityId)
@@ -309,7 +317,7 @@ class ManaAbilityResolutionPipeline(
                 if (bonusAmount <= 0) continue
 
                 // Resolve the bonus color: explicit color wins; null means mirror the produced color.
-                val bonusColor: Color? = onSourceTap.color ?: producedColor
+                val bonusColor: Color? = onSourceTap.color ?: chosenColor ?: producedColor
                 val bonusColorless = onSourceTap.color == null && bonusColor == null && producedColorless
                 if (bonusColor == null && !bonusColorless) continue
 
@@ -369,6 +377,8 @@ class ManaAbilityResolutionPipeline(
         TappedForManaType.ANY -> true
         TappedForManaType.COLORLESS -> producedColorless
         TappedForManaType.COLORED -> producedColor != null
+        // Needs the static's chosen color; the caller checks it against every produced color.
+        TappedForManaType.CHOSEN_COLOR -> true
     }
 
     /**
