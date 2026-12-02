@@ -2,6 +2,7 @@ package com.wingedsheep.engine.view
 
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.legalactions.utils.CastPermissionUtils
+import com.wingedsheep.engine.mechanics.mana.CostCalculator
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -60,6 +61,8 @@ class ClientStateTransformer(
             CastPermissionUtils(cardRegistry, predicateEvaluator, conditionEvaluator),
             stackText
         ),
+        // Conditions on a cost modifier read card definitions, which the view's own evaluator may lack.
+        costCalculator = CostCalculator(cardRegistry, PredicateEvaluator(cardRegistry)),
     )
     private val stackItemProjector = StackItemProjector(cardRegistry, visibility, stackText)
     private val playerProjector = PlayerProjector(cardRegistry, conditionEvaluator, PlayerActiveEffectsProjector(predicateEvaluator = predicateEvaluator, visibility = visibility))

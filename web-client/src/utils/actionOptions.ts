@@ -150,6 +150,19 @@ export function playCostRange(options: readonly ActionOption[]): PlayCostRange |
 }
 
 /**
+ * [playCostRange] for a card in hand, falling back to the server's current price for it (`castCost`)
+ * when nothing that plays it is offered — too few lands, or not the moment to cast it.
+ */
+export function handCostRange(
+  card: Pick<ClientCard, 'castCost'>,
+  options: readonly ActionOption[],
+): PlayCostRange | null {
+  const range = playCostRange(options)
+  if (range || !card.castCost) return range
+  return { low: card.castCost, high: card.castCost, isRange: false, optionCount: 0, anyAffordable: false }
+}
+
+/**
  * The cost fields for a cast option, accounting for a cost the cast's own choices will reduce.
  *
  * Two independent sources of a floor, because they answer different questions. Emerge

@@ -259,6 +259,13 @@ data class ClientCard(
     /** Converted mana cost / mana value */
     val manaValue: Int,
 
+    /**
+     * What casting this card from the viewer's own hand costs right now, when that differs from
+     * [manaCost]. The legal actions already price a cast the player can make, but a cast they can't
+     * pay for (or can't make at this moment) is not offered, and its discount would go unseen.
+     */
+    val castCost: String? = null,
+
     /** Type line as displayed on the card (e.g., "Creature — Human Warrior") */
     val typeLine: String,
 

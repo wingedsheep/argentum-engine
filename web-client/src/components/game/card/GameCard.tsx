@@ -68,7 +68,7 @@ import { counterManaClass, counterSvgIcon } from '@/assets/icons/keywords'
 import { SvgGlyph } from '@/assets/icons/SvgGlyph'
 import { RenderProfiler } from '@/utils/renderProfiler'
 import { useCardInteractionState } from './useCardInteractionState'
-import { buildActionOptions, playCostRange } from '@/utils/actionOptions.ts'
+import { buildActionOptions, handCostRange } from '@/utils/actionOptions.ts'
 import { getRemainingCostAfterConvoke, parseManaCost, pickConvokeColor, totalManaNeeded } from '@/utils/manaCost.ts'
 
 /** Shared empty list for cards that can never be played from where they are — see GameCardImpl. */
@@ -555,8 +555,8 @@ function GameCardImpl({
   const showCastCostOverlay = inHand || enableDragToCast
   const handCostInfo = useMemo(() => {
     if (!showCastCostOverlay || faceDown || !card.manaCost) return null
-    const range = playCostRange(buildActionOptions(card, playableActions))
-    // Nothing here plays the card (cycling-only, say) — the printed cost is all we can honestly say.
+    const range = handCostRange(card, buildActionOptions(card, playableActions))
+    // Nothing plays the card and the server's current price matches the printed cost.
     if (!range) return { cost: card.manaCost, floor: null, isReduced: false, isIncreased: false }
     // The tint compares the *cheapest* way to play the card against the printed cost, so it says
     // "cheaper or dearer than the card claims". Judging the dear end instead would paint a kicker red

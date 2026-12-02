@@ -14,7 +14,7 @@ import { useCombatFocusBounds } from '../../combat/combatFocusBounds'
 import { useHasHover } from '@/hooks/useHasHover.ts'
 import { usePreferences } from '@/store/preferencesStore'
 import { ManaCost, AbilityText } from '../../ui/ManaSymbols'
-import { buildActionOptions, playCostRange, playLadderOptions } from '@/utils/actionOptions.ts'
+import { buildActionOptions, handCostRange, playLadderOptions } from '@/utils/actionOptions.ts'
 import { parseManaCost, totalManaNeeded } from '@/utils/manaCost.ts'
 import { castOfferFace } from '@/utils/castFace.ts'
 
@@ -86,7 +86,7 @@ export function CardPreview() {
   // options differ". Only for cards in hand, where a price is something the player can act on.
   const manaCostInfo = useMemo(() => {
     if (!isInHand || !card?.manaCost) return null
-    const range = playCostRange(actionOptions)
+    const range = handCostRange(card, actionOptions)
     if (!range) return { cost: card.manaCost, floor: null, isReduced: false, isIncreased: false }
     // Tint judged on the cheapest way to play it — see the matching note in GameCard.
     const printedMana = totalManaNeeded(parseManaCost(card.manaCost))
