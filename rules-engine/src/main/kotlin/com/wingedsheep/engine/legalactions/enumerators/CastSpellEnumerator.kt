@@ -163,7 +163,9 @@ class CastSpellEnumerator(
 
             // "Spend only mana produced by <sources> to cast this spell" (Myr Superion): every
             // affordability check and auto-tap preview for this card runs inside the same restricted
-            // view the handler validates and pays in (CastCostPayer.manaSourceRestriction).
+            // view the handler validates and pays in (CastCostPayer.manaSourceRestriction). The view
+            // only adds a mana-source frame and sets aside non-matching floating mana, so the target
+            // and cast-restriction checks below read it unchanged.
             @Suppress("NAME_SHADOWING")
             val state = cardDef.script.castManaSources?.let { sources ->
                 com.wingedsheep.engine.mechanics.mana.ManaSourceRestrictedPayment.open(

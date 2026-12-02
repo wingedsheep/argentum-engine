@@ -662,6 +662,7 @@ internal class CastCostPayer(
         val altSources = if (action.useAlternativeCost && action.altAllows(AlternativeCostType.SELF_ALTERNATIVE))
             cardDef?.script?.selfAlternativeCost?.manaSources else null
         // "Spend only mana produced by <sources> to cast this spell" (Myr Superion) binds every cast.
+        // No card prints both restrictions; were one to, the alternative's would take precedence here.
         val sources = altSources ?: cardDef?.script?.castManaSources ?: return null
         return ManaSourceRestrictedPayment.open(
             state, action.playerId, sources,

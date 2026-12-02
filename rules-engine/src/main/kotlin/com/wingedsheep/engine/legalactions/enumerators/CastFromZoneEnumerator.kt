@@ -153,16 +153,22 @@ class CastFromZoneEnumerator(
             // "Spend only mana produced by <sources> to cast this spell" (Myr Superion): re-judge the
             // offer's mana inside the restricted view the handler pays in, so a cast from another
             // zone isn't offered on mana it can't spend.
-            val sourceRestrictedAffordable = cardDef?.script?.castManaSources?.let { sources ->
-                val cost = offer.manaCostString?.let { com.wingedsheep.sdk.core.ManaCost.parse(it) }
-                if (action.useWithoutPayingManaCost || cost == null || cost.isEmpty()) return@let true
-                val view = com.wingedsheep.engine.mechanics.mana.ManaSourceRestrictedPayment.open(
-                    state, playerId, sources,
-                    com.wingedsheep.engine.handlers.EffectContext(sourceId = action.cardId, controllerId = playerId),
-                    context.predicateEvaluator,
-                ).state
-                context.manaSolver.canPay(view, playerId, cost, precomputedSources = context.availableManaSources)
-            } ?: true
+            val restrictedView = cardDef?.script?.castManaSources
+                ?.takeIf { !action.useWithoutPayingManaCost }
+                ?.let { sources ->
+                    com.wingedsheep.engine.mechanics.mana.ManaSourceRestrictedPayment.open(
+                        state, playerId, sources,
+                        com.wingedsheep.engine.handlers.EffectContext(sourceId = action.cardId, controllerId = playerId),
+                        context.predicateEvaluator,
+                    ).state
+                }
+            val restrictedCost = offer.manaCostString?.let { com.wingedsheep.sdk.core.ManaCost.parse(it) }
+                ?.takeIf { restrictedView != null && !it.isEmpty() }
+            val sourceRestrictedAffordable = restrictedCost == null ||
+                context.manaSolver.canPay(restrictedView!!, playerId, restrictedCost, precomputedSources = context.availableManaSources)
+            val restrictedPreview = if (restrictedCost == null || offer.autoTapPreview == null) offer.autoTapPreview
+                else context.manaSolver.solve(restrictedView!!, playerId, restrictedCost, precomputedSources = context.availableManaSources)
+                    ?.sources?.map { it.entityId }
             offer.copy(
                 affordable = offer.affordable && sourceRestrictedAffordable &&
                     PlayerCounterPayment.canAffordSpell(state, playerId, owed, action.cardId) &&
@@ -170,6 +176,7 @@ class CastFromZoneEnumerator(
                 hasXCost = hasXCost,
                 maxAffordableX = maxAffordableX,
                 minX = minX,
+                autoTapPreview = restrictedPreview,
             )
         }
     }
