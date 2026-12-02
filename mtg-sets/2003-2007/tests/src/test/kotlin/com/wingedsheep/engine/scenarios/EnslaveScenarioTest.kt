@@ -1,8 +1,10 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import io.kotest.matchers.shouldBe
@@ -114,15 +116,23 @@ class EnslaveScenarioTest : ScenarioTestBase() {
             game.poison(2) shouldBe 1
         }
 
-        test("a blinked creature is a new object: the one Enslave enchanted deals the damage to its owner") {
-            val game = enslaved(hand = listOf("Cloudshift"))
-            game.castSpell(1, "Cloudshift", game.findPermanent("Blighted Agent")!!).error shouldBe null
+        test("a blinked creature is a new object: the one Enslave enchanted deals the damage, with the infect it had") {
+            val game = enslaved(host = "Pestilent Souleater", hand = listOf("Cloudshift"))
+            val souleater = game.findPermanent("Pestilent Souleater")!!
+            val infect = cardRegistry.requireCard("Pestilent Souleater").script.activatedAbilities.single().id
+            game.execute(ActivateAbility(game.player1Id, souleater, infect)).error shouldBe null
+            game.passPriority()
+            game.passPriority()
+            game.state.projectedState.hasKeyword(souleater, Keyword.INFECT) shouldBe true
+            game.castSpell(1, "Cloudshift", souleater).error shouldBe null
             game.resolveStack()
 
             game.isInGraveyard(1, "Enslave") shouldBe true
-            game.state.projectedState.getController(game.findPermanent("Blighted Agent")!!) shouldBe game.player1Id
+            val returned = game.findPermanent("Pestilent Souleater")!!
+            game.state.projectedState.getController(returned) shouldBe game.player1Id
+            game.state.projectedState.hasKeyword(returned, Keyword.INFECT) shouldBe false
             game.poison(2) shouldBe 1
-            game.poison(1) shouldBe 0
+            game.getLifeTotal(2) shouldBe 20
         }
     }
 }

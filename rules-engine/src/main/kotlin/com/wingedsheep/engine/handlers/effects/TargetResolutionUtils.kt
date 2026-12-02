@@ -233,7 +233,8 @@ object TargetResolutionUtils {
     /** "Its controller": now, or — once the named object has left the battlefield — as it last existed there. */
     private fun controllerOf(reference: EffectTarget.SingleEntity, context: EffectContext, state: GameState): EntityId? {
         val id = when (reference) {
-            is EffectTarget.ContextTarget -> context.targets.getOrNull(reference.index)?.toEntityId()
+            is EffectTarget.ContextTarget ->
+                (if (reference.index == 0) context.targets.firstOrNull() else context.positionalTarget(reference.index))?.toEntityId()
             else -> resolveEntity(reference, context, state)
         } ?: return null
         val lastKnown = context.lkiSnapshotFor(reference, id)
@@ -244,7 +245,8 @@ object TargetResolutionUtils {
     /** "Its owner": a card's owner wherever it is, else the one captured before it ceased to exist. */
     private fun ownerOf(reference: EffectTarget.SingleEntity, context: EffectContext, state: GameState): EntityId? {
         val id = when (reference) {
-            is EffectTarget.ContextTarget -> context.targets.getOrNull(reference.index)?.toEntityId()
+            is EffectTarget.ContextTarget ->
+                (if (reference.index == 0) context.targets.firstOrNull() else context.positionalTarget(reference.index))?.toEntityId()
             else -> resolveEntity(reference, context, state)
         } ?: return null
         return state.getEntity(id)?.get<CardComponent>()?.ownerId

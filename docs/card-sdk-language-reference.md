@@ -11261,7 +11261,7 @@ Dominant back faces that "stay" instead self-exile on their final chapter, dodgi
   - **Players named through this resolution are fixed at scheduling.** A `DrawCards` / `DrawUpTo`
     inside `effect` whose player is a context-bound reference — `TargetController` ("its
     controller"), `ContextTarget(n)`, a bound variable or pipeline slot, `PlayerRef(TargetPlayer /
-    TargetOpponent / Any / ContextPlayer / ControllerOf / OwnerOf)` — is baked to that player's id
+    TargetOpponent / Any / ContextPlayer)`, or `ControllerOf` / `OwnerOf` a `ContextTarget` — is baked to that player's id
     when the trigger is created, because the targets (and a countered spell) are gone by the time it
     fires. `Controller`, `PlayerRef(You / Each / EachOpponent / TriggeringPlayer)` stay symbolic;
     `TriggeringPlayer` is rebound to `fireOnPlayer` at fire time. **Arcane Denial**: "Its controller

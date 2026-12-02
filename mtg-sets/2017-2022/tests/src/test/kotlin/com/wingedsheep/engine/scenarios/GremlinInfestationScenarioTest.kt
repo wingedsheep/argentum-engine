@@ -2,6 +2,7 @@ package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
+import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.aer.cards.GremlinInfestation
@@ -65,7 +66,7 @@ class GremlinInfestationScenarioTest : FunSpec({
         }
     }
 
-    test("with the artifact destroyed in response, the player who last controlled it still takes 2") {
+    test("with a token artifact destroyed in response, the player who last controlled it still takes 2") {
         val driver = createDriver()
         val me = driver.activePlayer!!
         val opponent = driver.getOpponent(me)
@@ -73,6 +74,7 @@ class GremlinInfestationScenarioTest : FunSpec({
         val artifact = driver.putPermanentOnBattlefield(opponent, "Legend Rule Waiver")
         val infestation = driver.putPermanentOnBattlefield(me, "Gremlin Infestation")
         attach(driver, infestation, artifact)
+        driver.addComponent(artifact, TokenComponent)
         val shatter = driver.putCardInHand(me, "Shatter")
 
         driver.passPriorityUntil(Step.END)

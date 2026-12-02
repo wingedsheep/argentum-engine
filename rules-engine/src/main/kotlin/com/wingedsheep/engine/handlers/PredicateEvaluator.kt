@@ -1872,7 +1872,7 @@ class PredicateEvaluator(
         // in the same order as TargetResolutionUtils.resolveDefendingPlayer (CR 508.5): "whenever a
         // creature you control attacks, … target creature defending player controls" names that
         // creature's defender, whether or not the source is attacking too.
-        is EffectTarget.PlayerRef -> when (target.player) {
+        is EffectTarget.PlayerRef -> when (val player = target.player) {
             Player.DefendingPlayer -> TargetResolutionUtils
                 .defendingPlayerOfTriggerOrSource(state, context.triggeringEntityId, context.sourceId)
             // "…deals combat damage to a player, [that player] …" (Balefire Dragon). A self-bound
@@ -1892,7 +1892,7 @@ class PredicateEvaluator(
             Player.ControllerOfSource -> context.sourceId
                 ?.let { TargetResolutionUtils.controllerOf(state, it, projected) }
             // "the same owner as this" — the source card's immutable owner, in any zone.
-            Player.OwnerOfSource -> context.sourceId?.let { state.getEntity(it) }?.let {
+            is Player.OwnerOf -> context.sourceId?.takeIf { player.entity == EffectTarget.Self }?.let { state.getEntity(it) }?.let {
                 it.get<com.wingedsheep.engine.state.components.identity.OwnerComponent>()?.playerId
                     ?: it.get<CardComponent>()?.ownerId
             }

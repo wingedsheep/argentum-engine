@@ -1969,7 +1969,7 @@ object CardIntentAnalyzer {
         }
         if (!shufflesSelf) return false
         val leaves = readingLeaves(root)
-        val dug = collectionsFromTop(leaves) { it == Player.You || it == Player.OwnerOfSource }
+        val dug = collectionsFromTop(leaves) { it == Player.You || (it as? Player.OwnerOf)?.entity == EffectTarget.Self }
         return leaves.any {
             it is MoveCollectionEffect && it.from in dug && it.faceDown == null &&
                 (it.destination as? CardDestination.ToZone)?.zone == Zone.BATTLEFIELD
@@ -3757,7 +3757,8 @@ object CardIntentAnalyzer {
         val event = ability.trigger as? EventPattern.ZoneChangeEvent ?: return false
         if (event.to != Zone.GRAVEYARD || event.filter.controllerPredicate != ControllerPredicate.OwnedByOpponent) return false
         return readingLeaves(ability.effect).any {
-            it is LoseLifeEffect && it.target == EffectTarget.PlayerRef(Player.OwnerOfTriggeringEntity)
+            it is LoseLifeEffect &&
+                ((it.target as? EffectTarget.PlayerRef)?.player as? Player.OwnerOf)?.entity == EffectTarget.TriggeringEntity
         }
     }
 

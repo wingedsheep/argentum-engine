@@ -173,7 +173,7 @@ sealed interface ControllerPredicate {
     @Serializable
     data class OwnedByReferencedPlayer(val target: EffectTarget) : ControllerPredicate {
         override val description: String =
-            if (target == EffectTarget.PlayerRef(Player.OwnerOfSource)) "with the same owner"
+            if (((target as? EffectTarget.PlayerRef)?.player as? Player.OwnerOf)?.entity == EffectTarget.Self) "with the same owner"
             else "${target.description} owns"
     }
 

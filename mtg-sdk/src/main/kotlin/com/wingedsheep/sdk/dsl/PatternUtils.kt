@@ -32,6 +32,9 @@ internal fun effectTargetToPlayer(target: EffectTarget): Player = when (target) 
     )
 }
 
+private val ATTACHMENT_HOSTS: Set<EffectTarget> =
+    setOf(EffectTarget.EnchantedCreature, EffectTarget.EquippedCreature, EffectTarget.EnchantedPermanent)
+
 /**
  * Translate an [EffectTarget] to a [Chooser] for [SelectFromCollectionEffect].
  * The chooser determines which player makes the selection decision.
@@ -51,16 +54,21 @@ internal fun effectTargetToChooser(target: EffectTarget): Chooser = when (target
         // player discards a card.") resolves to whoever owns the targeted permanent, which may be
         // the controller or an opponent. The discarding player chooses from their own hand, so
         // derive the chooser from the gathered cards rather than the spell's controller.
-        is Player.OwnerOf ->
-            if (target.player.entity is EffectTarget.ContextTarget) Chooser.ControllerOfSelection else Chooser.Controller
+        is Player.OwnerOf -> when (target.player.entity) {
+            is EffectTarget.ContextTarget, in ATTACHMENT_HOSTS -> Chooser.ControllerOfSelection
+            else -> Chooser.Controller
+        }
         // "Defending player discards three cards" (Mindstab Thrull): the discard is the defending
         // player's own choice from their own hand, so the chooser follows the acting player rather
         // than defaulting to the ability's controller — who is, by definition, the attacker.
         is Player.DefendingPlayer -> Chooser.DefendingPlayer
         // "Its controller discards a card" (Assassin's Strike): the target's controller picks from
         // their own hand — never the caster. Last-known controller once the target has left.
-        is Player.ControllerOf ->
-            if (target.player.entity is EffectTarget.ContextTarget) Chooser.ControllerOfTarget else Chooser.Controller
+        is Player.ControllerOf -> when (target.player.entity) {
+            is EffectTarget.ContextTarget -> Chooser.ControllerOfTarget
+            in ATTACHMENT_HOSTS -> Chooser.ControllerOfSelection
+            else -> Chooser.Controller
+        }
         else -> Chooser.Controller
     }
     EffectTarget.TargetController -> Chooser.ControllerOfTarget
