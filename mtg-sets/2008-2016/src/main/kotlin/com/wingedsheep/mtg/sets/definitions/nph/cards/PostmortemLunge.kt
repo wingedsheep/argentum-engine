@@ -36,7 +36,10 @@ val PostmortemLunge = card("Postmortem Lunge") {
         target(
             TargetFilter(GameObjectFilter.Creature.ownedByYou().manaValueEqualsX(), zone = Zone.GRAVEYARD)
         )
-        effect = Effects.Pipeline {
+        effect = Effects.Pipeline(
+            descriptionOverride = "Return target creature card with mana value X from your graveyard to the " +
+                "battlefield. It gains haste. Exile it at the beginning of the next end step."
+        ) {
             val chosen = gather(CardSource.ChosenTargets)
             val returned = moveTracked(chosen, CardDestination.ToZone(Zone.BATTLEFIELD, Player.You))
             ifNotEmpty(returned) {
