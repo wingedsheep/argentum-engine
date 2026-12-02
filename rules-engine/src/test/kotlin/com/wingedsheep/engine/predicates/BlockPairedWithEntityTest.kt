@@ -3,6 +3,7 @@ package com.wingedsheep.engine.predicates
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
+import com.wingedsheep.engine.state.components.combat.CombatPartnersThisCombatComponent
 import com.wingedsheep.engine.core.Outcome
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.GameTestDriver
@@ -52,7 +53,7 @@ class BlockPairedWithEntityTest : FunSpec({
         replaceState(result.state)
     }
 
-    /** Does [candidate] match "paired with [reference] in [direction] this turn"? */
+    /** Does [candidate] match "paired with [reference] in [direction] during [window]"? */
     fun GameTestDriver.paired(
         candidate: EntityId,
         reference: EntityId?,
@@ -155,5 +156,20 @@ class BlockPairedWithEntityTest : FunSpec({
         d.passPriorityUntil(Step.POSTCOMBAT_MAIN)
         d.paired(attacker, blocker, BlockDirection.BLOCKED_BY, BlockHistoryWindow.THIS_COMBAT) shouldBe false
         d.paired(attacker, blocker, BlockDirection.BLOCKED_BY, BlockHistoryWindow.THIS_TURN) shouldBe true
+    }
+
+    test("a creature that leaves the battlefield sheds its combat record — the new object was never blocked") {
+        val d = driver(); val opp = d.getOpponent(d.activePlayer!!)
+        val attacker = d.attacker(opp)
+        val blocker = d.putCreatureOnBattlefield(opp, "Grizzly Bears")
+        d.block(blocker, attacker)
+        d.state.getEntity(attacker)?.has<CombatPartnersThisCombatComponent>() shouldBe true
+        val result = d.services.effectExecutorRegistry.execute(d.state,
+            Effects.Destroy(EffectTarget.ContextTarget(0)),
+            EffectContext(sourceId = null, controllerId = d.activePlayer!!, targets = listOf(ChosenTarget.Permanent(attacker))))
+        result.error shouldBe null
+        d.replaceState(result.state)
+
+        d.state.getEntity(attacker)?.has<CombatPartnersThisCombatComponent>() shouldBe false
     }
 })

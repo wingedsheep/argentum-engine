@@ -91,7 +91,9 @@ data class CombatPartnersThisTurnComponent(
  * on both creatures of each blocking pair at the same moment, and cleared when the combat phase
  * ends ([com.wingedsheep.engine.mechanics.combat.CombatManager.endCombat]) rather than at
  * cleanup, so a block from an earlier combat phase of the turn doesn't count. Survives the pairing
- * ending mid-combat (a partner dying, removal from combat). Backs
+ * ending mid-combat (a partner dying, removal from combat), but not this creature leaving the
+ * battlefield (CR 400.7). [blockedByIds] mirrors the attacker's [BlockersThisCombatComponent]
+ * by id; it is kept here so both directions read from one record. Backs
  * [com.wingedsheep.sdk.scripting.predicates.StatePredicate.BlockPairedWithEntity] with
  * [com.wingedsheep.sdk.scripting.predicates.BlockHistoryWindow.THIS_COMBAT] (Cathedral Membrane).
  */
