@@ -1970,6 +1970,7 @@ Blind Creeper
 Blind Obedience
 Blind Phantasm
 Blind Seer	intent: ChangeColorToChosenEffect; polarity: ChangeColorToChosenEffect
+Blind Zealot
 Blind with Anger
 Blind-Spot Giant
 Blindblast
@@ -2893,6 +2894,7 @@ Careful Cultivation
 Careful Study
 Caregiver
 Careless Celebrant
+Caress of Phyrexia
 Caretaker's Talent
 Cargo Ship
 Carnage Altar
@@ -3151,6 +3153,7 @@ Chance for Glory
 Chance-Met Elves
 Chancellor of Tales
 Chancellor of the Annex
+Chancellor of the Dross
 Chancellor of the Spires
 Chandra Nalaar
 Chandra's Defeat
@@ -7759,6 +7762,7 @@ Getaway Barrel
 Getaway Car
 Getaway Glamer
 Geth's Grimoire
+Geth's Verdict
 Geth, Thane of Contracts
 Gev, Scaled Scorch
 Geyser Drake
@@ -8042,6 +8046,7 @@ Glissa, Herald of Predation
 Glistener Seer
 Glistening Dawn
 Glistening Deluge
+Glistening Oil
 Glistening Sphere
 Glister Bairn
 Glitch Ghost Surveyor
@@ -9660,6 +9665,7 @@ Icewind Elemental
 Icewrought Sentry
 Ichneumon Druid
 Ichor Drinker
+Ichor Explosion
 Ichor Rats
 Ichor Shade
 Ichor Synthesizer
@@ -11152,6 +11158,7 @@ Lash of the Balrog
 Lash of the Whip
 Lashweed Lurker
 Lashwhip Predator
+Lashwrithe
 Lassoed by the Law
 Last Breath
 Last Caress
@@ -11352,6 +11359,7 @@ Life Insurance
 Life Matrix	polarity: AddCountersEffect
 Life from the Loam
 Life of Toshiro Umezawa
+Life's Finale
 Life's Legacy
 Lifebane Zombie
 Lifeblood
@@ -14142,6 +14150,7 @@ Parapet Thrasher
 Parapet Watchers
 Paraselene
 Parasitic Grasp
+Parasitic Implant
 Parasitic Strix
 Parcel Myr
 Parcelbeast
@@ -14301,7 +14310,7 @@ Personal Sanctuary
 Personal Tutor
 Personify
 Persuasion
-Persuasive Interrogators	polarity: AddCountersEffect
+Persuasive Interrogators
 Pest Control
 Pest Infestation
 Pest Mascot
@@ -14314,6 +14323,7 @@ Pestilence Demon
 Pestilent Cauldron
 Pestilent Haze
 Pestilent Kathari
+Pestilent Souleater
 Pestilent Spirit
 Pestilent Syphoner
 Pestilent Wolf
@@ -15526,6 +15536,7 @@ Reaper King
 Reaper from the Abyss
 Reaper of Flight Moonsilver
 Reaper of Night
+Reaper of Sheoldred
 Reaper of the Wilds
 Reaper's Talisman
 Reaping Willow
@@ -15931,7 +15942,7 @@ Revoke Privileges
 Revolutionary Rebuff
 Reward the Faithful
 Rewards of Diversity
-Reweave	polarity: GatherUntilMatchEffect; polarity: SacrificeTargetEffect
+Reweave
 Rewind
 Rewrite History
 Rewrite Regrets
@@ -19349,7 +19360,7 @@ Supportive Parents
 Suppression Bonds
 Suppression Field
 Suppression Ray
-Supreme Inquisitor	polarity: Pipeline(library→exile)
+Supreme Inquisitor
 Supreme Phantom
 Supreme Verdict
 Supreme Will
@@ -19365,6 +19376,7 @@ Surge of Thoughtweft
 Surge of Zeal	timing: ForEach>GrantKeywordEffect
 Surgehacker Mech
 Surgespanner
+Surgical Extraction
 Surgical Precision
 Surgical Skullbomb
 Surgical Suite // Hospital Room
@@ -20781,6 +20793,7 @@ Town Sentry
 Toxic Abomination
 Toxic Deluge
 Toxic Iguanar
+Toxic Nim
 Toxic Scorpion
 Toxin Analysis	timing: GrantKeywordEffect
 Toxin Sliver
@@ -21387,7 +21400,7 @@ Unstable Amulet
 Unstable Experiment
 Unstable Glyphbridge	intent: CantAttackGroupEffect
 Unstable Hulk
-Unstable Mutation	polarity: Aura>AddCountersEffect; polarity: Aura>ModifyStats
+Unstable Mutation
 Unstable Obelisk
 Unstoppable Ogre
 Unstoppable Plan
@@ -21654,7 +21667,7 @@ Venerable Lammasu
 Venerable Monk
 Venerable Warsinger
 Venerated Loxodon
-Venerated Rotpriest	polarity: AddCountersEffect
+Venerated Rotpriest
 Venerated Stormsinger
 Vengeance
 Vengeance Mission
@@ -22066,7 +22079,7 @@ Vraska's Final Mercy
 Vraska's Finisher
 Vraska's Scorn
 Vraska's Stoneglare
-Vraska, Betrayal's Sting	intent: BecomeArtifactEffect; polarity: AddDynamicCountersEffect; polarity: BecomeArtifactEffect
+Vraska, Betrayal's Sting	intent: BecomeArtifactEffect; polarity: BecomeArtifactEffect
 Vraska, Golgari Queen
 Vraska, Regal Gorgon
 Vraska, Relic Seeker
@@ -22524,6 +22537,7 @@ Whisperer of the Wilds
 Whispering Madness
 Whispering Shade
 Whispering Snitch
+Whispering Specter
 Whispering Wizard
 Whispers of Emrakul
 Whispersilk Cloak
