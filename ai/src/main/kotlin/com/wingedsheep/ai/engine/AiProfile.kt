@@ -1386,6 +1386,16 @@ data class AiProfile(
      * [com.wingedsheep.ai.engine.knowledge.ExpiringGrantWindow] extends the deferral through the
      * declare-attackers step for a grant whose every payoff is lifelink; from there
      * [refuseUnspendableGrants] refuses it on a creature that did not block.
+     *
+     * Live game report, 2026-12-02 — the same card, three more ways through:
+     *
+     * - The hold stood down for an opposing trigger on the stack and for lethal against us, like
+     *   every other grant's. Lifelink answers neither, so before blocks its only release is an
+     *   opposing spell or ability aimed at the creature itself (a fight).
+     * - After blocks, a card discarded for it at a healthy life total: turn 3, unblocked at 20
+     *   life, Terror of the Peaks pitched from a four-card hand for two life. The leaf counts
+     *   cards without reading them, so above 15 life a self-grant on a creature of two power or
+     *   less is refused unless the hand is full, floods with land, or we face lethal.
      */
     val lifelinkWaitsForBlocks: Boolean = false,
     /**

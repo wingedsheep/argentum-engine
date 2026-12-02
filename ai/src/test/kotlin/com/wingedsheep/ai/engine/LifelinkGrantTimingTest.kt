@@ -8,6 +8,7 @@ import com.wingedsheep.ai.puzzles.advanceToPriority
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.GameAction
 import com.wingedsheep.engine.support.ScenarioTestBase
+import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -89,13 +90,22 @@ class LifelinkGrantTimingTest : ScenarioTestBase() {
             game.choice().isAcademicActivation(game) shouldBe false
         }
 
-        test("the Academic is blocking: the lifelink is the evaluator's call again") {
-            val game = theirAttack(attacker = "Raging Goblin")
+        test("the Academic is blocking at 10 life: the lifelink is the evaluator's call again") {
+            val game = theirAttack(life = 10, attacker = "Raging Goblin")
                 .advanceToDeclaration(1, Step.DECLARE_BLOCKERS)
                 .also { it.declareBlockers(mapOf("Hardened Academic" to listOf("Raging Goblin"))).error shouldBe null }
                 .advanceToPriority(1, Step.DECLARE_BLOCKERS)
 
             game.verdict() shouldNotBe TimingVerdict.NoWindow
+        }
+
+        test("the Academic is blocking at 20 life: a card is not pitched for life we do not need") {
+            val game = theirAttack(attacker = "Raging Goblin")
+                .advanceToDeclaration(1, Step.DECLARE_BLOCKERS)
+                .also { it.declareBlockers(mapOf("Hardened Academic" to listOf("Raging Goblin"))).error shouldBe null }
+                .advanceToPriority(1, Step.DECLARE_BLOCKERS)
+
+            game.verdict() shouldBe TimingVerdict.NoWindow
         }
 
         test("blocking at 2 life: the AI buys the lifelink once the block is in") {
@@ -124,7 +134,96 @@ class LifelinkGrantTimingTest : ScenarioTestBase() {
         test("f17ff187 T3: unblocked at 20 life, two life is not worth a card") {
             val game = ourAttack(20).advanceToPriority(1, Step.DECLARE_BLOCKERS)
 
+            game.verdict() shouldBe TimingVerdict.NoWindow
+            game.choice().isAcademicActivation(game) shouldBe false
+        }
+
+        // Live game report, 2026-12-02, turn 3. The one-card hand above was refused by the
+        // empty-hand cliff alone; from four cards the leaf's card count let the trade through.
+        test("unblocked at 20 life with a full grip: Terror of the Peaks is not pitched for two life") {
+            val game = scenario().withPlayers()
+                .withTurnNumber(3)
+                .withCardOnBattlefield(1, "Hardened Academic")
+                .withCardOnBattlefield(1, "Warden of the Inner Sky")
+                .withCardOnBattlefield(1, "Plains", tapped = true)
+                .withCardOnBattlefield(1, "Sunbillow Verge", tapped = true)
+                .withCardInHand(1, "Terror of the Peaks")
+                .withCardInHand(1, "Stirring Hopesinger")
+                .withCardInHand(1, "Aurelia's Vindicator")
+                .withCardInHand(1, "Dust Animus")
+                .withCardOnBattlefield(2, "Plains")
+                .build()
+                .advanceToDeclaration(1, Step.DECLARE_ATTACKERS)
+                .also {
+                    it.declareAttackers(mapOf("Hardened Academic" to 2, "Warden of the Inner Sky" to 2)).error shouldBe null
+                }
+                .advanceToPriority(1, Step.DECLARE_BLOCKERS)
+
+            game.verdict(legacyPolicy) shouldBe TimingVerdict.Neutral
+            game.verdict() shouldBe TimingVerdict.NoWindow
+            game.choice().isAcademicActivation(game) shouldBe false
+        }
+
+        test("unblocked at 20 life in a flood: a spare land is the leaf's to pitch") {
+            val game = scenario().withPlayers()
+                .withTurnNumber(3)
+                .withCardOnBattlefield(1, "Hardened Academic")
+                .withCardsInHand(1, "Plains", 4)
+                .build()
+                .advanceToDeclaration(1, Step.DECLARE_ATTACKERS)
+                .also { it.declareAttackers(mapOf("Hardened Academic" to 2)).error shouldBe null }
+                .advanceToPriority(1, Step.DECLARE_BLOCKERS)
+
             game.verdict() shouldNotBe TimingVerdict.NoWindow
+        }
+
+        // Live game report, 2026-12-02: the two releases the deferral inherits — a threat on the
+        // stack, lethal against us — are reasons to buy a grant that answers something. Lifelink
+        // answers nothing before its creature deals damage.
+
+        test("their Amalia trigger on the stack in their main phase: lifelink answers nothing, still waits") {
+            val game = scenario().withPlayers()
+                .withActivePlayer(2)
+                .withTurnNumber(8)
+                // 12 life: below the healthy-life floor, so only the before-blocks hold can refuse.
+                .withLifeTotal(1, 12)
+                .withCardOnBattlefield(1, "Hardened Academic")
+                .withCardInHand(1, "Dust Animus")
+                .withCardInHand(1, "Craw Wurm")
+                .withCardOnBattlefield(2, "Case of the Uneaten Feast")
+                .withCardOnBattlefield(2, "Amalia Benavides Aguirre")
+                .withCardOnBattlefield(2, "Leonardo, Cutting Edge")
+                .withCardInLibrary(2, "Forest")
+                .withLandsOnBattlefield(2, "Forest", 3)
+                .withCardInHand(2, "Virulent Emissary")
+                .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                .build()
+                .also { it.castSpell(2, "Virulent Emissary").error shouldBe null }
+            // Pass until the Case's life gain has put Leonardo's and Amalia's triggers on the stack —
+            // Amalia's "destroy each other creature" is the one that reads as a threat to our board.
+            var passes = 0
+            while (!(game.state.stack.size == 2 && game.state.priorityPlayerId == game.player1Id)) {
+                check(passes++ < 12) { "never reached the response window for Amalia's trigger" }
+                game.passPriority()
+            }
+
+            game.verdict() shouldBe TimingVerdict.NoWindow
+            game.choice().isAcademicActivation(game) shouldBe false
+        }
+
+        test("facing lethal in our own main phase: lifelink still waits for a fight") {
+            val game = scenario().withPlayers()
+                .withTurnNumber(9)
+                .withLifeTotal(1, 5)
+                .withCardOnBattlefield(1, "Hardened Academic")
+                .withCardInHand(1, "Plains")
+                .withLandsOnBattlefield(1, "Plains", 4)
+                .withCardOnBattlefield(2, "Craw Wurm")
+                .withCardOnBattlefield(2, "Hill Giant")
+                .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                .build()
+
+            game.verdict() shouldBe TimingVerdict.NoWindow
             game.choice().isAcademicActivation(game) shouldBe false
         }
 

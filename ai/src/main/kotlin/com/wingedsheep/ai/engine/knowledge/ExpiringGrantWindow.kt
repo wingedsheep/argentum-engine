@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.CardsInZonesCantBeTargeted
 import com.wingedsheep.sdk.scripting.effects.GrantSpellsCantBeCounteredEffect
 import com.wingedsheep.ai.engine.CombatMath
+import com.wingedsheep.ai.engine.evaluation.CardAdvantage
 import com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComponent
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.sdk.scripting.GameObjectFilter
@@ -148,7 +149,9 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount
  *    both where a stack object points *and* what it is, because the shape that most needs the
  *    release — a sweeper — names no target at all.
  *
- * Plus [Patience]'s three releases, inherited whole — see [holds].
+ * Plus [Patience]'s three releases, inherited whole — see [holds]. A lifelink-only grant is the
+ * exception: before blockers it has neither those nor the stack release — see
+ * [ExpiringGrantWindow.damageOnlyGrantWaitsForBlocks].
  *
  * Carried on [com.wingedsheep.ai.engine.AiProfile.holdExpiringGrantsForCombat].
  */
@@ -207,6 +210,16 @@ internal object ExpiringGrantWindow {
         readBorrows: Boolean = false,
     ): Boolean {
         if (ability.isManaAbility) return false
+
+        // A damage-only keyword (lifelink): held before blockers are declared on every board, with
+        // none of the releases below ([damageOnlyGrantWaitsForBlocks]), and in any step when it
+        // costs a card for a little life we do not need ([cardForLifeWeDoNotNeed]).
+        if (deferToLaterWindow && lifelinkWaitsForBlocks &&
+            (damageOnlyGrantWaitsForBlocks(state, playerId, ability, activation) ||
+                cardForLifeWeDoNotNeed(state, playerId, ability, activation))
+        ) {
+            return true
+        }
 
         if (readRestrictions && activation != null &&
             restrictionHasNoWindow(state, playerId, ability, activation, intents)
@@ -2187,6 +2200,109 @@ internal object ExpiringGrantWindow {
      */
     private fun waitsForBlocks(effect: Effect): Boolean =
         expiringPayoffs(effect)?.all { it.kind == PayoffKind.CREATURE && it.keyword in SPENT_ONLY_IN_DAMAGE } == true
+
+    /**
+     * Whether [ability] buys only a damage-only keyword ([waitsForBlocks]) at instant speed while
+     * blockers are still to be declared — a hold none of [holds]' releases apply to.
+     *
+     * The ordinary deferral stands down for a stack object that threatens our board and for
+     * [Patience]'s releases (lethal against us, a full hand). Each is a reason a grant might be
+     * needed *now*: indestructible answers a wrath, a pump answers a burn spell, a blocker's
+     * deathtouch is what keeps us alive. Lifelink is none of those. It answers nothing on the stack,
+     * and the life it gains exists only once its creature deals damage — so with lethal on board it
+     * is worth most exactly where this defers it to, on the creature that turned out to block. And
+     * the ability is still there at the same cost after blocks, so even a full hand loses nothing
+     * by waiting.
+     *
+     * Off a live game report (2026-12-02), Hardened Academic twice: a card pitched in the opponent's
+     * main phase with the opponent's own lifegain triggers on the stack (the stack release), and one
+     * pitched in our own main phase while facing a lethal attacker, the Academic then tapped for
+     * Warden of the Inner Sky's cost (the lethal release).
+     *
+     * One thing on the stack does spend lifelink early: an opposing spell or ability that targets
+     * the creature the grant lands on, since that may be a fight, and a fight deals damage. This
+     * hold stands down for that case alone ([cardForLifeWeDoNotNeed] may still refuse it). Our own
+     * fight spell is not read, and neither is a fight aimed at another creature a group grant
+     * would cover.
+     */
+    private fun damageOnlyGrantWaitsForBlocks(
+        state: GameState,
+        playerId: EntityId,
+        ability: ActivatedAbility,
+        activation: ActivateAbility?,
+    ): Boolean {
+        if (ability.timing != TimingRule.InstantSpeed) return false
+        if (state.step !in BEFORE_BLOCKS) return false
+        if (!waitsForBlocks(ability.effect)) return false
+        val recipients = buildSet {
+            activation?.sourceId?.let(::add)
+            activation?.targets.orEmpty().forEach { if (it is ChosenTarget.Permanent) add(it.entityId) }
+        }
+        return state.stack.none { stackId ->
+            val container = state.getEntity(stackId) ?: return@none false
+            container.get<ControllerComponent>()?.playerId != playerId &&
+                container.get<TargetsComponent>()?.targets.orEmpty().any { target ->
+                    target is ChosenTarget.Permanent && target.entityId in recipients
+                }
+        }
+    }
+
+    /**
+     * Whether [ability] discards a card to buy only a damage-only keyword ([waitsForBlocks]) while
+     * our life total is healthy — a card traded for life that is not under pressure.
+     *
+     * Once blocks are in, [damageOnlyGrantWaitsForBlocks] hands the grant back to the leaf, which
+     * prices the life gained against the card. The leaf counts cards without reading them
+     * (`CardAdvantage`): from a hand of four to seven the marginal card is worth 0.8, and two life
+     * above [HEALTHY_LIFE] is worth 1.0, so the trade came out ahead whenever the hand was not
+     * nearly empty. Off a live game report (2026-12-02): turn 3, the Academic unblocked into an
+     * empty board at 20 life, and Terror of the Peaks pitched from a four-card hand for two life.
+     *
+     * So above [HEALTHY_LIFE] the card stays in hand, with three ways out that keep the leaf in
+     * charge: [Patience.releasedOutright] (a hand at maximum size is discarding anyway; lethal
+     * against us makes every life point count), and a surplus land in hand
+     * (`CardAdvantage.surplusLands`), which is the card a flood is glad to pitch.
+     *
+     * Narrow on purpose: only a grant to the source itself, and only while its power is at most
+     * [SMALL_LIFELINK_GAIN] — a bigger body, or a grant aimed elsewhere, gains life the leaf may
+     * rightly price above a card. Not step-limited: where no fight is left [nothingCanSpend]
+     * refuses the grant anyway.
+     *
+     * Known refusals this does not see, all above [HEALTHY_LIFE]: a deck that wants the discard
+     * itself (threshold on Cabal Initiate, madness, a reanimation target) and one that is paid for
+     * gaining life ("whenever you gain life").
+     */
+    private fun cardForLifeWeDoNotNeed(
+        state: GameState,
+        playerId: EntityId,
+        ability: ActivatedAbility,
+        activation: ActivateAbility?,
+    ): Boolean {
+        fun discards(cost: AbilityCost): Boolean = when (cost) {
+            is AbilityCost.Atom -> cost.atom is CostAtom.Discard
+            is AbilityCost.Composite -> cost.costs.any(::discards)
+            else -> false
+        }
+        if (!discards(ability.cost) || !waitsForBlocks(ability.effect)) return false
+        if (expiringPayoffs(ability.effect)?.all { it.target == EffectTarget.Self } != true) return false
+        val power = activation?.sourceId?.let { state.projectedState.getPower(it) } ?: return false
+        if (power > SMALL_LIFELINK_GAIN) return false
+        if (state.lifeTotal(playerId) <= HEALTHY_LIFE) return false
+        if (CardAdvantage.surplusLands(state, playerId) > 0) return false
+        return !Patience.releasedOutright(state, state.projectedState, playerId)
+    }
+
+    /**
+     * The life total above which `LifeDifferential.lifeValue` is at its flattest (half a point per
+     * life): a life total not under pressure — see [cardForLifeWeDoNotNeed].
+     */
+    private const val HEALTHY_LIFE = 15
+
+    /**
+     * The most life a lifelink grant can gain per hit and still be worth less than a card at a
+     * healthy life total — Hardened Academic's two power. See [cardForLifeWeDoNotNeed].
+     */
+    private const val SMALL_LIFELINK_GAIN = 2
 
     /**
      * Whether anything on the stack is a reason to spend the grant *now* rather than later.
