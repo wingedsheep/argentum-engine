@@ -798,9 +798,7 @@ class DecisionResponder(
                 else -> {
                     val kinds = state.getEntity(id)?.get<CountersComponent>()?.counters
                         ?.filterValues { it > 0 }?.keys.orEmpty()
-                    val polarities = kinds.map { kind ->
-                        if (kind == CounterType.POISON) TargetPolarity.HARMFUL else TargetPolarityAnalyzer.counterPolarity(kind)
-                    }
+                    val polarities = kinds.map(TargetPolarityAnalyzer::counterPolarity)
                     val holder = if (id in state.turnOrder) id else projected.getController(id)
                     if (holder == playerId) polarities.none { it == TargetPolarity.HARMFUL }
                     else holder != null && state.isOpponentTo(holder, playerId) &&

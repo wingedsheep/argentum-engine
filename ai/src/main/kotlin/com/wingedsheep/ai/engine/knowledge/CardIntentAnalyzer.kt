@@ -2274,7 +2274,10 @@ object CardIntentAnalyzer {
         // Hypnotic Specter): the player the trigger names is the one hit, as [losesAnOpponent]
         // reads them. An any-player trigger (Necrogen Mists, Oppression) names its controller too,
         // but those are the discard deck's locks, not a wheel's price.
-        Player.TargetPlayer, Player.EachTargetedPlayer, Player.TriggeringPlayer, is Player.ContextPlayer, is Player.BoundVariable -> !draws
+        // "Its owner's graveyard, hand, and library" (Surgical Extraction), "then that player discards
+        // a card" beside a bounce (Recoil): the owner of the target, which is aimed across the table.
+        Player.TargetPlayer, Player.EachTargetedPlayer, Player.TriggeringPlayer, is Player.ContextPlayer, is Player.BoundVariable,
+        is Player.OwnerOf -> !draws
         else -> false
     }
 

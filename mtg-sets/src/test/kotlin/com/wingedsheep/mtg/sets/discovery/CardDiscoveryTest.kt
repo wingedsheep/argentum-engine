@@ -54,6 +54,7 @@ class CardDiscoveryTest : FunSpec({
             "Bloodstained Mire",
             "Cancel",
             "Crippling Chill",
+            "Despise",
             "Erase",
             "Flooded Strand",
             "Incremental Growth",

@@ -16,9 +16,11 @@ import com.wingedsheep.sdk.scripting.events.SpellCastPredicate
 import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.ChooseActionEffect
+import com.wingedsheep.sdk.scripting.effects.MoveToZoneEffect
 import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import java.lang.reflect.Modifier
 import java.util.IdentityHashMap
@@ -141,6 +143,11 @@ object GraveyardSynergy {
             // A destination fills a graveyard; it never consumes that resource.
             if (node is com.wingedsheep.sdk.scripting.effects.CardDestination) return false
             if (node is ChooseActionEffect && isTutorWithGraveyardFallback(node)) return false
+            // "When this Aura is put into a graveyard from the battlefield, return it to its owner's
+            // hand" (Glistening Oil): the card only brings itself back, so no other card in the
+            // graveyard is used. An ability it can use from there (Reassembling Skeleton) is still read
+            // off the ability's own zone.
+            if (node is MoveToZoneEffect && node.target == EffectTarget.Self && node.fromZone == Zone.GRAVEYARD) return false
             // A target only our own graveyard can fill — "exile up to one target nonland card of each
             // card type from your graveyard … cast the copies" (Uldaros Theorix), "exile X target
             // creature cards from your graveyard" (Hour of Eternity) — names a graveyard card to use.

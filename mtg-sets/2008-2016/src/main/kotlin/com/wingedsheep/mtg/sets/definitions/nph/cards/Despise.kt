@@ -1,4 +1,4 @@
-package com.wingedsheep.mtg.sets.definitions.ktk.cards
+package com.wingedsheep.mtg.sets.definitions.nph.cards
 
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.card
@@ -10,9 +10,9 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Targets
 
 /**
- * Despise
- * {B}
- * Sorcery
+ * Despise — New Phyrexia #56
+ * {B} · Sorcery
+ *
  * Target opponent reveals their hand. You choose a creature or planeswalker card from it.
  * That player discards that card.
  */
@@ -46,9 +46,9 @@ val Despise = card("Despise") {
 
     metadata {
         rarity = Rarity.UNCOMMON
-        collectorNumber = "69"
-        artist = "Todd Lockwood"
-        flavorText = "\"You have returned from fire, traitor. This time I will see you leave as ashes.\"\n—Zurgo, to Sarkhan Vol"
-        imageUri = "https://cards.scryfall.io/normal/front/6/4/64216ce3-945e-42d8-9127-cf11c687da67.jpg?1564775472"
+        collectorNumber = "56"
+        artist = "Terese Nielsen"
+        flavorText = "\"Truth is always a weapon in your enemies' hands.\"\n—Geth, Lord of the Vault"
+        imageUri = "https://cards.scryfall.io/normal/front/e/e/ee7bfcd3-9f2b-41f5-93b4-8c1ee6ba4d88.jpg?1783941315"
     }
 }
