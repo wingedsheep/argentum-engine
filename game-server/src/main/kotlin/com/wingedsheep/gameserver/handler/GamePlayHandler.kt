@@ -1436,8 +1436,7 @@ class GamePlayHandler(
         if (aiPlayers.isEmpty()) return
 
         for ((aiPlayerId, pi) in aiPlayers) {
-            val deckList = gameSession.getStartingDeckList(aiPlayerId)
-                ?.groupingBy { it }?.eachCount()
+            val deckList = gameSession.getStartingDeckCardCounts(aiPlayerId)
             aiGameManager.wireAiForGame(
                 gameSession = gameSession,
                 aiPlayerId = aiPlayerId,
