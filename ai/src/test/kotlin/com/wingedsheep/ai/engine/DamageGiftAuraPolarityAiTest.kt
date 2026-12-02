@@ -15,7 +15,8 @@ import io.kotest.matchers.shouldBe
  * An Aura whose only harm to its host is damage on entry beside a lasting gift — Tilonalli's
  * Crown's "it deals 1 damage to enchanted creature" and "+3/+0 and trample". On a creature that
  * survives the point it is a pump; on one that doesn't, removal. The slot reads FLEXIBLE, so the
- * simulation sees both sides of the table and picks the host by who survives.
+ * simulation sees both sides of the table and picks the host by who survives. A -1/-1 counter the
+ * Aura's own ability puts on the host (Glistening Oil, Unstable Mutation) is the same wear.
  */
 class DamageGiftAuraPolarityAiTest : ScenarioTestBase() {
     private val runner by lazy { PuzzleRunner(cardRegistry) { scenario() } }
@@ -50,6 +51,29 @@ class DamageGiftAuraPolarityAiTest : ScenarioTestBase() {
             }) {
                 shouldCast("Tilonalli's Crown")
                 shouldTarget("Grizzly Bears")
+            }
+        }
+
+        test("a gift whose own ability shrinks its host with counters is understood as either-way") {
+            for (name in listOf("Glistening Oil", "Unstable Mutation")) {
+                withClue(name) {
+                    TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard(name)) shouldBe listOf(TargetPolarity.FLEXIBLE)
+                    AiReadingAudit.read(cardRegistry.requireCard(name)).readFully shouldBe true
+                }
+            }
+        }
+
+        test("Glistening Oil eats their creature rather than our only one") {
+            decide({ s ->
+                s.withPlayers()
+                    .withLandsOnBattlefield(1, "Swamp", 2)
+                    .withCardInHand(1, "Glistening Oil")
+                    .withCardOnBattlefield(1, "Raging Goblin")
+                    .withCardOnBattlefield(2, "Centaur Courser")
+                    .build()
+            }) {
+                shouldCast("Glistening Oil")
+                shouldTarget("Centaur Courser")
             }
         }
 
