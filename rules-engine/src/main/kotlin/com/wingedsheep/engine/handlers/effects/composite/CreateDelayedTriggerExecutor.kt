@@ -155,6 +155,12 @@ class CreateDelayedTriggerExecutor(
         // object identity to follow.
         val watchedRecipientObject = watchedRecipientId?.takeIf { it !in state.turnOrder }?.let(state::objectRef)
 
+        // Who controls the delayed trigger: the creating ability's controller, not a per-player
+        // `ForEach`'s rebound one (CR 603.7d, 603.7e, 603.7g). "When each opponent casts their first
+        // spell of the game, counter that spell" (Chancellor of the Annex) is one trigger per
+        // opponent, each still yours; `Player.You` at creation time keeps naming the iterated player.
+        val delayedControllerId = context.effectControllerId ?: context.controllerId
+
         // For step-based delayed triggers that restrict to a specific player's turn (e.g.
         // Nafs Asp's "at the beginning of their next draw step"): resolve the player target
         // now, while the trigger context still knows who it is, and bake the entity id in.
@@ -192,7 +198,7 @@ class CreateDelayedTriggerExecutor(
         val notBeforeTurn = when (effect.timing) {
             DelayedTriggerTiming.NEXT_TURN -> state.turnNumber + 1
             DelayedTriggerTiming.NEXT_END_STEP -> {
-                val onControllersTurn = state.isActiveTurnFor(context.controllerId)
+                val onControllersTurn = state.isActiveTurnFor(delayedControllerId)
                 val endStepAlreadyStarted = state.step == Step.END || state.step == Step.CLEANUP
                 if (onControllersTurn && endStepAlreadyStarted) state.turnNumber + 1 else null
             }
@@ -240,7 +246,7 @@ class CreateDelayedTriggerExecutor(
                 if (bound.isEmpty()) refs else refs.copy(bound = (refs.bound + bound).distinctBy { it.entityId })
             },
             sourceName = sourceName,
-            controllerId = context.controllerId,
+            controllerId = delayedControllerId,
             trigger = resolvedTrigger,
             watchedEntityId = watchedEntityId,
             watchedObject = watchedObject,
