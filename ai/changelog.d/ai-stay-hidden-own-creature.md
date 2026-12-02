@@ -1,0 +1,1 @@
+- #TBD The AI no longer casts a lock-down Aura (Stay Hidden, Stay Silent, Frozen Solid) on its own creature when the only opposing creature has ward: an Aura that curses what it enchants is worth nothing on its controller's own side of the table, and a gift Aura nothing on an opponent's.

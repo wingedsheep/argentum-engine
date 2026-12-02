@@ -1502,6 +1502,18 @@ data class AiProfile(
      */
     val holdXSpellsForBiggerX: Boolean = false,
     /**
+     * An Aura on the wrong side of the table for its controller — a curse on their own permanent, a
+     * gift on an opponent's — is no asset
+     * ([com.wingedsheep.ai.engine.evaluation.CreatureValuation.misaimedAurasAreNoAsset]).
+     *
+     * The 2026-12-01 user report: facing only Amalia Benavides Aguirre (ward — pay 3 life), the AI
+     * cast Stay Hidden, Stay Silent on its own Spyglass Siren. A mandatory enchant slot keeps every
+     * legal host for the simulation to weigh, and the evaluator priced the attached Aura at its
+     * "repeatable removal" prior whichever creature it locked — a 4-point gain for tapping down our
+     * own flier. Pinned by `LockAuraWithHostTuckPolarityAiTest`. Unmeasured in the arena.
+     */
+    val misaimedAurasAreNoAsset: Boolean = false,
+    /**
      * Keep a seven-card opening hand of 2–5 lands only when it can cast something in its colours —
      * and, with exactly two lands, only when it has early plays off those two lands (see
      * [OpeningHandReader]). Without it the engine AI kept any 2–5-lander, whatever its curve.
@@ -2605,6 +2617,7 @@ data class AiProfile(
             castBansDenyTheirTurn = true,
             forcedAttacksOnTheirTurn = true,
             holdXSpellsForBiggerX = true,
+            misaimedAurasAreNoAsset = true,
             curveAwareMulligan = true,
             surplusLandsReadTheHand = true,
             lookDigsForLand = true,

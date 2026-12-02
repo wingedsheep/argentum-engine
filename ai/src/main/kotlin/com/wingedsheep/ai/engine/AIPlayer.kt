@@ -309,6 +309,7 @@ class AIPlayer(
                     walkersFaceTheNextAttack = profile.defendPlaneswalkers,
                     grantedLoyaltyAbilities = profile.spendFuelWalkers,
                     walkersAsEngines = profile.walkersPricedAsEngines,
+                    misaimedAurasAreNoAsset = profile.misaimedAurasAreNoAsset,
                 ),
                 priceLandsInHandAsMana = profile.priceLandsInHandAsMana,
                 evasionAfterAttacking = profile.evasionAfterAttacking,
