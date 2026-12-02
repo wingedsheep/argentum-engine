@@ -1,1 +1,1 @@
-- #0 Offers itself every land for X when life pays a Phyrexian pip (Postmortem Lunge), and reads a pump sized by the counters its own ability removed (Hex Parasite) as a pump.
+- #4964 Offers itself every land for X when life pays a Phyrexian pip (Postmortem Lunge), and reads a pump sized by the counters its own ability removed (Hex Parasite) as a pump.
