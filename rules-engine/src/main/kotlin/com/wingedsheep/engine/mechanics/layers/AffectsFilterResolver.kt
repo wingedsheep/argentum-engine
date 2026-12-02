@@ -807,7 +807,7 @@ internal class AffectsFilterResolver(
         is StatePredicate.BlockPairedWithMatchingThisTurn -> false
         // Relative to a referenced entity a static's affected-set has no way to name; no static
         // uses it, so projection matches nothing rather than guessing.
-        is StatePredicate.BlockPairedWithEntityThisTurn -> false
+        is StatePredicate.BlockPairedWithEntity -> false
         StatePredicate.IsFaceDown -> isFaceDown
         StatePredicate.IsFaceUp -> !isFaceDown
         StatePredicate.IsCommander ->

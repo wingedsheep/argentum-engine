@@ -3,6 +3,7 @@ package com.wingedsheep.engine.predicates
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
+import com.wingedsheep.engine.core.Outcome
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
@@ -12,18 +13,20 @@ import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.predicates.BlockDirection
+import com.wingedsheep.sdk.scripting.predicates.BlockHistoryWindow
 import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
 /**
- * `StatePredicate.BlockPairedWithEntityThisTurn` — the turn-scoped block record, read in each
- * [BlockDirection] from the candidate's side: "creatures that blocked it" ([BlockDirection.BLOCKED]),
- * "creatures that were blocked by it" ([BlockDirection.BLOCKED_BY], Glyph of Doom), and either way
- * round ([BlockDirection.EITHER], Gaze of the Gorgon).
+ * `StatePredicate.BlockPairedWithEntity` — the block record, read in each [BlockDirection] from the
+ * candidate's side: "creatures that blocked it" ([BlockDirection.BLOCKED]), "creatures that were
+ * blocked by it" ([BlockDirection.BLOCKED_BY], Glyph of Doom), and either way round
+ * ([BlockDirection.EITHER], Gaze of the Gorgon) — over the whole turn, or with
+ * [BlockHistoryWindow.THIS_COMBAT] only the combat in progress (Cathedral Membrane).
  */
-class BlockPairedWithEntityThisTurnTest : FunSpec({
+class BlockPairedWithEntityTest : FunSpec({
 
     fun driver() = GameTestDriver().apply {
         registerCards(TestCards.all)
@@ -50,9 +53,14 @@ class BlockPairedWithEntityThisTurnTest : FunSpec({
     }
 
     /** Does [candidate] match "paired with [reference] in [direction] this turn"? */
-    fun GameTestDriver.paired(candidate: EntityId, reference: EntityId?, direction: BlockDirection): Boolean {
+    fun GameTestDriver.paired(
+        candidate: EntityId,
+        reference: EntityId?,
+        direction: BlockDirection,
+        window: BlockHistoryWindow = BlockHistoryWindow.THIS_TURN,
+    ): Boolean {
         val filter = GameObjectFilter.Creature.withStatePredicate(
-            StatePredicate.BlockPairedWithEntityThisTurn(EffectTarget.ContextTarget(0), direction)
+            StatePredicate.BlockPairedWithEntity(EffectTarget.ContextTarget(0), direction, window)
         )
         val context = PredicateContext(
             controllerId = activePlayer!!,
@@ -105,5 +113,47 @@ class BlockPairedWithEntityThisTurnTest : FunSpec({
         d.block(blocker, attacker)
 
         for (direction in BlockDirection.entries) d.paired(attacker, null, direction) shouldBe false
+    }
+
+    test("the combat window reads both directions of the block in progress") {
+        val d = driver(); val opp = d.getOpponent(d.activePlayer!!)
+        val attacker = d.attacker(opp)
+        val blocker = d.putCreatureOnBattlefield(opp, "Grizzly Bears")
+        d.block(blocker, attacker)
+
+        val combat = BlockHistoryWindow.THIS_COMBAT
+        d.paired(attacker, blocker, BlockDirection.BLOCKED_BY, combat) shouldBe true
+        d.paired(attacker, blocker, BlockDirection.BLOCKED, combat) shouldBe false
+        d.paired(blocker, attacker, BlockDirection.BLOCKED, combat) shouldBe true
+        d.paired(blocker, attacker, BlockDirection.BLOCKED_BY, combat) shouldBe false
+        d.paired(blocker, attacker, BlockDirection.EITHER, combat) shouldBe true
+    }
+
+    test("the combat record outlives removal from combat and the blocker leaving the battlefield") {
+        val d = driver(); val opp = d.getOpponent(d.activePlayer!!)
+        val attacker = d.attacker(opp)
+        val blocker = d.putCreatureOnBattlefield(opp, "Grizzly Bears")
+        d.block(blocker, attacker)
+        d.removeFromCombat(attacker)
+        d.moveToGraveyard(blocker)
+
+        d.paired(attacker, blocker, BlockDirection.BLOCKED_BY, BlockHistoryWindow.THIS_COMBAT) shouldBe true
+    }
+
+    test("the combat record ends with the combat phase; the turn record doesn't") {
+        val d = driver(); val you = d.activePlayer!!; val opp = d.getOpponent(you)
+        val attacker = d.putCreatureOnBattlefield(you, "Grizzly Bears")
+        d.removeSummoningSickness(attacker)
+        val blocker = d.putCreatureOnBattlefield(opp, "Grizzly Bears")
+
+        d.passPriorityUntil(Step.DECLARE_ATTACKERS)
+        d.declareAttackers(you, listOf(attacker), opp).outcome shouldBe Outcome.Done
+        d.passPriorityUntil(Step.DECLARE_BLOCKERS)
+        d.declareBlockers(opp, mapOf(blocker to listOf(attacker))).outcome shouldBe Outcome.Done
+        d.paired(attacker, blocker, BlockDirection.BLOCKED_BY, BlockHistoryWindow.THIS_COMBAT) shouldBe true
+
+        d.passPriorityUntil(Step.POSTCOMBAT_MAIN)
+        d.paired(attacker, blocker, BlockDirection.BLOCKED_BY, BlockHistoryWindow.THIS_COMBAT) shouldBe false
+        d.paired(attacker, blocker, BlockDirection.BLOCKED_BY, BlockHistoryWindow.THIS_TURN) shouldBe true
     }
 })

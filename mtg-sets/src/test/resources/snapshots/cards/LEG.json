@@ -5629,7 +5629,7 @@
                         ],
                         "statePredicates": [
                             {
-                                "type": "BlockPairedWithEntityThisTurn",
+                                "type": "BlockPairedWithEntity",
                                 "reference": {
                                     "type": "BoundVariable",
                                     "name": "t0"
@@ -5745,7 +5745,7 @@
                                 ],
                                 "statePredicates": [
                                     {
-                                        "type": "BlockPairedWithEntityThisTurn",
+                                        "type": "BlockPairedWithEntity",
                                         "reference": "TriggeringEntity",
                                         "direction": "BLOCKED_BY"
                                     }
@@ -5861,7 +5861,7 @@
                             ],
                             "statePredicates": [
                                 {
-                                    "type": "BlockPairedWithEntityThisTurn",
+                                    "type": "BlockPairedWithEntity",
                                     "reference": {
                                         "type": "BoundVariable",
                                         "name": "t0"

@@ -200,6 +200,7 @@ class CombatManager(
                     .without<BlockingComponent>()
                     .without<BlockedComponent>()
                     .without<com.wingedsheep.engine.state.components.combat.BlockersThisCombatComponent>()
+                    .without<com.wingedsheep.engine.state.components.combat.CombatPartnersThisCombatComponent>()
                     .without<DamageAssignmentComponent>()
                     .without<DamageAssignmentOrderComponent>()
                     .without<AttackerOrderComponent>()

@@ -65,7 +65,7 @@ object DependentTargetSelection {
         // "target creature paired with target creature" — the nested partner filter may name a slot.
         is StatePredicate.IsPairedWith -> referencesTarget(predicate.partner)
         else -> isTargetReference(when (predicate) {
-            is StatePredicate.BlockPairedWithEntityThisTurn -> predicate.reference
+            is StatePredicate.BlockPairedWithEntity -> predicate.reference
             is StatePredicate.IsBlockingEntity -> predicate.reference
             is StatePredicate.IsEntity -> predicate.reference
             is StatePredicate.IsAttackingDefenderOf -> predicate.reference

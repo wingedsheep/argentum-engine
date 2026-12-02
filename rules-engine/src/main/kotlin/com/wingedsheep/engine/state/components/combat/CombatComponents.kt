@@ -60,8 +60,8 @@ data class BlockedComponent(
  * the blocker in [blockedByIds] — and cleared at end-of-turn cleanup, so the history survives the
  * pairing ending (a partner dying, removal from combat, the combat phase ending) and a second
  * combat in the same turn adds to it. Backs
- * [com.wingedsheep.sdk.scripting.predicates.StatePredicate.BlockPairedWithEntityThisTurn]
- * (Gaze of the Gorgon, Glyph of Doom).
+ * [com.wingedsheep.sdk.scripting.predicates.StatePredicate.BlockPairedWithEntity] over the whole turn
+ * (Gaze of the Gorgon, Glyph of Doom); [CombatPartnersThisCombatComponent] is its combat-scoped twin.
  *
  * [controllerWhenBlockedBy] maps each blocker in [blockedByIds] to the player who controlled this
  * creature the last time that blocker blocked it — overwritten on every new block, so it answers
@@ -84,6 +84,22 @@ data class CombatPartnersThisTurnComponent(
     /** Every creature this one was paired with in a block this turn, either way round. */
     val partnerIds: Set<EntityId> get() = blockedIds + blockedByIds
 }
+
+/**
+ * The combat-scoped twin of [CombatPartnersThisTurnComponent]: the creatures this creature blocked
+ * ([blockedIds]) and was blocked by ([blockedByIds]) during the combat phase in progress. Stamped
+ * on both creatures of each blocking pair at the same moment, and cleared when the combat phase
+ * ends ([com.wingedsheep.engine.mechanics.combat.CombatManager.endCombat]) rather than at
+ * cleanup, so a block from an earlier combat phase of the turn doesn't count. Survives the pairing
+ * ending mid-combat (a partner dying, removal from combat). Backs
+ * [com.wingedsheep.sdk.scripting.predicates.StatePredicate.BlockPairedWithEntity] with
+ * [com.wingedsheep.sdk.scripting.predicates.BlockHistoryWindow.THIS_COMBAT] (Cathedral Membrane).
+ */
+@Serializable
+data class CombatPartnersThisCombatComponent(
+    val blockedIds: Set<EntityId> = emptySet(),
+    val blockedByIds: Set<EntityId> = emptySet()
+) : Component
 
 /**
  * Marks a creature that was declared as an attacker at least once during the current combat

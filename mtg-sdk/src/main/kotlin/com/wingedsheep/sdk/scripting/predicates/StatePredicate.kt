@@ -1050,7 +1050,7 @@ sealed interface StatePredicate {
      * ruling), and is cleared at end-of-turn cleanup. The filter is read against that snapshot:
      * card predicates and "you control" read as they stood then; state predicates the snapshot
      * can't answer fail closed. Distinct from the combat-only [IsBlocking]/[IsBlocked] predicates,
-     * and from [BlockPairedWithEntityThisTurn], which names one specific partner.
+     * and from [BlockPairedWithEntity], which names one specific partner.
      */
     @SerialName("BlockPairedWithMatchingThisTurn")
     @Serializable
@@ -1075,36 +1075,39 @@ sealed interface StatePredicate {
     }
 
     /**
-     * This creature was paired in a block with the creature [reference] names at some point during
-     * the current turn, in the given [direction] — the relational sibling of
-     * [BlockPairedWithMatchingThisTurn]:
+     * This creature was paired in a block with the creature [reference] names during [window] — the
+     * current turn, or only the combat in progress — in the given [direction]; the relational
+     * sibling of [BlockPairedWithMatchingThisTurn]:
      *
      *  - [BlockDirection.EITHER] — "all creatures that blocked or were blocked by **it** this turn"
      *    (Gaze of the Gorgon).
      *  - [BlockDirection.BLOCKED_BY] — "all creatures that were blocked by **that creature** this
      *    turn" (Glyph of Doom), "target creature that **target Wall** blocked this turn" (Glyph of
-     *    Delusion).
+     *    Delusion), "each creature **it** blocked this combat" (Cathedral Membrane,
+     *    [BlockHistoryWindow.THIS_COMBAT]).
      *  - [BlockDirection.BLOCKED] — "creatures that blocked **it** this turn".
      *
-     * Backed by the turn-scoped `CombatPartnersThisTurnComponent`, stamped on both creatures of a
-     * blocking pair at block declaration (each side recording which way the block went) and cleared
-     * at end-of-turn cleanup, so it covers blocks made before the spell was cast and keeps matching
-     * after the referenced creature has left the battlefield. A reference that resolves to nothing
-     * matches nothing.
+     * Backed by block records stamped on both creatures of a blocking pair at block declaration
+     * (each side recording which way the block went): a turn-scoped one cleared at end-of-turn
+     * cleanup, and a combat-scoped one cleared when the combat phase ends. Either way it covers
+     * blocks made before the effect existed and keeps matching after the pairing ended — the
+     * referenced creature leaving the battlefield or either creature being removed from combat.
+     * A reference that resolves to nothing matches nothing.
      *
      * In a delayed trigger, [EffectTarget.TriggeringEntity] names the trigger's watched entity — a
      * step-based `CreateDelayedTriggerEffect` exposes its baked `watchedTarget` that way.
      */
-    @SerialName("BlockPairedWithEntityThisTurn")
+    @SerialName("BlockPairedWithEntity")
     @Serializable
-    data class BlockPairedWithEntityThisTurn(
+    data class BlockPairedWithEntity(
         val reference: com.wingedsheep.sdk.scripting.targets.EffectTarget.SingleEntity,
-        val direction: BlockDirection = BlockDirection.EITHER
+        val direction: BlockDirection = BlockDirection.EITHER,
+        val window: BlockHistoryWindow = BlockHistoryWindow.THIS_TURN
     ) : History {
         override val description: String = when (direction) {
-            BlockDirection.EITHER -> "that blocked or was blocked by ${reference.description} this turn"
-            BlockDirection.BLOCKED -> "that blocked ${reference.description} this turn"
-            BlockDirection.BLOCKED_BY -> "that was blocked by ${reference.description} this turn"
+            BlockDirection.EITHER -> "that blocked or was blocked by ${reference.description} ${window.phrase}"
+            BlockDirection.BLOCKED -> "that blocked ${reference.description} ${window.phrase}"
+            BlockDirection.BLOCKED_BY -> "that was blocked by ${reference.description} ${window.phrase}"
         }
     }
 
@@ -1940,7 +1943,7 @@ sealed interface StatePredicate {
 
 /**
  * Which way a block went, read from the candidate creature's side of the pair — the axis of
- * [StatePredicate.BlockPairedWithEntityThisTurn].
+ * [StatePredicate.BlockPairedWithEntity].
  */
 @Serializable
 enum class BlockDirection {
@@ -1952,6 +1955,19 @@ enum class BlockDirection {
 
     /** Either way round — the candidate blocked, or was blocked by, the referenced creature. */
     EITHER
+}
+
+/** How far back [StatePredicate.BlockPairedWithEntity] looks for the blocking pair. */
+@Serializable
+enum class BlockHistoryWindow(val phrase: String) {
+    /** Any combat of the current turn ("this turn"). */
+    THIS_TURN("this turn"),
+
+    /**
+     * Only the combat phase in progress ("this combat") — a block from an earlier combat phase of
+     * the same turn doesn't count.
+     */
+    THIS_COMBAT("this combat")
 }
 
 /** The moment [StatePredicate.ControlledContinuouslySince] measures uninterrupted control from. */

@@ -12741,7 +12741,7 @@
                                         ],
                                         "statePredicates": [
                                             {
-                                                "type": "BlockPairedWithEntityThisTurn",
+                                                "type": "BlockPairedWithEntity",
                                                 "reference": "TriggeringEntity",
                                                 "direction": "BLOCKED_BY"
                                             }

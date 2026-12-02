@@ -746,6 +746,78 @@
     "colorIdentityOverride": []
 }
 
+// Cathedral Membrane
+{
+    "name": "Cathedral Membrane",
+    "manaCost": "{1}{W/P}",
+    "typeLine": "Artifact Creature — Phyrexian Wall",
+    "oracleText": "({W/P} can be paid with either {W} or 2 life.)\nDefender\nWhen this creature dies during combat, it deals 6 damage to each creature it blocked this combat.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 3
+    },
+    "keywords": [
+        "DEFENDER"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Cathedral Membrane:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    {
+                                        "type": "BlockPairedWithEntity",
+                                        "reference": "Self",
+                                        "direction": "BLOCKED_BY",
+                                        "window": "THIS_COMBAT"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "body": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 6
+                        },
+                        "target": "IterationEntity"
+                    }
+                },
+                "triggerRestriction": {
+                    "type": "IsInPhase",
+                    "phases": [
+                        "COMBAT"
+                    ],
+                    "yoursOnly": false
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "5",
+        "rarity": "UNCOMMON",
+        "artist": "Richard Whitters",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/7/07592731-68be-4218-bb2c-c2523c5a27f1.jpg?1783941327"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Chained Throatseeker
 {
     "name": "Chained Throatseeker",

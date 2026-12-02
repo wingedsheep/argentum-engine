@@ -3151,7 +3151,7 @@ class TriggerMatcher(
                 state.projectedState.getProjectedValues(entityId) != null
         // Relative to a referenced entity a trigger filter has no context to resolve; no trigger
         // uses it, so fail closed rather than matching every creature.
-        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.BlockPairedWithEntityThisTurn -> false
+        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.BlockPairedWithEntity -> false
         is com.wingedsheep.sdk.scripting.predicates.StatePredicate.BlockPairedWithMatchingThisTurn -> false
         is com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsBlockingEntity -> false
         is com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsPairedWith -> false

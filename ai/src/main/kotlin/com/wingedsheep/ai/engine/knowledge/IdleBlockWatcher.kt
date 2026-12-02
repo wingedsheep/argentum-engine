@@ -36,7 +36,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *    [CreateDelayedTriggerEffect] at [Step.END_COMBAT] — one-shot, no player gate, no targets of
  *    its own — watching the spell's **one** chosen creature;
  *  - whose delayed effect only gathers battlefield creatures that **were blocked by** the watched
- *    creature this turn ([StatePredicate.BlockPairedWithEntityThisTurn] with
+ *    creature this turn ([StatePredicate.BlockPairedWithEntity] with
  *    [BlockDirection.BLOCKED_BY], a top-level conjunct of the gather filter) and moves what it
  *    gathered — the lowered `DestroyAll` pipeline;
  *  - and the watched creature has **blocked nothing this turn** and **cannot block before the
@@ -97,7 +97,7 @@ internal object IdleBlockWatcher {
 
     private fun keyedOnItsBlocks(filter: GameObjectFilter): Boolean =
         filter.statePredicates.any {
-            it is StatePredicate.BlockPairedWithEntityThisTurn &&
+            it is StatePredicate.BlockPairedWithEntity &&
                 it.reference == EffectTarget.TriggeringEntity &&
                 it.direction == BlockDirection.BLOCKED_BY
         }
