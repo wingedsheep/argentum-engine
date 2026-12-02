@@ -1,0 +1,1 @@
+- #TBD The AI no longer discards a card for an end-of-turn lifelink grant (Hardened Academic) before blockers are declared just because an opposing spell or trigger is on the stack or it faces lethal on board, and after blocks it keeps the card when its life is above 15 unless its hand is full, flooded with land, or it faces lethal.
