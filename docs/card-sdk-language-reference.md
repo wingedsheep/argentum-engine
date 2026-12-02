@@ -8904,16 +8904,22 @@ work for abilities-on-stack (which carry no `CardComponent`).
   predicate keeps matching after the partner has left the battlefield — an embalmed Zombie token
   included — or stopped matching. State predicates in `partner` that a snapshot can't answer fail
   closed. Cleared at end-of-turn cleanup. Distinct from the combat-only `IsBlocking`/`IsBlocked`.
-- `BlockPairedWithEntityThisTurn(reference: EffectTarget.SingleEntity, direction: BlockDirection = EITHER)`
+- `BlockPairedWithEntity(reference: EffectTarget.SingleEntity, direction: BlockDirection = EITHER, window: BlockHistoryWindow = THIS_TURN)`
   (filter builders `blockedOrWasBlockedByThisTurn(reference)` for `EITHER`, `wasBlockedByThisTurn(reference)`
-  for `BLOCKED_BY`) — the relational sibling: the creature was paired in a block with the entity
-  `reference` names at some point this turn, read from the candidate's side — `BLOCKED` (it blocked
-  the reference), `BLOCKED_BY` (the reference blocked it), or `EITHER`. Backed by the turn-scoped
-  `CombatPartnersThisTurnComponent` (`blockedIds` / `blockedByIds`, stamped on both sides at block
-  declaration, cleared at cleanup), so it covers blocks made before the effect existed and still
-  matches after the referenced creature has left the battlefield. Gaze of the Gorgon (`EITHER`) and
-  Glyph of Doom (`BLOCKED_BY`): a step-based delayed trigger with `watchedTarget = <target>` and
-  `DestroyAll(Creature.<builder>(EffectTarget.TriggeringEntity))`.
+  for `BLOCKED_BY`, `wasBlockedByThisCombat(reference)` for `BLOCKED_BY` + `THIS_COMBAT`) — the
+  relational sibling: the creature was paired in a block with the entity `reference` names, read from
+  the candidate's side — `BLOCKED` (it blocked the reference), `BLOCKED_BY` (the reference blocked it),
+  or `EITHER`. `window` is how far back: `THIS_TURN` reads the turn-scoped
+  `CombatPartnersThisTurnComponent` (cleared at cleanup); `THIS_COMBAT` reads its combat-scoped twin
+  `CombatPartnersThisCombatComponent` (cleared when the combat phase ends, so a block from an earlier
+  combat this turn doesn't count). Both are stamped on both sides at block declaration, so they cover
+  blocks made before the effect existed and still match after the pairing ended — the referenced
+  creature left the battlefield, or either creature was removed from combat. Gaze of the Gorgon
+  (`EITHER`) and Glyph of Doom (`BLOCKED_BY`): a step-based delayed trigger with
+  `watchedTarget = <target>` and `DestroyAll(Creature.<builder>(EffectTarget.TriggeringEntity))`.
+  Cathedral Membrane ("when this creature dies during combat, it deals 6 damage to each creature it
+  blocked this combat"): `Triggers.self.dies()` with `triggerRestriction = Conditions.IsInPhase(Phase.COMBAT,
+  yoursOnly = false)` and `Patterns.Group.dealDamageToAll(6, GroupFilter(Creature.wasBlockedByThisCombat(EffectTarget.Self)))`.
 
 ### `AffectsFilter` — static-ability target shapes
 

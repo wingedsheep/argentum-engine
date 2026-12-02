@@ -5,6 +5,7 @@ import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.shouldBe
 
 /**
  * Removing the creatures blocking or blocked by the source ([com.wingedsheep.sdk.scripting.effects.CardSource.LastKnownCombatPairedWithSource])
@@ -22,5 +23,13 @@ class CombatPairedRemovalTest : FunSpec({
                 tags shouldNotContain IntentTag.SWEEPER
             }
         }
+    }
+
+    test("damaging the creatures the source blocked reads as removal, not a sweeper that hits our own side") {
+        val membrane = card("Cathedral Membrane")
+        val tags = CardIntentAnalyzer.analyze(membrane).tags
+        tags shouldContain IntentTag.REMOVAL
+        tags shouldNotContain IntentTag.SWEEPER
+        CardIntentAnalyzer.sweepsOwnSide(membrane) shouldBe false
     }
 })

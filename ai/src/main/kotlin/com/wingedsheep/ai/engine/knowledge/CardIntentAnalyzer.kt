@@ -2590,6 +2590,21 @@ object CardIntentAnalyzer {
         else -> null
     }
 
+    /**
+     * A group confined to the creatures in a block with one named creature — "each creature it
+     * blocked this combat" (Cathedral Membrane), "all creatures that blocked or were blocked by
+     * it this turn" (Gaze of the Gorgon), "each creature blocking or blocked by this creature":
+     * the few the fight picked, not a whole side of the board. Spot removal, never a sweeper.
+     */
+    private fun pickedByTheFight(group: GroupFilter): Boolean =
+        group.baseFilter.statePredicates.any {
+            it is StatePredicate.BlockPairedWithEntity ||
+                it == StatePredicate.IsBlockedBySource ||
+                it == StatePredicate.IsBlockingSource ||
+                it == StatePredicate.IsCombatPairedWithSource ||
+                it is StatePredicate.IsBlockingEntity
+        }
+
     /** A battlefield group only our own permanents fill — "Sliver creatures you control", "Ninjas you control". */
     private fun grantsOnlyToOwnGroup(group: GroupFilter): Boolean =
         group.scope == Scope.Battlefield && group.baseFilter.controllerPredicate == ControllerPredicate.ControlledByYou
@@ -3382,7 +3397,8 @@ object CardIntentAnalyzer {
             val inner = effectTags(effect.body)
             val space = effect.space
             when {
-                space is IterationSpace.Group && IntentTag.REMOVAL in inner && !bitesOnlyAChosenTarget(effect.body) -> inner + IntentTag.SWEEPER
+                space is IterationSpace.Group && IntentTag.REMOVAL in inner && !bitesOnlyAChosenTarget(effect.body) &&
+                    !pickedByTheFight(space.filter) -> inner + IntentTag.SWEEPER
                 // "For each nonland permanent, choose a player at random. Then each player gains
                 // control of each permanent for which they were chosen" (Scrambleverse): their
                 // permanents handed out one by one to a player picked per visit — some land with us,

@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.events.DamageType
 import com.wingedsheep.sdk.scripting.predicates.BlockDirection
+import com.wingedsheep.sdk.scripting.predicates.BlockHistoryWindow
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.predicates.ControlMark
 import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
@@ -1220,7 +1221,7 @@ interface ObjectFilterBuilder<out Self> {
      * creatures that blocked or were blocked by it this turn" (Gaze of the Gorgon).
      */
     fun blockedOrWasBlockedByThisTurn(reference: EffectTarget.SingleEntity) =
-        withStatePredicate(StatePredicate.BlockPairedWithEntityThisTurn(reference, BlockDirection.EITHER))
+        withStatePredicate(StatePredicate.BlockPairedWithEntity(reference, BlockDirection.EITHER))
 
     /**
      * Must have been blocked by the creature [reference] names this turn — "all creatures that were
@@ -1228,7 +1229,18 @@ interface ObjectFilterBuilder<out Self> {
      * this turn" (Glyph of Delusion).
      */
     fun wasBlockedByThisTurn(reference: EffectTarget.SingleEntity) =
-        withStatePredicate(StatePredicate.BlockPairedWithEntityThisTurn(reference, BlockDirection.BLOCKED_BY))
+        withStatePredicate(StatePredicate.BlockPairedWithEntity(reference, BlockDirection.BLOCKED_BY))
+
+    /**
+     * Must have been blocked by the creature [reference] names during the combat in progress —
+     * "each creature it blocked this combat" (Cathedral Membrane). Unlike the live
+     * `IsBlockedBySource`, it keeps matching after the pairing ends (the blocker died or either
+     * creature was removed from combat); a block from an earlier combat this turn doesn't count.
+     */
+    fun wasBlockedByThisCombat(reference: EffectTarget.SingleEntity) =
+        withStatePredicate(
+            StatePredicate.BlockPairedWithEntity(reference, BlockDirection.BLOCKED_BY, BlockHistoryWindow.THIS_COMBAT)
+        )
 
     /** Must have at least one Equipment attached */
     fun equipped() = withStatePredicate(StatePredicate.IsEquipped)

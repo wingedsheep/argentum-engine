@@ -1,0 +1,1 @@
+- #4958 The AI reads damage aimed at the creatures a creature blocked (Cathedral Membrane) as spot removal, no longer as a sweeper that hits its own board

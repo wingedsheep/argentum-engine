@@ -6976,7 +6976,7 @@
                                         ],
                                         "statePredicates": [
                                             {
-                                                "type": "BlockPairedWithEntityThisTurn",
+                                                "type": "BlockPairedWithEntity",
                                                 "reference": "TriggeringEntity"
                                             }
                                         ]

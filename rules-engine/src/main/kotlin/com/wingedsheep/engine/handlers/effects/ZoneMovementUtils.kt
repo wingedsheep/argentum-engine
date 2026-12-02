@@ -672,6 +672,9 @@ object ZoneMovementUtils {
             .without<com.wingedsheep.engine.state.components.combat.BeingAttackedComponent>()
             .without<BlockingComponent>()
             .without<BlockedComponent>()
+            // The block record of this combat belongs to the old object (CR 400.7): a creature
+            // flickered mid-combat was never blocked by anything.
+            .without<com.wingedsheep.engine.state.components.combat.CombatPartnersThisCombatComponent>()
             .without<DamageAssignmentComponent>()
             .without<DamageAssignmentOrderComponent>()
             .without<AttackerOrderComponent>()

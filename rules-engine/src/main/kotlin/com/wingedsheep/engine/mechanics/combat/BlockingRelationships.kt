@@ -26,7 +26,9 @@ internal object BlockingRelationships {
                 val blocking = c.with(BlockingComponent((existing + attackers).distinct()))
                 if (entered) return@updateEntity blocking
                 val partners = c.get<CombatPartnersThisTurnComponent>() ?: CombatPartnersThisTurnComponent()
+                val combatPartners = c.get<CombatPartnersThisCombatComponent>() ?: CombatPartnersThisCombatComponent()
                 blocking.with(BlockedThisCombatComponent).with(BlockedThisTurnComponent)
+                    .with(combatPartners.copy(blockedIds = combatPartners.blockedIds + attackers))
                     .with(
                         partners.copy(
                             blockedIds = partners.blockedIds + attackers,
@@ -40,8 +42,10 @@ internal object BlockingRelationships {
                     val blockers = c.get<BlockedComponent>()?.blockerIds.orEmpty()
                     val history = c.get<BlockersThisCombatComponent>()?.blockers.orEmpty()
                     val partners = c.get<CombatPartnersThisTurnComponent>() ?: CombatPartnersThisTurnComponent()
+                    val combatPartners = c.get<CombatPartnersThisCombatComponent>() ?: CombatPartnersThisCombatComponent()
                     val controller = projected.getController(attacker)
                     var updated = c.with(BlockedComponent((blockers + blocker).distinct()))
+                        .with(combatPartners.copy(blockedByIds = combatPartners.blockedByIds + blocker))
                         .with(
                             partners.copy(
                                 blockedByIds = partners.blockedByIds + blocker,

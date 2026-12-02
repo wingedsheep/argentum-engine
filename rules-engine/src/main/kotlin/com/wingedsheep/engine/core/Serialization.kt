@@ -750,6 +750,7 @@ val engineSerializersModule = SerializersModule {
         subclass(BlockedThisCombatComponent::class)
         subclass(BlockedThisTurnComponent::class)
         subclass(com.wingedsheep.engine.state.components.combat.CombatPartnersThisTurnComponent::class)
+        subclass(com.wingedsheep.engine.state.components.combat.CombatPartnersThisCombatComponent::class)
         subclass(DamageAssignmentComponent::class)
         subclass(DamageAssignmentOrderComponent::class)
         subclass(AttackerOrderComponent::class)

@@ -2530,16 +2530,24 @@ class PredicateEvaluator(
             }
 
             // "…that blocked or were blocked by it this turn" (Gaze of the Gorgon) / "…that were
-            // blocked by that creature this turn" (Glyph of Doom) — the candidate's own turn-scoped
-            // partner record, so it still matches after the referenced creature has left the
-            // battlefield.
-            is StatePredicate.BlockPairedWithEntityThisTurn -> {
+            // blocked by that creature this turn" (Glyph of Doom) / "each creature it blocked this
+            // combat" (Cathedral Membrane) — the candidate's own turn- or combat-scoped partner
+            // record, so it still matches after the referenced creature has left the battlefield.
+            is StatePredicate.BlockPairedWithEntity -> {
                 val referenced = resolveEntity(state, predicate.reference, context, projected)
-                val partners = container.get<com.wingedsheep.engine.state.components.combat.CombatPartnersThisTurnComponent>()
-                referenced != null && partners != null && when (predicate.direction) {
-                    BlockDirection.BLOCKED -> referenced in partners.blockedIds
-                    BlockDirection.BLOCKED_BY -> referenced in partners.blockedByIds
-                    BlockDirection.EITHER -> referenced in partners.blockedIds || referenced in partners.blockedByIds
+                    ?: return false
+                val (blocked, blockedBy) = when (predicate.window) {
+                    com.wingedsheep.sdk.scripting.predicates.BlockHistoryWindow.THIS_TURN ->
+                        container.get<com.wingedsheep.engine.state.components.combat.CombatPartnersThisTurnComponent>()
+                            ?.let { it.blockedIds to it.blockedByIds }
+                    com.wingedsheep.sdk.scripting.predicates.BlockHistoryWindow.THIS_COMBAT ->
+                        container.get<com.wingedsheep.engine.state.components.combat.CombatPartnersThisCombatComponent>()
+                            ?.let { it.blockedIds to it.blockedByIds }
+                } ?: return false
+                when (predicate.direction) {
+                    BlockDirection.BLOCKED -> referenced in blocked
+                    BlockDirection.BLOCKED_BY -> referenced in blockedBy
+                    BlockDirection.EITHER -> referenced in blocked || referenced in blockedBy
                 }
             }
 
