@@ -29,6 +29,215 @@
     "colorIdentityOverride": []
 }
 
+// Apostle's Blessing
+{
+    "name": "Apostle's Blessing",
+    "manaCost": "{1}{W/P}",
+    "typeLine": "Instant",
+    "oracleText": "({W/P} can be paid with either {W} or 2 life.)\nTarget artifact or creature you control gains protection from artifacts or from the color of your choice until end of turn.",
+    "script": {
+        "spellEffect": {
+            "type": "ChooseAction",
+            "choices": [
+                {
+                    "label": "Protection from artifacts",
+                    "effect": {
+                        "type": "GrantKeyword",
+                        "keyword": "PROTECTION_FROM_CARDTYPE_ARTIFACT",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                },
+                {
+                    "label": "Protection from the color of your choice",
+                    "effect": {
+                        "type": "ChooseColorThen",
+                        "then": {
+                            "type": "GrantProtectionFromChosenColor",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature|artifact ctrl:you"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2",
+        "artist": "Brad Rigney",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/f/9f7c3571-925d-486e-80dd-bac47aa48283.jpg?1783941328"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Argent Mutation
+{
+    "name": "Argent Mutation",
+    "manaCost": "{2}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Target permanent becomes an artifact in addition to its other types until end of turn.\nDraw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "AddCardType",
+                    "cardType": "ARTIFACT",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "duration": "EndOfTurn"
+                },
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "permanent"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "27",
+        "rarity": "UNCOMMON",
+        "artist": "Jana Schirmer & Johannes Voss",
+        "flavorText": "\"My world is corrupted beyond cleansing. I must prevent this from happening to others.\"\n—Karn",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/0/507fa5fd-2aa5-4721-a059-2c8c3056a4ca.jpg?1783941322",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "You can target an artifact with Argent Mutation. When it resolves, you'll simply draw a card."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "If the permanent is an illegal target when Argent Mutation tries to resolve, it won't resolve and none of its effects will happen. You won't draw a card."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Arm with Aether
+{
+    "name": "Arm with Aether",
+    "manaCost": "{2}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "Until end of turn, creatures you control gain \"Whenever this creature deals damage to an opponent, you may return target creature that player controls to its owner's hand.\"",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": {
+                "type": "IterationSpace.Group",
+                "filter": {
+                    "baseFilter": "creature ctrl:you"
+                }
+            },
+            "body": {
+                "type": "GrantTriggeredAbility",
+                "ability": {
+                    "id": "Arm with Aether:1",
+                    "trigger": {
+                        "type": "DealsDamageEvent",
+                        "recipient": {
+                            "type": "RecipientPlayer",
+                            "player": "EachOpponent"
+                        }
+                    },
+                    "effect": {
+                        "type": "Gated",
+                        "gate": "Gate.MayDecide",
+                        "then": {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "destination": "Hand"
+                        },
+                        "descriptionOverride": "Whenever this creature deals damage to an opponent, you may return target creature that player controls to its owner's hand."
+                    },
+                    "targetRequirement": {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "controllerPredicate": {
+                                    "type": "ControlledByReferencedPlayer",
+                                    "target": {
+                                        "type": "PlayerRef",
+                                        "player": "TriggeringPlayer"
+                                    }
+                                }
+                            }
+                        },
+                        "id": "t0"
+                    },
+                    "descriptionOverride": "Whenever this creature deals damage to an opponent, you may return target creature that player controls to its owner's hand."
+                },
+                "target": "IterationEntity"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "28",
+        "rarity": "UNCOMMON",
+        "artist": "Austin Hsu",
+        "flavorText": "\"Anything we can do to hurt the Phyrexian invaders is worth dying for.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/0/a0878b20-315d-49fa-a4d7-232ba1ed6b0d.jpg?1783941322",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "Only creatures you control on the battlefield when Arm with Aether resolves gain the ability. Creatures you gain control of later in the turn won't be affected."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "The affected creatures keep the ability even if another player gains control of them that turn. If such a creature deals damage to you, the ability will trigger, targeting a creature you control."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "The granted ability triggers on all damage dealt by the creature to one of your opponents, not just combat damage."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "In a multiplayer game, if an affected creature deals damage to two of your opponents simultaneously, the ability will trigger twice."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Artillerize
 {
     "name": "Artillerize",
@@ -70,6 +279,89 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Auriok Survivors
+{
+    "name": "Auriok Survivors",
+    "manaCost": "{5}{W}",
+    "typeLine": "Creature — Human Soldier",
+    "oracleText": "When this creature enters, you may return target Equipment card from your graveyard to the battlefield. If you do, you may attach it to this creature.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 6
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Auriok Survivors:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayDecide",
+                        "prompt": "Return the target Equipment card from your graveyard to the battlefield?"
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "MoveToZone",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "destination": "Battlefield",
+                                "fromZone": "Graveyard"
+                            },
+                            {
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.MayDecide",
+                                    "prompt": "Attach the returned Equipment to Auriok Survivors?"
+                                },
+                                "then": {
+                                    "type": "AttachTargetEquipmentToCreature",
+                                    "equipmentTarget": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    },
+                                    "creatureTarget": "Self"
+                                }
+                            }
+                        ]
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "artifact Equipment own:you",
+                        "zone": "Graveyard"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "3",
+        "rarity": "UNCOMMON",
+        "artist": "James Ryman",
+        "flavorText": "\"We are Mirrodin's children. We will reclaim her—one scrap at a time, if we have to.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/e/deffb601-6a53-4d88-a6af-686ce97eb4f0.jpg?1783941328",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "If Auriok Survivors is no longer on the battlefield when its \"enters\" ability resolves, the Equipment will return to the battlefield and remain unattached."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -452,6 +744,228 @@
         "imageUri": "https://cards.scryfall.io/normal/front/5/0/506597cc-48f9-4098-a229-2b3b3c0de944.jpg?1783941296"
     },
     "colorIdentityOverride": []
+}
+
+// Chained Throatseeker
+{
+    "name": "Chained Throatseeker",
+    "manaCost": "{5}{U}",
+    "typeLine": "Creature — Phyrexian Horror",
+    "oracleText": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\nThis creature can't attack unless defending player is poisoned.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "INFECT"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "CantAttackUnless",
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "PlayerCounterCount",
+                        "counterType": "POISON",
+                        "player": "DefendingPlayer"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "30",
+        "artist": "Stephan Martiniere",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/a/3a7bb447-c2b0-429e-bf82-02d6a966fe73.jpg?1783941321"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Chancellor of the Spires
+{
+    "name": "Chancellor of the Spires",
+    "manaCost": "{4}{U}{U}{U}",
+    "typeLine": "Creature — Phyrexian Sphinx",
+    "oracleText": "You may reveal this card from your opening hand. If you do, at the beginning of the first upkeep, each opponent mills seven cards.\nFlying\nWhen this creature enters, you may cast target instant or sorcery card from an opponent's graveyard without paying its mana cost.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 7
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Chancellor of the Spires:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": "ChosenTargets",
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": "Gate.MayDecide",
+                            "then": {
+                                "type": "CastFromCollectionWithoutPayingCost",
+                                "from": "gathered0"
+                            },
+                            "descriptionOverride": "You may cast target instant or sorcery card from an opponent's graveyard without paying its mana cost."
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "instant|sorcery own:opponent",
+                        "zone": "Graveyard"
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "When this creature enters, you may cast target instant or sorcery card from an opponent's graveyard without paying its mana cost."
+            }
+        ],
+        "openingHandReveal": {
+            "type": "CreateDelayedTrigger",
+            "step": "UPKEEP",
+            "effect": {
+                "type": "Composite",
+                "effects": [
+                    {
+                        "type": "GatherCards",
+                        "source": {
+                            "type": "TopOfLibrary",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 7
+                            },
+                            "player": "EachOpponent",
+                            "isMill": true
+                        },
+                        "storeAs": "milled"
+                    },
+                    {
+                        "type": "MoveCollection",
+                        "from": "milled",
+                        "destination": {
+                            "type": "ToZone",
+                            "zone": "Graveyard",
+                            "player": "EachOpponent"
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "31",
+        "rarity": "RARE",
+        "artist": "Nils Hamm",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/1/b1e06e16-96fa-4611-b4a9-512eeeeddd3c.jpg?1783941321",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "A player's \"opening hand\" is the hand of cards the player has after all players have taken mulligans. If players have any cards in hand that allow actions to be taken with them from a player's opening hand, the starting player takes all such actions first in any order, followed by each other player in turn order. Then the first turn begins."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "If you reveal more than one Chancellor of the Spires from your opening hand, each opponent will put the top seven cards of their library into their graveyard that many times (for a total of fourteen, twenty-one, or twenty-eight cards)."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "The instant or sorcery card you target with the \"enters\" triggered ability is cast as part of the resolution of that ability. Timing restrictions based on the card's type are ignored. Other restrictions, such as \"Cast [this card] only during combat,\" are not."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "If you are unable to cast the card, perhaps because there are no legal targets available, the card remains in its owner's graveyard."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "You may pay additional costs, such as kicker costs, of the instant or sorcery card."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "If the card has any mandatory additional costs, then you must pay them in order to cast the spell."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Corrupted Resolve
+{
+    "name": "Corrupted Resolve",
+    "manaCost": "{1}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Counter target spell if its controller is poisoned.",
+    "script": {
+        "spellEffect": {
+            "type": "Gated",
+            "gate": {
+                "type": "Gate.WhenCondition",
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "PlayerCounterCount",
+                        "counterType": "POISON",
+                        "player": {
+                            "type": "ControllerOf",
+                            "targetDescription": "target spell"
+                        }
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            },
+            "then": "Counter"
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {},
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "32",
+        "rarity": "UNCOMMON",
+        "artist": "Greg Staples",
+        "flavorText": "\"Flesh is a sickness that infects Phyrexia.\"\n—Avaricta, Gitaxian sective",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/8/28432161-023b-4a98-b92a-55dc6d936cd1.jpg?1783941321",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "A player is poisoned if that player has one or more poison counters."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
 }
 
 // Darksteel Relic
@@ -845,6 +1359,42 @@
     }
 }
 
+// Due Respect
+{
+    "name": "Due Respect",
+    "manaCost": "{1}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Permanents enter tapped this turn.\nDraw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GrantReplacementEffect",
+                    "replacement": "PermanentsEnterTapped"
+                },
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "8",
+        "rarity": "UNCOMMON",
+        "artist": "James Ryman",
+        "flavorText": "\"A display of humility is required of those who still possess such frailties.\"\n—Elesh Norn, Grand Cenobite",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/7/a7159850-964b-4f12-957f-614eb0570544.jpg?1783941328"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Elesh Norn, Grand Cenobite
 {
     "name": "Elesh Norn, Grand Cenobite",
@@ -1095,6 +1645,72 @@
         "GREEN",
         "RED",
         "BLUE",
+        "WHITE"
+    ]
+}
+
+// Exclusion Ritual
+{
+    "name": "Exclusion Ritual",
+    "manaCost": "{4}{W}{W}",
+    "typeLine": "Enchantment",
+    "oracleText": "Imprint — When this enchantment enters, exile target nonland permanent.\nPlayers can't cast spells with the same name as the exiled card.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Exclusion Ritual:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Exile",
+                    "linkToSource": true
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "nonland permanent"
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "Imprint — When this enchantment enters, exile target nonland permanent."
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "PlayersCantCastSpells",
+                "affected": "Each",
+                "spellFilter": {
+                    "cardPredicates": [
+                        "SharesNameWithLinkedExile"
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "10",
+        "rarity": "UNCOMMON",
+        "artist": "Daniel Ljunggren",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/e/9e3b826a-7349-45ae-89bf-675fea7ce8e3.jpg?1783941327",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "If the exiled card somehow leaves exile, the last ability will no longer have any effect."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "In a Commander game, a player may put their commander in the command zone once exclusion ritual's triggered ability has finished resolving. If this happens, Exclusion Ritual's last ability will have no effect."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
         "WHITE"
     ]
 }
@@ -1442,6 +2058,68 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Impaler Shrike
+{
+    "name": "Impaler Shrike",
+    "manaCost": "{2}{U}{U}",
+    "typeLine": "Creature — Phyrexian Bird",
+    "oracleText": "Flying\nWhenever this creature deals combat damage to a player, you may sacrifice it. If you do, draw three cards.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Impaler Shrike:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.DoAction",
+                            "action": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            },
+                            "successCriterion": "SuccessCriterion.PermanentsSacrificed"
+                        },
+                        "then": {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 3
+                            }
+                        }
+                    }
+                },
+                "descriptionOverride": "Whenever this creature deals combat damage to a player, you may sacrifice it. If you do, draw three cards."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "36",
+        "artist": "Nils Hamm",
+        "flavorText": "\"Interrogation is an unnecessary step for acquiring information.\"\n—Politus, Gitaxian morphologist",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/1/91e1f8b5-4792-457d-b3de-1d4874ddf72e.jpg?1783941320"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -1823,6 +2501,30 @@
         "imageUri": "https://cards.scryfall.io/normal/front/9/1/91678632-ebe6-41b6-9250-cd3ffd63663b.jpg?1783941293"
     },
     "colorIdentityOverride": []
+}
+
+// Lost Leonin
+{
+    "name": "Lost Leonin",
+    "manaCost": "{1}{W}",
+    "typeLine": "Creature — Phyrexian Cat Soldier",
+    "oracleText": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "INFECT"
+    ],
+    "metadata": {
+        "collectorNumber": "13",
+        "artist": "Min Yum",
+        "flavorText": "Mirrans were broken down and rebuilt, made to be loyal servants of the force they had fought.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/2/8209fa5d-2c0e-4827-813b-fff123533f16.jpg?1783941326"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
 }
 
 // Loxodon Convert
@@ -2546,6 +3248,57 @@
     ]
 }
 
+// Numbing Dose
+{
+    "name": "Numbing Dose",
+    "manaCost": "{3}{U}{U}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant artifact or creature\nEnchanted permanent doesn't untap during its controller's untap step.\nAt the beginning of the upkeep of enchanted permanent's controller, that player loses 1 life.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Numbing Dose:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ATTACHED",
+                "effect": {
+                    "type": "LoseLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": "TriggeringPlayer"
+                    }
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "DOESNT_UNTAP"
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature|artifact"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "40",
+        "artist": "Brad Rigney",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/f/8f28a0f4-43e1-46df-8b6a-d588c5cceb88.jpg?1783941319"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Phyrexia's Core
 {
     "name": "Phyrexia's Core",
@@ -2917,6 +3670,49 @@
         ]
     },
     "colorIdentityOverride": []
+}
+
+// Psychic Barrier
+{
+    "name": "Psychic Barrier",
+    "manaCost": "{U}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Counter target creature spell. Its controller loses 1 life.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "LoseLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": "TargetController"
+                },
+                "Counter"
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature",
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "43",
+        "artist": "Dan Murayama Scott",
+        "flavorText": "\"I tolerate Phyrexians because the dragon requires it. But I have no patience for uninvited guests.\"\n—Tezzeret",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/c/1cba7d67-5c6c-4738-8907-7cce503e3180.jpg?1783941318"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
 }
 
 // Puresteel Paladin
@@ -3376,6 +4172,31 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Shriek Raptor
+{
+    "name": "Shriek Raptor",
+    "manaCost": "{3}{W}{W}",
+    "typeLine": "Creature — Phyrexian Bird",
+    "oracleText": "Flying\nInfect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLYING",
+        "INFECT"
+    ],
+    "metadata": {
+        "collectorNumber": "24",
+        "artist": "Efrem Palacios",
+        "flavorText": "\"That's no glint hawk. The skies have changed for the worse.\"\n—Ria Ivor, White Sun partisan",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/3/73071a3b-9329-418e-9285-fa4765463d1f.jpg?1783941323"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -4221,6 +5042,46 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Viral Drake
+{
+    "name": "Viral Drake",
+    "manaCost": "{3}{U}",
+    "typeLine": "Creature — Phyrexian Drake",
+    "oracleText": "Flying\nInfect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\n{3}{U}: Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING",
+        "INFECT"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Viral Drake:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{3}{U}"
+                    }
+                },
+                "effect": "Proliferate"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "49",
+        "rarity": "UNCOMMON",
+        "artist": "Lars Grant-West",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/8/d89b312b-cc90-4f08-ae2e-043a79e51156.jpg?1783941316"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
