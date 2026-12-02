@@ -45,6 +45,7 @@ import com.wingedsheep.sdk.dsl.RIOT_MODE_COUNTER
 import com.wingedsheep.sdk.dsl.RIOT_MODE_HASTE
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.CardFace
+import com.wingedsheep.sdk.model.CardLayout
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ChoiceType
 import com.wingedsheep.sdk.scripting.EntersWithChoice
@@ -158,14 +159,14 @@ internal class CardProjector(
 
     /**
      * The current price of a card in the viewer's own hand, or null when it is the printed one.
-     * Same pre-target price the cast's offer carries. A card with several castable faces has no
-     * single price, so it keeps showing its printed cost until its faces are offered.
+     * Same pre-target price the cast's offer carries. Like the printed cost it stands in for, it is
+     * the front face's. A split card has no front to price; its halves are priced by their offers.
      */
     private fun handCastCost(frame: CardFrame): String? {
         if (frame.zoneType != Zone.HAND || frame.isSpectator) return null
         if (frame.zoneKey.ownerId != frame.viewingPlayerId) return null
         val cardDef = frame.cardDef ?: return null
-        if (cardDef.hasNoManaCost || cardDef.typeLine.isLand || cardDef.cardFaces.isNotEmpty()) return null
+        if (cardDef.hasNoManaCost || cardDef.typeLine.isLand || cardDef.layout == CardLayout.SPLIT) return null
         val cost = costCalculator.calculateMinPossibleCost(
             frame.state, cardDef, frame.viewingPlayerId, frame.entityId,
         )
