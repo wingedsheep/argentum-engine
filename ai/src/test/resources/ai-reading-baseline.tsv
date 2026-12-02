@@ -125,6 +125,7 @@ Acquisitions Expert
 Acrobatic Cheerleader
 Acrobatic Leap
 Acrobatic Maneuver
+Act of Aggression
 Act of Heroism
 Act of Treason
 Act on Impulse
@@ -3154,6 +3155,7 @@ Chance-Met Elves
 Chancellor of Tales
 Chancellor of the Annex
 Chancellor of the Dross
+Chancellor of the Forge
 Chancellor of the Spires
 Chandra Nalaar
 Chandra's Defeat
@@ -6576,6 +6578,7 @@ Fallaji Vanguard
 Fallaji Wayfarer
 Fallen Angel
 Fallen Cleric
+Fallen Ferromancer
 Fallen Shinobi
 Faller's Faithful
 Falling Star
@@ -7493,6 +7496,7 @@ Furnace Hellkite
 Furnace Host Charger
 Furnace Punisher
 Furnace Reins	polarity: mixed(GainControlEffect+GrantKeywordEffect+GrantTriggeredAbilityEffect+TapUntapEffect)
+Furnace Scamp
 Furnace Skullbomb	polarity: AddCountersEffect
 Furnace Strider
 Furnace Whelp
@@ -7740,6 +7744,7 @@ Geological Appraiser
 Geology Enthusiast
 Geometer's Arthropod
 Georgiou, Terran Emperor
+Geosurge
 Geothermal Bog
 Geothermal Crevice
 Geothermal Kami
@@ -10044,6 +10049,7 @@ Intruder Alarm	intent: ForEach>TapUntapEffect
 Intruding Soulrager
 Intrusive Packbeast
 Invade the City
+Invader Parasite
 Invading Manticore
 Invasion Reinforcements
 Invasion Submersible
@@ -10421,6 +10427,7 @@ Jolrael, Voice of Zhalfir
 Jolted Awake
 Joo Dee, One of Many
 Jor Kadeen, First Goldwarden
+Jor Kadeen, the Prevailer
 Joraga Auxiliary
 Joraga Invocation
 Joraga Visionary
@@ -13701,6 +13708,7 @@ Ogre Chitterlord
 Ogre Errant
 Ogre Jailbreaker
 Ogre Leadfoot
+Ogre Menial
 Ogre Resister
 Ogre Sentry
 Ogre Siegebreaker
@@ -14413,6 +14421,7 @@ Phyrexian Ghoul
 Phyrexian Gremlins
 Phyrexian Hulk
 Phyrexian Infiltrator
+Phyrexian Ingester
 Phyrexian Ironfoot
 Phyrexian Ironworks
 Phyrexian Lens
@@ -14971,6 +14980,7 @@ Psychic Purge
 Psychic Rebuttal
 Psychic Spiral
 Psychic Strike
+Psychic Surgery
 Psychic Symbiont
 Psychic Trance	intent: GrantActivatedAbilityToGroupEffect
 Psychic Transfer
@@ -15497,6 +15507,7 @@ Razia, Boros Archangel	polarity: RedirectNextDamageEffect; timing: RedirectNextD
 Razor Barrier
 Razor Golem
 Razor Rings
+Razor Swine
 Razorclaw Bear
 Razorfield Thresher
 Razorfin Hunter
@@ -16467,6 +16478,7 @@ Rutherford, Upgraded Ensign
 Ruthless Deathfang
 Ruthless Disposal
 Ruthless Instincts
+Ruthless Invasion
 Ruthless Knave
 Ruthless Lawbringer
 Ruthless Negotiation
@@ -22511,6 +22523,7 @@ Whip Sergeant
 Whip Silk
 Whip of Erebos
 Whipcorder
+Whipflare
 Whipgrass Entangler	combat: GrantAttackBlockTaxPerCreatureTypeEffect; intent: GrantAttackBlockTaxPerCreatureTypeEffect; polarity: GrantAttackBlockTaxPerCreatureTypeEffect; timing: GrantAttackBlockTaxPerCreatureTypeEffect
 Whiplash Wordsmith
 Whiplash, Vengeful Engineer
