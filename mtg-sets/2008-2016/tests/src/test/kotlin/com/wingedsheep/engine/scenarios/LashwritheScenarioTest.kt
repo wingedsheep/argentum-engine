@@ -91,6 +91,22 @@ class LashwritheScenarioTest : ScenarioTestBase() {
                 game.state.projectedState.getToughness(bears) shouldBe 4
             }
 
+            test("on an opponent's creature it still counts its own controller's Swamps") {
+                val game = scenario()
+                    .withPlayers("Player1", "Player2")
+                    .withCardOnBattlefield(2, "Grizzly Bears")
+                    .withCardAttachedTo(1, "Lashwrithe", "Grizzly Bears")
+                    .withLandsOnBattlefield(1, "Swamp", 1)
+                    .withLandsOnBattlefield(2, "Swamp", 3)
+                    .withActivePlayer(1)
+                    .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                    .build()
+
+                val bears = game.findPermanent("Grizzly Bears")!!
+                game.state.projectedState.getPower(bears) shouldBe 3
+                game.state.projectedState.getToughness(bears) shouldBe 3
+            }
+
             test("a land that Urborg, Tomb of Yawgmoth makes a Swamp is counted") {
                 val game = scenario()
                     .withPlayers("Player1", "Player2")

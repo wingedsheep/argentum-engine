@@ -2489,8 +2489,6 @@ object TargetPolarityAnalyzer {
             // "Target player can't cast spells this turn" (Orim's Chant, Xanathar): a ban is only ever
             // worth putting on someone else.
             is CantCastSpellsEffect -> if (leaf.target.isSlot()) leaf.target to TargetPolarity.HARMFUL else return emptyList()
-            // "Target player sacrifices a creature" (Diabolic Edict, Liliana of the Veil's −2): an
-            // edict costs the player it names a permanent, whichever one they pick.
             // "Enchanted creature's controller sacrifices it" (Parasitic Implant), "target permanent's
             // controller sacrifices it" (Reweave): removal its controller carries out. Sacrificed by
             // *us* — Thirsting Axe's host, a stolen creature — it is a price or a drawback, not this.
@@ -2498,6 +2496,8 @@ object TargetPolarityAnalyzer {
                 if (leaf.sacrificedByItsController && (leaf.target.isSlot() || leaf.target in HOST_TARGETS)) {
                     leaf.target to TargetPolarity.HARMFUL
                 } else return emptyList()
+            // "Target player sacrifices a creature" (Diabolic Edict, Liliana of the Veil's −2): an
+            // edict costs the player it names a permanent, whichever one they pick.
             is ForceSacrificeEffect -> if (leaf.target.isSlot()) leaf.target to TargetPolarity.HARMFUL else return emptyList()
             // "Exchange life totals with target player" (Psychic Transfer, Mister Negative): swapping
             // with yourself does nothing, so the slot is the opponent the controller trades with.
