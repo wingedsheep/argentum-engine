@@ -1588,7 +1588,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     summary:
       'Every card in a deck can use any printing the engine knows — a specific set’s art and frame. Open a card’s printing picker to choose one, or filter the grid to a set and new copies use that set’s printing.',
     body: [
-      { kind: 'p', text: 'The picker lists every paper printing of the card — Secret Lair drops, promos, showcase and borderless versions included — searchable by set, collector number or artist; Use default goes back to the latest. Printings travel with the deck: share links carry them, and imports read the set code and collector number of Arena-style lines.' },
+      { kind: 'p', text: 'The picker lists every paper printing of the card — Secret Lair drops, promos, showcase and borderless versions included — searchable by set, collector number or artist; Use default goes back to the latest. Your cards show the printing you picked when you play the deck. Printings travel with it too: share links carry them, and imports read the set code and collector number of Arena-style lines.' },
       { kind: 'p', text: 'A drafted or sealed deck you save keeps the printings you actually opened.' },
     ],
     related: ['deckbuilder', 'deck-import-export'],

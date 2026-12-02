@@ -60,6 +60,8 @@ sealed interface AiDeckSpec {
         val label: String = "Custom",
         /** Designated commander for commander-shaped formats; absent for ordinary decks. */
         val commander: String? = null,
+        /** The printings picked for the deck and its commander, card name → printing. Art only. */
+        val printings: Map<String, com.wingedsheep.sdk.model.PrintingRef> = emptyMap(),
     ) : AiDeckSpec
 }
 

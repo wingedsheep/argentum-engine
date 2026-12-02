@@ -35,8 +35,10 @@ import {
   createLeaveMatchmakingMessage,
   createRespondToMatchMessage,
 } from '@/types'
+import type { PrintingRef } from '@/types'
 import type { SliceCreator } from './types'
 import { getWebSocket } from './shared'
+import { toCardEntries } from '@/store/deckLibrary'
 
 export interface QuickGameLobbySliceState {
   quickGameLobbyState: QuickGameLobbyStateMessage | null
@@ -73,6 +75,8 @@ export interface QuickGameLobbySliceActions {
     companion?: string | null,
     /** The format the deck was built for, or null; see `SubmitQuickGameLobbyDeckMessage.deckFormat`. */
     deckFormat?: string | null,
+    /** The printings picked for the deck and its commanders, card name → printing. */
+    printings?: Readonly<Record<string, PrintingRef>>,
   ) => void
   setQuickGameLobbyReady: (ready: boolean) => void
   setQuickGameLobbySetCode: (setCodes: readonly string[]) => void
@@ -114,10 +118,18 @@ export const createQuickGameLobbySlice: SliceCreator<QuickGameLobbySlice> = (set
     set({ quickGameLobbyState: null })
   },
 
-  submitQuickGameLobbyDeck: (deckList, commander, sideboard, secondCommander, companion, deckFormat) => {
+  submitQuickGameLobbyDeck: (deckList, commander, sideboard, secondCommander, companion, deckFormat, printings = {}) => {
     getWebSocket()?.send(
       createSubmitQuickGameLobbyDeckMessage(
-        deckList, commander, undefined, undefined, sideboard, secondCommander, undefined, companion, deckFormat,
+        deckList,
+        commander,
+        toCardEntries(deckList, printings),
+        commander ? printings[commander] : undefined,
+        sideboard,
+        secondCommander,
+        secondCommander ? printings[secondCommander] : undefined,
+        companion,
+        deckFormat,
       ),
     )
   },

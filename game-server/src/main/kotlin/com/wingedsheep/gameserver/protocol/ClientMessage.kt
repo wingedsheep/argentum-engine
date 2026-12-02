@@ -39,9 +39,8 @@ sealed interface ClientMessage {
         val vsAi: Boolean = false,
         val setCode: String? = null,
         /**
-         * Optional ordered, per-card entries with pinned printings. When non-empty, this is
-         * authoritative and [deckList] is ignored. When null/empty the legacy [deckList] path
-         * is used (no per-card printing pinning).
+         * Optional per-card entries naming the printing each card shows. Art only: the deck that is
+         * checked and dealt is [deckList], and a card no entry pins plays in its default printing.
          */
         val cardEntries: List<DeckEntryDTO>? = null,
         /**

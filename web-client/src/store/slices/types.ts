@@ -45,7 +45,7 @@ import type {
 } from '@/types'
 import type { ConnectionStatus } from '@/network/websocket.ts'
 import type { AssistUndo, DeckSnapshot } from './assistDeck'
-import type { CounterRemovalCreatureInfo, PlayerSeatInfo, SpectatorCombatState, SpectatorDecisionStatus, UpdateLobbySettingsMessage } from '@/types/messages.ts'
+import type { CounterRemovalCreatureInfo, PlayerSeatInfo, PrintingRef, SpectatorCombatState, SpectatorDecisionStatus, UpdateLobbySettingsMessage } from '@/types/messages.ts'
 
 /**
  * Every field of the omnibus lobby-settings message except its discriminator.
@@ -1213,6 +1213,8 @@ export type GameStore = {
     secondCommander?: string | null,
     /** The deck's companion (CR 702.139), a sideboard card; null for none. */
     companion?: string | null,
+    /** The printings picked for the deck and its commanders, card name → printing. */
+    printings?: Readonly<Record<string, PrintingRef>>,
   ) => void
   unsubmitLobbyDeck: () => void
 
@@ -1233,6 +1235,8 @@ export type GameStore = {
     companion?: string | null,
     /** The format the deck was built for, or null; see `SubmitQuickGameLobbyDeckMessage.deckFormat`. */
     deckFormat?: string | null,
+    /** The printings picked for the deck and its commanders, card name → printing. */
+    printings?: Readonly<Record<string, PrintingRef>>,
   ) => void
   setQuickGameLobbyReady: (ready: boolean) => void
   setQuickGameLobbySetCode: (setCodes: readonly string[]) => void

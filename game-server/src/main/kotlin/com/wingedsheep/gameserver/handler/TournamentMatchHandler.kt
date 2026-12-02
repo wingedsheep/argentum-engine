@@ -3,6 +3,7 @@ package com.wingedsheep.gameserver.handler
 import com.wingedsheep.gameserver.ai.AiGameManager
 import com.wingedsheep.gameserver.config.GameProperties
 import com.wingedsheep.gameserver.lobby.TournamentLobby
+import com.wingedsheep.gameserver.deck.DeckPrintings
 import com.wingedsheep.gameserver.protocol.DeckRequestConverter
 import com.wingedsheep.gameserver.protocol.ErrorCode
 import com.wingedsheep.gameserver.protocol.ServerMessage
@@ -748,10 +749,15 @@ class TournamentMatchHandler(
             return false
         }
 
-        val baseDeck1 = BoosterGenerator.withBasicLandArt(submittedDeck1, lobby.basicLands)
-        val baseDeck2 = BoosterGenerator.withBasicLandArt(submittedDeck2, lobby.basicLands)
-        val deckPrintings1 = player1State.cardPool + lobby.basicLands.values
-        val deckPrintings2 = player2State.cardPool + lobby.basicLands.values
+        // A brought deck's own printings win over the lobby's land art.
+        val pins1 = player1State.printings
+        val pins2 = player2State.printings
+        val landArt1 = lobby.basicLands - pins1.keys
+        val landArt2 = lobby.basicLands - pins2.keys
+        val baseDeck1 = BoosterGenerator.withBasicLandArt(submittedDeck1, landArt1)
+        val baseDeck2 = BoosterGenerator.withBasicLandArt(submittedDeck2, landArt2)
+        val deckPrintings1 = player1State.cardPool + landArt1.values
+        val deckPrintings2 = player2State.cardPool + landArt2.values
         val deck1WithEgg = EasterEggDeckInjector.maybeInjectEasterEggs(
             player1State.identity.playerName, baseDeck1, gameProperties.easterEggs.enabled
         )
@@ -782,8 +788,8 @@ class TournamentMatchHandler(
         val commanders2 = listOfNotNull(commander2, player2State.secondCommander?.takeIf { commander2 != null })
         val unpinnedDeck1 = DeckRequestConverter.stripCommanders(deck1WithEgg, commanders1)
         val unpinnedDeck2 = DeckRequestConverter.stripCommanders(deck2WithEgg, commanders2)
-        val deck1 = BoosterGenerator.withCardArt(unpinnedDeck1, deckPrintings1)
-        val deck2 = BoosterGenerator.withCardArt(unpinnedDeck2, deckPrintings2)
+        val deck1 = DeckPrintings.apply(BoosterGenerator.withCardArt(unpinnedDeck1, deckPrintings1), pins1)
+        val deck2 = DeckPrintings.apply(BoosterGenerator.withCardArt(unpinnedDeck2, deckPrintings2), pins2)
 
         val gameSession = GameSession(
             cardRegistry = cardRegistry,
@@ -819,16 +825,16 @@ class TournamentMatchHandler(
         val ps2 = player2State.identity.toPlayerSession()
 
         gameSession.addPlayer(
-            ps1, deck1, commanderCardNames = commanders1,
-            sideboard = BoosterGenerator.withCardArt(
-                lobby.sideboardFor(match.player1Id, submittedDeck1), deckPrintings1,
+            ps1, deck1, commanderCardNames = commanders1, commanderPrintings = pins1,
+            sideboard = DeckPrintings.apply(
+                BoosterGenerator.withCardArt(lobby.sideboardFor(match.player1Id, submittedDeck1), deckPrintings1), pins1,
             ),
             companion = matchCompanion(lobby, match.player1Id, submittedDeck1),
         )
         gameSession.addPlayer(
-            ps2, deck2, commanderCardNames = commanders2,
-            sideboard = BoosterGenerator.withCardArt(
-                lobby.sideboardFor(player2Id, submittedDeck2), deckPrintings2,
+            ps2, deck2, commanderCardNames = commanders2, commanderPrintings = pins2,
+            sideboard = DeckPrintings.apply(
+                BoosterGenerator.withCardArt(lobby.sideboardFor(player2Id, submittedDeck2), deckPrintings2), pins2,
             ),
             companion = matchCompanion(lobby, player2Id, submittedDeck2),
         )

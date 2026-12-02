@@ -17,6 +17,7 @@ import com.wingedsheep.gameserver.lobby.QuickGameLobbyRepository
 import com.wingedsheep.gameserver.matchmaking.MatchmakingMode
 import com.wingedsheep.gameserver.matchmaking.QueueKey
 import com.wingedsheep.gameserver.protocol.ClientMessage
+import com.wingedsheep.gameserver.deck.DeckPrintings
 import com.wingedsheep.gameserver.protocol.DeckRequestConverter
 import com.wingedsheep.gameserver.protocol.ErrorCode
 import com.wingedsheep.gameserver.protocol.ServerMessage
@@ -203,8 +204,11 @@ class QuickGameLobbyHandler(
                 }
                 is AiDeckSpec.Auto -> {}
             }
-            if (current.aiDeckSpec == message.spec) return@withLock
-            current.aiDeckSpec = message.spec
+            val spec = message.spec.let {
+                if (it is AiDeckSpec.Fixed) it.copy(printings = DeckPrintings.known(printingRegistry, it.printings)) else it
+            }
+            if (current.aiDeckSpec == spec) return@withLock
+            current.aiDeckSpec = spec
             broadcastState(current)
         }
     }
@@ -648,11 +652,8 @@ class QuickGameLobbyHandler(
             val result = if (message.commander != null) {
                 val deck = DeckRequestConverter.toCommanderDeck(
                     deckList = message.deckList,
-                    cardEntries = message.cardEntries,
                     commander = message.commander,
-                    commanderPrinting = message.commanderPrinting,
                     secondCommander = message.secondCommander,
-                    secondCommanderPrinting = message.secondCommanderPrinting,
                     sideboard = message.sideboard.orEmpty(),
                     companion = companion,
                 )
@@ -662,7 +663,7 @@ class QuickGameLobbyHandler(
                 // sideboard is checked for ante cards, CR 407.3).
                 deckValidator.validate(
                     DeckRequestConverter.toDeck(
-                        message.deckList, message.cardEntries,
+                        message.deckList,
                         sideboard = message.sideboard.orEmpty(), companion = companion,
                     ),
                     lobby.format,
@@ -672,7 +673,6 @@ class QuickGameLobbyHandler(
                 deckValidator.validate(
                     deckList = message.deckList,
                     format = lobby.format,
-                    cardEntries = message.cardEntries,
                     playingForAnte = lobby.playingForAnte,
                 )
             }
@@ -717,12 +717,18 @@ class QuickGameLobbyHandler(
             // sticky as long as the player's chosen deck hasn't actually changed. The sideboard is
             // part of "the same deck" — editing only the sideboard still has to resubmit.
             val secondCommander = message.secondCommander.takeIf { message.commander != null }
+            val printings = DeckPrintings.resolve(
+                printingRegistry, message.cardEntries,
+                message.commander, message.commanderPrinting,
+                secondCommander, message.secondCommanderPrinting,
+            )
             if (player.deckList == message.deckList &&
                 player.commander == message.commander &&
                 player.secondCommander == secondCommander &&
                 player.sideboard == sanitizedSideboard &&
                 player.companion == companion &&
-                player.deckFormat == declaredFormat
+                player.deckFormat == declaredFormat &&
+                player.printings == printings
             ) {
                 return@withLock
             }
@@ -734,6 +740,7 @@ class QuickGameLobbyHandler(
             player.secondCommander = if (message.deckList.isNotEmpty()) secondCommander else null
             player.companion = companion
             player.deckFormat = declaredFormat
+            player.printings = printings
             // Submitting a *new* deck un-readies the player so they have to confirm again.
             player.ready = false
             broadcastState(current)
@@ -944,11 +951,14 @@ class QuickGameLobbyHandler(
             }
             // The seat's cards outside the game: its submitted sideboard, the rest of a random
             // sealed pool, a random constructed deck's wishboard, or Momir's shared wishboard.
+            // The art picked for a submitted deck. A random pool brings its own printings.
+            val printings = if (lobby.momirBasic || lobbyPlayer.deckList.isNullOrEmpty()) emptyMap() else lobbyPlayer.printings
             gameSession.addPlayer(
                 playerSession,
-                engineDeckList,
+                DeckPrintings.apply(engineDeckList, printings),
                 commanderCardNames = commanders,
-                sideboard = humanDecks.getValue(lobbyPlayer.playerId).sideboard,
+                commanderPrintings = printings,
+                sideboard = DeckPrintings.apply(humanDecks.getValue(lobbyPlayer.playerId).sideboard, printings),
                 // A companion comes only with a submitted deck — and Momir Basic plays a fixed one.
                 companion = if (lobby.momirBasic) null else lobbyPlayer.companion?.takeIf { lobbyPlayer.deckList?.isNotEmpty() == true },
             )
@@ -979,6 +989,7 @@ class QuickGameLobbyHandler(
                 // Cleared outside Commander rules so a commander on a host-picked deck can't route
                 // into a Standard game.
                 commanderCardName = aiDeck.commander?.takeIf { lobby.usesCommanderRules },
+                printings = (lobby.aiDeckSpec as? AiDeckSpec.Fixed)?.printings?.takeIf { !lobby.momirBasic }.orEmpty(),
             )
         }
 

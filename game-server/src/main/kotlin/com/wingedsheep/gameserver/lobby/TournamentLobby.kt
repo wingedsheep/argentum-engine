@@ -246,6 +246,11 @@ data class LobbyPlayerState(
      */
     var companion: String? = null,
     /**
+     * The printings picked for a brought deck and its commanders, card name → printing. Art only;
+     * empty in Limited, where cards play in the printing they were opened as.
+     */
+    var printings: Map<String, com.wingedsheep.sdk.model.PrintingRef> = emptyMap(),
+    /**
      * For an AI seat: what the host chose for it to play — the same [AiDeckSpec] vocabulary the
      * quick lobby's single AI seat uses, held per seat because a pod has several and there is no
      * reason they should all bring the same thing.
@@ -1868,6 +1873,7 @@ class TournamentLobby(
         sideboard: Map<String, Int> = emptyMap(),
         secondCommander: String? = null,
         companion: String? = null,
+        printings: Map<String, com.wingedsheep.sdk.model.PrintingRef> = emptyMap(),
     ): DeckSubmissionResult {
         val isPremade = format == TournamentFormat.PREMADE_DECKS
         // PREMADE_DECKS: players pick their deck while WAITING_FOR_PLAYERS, before the host starts.
@@ -1933,6 +1939,7 @@ class TournamentLobby(
             commander = commander,
             secondCommander = secondCommander.takeIf { commander != null },
             companion = companion,
+            printings = if (isPremade) printings else emptyMap(),
         )
 
         return DeckSubmissionResult.Success(allReady = allDecksSubmitted())
@@ -1977,6 +1984,7 @@ class TournamentLobby(
             commander = null,
             secondCommander = null,
             companion = null,
+            printings = emptyMap(),
         )
         playersReadyForNextRound.remove(playerId)
     }

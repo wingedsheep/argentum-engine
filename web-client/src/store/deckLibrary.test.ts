@@ -3,7 +3,9 @@ import {
   buildDraftedDeckSave,
   commandersOf,
   mergeCommanderIntoCards,
+  pinnedPrintingsOf,
   stripCommanderFromCards,
+  toCardEntries,
   type PoolCardPrinting,
 } from './deckLibrary'
 
@@ -82,5 +84,29 @@ describe('commander merge / strip', () => {
     expect(commandersOf({ commander: 'A', secondCommander: 'B' })).toEqual(['A', 'B'])
     expect(commandersOf({ secondCommander: 'B' })).toEqual([])
     expect(commandersOf({ commander: 'A', secondCommander: 'A' })).toEqual(['A'])
+  })
+})
+
+describe('pinned printings on the wire', () => {
+  const m10 = { setCode: 'M10', collectorNumber: '146' }
+  const c19 = { setCode: 'C19', collectorNumber: '79' }
+
+  it("collects a saved deck's pins, its commanders' included", () => {
+    expect(
+      pinnedPrintingsOf({
+        entries: [{ name: 'Lightning Bolt', count: 2, printing: m10 }, { name: 'Mountain', count: 8 }],
+        commander: 'Zetalpa, Primal Dawn',
+        commanderPrinting: c19,
+      }),
+    ).toEqual({ 'Lightning Bolt': m10, 'Zetalpa, Primal Dawn': c19 })
+  })
+
+  it('sends one row per copy, and nothing when no card is pinned', () => {
+    expect(toCardEntries({ 'Lightning Bolt': 2, Mountain: 1 }, { 'Lightning Bolt': m10 })).toEqual([
+      { name: 'Lightning Bolt', printing: m10 },
+      { name: 'Lightning Bolt', printing: m10 },
+      { name: 'Mountain' },
+    ])
+    expect(toCardEntries({ Mountain: 1 }, { 'Lightning Bolt': m10 })).toBeUndefined()
   })
 })

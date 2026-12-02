@@ -5,6 +5,7 @@ import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.gameserver.config.GameProperties
 import com.wingedsheep.gameserver.deck.EasterEggDeckInjector
 import com.wingedsheep.gameserver.lobby.TournamentLobby
+import com.wingedsheep.gameserver.deck.DeckPrintings
 import com.wingedsheep.gameserver.protocol.DeckRequestConverter
 import com.wingedsheep.gameserver.protocol.ErrorCode
 import com.wingedsheep.gameserver.protocol.ServerMessage
@@ -135,9 +136,12 @@ class FreeForAllHandler(
 
         for (playerState in playerStates) {
             val identity = playerState.identity
+            // A brought deck's own printings win over the lobby's land art.
+            val pins = playerState.printings
+            val landArt = lobby.basicLands - pins.keys
             val baseDeck = BoosterGenerator.withBasicLandArt(
                 lobby.getSubmittedDeck(identity.playerId) ?: return false,
-                lobby.basicLands
+                landArt
             )
             val deckWithEgg = EasterEggDeckInjector.maybeInjectEasterEggs(
                 identity.playerName, baseDeck, gameProperties.easterEggs.enabled
@@ -146,14 +150,14 @@ class FreeForAllHandler(
             // A partner pair (CR 702.124) seats both commanders; the second only rides beside a first.
             val commanders = listOfNotNull(commander, playerState.secondCommander?.takeIf { commander != null })
             val unpinnedDeck = DeckRequestConverter.stripCommanders(deckWithEgg, commanders)
-            val poolPrintings = playerState.cardPool + lobby.basicLands.values
-            val deck = BoosterGenerator.withCardArt(unpinnedDeck, poolPrintings)
+            val poolPrintings = playerState.cardPool + landArt.values
+            val deck = DeckPrintings.apply(BoosterGenerator.withCardArt(unpinnedDeck, poolPrintings), pins)
 
             val playerSession = identity.toPlayerSession()
             gameSession.addPlayer(
-                playerSession, deck, commanderCardNames = commanders,
-                sideboard = BoosterGenerator.withCardArt(
-                    lobby.getSubmittedSideboard(identity.playerId), poolPrintings,
+                playerSession, deck, commanderCardNames = commanders, commanderPrintings = pins,
+                sideboard = DeckPrintings.apply(
+                    BoosterGenerator.withCardArt(lobby.getSubmittedSideboard(identity.playerId), poolPrintings), pins,
                 ),
                 companion = lobby.getSubmittedCompanion(identity.playerId),
             )

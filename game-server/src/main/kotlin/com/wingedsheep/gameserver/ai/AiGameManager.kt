@@ -365,6 +365,8 @@ class AiGameManager(
          * a deck generated here brings the rest of its own sealed pool.
          */
         sideboard: Map<String, Int> = emptyMap(),
+        /** The printings the host picked for the AI's deck and commander, card name → printing. */
+        printings: Map<String, com.wingedsheep.sdk.model.PrintingRef> = emptyMap(),
     ): PlayerSession {
         require(isEnabled) { "AI is not enabled. Set game.ai.enabled=true." }
 
@@ -393,9 +395,10 @@ class AiGameManager(
         val aiDeck = generated.deckList
         gameSession.addPlayer(
             playerSession,
-            aiDeck,
+            com.wingedsheep.gameserver.deck.DeckPrintings.apply(aiDeck, printings),
             commanderCardNames = listOfNotNull(commanderCardName),
             sideboard = generated.sideboard,
+            commanderPrintings = printings,
         )
 
         // Give the AI knowledge of its deck composition

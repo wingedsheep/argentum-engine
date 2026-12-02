@@ -2631,10 +2631,9 @@ export interface PrintingRef {
 
 /**
  * One card in a deck-submission payload, optionally pinned to a specific [PrintingRef].
- * Mirrors `com.wingedsheep.gameserver.protocol.DeckEntryDTO`. When the rich `cardEntries`
- * list is non-empty on a deck-carrying message, the server treats it as authoritative
- * over `deckList`. When `printing` is undefined the server resolves the card's default
- * printing — identical to the legacy name-only path.
+ * Mirrors `com.wingedsheep.gameserver.protocol.DeckEntryDTO`. Lobby and game submissions deal
+ * `deckList` and take only each card's art from here; a card without a `printing` shows its
+ * default one.
  */
 export interface DeckEntry {
   readonly name: string
@@ -3656,6 +3655,8 @@ export type AiDeckSpec =
       readonly deckList: Record<string, number>
       readonly label?: string
       readonly commander?: string | null
+      /** The printings picked for the deck and its commander, card name → printing. */
+      readonly printings?: Readonly<Record<string, PrintingRef>>
     }
 
 /**

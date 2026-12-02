@@ -18,7 +18,7 @@
  * absent — no data loss, no shape coercion. The next save persists as v2.
  */
 import { create } from 'zustand'
-import type { PrintingRef } from '@/types'
+import type { DeckEntry, PrintingRef } from '@/types'
 
 export interface SavedDeckEntry {
   /** Card name (oracle identity). Same as the key in [SavedDeck.cards]. */
@@ -239,24 +239,44 @@ export function stripCommanderFromCards(
 }
 
 /**
- * Convert v2 [SavedDeckEntry] rows to the wire-format `cardEntries` list. Returns
- * undefined when `entries` is absent or empty so the message factory falls back to
- * the legacy name-only path.
- *
- * Each entry expands to its `count` rows so server-side counting (4-of, singleton,
- * total deck size) collapses identically across printings.
+ * The wire-format `cardEntries` for a deck: one row per copy, pinned where [printings] names the
+ * card. Undefined when no card in the deck is pinned, so the deck goes out name-only.
  */
 export function toCardEntries(
-  entries: readonly SavedDeckEntry[] | undefined,
-): import('@/types').DeckEntry[] | undefined {
-  if (!entries || entries.length === 0) return undefined
-  const out: import('@/types').DeckEntry[] = []
-  for (const entry of entries) {
-    for (let i = 0; i < entry.count; i++) {
-      out.push(entry.printing ? { name: entry.name, printing: entry.printing } : { name: entry.name })
-    }
+  cards: Record<string, number>,
+  printings: Readonly<Record<string, PrintingRef>>,
+): DeckEntry[] | undefined {
+  if (!Object.keys(cards).some((name) => printings[name])) return undefined
+  const out: DeckEntry[] = []
+  for (const [name, count] of Object.entries(cards)) {
+    const printing = printings[name]
+    for (let i = 0; i < count; i++) out.push(printing ? { name, printing } : { name })
   }
   return out
+}
+
+/**
+ * The printings a deck pins, card name → printing, its commanders' included. One printing per name,
+ * which is the deckbuilder's own model.
+ */
+export function pinnedPrintingsOf(
+  deck: Pick<SavedDeck, 'entries' | 'commander' | 'commanderPrinting' | 'secondCommander' | 'secondCommanderPrinting'>,
+): Record<string, PrintingRef> {
+  const out: Record<string, PrintingRef> = {}
+  for (const entry of deck.entries ?? []) {
+    if (entry.printing) out[entry.name] = entry.printing
+  }
+  if (deck.commander && deck.commanderPrinting) out[deck.commander] = deck.commanderPrinting
+  if (deck.commander && deck.secondCommander && deck.secondCommanderPrinting) out[deck.secondCommander] = deck.secondCommanderPrinting
+  return out
+}
+
+/** Stable key for a deck's pinned printings, for telling two submissions of the same list apart. */
+export function serializePrintings(printings: Readonly<Record<string, PrintingRef>>): string {
+  return Object.entries(printings)
+    .map(([name, p]) => `${name}=${p.setCode}-${p.collectorNumber}`)
+    .sort()
+    .join('|')
 }
 
 /** Minimal pool-card shape needed to recover a card's drafted printing. */
