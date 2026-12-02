@@ -764,13 +764,14 @@ internal class PermanentEntry(
         counterEvents: MutableList<GameEvent>
     ): GameState {
         var newState = state
-        if (cardDef != null && !spellComponent.castFaceDown) {
+        if (cardDef != null) {
             val totalManaSpent = spellComponent.manaSpentWhite + spellComponent.manaSpentBlue +
                 spellComponent.manaSpentBlack + spellComponent.manaSpentRed +
                 spellComponent.manaSpentGreen + spellComponent.manaSpentColorless
             val (counterState, events) = applyEntersWithReplacements(
                 newState, spellId, cardDef, controllerId, spellComponent.xValue, totalManaSpent,
-                grantedReplacements = spellComponent.entryReplacementGrants
+                grantedReplacements = spellComponent.entryReplacementGrants,
+                faceDown = spellComponent.castFaceDown
             )
             newState = counterState
             counterEvents.addAll(events)
@@ -1177,22 +1178,26 @@ internal class PermanentEntry(
         controllerId: EntityId,
         xValue: Int? = null,
         totalManaSpent: Int = 0,
-        grantedReplacements: List<com.wingedsheep.sdk.scripting.ReplacementEffect> = emptyList()
+        grantedReplacements: List<com.wingedsheep.sdk.scripting.ReplacementEffect> = emptyList(),
+        faceDown: Boolean = false
     ): Pair<GameState, List<GameEvent>> {
         var newState = state
         val events = mutableListOf<GameEvent>()
 
-        val (ownState, ownEvents) = EntersWithReplacements.applyFromDefinition(
-            newState, entityId, cardDef, controllerId, xValue, totalManaSpent,
-            predicateEvaluator = conditionEvaluator.predicates,
-            grantedReplacements = grantedReplacements
-        )
-        newState = ownState
-        events.addAll(ownEvents)
+        // A face-down permanent has no abilities of its own (CR 708.2a); other permanents' still apply.
+        if (!faceDown) {
+            val (ownState, ownEvents) = EntersWithReplacements.applyFromDefinition(
+                newState, entityId, cardDef, controllerId, xValue, totalManaSpent,
+                predicateEvaluator = conditionEvaluator.predicates,
+                grantedReplacements = grantedReplacements
+            )
+            newState = ownState
+            events.addAll(ownEvents)
 
-        val (sunburstState, sunburstEvents) = applySunburst(newState, entityId, cardDef, controllerId)
-        newState = sunburstState
-        events.addAll(sunburstEvents)
+            val (sunburstState, sunburstEvents) = applySunburst(newState, entityId, cardDef, controllerId)
+            newState = sunburstState
+            events.addAll(sunburstEvents)
+        }
 
         val (globalState, globalEvents) = EntersWithReplacements.applyGlobal(
             newState, entityId, controllerId, cardRegistry,

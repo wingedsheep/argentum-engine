@@ -257,14 +257,7 @@ internal class AffectsFilterResolver(
         }
     }
 
-    fun isSubtypeDependentFilter(filter: AffectsFilter): Boolean {
-        return filter is AffectsFilter.OtherCreaturesWithSubtype ||
-            filter is AffectsFilter.WithSubtype ||
-            (filter is AffectsFilter.Generic && (
-                filter.groupFilter.baseFilter.cardPredicates.any { it is CardPredicate.HasSubtype } ||
-                filter.groupFilter.chosenSubtypeKey != null
-            ))
-    }
+    fun isSubtypeDependentFilter(filter: AffectsFilter): Boolean = readsSubtypes(filter)
 
     /**
      * True when the filter reads keywords ("creatures without flying" — Moat). Such a filter must
@@ -441,14 +434,15 @@ internal class AffectsFilterResolver(
 
             // Check card predicates using projected values when available
             val types = projected?.types ?: card.typeLine.cardTypes.map { it.name }.toSet()
-            val subtypes = projected?.subtypes ?: run {
+            val isFaceDown = projected?.isFaceDown ?: container.has<FaceDownComponent>()
+            // A face-down permanent has only the subtypes it gained (CR 708.2a).
+            val subtypes = projected?.subtypes ?: if (isFaceDown) emptySet() else run {
                 val baseSubtypes = card.typeLine.subtypes.map { it.value }.toSet()
                 if (Keyword.CHANGELING in card.baseKeywords) baseSubtypes + Subtype.ALL_CREATURE_TYPES
                 else baseSubtypes
             }
             val colors = projected?.colors ?: card.colors.map { it.name }.toSet()
             val keywords = projected?.keywords ?: (card.baseKeywords.map { it.name } + card.baseFlags.map { it.name }).toSet()
-            val isFaceDown = projected?.isFaceDown ?: container.has<FaceDownComponent>()
 
             fun matchesPredicate(predicate: CardPredicate): Boolean = when (predicate) {
                 is CardPredicate.And -> predicate.predicates.all(::matchesPredicate)
@@ -1124,9 +1118,9 @@ internal class AffectsFilterResolver(
         CardPredicate.HasActivatedAbility -> card.hasActivatedAbility
         CardPredicate.HasCycling -> card.hasCycling
         CardPredicate.HasKicker -> card.hasKicker
-        is CardPredicate.HasSubtype -> if (isFaceDown) false else subtypes.any { it.equals(predicate.subtype.value, ignoreCase = true) }
-        is CardPredicate.NotSubtype -> if (isFaceDown) true else subtypes.none { it.equals(predicate.subtype.value, ignoreCase = true) }
-        is CardPredicate.HasAnyOfSubtypes -> if (isFaceDown) false else predicate.subtypes.any { sub -> subtypes.any { it.equals(sub.value, ignoreCase = true) } }
+        is CardPredicate.HasSubtype -> subtypes.any { it.equals(predicate.subtype.value, ignoreCase = true) }
+        is CardPredicate.NotSubtype -> subtypes.none { it.equals(predicate.subtype.value, ignoreCase = true) }
+        is CardPredicate.HasAnyOfSubtypes -> predicate.subtypes.any { sub -> subtypes.any { it.equals(sub.value, ignoreCase = true) } }
         is CardPredicate.HasColor -> predicate.color.name in colors
         is CardPredicate.NotColor -> predicate.color.name !in colors
         // No resolution-time chosen color in a static-ability projection context.
@@ -1208,7 +1202,7 @@ internal class AffectsFilterResolver(
         CardPredicate.NameNotSharedWithControlledRoom -> false
         is CardPredicate.OriginallyPrintedInSet ->
             card.originalSetCode?.equals(predicate.setCode, ignoreCase = true) == true
-        is CardPredicate.HasBasicLandType -> if (isFaceDown) false else subtypes.any { it.equals(predicate.landType, ignoreCase = true) }
+        is CardPredicate.HasBasicLandType -> subtypes.any { it.equals(predicate.landType, ignoreCase = true) }
         is CardPredicate.And -> predicate.predicates.all { matchesCardPredicateForProjection(it, card, container, projected, types, subtypes, colors, keywords, isFaceDown) }
         is CardPredicate.Or -> predicate.predicates.any { matchesCardPredicateForProjection(it, card, container, projected, types, subtypes, colors, keywords, isFaceDown) }
         is CardPredicate.Not ->
@@ -1282,6 +1276,15 @@ internal class AffectsFilterResolver(
  * The keywords a [AffectsFilter.Generic] filter's card predicates read, looking through
  * `And`/`Or`/`Not`; empty for every other filter shape.
  */
+/** True when [filter] picks its objects by subtype ("other Goblins", "creatures of the chosen type"). */
+internal fun readsSubtypes(filter: AffectsFilter): Boolean =
+    filter is AffectsFilter.OtherCreaturesWithSubtype ||
+        filter is AffectsFilter.WithSubtype ||
+        (filter is AffectsFilter.Generic && (
+            filter.groupFilter.baseFilter.cardPredicates.any { it is CardPredicate.HasSubtype } ||
+                filter.groupFilter.chosenSubtypeKey != null
+            ))
+
 internal fun keywordsReadBy(filter: AffectsFilter): Set<Keyword> {
     if (filter !is AffectsFilter.Generic) return emptySet()
     return keywordsReadBy(filter.groupFilter.baseFilter)

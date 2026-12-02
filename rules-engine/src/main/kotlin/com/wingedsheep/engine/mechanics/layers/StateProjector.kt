@@ -269,15 +269,19 @@ class StateProjector {
             filterResolver.isCreatureDependentFilter(filter) ||
                 (filterResolver.isCreatureStatusDependentFilter(filter) && !changesCreatureType(effect.modification))
         }
-        for (effect in plainTypeEffects) {
+        // They wait only for the effects that change creature status, though (CR 613.8b): a later
+        // plain effect — Turn to Frog's "becomes a Frog" after Xenograft's "each creature you control
+        // is the chosen type" — still applies after them, by timestamp.
+        val lastStatusChange = plainTypeEffects.indexOfLast { changesCreatureType(it.modification) }
+        for (effect in plainTypeEffects.take(lastStatusChange + 1)) {
             effectApplicator.applyEffect(
                 effect.copy(affectedEntities = lockAffected(effect, effect.affectedEntities)),
                 state,
                 projectedValues
             )
         }
-        for (effect in creatureDependentTypeEffects) {
-            val resolved = effect.affectsFilter
+        for ((effect, dependent) in mergeByTimestamp(plainTypeEffects.drop(lastStatusChange + 1), creatureDependentTypeEffects)) {
+            val resolved = if (!dependent) effect.affectedEntities else effect.affectsFilter
                 ?.let { filterResolver.resolveAffectedEntities(state, effect.sourceId, it, projectedValues, effect.controllerId) }
                 ?: effect.affectedEntities
             effectApplicator.applyEffect(
@@ -1396,6 +1400,27 @@ class StateProjector {
                 if (qualifies) values.keywords.add(AbilityFlag.CANT_BE_BLOCKED.name)
             }
         }
+    }
+
+    /**
+     * [plain] and [dependent] (each already in application order) merged by timestamp, each
+     * paired with whether it came from [dependent]; on a tie the plain effect goes first.
+     */
+    private fun mergeByTimestamp(
+        plain: List<ContinuousEffect>,
+        dependent: List<ContinuousEffect>,
+    ): List<Pair<ContinuousEffect, Boolean>> {
+        val merged = ArrayList<Pair<ContinuousEffect, Boolean>>(plain.size + dependent.size)
+        var p = 0
+        var d = 0
+        while (p < plain.size || d < dependent.size) {
+            merged += if (d >= dependent.size || (p < plain.size && plain[p].timestamp <= dependent[d].timestamp)) {
+                plain[p++] to false
+            } else {
+                dependent[d++] to true
+            }
+        }
+        return merged
     }
 
     /** Whether [modification] grants, removes or sets the CREATURE card type — an animation. */
