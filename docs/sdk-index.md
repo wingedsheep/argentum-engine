@@ -1522,7 +1522,7 @@ Families:
 - `Player.ChosenOpponent` — The opponent locked into the source's com.wingedsheep.sdk.scripting.ChoiceSlot.OPPONENT slot (set by an `EntersWithChoice(ChoiceType.OPPONENT, …)` replacement effect).
 - `Player.ChosenPlayer` — The player — any player, the source's controller included — locked into the source's com.wingedsheep.sdk.scripting.ChoiceSlot.PLAYER slot, written as the permanent entered by an `EntersWithChoice(C…
 - `Player.ContextPlayer(index: Int)` — A player from the context (for multi-target spells)
-- `Player.ControllerOf(targetDescription: String)` — Controller of a permanent (used with EffectTarget)
+- `Player.ControllerOf(targetDescription: String, entity: EffectTarget.SingleEntity)` — The controller of entity — by default the effect's first chosen target.
 - `Player.ControllerOfAffectedEntity` — Controller of the permanent a continuous effect is currently modifying — "enchanted creature gets -X/-0, where X is the number of cards in **its controller's** graveyard" (Disturbing Conversion).
 - `Player.ControllerOfCause` — The controller of the spell or ability that **caused** the triggering event — the other end of a trigger whose subject is acted on by a spell or ability: - "Whenever enchanted creature becomes the…
 - `Player.ControllerOfGrantingSource` — The controller of the **granting permanent** — the player half of com.wingedsheep.sdk.scripting.targets.EffectTarget.GrantingSource: the Aura, Equipment or other permanent whose static ability gran…
@@ -1540,10 +1540,7 @@ Families:
 - `Player.EachTargetedPlayer` — **Every** player among the spell or ability's chosen targets — "those players" after "choose any number of target players" (Officious Interrogation).
 - `Player.EnchantedPlayer` — The player enchanted by the source Aura — read from the source's com.wingedsheep.engine.state.components.battlefield.AttachedToComponent target id when it is a player.
 - `Player.InCollection(collection: String)` — "Those players" — every player recorded in the pipeline collection collection (written by com.wingedsheep.sdk.scripting.effects.StorePlayerEffect), iterated in APNAP order (CR 101.4) and skipping a…
-- `Player.OwnerOf(targetDescription: String)` — Owner of a permanent (used with EffectTarget)
-- `Player.OwnerOfIterationEntity` — Owner of the entity the enclosing ForEach-over-entities is currently iterating over — "each player who owns a spell you cast this way loses life equal to its mana value" (Kefka, Dancing Mad), read…
-- `Player.OwnerOfSource` — The owner of the effect's **source** — the card the ability is printed on, not whoever currently controls it.
-- `Player.OwnerOfTriggeringEntity` — The **owner** of the triggering entity — the ownership counterpart of ControllerOfTriggeringEntity.
+- `Player.OwnerOf(targetDescription: String, entity: EffectTarget.SingleEntity)` — The **owner** of entity — by default the effect's first chosen target ("Return target permanent to its owner's hand.
 - `Player.OwnersOfLinkedExile` — The distinct owners of the cards currently in the effect source's *linked-exile pile* (the source's com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent, populated by com.winged…
 - `Player.TargetOpponent` — A targeted opponent (resolved at effect execution)
 - `Player.TargetPlayer` — A targeted player (resolved at effect execution)

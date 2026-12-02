@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.event
 
+import com.wingedsheep.engine.state.components.stack.withHostDeparture
 import com.wingedsheep.engine.core.AbilityActivatedEvent
 import com.wingedsheep.engine.core.AbilityTriggeredEvent
 import com.wingedsheep.engine.core.AttackersDeclaredEvent
@@ -791,4 +792,13 @@ internal fun com.wingedsheep.engine.handlers.EffectContext.withoutDepartedCaptur
     val departed = refs.filterNot { state.isCurrentObject(it) }.mapTo(HashSet()) { it.entityId }
     if (departed.isEmpty()) return this
     return copy(pipeline = pipeline.copy(storedCollections = pipeline.storedCollections + (key to captured - departed)))
+}
+
+/** Carries [departed] onto the triggering attachment's own snapshot when that was its last host. */
+internal fun TriggerContext.withHostDeparture(
+    departed: com.wingedsheep.engine.state.components.stack.EntitySnapshot,
+): TriggerContext {
+    val snapshot = triggeringLastKnownSnapshot ?: return this
+    val updated = snapshot.withHostDeparture(departed)
+    return if (updated === snapshot) this else copy(triggeringLastKnownSnapshot = updated)
 }

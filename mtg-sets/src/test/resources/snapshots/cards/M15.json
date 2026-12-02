@@ -6284,7 +6284,11 @@
                     },
                     "fireOnPlayer": {
                         "type": "PlayerRef",
-                        "player": "OwnerOfSource"
+                        "player": {
+                            "type": "OwnerOf",
+                            "targetDescription": "this",
+                            "entity": "Self"
+                        }
                     }
                 },
                 "descriptionOverride": "When this creature dies, return it to the battlefield tapped under its owner's control at the beginning of their next upkeep."

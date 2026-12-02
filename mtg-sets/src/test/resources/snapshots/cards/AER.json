@@ -5129,28 +5129,19 @@
                 },
                 "binding": "ANY",
                 "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "GatherCards",
-                            "source": {
-                                "type": "Entity",
-                                "entity": "EnchantedPermanent"
-                            },
-                            "storeAs": "enchantedArtifact"
-                        },
-                        {
-                            "type": "DealDamage",
-                            "amount": {
-                                "type": "Fixed",
-                                "amount": 2
-                            },
-                            "target": {
-                                "type": "ControllerOfPipelineTarget",
-                                "collectionName": "enchantedArtifact"
-                            }
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": {
+                            "type": "ControllerOf",
+                            "targetDescription": "enchanted artifact",
+                            "entity": "EnchantedPermanent"
                         }
-                    ]
+                    }
                 },
                 "descriptionOverride": "At the beginning of your end step, this Aura deals 2 damage to enchanted artifact's controller."
             },

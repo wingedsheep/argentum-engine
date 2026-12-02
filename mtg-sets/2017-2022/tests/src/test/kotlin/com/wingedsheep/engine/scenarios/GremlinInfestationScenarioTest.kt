@@ -23,7 +23,7 @@ import io.kotest.matchers.shouldBe
  *  When enchanted artifact is put into a graveyard, create a 2/2 red Gremlin creature token."
  *
  * The end step is the Aura controller's, but the damage goes to the artifact's controller — found at
- * resolution through the gathered enchanted permanent. The token goes to the Aura's controller even
+ * resolution, as it last existed if it has left. The token goes to the Aura's controller even
  * though the artifact (and the Aura, as a state-based action) has left the battlefield.
  */
 class GremlinInfestationScenarioTest : FunSpec({
@@ -63,6 +63,28 @@ class GremlinInfestationScenarioTest : FunSpec({
             driver.getLifeTotal(opponent) shouldBe 18
             driver.getLifeTotal(me) shouldBe 20
         }
+    }
+
+    test("with the artifact destroyed in response, the player who last controlled it still takes 2") {
+        val driver = createDriver()
+        val me = driver.activePlayer!!
+        val opponent = driver.getOpponent(me)
+
+        val artifact = driver.putPermanentOnBattlefield(opponent, "Legend Rule Waiver")
+        val infestation = driver.putPermanentOnBattlefield(me, "Gremlin Infestation")
+        attach(driver, infestation, artifact)
+        val shatter = driver.putCardInHand(me, "Shatter")
+
+        driver.passPriorityUntil(Step.END)
+        driver.state.stack.size shouldBe 1
+        driver.giveMana(me, Color.RED, 1)
+        driver.giveColorlessMana(me, 1)
+        driver.castSpell(me, shatter, listOf(artifact))
+        driver.resolveStack()
+
+        driver.getGraveyardCardNames(me) shouldContain "Gremlin Infestation"
+        driver.getLifeTotal(opponent) shouldBe 18
+        driver.getLifeTotal(me) shouldBe 20
     }
 
     test("when the enchanted artifact is put into a graveyard, the Aura's controller gets a 2/2 red Gremlin") {

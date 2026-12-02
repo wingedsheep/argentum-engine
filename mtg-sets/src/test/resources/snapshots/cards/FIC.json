@@ -1111,7 +1111,11 @@
                                 },
                                 "target": {
                                     "type": "PlayerRef",
-                                    "player": "OwnerOfIterationEntity"
+                                    "player": {
+                                        "type": "OwnerOf",
+                                        "targetDescription": "it",
+                                        "entity": "IterationEntity"
+                                    }
                                 }
                             }
                         }

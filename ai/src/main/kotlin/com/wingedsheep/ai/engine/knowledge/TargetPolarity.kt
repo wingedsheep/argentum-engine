@@ -1539,7 +1539,7 @@ object TargetPolarityAnalyzer {
             fun permanentSlot(slot: Int?) = slot?.takeIf { requirements.getOrNull(it)?.let(::objectFilter)?.zone == Zone.BATTLEFIELD }
             val entitySlot = when (val source = leaf.source) {
                 is CardSource.Entity -> permanentSlot(slotOf(source.entity, requirements))
-                is CardSource.ControlledPermanents -> permanentSlot(0.takeIf { source.player is Player.ControllerOf })
+                is CardSource.ControlledPermanents -> permanentSlot(0.takeIf { (source.player as? Player.ControllerOf)?.entity is EffectTarget.ContextTarget })
                 else -> null
             }
             if (entitySlot != null) {
@@ -1570,6 +1570,7 @@ object TargetPolarityAnalyzer {
                 // The owner of the effect's first chosen target. A card only our own graveyard can
                 // hold is our own pick, whatever the search then costs us.
                 is Player.OwnerOf -> objectSlots(requirements).firstOrNull()
+                    ?.takeIf { player.entity is EffectTarget.ContextTarget }
                     ?.takeIf { it == 0 && !isOwnSide(requirements[it]) && !ownGraveyardOnly(objectFilter(requirements[it])) }
                 else -> null
             } ?: continue
@@ -3433,22 +3434,21 @@ object TargetPolarityAnalyzer {
     }
 
     /**
-     * "This Aura deals 2 damage to enchanted artifact's controller" (Gremlin Infestation): a
-     * pipeline gathers the host, then damages or drains the player controlling it. That player is
-     * whoever the Aura is cast onto the side of, so each such leaf is a harm to the host's slot.
+     * "This Aura deals 2 damage to enchanted artifact's controller" (Gremlin Infestation), "enchanted
+     * creature deals 1 damage to its owner" (Enslave): damage or drain aimed at the player controlling
+     * or owning the host. That player is whoever the Aura is cast onto the side of, so each such leaf
+     * is a harm to the host's slot.
      */
     private fun hostControllerHarms(effect: Effect): List<TargetPolarity> {
-        val leaves = EffectWalker.leaves(effect)
-        val hostKeys = leaves.filterIsInstance<GatherCardsEffect>()
-            .filter { gather -> (gather.source as? CardSource.Entity)?.entity?.let { it in HOST_TARGETS } == true }
-            .mapTo(HashSet()) { it.storeAs }
-        if (hostKeys.isEmpty()) return emptyList()
-        fun hostController(target: EffectTarget) =
-            target is EffectTarget.ControllerOfPipelineTarget && target.collectionName in hostKeys
-        return leaves.mapNotNull { leaf ->
+        fun hostPlayer(target: EffectTarget): Boolean = when (val player = (target as? EffectTarget.PlayerRef)?.player) {
+            is Player.ControllerOf -> player.entity in HOST_TARGETS
+            is Player.OwnerOf -> player.entity in HOST_TARGETS
+            else -> false
+        }
+        return EffectWalker.leaves(effect).mapNotNull { leaf ->
             when (leaf) {
-                is DealDamageEffect -> TargetPolarity.HARMFUL.takeIf { hostController(leaf.target) }
-                is LoseLifeEffect -> TargetPolarity.HARMFUL.takeIf { hostController(leaf.target) }
+                is DealDamageEffect -> TargetPolarity.HARMFUL.takeIf { hostPlayer(leaf.target) }
+                is LoseLifeEffect -> TargetPolarity.HARMFUL.takeIf { hostPlayer(leaf.target) }
                 else -> null
             }
         }

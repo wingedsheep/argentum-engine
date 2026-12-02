@@ -5,6 +5,7 @@ import com.wingedsheep.engine.state.components.battlefield.chosenOpponent
 
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.ObjectRef
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
@@ -84,6 +85,11 @@ object TargetResolutionUtils {
             EffectTarget.IterationEntity -> context.iterationReferenceLost ||
                 (state != null && references.iteration != null && !references.isIterationCurrent(state))
             is EffectTarget.SpecificEntity -> state != null && references.isBoundLost(target.entityId, state)
+            // The host of an Aura/Equipment that has itself left: the object it was last attached to.
+            EffectTarget.EnchantedCreature,
+            EffectTarget.EquippedCreature,
+            EffectTarget.EnchantedPermanent -> state != null &&
+                lastKnownHostRef(context, state)?.let { !references.isCurrent(it, state) } == true
             else -> false
         }
     }
@@ -157,13 +163,6 @@ object TargetResolutionUtils {
     }
 
     /**
-     * The permanent the source Aura/Equipment is attached to. Once the attachment itself is gone —
-     * its own ability paid for it — "enchanted creature" means the host it was attached to as it
-     * last existed on the battlefield (CR 608.2h): Thrull Retainer's "Sacrifice this Aura:
-     * Regenerate enchanted creature" has already unattached itself by the time the regeneration
-     * shield is created, and reading the live link there answers "nothing".
-     */
-    /**
      * "The chosen creature": the creature the source chose as it entered, while it is still that
      * object (CR 400.7). The source's own leaves trigger reads the choice frozen on its departure,
      * since the live bag went with the old object — and a returned source has chosen anew.
@@ -192,10 +191,66 @@ object TargetResolutionUtils {
         return creator.takeIf { state.objectRef(it)?.generation == generation }
     }
 
+    /**
+     * The permanent the source Aura/Equipment is attached to. Once the attachment itself is gone —
+     * its own ability paid for it — "enchanted creature" means the host it was attached to as it
+     * last existed on the battlefield (CR 608.2h): Thrull Retainer's "Sacrifice this Aura:
+     * Regenerate enchanted creature" has already unattached itself by the time the regeneration
+     * shield is created, and reading the live link there answers "nothing".
+     */
     private fun attachmentHost(context: EffectContext, state: GameState): EntityId? {
+        departedAttachment(context, state)?.let { return it.attachedTo }
         val container = context.sourceId?.let { state.getEntity(it) } ?: return null
         return container.get<AttachedToComponent>()?.targetId
             ?: container.get<LastKnownPermanentComponent>()?.snapshot?.attachedTo
+    }
+
+    /**
+     * The object identity of the host [attachmentHost] names once the source attachment has itself
+     * left the battlefield, or null while it is still there (its host is then read live) or when
+     * none was captured.
+     */
+    fun lastKnownHostRef(context: EffectContext, state: GameState): ObjectRef? =
+        departedAttachment(context, state)?.attachedToRef
+
+    /**
+     * The source Aura/Equipment as it last existed on the battlefield (CR 608.2h), once it has left.
+     * A source that came back — and may be attached to something else by now — is a new object
+     * (CR 400.7), so its live link doesn't answer for the old one.
+     */
+    private fun departedAttachment(context: EffectContext, state: GameState): EntitySnapshot? {
+        val sourceId = context.sourceId ?: return null
+        val source = context.objectReferences.source
+        val container = state.getEntity(sourceId)
+        val stale = source != null && !context.objectReferences.isCurrent(source, state)
+        if (!stale && container?.get<AttachedToComponent>() != null) return null
+        val snapshot = context.departedSourceSnapshot()
+            ?: container?.get<LastKnownPermanentComponent>()?.snapshot
+                ?.takeIf { !stale || it.objectRef == source }
+        return snapshot?.takeIf { it.attachedTo != null }
+    }
+
+    /** "Its controller": now, or — once the named object has left the battlefield — as it last existed there. */
+    private fun controllerOf(reference: EffectTarget.SingleEntity, context: EffectContext, state: GameState): EntityId? {
+        val id = when (reference) {
+            is EffectTarget.ContextTarget -> context.targets.getOrNull(reference.index)?.toEntityId()
+            else -> resolveEntity(reference, context, state)
+        } ?: return null
+        val lastKnown = context.lkiSnapshotFor(reference, id)
+            ?.takeIf { isLostObject(reference, context, state) }
+        return lastKnown?.controllerId ?: controllerOf(state, id)
+    }
+
+    /** "Its owner": a card's owner wherever it is, else the one captured before it ceased to exist. */
+    private fun ownerOf(reference: EffectTarget.SingleEntity, context: EffectContext, state: GameState): EntityId? {
+        val id = when (reference) {
+            is EffectTarget.ContextTarget -> context.targets.getOrNull(reference.index)?.toEntityId()
+            else -> resolveEntity(reference, context, state)
+        } ?: return null
+        return state.getEntity(id)?.get<CardComponent>()?.ownerId
+            ?: context.lkiSnapshotFor(reference, id)?.ownerId
+            ?: context.departedSourceSnapshot()?.takeIf { reference == EffectTarget.Self }?.ownerId
+            ?: context.departedPermanents.lastOrNull { it.entityId == id }?.ownerId
     }
 
     /**
@@ -398,17 +453,7 @@ object TargetResolutionUtils {
             Player.ChosenOpponent -> context.chosenOpponent(state)
             Player.ChosenPlayer -> context.chosenPlayer(state)
             Player.EnchantedPlayer -> enchantedPlayer(context, state)
-            is Player.OwnerOf -> context.targets.firstOrNull()?.toEntityId()
-                ?.let { state.getEntity(it)?.get<CardComponent>()?.ownerId }
-            // The owner of the ability's own source, which is NOT context.controllerId once the
-            // permanent has been stolen — "its owner shuffles it into their library and draws"
-            // still acts on the owner (Gandalf, Wandering Wizard).
-            Player.OwnerOfSource -> context.sourceId?.let { sourceId ->
-                state.getEntity(sourceId)?.get<CardComponent>()?.ownerId
-                    ?: context.lastKnownSourceSnapshot?.takeIf { it.entityId == sourceId }?.ownerId
-                    ?: context.triggerContext?.triggeringLastKnownSnapshot
-                        ?.takeIf { it.entityId == sourceId }?.ownerId
-            }
+            is Player.OwnerOf -> ownerOf(player.entity, context, state)
             // "You", read off the source instead of the context — the one reference that survives
             // a per-player rebind of controllerId (CountPlayersWith / ForEach-over-players).
             // Falls back to the context controller for sources that aren't on the battlefield
@@ -416,8 +461,7 @@ object TargetResolutionUtils {
             Player.ControllerOfSource -> context.sourceId
                 ?.let { controllerOf(state, it) }
                 ?: context.controllerId
-            is Player.ControllerOf -> context.targets.firstOrNull()?.toEntityId()
-                ?.let { controllerOf(state, it) }
+            is Player.ControllerOf -> controllerOf(player.entity, context, state)
             // The controller of the Aura/Equipment that granted the resolving ability — not the
             // bearer's controller, who activated it (Hold for Ransom). [controllerOf]'s ladder ends
             // in last-known controller, so an earlier "sacrifice it" step doesn't lose the player
@@ -433,13 +477,6 @@ object TargetResolutionUtils {
             Player.ControllerOfIterationEntity -> context.iterationEntityId?.let { id ->
                 controllerOf(state, id)
                     ?: context.departedPermanents.lastOrNull { it.entityId == id }?.controllerId
-            }
-            // "its owner", inside a ForEach over entities — differs from the controller for a spell
-            // cast from another player's graveyard. Ownership never changes, so a card left behind
-            // still answers; a token that has ceased to exist answers from its departed snapshot.
-            Player.OwnerOfIterationEntity -> context.iterationEntityId?.let { id ->
-                state.getEntity(id)?.get<CardComponent>()?.ownerId
-                    ?: context.departedPermanents.lastOrNull { it.entityId == id }?.ownerId
             }
             // "its controller" for the permanent a continuous effect is modifying.
             Player.ControllerOfAffectedEntity -> context.affectedEntityId
@@ -462,13 +499,6 @@ object TargetResolutionUtils {
             // *player* slot and is null when the thing that triggered the ability was an object.
             Player.ControllerOfTriggeringEntity -> context.triggeringEntityId
                 ?.let { controllerOf(state, it) }
-            // "Its owner's graveyard" off a watched-creature delayed trigger (Reincarnation): the dead
-            // creature is the triggering entity. A card keeps its owner across zones; a token that has
-            // ceased to exist answers through its last-known snapshot.
-            Player.OwnerOfTriggeringEntity -> context.triggeringEntityId?.let { id ->
-                state.getEntity(id)?.get<CardComponent>()?.ownerId
-                    ?: context.triggerContext?.triggeringLastKnownSnapshot?.takeIf { it.entityId == id }?.ownerId
-            }
             // Multi-player / list-only references have no single resolution here.
             // OwnersOfLinkedExile is resolved by ForEachExecutor.resolvePlayers (a player loop);
             // EachTargetedPlayer by DynamicAmountEvaluator.resolveUnifiedPlayerIds. Collapsing

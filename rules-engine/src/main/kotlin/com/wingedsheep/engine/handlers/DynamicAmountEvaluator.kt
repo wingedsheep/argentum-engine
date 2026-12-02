@@ -743,6 +743,7 @@ class DynamicAmountEvaluator(
                 // existed on the battlefield (CR 608.2h). Captured at trigger time.
                 if (amount.entity is EffectTarget.EnchantedCreature &&
                     amount.numericProperty is EntityNumericProperty.Power &&
+                    (entityId == null || context.lkiSnapshotFor(amount.entity, entityId) == null) &&
                     (entityId == null || entityId !in state.getBattlefield())
                 ) {
                     return context.triggerContext?.enchantedCreatureLastKnownPower ?: 0
@@ -1804,9 +1805,9 @@ class DynamicAmountEvaluator(
             is Player.ControllerOfAffectedEntity -> listOfNotNull(
                 context.affectedEntityId?.let { controllerOf(state, resolveProjection(state, projectedState), it) }
             )
-            // "its controller" / "its owner" inside a ForEach over entities — a single player, or
+            // "its controller" inside a ForEach over entities — a single player, or
             // none outside such a loop.
-            is Player.ControllerOfIterationEntity, is Player.OwnerOfIterationEntity ->
+            is Player.ControllerOfIterationEntity ->
                 listOfNotNull(TargetResolutionUtils.resolvePlayerRef(player, context, state))
             is Player.EachOpponent -> state.getOpponents(context.controllerId)
             is Player.EachOtherPlayer -> state.getOtherPlayers(context.controllerId)
@@ -1841,9 +1842,9 @@ class DynamicAmountEvaluator(
             // resolver (parity with resolvePlayerRef), so aggregates like "creatures that target's
             // controller controls" work (Skulking Killer's "if that opponent controls no other
             // creatures" = AggregateBattlefield(ControllerOf("target"), Creature) == 1).
-            is Player.ControllerOf, is Player.OwnerOf, is Player.OwnerOfSource,
+            is Player.ControllerOf, is Player.OwnerOf,
             is Player.ControllerOfSource, is Player.ControllerOfCause,
-            is Player.ControllerOfTriggeringEntity, is Player.OwnerOfTriggeringEntity,
+            is Player.ControllerOfTriggeringEntity,
             is Player.ControllerOfGrantingSource -> listOfNotNull(
                 TargetResolutionUtils.resolvePlayerRef(player, context, state)
             )

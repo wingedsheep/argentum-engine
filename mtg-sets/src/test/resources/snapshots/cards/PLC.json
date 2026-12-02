@@ -539,6 +539,61 @@
     ]
 }
 
+// Enslave
+{
+    "name": "Enslave",
+    "manaCost": "{4}{B}{B}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nYou control enchanted creature.\nAt the beginning of your upkeep, enchanted creature deals 1 damage to its owner.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Enslave:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": {
+                            "type": "OwnerOf",
+                            "targetDescription": "enchanted creature",
+                            "entity": "EnchantedCreature"
+                        }
+                    },
+                    "damageSource": "EnchantedCreature"
+                },
+                "descriptionOverride": "At the beginning of your upkeep, enchanted creature deals 1 damage to its owner."
+            }
+        ],
+        "staticAbilities": [
+            "ControlEnchantedPermanent"
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "70",
+        "rarity": "UNCOMMON",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/c/6c6283e1-e4f1-4ff6-be01-b66ab623e0ac.jpg?1783943154"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Essence Warden
 {
     "name": "Essence Warden",

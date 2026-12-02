@@ -104,5 +104,27 @@ class ParasiticImplantScenarioTest : ScenarioTestBase() {
             game.isInGraveyard(2, "Grizzly Bears") shouldBe true
             game.assertOneMyrForPlayer1()
         }
+
+        test("a creature blinked in response is a new object and isn't sacrificed; you still create the Myr") {
+            val game = scenario()
+                .withPlayers("Player", "Opponent")
+                .withCardOnBattlefield(2, "Grizzly Bears")
+                .withCardAttachedTo(1, "Parasitic Implant", "Grizzly Bears")
+                .withLandsOnBattlefield(2, "Plains", 1)
+                .withCardInHand(2, "Cloudshift")
+                .withCardInLibrary(1, "Swamp")
+                .withCardInLibrary(2, "Forest")
+                .withActivePlayer(2)
+                .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                .build()
+            game.passToNextUpkeep()
+            game.passPriority()
+            game.castSpell(2, "Cloudshift", game.findPermanent("Grizzly Bears")!!).error shouldBe null
+            game.resolveStack()
+
+            game.isInGraveyard(1, "Parasitic Implant") shouldBe true
+            game.isOnBattlefield("Grizzly Bears") shouldBe true
+            game.assertOneMyrForPlayer1()
+        }
     }
 }

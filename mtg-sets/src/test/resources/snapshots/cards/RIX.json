@@ -2702,7 +2702,11 @@
                                     "entity": "TriggeringEntity",
                                     "numericProperty": "Power"
                                 },
-                                "player": "OwnerOfTriggeringEntity"
+                                "player": {
+                                    "type": "OwnerOf",
+                                    "targetDescription": "that creature",
+                                    "entity": "TriggeringEntity"
+                                }
                             },
                             "storeAs": "gathered0"
                         },
@@ -2712,7 +2716,11 @@
                             "destination": {
                                 "type": "ToZone",
                                 "zone": "Exile",
-                                "player": "OwnerOfTriggeringEntity"
+                                "player": {
+                                    "type": "OwnerOf",
+                                    "targetDescription": "that creature",
+                                    "entity": "TriggeringEntity"
+                                }
                             }
                         },
                         {

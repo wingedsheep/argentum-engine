@@ -9132,7 +9132,11 @@
                             "type": "IfPositive",
                             "amount": {
                                 "type": "LifeTotal",
-                                "player": "OwnerOfSource"
+                                "player": {
+                                    "type": "OwnerOf",
+                                    "targetDescription": "this",
+                                    "entity": "Self"
+                                }
                             }
                         },
                         "denominator": {
@@ -9142,7 +9146,11 @@
                     },
                     "target": {
                         "type": "PlayerRef",
-                        "player": "OwnerOfSource"
+                        "player": {
+                            "type": "OwnerOf",
+                            "targetDescription": "this",
+                            "entity": "Self"
+                        }
                     }
                 }
             }

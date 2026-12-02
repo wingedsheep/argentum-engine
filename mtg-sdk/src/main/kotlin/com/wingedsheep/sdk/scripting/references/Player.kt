@@ -1,5 +1,6 @@
 package com.wingedsheep.sdk.scripting.references
 
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -351,10 +352,23 @@ sealed interface Player {
         override val description: String = "enchanted player"
     }
 
-    /** Controller of a permanent (used with EffectTarget) */
+    /**
+     * The controller of [entity] — by default the effect's first chosen target. An attachment's
+     * host is `ControllerOf("enchanted artifact", EffectTarget.EnchantedPermanent)`: "deals 2 damage
+     * to enchanted artifact's controller" (Gremlin Infestation), read as that object last existed
+     * once it has left the battlefield (CR 608.2h).
+     *
+     * The loop, triggering-object and affected-permanent controllers keep their own references
+     * ([ControllerOfIterationEntity], [ControllerOfTriggeringEntity], [ControllerOfAffectedEntity]):
+     * each resolves through a different ladder (a departed-this-way capture, a stack object's
+     * caster, the projection being built).
+     */
     @SerialName("ControllerOf")
     @Serializable
-    data class ControllerOf(val targetDescription: String) : Player {
+    data class ControllerOf(
+        val targetDescription: String,
+        val entity: EffectTarget.SingleEntity = EffectTarget.ContextTarget(0),
+    ) : Player {
         override val description: String = "its controller"
     }
 
@@ -374,22 +388,6 @@ sealed interface Player {
     }
 
     /**
-     * Owner of the entity the enclosing ForEach-over-entities is currently iterating over — "each
-     * player who owns a spell you cast this way loses life equal to its mana value" (Kefka, Dancing
-     * Mad), read as a `ForEachInCollection` over the cast spells whose body names **its owner**.
-     *
-     * Distinct from [ControllerOfIterationEntity] exactly when ownership and control diverge — a
-     * spell you cast from an opponent's graveyard is controlled by you and owned by them — and from
-     * [OwnerOfSource] / [OwnerOf], which read the effect's source and first chosen target. Null
-     * outside a ForEach-over-entities.
-     */
-    @SerialName("OwnerOfIterationEntity")
-    @Serializable
-    data object OwnerOfIterationEntity : Player {
-        override val description: String = "its owner"
-    }
-
-    /**
      * Controller of the permanent a continuous effect is currently modifying — "enchanted creature
      * gets -X/-0, where X is the number of cards in **its controller's** graveyard" (Disturbing
      * Conversion). Pairs with [com.wingedsheep.sdk.scripting.targets.EffectTarget.AffectedEntity]:
@@ -406,28 +404,32 @@ sealed interface Player {
         override val description: String = "its controller"
     }
 
-    /** Owner of a permanent (used with EffectTarget) */
+    /**
+     * The **owner** of [entity] — by default the effect's first chosen target ("Return target
+     * permanent to its owner's hand. Then that player discards a card"). Distinct from the
+     * controller references exactly when ownership and control diverge: a stolen permanent, or a
+     * spell cast from another player's graveyard. The named readings:
+     *
+     * - [OwnerOfSource] — the ability's own source, which it names without targeting it: "[This
+     *   creature]'s owner shuffles it into their library and draws three cards" (Gandalf,
+     *   Wandering Wizard).
+     * - [OwnerOfTriggeringEntity] — the object that triggered the ability: "return a creature card
+     *   from its owner's graveyard" off a watched-creature delayed trigger (Reincarnation).
+     * - [OwnerOfIterationEntity] — the object an enclosing ForEach is visiting (Kefka, Dancing Mad).
+     * - `OwnerOf("enchanted creature", EffectTarget.EnchantedCreature)` — an attachment's host:
+     *   "enchanted creature deals 1 damage to its owner" (Enslave).
+     *
+     * A card keeps its owner across zones; a token that has ceased to exist answers through its
+     * last-known information (CR 608.2h).
+     */
     @SerialName("OwnerOf")
     @Serializable
-    data class OwnerOf(val targetDescription: String) : Player {
-        override val description: String = "its owner"
-    }
-
-    /**
-     * The owner of the effect's **source** — the card the ability is printed on, not whoever
-     * currently controls it.
-     *
-     * [OwnerOf] reads the owner of the effect's first *chosen target*, so it is unusable for an
-     * ability that names its own source without targeting it. This is that missing case:
-     * *"[This creature]'s owner shuffles it into their library and draws three cards"*
-     * (Gandalf, Wandering Wizard). It matters exactly when control and ownership diverge — a stolen
-     * permanent's ability still acts on the *owner*, per the printed text. If the source has
-     * ceased to exist, its captured last-known owner is used (including departed token copies).
-     */
-    @SerialName("OwnerOfSource")
-    @Serializable
-    data object OwnerOfSource : Player {
-        override val description: String = "its owner"
+    data class OwnerOf(
+        val targetDescription: String,
+        val entity: EffectTarget.SingleEntity = EffectTarget.ContextTarget(0),
+    ) : Player {
+        override val description: String
+            get() = if (entity == EffectTarget.TriggeringEntity) "that creature's owner" else "its owner"
     }
 
     /**
@@ -499,24 +501,6 @@ sealed interface Player {
     }
 
     /**
-     * The **owner** of the triggering entity — the ownership counterpart of
-     * [ControllerOfTriggeringEntity]. "When that creature dies this turn, return a creature card
-     * from **its owner's** graveyard to the battlefield" (Reincarnation): a watched-creature delayed
-     * trigger fires with the dead creature as its triggering entity and no chosen targets of its
-     * own, so [OwnerOf] (which reads the first chosen target) has nothing to read, and
-     * [ControllerOfTriggeringEntity] answers with the creature's last controller — the wrong
-     * player whenever it died stolen.
-     *
-     * Owner is read off the card itself, so a creature card already in the graveyard still
-     * answers; a token that has ceased to exist answers through its last-known snapshot.
-     */
-    @SerialName("OwnerOfTriggeringEntity")
-    @Serializable
-    data object OwnerOfTriggeringEntity : Player {
-        override val description: String = "that creature's owner"
-    }
-
-    /**
      * The controller of the spell or ability that **caused** the triggering event — the other end
      * of a trigger whose subject is acted on by a spell or ability:
      *
@@ -576,7 +560,6 @@ sealed interface Player {
             TargetOpponent -> "target opponent's"
             TargetPlayer -> "target player's"
             ControllerOfIterationEntity -> "its controller's"
-            OwnerOfIterationEntity -> "its owner's"
             ControllerOfAffectedEntity -> "its controller's"
             EachTargetedPlayer -> "those players'"
             is InCollection -> "those players'"
@@ -596,14 +579,23 @@ sealed interface Player {
             ChosenPlayer -> "that player's"
             EnchantedPlayer -> "enchanted player's"
             is ControllerOf -> "its controller's"
-            is OwnerOf -> "its owner's"
-            OwnerOfSource -> "its owner's"
+            is OwnerOf -> "$description's"
             // Names the same player [You] does; the difference is only where it reads from.
             ControllerOfSource -> "your"
             OwnersOfLinkedExile -> "the exiled card's owner's"
             ControllerOfCause -> "that spell or ability's controller's"
             ControllerOfTriggeringEntity -> "that source's controller's"
-            OwnerOfTriggeringEntity -> "that creature's owner's"
             ControllerOfGrantingSource -> "the granting permanent's controller's"
         }
+
+    companion object {
+        /** The owner of the effect's source — see [OwnerOf]. */
+        val OwnerOfSource: OwnerOf get() = OwnerOf("this", EffectTarget.Self)
+
+        /** The owner of the object that triggered the ability — see [OwnerOf]. */
+        val OwnerOfTriggeringEntity: OwnerOf get() = OwnerOf("that creature", EffectTarget.TriggeringEntity)
+
+        /** The owner of the object an enclosing ForEach is visiting — see [OwnerOf]. */
+        val OwnerOfIterationEntity: OwnerOf get() = OwnerOf("it", EffectTarget.IterationEntity)
+    }
 }

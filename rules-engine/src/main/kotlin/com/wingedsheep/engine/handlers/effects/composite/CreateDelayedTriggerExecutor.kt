@@ -552,10 +552,11 @@ class CreateDelayedTriggerExecutor(
             is EffectTarget.PipelineTarget,
             is EffectTarget.ControllerOfPipelineTarget,
             is EffectTarget.ControllerOfTriggeringEntity -> true
-            is EffectTarget.PlayerRef -> when (target.player) {
+            is EffectTarget.PlayerRef -> when (val player = target.player) {
                 Player.TargetPlayer, Player.TargetOpponent, Player.Any,
-                is Player.ContextPlayer, is Player.BoundVariable,
-                is Player.ControllerOf, is Player.OwnerOf -> true
+                is Player.ContextPlayer, is Player.BoundVariable -> true
+                is Player.ControllerOf -> player.entity is EffectTarget.ContextTarget
+                is Player.OwnerOf -> player.entity is EffectTarget.ContextTarget
                 else -> false
             }
             else -> false

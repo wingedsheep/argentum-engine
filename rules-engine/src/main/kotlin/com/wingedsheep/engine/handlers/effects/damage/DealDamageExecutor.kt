@@ -149,6 +149,8 @@ class DealDamageExecutor(
             EffectTarget.TriggeringEntity -> references.triggering
             EffectTarget.IterationEntity -> references.iteration?.objectRef
             is EffectTarget.SpecificEntity -> references.bound.firstOrNull { it.entityId == entityId }?.objectRef
+            EffectTarget.EnchantedCreature, EffectTarget.EquippedCreature, EffectTarget.EnchantedPermanent ->
+                TargetResolutionUtils.lastKnownHostRef(context, state)
             else -> null
         }
         return entityId to capturedRef
