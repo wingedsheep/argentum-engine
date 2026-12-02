@@ -3530,6 +3530,11 @@ object CardIntentAnalyzer {
             // same — "whenever this creature attacks, create a 1/1 Soldier that's tapped and
             // attacking" (Launch the Fleet): this turn's attack is what pays it off.
             else if (helpful && ExpiringGrantWindow.firesOnlyInAFight(ability)) add(IntentTag.COMBAT_ENHANCEMENT)
+            // "Until end of turn, creatures you control gain 'whenever this creature deals damage to
+            // an opponent, you may return target creature that player controls to its owner's hand'"
+            // (Arm with Aether): any damage, not only combat's, but a creature's damage to a player is
+            // this turn's attack connecting, so the grant is the same payoff for the hit.
+            else if (helpful && hitsAnOpponent(ability)) add(IntentTag.COMBAT_ENHANCEMENT)
             // "Until end of turn, face-up nontoken creatures you control gain 'When this creature
             // dies, manifest the top card of your library'" (Whisperwood Elemental): the death it
             // waits on is the creature's own, so what the trigger does is what the grant is for —
@@ -3763,6 +3768,18 @@ object CardIntentAnalyzer {
         if (event.to != Zone.BATTLEFIELD) return false
         return event.filter.controllerPredicate == ControllerPredicate.ControlledByYou &&
             com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsCreature in event.filter.cardPredicates
+    }
+
+    /**
+     * Whether [ability], bound to the creature holding it, fires when that creature deals damage of
+     * any kind to an opponent or a player ("whenever this creature deals damage to an opponent").
+     */
+    private fun hitsAnOpponent(ability: TriggeredAbility): Boolean {
+        if (ability.binding != TriggerBinding.SELF) return false
+        val pattern = ability.trigger as? EventPattern.DealsDamageEvent ?: return false
+        return pattern.recipient == com.wingedsheep.sdk.scripting.events.Recipient.Opponent ||
+            pattern.recipient == com.wingedsheep.sdk.scripting.events.Recipient.AnyPlayer ||
+            pattern.recipient == com.wingedsheep.sdk.scripting.events.Recipient.AnotherPlayer
     }
 
     /**

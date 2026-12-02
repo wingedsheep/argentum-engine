@@ -1,0 +1,1 @@
+- #TBD Reads "permanents enter tapped this turn" (Due Respect) as a turn-long entry shield with no hold window, a non-creature card type added until end of turn (Argent Mutation) as a two-sided target with no window of its own, and an until-end-of-turn "whenever this creature deals damage to an opponent" trigger grant (Arm with Aether) as a combat enhancement
