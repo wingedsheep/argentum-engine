@@ -761,6 +761,7 @@ Apocalypse Demon
 Apocalypse Runner
 Apostle of Invasion
 Apostle of Purifying Light
+Apostle's Blessing
 Apothecary Geist
 Apothecary Initiate
 Apothecary Stomper
@@ -925,6 +926,7 @@ Arena of Glory
 Arena of the Ancients
 Ares, God of War
 Argent Dais
+Argent Mutation
 Argentum Masticore
 Argivian Archaeologist
 Argivian Avenger
@@ -950,6 +952,7 @@ Arlinn's Wolf
 Arlinn, Voice of the Pack
 Arlinn, the Pack's Hope
 Arm the Cathars
+Arm with Aether
 Armada Wurm
 Armadillo Cloak
 Armageddon
@@ -1205,6 +1208,7 @@ Auriok Champion
 Auriok Edgewright
 Auriok Steelshaper
 Auriok Sunchaser
+Auriok Survivors
 Auriok Transfixer
 Auron's Inspiration
 Aurora Awakener
@@ -3104,6 +3108,7 @@ Chain of Smog	intent: ChainCopyEffect; polarity: ChainCopyEffect
 Chain of Vapor	intent: ChainCopyEffect; polarity: ChainCopyEffect
 Chain to Memory
 Chained Brute
+Chained Throatseeker
 Chained to the Rocks
 Chainer's Edict
 Chainer's Torment
@@ -3144,6 +3149,7 @@ Champions of the Shoal
 Chance for Glory
 Chance-Met Elves
 Chancellor of Tales
+Chancellor of the Spires
 Chandra Nalaar
 Chandra's Defeat
 Chandra's Embercat
@@ -3887,6 +3893,7 @@ Corrupted Conviction
 Corrupted Crossroads
 Corrupted Grafstone
 Corrupted Harvester
+Corrupted Resolve
 Corrupted Shapeshifter
 Corruption of Towashi
 Corsair Captain
@@ -5538,6 +5545,7 @@ Dubious Challenge
 Dubious Delicacy
 Duchess, Wayward Tavernkeep	intent: AddCountersEffect
 Due Diligence
+Due Respect
 Duel Tactics
 Duel for Dominance
 Duelcraft Trainer
@@ -6345,6 +6353,7 @@ Excavation Explosion
 Excavation Mole
 Exclude
 Exclusion Mage
+Exclusion Ritual
 Excommunicate
 Excoriate
 Excruciator
@@ -9733,6 +9742,7 @@ Imodane, the Pyrohammer
 Imp's Mischief
 Impact Tremors
 Impale
+Impaler Shrike
 Impassioned Orator
 Impeccable Timing
 Impede Momentum
@@ -11461,8 +11471,8 @@ Lion Heart
 Lion Sash
 Lion Umbra
 Lionheart Glimmer
-Liquimetal Coating	intent: AddCardTypeEffect; polarity: AddCardTypeEffect; timing: AddCardTypeEffect
-Liquimetal Torque	intent: AddCardTypeEffect; polarity: AddCardTypeEffect; timing: AddCardTypeEffect
+Liquimetal Coating	intent: AddCardTypeEffect
+Liquimetal Torque	intent: AddCardTypeEffect
 Lita, Little Orphan Amphibian
 Lita, Mechanical Engineer
 Lithatog
@@ -11621,6 +11631,7 @@ Lost Isle Calling
 Lost Jitte
 Lost Legacy
 Lost Legion
+Lost Leonin
 Lost Soul
 Lost in Space
 Lost in a Labyrinth
@@ -12471,7 +12482,7 @@ Mind Sludge
 Mind Spiral
 Mind Spring
 Mind Stone
-Mind Transfer Protocol	polarity: AddCardTypeEffect; timing: AddCardTypeEffect; timing: BecomeCreatureEffect
+Mind Transfer Protocol	timing: BecomeCreatureEffect
 Mind Twist
 Mind Unbound
 Mind into Matter
@@ -13536,6 +13547,7 @@ Nullmage Shepherd
 Nullpriest of Oblivion
 Nullstone Gargoyle
 Numai Outcast
+Numbing Dose
 Numot, the Devastator
 Nurturer Initiate
 Nurturing Bristleback
@@ -14930,6 +14942,7 @@ Psionic Blast
 Psionic Entity
 Psionic Snoop
 Psychic Allergy
+Psychic Barrier
 Psychic Battle
 Psychic Corrosion
 Psychic Drain
@@ -17559,6 +17572,7 @@ Shredding Winds
 Shreds of Sanity
 Shrewd Negotiation
 Shrewd Storyteller
+Shriek Raptor
 Shriek of Dread
 Shriek, Treblemaker
 Shriekdiver
@@ -21228,7 +21242,7 @@ Unconventional Tactics
 Uncover the Moon-Letters
 Uncovered Clues
 Unctus's Retrofitter
-Unctus, Grand Metatect	intent: AddCardTypeEffect; intent: AddColorEffect; polarity: AddCardTypeEffect; polarity: AddColorEffect
+Unctus, Grand Metatect	intent: AddCardTypeEffect; intent: AddColorEffect
 Undead Alchemist
 Undead Augur
 Undead Butler
@@ -21831,6 +21845,7 @@ Violent Outburst
 Violent Ultimatum
 Violent Urge
 Viper's Kiss
+Viral Drake
 Viral Spawning
 Viridescent Bog
 Viridian Acolyte
