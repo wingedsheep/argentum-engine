@@ -4,6 +4,8 @@ import com.wingedsheep.engine.mechanics.targeting.UntargetableByRules
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.ai.engine.OpponentAggregate
 import com.wingedsheep.ai.engine.PlaneswalkerThreat
+import com.wingedsheep.ai.engine.isOpponentTo
+import com.wingedsheep.ai.engine.knowledge.TargetPolarity
 import com.wingedsheep.ai.engine.knowledge.CardIntent
 import com.wingedsheep.ai.engine.knowledge.EffectWalker
 import com.wingedsheep.ai.engine.knowledge.IntentTag
@@ -250,6 +252,13 @@ data class CreatureValuation(
      * of a card each one buys. [com.wingedsheep.ai.engine.AiProfile.walkersPricedAsEngines] sets it.
      */
     val walkersAsEngines: Boolean = false,
+    /**
+     * Price an attached Aura that sits on the wrong side of the table for its controller — a curse
+     * on their own permanent, a gift on an opponent's — at [BoardPresence.MISAIMED_AURA_VALUE]
+     * instead of its intent prior. [com.wingedsheep.ai.engine.AiProfile.misaimedAurasAreNoAsset]
+     * sets it.
+     */
+    val misaimedAurasAreNoAsset: Boolean = false,
     /**
      * Price power and toughness by what they do against the table instead of linearly
      * ([StatRelevance]): diminishing returns past a knee, so a 1000/1000 is not worth fifty 20/20s,
@@ -620,7 +629,8 @@ object BoardPresence : BoardFeature {
         }
 
         // Auras/equipment attached to something are valuable
-        if (container.has<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()) {
+        container.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()?.let { attached ->
+            if (creatureValuation.misaimedAurasAreNoAsset && isMisaimedAura(state, projected, entityId, attached.targetId, card, intents)) return MISAIMED_AURA_VALUE
             return maxOf(1.5, prior)
         }
 
@@ -644,6 +654,36 @@ object BoardPresence : BoardFeature {
         if (vehicle != null) return maxOf(0.5, vehicle + abilityOverBaseline(prior))
         return maxOf(0.5, prior)
     }
+
+    /**
+     * Whether the Aura [auraId] sits on the wrong side of the table for its controller: a curse
+     * (Stay Hidden, Stay Silent's tap-and-lock) on a permanent of their own side, or a gift on an
+     * opponent's. Its intent prior prices what it does to the *right* host — a lock on our own
+     * creature is not "repeatable removal", and scoring it as such made casting one on our own
+     * Spyglass Siren look like a 4-point gain when the only opposing creature had ward.
+     *
+     * False for an Aura whose reading turns on its host or cannot be read
+     * ([IntentCatalog.auraHostPolarity]), and whenever a controller is unknown.
+     */
+    private fun isMisaimedAura(
+        state: GameState,
+        projected: ProjectedState,
+        auraId: EntityId,
+        hostId: EntityId,
+        card: CardComponent,
+        intents: IntentCatalog,
+    ): Boolean {
+        if (!intents.isEnabled || !card.isAura) return false
+        val polarity = intents.auraHostPolarity(card.name)
+        if (polarity != TargetPolarity.HARMFUL && polarity != TargetPolarity.BENEFICIAL) return false
+        val controller = projected.getController(auraId) ?: return false
+        val hostController = projected.getController(hostId) ?: return false
+        val sameSide = hostController == controller || hostController in state.teamOf(controller)
+        return if (polarity == TargetPolarity.HARMFUL) sameSide else state.isOpponentTo(hostController, controller)
+    }
+
+    /** An Aura doing its work on the wrong side of the table ([isMisaimedAura]) is no asset. */
+    internal const val MISAIMED_AURA_VALUE = 0.1
 
     /**
      * Whether [controller] could crew the Vehicle [vehicleId] through its alternative crew cost right

@@ -19,6 +19,7 @@ import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.scripting.AbilityCost
 import com.wingedsheep.sdk.scripting.AbilityId
+import com.wingedsheep.sdk.scripting.ControlEnchantedPermanent
 import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
@@ -363,6 +364,30 @@ class IntentCatalog private constructor(private val registry: CardRegistry?) {
     fun abilityHostPolarity(cardName: String, abilityId: AbilityId): TargetPolarity {
         val ability = activatedAbility(cardName, abilityId) ?: return TargetPolarity.UNKNOWN
         return TargetPolarityAnalyzer.forAttachedHost(ability.effect, ::tokenDefinition)
+    }
+
+    private val auraHostPolarities = java.util.concurrent.ConcurrentHashMap<String, TargetPolarity>()
+
+    /**
+     * What the Aura called [cardName] does to the permanent it enchants, for whoever controls that
+     * permanent — the reading its enchant slot gets when it is cast ([spellTargetPolarities]), asked
+     * of the Aura once it is on the battlefield. Stay Hidden, Stay Silent is
+     * [TargetPolarity.HARMFUL]: on our own creature it is a liability, not an asset.
+     *
+     * [TargetPolarity.UNKNOWN] when the catalog is off, the card is no plain Aura, or it takes
+     * control of what it enchants (Control Magic's host sits on its controller's side *because* the
+     * Aura works). Memoized per catalog: the board evaluator asks at every leaf.
+     */
+    fun auraHostPolarity(cardName: String): TargetPolarity {
+        if (registry == null) return TargetPolarity.UNKNOWN
+        return auraHostPolarities.getOrPut(cardName) {
+            val definition = registry.getCard(cardName)
+            when {
+                definition == null || definition.script.auraTarget == null -> TargetPolarity.UNKNOWN
+                ControlEnchantedPermanent in definition.script.staticAbilities -> TargetPolarity.UNKNOWN
+                else -> TargetPolarityAnalyzer.forSpell(definition, ::tokenDefinition).singleOrNull() ?: TargetPolarity.UNKNOWN
+            }
+        }
     }
 
     /** A definition the polarity reader needs by name — a Role token a card creates. */
