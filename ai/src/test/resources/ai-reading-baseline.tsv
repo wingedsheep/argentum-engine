@@ -1092,7 +1092,7 @@ Ashnod's Transmogrant
 Ashnod, Flesh Mechanist
 Ashroot Animist
 Asinine Antics
-Asmodeus the Archfiend	intent: Pipeline(FromLinkedExile→hand)
+Asmodeus the Archfiend
 Aspect of Gorgon
 Aspect of Hydra
 Aspect of Lamprey
@@ -6412,7 +6412,7 @@ Experimental Confectioner
 Experimental Frenzy
 Experimental Overload
 Experimental Synthesizer
-Expert-Level Safe	intent: Pipeline(TopOfLibrary→exile); intent: SecretChoiceEffect; polarity: SecretChoiceEffect
+Expert-Level Safe
 Exploration
 Exploration Broodship
 Exploratory Mission
@@ -10898,7 +10898,7 @@ Knockout Blow
 Knockout Maneuver
 Knollspine Dragon
 Knowledge Seeker
-Knowledge Vault	intent: Pipeline(TopOfLibrary→exile)
+Knowledge Vault
 Knowledge and Power
 Knucklebone Witch
 Kobayashi Maru Scenario
@@ -12833,7 +12833,7 @@ Moonlit Meditation	polarity: Aura>(nothing on the host)
 Moonlit Scavengers
 Moonmist
 Moonrager's Slash
-Moonring Mirror	intent: Pipeline(FromLinkedExile|hand→exile|hand); intent: Pipeline(TopOfLibrary→exile)
+Moonring Mirror
 Moonrise Cleric
 Moonshadow
 Moonshaker Cavalry
@@ -14716,6 +14716,7 @@ Practiced Offense
 Practiced Scrollsmith
 Practiced Tactics
 Pradesh Gypsies
+Praetor's Grasp
 Prairie Dog	intent: GrantCounterPlacementModifierEffect; timing: GrantCounterPlacementModifierEffect
 Prairie Stream
 Prakhata Club Security
