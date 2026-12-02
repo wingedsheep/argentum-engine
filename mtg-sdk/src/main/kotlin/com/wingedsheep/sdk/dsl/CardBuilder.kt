@@ -381,6 +381,12 @@ class CardBuilder(private val name: String) {
     var selfAlternativeCost: SelfAlternativeCost? = null
 
     /**
+     * "Spend only mana produced by <sources> to cast this spell" — `castManaSources = GameObjectFilter.Creature`
+     * (Myr Superion). See [com.wingedsheep.sdk.model.CardScript.castManaSources].
+     */
+    var castManaSources: GameObjectFilter? = null
+
+    /**
      * Evoke cost. If set, the creature can be cast for this cost as an alternative.
      * When evoked, the creature is sacrificed when it enters the battlefield.
      * The evoke cost is specified as a mana string, e.g., "{R/W}{R/W}".
@@ -1010,6 +1016,7 @@ class CardBuilder(private val name: String) {
             paradigm = spellBuilder?.isParadigm ?: false,
             returnTransformedFromGraveyardOnResolve = spellBuilder?.returnTransformedFromGraveyardMarker,
             selfAlternativeCost = selfAlternativeCost,
+            castManaSources = castManaSources,
             xManaRestriction = spellBuilder?.xManaRestriction ?: emptySet(),
             xMaximum = spellBuilder?.xMaximum,
             xMinimum = spellBuilder?.xMinimum ?: 0,

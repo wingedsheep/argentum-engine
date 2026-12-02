@@ -399,6 +399,16 @@ data class CardScript(
     val selfAlternativeCost: SelfAlternativeCost? = null,
 
     /**
+     * "Spend only mana produced by <sources> to cast this spell" (Myr Superion: creatures). Applies
+     * to every way the spell is cast — its mana cost, an alternative cost, additional mana — the
+     * card-wide counterpart of [SelfAlternativeCost.manaSources], judged the same way: only mana
+     * abilities of permanents matching the filter may be activated for the payment, and floating
+     * mana counts only when its source matched as it made the mana. Keep the filter to type-line
+     * predicates. `null` (the default) means mana from any source.
+     */
+    val castManaSources: com.wingedsheep.sdk.scripting.GameObjectFilter? = null,
+
+    /**
      * Colors that may be spent on the `{X}` portion of this spell's mana cost.
      * Empty means no restriction (X can be paid with any mana, the default).
      *
