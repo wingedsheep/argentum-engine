@@ -830,7 +830,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         ['Minimum deck size', '40, 50, 60, 75 or 100; singleton on or off'],
         ['Teams', 'Random, or Choose teams (click a team chip)'],
         ['Free-for-All attacks', 'Left only, Right only, or Any opponent'],
-        ['Match', 'Best of 1 or Best of 3 (brackets; best of 3 is the default)'],
+        ['Match', 'Best of 1 or Best of 3 (brackets; best of 1 is the default)'],
         ['Each pair meets', 'Once to 5 times (brackets)'],
         ['Ranked', 'Casual or Ranked (1v1 only)'],
         ['Visibility', 'Private or Public'],
