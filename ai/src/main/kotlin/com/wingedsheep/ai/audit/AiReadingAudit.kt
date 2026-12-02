@@ -466,6 +466,8 @@ object AiReadingAudit {
                             leaf is PreventDamageEffect ||
                             // An entry-exile shield the same way (Hallowed Moonlight).
                             ExpiringGrantWindow.exilesEntriesThisTurn(leaf) ||
+                            // "Permanents enter tapped this turn" (Due Respect) the same way.
+                            ExpiringGrantWindow.tapsEntriesThisTurn(leaf) ||
                             // The same shield on each player in turn (Commencement of Festivities'
                             // "prevent all combat damage that would be dealt to players this turn"):
                             // a ForEach over players whose body is only that shield.
@@ -553,6 +555,7 @@ object AiReadingAudit {
                     restriction || ExpiringGrantWindow.hasExpiringReading(it, creatureGrants = true, source = card) ||
                         // An entry-exile shield needs no hold (Mistcaller) — see exilesEntriesThisTurn.
                         ExpiringGrantWindow.exilesEntriesThisTurn(it) ||
+                        ExpiringGrantWindow.tapsEntriesThisTurn(it) ||
                         // A forced attack (Goblin Diplomats): HoldPolicy rewards it on their turn before
                         // they attack and refuses it on ours ([ForcedAttackWindow]).
                         (it is MustAttackGroupEffect && ForcedAttackWindow.forcesThisTurn(it))
@@ -879,7 +882,10 @@ object AiReadingAudit {
             // A colour word or basic land type rewritten until end of turn (Crystal Spray, Magical
             // Hack) is the same: the rewritten protection or landwalk is on the board as it resolves.
             val colourOnly = expiring is ChangeColorEffect || expiring is ChangeColorToChosenEffect ||
-                expiring is ChangeWordInTextEffect
+                expiring is ChangeWordInTextEffect ||
+                // A non-creature card type added until end of turn (Argent Mutation's artifact) is the
+                // same: what the type exposes or enables is on the board as it resolves.
+                (expiring is AddCardTypeEffect && !expiring.cardType.equals("CREATURE", ignoreCase = true))
             // "Until end of turn, this creature loses hexproof and gains first strike and deathtouch"
             // (Xathrid Slyblade): the keyword its own source gives up rides on the grant beside it,
             // so it is timed as the whole ability is.

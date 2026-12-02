@@ -77,6 +77,7 @@ import com.wingedsheep.sdk.scripting.effects.LookAtTargetHandEffect
 import com.wingedsheep.sdk.scripting.effects.LoseAllCreatureTypesEffect
 import com.wingedsheep.sdk.scripting.effects.SetCreatureSubtypesEffect
 import com.wingedsheep.sdk.scripting.effects.AddSubtypeEffect
+import com.wingedsheep.sdk.scripting.effects.AddCardTypeEffect
 import com.wingedsheep.sdk.scripting.effects.LoseGameEffect
 import com.wingedsheep.sdk.scripting.effects.LoseLifeEffect
 import com.wingedsheep.sdk.scripting.effects.PayOrSufferEffect
@@ -936,6 +937,17 @@ object TargetPolarityAnalyzer {
             val alone = perSlot[slot].isEmpty() &&
                 leaves.none { it !is SetBaseStatsEffect && touchesOtherwise(it, requirements[slot], slot, definitions, source) }
             if (alone) perSlot[slot] += TargetPolarity.FLEXIBLE
+        }
+        // "Target permanent becomes an artifact in addition to its other types until end of turn"
+        // (Argent Mutation, Liquimetal Coating): a type on its own fights nothing. Its worth is what
+        // the new type exposes — their land turned into an artifact our removal now reaches — or
+        // enables — our creature counted by an artifact payoff — so neither side is fixed. Only when
+        // nothing else reads the slot: beside a lock (Xathrid Gorgon's petrify) the lock decides.
+        // A creature type is an animation, read above, not this.
+        for (leaf in leaves) {
+            if (leaf !is AddCardTypeEffect || leaf.cardType.equals("CREATURE", ignoreCase = true)) continue
+            val slot = slotOf(leaf.target, requirements) ?: continue
+            if (perSlot[slot].isEmpty()) perSlot[slot] += TargetPolarity.FLEXIBLE
         }
         for (slot in animateSlots(leaves, requirements)) {
             val alone = perSlot[slot].isEmpty() &&

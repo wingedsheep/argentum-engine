@@ -2091,6 +2091,17 @@ internal object ExpiringGrantWindow {
             CardIntentAnalyzer.exilesEnteringCreatures(effect.replacement)
 
     /**
+     * Whether [effect] grants, until end of turn, "permanents enter tapped" (Due Respect). Read like
+     * the entry exile above: raised before anything enters it leaves the simulated board as it was,
+     * and raised in response to a creature spell or token maker, simulating that object's
+     * resolution prices the permanent it taps. No window of its own to hold for. For the AI
+     * card-reading audit.
+     */
+    fun tapsEntriesThisTurn(effect: Effect): Boolean =
+        effect is GrantReplacementEffectEffect && effect.duration == Duration.EndOfTurn &&
+            effect.replacement is com.wingedsheep.sdk.scripting.PermanentsEnterTapped
+
+    /**
      * Whether [effect] grants, until end of turn, +1/+1 counters on each creature of ours that
      * enters (Zameck Guildmage, Combine Guildmage) — a [PayoffKind.ENTRY]. Public for the AI
      * card-reading audit.
