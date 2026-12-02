@@ -1,0 +1,1 @@
+- #4969 The AI reads a search of an opponent's library for a card it may play (Praetor's Grasp) as a tutor aimed at that opponent, and a face-down pile of its own library cards it later puts into hand (Asmodeus the Archfiend, Knowledge Vault, Moonring Mirror, Expert-Level Safe) as card draw

@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.FaceDownMode
+import com.wingedsheep.sdk.scripting.effects.LookAudience
 
 /**
  * Bomat Courier — Kaladesh #199
@@ -34,7 +35,7 @@ val BomatCourier = card("Bomat Courier") {
     triggeredAbility {
         trigger = Triggers.self.attacks()
         effect = Effects.Pipeline {
-            val top = gather(CardSource.TopOfLibrary(DynamicAmounts.fixed(1)))
+            val top = gather(CardSource.TopOfLibrary(DynamicAmounts.fixed(1)), lookAudience = LookAudience.None)
             exile(top, faceDown = FaceDownMode.HIDDEN, linkToSource = true)
         }
         description = "Whenever this creature attacks, exile the top card of your library face down."

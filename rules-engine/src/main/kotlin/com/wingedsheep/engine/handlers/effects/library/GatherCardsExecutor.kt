@@ -561,7 +561,8 @@ class GatherCardsExecutor(
         val revealAudience: Set<EntityId> = when {
             effect.revealed -> state.turnOrder.toSet()
             isLibrarySource(effect.source) -> when (effect.lookAudience) {
-                LookAudience.Controller -> setOf(context.controllerId)
+                // A search is looked through by whoever searches ("target player searches their library").
+                LookAudience.Controller -> setOf(searcher ?: context.controllerId)
                 LookAudience.Opponent -> state.getOpponents(context.controllerId).toSet()
                 LookAudience.None -> emptySet()
             }
@@ -571,6 +572,15 @@ class GatherCardsExecutor(
             LibraryRevealUtils.markRevealed(state, cards, revealAudience)
         } else {
             state
+        }
+
+        // Remember who this pipeline told to look at which cards: exiling one face down leaves that
+        // player able to look at it (CR 406.3). A public reveal is not a look.
+        val lookedAtCollections = if (effect.revealed || cards.isEmpty()) emptyMap() else {
+            revealAudience.associate { playerId ->
+                val key = com.wingedsheep.engine.handlers.PipelineState.lookedAtKey(playerId)
+                key to (context.pipeline.storedCollections[key].orEmpty() + cards).distinct()
+            }
         }
 
         // A search marks itself with its searcher, so the pick that follows can say it is one (a
@@ -597,7 +607,7 @@ class GatherCardsExecutor(
             collections + com.wingedsheep.engine.handlers.effects.EffectDiscardDestinations.clearUnknown(context, effect.storeAs)
         }
         val hiddenMarks = HiddenPools.marks(listOf(effect.storeAs), poolDeciders, context.pipeline.storedCollections)
-        return EffectResult.success(newState, events).copy(updatedCollections = updatedCollections + hiddenMarks + searcherCollection + searchControlCollections)
+        return EffectResult.success(newState, events).copy(updatedCollections = updatedCollections + hiddenMarks + searcherCollection + searchControlCollections + lookedAtCollections)
     }
 
 

@@ -70,6 +70,8 @@ import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.AdditionalCost
 import com.wingedsheep.sdk.scripting.AdditionalManaOnSourceTap
 import com.wingedsheep.sdk.scripting.GrantMayCastFromLinkedExile
+import com.wingedsheep.sdk.scripting.effects.ForEachEffect
+import com.wingedsheep.sdk.scripting.ReplaceDrawWith
 import com.wingedsheep.sdk.scripting.MayPlayCardsFromExile
 import com.wingedsheep.sdk.scripting.costs.PermanentCostAction
 import com.wingedsheep.sdk.scripting.ModifyStats
@@ -1643,6 +1645,9 @@ object CardIntentAnalyzer {
      * pile is a draw banked in exile, which the fill ([pileFillTags]) and the release
      * ([pileReleaseTags]) both read as [IntentTag.DRAW].
      *
+     * Our own hand set aside in the same pile (Moonring Mirror's swap) comes back to us too, and an
+     * exile that replaces our draw (Asmodeus the Archfiend) fills it like a trigger would.
+     *
      * Conservative like [stashesOwnCards]: any other way of filling the pile — a single-card or
      * spell exile, exile-until-leaves, a zone-change redirect, a top-of-library exile that can reach
      * another player's library — may hand an opponent their own card back, and answers false.
@@ -1676,11 +1681,18 @@ object CardIntentAnalyzer {
                     (it is RedirectZoneChange && it.linkToSource) || (it is RedirectZoneChangeWith && it.linkToSource)
                 }
             ) return false
-            for (slot in EffectWalker.slots(script)) {
-                val leaves = EffectWalker.leaves(slot.effect)
+            val drawReplacements = script.replacementEffects.filterIsInstance<ReplaceDrawWith>().map { it.replacementEffect }
+            for (effect in EffectWalker.slots(script).map { it.effect } + drawReplacements) {
+                val leaves = EffectWalker.payoffLeaves(effect)
                 val ownTop = collectionsFromTop(leaves, whose)
+                val ownHand = if (releaseZone != Zone.HAND) emptySet() else {
+                    closedCollections(leaves) { (it as? CardSource.FromZone)?.let { s -> s.zone == Zone.HAND && s.player == Player.You } == true }
+                }
                 for (leaf in leaves) when {
-                    leaf is MoveCollectionEffect && leaf.linkToSource -> if (leaf.from in ownTop) filled = true else return false
+                    leaf is MoveCollectionEffect && leaf.linkToSource -> when (leaf.from) {
+                        in ownTop -> filled = true
+                        !in ownHand -> return false
+                    }
                     leaf is MoveToZoneEffect && leaf.linkToSource -> return false
                     leaf is ExileUntilLeavesEffect -> return false
                     leaf is ExileTargetSpellEffect && leaf.linkToSource -> return false
@@ -1702,8 +1714,13 @@ object CardIntentAnalyzer {
             for (leaf in leaves) pile += derivedCollections(leaf, pile)
         } while (pile.size != before)
         return leaves.any { leaf ->
-            leaf is MoveCollectionEffect && leaf.from in pile &&
-                (leaf.destination as? CardDestination.ToZone)?.zone == zone
+            (leaf is MoveCollectionEffect && leaf.from in pile &&
+                (leaf.destination as? CardDestination.ToZone)?.zone == zone) ||
+                // One card at a time (Expert-Level Safe).
+                (leaf is ForEachEffect && (leaf.space as? IterationSpace.Collection)?.collection in pile &&
+                    EffectWalker.payoffLeaves(leaf.body).any {
+                        it is MoveToZoneEffect && it.target == EffectTarget.IterationEntity && it.destination == zone
+                    })
         }
     }
 
@@ -2697,7 +2714,29 @@ object CardIntentAnalyzer {
                 setOf(IntentTag.DRAW)
             grantsThemThisTurn -> setOf(IntentTag.IMPULSE)
             else -> emptySet()
+        } + stolenSearchTags(leaves)
+    }
+
+    /**
+     * "Search target opponent's library for a card and exile it … You may play that card for as long
+     * as it remains exiled" (Praetor's Grasp): a search we make of another player's library, whose
+     * find we may play from then on, is the card we went looking for — [IntentTag.TUTOR], out of
+     * their deck. A search of our own library reads so at its gather ([tagsOf]).
+     */
+    private fun stolenSearchTags(leaves: List<Effect>): Set<IntentTag> {
+        val found = leaves.mapNotNullTo(HashSet()) { leaf ->
+            (leaf as? GatherCardsEffect)?.takeIf {
+                val source = it.source as? CardSource.FromZone
+                it.search && it.searcher == Player.You && source?.zone == Zone.LIBRARY && source.player != Player.You
+            }?.storeAs
         }
+        if (found.isEmpty()) return emptySet()
+        do {
+            val before = found.size
+            for (leaf in leaves) found += derivedCollections(leaf, found)
+        } while (found.size != before)
+        val ours = leaves.any { it is GrantMayPlayFromExileEffect && it.from in found && isLastingImpulse(it) }
+        return if (ours) setOf(IntentTag.TUTOR) else emptySet()
     }
 
     /**

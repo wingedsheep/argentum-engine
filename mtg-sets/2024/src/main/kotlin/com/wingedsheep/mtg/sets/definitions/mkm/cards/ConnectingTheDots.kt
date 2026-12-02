@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.FaceDownMode
+import com.wingedsheep.sdk.scripting.effects.LookAudience
 import com.wingedsheep.sdk.scripting.references.Player
 
 /**
@@ -27,7 +28,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  *
  * `FaceDownMode.HIDDEN` is the "face down in exile" mode (the hideaway shape), so the cards are
  * genuinely unlookable rather than merely unrevealed — the parenthetical "(You can't look at it.)"
- * is load-bearing, and hidden exile is what masks them from their own controller.
+ * is load-bearing, and gathering with `LookAudience.None` is what keeps them from their own controller.
  *
  * The trigger is per-attacker (`binding = ANY` over creatures you control), not a
  * once-per-declaration `YouAttack`: attacking with three creatures exiles three cards.
@@ -47,7 +48,7 @@ val ConnectingTheDots = card("Connecting the Dots") {
     triggeredAbility {
         trigger = Triggers.a(GameObjectFilter.Creature.youControl()).attacks()
         effect = Effects.Pipeline {
-            val clue = gather(CardSource.TopOfLibrary(count = 1, player = Player.You))
+            val clue = gather(CardSource.TopOfLibrary(count = 1, player = Player.You), lookAudience = LookAudience.None)
             exile(clue, faceDown = FaceDownMode.HIDDEN, linkToSource = true)
         }
         description = "Whenever a creature you control attacks, exile the top card of your " +

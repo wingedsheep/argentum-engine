@@ -1284,7 +1284,13 @@ class ZoneTransitionService(
                     )
                 }
                 if (options.faceDownExile) {
-                    newState = newState.updateEntity(entityId) { c -> c.with(FaceDownComponent) }
+                    // Whatever anyone knew this card as before (a scry, a reveal) doesn't follow the
+                    // new object into hiding (CR 400.7). Whoever this effect lets look at it in exile
+                    // gets that as its own grant afterwards (CR 406.3).
+                    newState = newState.updateEntity(entityId) { c ->
+                        c.with(FaceDownComponent)
+                            .without<com.wingedsheep.engine.state.components.identity.RevealedToComponent>()
+                    }
                 }
                 // Link the exiled card to a RedirectZoneChange(linkToSource) source (Valgavoth).
                 redirectResult.linkSourceId?.let { sourceId ->

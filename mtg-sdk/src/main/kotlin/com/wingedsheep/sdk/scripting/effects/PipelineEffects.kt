@@ -1037,7 +1037,9 @@ enum class CardOrder {
  * @property revealed Whether the gathered cards are revealed to all players
  * @property lookAudience For a non-public library look (`revealed = false`), who privately sees
  *   the cards. Defaults to [LookAudience.Controller] (Scry / Surveil / look-at-top-N). Ignored
- *   when [revealed] is `true` (a public reveal shows everyone) or for non-library sources.
+ *   when [revealed] is `true` (a public reveal shows everyone) or for non-library sources. Whoever
+ *   looks may keep looking at a card the pipeline then exiles face down (CR 406.3), so an exile
+ *   that gives no look ("You can't look at it", Necropotence) gathers with [LookAudience.None].
  * @property search This gather *is* a search of a library (CR 701.23) — the "search your library
  *   for …" step, not a bulk move of a whole library (Jace, the Mind Sculptor's −12) or a look at
  *   its top. A gather is the only place a search can be told apart from those, so the flag rides

@@ -5768,7 +5768,8 @@
                                     "amount": 1
                                 }
                             },
-                            "storeAs": "gathered0"
+                            "storeAs": "gathered0",
+                            "lookAudience": "None"
                         },
                         {
                             "type": "MoveCollection",

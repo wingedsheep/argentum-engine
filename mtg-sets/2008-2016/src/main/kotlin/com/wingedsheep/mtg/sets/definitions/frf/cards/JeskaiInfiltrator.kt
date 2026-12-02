@@ -13,6 +13,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.FaceDownMode
+import com.wingedsheep.sdk.scripting.effects.LookAudience
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -54,7 +55,7 @@ val JeskaiInfiltrator = card("Jeskai Infiltrator") {
             "library in a face-down pile, shuffle that pile, then manifest those cards."
         effect = Effects.Pipeline {
             val self = gather(CardSource.Entity(EffectTarget.Self))
-            val top = gather(CardSource.TopOfLibrary(DynamicAmounts.fixed(1)))
+            val top = gather(CardSource.TopOfLibrary(DynamicAmounts.fixed(1)), lookAudience = LookAudience.None)
             exile(self, faceDown = FaceDownMode.HIDDEN)
             exile(top, faceDown = FaceDownMode.HIDDEN)
             val pile = shufflePile(listOf(self, top))

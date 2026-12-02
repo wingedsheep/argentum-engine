@@ -2,6 +2,7 @@ package com.wingedsheep.engine.handlers.effects.library
 
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.PipelineState
 import com.wingedsheep.engine.handlers.TargetFinder
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.EntersWithReplacements
@@ -290,8 +291,23 @@ class MoveCollectionExecutor(
             }
             result = result.copy(state = newState, events = result.events + counterEvents)
         }
-        if (effect.lookableInExile && result.outcome is Outcome.Done) {
-            result = grantLookAtInExile(result, context, arrivedCards)
+        if (effect.faceDown != null && result.outcome is Outcome.Done) {
+            var exiled = arrivedCards
+            if (effect.order == CardOrder.Random) {
+                // "In a face-down pile, and shuffle that pile" (Parallel Thoughts).
+                val moved = result
+                val pile = arrivedCards.filter { FaceDownPileShuffle.isHiddenFaceDown(moved.state, it) }
+                if (pile.size > 1) {
+                    val stored = context.pipeline.storedCollections + moved.updatedCollections
+                    val shuffled = FaceDownPileShuffle.shuffle(moved.state, pile, stored)
+                    result = moved.copy(
+                        state = shuffled.state,
+                        updatedCollections = moved.updatedCollections + shuffled.rewritten,
+                    )
+                    exiled = shuffled.pile
+                }
+            }
+            result = grantLooksAtInExile(result, context, exiled, effect)
         }
         val marksBattlefieldEntries = when (destination) {
             is CardDestination.ToZone -> destination.zone == Zone.BATTLEFIELD
@@ -470,34 +486,45 @@ class MoveCollectionExecutor(
     }
 
     /**
-     * Stamp the "you may look at that card for as long as it remains exiled" grant
-     * ([MoveCollectionEffect.lookableInExile]) on every card this move actually landed face down
-     * in exile.
+     * Stamp the look grants ([MayLookAtInExileComponent]) on every card this move actually landed
+     * face down in exile. Two ways a player gets one:
      *
-     * Both halves of that guard matter. A card that never reached exile — a move that was
+     * - "You may look at that card for as long as it remains exiled"
+     *   ([MoveCollectionEffect.lookableInExile]) — the effect's controller.
+     * - The effect instructed a player to look at the card and then exiled it face down — that
+     *   player may keep looking (CR 406.3). A pile shuffled on the way has new ids, which nobody
+     *   looked at.
+     *
+     * Both halves of the zone guard matter. A card that never reached exile — a move that was
      * replaced, or a collection holding a card already gone — must not carry a grant keyed to a
      * zone it isn't in. And a card that reached exile *face up* needs no grant: it is public
      * information already, so stamping one would only make the component lie about why the card
      * is visible.
      */
-    private fun grantLookAtInExile(
+    private fun grantLooksAtInExile(
         result: EffectResult,
         context: EffectContext,
         cards: List<EntityId>,
+        effect: MoveCollectionEffect,
     ): EffectResult {
-        val viewerId = context.controllerId
+        val stored = context.pipeline.storedCollections
         var newState = result.state
         for (cardId in cards) {
             val container = newState.getEntity(cardId) ?: continue
             if (!container.has<FaceDownComponent>()) continue
             val inExile = newState.turnOrder.any { pid -> cardId in newState.getZone(ZoneKey(pid, Zone.EXILE)) }
             if (!inExile) continue
+            val lookers = newState.turnOrder.filter { playerId ->
+                (effect.lookableInExile && playerId == context.controllerId) ||
+                    cardId in stored[PipelineState.lookedAtKey(playerId)].orEmpty()
+            }
+            if (lookers.isEmpty()) continue
             newState = newState.updateEntity(cardId) { c ->
-                val existing = c.get<MayLookAtInExileComponent>()
-                c.with(existing?.withPlayer(viewerId) ?: MayLookAtInExileComponent.to(viewerId))
+                val existing = c.get<MayLookAtInExileComponent>()?.playerIds.orEmpty()
+                c.with(MayLookAtInExileComponent(existing + lookers))
             }
         }
-        return EffectResult.success(newState, result.events).copy(updatedCollections = result.updatedCollections)
+        return result.copy(state = newState)
     }
 
     /**

@@ -102,6 +102,16 @@ data class PipelineState(
         const val REVEALED_KEY = "__revealed"
 
         /**
+         * Reserved metadata collection, one per player: every library card this pipeline has
+         * instructed [playerId] to look at (a look or a search). A MoveCollection that exiles one
+         * of them face down lets that player keep looking at it (CR 406.3); everyone else's older
+         * knowledge of the card ends with the move.
+         */
+        fun lookedAtKey(playerId: EntityId): String = LOOKED_AT_PREFIX + playerId.value
+
+        const val LOOKED_AT_PREFIX = "__lookedAt:"
+
+        /**
          * Reserved metadata collection published by a library-searching gather
          * (`GatherCardsEffect.search`): a single entry, the player who searched
          * (`GatherCardsEffect.searcher`, resolved). The pipeline's `EmitLibrarySearchedEventEffect`

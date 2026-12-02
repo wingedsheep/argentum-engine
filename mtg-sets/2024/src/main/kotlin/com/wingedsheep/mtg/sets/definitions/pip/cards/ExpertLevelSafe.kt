@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.FaceDownMode
+import com.wingedsheep.sdk.scripting.effects.LookAudience
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.dsl.DynamicAmounts
@@ -20,13 +21,13 @@ val ExpertLevelSafe = card("Expert-Level Safe") {
     oracleText = "When this artifact enters, exile the top two cards of your library face down.\n{1}, {T}: You and target opponent each secretly choose 1, 2, or 3. Then those choices are revealed. If they match, sacrifice this artifact and put all cards exiled with it into their owners' hands. Otherwise, exile the top card of your library face down."
 
     val exileTopCard = Effects.Pipeline {
-        val top = gather(CardSource.TopOfLibrary(DynamicAmounts.fixed(1)))
+        val top = gather(CardSource.TopOfLibrary(DynamicAmounts.fixed(1)), lookAudience = LookAudience.None)
         exile(top, faceDown = FaceDownMode.HIDDEN, linkToSource = true)
     }
     triggeredAbility {
         trigger = Triggers.self.enters()
         effect = Effects.Pipeline {
-            val top = gather(CardSource.TopOfLibrary(DynamicAmounts.fixed(2)))
+            val top = gather(CardSource.TopOfLibrary(DynamicAmounts.fixed(2)), lookAudience = LookAudience.None)
             exile(top, faceDown = FaceDownMode.HIDDEN, linkToSource = true)
         }
     }
