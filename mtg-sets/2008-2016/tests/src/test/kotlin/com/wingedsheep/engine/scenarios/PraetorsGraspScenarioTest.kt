@@ -53,6 +53,8 @@ class PraetorsGraspScenarioTest : ScenarioTestBase() {
         val search = getPendingDecision()
         search.shouldBeInstanceOf<SelectCardsDecision>()
         search.playerId shouldBe player1Id
+        search.minSelections shouldBe 1
+        search.maxSelections shouldBe 1
         selectCards(listOf(card))
         resolveStack()
         state.getExile(player2Id).contains(card) shouldBe true

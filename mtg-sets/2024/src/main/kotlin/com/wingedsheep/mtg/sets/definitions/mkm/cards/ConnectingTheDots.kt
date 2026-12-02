@@ -28,7 +28,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  *
  * `FaceDownMode.HIDDEN` is the "face down in exile" mode (the hideaway shape), so the cards are
  * genuinely unlookable rather than merely unrevealed — the parenthetical "(You can't look at it.)"
- * is load-bearing, and hidden exile is what masks them from their own controller.
+ * is load-bearing, and gathering with `LookAudience.None` is what keeps them from their own controller.
  *
  * The trigger is per-attacker (`binding = ANY` over creatures you control), not a
  * once-per-declaration `YouAttack`: attacking with three creatures exiles three cards.

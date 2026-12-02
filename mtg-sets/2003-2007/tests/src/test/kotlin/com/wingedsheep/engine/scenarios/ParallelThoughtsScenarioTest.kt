@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.core.YesNoDecision
 import com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -10,6 +11,8 @@ import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
+import io.kotest.matchers.collections.shouldNotContainAnyOf
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -45,6 +48,32 @@ class ParallelThoughtsScenarioTest : FunSpec({
 
     fun GameTestDriver.isInExile(id: EntityId): Boolean =
         state.getExile(player1).contains(id)
+
+    test("the exiled pile is shuffled: new ids, taken in an order that isn't the order they were chosen in") {
+        val driver = newDriver()
+        val me = driver.player1
+        val names = listOf("Mountain", "Plains", "Swamp", "Island", "Grizzly Bears", "Hill Giant", "Lightning Bolt")
+        val chosen = names.map { driver.putCardOnTopOfLibrary(me, it) }
+
+        driver.giveMana(me, Color.BLUE, 5)
+        driver.castSpell(me, driver.putCardInHand(me, "Parallel Thoughts"))
+        driver.drainStack()
+        driver.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>()
+        driver.submitCardSelection(me, chosen)
+        driver.drainStack()
+
+        val pt = driver.state.getBattlefield().first {
+            driver.state.getEntity(it)?.get<CardComponent>()?.name == "Parallel Thoughts"
+        }
+        val pile = driver.state.getEntity(pt)!!.get<LinkedExileComponent>()!!.exiledIds
+        val pileNames = pile.map { driver.state.getEntity(it)!!.get<CardComponent>()!!.name }
+
+        pileNames shouldContainExactlyInAnyOrder names
+        pile shouldNotContainAnyOf chosen
+        // 1 in 5040 shuffles lands on the chosen order.
+        pileNames shouldNotBe names
+        driver.state.getExile(me) shouldContainExactlyInAnyOrder pile
+    }
 
     test("accepting the replacement puts the top card of the exiled pile into hand instead of drawing") {
         val driver = newDriver()

@@ -292,7 +292,22 @@ class MoveCollectionExecutor(
             result = result.copy(state = newState, events = result.events + counterEvents)
         }
         if (effect.faceDown != null && result.outcome is Outcome.Done) {
-            result = grantLooksAtInExile(result, context, arrivedCards, effect)
+            var exiled = arrivedCards
+            if (effect.order == CardOrder.Random) {
+                // "In a face-down pile, and shuffle that pile" (Parallel Thoughts).
+                val moved = result
+                val pile = arrivedCards.filter { FaceDownPileShuffle.isHiddenFaceDown(moved.state, it) }
+                if (pile.size > 1) {
+                    val stored = context.pipeline.storedCollections + moved.updatedCollections
+                    val shuffled = FaceDownPileShuffle.shuffle(moved.state, pile, stored)
+                    result = moved.copy(
+                        state = shuffled.state,
+                        updatedCollections = moved.updatedCollections + shuffled.rewritten,
+                    )
+                    exiled = shuffled.pile
+                }
+            }
+            result = grantLooksAtInExile(result, context, exiled, effect)
         }
         val marksBattlefieldEntries = when (destination) {
             is CardDestination.ToZone -> destination.zone == Zone.BATTLEFIELD
@@ -477,7 +492,8 @@ class MoveCollectionExecutor(
      * - "You may look at that card for as long as it remains exiled"
      *   ([MoveCollectionEffect.lookableInExile]) — the effect's controller.
      * - The effect instructed a player to look at the card and then exiled it face down — that
-     *   player may keep looking (CR 406.3), unless the pile was shuffled on the way.
+     *   player may keep looking (CR 406.3). A pile shuffled on the way has new ids, which nobody
+     *   looked at.
      *
      * Both halves of the zone guard matter. A card that never reached exile — a move that was
      * replaced, or a collection holding a card already gone — must not carry a grant keyed to a
@@ -492,7 +508,6 @@ class MoveCollectionExecutor(
         effect: MoveCollectionEffect,
     ): EffectResult {
         val stored = context.pipeline.storedCollections
-        val shuffledPile = effect.order == CardOrder.Random && cards.size > 1
         var newState = result.state
         for (cardId in cards) {
             val container = newState.getEntity(cardId) ?: continue
@@ -501,7 +516,7 @@ class MoveCollectionExecutor(
             if (!inExile) continue
             val lookers = newState.turnOrder.filter { playerId ->
                 (effect.lookableInExile && playerId == context.controllerId) ||
-                    (!shuffledPile && cardId in stored[PipelineState.lookedAtKey(playerId)].orEmpty())
+                    cardId in stored[PipelineState.lookedAtKey(playerId)].orEmpty()
             }
             if (lookers.isEmpty()) continue
             newState = newState.updateEntity(cardId) { c ->

@@ -561,7 +561,8 @@ class GatherCardsExecutor(
         val revealAudience: Set<EntityId> = when {
             effect.revealed -> state.turnOrder.toSet()
             isLibrarySource(effect.source) -> when (effect.lookAudience) {
-                LookAudience.Controller -> setOf(context.controllerId)
+                // A search is looked through by whoever searches ("target player searches their library").
+                LookAudience.Controller -> setOf(searcher ?: context.controllerId)
                 LookAudience.Opponent -> state.getOpponents(context.controllerId).toSet()
                 LookAudience.None -> emptySet()
             }

@@ -107,7 +107,9 @@ data class PipelineState(
          * of them face down lets that player keep looking at it (CR 406.3); everyone else's older
          * knowledge of the card ends with the move.
          */
-        fun lookedAtKey(playerId: EntityId): String = "__lookedAt:${playerId.value}"
+        fun lookedAtKey(playerId: EntityId): String = LOOKED_AT_PREFIX + playerId.value
+
+        const val LOOKED_AT_PREFIX = "__lookedAt:"
 
         /**
          * Reserved metadata collection published by a library-searching gather
