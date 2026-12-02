@@ -10,6 +10,7 @@ import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.mechanics.layers.ProjectedValues
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
 import com.wingedsheep.engine.mechanics.layers.imageOverrideFor
+import com.wingedsheep.engine.mechanics.mana.CostCalculator
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.FACE_DOWN_CARD_DISPLAY_NAME
@@ -78,6 +79,7 @@ internal class CardProjector(
     private val conditionBadges: ConditionBadgeProjector,
     private val spellOnStackProjector: SpellOnStackProjector,
     private val facesProjector: CardFacesProjector,
+    private val costCalculator: CostCalculator,
 ) {
     // Answers "may the viewer cast this exiled card?" the way the cast handler does.
     private val legality = com.wingedsheep.engine.legality.LegalityKernel(cardRegistry, conditionEvaluator)
@@ -152,6 +154,23 @@ internal class CardProjector(
         val faceDownHelperCardImageUri: String,
     ) {
         val zoneType: Zone get() = zoneKey.zoneType
+    }
+
+    /**
+     * The current price of a card in the viewer's own hand, or null when it is the printed one.
+     * Same pre-target price the cast's offer carries. A card with several castable faces has no
+     * single price, so it keeps showing its printed cost until its faces are offered.
+     */
+    private fun handCastCost(frame: CardFrame): String? {
+        if (frame.zoneType != Zone.HAND || frame.isSpectator) return null
+        if (frame.zoneKey.ownerId != frame.viewingPlayerId) return null
+        val cardDef = frame.cardDef ?: return null
+        if (cardDef.hasNoManaCost || cardDef.typeLine.isLand || cardDef.cardFaces.isNotEmpty()) return null
+        val cost = costCalculator.calculateMinPossibleCost(
+            frame.state, cardDef, frame.viewingPlayerId, frame.entityId,
+        )
+        // A cost reduced to nothing prints as the empty string.
+        return cost.takeIf { it != cardDef.manaCost }?.toString()?.ifEmpty { "{0}" }
     }
 
     private fun frame(
@@ -539,6 +558,7 @@ internal class CardProjector(
             name = castFace?.name ?: frame.projectedValues?.name ?: cardComponent.name,
             manaCost = (castFace?.manaCost ?: cardComponent.manaCost).toString(),
             manaValue = (castFace?.manaCost ?: cardComponent.manaCost).cmc,
+            castCost = handCastCost(frame),
             typeLine = typeLine.text,
             cardTypes = typeLine.cardTypes.map { it.name }.toSet(),
             subtypes = typeLine.subtypes.toSet(),

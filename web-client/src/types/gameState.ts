@@ -180,6 +180,9 @@ export interface ClientCard {
   /** Converted mana cost / mana value */
   readonly manaValue: number
 
+  /** What casting this from your hand costs right now, when that isn't the printed `manaCost`. */
+  readonly castCost?: string | null
+
   /** Type line as displayed on the card (e.g., "Creature - Human Warrior") */
   readonly typeLine: string
 
