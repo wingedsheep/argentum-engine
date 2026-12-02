@@ -408,8 +408,9 @@ export function manaCostAfterPhyrexianLife(manaCost: string, lifePipIndices: rea
 
 /**
  * Which Phyrexian pips the mana picker should start out paying with life: each one no available
- * mana can pay (no source or floating mana of its colour), as long as [life] covers 2 per pip.
- * Everything a source can pay starts as mana — the same "life only when mana can't" default the
+ * mana can pay (no source or floating mana of its colour), then as many more as [manaShortfall] —
+ * how far the available mana falls short of the whole cost — needs, as long as [life] covers 2 per
+ * pip. Everything else starts as mana — the same "life only when mana can't" default the
  * engine's auto-payer uses (`ManaSolver.choosePhyrexianLifePayments`). A UI default only: the
  * player toggles freely and the engine validates the result.
  */
@@ -417,16 +418,24 @@ export function defaultPhyrexianLifePips(
   manaCost: string,
   availableColors: ReadonlySet<string>,
   life: number,
+  manaShortfall = 0,
 ): number[] {
   const lifePips: number[] = []
+  const payablePips: number[] = []
+  const payWithLife = (index: number) => {
+    if ((lifePips.length + 1) * 2 <= life) lifePips.push(index)
+  }
   parseManaCost(manaCost).forEach((symbol, index) => {
     if (!symbol.endsWith('/P')) return
     const colors = symbol.slice(0, -2).split('/')
-    if (colors.some((color) => availableColors.has(color))) return
-    if ((lifePips.length + 1) * 2 > life) return
-    lifePips.push(index)
+    if (colors.some((color) => availableColors.has(color))) payablePips.push(index)
+    else payWithLife(index)
   })
-  return lifePips
+  for (const index of payablePips) {
+    if (lifePips.length >= manaShortfall) break
+    payWithLife(index)
+  }
+  return lifePips.sort((a, b) => a - b)
 }
 
 /**

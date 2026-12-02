@@ -62,6 +62,7 @@ import com.wingedsheep.engine.mechanics.layers.addFloatingEffect
 import com.wingedsheep.engine.mechanics.mana.AlternativePaymentHandler
 import com.wingedsheep.engine.mechanics.mana.TapForGeneric
 import com.wingedsheep.engine.mechanics.mana.CostCalculator
+import com.wingedsheep.engine.mechanics.mana.LifePayableMana
 import com.wingedsheep.engine.mechanics.mana.ManaPool
 import com.wingedsheep.engine.mechanics.mana.ManaSolver
 import com.wingedsheep.engine.mechanics.stack.StackResolver
@@ -319,7 +320,8 @@ class CastSpellHandler(
     ): ((String) -> com.wingedsheep.engine.core.ChooseNumberDecision)? {
         if (action.xValue != null || cardDef == null) return null
         val cost = unannouncedXCost(state, action, cardDef) ?: return null
-        val maxX = ((manaSolver.getAvailableManaCount(state, action.playerId) - cost.withXAs(0).cmc) /
+        val maxX = ((manaSolver.getAvailableManaCount(state, action.playerId) -
+            manaSolver.leastManaOwed(state, action.playerId, LifePayableMana.apply(state, cardRegistry, action.playerId, cost))) /
             cost.xCount.coerceAtLeast(1)).coerceAtLeast(0)
         val cardName = state.getEntity(action.cardId)?.get<CardComponent>()?.name ?: "the spell"
         return { id -> com.wingedsheep.engine.core.ChooseNumberDecision(

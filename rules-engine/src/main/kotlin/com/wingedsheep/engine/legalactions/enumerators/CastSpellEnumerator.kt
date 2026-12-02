@@ -703,7 +703,7 @@ class CastSpellEnumerator(
                     val manaSourceIds = cachedSources.mapTo(HashSet()) { it.entityId }
                     improviseArtifacts.count { it.entityId !in manaSourceIds }
                 } else 0
-                val fixedCost = effectiveCost.cmc  // X contributes 0 to CMC
+                val fixedCost = context.manaSolver.leastManaOwed(state, playerId, effectiveCost)
                 val xSymbolCount = effectiveCost.xCount.coerceAtLeast(1)
                 // A modifier keyed to mana value starts or stops matching as the X grows (CR
                 // 202.3e) — Spectacle Mage's discount reaches an X the X-blind price can't.
@@ -2426,7 +2426,7 @@ class CastSpellEnumerator(
                         // moves a mana-value modifier (CR 202.3e).
                         context.costCalculator.maxAffordableX(
                             state, cardDef, playerId, cardId,
-                            payable = availableSources - kickedCost.cmc, xCount = kickedCost.xCount,  // X contributes 0 to CMC
+                            payable = availableSources - context.manaSolver.leastManaOwed(state, playerId, kickedCost), xCount = kickedCost.xCount,
                         )
                     } else null
                     // "Kicker {X}. X can't be 0" (Thieving Skydiver): the kicked cast floors X, so a
@@ -2818,7 +2818,7 @@ class CastSpellEnumerator(
                 val availableSources = context.manaSolver.getAvailableManaCount(
                     state, playerId, precomputedSources = context.availableManaSources, spellContext = spellContext
                 )
-                val fixedCost = altCost.cmc  // X contributes 0 to CMC
+                val fixedCost = context.manaSolver.leastManaOwed(state, playerId, altCost)
                 val xSymbolCount = altCost.xCount.coerceAtLeast(1)
                 ((availableSources - fixedCost) / xSymbolCount).coerceAtLeast(0)
             } else null
@@ -3536,7 +3536,7 @@ class CastSpellEnumerator(
             )
             context.costCalculator.maxAffordableX(
                 state, context.costCalculator.faceCharacteristics(cardDef, face), playerId, cardId,
-                payable = availableSources - effectiveCost.cmc, xCount = effectiveCost.xCount, // X contributes 0 to CMC
+                payable = availableSources - context.manaSolver.leastManaOwed(state, playerId, effectiveCost), xCount = effectiveCost.xCount,
             )
         } else null
 

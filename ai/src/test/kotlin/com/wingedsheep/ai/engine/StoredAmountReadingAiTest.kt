@@ -32,6 +32,8 @@ import io.kotest.matchers.types.shouldBeInstanceOf
  * - a pipeline that gathers its chosen targets and moves them to a graveyard itself (Noxious
  *   Gearhulk's tracked destroy) is the destroy it is: HARMFUL on the target slot, and removal;
  * - `CanAttackDespiteDefenderThisTurnEffect` (Hightide Hermit) is a combat enhancement;
+ * - a number stored before a step less the same number after it (Hex Parasite's "for each counter
+ *   removed this way") can't be negative, so it is a pump;
  * - an Aura's power-only cut (Aether Meltdown's -4/-0) is a combat enhancement.
  */
 class StoredAmountReadingAiTest : ScenarioTestBase() {
@@ -48,6 +50,13 @@ class StoredAmountReadingAiTest : ScenarioTestBase() {
             TargetPolarityAnalyzer.forRequirements(spell.spellEffect, reqs) shouldBe listOf(TargetPolarity.HARMFUL)
             CardIntentAnalyzer.analyzeEffect(spell.spellEffect!!, reqs).tags shouldContain IntentTag.REMOVAL
             unread("Die Young").shouldBeEmpty()
+        }
+
+        test("Hex Parasite's pump for what its own removal took off reads as a pump") {
+            val ability = card("Hex Parasite").script.activatedAbilities.single()
+            CardIntentAnalyzer.analyzeEffect(ability.effect, listOfNotNull(ability.targetRequirement)).tags shouldContain
+                IntentTag.PUMP
+            unread("Hex Parasite").shouldBeEmpty()
         }
 
         test("Noxious Gearhulk's tracked destroy of its chosen target reads harmful") {

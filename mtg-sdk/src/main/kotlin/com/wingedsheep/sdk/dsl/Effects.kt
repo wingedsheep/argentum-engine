@@ -2699,6 +2699,10 @@ object Effects {
             target, maxTotal = DynamicAmount.Fixed(maxCount)
         )
 
+    /** [RemoveCountersUpTo] with a resolution-time budget ("remove up to X counters", Hex Parasite). */
+    fun RemoveCountersUpTo(maxCount: DynamicAmount, target: EffectTarget): Effect =
+        com.wingedsheep.sdk.scripting.effects.RemoveAnyNumberOfCountersEffect(target, maxTotal = maxCount)
+
     /**
      * "Remove a counter from [target]" — the player picks *which kind*, but not *whether*. The
      * floored form of [RemoveCountersUpTo]: exactly [count] counters come off, chosen across

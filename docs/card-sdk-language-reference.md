@@ -2878,7 +2878,9 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   kinds**. The budget-capped form of `RemoveAnyNumberOfCounters` — the *same* `RemoveAnyNumberOfCountersEffect`
   with `maxTotal` set, not a separate effect: one `ChooseNumber` prompt per kind, each capped at
   `min(kind's count, remaining budget)`; prompting stops once the budget is spent. Used by Heartless Act's
-  "Remove up to three counters from target creature."
+  "Remove up to three counters from target creature." `maxCount` may be a `DynamicAmount` ("up to X counters",
+  Hex Parasite); "for each counter removed this way" is `storeNumber(DynamicAmounts.countersOn(t, null))` before
+  the removal, minus the same count after it.
 - `RemoveCounterOfAnyKind(target, count = 1)` — "**remove a counter** from it": the player chooses which
   *kind* comes off, but not *whether*. The floored form of the same effect (`minTotal = maxTotal = count`).
   Each prompt's minimum is the share of the floor the kinds still to come can't cover, so the choice stays

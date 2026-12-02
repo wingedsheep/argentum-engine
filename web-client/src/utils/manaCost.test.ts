@@ -229,6 +229,13 @@ describe('Phyrexian mana pre-selection', () => {
     expect(defaultPhyrexianLifePips('{B/P}', set(), 1)).toEqual([])
   })
 
+  it('pays a makeable pip with life when the chosen X needs its mana', () => {
+    expect(defaultPhyrexianLifePips('{X}{B/P}', set('B'), 20, 1)).toEqual([1])
+    expect(defaultPhyrexianLifePips('{X}{B/P}', set('B'), 1, 1)).toEqual([])
+    // A pip no mana can make already frees the one mana that was missing.
+    expect(defaultPhyrexianLifePips('{X}{B/P}{W/P}', set('B'), 20, 1)).toEqual([2])
+  })
+
   it('pre-selects four Plains for Tarkir Duneshaper with the {G/P} paid in life', () => {
     const sources = [plains('p1'), plains('p2'), plains('p3'), plains('p4'), plains('p5')]
     const owed = parseManaCost(manaCostAfterPhyrexianLife('{4}{G/P}', [1]))

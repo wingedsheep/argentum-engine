@@ -80,7 +80,7 @@ internal object SplitFaceCastOffers {
         val maxAffordableX = if (hasXCost) {
             val available = context.manaSolver.getAvailableManaCount(state, playerId, precomputedSources = cachedSources)
             context.costCalculator.maxAffordableX(
-                state, faceDef, playerId, cardId, payable = available - effectiveCost.cmc, xCount = effectiveCost.xCount,
+                state, faceDef, playerId, cardId, payable = available - context.manaSolver.leastManaOwed(state, playerId, effectiveCost), xCount = effectiveCost.xCount,
                 fromZone = if (sourceZone == "GRAVEYARD") com.wingedsheep.sdk.core.Zone.GRAVEYARD else null,
             )
         } else null

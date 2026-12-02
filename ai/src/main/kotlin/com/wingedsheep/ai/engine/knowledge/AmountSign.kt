@@ -226,7 +226,11 @@ internal fun resolveStored(amount: DynamicAmount, stored: Map<String, DynamicAmo
         is DynamicAmount.Multiply -> r(amount.amount).let { if (it === amount.amount) amount else amount.copy(amount = it) }
         is DynamicAmount.IfPositive -> r(amount.amount).let { if (it === amount.amount) amount else amount.copy(amount = it) }
         is DynamicAmount.Add -> pair(amount.left, amount.right, ::r) { l, rt -> amount.copy(left = l, right = rt) } ?: amount
-        is DynamicAmount.Subtract -> pair(amount.left, amount.right, ::r) { l, rt -> amount.copy(left = l, right = rt) } ?: amount
+        // A number stored before a step, less the same number read after it, measures what the step
+        // took: "for each counter removed this way" (Hex Parasite). How far it fell is never below zero.
+        is DynamicAmount.Subtract ->
+            if ((amount.left as? DynamicAmount.VariableReference)?.let { stored[it.variableName] } == amount.right) DynamicAmount.IfPositive(amount)
+            else pair(amount.left, amount.right, ::r) { l, rt -> amount.copy(left = l, right = rt) } ?: amount
         is DynamicAmount.Max -> pair(amount.left, amount.right, ::r) { l, rt -> amount.copy(left = l, right = rt) } ?: amount
         is DynamicAmount.Min -> pair(amount.left, amount.right, ::r) { l, rt -> amount.copy(left = l, right = rt) } ?: amount
         is DynamicAmount.Divide -> pair(amount.numerator, amount.denominator, ::r) { n, d -> amount.copy(numerator = n, denominator = d) } ?: amount

@@ -164,7 +164,8 @@ internal class ActivationChoicePauses(
         if (!((manaXCost?.hasX == true || loyaltyX || counterMaxX != null) && action.xValue == null && tapXCost == null)) {
             return null
         }
-        val fixedMana = manaXCost?.cmc ?: 0 // the non-X portion ({X} alone is 0; {1}{X} is 1)
+        // The non-X portion ({X} alone is 0; {1}{X} is 1).
+        val fixedMana = manaXCost?.let { manaSolver.leastManaOwed(state, action.playerId, it) } ?: 0
         val manaMaxX = if (manaXCost?.hasX == true) {
             (manaSolver.getAvailableManaCount(state, action.playerId, spellContext = buildAbilityPaymentContext(
                 activation.cardComponent, state.projectedState, action.sourceId, activation.ability)
