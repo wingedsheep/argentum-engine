@@ -1,3 +1,82 @@
+// Act of Aggression
+{
+    "name": "Act of Aggression",
+    "manaCost": "{3}{R/P}{R/P}",
+    "typeLine": "Instant",
+    "oracleText": "({R/P} can be paid with either {R} or 2 life.)\nGain control of target creature an opponent controls until end of turn. Untap that creature. It gains haste until end of turn.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GainControl",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "duration": "EndOfTurn"
+                },
+                {
+                    "type": "TapUntap",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "tap": false
+                },
+                {
+                    "type": "GrantKeyword",
+                    "keyword": "HASTE",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature ctrl:opponent"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "78",
+        "rarity": "UNCOMMON",
+        "artist": "Whit Brachna",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/1/61a9f30b-d154-49a4-ad6b-f05601992de3.jpg?1783941310",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "A card with Phyrexian mana symbols in its mana cost is each color that appears in that mana cost, regardless of how that cost may have been paid."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "To calculate the mana value of a card with Phyrexian mana symbols in its cost, count each Phyrexian mana symbol as 1."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "If you're at 1 life or less, you can't pay 2 life."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "Act of Aggression can target any creature an opponent controls, even one that's untapped."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "Gaining control of a creature doesn't cause you to gain control of any Auras or Equipment attached to it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Alloy Myr
 {
     "name": "Alloy Myr",
@@ -1133,6 +1212,90 @@
     ]
 }
 
+// Chancellor of the Forge
+{
+    "name": "Chancellor of the Forge",
+    "manaCost": "{4}{R}{R}{R}",
+    "typeLine": "Creature — Phyrexian Giant",
+    "oracleText": "You may reveal this card from your opening hand. If you do, at the beginning of the first upkeep, create a 1/1 red Phyrexian Goblin creature token with haste.\nWhen this creature enters, create X 1/1 red Phyrexian Goblin creature tokens with haste, where X is the number of creatures you control.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Chancellor of the Forge:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "count": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "creature"
+                    },
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "RED"
+                    ],
+                    "creatureTypes": [
+                        "Phyrexian",
+                        "Goblin"
+                    ],
+                    "keywords": [
+                        "HASTE"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/f/e/feeae905-e456-4598-b3de-b339397983bf.jpg?1783941286"
+                },
+                "descriptionOverride": "When this creature enters, create X 1/1 red Phyrexian Goblin creature tokens with haste, where X is the number of creatures you control."
+            }
+        ],
+        "openingHandReveal": {
+            "type": "CreateDelayedTrigger",
+            "step": "UPKEEP",
+            "effect": {
+                "type": "CreateToken",
+                "power": 1,
+                "toughness": 1,
+                "colors": [
+                    "RED"
+                ],
+                "creatureTypes": [
+                    "Phyrexian",
+                    "Goblin"
+                ],
+                "keywords": [
+                    "HASTE"
+                ],
+                "imageUri": "https://cards.scryfall.io/normal/front/f/e/feeae905-e456-4598-b3de-b339397983bf.jpg?1783941286"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "81",
+        "rarity": "RARE",
+        "artist": "Chippy",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/d/dd3520a7-a55f-4c00-b4f1-c1c154adfc8f.jpg?1783941309",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "A player's \"opening hand\" is the hand of cards the player has after all players have taken mulligans. If players have any cards in hand that allow actions to be taken with them from a player's opening hand, the starting player takes all such actions first in any order, followed by each other player in turn order. Then the first turn begins."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "The number of creature tokens you put onto the battlefield with the last ability is determined when the ability resolves. If Chancellor of the Forge is still on the battlefield at that time, it will be counted."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Chancellor of the Spires
 {
     "name": "Chancellor of the Spires",
@@ -2138,6 +2301,73 @@
     ]
 }
 
+// Fallen Ferromancer
+{
+    "name": "Fallen Ferromancer",
+    "manaCost": "{3}{R}",
+    "typeLine": "Creature — Phyrexian Human Shaman",
+    "oracleText": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\n{1}{R}, {T}: This creature deals 1 damage to any target.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "INFECT"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Fallen Ferromancer:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}{R}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "AnyTarget",
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "82",
+        "rarity": "UNCOMMON",
+        "artist": "David Rapoza",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/b/7b200986-f553-4156-8f5e-37678db09687.jpg?1783941308",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "If Fallen Ferromancer's ability deals 1 damage to a creature, that damage will cause a -1/-1 counter to be placed on the creature. If it deals 1 damage to a player, that player gets a poison counter."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Flameborn Viron
 {
     "name": "Flameborn Viron",
@@ -2213,6 +2443,107 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Furnace Scamp
+{
+    "name": "Furnace Scamp",
+    "manaCost": "{R}",
+    "typeLine": "Creature — Phyrexian Beast",
+    "oracleText": "Whenever this creature deals combat damage to a player, you may sacrifice it. If you do, this creature deals 3 damage to that player.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Furnace Scamp:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.DoAction",
+                            "action": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            },
+                            "successCriterion": "SuccessCriterion.PermanentsSacrificed"
+                        },
+                        "then": {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 3
+                            },
+                            "target": {
+                                "type": "PlayerRef",
+                                "player": "TriggeringPlayer"
+                            }
+                        }
+                    }
+                },
+                "descriptionOverride": "Whenever this creature deals combat damage to a player, you may sacrifice it. If you do, this creature deals 3 damage to that player."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "84",
+        "artist": "Karl Kopinski",
+        "flavorText": "Born of the core, and dying to stoke it.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/7/97538294-058c-47d4-b7a8-4db3753a6628.jpg?1783941308"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Geosurge
+{
+    "name": "Geosurge",
+    "manaCost": "{R}{R}{R}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Add {R}{R}{R}{R}{R}{R}{R}. Spend this mana only to cast artifact or creature spells.",
+    "script": {
+        "spellEffect": {
+            "type": "AddMana",
+            "color": "RED",
+            "amount": {
+                "type": "Fixed",
+                "amount": 7
+            },
+            "restriction": {
+                "type": "AnyOf",
+                "restrictions": [
+                    {
+                        "type": "CardTypeSpellsOrAbilitiesOnly",
+                        "cardType": "ARTIFACT"
+                    },
+                    "CreatureSpellsOnly"
+                ]
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "85",
+        "rarity": "UNCOMMON",
+        "artist": "Igor Kieryluk",
+        "flavorText": "\"The mountains have been corrupted. Otherwise, they would not lend me their fire so easily.\"\n—Koth of the Hammer",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/1/118b7aa3-bb05-4691-978e-51486435bf05.jpg?1783941307"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -2968,6 +3299,82 @@
     ]
 }
 
+// Invader Parasite
+{
+    "name": "Invader Parasite",
+    "manaCost": "{3}{R}{R}",
+    "typeLine": "Creature — Phyrexian Insect",
+    "oracleText": "Imprint — When this creature enters, exile target land.\nWhenever a land an opponent controls with the same name as the exiled card enters, this creature deals 2 damage to that player.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Invader Parasite:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Exile",
+                    "linkToSource": true
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "land"
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "Imprint — When this creature enters, exile target land."
+            },
+            {
+                "id": "Invader Parasite:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "land ctrl:opponent",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": "ControllerOfTriggeringEntity"
+                },
+                "triggerRestriction": {
+                    "type": "EntityMatches",
+                    "entity": "TriggeringEntity",
+                    "filter": {
+                        "cardPredicates": [
+                            "SharesNameWithLinkedExile"
+                        ]
+                    }
+                },
+                "descriptionOverride": "Whenever a land an opponent controls with the same name as the exiled card enters, this creature deals 2 damage to that player."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "87",
+        "rarity": "RARE",
+        "artist": "Volkan Baǵa",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/9/89a8c53f-2cb0-41ea-8391-c32667f17c30.jpg?1783941308"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Jin-Gitaxias, Core Augur
 {
     "name": "Jin-Gitaxias, Core Augur",
@@ -3019,6 +3426,60 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Jor Kadeen, the Prevailer
+{
+    "name": "Jor Kadeen, the Prevailer",
+    "manaCost": "{3}{R}{W}",
+    "typeLine": "Legendary Creature — Human Warrior",
+    "oracleText": "First strike\nMetalcraft — Creatures you control get +3/+0 as long as you control three or more artifacts.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 4
+    },
+    "keywords": [
+        "FIRST_STRIKE"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 3,
+                    "toughnessBonus": 0,
+                    "filter": {
+                        "baseFilter": "creature ctrl:you"
+                    }
+                },
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "artifact"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 3
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "128",
+        "rarity": "RARE",
+        "artist": "Austin Hsu",
+        "flavorText": "\"As long as my hand holds a blade, there's hope for a pure Mirrodin once again.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/f/bfd8d7de-a2e1-4f83-85f9-7057eebf0c37.jpg?1783941297"
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "WHITE"
     ]
 }
 
@@ -4261,6 +4722,55 @@
     ]
 }
 
+// Ogre Menial
+{
+    "name": "Ogre Menial",
+    "manaCost": "{3}{R}",
+    "typeLine": "Creature — Phyrexian Ogre",
+    "oracleText": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\n{R}: This creature gets +1/+0 until end of turn.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 4
+    },
+    "keywords": [
+        "INFECT"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Ogre Menial:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{R}"
+                    }
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "89",
+        "artist": "David Rapoza",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/2/6271c5c1-5f39-4908-b838-0f34c74e912e.jpg?1783941307"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Parasitic Implant
 {
     "name": "Parasitic Implant",
@@ -4429,6 +4939,113 @@
         "imageUri": "https://cards.scryfall.io/normal/front/d/b/db36c8e7-0c13-4f0d-9947-68cb0e9ea239.jpg?1783941289"
     },
     "colorIdentityOverride": []
+}
+
+// Phyrexian Ingester
+{
+    "name": "Phyrexian Ingester",
+    "manaCost": "{6}{U}",
+    "typeLine": "Creature — Phyrexian Beast",
+    "oracleText": "Imprint — When this creature enters, you may exile target nontoken creature.\nThis creature gets +X/+Y, where X is the exiled creature card's power and Y is its toughness.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Phyrexian Ingester:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "destination": "Exile",
+                        "linkToSource": true
+                    },
+                    "descriptionOverride": "Imprint — When this creature enters, you may exile target nontoken creature."
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature nontoken"
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "Imprint — When this creature enters, you may exile target nontoken creature."
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantDynamicStats",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "Self"
+                },
+                "powerBonus": {
+                    "type": "AggregateZone",
+                    "player": "Each",
+                    "zone": "Exile",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            "ExiledWithSource"
+                        ]
+                    },
+                    "aggregation": "SUM",
+                    "property": "POWER"
+                },
+                "toughnessBonus": {
+                    "type": "AggregateZone",
+                    "player": "Each",
+                    "zone": "Exile",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            "ExiledWithSource"
+                        ]
+                    },
+                    "aggregation": "SUM",
+                    "property": "TOUGHNESS"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "41",
+        "rarity": "RARE",
+        "artist": "Chris Rahn",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/7/376e9829-23eb-4b43-9ec7-246cb3156e95.jpg?1783941319",
+        "rulings": [
+            {
+                "date": "2016-06-08",
+                "text": "Phyrexian Ingester will get bonuses based on the card's power and toughness in exile. Counters, Auras, and Equipment it had on it before it was exiled won't add to those numbers."
+            },
+            {
+                "date": "2016-06-08",
+                "text": "Abilities that define a creature's power and toughness apply while that card is in exile, but abilities that add or subtract from it don't. For example, the ability of Battle Squadron applies to determine Phyrexian Ingester's power and toughness, but the ability of Werebear doesn't. Phyrexian Ingester's power and toughness are constantly updated if the exiled card's power and/or toughness change."
+            },
+            {
+                "date": "2016-06-08",
+                "text": "If the card in exile isn't a creature card (perhaps because it was a land that was temporarily a creature while on the battlefield), Phyrexian Ingester doesn't get a bonus."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
 }
 
 // Phyrexian Metamorph
@@ -4979,6 +5596,110 @@
     ]
 }
 
+// Psychic Surgery
+{
+    "name": "Psychic Surgery",
+    "manaCost": "{1}{U}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever an opponent shuffles their library, you may look at the top two cards of that library. You may exile one of those cards. Then put the rest on top of that library in any order.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Psychic Surgery:1",
+                "trigger": {
+                    "type": "ShuffleLibraryEvent",
+                    "player": "EachOpponent"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayDecide",
+                        "prompt": "Look at the top two cards of that library?"
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "TopOfLibrary",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 2
+                                    },
+                                    "player": "TriggeringPlayer"
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "gathered0",
+                                "selection": {
+                                    "type": "ChooseUpTo",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeSelected": "selected1",
+                                "storeRemainder": "remainder1",
+                                "prompt": "You may exile one of those cards",
+                                "selectedLabel": "Exile",
+                                "remainderLabel": "Put on top"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "selected1",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Exile",
+                                    "player": "TriggeringPlayer"
+                                }
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "remainder1",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Library",
+                                    "player": "TriggeringPlayer",
+                                    "placement": "Top"
+                                },
+                                "order": "ControllerChooses"
+                            }
+                        ]
+                    }
+                },
+                "descriptionOverride": "Whenever an opponent shuffles their library, you may look at the top two cards of that library. You may exile one of those cards. Then put the rest on top of that library in any order."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "44",
+        "rarity": "RARE",
+        "artist": "Anthony Francisco",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/1/51ea9a6d-d6ca-48cb-adac-958ad0e7440c.jpg?1783941319",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "You look at the top two cards of that library as the triggered ability resolves. That happens after your opponent is done shuffling."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "If your opponent's library has one card in it and they are instructed to shuffle that library, Psychic Surgery will trigger. You may exile the one card in that library."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "In most cases, Green Sun's Zenith instructs you to shuffle your library twice. Although shuffling that library only once is an acceptable shortcut, Psychic Surgery's ability will still trigger twice."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Puresteel Paladin
 {
     "name": "Puresteel Paladin",
@@ -5140,6 +5861,31 @@
     ]
 }
 
+// Razor Swine
+{
+    "name": "Razor Swine",
+    "manaCost": "{2}{R}",
+    "typeLine": "Creature — Phyrexian Boar",
+    "oracleText": "First strike\nInfect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "FIRST_STRIKE",
+        "INFECT"
+    ],
+    "metadata": {
+        "collectorNumber": "92",
+        "artist": "Dave Allsop",
+        "flavorText": "\"They aren't helping the forges. Send them to the surface.\"\n—Furnace boss, sector 12",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/f/2fb022a3-5f9e-491e-8340-087e33f927d6.jpg?1783941306"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Reaper of Sheoldred
 {
     "name": "Reaper of Sheoldred",
@@ -5272,6 +6018,45 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Ruthless Invasion
+{
+    "name": "Ruthless Invasion",
+    "manaCost": "{3}{R/P}",
+    "typeLine": "Sorcery",
+    "oracleText": "({R/P} can be paid with either {R} or 2 life.)\nNonartifact creatures can't block this turn.",
+    "script": {
+        "spellEffect": {
+            "type": "CantBlockGroup",
+            "filter": {
+                "baseFilter": "creature nonartifact"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "93",
+        "artist": "Svetlin Velinov",
+        "flavorText": "\"For the survival of our people, every conflict must now end in retreat.\"\n—Pythor, Mirran resistance",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/c/bc2bbff9-af57-4858-9351-d148b8c4bc3a.jpg?1783941306",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "A card with Phyrexian mana symbols in its mana cost is each color that appears in that mana cost, regardless of how that cost may have been paid."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "To calculate the mana value of a card with Phyrexian mana symbols in its cost, count each Phyrexian mana symbol as 1."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "If you're at 1 life or less, you can't pay 2 life."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -6753,6 +7538,43 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Whipflare
+{
+    "name": "Whipflare",
+    "manaCost": "{1}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Whipflare deals 2 damage to each nonartifact creature.",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": {
+                "type": "IterationSpace.Group",
+                "filter": {
+                    "baseFilter": "creature nonartifact"
+                }
+            },
+            "body": {
+                "type": "DealDamage",
+                "amount": {
+                    "type": "Fixed",
+                    "amount": 2
+                },
+                "target": "IterationEntity"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "102",
+        "rarity": "UNCOMMON",
+        "artist": "Johann Bodin",
+        "flavorText": "The slag-workers wasted no time in creating their own flare pulses to cleanse the area of the *incompleat*.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/a/5a7e6c10-d066-4967-932f-5b6c8d74568b.jpg?1783941303"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
