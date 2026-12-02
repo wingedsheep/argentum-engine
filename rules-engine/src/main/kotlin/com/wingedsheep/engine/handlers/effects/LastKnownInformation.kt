@@ -117,8 +117,19 @@ fun EffectContext.lkiSnapshotFor(reference: EffectTarget.SingleEntity, entityId:
         is EffectTarget.PipelineTarget -> chosenEntitySnapshots.snapshotFor(entityId)
         EffectTarget.TriggeringEntity -> triggerContext?.triggeringLastKnownSnapshot?.takeIf { it.entityId == entityId }
         EffectTarget.Self -> lastKnownSourceSnapshot?.takeIf { it.entityId == entityId }
+        // The host a departed Aura/Equipment was last attached to, once that host has left too.
+        EffectTarget.EnchantedCreature, EffectTarget.EquippedCreature, EffectTarget.EnchantedPermanent ->
+            departedSourceSnapshot()?.attachedHost?.takeIf { it.entityId == entityId }
         // The latest departure wins: an object this resolution blinked and then moved again.
         EffectTarget.IterationEntity, is EffectTarget.ContextTarget, is EffectTarget.BoundVariable ->
             departedPermanents.lastOrNull { it.entityId == entityId }
         else -> null
     }
+
+/**
+ * The source as it last existed on the battlefield: the snapshot stamped on its ability when it
+ * left, or — for an ability its own departure triggered — the one the trigger carries.
+ */
+fun EffectContext.departedSourceSnapshot(): EntitySnapshot? =
+    lastKnownSourceSnapshot?.takeIf { it.entityId == sourceId }
+        ?: triggerContext?.triggeringLastKnownSnapshot?.takeIf { it.entityId == sourceId }

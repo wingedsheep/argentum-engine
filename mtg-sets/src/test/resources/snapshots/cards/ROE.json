@@ -1990,7 +1990,11 @@
                             "source": {
                                 "type": "FromZone",
                                 "zone": "Graveyard",
-                                "player": "OwnerOfSource"
+                                "player": {
+                                    "type": "OwnerOf",
+                                    "targetDescription": "this",
+                                    "entity": "Self"
+                                }
                             },
                             "storeAs": "graveyardCards"
                         },
@@ -2000,7 +2004,11 @@
                             "destination": {
                                 "type": "ToZone",
                                 "zone": "Library",
-                                "player": "OwnerOfSource",
+                                "player": {
+                                    "type": "OwnerOf",
+                                    "targetDescription": "this",
+                                    "entity": "Self"
+                                },
                                 "placement": "Shuffled"
                             }
                         }
@@ -4115,7 +4123,11 @@
                             "source": {
                                 "type": "FromZone",
                                 "zone": "Graveyard",
-                                "player": "OwnerOfSource"
+                                "player": {
+                                    "type": "OwnerOf",
+                                    "targetDescription": "this",
+                                    "entity": "Self"
+                                }
                             },
                             "storeAs": "graveyardCards"
                         },
@@ -4125,7 +4137,11 @@
                             "destination": {
                                 "type": "ToZone",
                                 "zone": "Library",
-                                "player": "OwnerOfSource",
+                                "player": {
+                                    "type": "OwnerOf",
+                                    "targetDescription": "this",
+                                    "entity": "Self"
+                                },
                                 "placement": "Shuffled"
                             }
                         }

@@ -17,8 +17,7 @@ import io.kotest.matchers.shouldBe
 
 /**
  * An Aura that damages its host's *controller* — "this Aura deals 2 damage to enchanted artifact's
- * controller" (Gremlin Infestation), a pipeline that gathers the enchanted permanent and aims at
- * `ControllerOfPipelineTarget` — is a curse on whoever's permanent it enchants, so the enchant
+ * controller" (Gremlin Infestation), `Player.ControllerOf` the host — is a curse on whoever's permanent it enchants, so the enchant
  * slot reads [TargetPolarity.HARMFUL]. The damage is to a player: a clock, not removal.
  *
  * The decision it changes: with no artifact of the opponent's to enchant, Gremlin Infestation
@@ -34,6 +33,11 @@ class HostControllerDamageAuraPolarityAiTest : ScenarioTestBase() {
             val tags = CardIntentAnalyzer.analyze(card("Gremlin Infestation")).tags
             tags shouldContain IntentTag.DAMAGE_TO_PLAYERS
             withClue("two damage to a player answers no creature") { tags shouldNotContain IntentTag.REMOVAL }
+        }
+
+        test("damage to the enchanted creature's owner reads as a curse on the host too") {
+            TargetPolarityAnalyzer.forSpell(card("Enslave")) shouldBe listOf(TargetPolarity.HARMFUL)
+            CardIntentAnalyzer.analyze(card("Enslave")).tags shouldContain IntentTag.DAMAGE_TO_PLAYERS
         }
 
         test("Gremlin Infestation is not cast on our own artifact") {

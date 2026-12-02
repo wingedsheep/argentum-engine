@@ -1969,7 +1969,7 @@ object CardIntentAnalyzer {
         }
         if (!shufflesSelf) return false
         val leaves = readingLeaves(root)
-        val dug = collectionsFromTop(leaves) { it == Player.You || it == Player.OwnerOfSource }
+        val dug = collectionsFromTop(leaves) { it == Player.You || (it as? Player.OwnerOf)?.entity == EffectTarget.Self }
         return leaves.any {
             it is MoveCollectionEffect && it.from in dug && it.faceDown == null &&
                 (it.destination as? CardDestination.ToZone)?.zone == Zone.BATTLEFIELD
@@ -2276,8 +2276,8 @@ object CardIntentAnalyzer {
         // but those are the discard deck's locks, not a wheel's price.
         // "Its owner's graveyard, hand, and library" (Surgical Extraction), "then that player discards
         // a card" beside a bounce (Recoil): the owner of the target, which is aimed across the table.
-        Player.TargetPlayer, Player.EachTargetedPlayer, Player.TriggeringPlayer, is Player.ContextPlayer, is Player.BoundVariable,
-        is Player.OwnerOf -> !draws
+        Player.TargetPlayer, Player.EachTargetedPlayer, Player.TriggeringPlayer, is Player.ContextPlayer, is Player.BoundVariable -> !draws
+        is Player.OwnerOf -> player.entity is EffectTarget.ContextTarget && !draws
         else -> false
     }
 
@@ -3757,7 +3757,8 @@ object CardIntentAnalyzer {
         val event = ability.trigger as? EventPattern.ZoneChangeEvent ?: return false
         if (event.to != Zone.GRAVEYARD || event.filter.controllerPredicate != ControllerPredicate.OwnedByOpponent) return false
         return readingLeaves(ability.effect).any {
-            it is LoseLifeEffect && it.target == EffectTarget.PlayerRef(Player.OwnerOfTriggeringEntity)
+            it is LoseLifeEffect &&
+                ((it.target as? EffectTarget.PlayerRef)?.player as? Player.OwnerOf)?.entity == EffectTarget.TriggeringEntity
         }
     }
 

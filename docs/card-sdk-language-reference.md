@@ -6562,15 +6562,25 @@ A resolving nonpermanent spell retains its stack instance through serialized eff
   an Aura attached to a player. Once the Aura has left the battlefield, effects and group filters
   (`controlledByEnchantedPlayer()`) read the player it was last attached to (CR 608.2h), so an
   enters trigger still pays off when the Aura is destroyed in response. (Grievous Wound, Overencumbered.)
-- `Player.ControllerOf(desc)` / `Player.OwnerOf(desc)` — controller/owner of the first chosen target.
-- `Player.OwnerOfSource` — the owner of the effect's **source**, read from the source card's
-  `CardComponent.ownerId`, falling back to its captured source/leave-event snapshot when the
-  source no longer exists (including token copies). Snapshot fallback is restricted to the source
-  entity; an unrelated creature that fired a trigger cannot supply its owner. The source-bound sibling of `Player.OwnerOf(desc)`, which needs a chosen
-  target and so can't express an ability that names its own source without targeting it: *"[This
-  creature]'s owner shuffles it into their library and draws three cards"* (Gandalf, Wandering
-  Wizard). Distinct from `Player.You` precisely when ownership and control diverge — a stolen
-  permanent's ability still acts on its owner. Reach for `Player.You` whenever the text says "you".
+- `Player.ControllerOf(desc, entity = ContextTarget(0))` — the controller of `entity`, by default the first
+  chosen target. `ControllerOf("enchanted artifact", EffectTarget.EnchantedPermanent)` is an attachment's
+  host: "deals 2 damage to enchanted artifact's controller" (Gremlin Infestation), read as the host last
+  existed once it has left the battlefield (CR 608.2h).
+- `Player.OwnerOf(desc, entity = ContextTarget(0))` — the owner of `entity`, by default the first chosen
+  target. Use it whenever the text says "its owner" and ownership can differ from control. Named readings:
+  - `Player.OwnerOfSource` (`entity = Self`) — "[This creature]'s owner shuffles it into their library and
+    draws three cards" (Gandalf, Wandering Wizard). Reach for `Player.You` whenever the text says "you".
+  - `Player.OwnerOfTriggeringEntity` (`entity = TriggeringEntity`) — Reincarnation ("when that creature dies
+    this turn, return a creature card from its owner's graveyard …") =
+    `CreateDelayedTrigger(Pipeline { gather(FromZone(GRAVEYARD, Player.OwnerOfTriggeringEntity, Creature)) →
+    chooseExactly(1) → move(→ BATTLEFIELD, underOwnersControl = true) }, Triggers.self.dies(),
+    watchedTarget = creature, expiry = EndOfTurn)`.
+  - `Player.OwnerOfIterationEntity` (`entity = IterationEntity`) — "each player who owns a spell you cast this
+    way loses life equal to its mana value" (Kefka, Dancing Mad) as a `ForEachInCollection` body.
+  - `OwnerOf("enchanted creature", EffectTarget.EnchantedCreature)` — "enchanted creature deals 1 damage to its
+    owner" (Enslave): `DealDamage(1, PlayerRef(OwnerOf(…)), damageSource = EnchantedCreature)`.
+
+  Read off the card in any zone; a token that has ceased to exist answers from its last-known information.
 - `Player.ControllerOfIterationEntity` — the controller of the entity an enclosing `ForEachInGroup` is
   **currently iterating over**: "for each attacking red creature, … unless **its controller** pays
   {2}{R}" (Heroism, Tidal Flats). Distinct from `Player.ControllerOfSource`, which stays the
@@ -6579,13 +6589,6 @@ A resolving nonpermanent spell retains its stack instance through serialized eff
   printed "its" refers to the loop variable. It survives the pay-or-decline pause: a `PayOrSufferEffect`
   nested in the loop carries the iteration binding into its continuation, so the consequence still knows
   which creature "its" meant after the toll is declined.
-- `Player.OwnerOfIterationEntity` — the **owner** of the entity an enclosing ForEach-over-entities is
-  currently iterating over: "then each player who owns a spell you cast this way loses life equal to its
-  mana value" (Kefka, Dancing Mad) is `ForEachInCollection(cast, LoseLife(manaValueOf(IterationEntity),
-  PlayerRef(Player.OwnerOfIterationEntity)))`. Distinct from `Player.ControllerOfIterationEntity` exactly
-  when ownership and control diverge — a spell you cast out of an opponent's graveyard is yours to control
-  and theirs to own — and from `Player.OwnerOfSource` / `Player.OwnerOf`, which read the source and the
-  first chosen target. Null outside a ForEach-over-entities.
 - `Player.ControllerOfAffectedEntity` — the controller of the permanent a **continuous effect is
   currently modifying** (the player-side twin of `EffectTarget.AffectedEntity`): "enchanted creature gets
   -X/-0, where X is the number of cards in **its controller's** graveyard" (Disturbing Conversion) is
@@ -6642,16 +6645,6 @@ A resolving nonpermanent spell retains its stack instance through serialized eff
   `Patterns.Library.mill(DynamicAmount.ContextProperty(TRIGGER_DAMAGE_AMOUNT),
   EffectTarget.ControllerOfTriggeringEntity)`; Mesmeric Orb is the same shape on
   `Triggers.<subject>.becomesUntapped()`.
-- `Player.OwnerOfTriggeringEntity` — the **owner** of the triggering entity: the ownership
-  counterpart of `Player.ControllerOfTriggeringEntity`, which follows control and so names the wrong
-  player for a creature that died stolen. `Player.OwnerOf` reads the first *chosen target*, which a
-  fired watched-creature delayed trigger doesn't have. Read off the card (it keeps its owner in the
-  graveyard), else the trigger's last-known snapshot for a token that ceased to exist. Reincarnation
-  ("when that creature dies this turn, return a creature card from its owner's graveyard to the
-  battlefield under the control of that creature's owner") =
-  `CreateDelayedTrigger(Pipeline { gather(FromZone(GRAVEYARD, Player.OwnerOfTriggeringEntity,
-  Creature)) → chooseExactly(1) → move(→ BATTLEFIELD, underOwnersControl = true) },
-  Triggers.self.dies(), watchedTarget = creature, expiry = EndOfTurn)`.
 - `Player.ControllerOfGrantingSource` — the controller of the **granting permanent**: the `Player`
   half of `EffectTarget.GrantingSource`. A granted ability's source is the permanent it was granted
   *to*, so `Player.You` / `Player.ControllerOfSource` name the bearer's controller — the player who
@@ -6711,6 +6704,10 @@ A resolving nonpermanent spell retains its stack instance through serialized eff
   amount, …).
 - `EnchantedCreature` / `EquippedCreature` — resolve via `AttachedToComponent`; requires the state-aware
   `resolveTarget(state, target)` overload.
+  Once the attachment has itself left the battlefield, the reference means the host it was last attached to
+  (CR 608.2h): an action does nothing if that object has left too (CR 400.7, even when it came back under the
+  same id), while a value read — a damage source's keywords, its owner, controller or power — uses the host as
+  it last existed, including a token that has ceased to exist.
 - `EnchantedPermanent` — same `AttachedToComponent` resolution as `EnchantedCreature`, but type-agnostic; use for
   Auras that enchant non-creature permanents (e.g. Wellspring enchants a land: "gain control of enchanted land").
 - `AttackedBy(attacker = TriggeringEntity)` — "the player or planeswalker [attacker] is attacking":
@@ -11264,7 +11261,7 @@ Dominant back faces that "stay" instead self-exile on their final chapter, dodgi
   - **Players named through this resolution are fixed at scheduling.** A `DrawCards` / `DrawUpTo`
     inside `effect` whose player is a context-bound reference — `TargetController` ("its
     controller"), `ContextTarget(n)`, a bound variable or pipeline slot, `PlayerRef(TargetPlayer /
-    TargetOpponent / Any / ContextPlayer / ControllerOf / OwnerOf)` — is baked to that player's id
+    TargetOpponent / Any / ContextPlayer)`, or `ControllerOf` / `OwnerOf` a `ContextTarget` — is baked to that player's id
     when the trigger is created, because the targets (and a countered spell) are gone by the time it
     fires. `Controller`, `PlayerRef(You / Each / EachOpponent / TriggeringPlayer)` stay symbolic;
     `TriggeringPlayer` is rebound to `fireOnPlayer` at fire time. **Arcane Denial**: "Its controller

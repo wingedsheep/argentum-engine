@@ -275,4 +275,13 @@ class RetiredSdkTypeLiftTest : FunSpec({
         val current = tracker("CARDS_DRAWN")
         RetiredSdkTypeLift.lift(current) shouldBe current
     }
+
+    test("the retired role-specific owners become OwnerOf over the entity they named") {
+        lifted(Player.serializer(), old("OwnerOfSource")) shouldBe Player.OwnerOfSource
+        lifted(Player.serializer(), old("OwnerOfTriggeringEntity")) shouldBe Player.OwnerOfTriggeringEntity
+        lifted(Player.serializer(), old("OwnerOfIterationEntity")) shouldBe Player.OwnerOfIterationEntity
+        // Nested, as a saved script carries it.
+        lifted(EffectTarget.serializer(), old("PlayerRef", "player" to old("OwnerOfSource"))) shouldBe
+            EffectTarget.PlayerRef(Player.OwnerOfSource)
+    }
 })

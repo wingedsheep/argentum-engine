@@ -144,6 +144,18 @@ data class EntitySnapshot(
     val copyOfOriginalName: String? = null,
     /** For auras/equipment: the entity this was attached to when it left (enchanted-creature dies triggers). */
     val attachedTo: EntityId? = null,
+    /** The identity [attachedTo] had then, so a host that left and came back isn't mistaken for it (CR 400.7). */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val attachedToRef: com.wingedsheep.engine.state.ObjectRef? = null,
+    /**
+     * The host as it last existed on the battlefield, once it has left too — before this attachment
+     * or after it. "Enchanted creature" then still has the keywords, controller and owner it had,
+     * even for a token that has ceased to exist (CR 608.2h).
+     */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val attachedHost: EntitySnapshot? = null,
     /**
      * True if this permanent had at least one Equipment attached when it left the battlefield. The
      * live attachment links are torn down by the exit cleanup, so leaves/dies triggers asking "was
@@ -596,6 +608,7 @@ fun captureCardInHandSnapshots(state: GameState, ids: List<EntityId>): List<Enti
  */
 fun captureLastKnown(state: GameState, entityId: EntityId): EntitySnapshot {
     val container = state.getEntity(entityId)
+    val attachedTo = container?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()?.targetId
     return captureEntitySnapshots(listOf(entityId), state).single().copy(
         typeLine = projectedTypeLine(state, entityId),
         keywords = state.projectedState.getKeywords(entityId),
@@ -622,6 +635,8 @@ fun captureLastKnown(state: GameState, entityId: EntityId): EntitySnapshot {
         wasMonstrous = container?.has<com.wingedsheep.engine.state.components.battlefield.MonstrousComponent>() == true,
         castFromZone = container?.let(::castFromZoneOf),
         enteredFromZone = container?.get<com.wingedsheep.engine.state.components.battlefield.EnteredFromZoneComponent>()?.zone,
+        attachedTo = attachedTo,
+        attachedToRef = attachedTo?.let(state::objectRef),
         attachmentIds = attachmentIdsOf(state, entityId),
         attachments = attachmentLkiOf(state, entityId),
         // The cost strips the cast-choices bag too; "the last noted …" reads it from here.
@@ -644,6 +659,11 @@ data class AttachmentLki(
 ) {
     fun hasSubtype(subtype: Subtype): Boolean = subtypes.any { it.equals(subtype.value, ignoreCase = true) }
 }
+
+/** This departed attachment's snapshot once [departed] leaves too, if that is the host it was attached to. */
+fun EntitySnapshot.withHostDeparture(departed: EntitySnapshot): EntitySnapshot =
+    if (attachedHost == null && attachedToRef != null && attachedToRef == departed.objectRef) copy(attachedHost = departed)
+    else this
 
 /**
  * The attachments of [entityId] right now, each with its projected controller and subtypes

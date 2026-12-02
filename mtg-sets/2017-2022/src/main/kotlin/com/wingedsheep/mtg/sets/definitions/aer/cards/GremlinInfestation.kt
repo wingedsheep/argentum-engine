@@ -6,8 +6,8 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 
@@ -20,9 +20,9 @@ import com.wingedsheep.sdk.scripting.targets.TargetObject
  * When enchanted artifact is put into a graveyard, create a 2/2 red Gremlin creature token.
  *
  * The end-step trigger is the Aura controller's ("your end step"), so the damage recipient is
- * found at resolution: gather the enchanted artifact, then deal damage to that permanent's
- * current controller (`controllerOf()` reads the projected controller, so a stolen artifact
- * points at its new controller). The graveyard trigger is `Triggers.attached.dies()` — the
+ * found at resolution: the enchanted artifact's projected controller, so a stolen artifact
+ * points at its new controller — or, once the artifact has left with the trigger on the stack,
+ * the player who last controlled it (CR 608.2h). The graveyard trigger is `Triggers.attached.dies()` — the
  * same put-into-a-graveyard-from-the-battlefield event for a noncreature permanent — and the
  * Aura's controller creates the token (2017-02-09 ruling).
  */
@@ -38,10 +38,10 @@ val GremlinInfestation = card("Gremlin Infestation") {
 
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.END)
-        effect = Effects.Pipeline {
-            val artifact = gather(CardSource.Entity(EffectTarget.EnchantedPermanent), name = "enchantedArtifact")
-            run(Effects.DealDamage(2, artifact.controllerOf()))
-        }
+        effect = Effects.DealDamage(
+            2,
+            EffectTarget.PlayerRef(Player.ControllerOf("enchanted artifact", EffectTarget.EnchantedPermanent)),
+        )
         description = "At the beginning of your end step, this Aura deals 2 damage to enchanted artifact's controller."
     }
 

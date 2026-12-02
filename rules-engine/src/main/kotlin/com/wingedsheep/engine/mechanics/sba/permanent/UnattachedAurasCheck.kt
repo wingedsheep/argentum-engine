@@ -134,7 +134,7 @@ class UnattachedAurasCheck(
             // graveyard; an Equipment unattaches and stays on the battlefield.
             val hostLeft = container.get<AttachmentHostLeftComponent>()
             if (hostLeft != null) {
-                newState = newState.updateEntity(entityId) { c -> c.without<AttachmentHostLeftComponent>() }
+                val unmark = { st: GameState -> st.updateEntity(entityId) { c -> c.without<AttachmentHostLeftComponent>() } }
                 // Only act on the marker while the attachment is *still* pointing at the host that
                 // left (or is already unattached) — the marker exists for the blink case where the
                 // host returns under the same EntityId. If an effect has re-attached it to a
@@ -155,17 +155,19 @@ class UnattachedAurasCheck(
                             newState, entityId, cardComponent,
                             lastKnownAttachedTo = hostLeft.lastKnownHostId
                         )
-                        newState = result.newState
+                        // Consumed only now: the Aura's own departure freezes the host it recorded.
+                        newState = unmark(result.newState)
                         events.addAll(result.events)
                     } else {
                         // CR 704.5n: an Equipment whose host left becomes unattached but stays on
                         // the battlefield.
-                        val (detached, unattachEvents) = unattachEmittingEvent(newState, entityId)
+                        val (detached, unattachEvents) = unattachEmittingEvent(unmark(newState), entityId)
                         newState = detached
                         events.addAll(unattachEvents)
                     }
                     continue
                 }
+                newState = unmark(newState)
             }
 
             val attachedTo = container.get<AttachedToComponent>()

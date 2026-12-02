@@ -12234,7 +12234,11 @@
                         "source": {
                             "type": "FromZone",
                             "zone": "Graveyard",
-                            "player": "OwnerOfTriggeringEntity",
+                            "player": {
+                                "type": "OwnerOf",
+                                "targetDescription": "that creature",
+                                "entity": "TriggeringEntity"
+                            },
                             "filter": "creature"
                         },
                         "storeAs": "gathered0"
@@ -14753,7 +14757,11 @@
                                                 },
                                                 "newOwner": {
                                                     "type": "PlayerRef",
-                                                    "player": "OwnerOfSource"
+                                                    "player": {
+                                                        "type": "OwnerOf",
+                                                        "targetDescription": "this",
+                                                        "entity": "Self"
+                                                    }
                                                 }
                                             },
                                             {

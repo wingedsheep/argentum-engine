@@ -10293,7 +10293,11 @@
                                                 "destination": {
                                                     "type": "ToZone",
                                                     "zone": "Hand",
-                                                    "player": "OwnerOfSource"
+                                                    "player": {
+                                                        "type": "OwnerOf",
+                                                        "targetDescription": "this",
+                                                        "entity": "Self"
+                                                    }
                                                 }
                                             }
                                         ]

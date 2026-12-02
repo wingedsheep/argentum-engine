@@ -9134,7 +9134,11 @@
                         "effects": [
                             {
                                 "type": "GatherUntilMatch",
-                                "player": "OwnerOfSource",
+                                "player": {
+                                    "type": "OwnerOf",
+                                    "targetDescription": "this",
+                                    "entity": "Self"
+                                },
                                 "filter": "name:Mirror-Mad Phantasm",
                                 "storeMatch": "matched0",
                                 "storeRevealed": "revealed0"
@@ -9160,7 +9164,11 @@
                                 "destination": {
                                     "type": "ToZone",
                                     "zone": "Battlefield",
-                                    "player": "OwnerOfSource"
+                                    "player": {
+                                        "type": "OwnerOf",
+                                        "targetDescription": "this",
+                                        "entity": "Self"
+                                    }
                                 }
                             },
                             {
@@ -9169,7 +9177,11 @@
                                 "destination": {
                                     "type": "ToZone",
                                     "zone": "Graveyard",
-                                    "player": "OwnerOfSource"
+                                    "player": {
+                                        "type": "OwnerOf",
+                                        "targetDescription": "this",
+                                        "entity": "Self"
+                                    }
                                 }
                             }
                         ]

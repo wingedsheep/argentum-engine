@@ -676,7 +676,9 @@ data class AttachmentsComponent(
  */
 @Serializable
 data class AttachmentHostLeftComponent(
-    val lastKnownHostId: EntityId
+    val lastKnownHostId: EntityId,
+    /** The host as it last existed, so the attachment can name it once it has left too (CR 608.2h). */
+    val hostSnapshot: com.wingedsheep.engine.state.components.stack.EntitySnapshot? = null,
 ) : Component
 
 /**

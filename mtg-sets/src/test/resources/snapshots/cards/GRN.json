@@ -4741,7 +4741,11 @@
                             "type": "ShuffleLibrary",
                             "target": {
                                 "type": "PlayerRef",
-                                "player": "OwnerOfSource"
+                                "player": {
+                                    "type": "OwnerOf",
+                                    "targetDescription": "this",
+                                    "entity": "Self"
+                                }
                             }
                         }
                     ]
@@ -14350,7 +14354,11 @@
                         "permanent": "IterationEntity",
                         "newController": {
                             "type": "PlayerRef",
-                            "player": "OwnerOfIterationEntity"
+                            "player": {
+                                "type": "OwnerOf",
+                                "targetDescription": "it",
+                                "entity": "IterationEntity"
+                            }
                         }
                     }
                 },
