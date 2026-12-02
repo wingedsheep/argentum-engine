@@ -77,4 +77,28 @@ class AuriokSurvivorsScenarioTest : FunSpec({
         driver.state.getGraveyard(you).contains(sword) shouldBe true
         driver.pendingDecision shouldBe null
     }
+
+    test("if Auriok Survivors left the battlefield, the Equipment still returns unattached") {
+        val driver = createDriver()
+        val you = driver.activePlayer!!
+        val sword = driver.putCardInGraveyard(you, "Bonesplitter")
+        val survivors = driver.putCardInHand(you, "Auriok Survivors")
+        driver.giveMana(you, Color.WHITE, 1)
+        driver.giveColorlessMana(you, 5)
+        driver.castSpell(you, survivors)
+        driver.bothPass() // resolve the creature; its ETB trigger asks for a target
+        driver.submitTargetSelection(you, listOf(sword))
+
+        // Survivors is removed while its trigger waits on the stack.
+        driver.moveToGraveyard(survivors)
+        driver.state.getBattlefield(you).contains(survivors) shouldBe false
+
+        driver.bothPass() // resolve the ETB trigger
+        driver.submitYesNo(you, true) // return it
+        if (driver.pendingDecision != null) driver.submitYesNo(you, true) // try to attach it
+
+        driver.state.getBattlefield(you).contains(sword) shouldBe true
+        driver.state.getEntity(sword)?.get<AttachedToComponent>() shouldBe null
+        driver.pendingDecision shouldBe null
+    }
 })

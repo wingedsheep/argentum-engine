@@ -291,12 +291,10 @@ object SynergyAxes {
             // Carrying counters from one permanent to another — The Ozolith banking a leaving
             // creature's counters and moving them on, Essence Channeler's "put its counters on target
             // creature you control", Aetherborn Marauder gathering them from your other permanents —
-            // or proliferating them —
             // cashes in the +1/+1 counters the deck puts down: with none
             // placed, the move carries nothing.
             if (scripts.any { script ->
-                    (listOfNotNull(script.spellEffect) + script.triggeredAbilities.map { it.effect } +
-                        script.activatedAbilities.map { it.effect })
+                    (script.triggeredAbilities.map { it.effect } + script.activatedAbilities.map { it.effect })
                         .any(::carriesCounters)
                 }
             ) add(SynergyAxis.PLUS_COUNTERS)
@@ -897,10 +895,7 @@ object SynergyAxes {
         (it is ForEachEffect && carriesCounters(it.body)) ||
             it is MoveAllCountersEffect || it is MoveAllLastKnownCountersEffect || it is MoveCountersEffect ||
             it is MoveChosenCountersToTargetEffect || it is MoveCountersEachKindMissingEffect ||
-            (it is DoubleCountersEffect && (it.counterType == null || it.counterType == CounterType.PLUS_ONE_PLUS_ONE)) ||
-            // Proliferate (Viral Drake, Tezzeret's Gambit) adds one more of each kind already there:
-            // with no +1/+1 counters down, it grows nothing.
-            it is com.wingedsheep.sdk.scripting.effects.ProliferateEffect
+            (it is DoubleCountersEffect && (it.counterType == null || it.counterType == CounterType.PLUS_ONE_PLUS_ONE))
     }
 
     /**

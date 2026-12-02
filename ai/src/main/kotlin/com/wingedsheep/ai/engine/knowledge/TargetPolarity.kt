@@ -943,10 +943,14 @@ object TargetPolarityAnalyzer {
         // the new type exposes — their land turned into an artifact our removal now reaches — or
         // enables — our creature counted by an artifact payoff — so neither side is fixed. Only when
         // nothing else reads the slot: beside a lock (Xathrid Gorgon's petrify) the lock decides.
-        // A creature type is an animation, read above, not this.
-        for (leaf in leaves) {
-            if (leaf !is AddCardTypeEffect || leaf.cardType.equals("CREATURE", ignoreCase = true)) continue
+        // A creature type added to the same target (Mech Hangar's "becomes an artifact creature")
+        // is an animation, not a bare type, so that slot isn't read here.
+        val addsType = leaves.filterIsInstance<AddCardTypeEffect>()
+        val animated = addsType.filter { it.cardType.equals("CREATURE", ignoreCase = true) }
+            .mapNotNull { slotOf(it.target, requirements) }.toSet()
+        for (leaf in addsType) {
             val slot = slotOf(leaf.target, requirements) ?: continue
+            if (slot in animated) continue
             if (perSlot[slot].isEmpty()) perSlot[slot] += TargetPolarity.FLEXIBLE
         }
         for (slot in animateSlots(leaves, requirements)) {
