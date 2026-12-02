@@ -22,7 +22,8 @@
  */
 import { useCallback, useRef, useState } from 'react'
 import { useGameStore } from '@/store/gameStore'
-import type { AiDeckSpec, AiDeckSpecView } from '@/types'
+import type { AiDeckSpec, AiDeckSpecView, PrintingRef } from '@/types'
+import { serializePrintings } from '@/store/deckLibrary'
 import { autoBuiltDeckSize } from '@/utils/deckLegality'
 import { DeckPicker } from '../ui/DeckPicker'
 import { DeckPickerModal } from '../ui/DeckPickerModal'
@@ -128,10 +129,18 @@ export function AiDeckChooser({
   // Deduped like the human picker's submission path: DeckPicker re-emits its current deck on every
   // render, and each send costs a re-roll and a lobby broadcast.
   const handleDeckChange = useCallback(
-    (deckList: Record<string, number>, commander?: string | null) => {
+    (
+      deckList: Record<string, number>,
+      commander?: string | null,
+      _sideboard?: Record<string, number>,
+      _secondCommander?: string | null,
+      _companion?: string | null,
+      _deckFormat?: string | null,
+      printings: Readonly<Record<string, PrintingRef>> = {},
+    ) => {
       const total = Object.values(deckList).reduce((a, b) => a + b, 0)
       if (total === 0) return
-      const key = `${Object.entries(deckList).sort().map(([n, c]) => `${n}:${c}`).join('|')}|${commander ?? ''}`
+      const key = `${Object.entries(deckList).sort().map(([n, c]) => `${n}:${c}`).join('|')}|${commander ?? ''}|${serializePrintings(printings)}`
       if (key === lastDeckKeyRef.current) return
       lastDeckKeyRef.current = key
       onSpecChange({
@@ -139,6 +148,7 @@ export function AiDeckChooser({
         deckList,
         label: 'Chosen deck',
         commander: commander ?? null,
+        printings,
       } satisfies AiDeckSpec)
     },
     [onSpecChange],

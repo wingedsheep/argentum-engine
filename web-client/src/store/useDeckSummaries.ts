@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { PrintingRef } from '@/types'
 import type { SavedDeck } from '@/store/deckLibrary'
-import { mergeCommanderIntoCards } from '@/store/deckLibrary'
+import { mergeCommanderIntoCards, pinnedPrintingsOf } from '@/store/deckLibrary'
 import type { StarterDeckSummary } from '@/store/useStarterDecks'
 
 /** The server's summary shape — shared with the starter decks. */
@@ -26,12 +26,7 @@ interface SummaryRequestDeck {
 const cache = new Map<string, DeckGlance>()
 
 function requestFor(deck: SavedDeck): SummaryRequestDeck {
-  const printings: Record<string, PrintingRef> = {}
-  for (const e of deck.entries ?? []) if (e.printing) printings[e.name] = e.printing
-  if (deck.commander && deck.commanderPrinting) printings[deck.commander] = deck.commanderPrinting
-  if (deck.commander && deck.secondCommander && deck.secondCommanderPrinting) {
-    printings[deck.secondCommander] = deck.secondCommanderPrinting
-  }
+  const printings = pinnedPrintingsOf(deck)
   return {
     // Both commanders of a partner pair are part of the deck list the summary describes.
     cards: mergeCommanderIntoCards(deck.cards, deck.commander, deck.commander ? deck.secondCommander : null),

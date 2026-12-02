@@ -103,6 +103,7 @@ data class PersistentLobbyPlayer(
     val isAi: Boolean = false,
     val aiModelOverride: String? = null,
     val submittedSideboard: Map<String, Int> = emptyMap(),  // cardName -> count (outside the game)
+    val printings: Map<String, com.wingedsheep.sdk.model.PrintingRef> = emptyMap(),  // cardName -> chosen printing
 )
 
 /**

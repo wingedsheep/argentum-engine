@@ -2,6 +2,7 @@ package com.wingedsheep.gameserver.lobby
 
 import com.wingedsheep.sdk.core.DeckFormat
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.model.PrintingRef
 import java.util.UUID
 
 /**
@@ -205,4 +206,6 @@ data class QuickGameLobbyPlayer(
      * legal there. Null for a pasted list, a random pool, or a claim that didn't check out.
      */
     var deckFormat: com.wingedsheep.sdk.core.DeckFormat? = null,
+    /** The printings picked for [deckList] and its commanders, card name → printing. Art only. */
+    var printings: Map<String, PrintingRef> = emptyMap(),
 )

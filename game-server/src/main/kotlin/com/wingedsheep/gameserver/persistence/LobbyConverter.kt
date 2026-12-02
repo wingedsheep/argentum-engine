@@ -59,7 +59,8 @@ fun TournamentLobby.toPersistent(): PersistentTournamentLobby {
                 currentSpectatingGameId = playerState.identity.currentSpectatingGameId,
                 isAi = playerState.identity.isAi,
                 aiModelOverride = playerState.identity.aiModelOverride,
-                submittedSideboard = playerState.submittedSideboard
+                submittedSideboard = playerState.submittedSideboard,
+                printings = playerState.printings,
             )
         },
         cubeName = cube?.name,
@@ -225,7 +226,8 @@ fun restoreTournamentLobby(
             currentPack = currentPack,
             packQueue = packQueue,
             submittedDeck = persistentPlayer.submittedDeck,
-            submittedSideboard = persistentPlayer.submittedSideboard
+            submittedSideboard = persistentPlayer.submittedSideboard,
+            printings = persistentPlayer.printings,
         )
         lobby.players[playerId] = playerState
     }

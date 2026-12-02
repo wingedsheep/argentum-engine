@@ -2,6 +2,7 @@ package com.wingedsheep.gameserver.handler
 
 import com.wingedsheep.gameserver.ai.AiGameManager
 import com.wingedsheep.gameserver.ai.AiWebSocketSession
+import com.wingedsheep.gameserver.deck.DeckPrintings
 import com.wingedsheep.gameserver.deck.SideboardSanitizer
 import com.wingedsheep.ai.engine.SealedDeckGenerator
 import com.wingedsheep.gameserver.protocol.ClientMessage
@@ -176,7 +177,11 @@ class GamePlayHandler(
         val sideboard = randomDeck?.sideboard
             ?: sanitizeSideboard(message.sideboard, playerSession.playerName)
         val companion = if (randomDeck != null) null else sanitizeCompanion(message.companion)
-        gameSession.addPlayer(playerSession, deckList, sideboard = sideboard, companion = companion)
+        val printings = if (randomDeck != null) emptyMap() else DeckPrintings.resolve(printingRegistry, message.cardEntries)
+        gameSession.addPlayer(
+            playerSession, DeckPrintings.apply(deckList, printings),
+            sideboard = DeckPrintings.apply(sideboard, printings), companion = companion,
+        )
 
         // Store player info for persistence
         val token = sessionRegistry.getTokenByWsId(session.id)
@@ -320,7 +325,11 @@ class GamePlayHandler(
         val sideboard = randomDeck?.sideboard
             ?: sanitizeSideboard(message.sideboard, playerSession.playerName)
         val companion = if (randomDeck != null) null else sanitizeCompanion(message.companion)
-        gameSession.addPlayer(playerSession, deckList, sideboard = sideboard, companion = companion)
+        val printings = if (randomDeck != null) emptyMap() else DeckPrintings.resolve(printingRegistry, message.cardEntries)
+        gameSession.addPlayer(
+            playerSession, DeckPrintings.apply(deckList, printings),
+            sideboard = DeckPrintings.apply(sideboard, printings), companion = companion,
+        )
 
         // Store player info for persistence
         val token = sessionRegistry.getTokenByWsId(session.id)

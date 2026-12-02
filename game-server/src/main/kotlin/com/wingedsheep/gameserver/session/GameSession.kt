@@ -36,6 +36,7 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.CardEntry
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.model.PrintingRef
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import org.slf4j.LoggerFactory
@@ -202,6 +203,8 @@ class GameSession(
      * (CR 702.124). Absent = no commander.
      */
     private val commanderCardNames = mutableMapOf<EntityId, List<String>>()
+    /** Per-player commander printings, commander name → the printing its owner picked. */
+    private val commanderPrintings = mutableMapOf<EntityId, Map<String, PrintingRef>>()
     /**
      * Per-player revealed companion (CR 702.139) — the name of one of that player's sideboard cards.
      * Absent = no companion. Carried into [Deck.companion] at game start; the engine reveals it.
@@ -465,6 +468,7 @@ class GameSession(
         commanderCardNames: List<String> = emptyList(),
         sideboard: Map<String, Int> = emptyMap(),
         companion: String? = null,
+        commanderPrintings: Map<String, PrintingRef> = emptyMap(),
     ): EntityId {
         require(!isFull) { "Game session is full" }
 
@@ -486,8 +490,10 @@ class GameSession(
         if (companionName != null) companions[playerId] = companionName else companions.remove(playerId)
         if (commanderCardNames.isNotEmpty()) {
             this.commanderCardNames[playerId] = commanderCardNames
+            this.commanderPrintings[playerId] = commanderPrintings.filterKeys { it in commanderCardNames }
         } else {
             this.commanderCardNames.remove(playerId)
+            this.commanderPrintings.remove(playerId)
         }
         playerSession.currentGameSessionId = sessionId
 
@@ -718,6 +724,8 @@ class GameSession(
         require(isReady) { "Game session not ready - need $maxPlayers players with deck lists" }
 
         val playerConfigs = players.map { (playerId, session) ->
+            val commanders = commanderCardNames[playerId].orEmpty()
+            val printings = commanderPrintings[playerId].orEmpty()
             PlayerConfig(
                 name = session.playerName,
                 deck = Deck(
@@ -725,9 +733,13 @@ class GameSession(
                     cardEntries = deckLists[playerId]!!.map(::cardEntryFromIdentifier),
                     sideboard = sideboards[playerId].orEmpty().map(::cardEntryFromIdentifier),
                     companion = companions[playerId],
+                    commander = commanders.getOrNull(0),
+                    commanderPrinting = commanders.getOrNull(0)?.let(printings::get),
+                    secondCommander = commanders.getOrNull(1),
+                    secondCommanderPrinting = commanders.getOrNull(1)?.let(printings::get),
                 ),
                 playerId = playerId,  // Pass existing player ID to the engine
-                commanderCardNames = commanderCardNames[playerId].orEmpty(),
+                commanderCardNames = commanders,
             )
         }
 
@@ -785,7 +797,7 @@ class GameSession(
         if (dash <= 0 || dash == coordinates.lastIndex) return CardEntry(identifier)
         return CardEntry(
             name = identifier.substring(0, separator),
-            printing = com.wingedsheep.sdk.model.PrintingRef(
+            printing = PrintingRef(
                 setCode = coordinates.substring(0, dash),
                 collectorNumber = coordinates.substring(dash + 1),
             ),

@@ -9,7 +9,7 @@ import type {
   FfaState,
   SpectatingState,
 } from './types'
-import type { AiDeckSpec, GameRules, TournamentFormat, LobbyGameMode } from '@/types'
+import type { AiDeckSpec, GameRules, PrintingRef, TournamentFormat, LobbyGameMode } from '@/types'
 import {
   createCreateTournamentLobbyMessage,
   createJoinLobbyMessage,
@@ -31,6 +31,7 @@ import {
   createAddDisconnectTimeMessage,
   createKickPlayerMessage,
 } from '@/types'
+import { toCardEntries } from '@/store/deckLibrary'
 import { trackEvent } from '@/utils/analytics.ts'
 import { getWebSocket, clearLobbyId, clearDeckState, loadLobbyId } from './shared'
 
@@ -88,6 +89,8 @@ export interface LobbySliceActions {
     secondCommander?: string | null,
     /** The deck's companion (CR 702.139), a sideboard card; null for none. */
     companion?: string | null,
+    /** The printings picked for the deck and its commanders, card name → printing. */
+    printings?: Readonly<Record<string, PrintingRef>>,
   ) => void
   /** Unsubmit (and re-edit) a previously submitted lobby deck. */
   unsubmitLobbyDeck: () => void
@@ -197,14 +200,21 @@ export const createLobbySlice: SliceCreator<LobbySlice> = (set, get) => ({
     set({ spectatingState: state })
   },
 
-  submitLobbyDeck: (deckList, commander, sideboard, secondCommander, companion) => {
+  submitLobbyDeck: (deckList, commander, sideboard, secondCommander, companion, printings = {}) => {
     trackEvent('premade_deck_submitted', {
       deck_size: Object.values(deckList).reduce((a, b) => a + b, 0),
       has_commander: !!commander,
     })
     getWebSocket()?.send(
       createSubmitSealedDeckMessage(
-        deckList, commander, undefined, undefined, sideboard, secondCommander, undefined, companion,
+        deckList,
+        commander,
+        toCardEntries(deckList, printings),
+        commander ? printings[commander] : undefined,
+        sideboard,
+        secondCommander,
+        secondCommander ? printings[secondCommander] : undefined,
+        companion,
       ),
     )
   },

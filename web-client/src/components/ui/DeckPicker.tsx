@@ -26,6 +26,7 @@ import type { AvailableSet } from '@/types/messages'
 import {
   type SavedDeck,
   commandersOf,
+  pinnedPrintingsOf,
   mergeCommanderIntoCards,
   stripCommanderFromCards,
 } from '@/store/deckLibrary'
@@ -77,6 +78,8 @@ export interface DeckPickerProps {
      * a deck for it.
      */
     deckFormat?: string | null,
+    /** The printings the chosen deck pins, card name → printing, its commanders' included. */
+    printings?: Readonly<Record<string, PrintingRef>>,
   ) => void
   onValidityChange?: (isValid: boolean) => void
   /** Set selection for quick-game Random decks. Empty means the server chooses a set. */
@@ -479,6 +482,23 @@ export function DeckPicker({
     return null
   }, [tab, decks, selectedSavedId, examples, selectedExampleId])
 
+  // The art picked for the chosen deck: a saved deck's pins, or a starter's. A pasted list has none.
+  const currentPrintings: Readonly<Record<string, PrintingRef>> = useMemo(() => {
+    if (tab === 'saved') {
+      const saved = decks.find((d) => d.id === selectedSavedId)
+      return saved ? pinnedPrintingsOf(saved) : {}
+    }
+    if (tab === 'examples') {
+      const ex = examples.find((e) => e.id === selectedExampleId)
+      if (!ex) return {}
+      return {
+        ...ex.printings,
+        ...(ex.commander && ex.commanderPrinting ? { [ex.commander]: ex.commanderPrinting } : {}),
+      }
+    }
+    return {}
+  }, [tab, decks, selectedSavedId, examples, selectedExampleId])
+
   // Strip the commander out of `currentDeck` before crossing the network boundary. `currentDeck`
   // keeps the commander baked in so the totalCards display reads "100 cards" for a Commander
   // deck, but the server's `Deck.cards` is documented as the library only (CR 903.6a) — the
@@ -498,10 +518,11 @@ export function DeckPicker({
     if (tab !== 'random' && Object.keys(currentDeck).length === 0) return
     onDeckChange(
       deckListForServer, currentCommander, currentSideboard, currentSecondCommander, currentCompanion, currentFormat,
+      currentPrintings,
     )
   }, [
     tab, currentDeck, deckListForServer, currentCommander, currentSecondCommander, currentSideboard, currentCompanion,
-    currentFormat, onDeckChange,
+    currentFormat, currentPrintings, onDeckChange,
   ])
 
   // Server-side validation when the deck is non-empty.

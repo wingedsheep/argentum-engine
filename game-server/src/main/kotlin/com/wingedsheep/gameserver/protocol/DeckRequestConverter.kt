@@ -68,41 +68,23 @@ object DeckRequestConverter {
     }
 
     /**
-     * A commander-shaped submission in the wire convention — [deckList] and [cardEntries] count
-     * each commander once, the way the deck picker emits the merged deck — turned into a [Deck]
-     * whose library excludes the commanders (the engine's and the validator's convention). One
-     * copy of each commander is taken out of both the flat list and the rich entries; for the rich
-     * entries, the copy pinned to the commander's own printing goes first.
+     * A commander-shaped submission in the wire convention — [deckList] counts each commander once,
+     * the way the deck picker emits the merged deck — turned into a [Deck] whose library excludes
+     * the commanders (the engine's and the validator's convention).
      */
     fun toCommanderDeck(
         deckList: Map<String, Int>,
-        cardEntries: List<DeckEntryDTO>?,
         commander: String,
-        commanderPrinting: PrintingRef? = null,
         secondCommander: String? = null,
-        secondCommanderPrinting: PrintingRef? = null,
         sideboard: Map<String, Int> = emptyMap(),
         companion: String? = null,
-    ): Deck {
-        val commanders = listOfNotNull(commander, secondCommander)
-        val printings = mapOf(commander to commanderPrinting, secondCommander to secondCommanderPrinting)
-        var entries = cardEntries.orEmpty()
-        for (name in commanders) {
-            val exact = entries.indexOfFirst { it.name == name && it.printing == printings[name] }
-            val index = if (exact >= 0) exact else entries.indexOfFirst { it.name == name }
-            if (index >= 0) entries = entries.filterIndexed { i, _ -> i != index }
-        }
-        return toDeck(
-            deckList = stripCommanders(deckList, commanders),
-            cardEntries = entries,
-            commander = commander,
-            commanderPrinting = commanderPrinting,
-            sideboard = sideboard,
-            secondCommander = secondCommander,
-            secondCommanderPrinting = secondCommanderPrinting,
-            companion = companion,
-        )
-    }
+    ): Deck = toDeck(
+        deckList = stripCommanders(deckList, listOfNotNull(commander, secondCommander)),
+        commander = commander,
+        sideboard = sideboard,
+        secondCommander = secondCommander,
+        companion = companion,
+    )
 
     /**
      * Subtract one copy of each of [commanders] from [deckList]. The wire format and lobby state
