@@ -1,0 +1,1 @@
+- #4965 No longer considers activating "If this creature is a Scout, ..." abilities (Figure of Fable, Nog, Warden of the First Tree) while the creature lacks the type and nothing would happen.

@@ -35,6 +35,8 @@ export interface ActionOption {
   manaCostReducedTo?: string
   /** One short line under the label explaining why the cost moves. */
   hint?: string
+  /** Legal, but would do nothing right now — [hint] says why, and the button is muted as a warning. */
+  inert?: boolean
   /** Whether this action is available (affordable) */
   isAvailable: boolean
   /** The legal action info if available */
@@ -645,10 +647,10 @@ export function buildActionOptions(
       key: `activate-${index}`,
       label: activateAction.description,
       manaCost: activateAction.manaCostString || null,
-      isAvailable: activateAction.isAffordable !== false && activateAction.inertReason == null,
+      isAvailable: activateAction.isAffordable !== false,
       action: activateAction,
       actionType: 'activate',
-      ...(activateAction.inertReason != null && { hint: activateAction.inertReason }),
+      ...(activateAction.inertReason != null && { hint: activateAction.inertReason, inert: true }),
     })
   })
 

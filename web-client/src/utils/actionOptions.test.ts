@@ -503,3 +503,21 @@ describe('Fuse cast options', () => {
     expect(options.filter((o) => o.actionType === 'cast').map((o) => o.label)).toEqual(['Cast Wear', 'Cast Tear', 'Cast Wear // Tear (fused)'])
   })
 })
+
+describe('an ability that would do nothing right now', () => {
+  it('stays clickable, and is marked with the server\'s reason (Figure of Fable)', () => {
+    const options = buildActionOptions(card('{G/W}', { cardTypes: ['CREATURE'] }), [
+      action({
+        action: { type: 'ActivateAbility' },
+        actionType: 'ActivateAbility',
+        description: 'Become a Soldier',
+        inertReason: "Does nothing right now: this isn't a Scout",
+      }),
+    ])
+    expect(options[0]).toMatchObject({
+      isAvailable: true,
+      inert: true,
+      hint: "Does nothing right now: this isn't a Scout",
+    })
+  })
+})

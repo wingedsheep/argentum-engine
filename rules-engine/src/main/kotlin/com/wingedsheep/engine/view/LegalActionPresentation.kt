@@ -246,7 +246,7 @@ data class LegalActionInfo(
     val tapForPowerCreatures: List<TapForPowerCreatureInfo>? = null,
     val modalEnumeration: ModalLegalEnumerationInfo? = null,
     val holdPriority: Boolean = false,
-    /** Why activating this right now would do nothing; the client greys the option out with it. */
+    /** Why activating this right now would do nothing; the client marks the option with it. */
     val inertReason: String? = null
 )
 
