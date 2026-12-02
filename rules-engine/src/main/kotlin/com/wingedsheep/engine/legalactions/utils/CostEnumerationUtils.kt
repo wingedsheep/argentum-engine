@@ -546,7 +546,7 @@ class CostEnumerationUtils(
     ): Int {
         if (!manaCost.hasX) return 0
         val xCount = manaCost.xCount.coerceAtLeast(1)
-        val fixedCost = manaCost.cmc // colored + printed generic; {X} contributes 0
+        val fixedCost = manaSolver.leastManaOwed(state, playerId, manaCost) // colored + printed generic; {X} contributes 0
         val sources = precomputedSources ?: manaSolver.findAvailableManaSources(state, playerId)
 
         fun maxXFor(reduction: Int, excludeId: EntityId?): Int {
@@ -783,7 +783,7 @@ class CostEnumerationUtils(
     ): Int {
         var maxX = if (manaCost != null && manaCost.hasX) {
             val availableSources = manaSolver.getAvailableManaCount(state, playerId, precomputedSources)
-            val fixedCost = manaCost.cmc
+            val fixedCost = manaSolver.leastManaOwed(state, playerId, manaCost)
             // Each X symbol is charged once, so a cost like {X}{X}{X} (Momir) consumes 3 mana per
             // point of X — divide the spare mana by the number of X symbols, not just subtract the
             // fixed part. xCount is 1 for the common single-{X} case, so this is a no-op there.

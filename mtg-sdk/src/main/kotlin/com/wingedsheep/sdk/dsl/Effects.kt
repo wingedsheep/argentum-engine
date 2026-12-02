@@ -2695,9 +2695,11 @@ object Effects {
      * Used by Heartless Act's "Remove up to three counters from target creature".
      */
     fun RemoveCountersUpTo(maxCount: Int, target: EffectTarget): Effect =
-        com.wingedsheep.sdk.scripting.effects.RemoveAnyNumberOfCountersEffect(
-            target, maxTotal = DynamicAmount.Fixed(maxCount)
-        )
+        RemoveCountersUpTo(DynamicAmount.Fixed(maxCount), target)
+
+    /** [RemoveCountersUpTo] with a resolution-time budget ("remove up to X counters", Hex Parasite). */
+    fun RemoveCountersUpTo(maxCount: DynamicAmount, target: EffectTarget): Effect =
+        com.wingedsheep.sdk.scripting.effects.RemoveAnyNumberOfCountersEffect(target, maxTotal = maxCount)
 
     /**
      * "Remove a counter from [target]" — the player picks *which kind*, but not *whether*. The

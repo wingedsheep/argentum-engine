@@ -40,7 +40,7 @@ internal object AdditionalManaForCountersOffer {
             if (cast.castFaceDown) return@map legal
             AdditionalManaForCounters.applicableGrant(state, playerId, cast.cardId, context.cardRegistry, predicateEvaluator = predicateEvaluator)
                 ?: return@map legal
-            val baseCost = legal.manaCostString?.let { runCatching { ManaCost.parse(it).cmc }.getOrNull() } ?: 0
+            val baseCost = legal.manaCostString?.let { runCatching { context.manaSolver.leastManaOwed(state, playerId, ManaCost.parse(it)) }.getOrNull() } ?: 0
             legal.copy(maxAdditionalManaForCounters = (availableMana - baseCost).coerceAtLeast(0))
         }
     }

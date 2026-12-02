@@ -3239,6 +3239,20 @@ class ManaSolver private constructor(
     }
 
     /**
+     * The least mana [playerId] can owe for [cost]'s fixed part — everything but its {X}, which
+     * adds nothing to [ManaCost.cmc]: one less for each Phyrexian pip their life can pay instead
+     * (CR 107.4f, two life each, never more life than they have by CR 119.4). What an {X} ceiling
+     * subtracts from [getAvailableManaCount], so "{X}{B/P}" offers every land to X. Only costs
+     * whose payment takes Phyrexian life ([choosePhyrexianLifePayments]) may ask.
+     */
+    fun leastManaOwed(state: GameState, playerId: EntityId, cost: ManaCost): Int {
+        val pips = cost.phyrexianSymbols.size
+        if (pips == 0 || state.isLifePaymentBlocked(playerId, LifePaymentPurpose.ACTIVATE_ABILITY)) return cost.cmc
+        val life = (state.lifeTotal(playerId) - reservedLife).coerceAtLeast(0)
+        return cost.cmc - minOf(pips, life / 2)
+    }
+
+    /**
      * Gets the total available mana for a player (floating mana + untapped sources).
      *
      * When [spellContext] is provided, floating restricted mana whose restriction the context

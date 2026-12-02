@@ -2542,6 +2542,116 @@
     ]
 }
 
+// Hex Parasite
+{
+    "name": "Hex Parasite",
+    "manaCost": "{1}",
+    "typeLine": "Artifact Creature — Phyrexian Insect",
+    "oracleText": "{X}{B/P}: Remove up to X counters from target permanent. For each counter removed this way, this creature gets +1/+0 until end of turn. ({B/P} can be paid with either {B} or 2 life.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Hex Parasite:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{X}{B/P}"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "StoreNumber",
+                            "name": "number0",
+                            "amount": {
+                                "type": "EntityProperty",
+                                "entity": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "numericProperty": {
+                                    "type": "CounterCount",
+                                    "counterType": null
+                                }
+                            }
+                        },
+                        {
+                            "type": "RemoveAnyNumberOfCounters",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "maxTotal": "XValue"
+                        },
+                        {
+                            "type": "ModifyStats",
+                            "powerModifier": {
+                                "type": "Subtract",
+                                "left": {
+                                    "type": "VariableReference",
+                                    "variableName": "number0"
+                                },
+                                "right": {
+                                    "type": "EntityProperty",
+                                    "entity": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    },
+                                    "numericProperty": {
+                                        "type": "CounterCount",
+                                        "counterType": null
+                                    }
+                                }
+                            },
+                            "toughnessModifier": {
+                                "type": "Fixed",
+                                "amount": 0
+                            },
+                            "target": "Self"
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "permanent"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{X}{B/P}: Remove up to X counters from target permanent. For each counter removed this way, this creature gets +1/+0 until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "137",
+        "rarity": "RARE",
+        "artist": "Raymond Swanland",
+        "flavorText": "Drawn by power, fueled by conquest.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/3/43502078-5349-4e29-8e7d-277654a9a71e.jpg?1783941295",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "You may choose a value for X that's greater than the number of counters on the targeted permanent. However, Hex Parasite only gets the bonus for counters actually removed."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "If the permanent has multiple kinds of counters, you choose how many of each to remove when the ability resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Hovermyr
 {
     "name": "Hovermyr",
@@ -4539,6 +4649,106 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Postmortem Lunge
+{
+    "name": "Postmortem Lunge",
+    "manaCost": "{X}{B/P}",
+    "typeLine": "Sorcery",
+    "oracleText": "({B/P} can be paid with either {B} or 2 life.)\nReturn target creature card with mana value X from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": "ChosenTargets",
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "gathered0",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Battlefield"
+                    },
+                    "storeMovedAs": "moved1"
+                },
+                {
+                    "type": "ConditionalOnCollection",
+                    "collection": "moved1",
+                    "ifNotEmpty": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "HASTE",
+                                "target": {
+                                    "type": "PipelineTarget",
+                                    "collectionName": "moved1"
+                                },
+                                "duration": "Permanent"
+                            },
+                            {
+                                "type": "CreateDelayedTrigger",
+                                "step": "END",
+                                "effect": {
+                                    "type": "MoveToZone",
+                                    "target": {
+                                        "type": "PipelineTarget",
+                                        "collectionName": "moved1"
+                                    },
+                                    "destination": "Exile"
+                                }
+                            }
+                        ]
+                    }
+                }
+            ],
+            "descriptionOverride": "Return target creature card with mana value X from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step."
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "CompareNumericProperty",
+                                "property": "MANA_VALUE",
+                                "operator": "EQ",
+                                "amount": "XValue"
+                            }
+                        ],
+                        "controllerPredicate": "OwnedByYou"
+                    },
+                    "zone": "Graveyard"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "70",
+        "rarity": "UNCOMMON",
+        "artist": "Daarken",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/5/d5f8b46e-1ad3-4c6e-aa63-376f2d222d46.jpg?1783941311",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "If the creature card has {X} in its mana cost, that X is 0. Remember that the value of X chosen for Postmortem Lunge is independent of the value of X on other cards."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "If the creature is no longer on the battlefield at the beginning of the next end step, it won't be exiled."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 

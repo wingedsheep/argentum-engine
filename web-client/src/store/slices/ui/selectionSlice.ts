@@ -32,6 +32,8 @@ import {
   trimAutoTapPreview,
   manaCostAfterPhyrexianLife,
   defaultPhyrexianLifePips,
+  estimatedShortfall,
+  materializeX,
   phyrexianLifePaymentColors,
 } from '@/utils/manaCost'
 
@@ -740,11 +742,21 @@ export const createSelectionSlice: SliceCreator<SelectionSlice> = (set, get) => 
 
     // Phyrexian pips (CR 107.4f): when the server found no mana-only payment, start each pip no
     // source or floating mana can make on "2 life", so the lands pre-selected below are the ones
-    // that pay the rest — four Plains for Tarkir Duneshaper's {4}{G/P}, not nothing.
+    // that pay the rest — four Plains for Tarkir Duneshaper's {4}{G/P}, not nothing. The server's
+    // preview doesn't know the chosen X, so an X that takes every land puts the pip on life too.
     const actingPlayerId = (actionInfo.action as { playerId?: EntityId }).playerId ?? get().playerId
     const actingPlayer = get().gameState?.players.find((p) => p.playerId === actingPlayerId)
-    const phyrexianLifePipIndices = manaCost.includes('/P}') && !(actionInfo.autoTapPreview?.length)
-      ? defaultPhyrexianLifePips(manaCost, availableManaColors(sources, actingPlayer?.manaPool), actingPlayer?.life ?? 0)
+    const previewPaysCost = (actionInfo.autoTapPreview?.length ?? 0) > 0 &&
+      xValue === 0 && !xMaterialized && !emergeCost && !targetPricedCost
+    const manaShortfall = Math.max(0, estimatedShortfall(
+      materializeX(parseManaCostUtil(manaCostAfterPhyrexianLife(manaCost, [])), xValue),
+      actingPlayer?.manaPool,
+      actionInfo.eligibleRestrictedMana,
+      sources.map((s) => ({ entityId: s.entityId, manaAmount: (s.manaAmount ?? 1) + (s.bonusMana ?? 0) })),
+    ) - harmonizeReduction)
+    const phyrexianLifePipIndices = manaCost.includes('/P}') && !previewPaysCost &&
+      (!(actionInfo.autoTapPreview?.length) || manaShortfall > 0)
+      ? defaultPhyrexianLifePips(manaCost, availableManaColors(sources, actingPlayer?.manaPool), actingPlayer?.life ?? 0, manaShortfall)
       : []
     const manaOwed = manaCostAfterPhyrexianLife(manaCost, phyrexianLifePipIndices)
 

@@ -257,6 +257,8 @@ export interface ManaSourceInfo {
   readonly producesColors?: readonly string[]
   readonly producesColorless?: boolean
   readonly manaAmount?: number
+  /** Mana the tap adds on top of [manaAmount] (Wild Growth). */
+  readonly bonusMana?: number
 }
 
 /**
