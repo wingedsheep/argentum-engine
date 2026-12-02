@@ -149,7 +149,9 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount
  *    both where a stack object points *and* what it is, because the shape that most needs the
  *    release — a sweeper — names no target at all.
  *
- * Plus [Patience]'s three releases, inherited whole — see [holds].
+ * Plus [Patience]'s three releases, inherited whole — see [holds]. A lifelink-only grant is the
+ * exception: before blockers it has neither those nor the stack release — see
+ * [ExpiringGrantWindow.damageOnlyGrantWaitsForBlocks].
  *
  * Carried on [com.wingedsheep.ai.engine.AiProfile.holdExpiringGrantsForCombat].
  */
@@ -209,11 +211,12 @@ internal object ExpiringGrantWindow {
     ): Boolean {
         if (ability.isManaAbility) return false
 
-        // A damage-only keyword (lifelink) before blockers are declared: held on every board, with
-        // none of the releases below — see [damageOnlyGrantWaitsForBlocks].
+        // A damage-only keyword (lifelink): held before blockers are declared on every board, with
+        // none of the releases below ([damageOnlyGrantWaitsForBlocks]), and in any step when it
+        // costs a card for a little life we do not need ([cardForLifeWeDoNotNeed]).
         if (deferToLaterWindow && lifelinkWaitsForBlocks &&
             (damageOnlyGrantWaitsForBlocks(state, playerId, ability, activation) ||
-                cardForLifeWeDoNotNeed(state, playerId, ability))
+                cardForLifeWeDoNotNeed(state, playerId, ability, activation))
         ) {
             return true
         }
@@ -2217,8 +2220,10 @@ internal object ExpiringGrantWindow {
      * Warden of the Inner Sky's cost (the lethal release).
      *
      * One thing on the stack does spend lifelink early: an opposing spell or ability that targets
-     * the creature the grant lands on, since that may be a fight, and a fight deals damage. That
-     * case alone is left to the rest of [holds].
+     * the creature the grant lands on, since that may be a fight, and a fight deals damage. This
+     * hold stands down for that case alone ([cardForLifeWeDoNotNeed] may still refuse it). Our own
+     * fight spell is not read, and neither is a fight aimed at another creature a group grant
+     * would cover.
      */
     private fun damageOnlyGrantWaitsForBlocks(
         state: GameState,
@@ -2257,14 +2262,31 @@ internal object ExpiringGrantWindow {
      * charge: [Patience.releasedOutright] (a hand at maximum size is discarding anyway; lethal
      * against us makes every life point count), and a surplus land in hand
      * (`CardAdvantage.surplusLands`), which is the card a flood is glad to pitch.
+     *
+     * Narrow on purpose: only a grant to the source itself, and only while its power is at most
+     * [SMALL_LIFELINK_GAIN] — a bigger body, or a grant aimed elsewhere, gains life the leaf may
+     * rightly price above a card. Not step-limited: where no fight is left [nothingCanSpend]
+     * refuses the grant anyway.
+     *
+     * Known refusals this does not see, all above [HEALTHY_LIFE]: a deck that wants the discard
+     * itself (threshold on Cabal Initiate, madness, a reanimation target) and one that is paid for
+     * gaining life ("whenever you gain life").
      */
-    private fun cardForLifeWeDoNotNeed(state: GameState, playerId: EntityId, ability: ActivatedAbility): Boolean {
+    private fun cardForLifeWeDoNotNeed(
+        state: GameState,
+        playerId: EntityId,
+        ability: ActivatedAbility,
+        activation: ActivateAbility?,
+    ): Boolean {
         fun discards(cost: AbilityCost): Boolean = when (cost) {
             is AbilityCost.Atom -> cost.atom is CostAtom.Discard
             is AbilityCost.Composite -> cost.costs.any(::discards)
             else -> false
         }
         if (!discards(ability.cost) || !waitsForBlocks(ability.effect)) return false
+        if (expiringPayoffs(ability.effect)?.all { it.target == EffectTarget.Self } != true) return false
+        val power = activation?.sourceId?.let { state.projectedState.getPower(it) } ?: return false
+        if (power > SMALL_LIFELINK_GAIN) return false
         if (state.lifeTotal(playerId) <= HEALTHY_LIFE) return false
         if (CardAdvantage.surplusLands(state, playerId) > 0) return false
         return !Patience.releasedOutright(state, state.projectedState, playerId)
@@ -2275,6 +2297,12 @@ internal object ExpiringGrantWindow {
      * life): a life total not under pressure — see [cardForLifeWeDoNotNeed].
      */
     private const val HEALTHY_LIFE = 15
+
+    /**
+     * The most life a lifelink grant can gain per hit and still be worth less than a card at a
+     * healthy life total — Hardened Academic's two power. See [cardForLifeWeDoNotNeed].
+     */
+    private const val SMALL_LIFELINK_GAIN = 2
 
     /**
      * Whether anything on the stack is a reason to spend the grant *now* rather than later.

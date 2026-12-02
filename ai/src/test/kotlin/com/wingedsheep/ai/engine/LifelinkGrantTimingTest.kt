@@ -185,6 +185,8 @@ class LifelinkGrantTimingTest : ScenarioTestBase() {
             val game = scenario().withPlayers()
                 .withActivePlayer(2)
                 .withTurnNumber(8)
+                // 12 life: below the healthy-life floor, so only the before-blocks hold can refuse.
+                .withLifeTotal(1, 12)
                 .withCardOnBattlefield(1, "Hardened Academic")
                 .withCardInHand(1, "Dust Animus")
                 .withCardInHand(1, "Craw Wurm")
