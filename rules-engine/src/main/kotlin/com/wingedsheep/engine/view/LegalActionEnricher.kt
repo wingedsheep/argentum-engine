@@ -296,7 +296,8 @@ class LegalActionEnricher(
                 imageUri = imageUri,
                 producesColors = source.producesColors.map { it.symbol.toString() },
                 producesColorless = source.producesColorless,
-                manaAmount = source.manaAmount
+                manaAmount = source.manaAmount,
+                bonusMana = source.bonusManaPerTap + source.compositeBonusMana.values.sum()
             )
         }
     }

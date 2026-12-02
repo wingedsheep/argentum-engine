@@ -12,7 +12,9 @@ data class ManaSourceInfo(
     val imageUri: String? = null,
     val producesColors: List<String> = emptyList(),
     val producesColorless: Boolean = false,
-    val manaAmount: Int = 1
+    val manaAmount: Int = 1,
+    /** Mana the tap adds on top of [manaAmount] (Wild Growth) — for judging what the sources can pay in total. */
+    val bonusMana: Int = 0
 )
 
 @Serializable

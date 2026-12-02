@@ -546,7 +546,7 @@ class CostEnumerationUtils(
     ): Int {
         if (!manaCost.hasX) return 0
         val xCount = manaCost.xCount.coerceAtLeast(1)
-        val fixedCost = manaCost.cmc // colored + printed generic; {X} contributes 0
+        val fixedCost = manaSolver.leastManaOwed(state, playerId, manaCost) // colored + printed generic; {X} contributes 0
         val sources = precomputedSources ?: manaSolver.findAvailableManaSources(state, playerId)
 
         fun maxXFor(reduction: Int, excludeId: EntityId?): Int {

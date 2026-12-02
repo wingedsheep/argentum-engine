@@ -227,7 +227,8 @@ internal fun resolveStored(amount: DynamicAmount, stored: Map<String, DynamicAmo
         is DynamicAmount.IfPositive -> r(amount.amount).let { if (it === amount.amount) amount else amount.copy(amount = it) }
         is DynamicAmount.Add -> pair(amount.left, amount.right, ::r) { l, rt -> amount.copy(left = l, right = rt) } ?: amount
         // A number stored before a step, less the same number read after it, measures what the step
-        // took: "for each counter removed this way" (Hex Parasite). How far it fell is never below zero.
+        // took: "for each counter removed this way" (Hex Parasite). Read as how far it
+        // fell, which is never below zero: no card prints this shape for a number that can rise.
         is DynamicAmount.Subtract ->
             if ((amount.left as? DynamicAmount.VariableReference)?.let { stored[it.variableName] } == amount.right) DynamicAmount.IfPositive(amount)
             else pair(amount.left, amount.right, ::r) { l, rt -> amount.copy(left = l, right = rt) } ?: amount

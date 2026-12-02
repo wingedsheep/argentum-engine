@@ -746,13 +746,16 @@ export const createSelectionSlice: SliceCreator<SelectionSlice> = (set, get) => 
     // preview doesn't know the chosen X, so an X that takes every land puts the pip on life too.
     const actingPlayerId = (actionInfo.action as { playerId?: EntityId }).playerId ?? get().playerId
     const actingPlayer = get().gameState?.players.find((p) => p.playerId === actingPlayerId)
+    const previewPaysCost = (actionInfo.autoTapPreview?.length ?? 0) > 0 &&
+      xValue === 0 && !xMaterialized && !emergeCost && !targetPricedCost
     const manaShortfall = Math.max(0, estimatedShortfall(
       materializeX(parseManaCostUtil(manaCostAfterPhyrexianLife(manaCost, [])), xValue),
       actingPlayer?.manaPool,
-      undefined,
-      sources,
+      actionInfo.eligibleRestrictedMana,
+      sources.map((s) => ({ entityId: s.entityId, manaAmount: (s.manaAmount ?? 1) + (s.bonusMana ?? 0) })),
     ) - harmonizeReduction)
-    const phyrexianLifePipIndices = manaCost.includes('/P}') && (!(actionInfo.autoTapPreview?.length) || manaShortfall > 0)
+    const phyrexianLifePipIndices = manaCost.includes('/P}') && !previewPaysCost &&
+      (!(actionInfo.autoTapPreview?.length) || manaShortfall > 0)
       ? defaultPhyrexianLifePips(manaCost, availableManaColors(sources, actingPlayer?.manaPool), actingPlayer?.life ?? 0, manaShortfall)
       : []
     const manaOwed = manaCostAfterPhyrexianLife(manaCost, phyrexianLifePipIndices)

@@ -60,9 +60,15 @@ class PhyrexianXCeilingTest : FunSpec({
         keywordAbility(KeywordAbility.cycling("{X}{B/P}"))
     }
 
+    val harmonized = card("Harmonized X Sorcery") {
+        manaCost = "{X}{B}"; typeLine = "Sorcery"
+        spell { effect = Effects.DrawCards(1) }
+        keywordAbility(KeywordAbility.harmonize("{X}{B/P}"))
+    }
+
     fun setup(land: String = "Forest", lands: Int = 3, life: Int = 20) = GameTestDriver().apply {
         registerCards(TestCards.all)
-        registerCards(listOf(spell, twoPips, plain, doubleX, abilitySource, lifeForBlack, lifeLock, cycler))
+        registerCards(listOf(spell, twoPips, plain, doubleX, abilitySource, lifeForBlack, lifeLock, cycler, harmonized))
         initMirrorMatch(Deck.of("Forest" to 40), skipMulligans = true, startingPlayer = 0)
         passPriorityUntil(Step.PRECOMBAT_MAIN)
         setLifeTotal(player1, life)
@@ -134,6 +140,14 @@ class PhyrexianXCeilingTest : FunSpec({
         val source = d.putPermanentOnBattlefield(d.player1, abilitySource.name)
         val action = d.legalActions(d.player1).map { it.action }.single { (it as? ActivateAbility)?.sourceId == source }
         d.submit((action as ActivateAbility).copy(xValue = 3)).error shouldBe null
+        d.getLifeTotal(d.player1) shouldBe 18
+    }
+    test("a harmonize cost's X credits the pip, and the cast takes 2 life") {
+        val d = setup()
+        val id = d.putCardInGraveyard(d.player1, harmonized.name)
+        val offer = d.legalActions(d.player1).single { (it.action as? CastSpell)?.cardId == id }
+        offer.maxAffordableX shouldBe 3
+        d.submit((offer.action as CastSpell).copy(xValue = 3)).error shouldBe null
         d.getLifeTotal(d.player1) shouldBe 18
     }
     test("a payment that doesn't take life for its pips keeps the mana ceiling") {
