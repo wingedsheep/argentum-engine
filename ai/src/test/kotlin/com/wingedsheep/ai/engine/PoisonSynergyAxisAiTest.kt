@@ -46,6 +46,9 @@ class PoisonSynergyAxisAiTest : ScenarioTestBase() {
             axes("Triumph of the Hordes").feeds shouldContain SynergyAxis.POISON
             axes("Persuasive Interrogators").feeds shouldContain SynergyAxis.POISON
             axes("Prosthetic Injector").feeds shouldContain SynergyAxis.POISON
+            withClue("an animate that grants infect (Inkmoth Nexus) is a poison source") {
+                axes("Inkmoth Nexus").feeds shouldContain SynergyAxis.POISON
+            }
         }
 
         test("proliferate and corrupted reward the axis") {
