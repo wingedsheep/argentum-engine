@@ -18635,6 +18635,7 @@ Spinneret and Spiderling
 Spinning Wheel
 Spinning Wheel Kick	polarity: ForEachEffect; polarity: StoreNumberEffect
 Spiral into Solitude
+Spiraling Duelist
 Spire Barrage
 Spire Garden
 Spire Golem
@@ -18732,6 +18733,7 @@ Sporogenic Infection
 Spotcycle Scouter
 Spotted Griffin
 Spotter Thopter
+Spread the Sickness
 Spreading Flames
 Spreading Plague
 Spreading Rot
@@ -19752,7 +19754,9 @@ Tandem Tactics
 Tandem Takedown
 Tangle
 Tangle Golem
+Tangle Hulk
 Tangle Kelp
+Tangle Mantis
 Tangle Spider
 Tangle Tumbler
 Tanglebloom
@@ -20541,6 +20545,7 @@ Thrull Wizard	intent: PayOrSufferEffect; polarity: PayOrSufferEffect
 Thrumming Hivepool
 Thrummingbird
 Thrun, Breaker of Silence
+Thrun, the Last Troll
 Thryx, the Sudden Storm
 Thrór's Map
 Thud
@@ -20687,6 +20692,7 @@ Tireless Tribe
 Tishana's Tidebinder
 Tishana's Wayfinder
 Tishana, Voice of Thunder
+Titan Forge
 Titan of Eternal Fire
 Titan of Industry
 Titan's Grave
@@ -20972,6 +20978,7 @@ Treasure Cruise
 Treasure Dredger
 Treasure Hunter
 Treasure Keeper
+Treasure Mage
 Treasure Map
 Treasure Nabber
 Treasure Trove
@@ -21148,6 +21155,7 @@ Turn Aside
 Turn Inside Out
 Turn into a Pumpkin
 Turn the Earth	polarity: GainLifeEffect; polarity: Pipeline(ChosenTargets→library)
+Turn the Tide
 Turn to Dust
 Turn to Frog
 Turn to Slag
@@ -21447,6 +21455,7 @@ Unnatural Aggression
 Unnatural Endurance
 Unnatural Growth
 Unnatural Moonrise
+Unnatural Predation
 Unnatural Restoration
 Unnatural Speed
 Unnerve
@@ -21717,6 +21726,7 @@ Vedalken Dismisser
 Vedalken Engineer
 Vedalken Entrancer
 Vedalken Infiltrator
+Vedalken Infuser
 Vedalken Mesmerist
 Vedalken Orrery
 Vedalken Outlander
@@ -21937,6 +21947,8 @@ Viral Spawning
 Viridescent Bog
 Viridian Acolyte
 Viridian Betrayers
+Viridian Claw
+Viridian Emissary
 Viridian Harvest
 Viridian Joiner
 Viridian Longbow
