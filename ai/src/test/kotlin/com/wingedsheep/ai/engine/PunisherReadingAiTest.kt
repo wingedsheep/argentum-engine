@@ -1,11 +1,13 @@
 package com.wingedsheep.ai.engine
 
+import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.IntentCatalog
 import com.wingedsheep.ai.engine.knowledge.IntentTag
 import com.wingedsheep.ai.engine.knowledge.TargetPolarity
 import com.wingedsheep.engine.support.ScenarioTestBase
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 
 /**
@@ -40,6 +42,15 @@ class PunisherReadingAiTest : ScenarioTestBase() {
         test("an opponent's choice of losses that includes a discard reads as discard") {
             withClue("Thornplate Intimidator: sacrifice, discard or lose 3 life, the opponent's pick") {
                 intents.forEffect(trigger("Thornplate Intimidator").effect).tags shouldContain IntentTag.DISCARD
+            }
+        }
+
+        test("a life-loss toll an opponent may buy off with mana still reads as draining them") {
+            withClue("Isolation Cell: the caster pays {2} or loses 2 life — either way it costs them") {
+                intents.forCard(cardRegistry.requireCard("Isolation Cell")).tags shouldContain IntentTag.DAMAGE_TO_PLAYERS
+            }
+            withClue("Rhystic Study: an opponent buys our draw away with mana, so it stays no plan") {
+                CardIntentAnalyzer.analyze(cardRegistry.requireCard("Rhystic Study")).tags shouldNotContain IntentTag.DRAW
             }
         }
     }

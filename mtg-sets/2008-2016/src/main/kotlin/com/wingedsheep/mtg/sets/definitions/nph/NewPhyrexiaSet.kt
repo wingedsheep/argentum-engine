@@ -21,7 +21,6 @@ object NewPhyrexiaSet : MtgSet {
     override val displayName = "New Phyrexia"
     override val releaseDate = "2011-05-13"
     override val block = "Scars of Mirrodin"
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

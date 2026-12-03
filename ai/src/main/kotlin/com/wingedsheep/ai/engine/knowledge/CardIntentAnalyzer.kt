@@ -1094,7 +1094,17 @@ object CardIntentAnalyzer {
                 else -> leaf
             }
         }
-        val payments = paymentOptions(punisher.cost).map { option -> paymentLeaf(option, opponent) ?: return null }
+        // A mana payment is a leaf we can't read — except when the suffer only hurts the payer
+        // ("that player loses 2 life unless they pay {2}", Isolation Cell): then either way out
+        // costs them, and the card is for the suffer. Off a payoff of ours (Rhystic Study's draw)
+        // the payer buys it away, so the clause stays unread.
+        val sufferHitsPayer = suffer.isNotEmpty() && suffer.all { leaf ->
+            (leaf is LoseLifeEffect && leaf.target == opponent) || (leaf is DealDamageEffect && leaf.target == opponent)
+        }
+        val payments = paymentOptions(punisher.cost).mapNotNull { option ->
+            paymentLeaf(option, opponent)
+                ?: if (sufferHitsPayer && option is PayCost.Atom && option.atom is CostAtom.Mana) null else return null
+        }
         val branches = listOf(suffer) + payments.map(::listOf)
         return if (branches.all { leaves -> leaves.any { tagsOf(it).isNotEmpty() } }) branches.flatten() else null
     }
@@ -4015,6 +4025,12 @@ object CardIntentAnalyzer {
     /** Taking a P/T-lowering counter off another permanent gives its stats back: a pump. */
     private fun removedCounterTags(type: CounterType, target: EffectTarget): Set<IntentTag> {
         if (!hitsAnotherPermanent(target)) return emptySet()
+        // "Remove up to four charge counters from target noncreature artifact" (Gremlin Mine): a
+        // charge counter is the fuel its holder's own abilities spend (a Trigon's, a Ratchet Bomb's
+        // count), so draining it shuts that one permanent down without removing it — detain's
+        // payoff, which [tagsOf] reads as [IntentTag.TAPPER] too. The polarity reader aims it at
+        // an opponent's artifact (the opposite of a charge counter's BENEFICIAL).
+        if (type == CounterType.CHARGE) return setOf(IntentTag.TAPPER)
         val (power, toughness) = type.ptDelta ?: return emptySet()
         return when {
             power <= 0 && toughness <= 0 && (power < 0 || toughness < 0) -> setOf(IntentTag.PUMP)
@@ -4541,6 +4557,10 @@ object CardIntentAnalyzer {
         // otherwise couldn't block become blockable — more blocks open to it, as an extra block is.
         is CanBlockAsThoughHadReach -> setOf(IntentTag.EXTRA_BLOCKING)
         is CantBeBlocked -> setOf(IntentTag.EVASION_GRANT)
+        // "You may have this creature assign its combat damage as though it weren't blocked" (Thorn
+        // Elemental, Spinebiter, Lone Wolf; Zilortha's team-wide form): a chump block no longer stops
+        // its damage reaching the player — evasion in all but name.
+        is com.wingedsheep.sdk.scripting.AssignCombatDamageAsUnblocked -> setOf(IntentTag.EVASION_GRANT)
         // "Your opponents can't untap more than two permanents during their untap steps" (Dovin
         // Baan's emblem): keeps the opponents' permanents tapped — the tapper's payoff, as a
         // "doesn't untap" lock reads. A symmetric cap (Damping Field, Winter Orb) binds its

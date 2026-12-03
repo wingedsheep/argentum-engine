@@ -452,6 +452,25 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Clash', inPlay: 'Both players reveal their top card for a bonus, which also lets you send bad draws to the bottom.' },
     ],
   },
+  NPH: {
+    tagline: 'A fast, aggressive format where Phyrexian mana lets any deck splash any colour for life, and infect creatures race to ten poison counters.',
+    setting: 'New Phyrexia, the metal plane of Mirrodin after the Phyrexians have conquered it and remade it in their image.',
+    gameplay: 'Games are quick and swingy. Phyrexian mana spells can be paid with 2 life instead of coloured mana, so cheap removal like Dismember and Gut Shot turns up in any deck, and life totals drop fast. Infect decks attack with creatures that deal damage as -1/-1 counters and poison, so ten poison counters beat twenty life; pump spells like Mutagenic Growth make every unblocked infect creature a threat. The other decks race on life with artifacts, equipment and germ-carrying living weapons.',
+    tips: [
+      'Count life as mana: Phyrexian spells are cheap to splash, but against an aggressive deck the 2 life per pip adds up.',
+      'Commit to infect or ignore it: half an infect deck splits its damage between poison and life and wins neither race.',
+      'Hold blockers for infect attackers; the -1/-1 counters they leave shrink your creatures for good.',
+    ],
+    tryIf: 'fast aggressive games, poison counters and splashing off-colour removal for life',
+    power: 4, speed: 4, complexity: 3,
+    themes: ['aggro', 'artifacts'],
+    mechanics: [
+      { name: 'Phyrexian mana', inPlay: 'Each Phyrexian pip can be paid with its colour or 2 life, so colour stops limiting what you play and life becomes a resource you spend.' },
+      { name: 'Infect', inPlay: 'Infect creatures deal damage to creatures as -1/-1 counters and to players as poison counters; ten poison wins regardless of life.' },
+      { name: 'Living weapon', inPlay: 'The equipment enters with a 0/0 Germ token attached, so it comes with its own body and stays behind when the Germ dies.' },
+      { name: 'Proliferate', inPlay: 'Add one more of each kind of counter already there, pushing poison totals and -1/-1 counters further.' },
+    ],
+  },
   ISD: {
     tagline: "Gothic horror on Innistrad: a tribal, graveyard-heavy format where flashback spells strike twice and Human Werewolves flip when the table goes quiet.",
     setting: 'Innistrad, a plane where the last human parishes hold out against werewolves, vampires, zombies and restless spirits.',
