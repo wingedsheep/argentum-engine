@@ -1419,6 +1419,42 @@
     ]
 }
 
+// Mana Tithe
+{
+    "name": "Mana Tithe",
+    "manaCost": "{W}",
+    "typeLine": "Instant",
+    "oracleText": "Counter target spell unless its controller pays {1}.",
+    "script": {
+        "spellEffect": {
+            "type": "Counter",
+            "condition": {
+                "type": "CounterCondition.UnlessPaysMana",
+                "cost": "{1}"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {},
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "25",
+        "artist": "Martina Pilcerova",
+        "flavorText": "\"Those who seek to upset the balance must be taxed for such ambitions.\"\n—Verithain, mesa high priest",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/d/7d48d622-f397-4f31-b1a5-0c23f60aa71c.jpg?1783943165"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Mesa Enchantress
 {
     "name": "Mesa Enchantress",
