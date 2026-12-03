@@ -128,6 +128,17 @@ enum class SynergyAxis {
      * nothing in their exile.
      */
     OPPONENT_EXILE,
+
+    /**
+     * Poison counters on your opponents (Scars of Mirrodin's infect, Phyrexia: All Will Be One's
+     * toxic). Fed by infect and toxic creatures, grants of either keyword to our creatures (Phyresis,
+     * Tainted Strike) and "target opponent gets a poison counter"; cashed in by proliferate, by
+     * corrupted ("if an opponent has three or more poison counters"), and by infect creatures
+     * themselves — infect damage only wins once ten counters land, so every other poison source
+     * shortens the clock each infect creature is racing on, and a lone infecter beside a normal
+     * damage plan deals half a kill to each.
+     */
+    POISON,
 }
 
 /**
@@ -310,7 +321,17 @@ object SynergyAxes {
             if (scripts.any { script ->
                     EffectWalker.slots(script).any { slot -> EffectWalker.leaves(slot.effect).any { it is ProliferateEffect } }
                 }
-            ) add(SynergyAxis.PLUS_COUNTERS)
+            ) {
+                add(SynergyAxis.PLUS_COUNTERS)
+                // The same proliferate adds a poison counter to every poisoned opponent.
+                add(SynergyAxis.POISON)
+            }
+            // Infect deals its damage as poison counters, and poison wins only at ten: the other
+            // poison sources are what turns each infect hit into a kill.
+            if (Keyword.INFECT in card.keywords) add(SynergyAxis.POISON)
+            // Corrupted — "if an opponent has three or more poison counters" (Conditions.Corrupted),
+            // or any amount reading an opponent's poison counters — is dead until the deck poisons.
+            if (scripts.any { OpponentPoisonWalk().visit(it) }) add(SynergyAxis.POISON)
             // Copying an instant or sorcery — Fork, Lithoform Engine, "when you next cast an instant
             // or sorcery spell this turn, copy it" — is a second helping of the spells the deck
             // casts: with none to copy, it does nothing. Copying a creature spell (Double Major)
@@ -382,6 +403,10 @@ object SynergyAxes {
             if (card.keywordAbilities.any { it is KeywordAbility.Awaken }) {
                 add(SynergyAxis.PLUS_COUNTERS)
             }
+            // Infect and toxic hits put poison counters on the damaged player.
+            if (Keyword.INFECT in card.keywords || Keyword.TOXIC in card.keywords ||
+                card.keywordAbilities.any { it is KeywordAbility.Numeric && it.keyword == Keyword.TOXIC }
+            ) add(SynergyAxis.POISON)
         }
         return SynergyProfile(
             feeds = feeds,
@@ -668,6 +693,11 @@ object SynergyAxes {
         // counters arrive through an as-enters replacement rather than an effect, so the effect
         // walk above never sees them — but they are +1/+1 counters put down all the same.
         if (script.replacementEffects.any(::entersWithPlusCounters)) add(SynergyAxis.PLUS_COUNTERS)
+        // "Enchanted creature has infect" (Phyresis), "equipped creature has infect" (Grafted
+        // Exoskeleton), "creatures you control have toxic 1": our creatures' hits become poison.
+        if (!curse && script.staticAbilities.any { it is GrantKeyword && it.keyword in POISON_KEYWORDS }) {
+            add(SynergyAxis.POISON)
+        }
         if (script.additionalCosts.any(::sacrifices)) add(SynergyAxis.DEATH)
         // "As an additional cost, discard a card / X cards" bins our cards like a discard effect
         // (Nahiri's Wrath, Channeled Force, Tormenting Voice).
@@ -774,8 +804,11 @@ object SynergyAxes {
         is CreateTokenCopyOfChosenPermanentEffect ->
             if (couldBeCreature(leaf.filter)) setOf(SynergyAxis.TOKENS, SynergyAxis.CREATURES_ENTER, SynergyAxis.DEATH)
             else setOf(SynergyAxis.TOKENS)
-        is AddCountersEffect -> plusCounters(leaf.counterType)
-        is AddDynamicCountersEffect -> plusCounters(leaf.counterType)
+        is AddCountersEffect -> plusCounters(leaf.counterType) + poisons(leaf.counterType, leaf.target)
+        is AddDynamicCountersEffect -> plusCounters(leaf.counterType) + poisons(leaf.counterType, leaf.target)
+        // "Target creature gains infect until end of turn" (Tainted Strike): the pumped hit is poison.
+        is com.wingedsheep.sdk.scripting.effects.GrantKeywordEffect ->
+            if (leaf.keyword in POISON_KEYWORDS && leaf.target != EffectTarget.Self) setOf(SynergyAxis.POISON) else emptySet()
         // "The next creature spell you cast this turn enters with an additional +1/+1 counter" (Savage Summoning).
         is com.wingedsheep.sdk.scripting.effects.GrantNextSpellRiderEffect ->
             (leaf.rider as? com.wingedsheep.sdk.scripting.effects.ManaSpellRider.EntersWithCountersWhenSpent)
@@ -1013,6 +1046,46 @@ object SynergyAxes {
             count.filter.statePredicates.any {
                 it is StatePredicate.HasCounter && it.counterType == CounterType.PLUS_ONE_PLUS_ONE
             }
+    }
+
+    /**
+     * "Target opponent gets two poison counters" (Persuasive Interrogators), "that player gets two
+     * poison counters" (Virulent Silencer): a poison counter on anyone but us. "You get a poison
+     * counter" (Phyrexian Vatmother) is the card's price.
+     */
+    private fun poisons(type: CounterType, target: EffectTarget): Set<SynergyAxis> =
+        if (type == CounterType.POISON && target != EffectTarget.Controller &&
+            target != EffectTarget.PlayerRef(Player.You)
+        ) setOf(SynergyAxis.POISON) else emptySet()
+
+    private val POISON_KEYWORDS = setOf(Keyword.INFECT.name, Keyword.TOXIC.name)
+
+    /**
+     * A reflective walk for an amount reading an opponent's poison counters — corrupted's
+     * `GreatestAmongPlayers(EachOpponent, PlayerCounterCount(POISON, You))`, or a direct count on an
+     * opponent. Our own poison count ("if you have ten or more poison counters") stays out.
+     */
+    private class OpponentPoisonWalk {
+        private val seen = java.util.IdentityHashMap<Any, Unit>()
+
+        fun visit(node: Any?): Boolean {
+            if (node == null || node is String || node is Number || node is Boolean || node is Char || node is Enum<*>) return false
+            if (seen.put(node, Unit) != null) return false
+            if (node is DynamicAmount.GreatestAmongPlayers && node.players in CardIntentAnalyzer.OPPONENT_PLAYERS) {
+                val inner = node.inner
+                if (inner is DynamicAmount.PlayerCounterCount && inner.counterType == CounterType.POISON) return true
+            }
+            if (node is DynamicAmount.PlayerCounterCount && node.counterType == CounterType.POISON &&
+                node.player in CardIntentAnalyzer.OPPONENT_PLAYERS
+            ) return true
+            return when (node) {
+                is Collection<*> -> node.any(::visit)
+                is Map<*, *> -> node.values.any(::visit)
+                is Array<*> -> node.any(::visit)
+                else -> node.javaClass.name.startsWith(GraveyardSynergy.SDK_PACKAGE) &&
+                    GraveyardSynergy.fieldsOf(node.javaClass).any { visit(runCatching { it.get(node) }.getOrNull()) }
+            }
+        }
     }
 
     private fun plusCounters(type: CounterType): Set<SynergyAxis> =
