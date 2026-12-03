@@ -2303,19 +2303,19 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
         name: 'Splicer Flyers',
         colors: ['W', 'U'],
         keyCard: 'Wing Splicer',
-        description: 'Splicers bring 3/3 Golem tokens that share their gifts — flying from Wing Splicer — backed by thopters and Spire Monitor. A tempo deck that wins in the air while big Golems hold the ground.',
+        description: 'Splicers bring 3/3 Golem tokens that share their gifts — flying from Wing Splicer — backed by Spined Thopter and Spire Monitor. A tempo deck that wins in the air while big Golems hold the ground.',
       },
       {
         name: 'Infect Flyers',
         colors: ['U', 'B'],
         keyCard: 'Viral Drake',
-        description: 'Poison the opponent with evasive infect creatures like Whispering Specter and Chained Throatseeker, and protect them with bounce and counterspells. A tempo deck that only needs ten poison counters, not twenty damage.',
+        description: 'Poison the opponent with evasive infect creatures like Whispering Specter and Viral Drake, and protect them with bounce and counterspells. A tempo deck that only needs ten poison counters, not twenty damage.',
       },
       {
         name: 'Sacrifice',
         colors: ['B', 'R'],
         keyCard: 'Artillerize',
-        description: 'Trade creatures and artifacts for value with Artillerize, Ichor Explosion and Furnace Scamp, backed by cheap Phyrexian-mana removal. An attrition deck that turns every expendable body into damage.',
+        description: 'Trade creatures and artifacts for value with Artillerize, Ichor Explosion and Furnace Scamp, backed by cheap Phyrexian-mana removal. An attrition deck that turns every expendable body into removal and damage.',
       },
       {
         name: 'Ramp Beatdown',
