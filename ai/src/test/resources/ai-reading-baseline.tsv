@@ -916,6 +916,7 @@ Ardent Dustspeaker
 Ardent Electromancer
 Ardent Elementalist
 Ardent Militia
+Ardent Recruit
 Ardent Soldier
 Ardenvale Paladin
 Ardenvale Tactician
@@ -1452,6 +1453,7 @@ Banishing Betrayal
 Banishing Light
 Banishing Slash
 Banishing Stroke
+Banishment Decree
 Bankrupt in Blood
 Banner of Kinship
 Banners Raised
@@ -1889,6 +1891,7 @@ Bladed Ambassador
 Bladed Battle-Fan
 Bladed Bracers
 Bladed Pinions
+Bladed Sentinel
 Bladegraft Aspirant
 Bladehold War-Whip
 Blades of Velis Vel
@@ -1998,6 +2001,7 @@ Blistering Dieflyn
 Blistering Firecat
 Blisterpod
 Blisterspit Gremlin
+Blisterstick Shaman
 Blitz Automaton
 Blitz Leech
 Blitz of the Thunder-Raptor
@@ -3320,6 +3324,7 @@ Chocobo Kick
 Chocobo Racetrack
 Choke
 Choked Estuary
+Choking Fumes
 Choking Miasma
 Choking Restraints
 Choking Sands
@@ -4448,6 +4453,7 @@ Darksteel Gargoyle
 Darksteel Ingot
 Darksteel Myr
 Darksteel Pendant
+Darksteel Plate
 Darksteel Relic
 Darksteel Sentinel
 Darkthicket Wolf
@@ -5500,6 +5506,7 @@ Dross Golem
 Dross Harvester
 Dross Hopper
 Dross Prowler
+Dross Ripper
 Dross Scorpion
 Dross Skullbomb
 Drossclaw
@@ -6622,6 +6629,7 @@ Fanged Flames
 Fangkeeper's Familiar
 Fangorn, Tree Shepherd
 Fangren Hunter
+Fangren Marauder
 Fangren Pathcutter
 Fangs of Kalonia
 Far // Away
@@ -7465,6 +7473,7 @@ Fruit of Tizerus
 Fruit of the First Tree
 Fruition
 Fry
+Fuel for the Cause
 Fuel the Flames
 Fugitive Codebreaker
 Fugitive Droid
@@ -8054,8 +8063,10 @@ Glint-Sleeve Siphoner
 Glintwing Invoker
 Glissa Sunseeker
 Glissa Sunslayer
+Glissa's Courier
 Glissa's Scorn
 Glissa, Herald of Predation
+Glissa, the Traitor
 Glistener Elf
 Glistener Seer
 Glistening Dawn
@@ -8128,6 +8139,7 @@ Gnarlroot Pallbearer
 Gnarlroot Trapper
 Gnarlwood Dryad
 Gnashing of Teeth
+Gnathosaur
 Gnaw to the Bone
 Gnawing Crescendo
 Gnawing Vermin
@@ -8762,6 +8774,7 @@ Gurmag Swiftwing
 Guru Pathik
 Gust Walker
 Gust of Wind
+Gust-Skimmer
 Gustcloak Harrier	intent: RemoveFromCombatEffect
 Gustcloak Runner	intent: RemoveFromCombatEffect
 Gustcloak Savior	intent: RemoveFromCombatEffect; intent: TapUntapEffect
@@ -9126,6 +9139,7 @@ Hellhole Flailer
 Hellion Crucible
 Hellish Sideswipe
 Hellkite Courser
+Hellkite Igniter
 Hellkite Overlord
 Hellkite Punisher
 Hellkite Tyrant
@@ -10034,6 +10048,7 @@ Intimidation
 Intimidation Campaign
 Intimidation Tactics
 Into Thin Air
+Into the Core
 Into the Fae Court
 Into the Fire
 Into the Flood Maw
@@ -10978,6 +10993,7 @@ Korozda Monitor
 Korvold and the Noble Thief
 Korvold, Fae-Cursed King
 Koth of the Homestead
+Koth's Courier
 Koth, Fire of Resistance
 Koth, the Geomancer
 Kothophed, Soul Hoarder
@@ -12188,6 +12204,7 @@ Master of the Pearl Trident
 Master of the Veil
 Master of the Wild Hunt
 Master the Way
+Master's Call
 Master's Councillors
 Master's Guide-Mural
 Master's Rebuke
@@ -12598,7 +12615,9 @@ Mirkwood Pathmaker
 Mirkwood Spider
 Mirran Banesplitter
 Mirran Bardiche
+Mirran Crusader
 Mirran Safehouse
+Mirran Spy
 Mirrex
 Mirri the Cursed
 Mirri's Guile
@@ -13067,7 +13086,9 @@ Myr Moonvessel
 Myr Prototype
 Myr Retriever
 Myr Scrapling
+Myr Sire
 Myr Superion
+Myr Turbine
 Myrel, Shield of Argive
 Myriad Construct
 Myriad Landscape
@@ -13317,6 +13338,7 @@ Nettlevine Blight	polarity: Aura>GrantTriggeredAbility
 Nettling Imp
 Network Disruptor
 Network Terminal
+Neurok Commando
 Neurok Familiar
 Neurok Hoversail
 Neurok Invisimancer
@@ -13702,6 +13724,7 @@ Ochre Jelly
 Octomancer
 Octoprophet
 Octopus Form
+Oculus
 Oculus Whelp
 Odric's Outrider
 Odric, Blood-Cursed
@@ -14246,6 +14269,7 @@ Pawn of Ulamog
 Pawpatch Formation
 Pawpatch Recruit
 Pay No Heed
+Peace Strider
 Peace and Quiet
 Peace in Our Time
 Peace of Mind
@@ -14585,6 +14609,7 @@ Plague Wind
 Plague Witch
 Plaguecrafter
 Plagued Rusalka
+Plaguemaw Beast
 Plan for All Outcomes
 Plan the Heist
 Planar Ally
@@ -15173,6 +15198,7 @@ Quicksilver Dragon	intent: ChangeSpellTargetEffect; polarity: ChangeSpellTargetE
 Quicksilver Elemental	intent: GainAllActivatedAbilitiesOfEffect; polarity: GainAllActivatedAbilitiesOfEffect; timing: GainAllActivatedAbilitiesOfEffect
 Quicksilver Fisher
 Quicksilver Fountain	intent: AddCountersEffect; intent: ForEach>RemoveAllCountersOfTypeEffect; polarity: AddCountersEffect
+Quicksilver Geyser
 Quicksilver, Brash Blur
 Quicksmith Genius
 Quicksmith Rebel
@@ -15362,6 +15388,7 @@ Rally at the Hornburg
 Rally for the Throne
 Rally of Wings
 Rally the Ancestors
+Rally the Forces
 Rally the Monastery
 Rally the Peasants
 Rally the Ranks
@@ -15526,6 +15553,7 @@ Razor Golem
 Razor Rings
 Razor Swine
 Razorclaw Bear
+Razorfield Rhino
 Razorfield Thresher
 Razorfin Hunter
 Razorfoot Griffin
@@ -16484,6 +16512,7 @@ Rust Monster
 Rust Scarab
 Rust-Shield Rampager
 Rusted Sentinel
+Rusted Slasher
 Rustler Rampage
 Rustmouth Ogre
 Rustrazor Butcher
@@ -17623,6 +17652,7 @@ Shriek of Dread
 Shriek, Treblemaker
 Shriekdiver
 Shriekgeist
+Shriekhorn
 Shrieking Affliction
 Shrieking Drake
 Shrieking Mogg
