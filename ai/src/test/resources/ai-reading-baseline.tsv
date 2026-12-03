@@ -1571,6 +1571,7 @@ Battering Krasis
 Battering Ram	intent: GrantKeywordEffect
 Battering Sliver
 Battershield Warrior
+Batterskull
 Battery Bearer
 Battle Angels of Tyr
 Battle Brawler
@@ -3840,6 +3841,7 @@ Control of the Court
 Convalescent Care
 Convenient Target	intent: SuspectEffect
 Conversion
+Conversion Chamber
 Converter Beast
 Convicted Killer
 Conviction
@@ -8556,6 +8558,7 @@ Greenweaver Druid
 Greenwheel Liberator
 Greenwood Sentinel
 Gremlin Infestation
+Gremlin Mine
 Gremlin Tamer
 Grenzo, Havoc Raiser	polarity: GoadEffect
 Greta, Sweettooth Scourge
@@ -10209,6 +10212,7 @@ Island of Wak-Wak
 Isochron Scepter
 Isolate
 Isolated Chapel
+Isolation Cell
 Isolation Zone
 Isolation at Orthanc
 Isolinear Processor
@@ -13233,6 +13237,7 @@ Necropolis	intent: Pipeline(ExiledAsCost→?)
 Necropolis Fiend
 Necropolis Regent
 Necropotence
+Necropouncer
 Necroskitter
 Necrosquito
 Necrosynthesis
@@ -13790,6 +13795,7 @@ Omega Myr
 Omega, Heartless Evolution
 Omen
 Omen Hawker
+Omen Machine
 Omen of the Dead
 Omen of the Forge
 Omen of the Hunt
@@ -17629,6 +17635,9 @@ Shrine Keeper
 Shrine Steward
 Shrine of Boundless Growth
 Shrine of Burning Rage
+Shrine of Limitless Power
+Shrine of Loyal Legions
+Shrine of Piercing Vision
 Shrine of the Forsaken Gods
 Shrivel
 Shroofus Sproutsire
@@ -17654,6 +17663,7 @@ Sibsig Muckdraggers
 Sickbay
 Sicken
 Sickle Ripper
+Sickleslicer
 Sidar Jabari
 Sidequest: Card Collection
 Sidequest: Catch a Fish
@@ -18323,6 +18333,7 @@ Sosuke, Son of Seshiro
 Sothera, the Supervoid
 Soul Burn
 Soul Collector	intent: MoveToZoneEffect
+Soul Conduit
 Soul Diviner
 Soul Enervation
 Soul Exchange
@@ -18574,6 +18585,7 @@ Spinal Centipede
 Spinal Embrace
 Spinal Villain
 Spine of Ish Sah
+Spinebiter
 Spined Basher
 Spined Fluke
 Spined Karok
@@ -19510,6 +19522,7 @@ Sword of Forge and Frontier
 Sword of Kaldra
 Sword of Once and Future
 Sword of Vengeance
+Sword of War and Peace
 Sword of Wealth and Power
 Sword of the Ages
 Sword of the Animist
