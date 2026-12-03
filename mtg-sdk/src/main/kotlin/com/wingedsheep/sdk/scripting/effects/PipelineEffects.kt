@@ -594,11 +594,23 @@ sealed interface CardDestination {
 sealed interface SelectionMode {
     val description: String
 
-    /** Choose at most one spell, testing the filter against the face that will be cast. */
+    /**
+     * Choose a spell from the collection, testing the filter against each face that could be cast
+     * (an Adventure, a split half, a modal back face) rather than the card's current characteristics.
+     *
+     * [required] is "cast it if able" (Omen Machine, Spelltwine): the chooser must pick one, and only
+     * faces that could actually be cast right now — every required target slot has a legal target,
+     * no cast prohibition stops it — are offered. A lone card with a lone castable face is selected
+     * without asking; a card with no castable face is not selected (it "remains where it is").
+     * Castability is judged for the chooser making a plain resolution-time cast (feed it to a bare
+     * `CastFromCollectionWithoutPayingCost`, as both cards do); it does not see a modal spell's
+     * per-mode targets or an additional cost, which the cast itself checks.
+     * Without it (the default) the choice is "you may cast": zero or one spell, any matching face.
+     */
     @SerialName("ChooseSpell")
     @Serializable
-    data object ChooseSpell : SelectionMode {
-        override val description: String = "choose up to one spell"
+    data class ChooseSpell(val required: Boolean = false) : SelectionMode {
+        override val description: String = if (required) "choose a spell" else "choose up to one spell"
     }
 
     /**
@@ -1367,7 +1379,7 @@ data class SelectFromCollectionEffect(
             is SelectionMode.Random -> "${amount(s.count)} of those cards at random"
             SelectionMode.ChooseAnyNumber -> "any number of those cards"
             SelectionMode.All -> "all of those cards"
-            SelectionMode.ChooseSpell -> "up to one spell"
+            is SelectionMode.ChooseSpell -> if (s.required) "a spell" else "up to one spell"
         }
         append(if (subject == null) "Choose $what" else "$subject chooses $what")
     }

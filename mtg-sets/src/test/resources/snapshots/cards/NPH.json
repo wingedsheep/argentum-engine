@@ -5960,8 +5960,17 @@
                                 "storeMatching": "matching3"
                             },
                             {
+                                "type": "SelectFromCollection",
+                                "from": "matching3",
+                                "selection": {
+                                    "type": "ChooseSpell",
+                                    "required": true
+                                },
+                                "storeSelected": "selected4"
+                            },
+                            {
                                 "type": "CastFromCollectionWithoutPayingCost",
-                                "from": "matching3"
+                                "from": "selected4"
                             }
                         ]
                     }

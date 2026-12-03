@@ -83,7 +83,15 @@ class LibraryExecutors(
         CopyCardIntoCollectionExecutor(),
         CopyCollectionIntoCollectionExecutor(),
         GrantSuspendExecutor(),
-        SelectFromCollectionExecutor(cardRegistry = cardRegistry, predicateEvaluator = zones.predicateEvaluator),
+        SelectFromCollectionExecutor(
+            cardRegistry = cardRegistry,
+            predicateEvaluator = zones.predicateEvaluator,
+            faceCastable = { state, casterId, cardId, face ->
+                CastFromCollectionWithoutPayingCostExecutor.faceCastable(
+                    state, casterId, cardId, face, castSpellHandler(), cardRegistry, targetFinder
+                )
+            },
+        ),
         ChoosePileExecutor(),
         SelectTargetPipelineExecutor(targetFinder = targetFinder),
         MoveCollectionExecutor(zones, cardRegistry = cardRegistry, targetFinder = targetFinder),

@@ -624,6 +624,7 @@ class PipelineBuilder private constructor(private val shared: Shared) {
     /**
      * Player may choose up to one *spell* from [from] ([SelectionMode.ChooseSpell]) — [filter] is
      * tested against the face that would be cast rather than the card's current characteristics.
+     * [required] is "cast it if able": one castable face must be chosen (see [SelectionMode.ChooseSpell]).
      */
     fun chooseSpell(
         from: CollectionSlot,
@@ -635,9 +636,10 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         useTargetingUI: Boolean = false,
         showAllCards: Boolean = false,
         alwaysPrompt: Boolean = false,
-        name: String? = null
+        name: String? = null,
+        required: Boolean = false
     ): CollectionSlot = select(
-        SelectionMode.ChooseSpell, from, chooser, filter, prompt, selectedLabel, remainderLabel,
+        SelectionMode.ChooseSpell(required), from, chooser, filter, prompt, selectedLabel, remainderLabel,
         useTargetingUI, showAllCards, restrictions = emptyList(), alwaysPrompt = alwaysPrompt,
         matchChosenCreatureType = false, name = name, remainderName = null, withRemainder = false
     ).selected

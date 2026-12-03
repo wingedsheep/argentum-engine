@@ -8958,6 +8958,15 @@ can qualify without the primary face qualifying. Preparation spells are excluded
 picker chooses the physical card; if several faces qualify, the existing option picker chooses the
 spell name. The selection carries its face alongside the selected collection through continuations;
 `CastFromCollectionWithoutPayingCost` consumes that choice for targeting, permission, and casting.
+`SelectionMode.ChooseSpell(required = true)` (`chooseSpell(from, required = true)`) is "cast it **if
+able**" — a cast that can't be declined but still lets the caster choose which spell to cast (a split
+half, an Adventure, a modal back face). Only faces that could be cast right now are offered (no cast
+prohibition stops it, and every required target slot has a legal target); the chooser must pick one;
+a lone card with a lone castable face is selected without asking, a lone card with several skips
+straight to "Choose which spell to cast", and a card with no castable face selects nothing, so it
+stays where it is. **Omen Machine**: `gather(TopOfLibrary(1)) → exile → move(Land → battlefield) →
+filter(Nonland) → chooseSpell(required = true) → Effects.CastFromCollectionWithoutPayingCost(spell)`;
+**Spelltwine** runs one per copy, in the chosen order.
 Spell eligibility uses the face filter; card-selection budget restrictions and the legacy
 `matchChosenCreatureType` flag are rejected in this mode. Declining creates no cast permission. The normal cast handler still enforces targets and additional
 costs, and records the chosen face's name in turn history.
