@@ -10958,6 +10958,7 @@ Knights' Charge
 Knockout Blow
 Knockout Maneuver
 Knollspine Dragon
+Knowledge Pool
 Knowledge Seeker
 Knowledge Vault
 Knowledge and Power
@@ -11047,7 +11048,7 @@ Kraken Hatchling
 Kraken of the Straits
 Kraken's Eye
 Krakilin
-Krang & Shredder	intent: ForEach>GatherUntilMatchEffect; intent: ForEach>Pipeline(?→exile)
+Krang & Shredder
 Krang, Master Mind
 Krang, Utrom Warlord
 Kranioceros
@@ -14616,6 +14617,7 @@ Pirate's Cutlass
 Pirate's Pillage
 Pirate's Prize
 Pirated Copy
+Piston Sledge
 Piston-Fist Cyclops
 Pistus Strike
 Pit Automaton
@@ -14647,6 +14649,7 @@ Plague Belcher
 Plague Boiler
 Plague Dogs
 Plague Mare
+Plague Myr
 Plague Nurse	intent: ForEach>GrantKeywordEffect
 Plague Rats
 Plague Spitter
@@ -17806,6 +17809,7 @@ Sigiled Skink
 Sigiled Starfish
 Sigiled Sword of Valeron
 Sign in Blood
+Signal Pest
 Signal the Clans
 Signature Slam
 Signpost Scarecrow
@@ -17886,6 +17890,7 @@ Silverquill Command
 Silverquill Pledgemage
 Silverquill Silencer
 Silverquill, the Disputant
+Silverskin Armor
 Silversmote Ghoul
 Silverstrike
 Silverwing Squadron
@@ -17994,6 +17999,7 @@ Skinbrand Goblin
 Skinrender
 Skinshifter
 Skinthinner
+Skinwing
 Skirge Familiar
 Skirk Alarmist	intent: TurnFaceUpEffect; polarity: CreateDelayedTriggerEffect; polarity: TurnFaceUpEffect
 Skirk Commando
@@ -18601,6 +18607,7 @@ Spelunking
 Sphere of Annihilation
 Sphere of Purity
 Sphere of Safety
+Sphere of the Suns
 Sphinx Mindbreaker
 Sphinx Summoner
 Sphinx of Clear Skies
@@ -18664,6 +18671,7 @@ Spikefield Hazard
 Spikeshell Harrier
 Spikeshot Goblin
 Spikewheel Acrobat
+Spin Engine
 Spin Out
 Spinal Centipede
 Spinal Embrace
@@ -19199,6 +19207,7 @@ Storyteller Pixie
 Storyweave	polarity: AddCountersEffect
 Strafe
 Strands of Undeath
+Strandwalker
 Strange Augmentation
 Strange Inversion	polarity: SwitchPowerToughnessEffect; timing: SwitchPowerToughnessEffect
 Strangle
@@ -19606,6 +19615,7 @@ Swooping Lookout
 Swooping Protector
 Swooping Talon	intent: ProvokeEffect; intent: RemoveKeywordEffect; polarity: ProvokeEffect; timing: RemoveKeywordEffect
 Sword Dancer
+Sword of Feast and Famine
 Sword of Forge and Frontier
 Sword of Kaldra
 Sword of Once and Future
@@ -20445,6 +20455,7 @@ Thistledown Liege
 Thistledown Players
 Thopter Architect
 Thopter Arrest
+Thopter Assembly
 Thopter Engineer
 Thopter Fabricator
 Thopter Foundry
@@ -20967,6 +20978,7 @@ Trained Jackal
 Trained Orgg
 Training Center
 Training Compound
+Training Drone
 Training Grounds
 Training Regimen
 Trait Doctoring
