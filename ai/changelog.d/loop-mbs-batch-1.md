@@ -1,1 +1,1 @@
-- #TBD The AI reads "put a -1/-1 counter on target creature, then regenerate it" (Gore Vassal) as two-sided — removal for a small opposing creature or a shield for its own — instead of unread.
+- #4983 The AI reads "put a -1/-1 counter on target creature, then regenerate it" (Gore Vassal) as two-sided — removal for a small opposing creature or a shield for its own — instead of unread.
