@@ -1,1 +1,1 @@
-- #TBD Drafts and builds infect as a plan: infect creatures, infect grants and poison-counter effects feed a new poison synergy axis that infect creatures, proliferate and corrupted cash in
+- #4984 Drafts and builds infect as a plan: infect creatures, infect grants and poison-counter effects feed a new poison synergy axis that infect creatures, proliferate and corrupted cash in
