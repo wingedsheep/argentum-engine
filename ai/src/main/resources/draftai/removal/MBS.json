@@ -81,6 +81,12 @@
     "removal",
     "creature-removal"
   ],
+  "Quicksilver Geyser": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
   "Red Sun's Zenith": [
     "removal",
     "creature-removal",

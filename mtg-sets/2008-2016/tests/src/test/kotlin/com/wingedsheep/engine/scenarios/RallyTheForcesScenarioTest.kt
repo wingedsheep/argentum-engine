@@ -39,14 +39,14 @@ class RallyTheForcesScenarioTest : ScenarioTestBase() {
                 game.declareBlockers(mapOf("Hill Giant" to listOf("Grizzly Bears"))).error shouldBe null
 
                 val bears = game.findPermanent("Grizzly Bears")!!
-                val lions = game.findPermanent("Centaur Courser")!!
+                val courser = game.findPermanent("Centaur Courser")!!
                 val projected = game.state.projectedState
                 projected.getPower(bears) shouldBe 3
                 projected.getToughness(bears) shouldBe 2
                 projected.hasKeyword(bears, Keyword.FIRST_STRIKE) shouldBe true
                 withClue("the creature that isn't attacking gets nothing") {
-                    projected.getPower(lions) shouldBe 3
-                    projected.hasKeyword(lions, Keyword.FIRST_STRIKE) shouldBe false
+                    projected.getPower(courser) shouldBe 3
+                    projected.hasKeyword(courser, Keyword.FIRST_STRIKE) shouldBe false
                 }
 
                 game.passUntilPhase(Phase.POSTCOMBAT_MAIN, Step.POSTCOMBAT_MAIN)
