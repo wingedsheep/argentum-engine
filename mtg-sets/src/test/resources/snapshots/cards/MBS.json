@@ -1139,6 +1139,50 @@
     ]
 }
 
+// Kemba's Legion
+{
+    "name": "Kemba's Legion",
+    "manaCost": "{5}{W}{W}",
+    "typeLine": "Creature — Cat Soldier",
+    "oracleText": "Vigilance\nThis creature can block an additional creature each combat for each Equipment attached to this creature.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 6
+    },
+    "keywords": [
+        "VIGILANCE"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "CanBlockAdditionalForCreatureGroup",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "Self"
+                },
+                "dynamicCount": {
+                    "type": "EntityProperty",
+                    "entity": "Self",
+                    "numericProperty": {
+                        "type": "AttachmentCount",
+                        "kind": "EQUIPMENT"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "9",
+        "rarity": "UNCOMMON",
+        "artist": "Anthony Francisco",
+        "flavorText": "The squabble over succession was quickly replaced by the struggle to survive.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/0/30731756-81a8-480b-938f-48c1d0cb95d7.jpg?1783941392"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Koth's Courier
 {
     "name": "Koth's Courier",

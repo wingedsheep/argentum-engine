@@ -1875,7 +1875,7 @@ Families:
 - `BlockerCountLimit(maxBlockers: Int)` — Global cap on how many creatures may block in a single combat (Dueling Grounds — "No more than one creature can block each combat").
 - `CanAttackAsThoughHasty(filter: GroupFilter)` — Creatures matching filter can attack as though they had haste.
 - `CanAttackDespiteDefender(condition: Condition?, filter: GroupFilter)` — Creatures matching filter can attack as though they didn't have defender, as long as condition holds (always, when it is null).
-- `CanBlockAdditionalForCreatureGroup(count: Int, filter: GroupFilter)` — Grants "can block an additional N creatures" to a group of creatures.
+- `CanBlockAdditionalForCreatureGroup(count: Int, filter: GroupFilter, dynamicCount: DynamicAmount?)` — Grants "can block an additional N creatures" to a group of creatures.
 - `CanBlockAnyNumber(filter: GroupFilter)` — This creature can block any number of creatures.
 - `CanBlockAsThoughHadReach(attackers: GameObjectFilter, filter: GroupFilter)` — Creatures matching filter can block attackers matching attackers as though they had reach — "This creature can block Dragons as though it had reach" (Dragon Hunter): `CanBlockAsThoughHadReach(GameO…
 - `CanBlockAsThoughUntapped(filter: GroupFilter)` — Creatures matching filter can block as though they were untapped — lifting the "untapped creature" requirement of CR 509.1a for them and nothing else.

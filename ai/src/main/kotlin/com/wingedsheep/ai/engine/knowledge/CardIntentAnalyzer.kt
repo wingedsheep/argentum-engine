@@ -4552,7 +4552,7 @@ object CardIntentAnalyzer {
         com.wingedsheep.sdk.scripting.GrantHexproofToController,
         com.wingedsheep.sdk.scripting.GrantShroudToController -> setOf(IntentTag.PROTECTION)
         is CanBlockAdditionalForCreatureGroup ->
-            if (static.count > 0) setOf(IntentTag.EXTRA_BLOCKING) else emptySet()
+            if (static.count > 0 || static.dynamicCount != null) setOf(IntentTag.EXTRA_BLOCKING) else emptySet()
         // "This creature can block Dragons as though it had reach" (Dragon Hunter): attackers it
         // otherwise couldn't block become blockable — more blocks open to it, as an extra block is.
         is CanBlockAsThoughHadReach -> setOf(IntentTag.EXTRA_BLOCKING)

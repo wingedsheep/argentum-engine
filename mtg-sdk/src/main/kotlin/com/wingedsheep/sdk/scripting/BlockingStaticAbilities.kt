@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.util.pluralNounPhrase
+import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.scripting.values.EntityNumericProperty
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -346,9 +347,21 @@ data class MustBlockEachAttacker(
 @Serializable
 data class CanBlockAdditionalForCreatureGroup(
     val count: Int = 1,
-    val filter: GroupFilter
+    val filter: GroupFilter,
+    /**
+     * When set, replaces [count] with a value the engine re-reads on every projection, so the
+     * extra blocks track the game state — "can block an additional creature each combat for each
+     * Equipment attached to this creature" (Kemba's Legion) is
+     * `dynamicCount = DynamicAmounts.equipmentAttachedToSelf()`. When set, [count] is ignored;
+     * null uses the fixed [count].
+     */
+    val dynamicCount: DynamicAmount? = null
 ) : StaticAbility {
-    override val description: String = "${filter.description} can block an additional $count creature${if (count > 1) "s" else ""} each combat"
+    override val description: String = if (dynamicCount != null) {
+        "${filter.description} can block an additional X creatures each combat, where X is ${dynamicCount.description}"
+    } else {
+        "${filter.description} can block an additional $count creature${if (count > 1) "s" else ""} each combat"
+    }
 }
 
 /**

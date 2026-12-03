@@ -12368,6 +12368,12 @@ Blaze of Glory composes an `IsInStep(BEGIN_COMBAT, DECLARE_ATTACKERS, yoursOnly 
 gate with a defending-player creature target and the two end-of-turn grants. It cannot be cast
 in the declare-blockers step, even before the turn-based block action has completed.
 
+- `CanBlockAdditionalForCreatureGroup(count = 1, filter, dynamicCount = null)` — matching creatures can
+  block `count` additional creatures each combat (Brave the Sands, Watcher in the Web's seven);
+  instances stack. `dynamicCount` replaces `count` with a `DynamicAmount` re-evaluated on every
+  projection against the affected creature, so the cap tracks the board — Kemba's Legion's "an
+  additional creature each combat for each Equipment attached to this creature" is
+  `CanBlockAdditionalForCreatureGroup(filter = GroupFilter.source(), dynamicCount = DynamicAmounts.equipmentAttachedToSelf())`.
 - `MustBlock(filter = source())` — matching creatures must block each combat if able (Grand Melee).
 - `MustBeBlocked(allCreatures = false, filter = null, blockers = null)` — static: a creature must be blocked while
   active — "if able" (≥1 blocker, default) or by **all** able blockers (`allCreatures = true`,

@@ -171,7 +171,10 @@ object AiCardRating {
             val inPlayIntent = CardIntentAnalyzer.analyzeInPlay(card)
             val parts = buildList {
                 val extraBlocks = card.script.staticAbilities.filterIsInstance<CanBlockAdditionalForCreatureGroup>()
-                    .filter { it.filter.scope == Scope.Self }.sumOf { it.count }
+                    .filter { it.filter.scope == Scope.Self }
+                    // A dynamic count (Kemba's Legion: one per Equipment attached) reads as one
+                    // expected extra block — the card can't know what it will carry.
+                    .sumOf { if (it.dynamicCount != null) 1 else it.count }
                 if (extraBlocks > 0) add(Part("Additional blocks", BoardPresence.extraBlockingValue(extraBlocks)))
                 if (inPlayIntent.repeatable && IntentTag.MILL in inPlayIntent.tags) {
                     add(Part("Repeatable mill", BoardPresence.MILL_ENGINE_VALUE))
