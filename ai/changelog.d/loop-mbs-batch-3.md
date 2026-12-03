@@ -1,0 +1,1 @@
+- #4986 The AI reads a creature's own "can't have counters put on it" (Melira's Keepers) as protection instead of an unrecognised ability.

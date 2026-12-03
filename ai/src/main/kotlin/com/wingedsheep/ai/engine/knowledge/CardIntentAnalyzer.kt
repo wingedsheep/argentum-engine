@@ -4944,8 +4944,13 @@ object CardIntentAnalyzer {
         // permanent that skipped its mana cost.
         is CascadeMayPutOntoBattlefield ->
             setOf(if (isLandOnly(static.filter)) IntentTag.RAMP else IntentTag.FREE_SPELL)
-        is CantReceiveCounters ->
-            if (static.filter.scope == Scope.Battlefield) setOf(IntentTag.COUNTER_LOCK) else emptySet()
+        // A board-wide prohibition is a lock; "this creature can't have counters put on it"
+        // (Melira's Keepers) shields the creature itself from -1/-1 counters and infect.
+        is CantReceiveCounters -> when (static.filter.scope) {
+            Scope.Battlefield -> setOf(IntentTag.COUNTER_LOCK)
+            Scope.Self -> setOf(IntentTag.PROTECTION)
+            else -> emptySet()
+        }
         // "You may cast spells that have cycling from your graveyard" (Abandoned Sarcophagus): a
         // standing permission to cast cards back out of our graveyard is recursion, every turn.
         is MayCastFromGraveyard -> setOf(IntentTag.RECURSION)

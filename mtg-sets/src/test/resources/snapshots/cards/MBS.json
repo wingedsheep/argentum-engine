@@ -220,6 +220,30 @@
     ]
 }
 
+// Blightwidow
+{
+    "name": "Blightwidow",
+    "manaCost": "{3}{G}",
+    "typeLine": "Creature — Phyrexian Spider",
+    "oracleText": "Reach (This creature can block creatures with flying.)\nInfect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 4
+    },
+    "keywords": [
+        "REACH",
+        "INFECT"
+    ],
+    "metadata": {
+        "collectorNumber": "77",
+        "artist": "Daniel Ljunggren",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/6/26da4278-ba44-4555-8837-e24627b46533.jpg?1783941376"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Blisterstick Shaman
 {
     "name": "Blisterstick Shaman",
@@ -705,6 +729,51 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Crush
+{
+    "name": "Crush",
+    "manaCost": "{R}",
+    "typeLine": "Instant",
+    "oracleText": "Destroy target noncreature artifact.",
+    "script": {
+        "spellEffect": {
+            "type": "MoveToZone",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "destination": "Graveyard",
+            "byDestruction": true
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsArtifact",
+                            {
+                                "type": "Not",
+                                "predicate": "IsCreature"
+                            }
+                        ]
+                    }
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "61",
+        "artist": "Matt Stewart",
+        "flavorText": "A golem's hands know no tenderness.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/2/a29d5e01-6f83-4749-8340-774054bd2956.jpg?1783941380"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -1211,6 +1280,97 @@
     ]
 }
 
+// Galvanoth
+{
+    "name": "Galvanoth",
+    "manaCost": "{3}{R}{R}",
+    "typeLine": "Creature — Beast",
+    "oracleText": "At the beginning of your upkeep, you may look at the top card of your library. You may cast it without paying its mana cost if it's an instant or sorcery spell.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Galvanoth:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "gathered0",
+                            "filter": "instant|sorcery",
+                            "storeMatching": "matching1"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "matching1",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected2",
+                            "selectedLabel": "Cast without paying its mana cost"
+                        },
+                        {
+                            "type": "CastFromCollectionWithoutPayingCost",
+                            "from": "selected2"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "62",
+        "rarity": "RARE",
+        "artist": "Kev Walker",
+        "flavorText": "It chews open Mirrodin's husk and feeds on the outpouring of energy.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/c/fc1a696b-642a-419f-bd43-09af39a9401b.jpg?1783941380",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "If the card you look at isn't an instant or sorcery card, it remains on top of your library. You don't reveal it."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "You may pay additional costs, such as kicker costs, of the instant or sorcery card."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "If the card has any mandatory additional costs, as Kuldotha Rebirth does, you must pay them in order to cast the spell."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "If the card has an X in its mana cost, you must choose 0 as its value."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Glissa's Courier
 {
     "name": "Glissa's Courier",
@@ -1373,6 +1533,59 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Goblin Wardriver
+{
+    "name": "Goblin Wardriver",
+    "manaCost": "{R}{R}",
+    "typeLine": "Creature — Goblin Warrior",
+    "oracleText": "Battle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Goblin Wardriver:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature attacking",
+                            "excludeSelf": true
+                        }
+                    },
+                    "body": {
+                        "type": "ModifyStats",
+                        "powerModifier": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "toughnessModifier": {
+                            "type": "Fixed",
+                            "amount": 0
+                        },
+                        "target": "IterationEntity"
+                    }
+                },
+                "descriptionOverride": "Battle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "64",
+        "rarity": "UNCOMMON",
+        "artist": "Chippy",
+        "flavorText": "\"A true warrior fights with whatever's handy.\"\n—Qerk of the Secret Warren",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/e/2e220c87-1223-4998-b0e5-23e2d930fa6b.jpg?1783941379"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -1808,6 +2021,82 @@
     ]
 }
 
+// Hero of Oxid Ridge
+{
+    "name": "Hero of Oxid Ridge",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Creature — Human Knight",
+    "oracleText": "Haste\nBattle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)\nWhenever this creature attacks, creatures with power 1 or less can't block this turn.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 2
+    },
+    "keywords": [
+        "HASTE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Hero of Oxid Ridge:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature attacking",
+                            "excludeSelf": true
+                        }
+                    },
+                    "body": {
+                        "type": "ModifyStats",
+                        "powerModifier": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "toughnessModifier": {
+                            "type": "Fixed",
+                            "amount": 0
+                        },
+                        "target": "IterationEntity"
+                    }
+                },
+                "descriptionOverride": "Battle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)"
+            },
+            {
+                "id": "Hero of Oxid Ridge:2",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "CantBlockGroup",
+                    "filter": {
+                        "baseFilter": "creature pow<=1"
+                    }
+                },
+                "descriptionOverride": "Whenever this creature attacks, creatures with power 1 or less can't block this turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "66",
+        "rarity": "MYTHIC",
+        "artist": "Eric Deschamps",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/a/1a516bce-3d2d-4e0f-afc7-27be3d88848c.jpg?1783941379",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "The power of each creature is checked only when blocking creatures are declared. If a creature has power 1 or less at that time, it can't block, even if its power was greater than 1 when the last ability resolved."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "Creatures with power 1 or less can't block even if they weren't on the battlefield when the last ability resolved."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Hexplate Golem
 {
     "name": "Hexplate Golem",
@@ -2156,6 +2445,61 @@
     ]
 }
 
+// Kuldotha Ringleader
+{
+    "name": "Kuldotha Ringleader",
+    "manaCost": "{4}{R}",
+    "typeLine": "Creature — Giant Berserker",
+    "oracleText": "Battle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)\nThis creature attacks each combat if able.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Kuldotha Ringleader:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature attacking",
+                            "excludeSelf": true
+                        }
+                    },
+                    "body": {
+                        "type": "ModifyStats",
+                        "powerModifier": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "toughnessModifier": {
+                            "type": "Fixed",
+                            "amount": 0
+                        },
+                        "target": "IterationEntity"
+                    }
+                },
+                "descriptionOverride": "Battle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)"
+            }
+        ],
+        "staticAbilities": [
+            "MustAttack"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "70",
+        "artist": "Greg Staples",
+        "flavorText": "Being surrounded by goblins is less objectionable when they're fighting *for* you.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/c/3cda5434-c0a5-4551-8e30-b1923f0001b8.jpg?1783941378"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Lead the Stampede
 {
     "name": "Lead the Stampede",
@@ -2481,6 +2825,97 @@
     ]
 }
 
+// Melira's Keepers
+{
+    "name": "Melira's Keepers",
+    "manaCost": "{4}{G}",
+    "typeLine": "Creature — Human Warrior",
+    "oracleText": "This creature can't have counters put on it.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "CantReceiveCounters",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "83",
+        "rarity": "UNCOMMON",
+        "artist": "Eric Deschamps",
+        "flavorText": "Her warriors are the last defense against the coming storm.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/9/d9a935b4-347c-46d9-a7c5-8c5079948959.jpg?1783941374"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Metallic Mastery
+{
+    "name": "Metallic Mastery",
+    "manaCost": "{2}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Gain control of target artifact until end of turn. Untap that artifact. It gains haste until end of turn.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GainControl",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "duration": "EndOfTurn"
+                },
+                {
+                    "type": "TapUntap",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "tap": false
+                },
+                {
+                    "type": "GrantKeyword",
+                    "keyword": "HASTE",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "artifact"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "71",
+        "rarity": "UNCOMMON",
+        "artist": "Erica Yang",
+        "flavorText": "\"All will be reforged in the fires of glory.\"\n—Urabrask the Hidden",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/9/b939ded0-7033-4fee-864c-9e235d8720bb.jpg?1783941377"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Mirran Crusader
 {
     "name": "Mirran Crusader",
@@ -2519,6 +2954,83 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Mirran Mettle
+{
+    "name": "Mirran Mettle",
+    "manaCost": "{G}",
+    "typeLine": "Instant",
+    "oracleText": "Target creature gets +2/+2 until end of turn.\nMetalcraft — That creature gets +4/+4 until end of turn instead if you control three or more artifacts.",
+    "script": {
+        "spellEffect": {
+            "type": "Gated",
+            "gate": {
+                "type": "Gate.WhenCondition",
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "artifact"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 3
+                    }
+                }
+            },
+            "then": {
+                "type": "ModifyStats",
+                "powerModifier": {
+                    "type": "Fixed",
+                    "amount": 4
+                },
+                "toughnessModifier": {
+                    "type": "Fixed",
+                    "amount": 4
+                },
+                "target": {
+                    "type": "BoundVariable",
+                    "name": "t0"
+                }
+            },
+            "otherwise": {
+                "type": "ModifyStats",
+                "powerModifier": {
+                    "type": "Fixed",
+                    "amount": 2
+                },
+                "toughnessModifier": {
+                    "type": "Fixed",
+                    "amount": 2
+                },
+                "target": {
+                    "type": "BoundVariable",
+                    "name": "t0"
+                }
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "84",
+        "artist": "Karl Kopinski",
+        "flavorText": "\"Our land will not yield to Phyrexian corruption!\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/d/edbb5778-fa9a-4a1f-be4f-627630c3e3ca.jpg?1783941374"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -3128,6 +3640,67 @@
     ]
 }
 
+// Phyrexian Hydra
+{
+    "name": "Phyrexian Hydra",
+    "manaCost": "{3}{G}{G}",
+    "typeLine": "Creature — Phyrexian Hydra",
+    "oracleText": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\nIf damage would be dealt to this creature, prevent that damage. Put a -1/-1 counter on this creature for each 1 damage prevented this way.",
+    "creatureStats": {
+        "power": 7,
+        "toughness": 7
+    },
+    "keywords": [
+        "INFECT"
+    ],
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "PreventDamage",
+                "appliesTo": {
+                    "type": "DamageEvent",
+                    "recipient": {
+                        "type": "RecipientObject",
+                        "filter": {
+                            "statePredicates": [
+                                "IsSource"
+                            ]
+                        }
+                    }
+                },
+                "onPrevented": {
+                    "type": "AddDynamicCounters",
+                    "counterType": "MINUS_ONE_MINUS_ONE",
+                    "amount": {
+                        "type": "ContextProperty",
+                        "key": "PREVENTED_DAMAGE_AMOUNT"
+                    },
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "85",
+        "rarity": "RARE",
+        "artist": "Mike Bierek",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/b/cb135aa1-9f46-4d60-a1a4-97aa0e852ced.jpg?1783941374",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "If multiple damage prevention effects, including Phyrexian Hydra’s, are attempting to prevent damage that would be dealt to Phyrexian Hydra, its controller chooses which to apply."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "If damage dealt to Phyrexian Hydra can’t be prevented (due to Leyline of Punishment, for example), it will be dealt as normal and won’t cause Phyrexian Hydra to put -1/-1 counters on itself."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Phyrexian Rebirth
 {
     "name": "Phyrexian Rebirth",
@@ -3335,6 +3908,60 @@
     "colorIdentityOverride": []
 }
 
+// Pistus Strike
+{
+    "name": "Pistus Strike",
+    "manaCost": "{2}{G}",
+    "typeLine": "Instant",
+    "oracleText": "Destroy target creature with flying. Its controller gets a poison counter.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                {
+                    "type": "AddCounters",
+                    "counterType": "POISON",
+                    "count": 1,
+                    "target": "TargetController"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature kw:flying"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "86",
+        "artist": "Jaime Jones",
+        "flavorText": "\"Even a nuisance such as the pistus fly has a purpose in our new world.\"\n—Glissa",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/a/1a2918d6-50f7-4bc1-aef2-930a5c84be8d.jpg?1783941374",
+        "rulings": [
+            {
+                "date": "2013-07-01",
+                "text": "If the creature with flying regenerates or has indestructible, its controller will still get a poison counter."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Plaguemaw Beast
 {
     "name": "Plaguemaw Beast",
@@ -3373,6 +4000,49 @@
         "artist": "Whit Brachna",
         "flavorText": "Phyrexia's spiral of consumption grows ever wider and darker.",
         "imageUri": "https://cards.scryfall.io/normal/front/5/2/52341830-8cea-421f-b901-9229004f2d45.jpg"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Praetor's Counsel
+{
+    "name": "Praetor's Counsel",
+    "manaCost": "{5}{G}{G}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Return all cards from your graveyard to your hand. Exile Praetor's Counsel. You have no maximum hand size for the rest of the game.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Graveyard"
+                    },
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "gathered0",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Hand"
+                    }
+                },
+                "RemoveMaximumHandSize"
+            ]
+        },
+        "selfExileOnResolve": true
+    },
+    "metadata": {
+        "collectorNumber": "88",
+        "rarity": "MYTHIC",
+        "artist": "Daarken",
+        "flavorText": "As the Phyrexian contagion corroded Karn's body, the praetors whispered psalms to corrupt his mind.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/6/b67c8bea-d4c9-4759-8a37-10546b234472.jpg?1783941374"
     },
     "colorIdentityOverride": [
         "GREEN"
@@ -3688,6 +4358,54 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Rot Wolf
+{
+    "name": "Rot Wolf",
+    "manaCost": "{2}{G}",
+    "typeLine": "Creature — Phyrexian Wolf",
+    "oracleText": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\nWhenever a creature dealt damage by Rot Wolf this turn dies, you may draw a card.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "INFECT"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Rot Wolf:1",
+                "trigger": "CreatureDealtDamageBySourceDiesEvent",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "90",
+        "artist": "Nils Hamm",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/a/7a81dfcf-a7c4-41a4-b1e9-b9e9c3f75742.jpg?1783941373",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "If Rot Wolf and a creature dealt damage by Rot Wolf go to the graveyard at the same time, Rot Wolf's ability will trigger."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -4508,6 +5226,192 @@
     ]
 }
 
+// Tezzeret, Agent of Bolas
+{
+    "name": "Tezzeret, Agent of Bolas",
+    "manaCost": "{2}{U}{B}",
+    "typeLine": "Legendary Planeswalker — Tezzeret",
+    "oracleText": "+1: Look at the top five cards of your library. You may reveal an artifact card from among them and put it into your hand. Put the rest on the bottom of your library in any order.\n−1: Target artifact becomes an artifact creature with base power and toughness 5/5.\n−4: Target player loses X life and you gain X life, where X is twice the number of artifacts you control.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Tezzeret, Agent of Bolas:1",
+                "cost": {
+                    "type": "CostLoyalty",
+                    "change": 1
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 5
+                                }
+                            },
+                            "storeAs": "looked"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "looked",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "filter": "artifact",
+                            "storeSelected": "kept",
+                            "storeRemainder": "rest",
+                            "prompt": "You may reveal an artifact card from among them and put it into your hand",
+                            "showAllCards": true
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "kept",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            },
+                            "revealed": true
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "rest",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Library",
+                                "placement": "Bottom"
+                            },
+                            "order": "ControllerChooses"
+                        }
+                    ]
+                },
+                "timing": "SorcerySpeed",
+                "isPlaneswalkerAbility": true,
+                "descriptionOverride": "Look at the top five cards of your library. You may reveal an artifact card and put it into your hand."
+            },
+            {
+                "id": "Tezzeret, Agent of Bolas:2",
+                "cost": {
+                    "type": "CostLoyalty",
+                    "change": -1
+                },
+                "effect": {
+                    "type": "BecomeCreature",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "power": {
+                        "type": "Fixed",
+                        "amount": 5
+                    },
+                    "toughness": {
+                        "type": "Fixed",
+                        "amount": 5
+                    },
+                    "duration": "Permanent"
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "artifact"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isPlaneswalkerAbility": true,
+                "descriptionOverride": "Target artifact becomes an artifact creature with base power and toughness 5/5."
+            },
+            {
+                "id": "Tezzeret, Agent of Bolas:3",
+                "cost": {
+                    "type": "CostLoyalty",
+                    "change": -4
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "LoseLife",
+                            "amount": {
+                                "type": "Multiply",
+                                "amount": {
+                                    "type": "AggregateBattlefield",
+                                    "player": "You",
+                                    "filter": "artifact"
+                                },
+                                "multiplier": 2
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t1"
+                            }
+                        },
+                        {
+                            "type": "GainLife",
+                            "amount": {
+                                "type": "Multiply",
+                                "amount": {
+                                    "type": "AggregateBattlefield",
+                                    "player": "You",
+                                    "filter": "artifact"
+                                },
+                                "multiplier": 2
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t1"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isPlaneswalkerAbility": true,
+                "descriptionOverride": "Target player loses X life and you gain X life, where X is twice the number of artifacts you control."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "97",
+        "rarity": "MYTHIC",
+        "artist": "Aleksi Briclot",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/f/0f3c8470-1cc8-4383-8782-c022867d46e8.jpg?1783941371",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "The artifact targeted by the second ability will retain any types, subtypes, or supertypes it has. Notably, if an Equipment becomes an artifact creature, it usually can't be attached to another creature. If it was attached to a creature, it becomes unattached."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "If the target of the second ability is already an artifact creature, its power and toughness will each become 5. This overwrites all previous effects that set the creature's power and toughness to specific values. Any power- or toughness-setting effects that start to apply after this ability resolves will overwrite this effect."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "Effects that modify that creature's power or toughness, such as the effects of Giant Growth, will apply to it no matter when they started to take effect. The same is true for counters that change the creature's power or toughness (such as -1/-1 counters) and effects that switch its power and toughness."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "The number of artifacts you control is counted when the last ability resolves, not when it is activated."
+            }
+        ]
+    },
+    "startingLoyalty": 3,
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK"
+    ]
+}
+
 // Thrun, the Last Troll
 {
     "name": "Thrun, the Last Troll",
@@ -5085,6 +5989,67 @@
         "flavorText": "\"Phyrexians can't corrupt what they can't get close enough to touch.\"",
         "imageUri": "https://cards.scryfall.io/normal/front/2/1/2154e3c6-ab69-4661-b1ef-a50cc0f6f763.jpg?1783941360"
     }
+}
+
+// Viridian Corrupter
+{
+    "name": "Viridian Corrupter",
+    "manaCost": "{1}{G}{G}",
+    "typeLine": "Creature — Phyrexian Elf Shaman",
+    "oracleText": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\nWhen this creature enters, destroy target artifact.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "INFECT"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Viridian Corrupter:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "artifact"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "94",
+        "rarity": "UNCOMMON",
+        "artist": "Matt Cavotta",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/c/0cc13aee-5a74-4dab-a6af-7dc31255981d.jpg?1783941371",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "If there are no artifacts on the battlefield when Viridian Corrupter enters the battlefield, its enters-the-battlefield does nothing. Viridian Corrupter will simply enter the battlefield."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "The enters-the-battlefield ability is not optional. You must target an artifact you control if there are no other artifacts on the battlefield."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
 }
 
 // Viridian Emissary
