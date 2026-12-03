@@ -93,6 +93,37 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         (mythics.toDouble() / packs) shouldBe (0.125 plusOrMinus 0.03)
     }
 
+    test("Mirrodin Besieged draft pack is 10 commons, 3 uncommons and one rare or mythic from its booster pool") {
+        // Booster: 15 cards — 10 commons, 3 uncommons, 1 rare or mythic and 1 basic land (the generator
+        // supplies basics at deck building); a premium foil replacing a common is cosmetic and not
+        // modelled. The rare sheet prints each rare twice and each mythic once: 10 / (2 * 35 + 10) =
+        // 1 in 8 rare slots is a mythic.
+        val mbs = boosterGenerator.availableSets["MBS"].shouldNotBeNull()
+        mbs.fullyImplemented shouldBe true
+        mbs.boosterStrategy shouldBe StandardBooster(commons = 10)
+        val eligible = mbs.cards.filter { it.metadata.inBooster && !it.typeLine.isBasicLand }
+        // Scryfall `set:mbs is:booster -t:basic`.
+        eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.COMMON to 60, Rarity.UNCOMMON to 40, Rarity.RARE to 35, Rarity.MYTHIC to 10,
+        )
+        val eligibleNames = eligible.map { it.name }.toSet()
+        var mythics = 0
+        val packs = 2000
+        repeat(packs) {
+            val pack = boosterGenerator.generateBooster("MBS")
+            pack.size shouldBe 14
+            pack.map { it.name }.toSet().size shouldBe 14
+            withClue("pack ${pack.map { it.name }} holds an off-sheet card") {
+                pack.all { it.name in eligibleNames } shouldBe true
+            }
+            pack.count { it.metadata.rarity == Rarity.COMMON } shouldBe 10
+            pack.count { it.metadata.rarity == Rarity.UNCOMMON } shouldBe 3
+            mythics += pack.count { it.metadata.rarity == Rarity.MYTHIC }
+        }
+        (mythics.toDouble() / packs) shouldBe (0.125 plusOrMinus 0.03)
+        boosterGenerator.getBasicLands("MBS").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+    }
+
     test("New Phyrexia draft pack is 10 commons, 3 uncommons and one rare or mythic from its booster pool") {
         // Booster: 15 cards (Card Kingdom's NPH sealed listing) — 10 commons, 3 uncommons, 1 rare
         // or mythic and 1 basic land (the generator supplies basics at deck building); a premium

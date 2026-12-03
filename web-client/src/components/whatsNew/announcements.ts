@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-mbs',
+    date: '2026-12-03',
+    kind: 'set',
+    setCode: 'MBS',
+    title: 'Mirrodin Besieged is complete',
+    body:
+      "Mirrodin is at war: the Mirran side swarms with battle cry attackers, metalcraft artifacts and living weapon Equipment that brings its own Germ, while the Phyrexians race to ten poison counters with infect and proliferate. Drafts are a faction choice between fast Mirran aggro and grinding Phyrexian poison decks, with artifacts holding both together.",
+    tryIf: 'faction warfare, poison counters and artifact-heavy aggro',
+  },
+  {
     id: 'set-nph',
     date: '2026-12-03',
     kind: 'set',
