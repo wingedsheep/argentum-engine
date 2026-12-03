@@ -312,6 +312,123 @@
     ]
 }
 
+// Burn the Impure
+{
+    "name": "Burn the Impure",
+    "manaCost": "{1}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Burn the Impure deals 3 damage to target creature. If that creature has infect, Burn the Impure deals 3 damage to that creature's controller.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 3
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "EntityMatches",
+                            "entity": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "filter": "creature kw:infect"
+                        }
+                    },
+                    "then": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 3
+                        },
+                        "target": "TargetController"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "59",
+        "artist": "Nic Klein",
+        "flavorText": "Flame doesn't kneel to Phyrexia.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/5/b5641730-428d-4484-866e-ec1ac669537f.jpg?1783941380",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "If the creature is an illegal target when Burn the Impure resolves, the spell won't resolve and none of its effects will happen, even if that creature has infect."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Caustic Hound
+{
+    "name": "Caustic Hound",
+    "manaCost": "{5}{B}",
+    "typeLine": "Creature — Phyrexian Dog",
+    "oracleText": "When this creature dies, each player loses 4 life.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Caustic Hound:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "LoseLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 4
+                    },
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": "Each"
+                    }
+                },
+                "descriptionOverride": "When this creature dies, each player loses 4 life."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "40",
+        "artist": "Dave Allsop",
+        "flavorText": "At first, the Mirrans aimed for its exposed gut. The survivors quickly learned to do otherwise.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/a/2a54115f-150a-4ae2-a5c7-20e2ba884dd1.jpg?1783941385"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Choking Fumes
 {
     "name": "Choking Fumes",
@@ -344,6 +461,110 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Concussive Bolt
+{
+    "name": "Concussive Bolt",
+    "manaCost": "{3}{R}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Concussive Bolt deals 4 damage to target player or planeswalker.\nMetalcraft — If you control three or more artifacts, creatures controlled by that player or by that planeswalker's controller can't block this turn.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 4
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "AggregateBattlefield",
+                                "player": "You",
+                                "filter": "artifact"
+                            },
+                            "operator": "GTE",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 3
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "CantBlockGroup",
+                        "filter": {
+                            "baseFilter": {
+                                "anyOf": [
+                                    {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "controllerPredicate": {
+                                            "type": "ControlledByReferencedPlayer",
+                                            "target": {
+                                                "type": "BoundVariable",
+                                                "name": "t0"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "controllerPredicate": {
+                                            "type": "ControlledByReferencedPlayer",
+                                            "target": "TargetController"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayerOrPlaneswalker",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "60",
+        "artist": "Johann Bodin",
+        "flavorText": "Shock one, awe the rest.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/1/41b68e85-a381-441d-aa18-491f9e202a10.jpg?1783941380",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "The number of artifacts you control is checked only once: when Concussive Bolt resolves. If you don't control three or more artifacts at that time, creatures will be able to block that turn, even if you gain control of more artifacts later in the turn."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "If the player is an illegal target when Concussive Bolt resolves, the spell won't resolve. None of its effects will happen, even if you control three or more artifacts."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "If you controlled three or more artifacts as Concussive Bolt resolved, the targeted player won't be able to block with any creatures this turn. That is, the set of affected creatures isn't locked in as the spell resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -812,6 +1033,81 @@
     ]
 }
 
+// Flensermite
+{
+    "name": "Flensermite",
+    "manaCost": "{1}{B}",
+    "typeLine": "Creature — Phyrexian Gremlin",
+    "oracleText": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\nLifelink (Damage dealt by this creature also causes you to gain that much life.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "INFECT",
+        "LIFELINK"
+    ],
+    "metadata": {
+        "collectorNumber": "41",
+        "artist": "Dave Allsop",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/0/0017de60-ee1c-4675-b04e-cdfa2c2a596e.jpg?1783941385"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Flesh-Eater Imp
+{
+    "name": "Flesh-Eater Imp",
+    "manaCost": "{3}{B}",
+    "typeLine": "Creature — Phyrexian Imp",
+    "oracleText": "Flying\nInfect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\nSacrifice a creature: This creature gets +1/+1 until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLYING",
+        "INFECT"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Flesh-Eater Imp:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomSacrifice",
+                        "filter": "creature"
+                    }
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "42",
+        "rarity": "UNCOMMON",
+        "artist": "Johann Bodin",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/d/6d5ee9f3-80fe-43b0-be5b-0c93103e1077.jpg?1783941384"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Frantic Salvage
 {
     "name": "Frantic Salvage",
@@ -1243,6 +1539,91 @@
     ]
 }
 
+// Gruesome Encore
+{
+    "name": "Gruesome Encore",
+    "manaCost": "{2}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Put target creature card from an opponent's graveyard onto the battlefield under your control. It gains haste. Exile it at the beginning of the next end step. If that creature would leave the battlefield, exile it instead of putting it anywhere else.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": "ChosenTargets",
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "gathered0",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Battlefield"
+                    },
+                    "storeMovedAs": "moved1"
+                },
+                {
+                    "type": "ConditionalOnCollection",
+                    "collection": "moved1",
+                    "ifNotEmpty": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "HASTE",
+                                "target": {
+                                    "type": "PipelineTarget",
+                                    "collectionName": "moved1"
+                                },
+                                "duration": "Permanent"
+                            },
+                            {
+                                "type": "CreateDelayedTrigger",
+                                "step": "END",
+                                "effect": {
+                                    "type": "MoveToZone",
+                                    "target": {
+                                        "type": "PipelineTarget",
+                                        "collectionName": "moved1"
+                                    },
+                                    "destination": "Exile"
+                                }
+                            },
+                            {
+                                "type": "GrantExileOnLeave",
+                                "target": {
+                                    "type": "PipelineTarget",
+                                    "collectionName": "moved1"
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature own:opponent",
+                    "zone": "Graveyard"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "44",
+        "rarity": "UNCOMMON",
+        "artist": "Adrian Smith",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/f/3f7f31fb-af96-4c8c-80fa-219ebd7c3d4d.jpg?1783941384"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Gust-Skimmer
 {
     "name": "Gust-Skimmer",
@@ -1443,6 +1824,114 @@
         "imageUri": "https://cards.scryfall.io/normal/front/4/9/49b913f3-6581-45ae-9cdb-274c2ccd8899.jpg?1783941369"
     },
     "colorIdentityOverride": []
+}
+
+// Horrifying Revelation
+{
+    "name": "Horrifying Revelation",
+    "manaCost": "{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Target player discards a card, then mills a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Hand",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "storeAs": "hand"
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "hand",
+                    "selection": {
+                        "type": "ChooseExactly",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "chooser": "TargetPlayer",
+                    "storeSelected": "discarded",
+                    "prompt": "Choose 1 card to discard"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "discarded",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "moveType": "Discard"
+                },
+                {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "isMill": true
+                            },
+                            "storeAs": "milled"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "milled",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "45",
+        "artist": "Shelly Wan",
+        "flavorText": "\"Ours is a glorious transmission! Behold a future where all bow to the Father of Machines.\"\n—Isila, Priest of Sheoldred",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/7/27ff5fbd-7ce8-4188-8228-0eab0d69a7a1.jpg?1783941384",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "If the player has no cards in their hand or no cards in their library, the other effect still happens."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
 }
 
 // Ichor Wellspring
@@ -2172,6 +2661,48 @@
     ]
 }
 
+// Morbid Plunder
+{
+    "name": "Morbid Plunder",
+    "manaCost": "{1}{B}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Return up to two target creature cards from your graveyard to your hand.",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": "IterationSpace.Targets",
+            "body": {
+                "type": "MoveToZone",
+                "target": {
+                    "type": "ContextTarget",
+                    "index": 0
+                },
+                "destination": "Hand"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "count": 2,
+                "optional": true,
+                "filter": {
+                    "baseFilter": "creature own:you",
+                    "zone": "Graveyard"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "47",
+        "artist": "Mike Bierek",
+        "flavorText": "Even the dead are raw materials for the Phyrexian vision of perfection.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/d/bd6a8817-05fc-400e-9464-b7d925c5c312.jpg?1783941384"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Myr Sire
 {
     "name": "Myr Sire",
@@ -2519,6 +3050,84 @@
     "colorIdentityOverride": []
 }
 
+// Phyresis
+{
+    "name": "Phyresis",
+    "manaCost": "{1}{B}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature has infect. (It deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "INFECT"
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "49",
+        "artist": "Izzy",
+        "flavorText": "\"Perfection is at hand. You have been freed of weakness and made *compleat*.\"\n—Sheoldred, Whispering One",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/0/0059d21b-0725-4806-8691-2451db36787f.jpg?1783941382",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "Multiple instances of infect on the same creature are redundant."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Phyrexian Crusader
+{
+    "name": "Phyrexian Crusader",
+    "manaCost": "{1}{B}{B}",
+    "typeLine": "Creature — Phyrexian Zombie Knight",
+    "oracleText": "First strike, protection from red and from white\nInfect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FIRST_STRIKE",
+        "INFECT"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Protection",
+            "scope": {
+                "type": "ProtectionScope.Color",
+                "color": "RED"
+            }
+        },
+        {
+            "type": "Protection",
+            "scope": {
+                "type": "ProtectionScope.Color",
+                "color": "WHITE"
+            }
+        }
+    ],
+    "metadata": {
+        "collectorNumber": "50",
+        "rarity": "RARE",
+        "artist": "Eric Deschamps",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/2/32aaa8b9-987b-4809-8a54-aa29bdc18805.jpg?1783941382"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Phyrexian Rebirth
 {
     "name": "Phyrexian Rebirth",
@@ -2635,6 +3244,48 @@
         "imageUri": "https://cards.scryfall.io/normal/front/7/c/7c7bec21-61b0-4e72-848b-82f38e1910e0.jpg?1783941366"
     },
     "colorIdentityOverride": []
+}
+
+// Phyrexian Vatmother
+{
+    "name": "Phyrexian Vatmother",
+    "manaCost": "{2}{B}{B}",
+    "typeLine": "Creature — Phyrexian Horror",
+    "oracleText": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\nAt the beginning of your upkeep, you get a poison counter.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 5
+    },
+    "keywords": [
+        "INFECT"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Phyrexian Vatmother:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "POISON",
+                    "count": 1,
+                    "target": "Controller"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "52",
+        "rarity": "RARE",
+        "artist": "Stephan Martiniere",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/0/f0024556-0317-4c28-83c3-0a6020d72a2b.jpg?1783941382"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
 }
 
 // Pierce Strider
@@ -3150,6 +3801,88 @@
                 "text": "If one or more creatures an opponent controls are put into the graveyard at the same time as Sangromancer, Sangromancer's first ability will trigger that many times."
             }
         ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Scourge Servant
+{
+    "name": "Scourge Servant",
+    "manaCost": "{4}{B}",
+    "typeLine": "Creature — Phyrexian Zombie",
+    "oracleText": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "INFECT"
+    ],
+    "metadata": {
+        "collectorNumber": "54",
+        "artist": "Daarken",
+        "flavorText": "\"The union of the oil and necrogen has produced many pleasing reactions.\"\n—Sheoldred, Whispering One",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/5/45ded51b-2ced-46d6-a1d4-0f49d4b1ed2d.jpg?1783941381"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Septic Rats
+{
+    "name": "Septic Rats",
+    "manaCost": "{1}{B}{B}",
+    "typeLine": "Creature — Phyrexian Rat",
+    "oracleText": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\nWhenever this creature attacks, if defending player is poisoned, it gets +1/+1 until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "INFECT"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Septic Rats:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": "Self"
+                },
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "PlayerCounterCount",
+                        "counterType": "POISON",
+                        "player": "DefendingPlayer"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "descriptionOverride": "Whenever this creature attacks, if defending player is poisoned, it gets +1/+1 until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "55",
+        "rarity": "UNCOMMON",
+        "artist": "Cos Koniotis",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/e/8e7915d9-b941-4675-9a1b-18e579977144.jpg?1783941381"
     },
     "colorIdentityOverride": [
         "BLACK"
@@ -4088,6 +4821,102 @@
     ]
 }
 
+// Vedalken Anatomist
+{
+    "name": "Vedalken Anatomist",
+    "manaCost": "{2}{U}",
+    "typeLine": "Creature — Phyrexian Vedalken Wizard",
+    "oracleText": "{2}{U}, {T}: Put a -1/-1 counter on target creature. You may tap or untap that creature.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Vedalken Anatomist:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}{U}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "MINUS_ONE_MINUS_ONE",
+                            "count": 1,
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": "Gate.MayDecide",
+                            "then": {
+                                "type": "Modal",
+                                "modes": [
+                                    {
+                                        "effect": {
+                                            "type": "TapUntap",
+                                            "target": {
+                                                "type": "BoundVariable",
+                                                "name": "t0"
+                                            }
+                                        },
+                                        "description": "Tap that creature"
+                                    },
+                                    {
+                                        "effect": {
+                                            "type": "TapUntap",
+                                            "target": {
+                                                "type": "BoundVariable",
+                                                "name": "t0"
+                                            },
+                                            "tap": false
+                                        },
+                                        "description": "Untap that creature"
+                                    }
+                                ],
+                                "countsAsModalSpell": false
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "36",
+        "rarity": "UNCOMMON",
+        "artist": "Greg Staples",
+        "flavorText": "\"Specimen 211 examination report. Observation: graft sublimation incomplete. Result: death. Prepare specimen 212.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/c/0c13bb9b-c4e9-4b82-852a-dbd5602b1aa9.jpg?1783941385"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Vedalken Infuser
 {
     "name": "Vedalken Infuser",
@@ -4331,6 +5160,75 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Virulent Wound
+{
+    "name": "Virulent Wound",
+    "manaCost": "{B}",
+    "typeLine": "Instant",
+    "oracleText": "Put a -1/-1 counter on target creature. When that creature dies this turn, its controller gets a poison counter.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "AddCounters",
+                    "counterType": "MINUS_ONE_MINUS_ONE",
+                    "count": 1,
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "CreateDelayedTrigger",
+                    "effect": {
+                        "type": "AddCounters",
+                        "counterType": "POISON",
+                        "count": 1,
+                        "target": "ControllerOfTriggeringEntity"
+                    },
+                    "trigger": {
+                        "event": {
+                            "type": "ZoneChangeEvent",
+                            "from": "Battlefield",
+                            "to": "Graveyard"
+                        }
+                    },
+                    "watchedTarget": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "fireOnce": true
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "57",
+        "artist": "Whit Brachna",
+        "flavorText": "Sadly, the extent of Gerkk's healing knowledge was \"don't pick at it.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/a/7ae09e1a-c257-45e9-88c8-7b1a7a6d714b.jpg?1783941381",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "If the creature is not put into a graveyard on the turn Virulent Wound resolves, its controller won't get a poison counter."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
