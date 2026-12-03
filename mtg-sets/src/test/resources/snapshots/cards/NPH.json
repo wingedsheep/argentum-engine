@@ -8101,6 +8101,58 @@
     ]
 }
 
+// Viridian Betrayers
+{
+    "name": "Viridian Betrayers",
+    "manaCost": "{1}{G}{G}",
+    "typeLine": "Creature — Phyrexian Elf Warrior",
+    "oracleText": "This creature has infect as long as an opponent is poisoned. (It deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 1
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantKeyword",
+                    "keyword": "INFECT",
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "GreatestAmongPlayers",
+                        "players": "EachOpponent",
+                        "inner": {
+                            "type": "PlayerCounterCount",
+                            "counterType": "POISON"
+                        }
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "124",
+        "artist": "Karl Kopinski",
+        "flavorText": "To secure a place in Phyrexia's ranks, they hunted their surviving kin.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/c/cc6ea52f-4b24-45ff-99e1-4d0e1bd42875.jpg?1783941299"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Viridian Harvest
 {
     "name": "Viridian Harvest",
