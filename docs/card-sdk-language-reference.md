@@ -15533,7 +15533,7 @@ In one combat damage step every source's infect, wither, deathtouch and toxic ar
 before any of the step's damage (CR 510.2), so a conditional grant —
 `ConditionalStaticAbility(GrantKeyword(Keyword.INFECT, GroupFilter.source()), Conditions.AnOpponentHasPoisonCountersAtLeast(1))`,
 Viridian Betrayers — doesn't switch on from poison another attacker gives in the same step.
-Blighted Agent, Ichor Rats, Plague Stinger, Skithiryx.
+Blighted Agent, Ichor Rats, Plague Stinger, Skithiryx, Viridian Betrayers.
 
 **Skulk** (`Keyword.SKULK`, CR 702.118) — a plain `keywords(Keyword.SKULK)`, grantable like any other keyword
 (`Effects.GrantKeyword(Keyword.SKULK, …)` for "gains skulk until end of turn", or `GrantKeyword` as a static).
