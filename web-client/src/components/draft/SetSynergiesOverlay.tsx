@@ -2295,6 +2295,72 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  MBS: {
+    setCode: 'MBS',
+    setName: 'Mirrodin Besieged',
+    archetypes: [
+      {
+        name: 'Metalcraft Flyers',
+        colors: ['W', 'U'],
+        keyCard: 'Spire Serpent',
+        description: 'Fly over with Mirran Spy and Leonin Skyhunter while Spire Serpent walls the ground, then attacks as a 5/7 once you control three artifacts. An artifact tempo deck that wins in the air.',
+      },
+      {
+        name: 'Infect Control',
+        colors: ['U', 'B'],
+        keyCard: 'Corrupted Conscience',
+        description: 'Poison the opponent with Flesh-Eater Imp, steal their best creature with Corrupted Conscience (which gives it infect) and counter answers with Fuel for the Cause, proliferating the poison as you go. A controlling deck that needs ten poison counters, not twenty damage.',
+      },
+      {
+        name: 'Artifact Sacrifice',
+        colors: ['B', 'R'],
+        keyCard: 'Kuldotha Flamefiend',
+        description: 'Feed artifacts to Kuldotha Flamefiend and Gnathosaur, with Ichor Wellspring and Mortarpod turning every sacrifice into a card or a ping. An attrition deck that turns expendable artifacts into removal and damage.',
+      },
+      {
+        name: 'Ramp Beatdown',
+        colors: ['R', 'G'],
+        keyCard: 'Quilled Slagwurm',
+        description: 'Trade Viridian Emissary early for an extra land, then land Quilled Slagwurm, Tangle Hulk and Galvanoth before the opponent can answer. A midrange deck that goes bigger than everyone else.',
+      },
+      {
+        name: 'Mirran Midrange',
+        colors: ['G', 'W'],
+        keyCard: "Melira's Keepers",
+        description: "Big Mirran bodies like Melira's Keepers, which infect can't touch, refilled by Lead the Stampede and pushed through with Mirran Mettle. A creature deck that wins the ground war against Phyrexian poison.",
+      },
+      {
+        name: 'Living Weapon',
+        colors: ['W', 'B'],
+        keyCard: 'Skinwing',
+        description: 'Living weapon Equipment such as Flayer Husk and Skinwing arrives with its own Germ, then moves to your other creatures once the Germ dies, while Morbid Plunder rebuys the fallen. A value deck where every Equipment is two threats.',
+      },
+      {
+        name: 'Metalcraft Tempo',
+        colors: ['U', 'R'],
+        keyCard: 'Concussive Bolt',
+        description: 'Fill the board with cheap artifacts to turn on metalcraft, then Concussive Bolt stops every blocker for a lethal swing while Galvanoth casts free spells off the top. An artifact aggro deck that ends games in one big turn.',
+      },
+      {
+        name: 'Infect Midrange',
+        colors: ['B', 'G'],
+        keyCard: 'Septic Rats',
+        description: 'Curve out with Septic Rats, Rot Wolf and Blightwidow, and turn -1/-1 counters into poison with Virulent Wound. A resilient poison deck whose -1/-1 counters double as removal.',
+      },
+      {
+        name: 'Battle Cry Aggro',
+        colors: ['R', 'W'],
+        keyCard: 'Accorder Paladin',
+        description: 'Swarm with Goblin Wardriver, Accorder Paladin and Signal Pest, whose battle cry pumps every other attacker, and give the team first strike with Rally the Forces. A fast go-wide deck that wins before the Phyrexians set up.',
+      },
+      {
+        name: 'Proliferate',
+        colors: ['G', 'U'],
+        keyCard: 'Plaguemaw Beast',
+        description: "Put counters out with Core Prowler's infect hits and Vedalken Infuser's charge counters, then grow them all with Plaguemaw Beast and Fuel for the Cause. A value midrange deck whose every counter keeps growing.",
+      },
+    ],
+  },
   NPH: {
     setCode: 'NPH',
     setName: 'New Phyrexia',

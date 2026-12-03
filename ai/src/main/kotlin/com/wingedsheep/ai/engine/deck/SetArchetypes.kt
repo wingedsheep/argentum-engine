@@ -1007,6 +1007,32 @@ object SetArchetypes {
                     "Spread counters of every kind, then proliferate them — poison, +1/+1, and oil alike. A value midrange deck whose whole board grows with every new creature."),
             )
         ),
+        "MBS" to SetSynergies(
+            setCode = "MBS",
+            setName = "Mirrodin Besieged",
+            archetypes = listOf(
+                Archetype("Metalcraft Flyers", listOf(Color.WHITE, Color.BLUE),
+                    "Fly over with Mirran Spy and Leonin Skyhunter while Spire Serpent walls the ground, then attacks as a 5/7 once you control three artifacts. An artifact tempo deck that wins in the air."),
+                Archetype("Infect Control", listOf(Color.BLUE, Color.BLACK),
+                    "Poison the opponent with Flesh-Eater Imp, steal their best creature with Corrupted Conscience (which gives it infect) and counter answers with Fuel for the Cause, proliferating the poison as you go. A controlling deck that needs ten poison counters, not twenty damage."),
+                Archetype("Artifact Sacrifice", listOf(Color.BLACK, Color.RED),
+                    "Feed artifacts to Kuldotha Flamefiend and Gnathosaur, with Ichor Wellspring and Mortarpod turning every sacrifice into a card or a ping. An attrition deck that turns expendable artifacts into removal and damage."),
+                Archetype("Ramp Beatdown", listOf(Color.RED, Color.GREEN),
+                    "Trade Viridian Emissary early for an extra land, then land Quilled Slagwurm, Tangle Hulk and Galvanoth before the opponent can answer. A midrange deck that goes bigger than everyone else."),
+                Archetype("Mirran Midrange", listOf(Color.GREEN, Color.WHITE),
+                    "Big Mirran bodies like Melira's Keepers, which infect can't touch, refilled by Lead the Stampede and pushed through with Mirran Mettle. A creature deck that wins the ground war against Phyrexian poison."),
+                Archetype("Living Weapon", listOf(Color.WHITE, Color.BLACK),
+                    "Living weapon Equipment such as Flayer Husk and Skinwing arrives with its own Germ, then moves to your other creatures once the Germ dies, while Morbid Plunder rebuys the fallen. A value deck where every Equipment is two threats."),
+                Archetype("Metalcraft Tempo", listOf(Color.BLUE, Color.RED),
+                    "Fill the board with cheap artifacts to turn on metalcraft, then Concussive Bolt stops every blocker for a lethal swing while Galvanoth casts free spells off the top. An artifact aggro deck that ends games in one big turn."),
+                Archetype("Infect Midrange", listOf(Color.BLACK, Color.GREEN),
+                    "Curve out with Septic Rats, Rot Wolf and Blightwidow, and turn -1/-1 counters into poison with Virulent Wound. A resilient poison deck whose -1/-1 counters double as removal."),
+                Archetype("Battle Cry Aggro", listOf(Color.RED, Color.WHITE),
+                    "Swarm with Goblin Wardriver, Accorder Paladin and Signal Pest, whose battle cry pumps every other attacker, and give the team first strike with Rally the Forces. A fast go-wide deck that wins before the Phyrexians set up."),
+                Archetype("Proliferate", listOf(Color.GREEN, Color.BLUE),
+                    "Put counters out with Core Prowler's infect hits and Vedalken Infuser's charge counters, then grow them all with Plaguemaw Beast and Fuel for the Cause. A value midrange deck whose every counter keeps growing."),
+            )
+        ),
         "NPH" to SetSynergies(
             setCode = "NPH",
             setName = "New Phyrexia",
