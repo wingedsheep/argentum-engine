@@ -1,0 +1,1 @@
+- #4980 The AI reads proliferate as a +1/+1-counter payoff, so it drafts and builds proliferate cards beside the counters they grow
