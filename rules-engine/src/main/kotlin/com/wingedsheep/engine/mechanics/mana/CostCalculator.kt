@@ -844,11 +844,20 @@ class CostCalculator(
     ): Int {
         val spellTypes = spellCard?.typeLine?.cardTypes?.toSet().orEmpty()
         if (spellTypes.isEmpty()) return 0
-        val exiledTypes = LinkedExileLookup.exiledCards(state, abilitySourceId)
-            .mapNotNull { state.getEntity(it)?.get<CardComponent>()?.typeLine?.cardTypes }
-            .flatMapTo(mutableSetOf()) { it }
+        val exiledTypes = linkedExileCardTypes(state, abilitySourceId)
         return spellTypes.count { it in exiledTypes }
     }
+
+    /**
+     * The distinct card types among the cards exiled with [sourceId] (its linked-exile pile),
+     * read off their printed type lines — exiled cards have no battlefield projection. Shared by
+     * the per-type reduction above and the [CardPredicate.SharesCardTypeWithLinkedExile] spell
+     * filter (Semblance Anvil's flat "{2} less" for spells sharing a type with the imprinted card).
+     */
+    private fun linkedExileCardTypes(state: GameState, sourceId: EntityId?): Set<CardType> =
+        LinkedExileLookup.exiledCards(state, sourceId)
+            .mapNotNull { state.getEntity(it)?.get<CardComponent>()?.typeLine?.cardTypes }
+            .flatMapTo(mutableSetOf()) { it }
 
     /**
      * The number of distinct card types (CR 205.2a) among the cards in [playerId]'s graveyard —
@@ -2167,7 +2176,16 @@ class CostCalculator(
             }
             is CardPredicate.SharesCreatureTypeWith -> true
             is CardPredicate.SharesCardTypeWith -> true
-            CardPredicate.SharesCardTypeWithLinkedExile -> true
+            // "spells that share a card type with the exiled card" (Semblance Anvil). The pile
+            // hangs off the cost source, so it can be judged here rather than failing open; no
+            // source or state in hand (a rider with no owning permanent) fails closed.
+            CardPredicate.SharesCardTypeWithLinkedExile -> {
+                if (sourceEntityId == null || state == null) false
+                else {
+                    val exiledTypes = linkedExileCardTypes(state, sourceEntityId)
+                    typeLine.cardTypes.any { it in exiledTypes }
+                }
+            }
             CardPredicate.SharesNameWithLinkedExile -> true
             is CardPredicate.SharesColorWith -> true
             is CardPredicate.SharesManaValueWith -> true
