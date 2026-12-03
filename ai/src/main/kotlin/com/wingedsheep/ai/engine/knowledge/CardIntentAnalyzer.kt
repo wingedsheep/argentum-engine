@@ -4559,6 +4559,11 @@ object CardIntentAnalyzer {
         // off. Phyrexian Unlife's "damage is dealt to you as though its source had infect" beside it
         // is that shield's price, not a plan, so it earns no tag of its own.
         com.wingedsheep.sdk.scripting.GrantCantLoseGameFromLife -> setOf(IntentTag.PROTECTION)
+        // "You can't lose life" (the loss half of Platinum Emperion's "your life total can't
+        // change"): burn, drain and combat damage can't lower its controller's total — the same
+        // shield. Over every player it still shields us; over the opponents alone it is a price.
+        is com.wingedsheep.sdk.scripting.PlayersCantLoseLife ->
+            if (static.affected == Player.EachOpponent) emptySet() else setOf(IntentTag.PROTECTION)
         // "You have hexproof" (Leyline of Sanctity, Aegis of the Gods, Shalai) and "you have shroud"
         // (True Believer): the same shield over its controller — no burn, discard or drain aimed at
         // them gets through. The player-level form of the hexproof [keywordTags] reads on a creature.

@@ -413,6 +413,14 @@ class StaticAbilityHandler(
                 )
             }
 
+        // "You can't lose life" (Platinum Emperion) — read by GameState.isLifeLossLocked.
+        allStaticAbilities.filterIsInstance<com.wingedsheep.sdk.scripting.PlayersCantLoseLife>()
+            .takeIf { it.isNotEmpty() }?.let {
+                result = result.with(
+                    com.wingedsheep.engine.state.components.battlefield.ForbidsLifeLossComponent(it)
+                )
+            }
+
         // "You control your opponents while they're searching their libraries" (Opposition Agent) —
         // read by LibrarySearchControl.
         if (allStaticAbilities.any { it is com.wingedsheep.sdk.scripting.ControlOpponentsLibrarySearches }) {
@@ -1500,6 +1508,7 @@ class StaticAbilityHandler(
             is com.wingedsheep.sdk.scripting.PlayersCantPayLifeForCosts,
             is com.wingedsheep.sdk.scripting.PlayersCantSearchLibraries,
             is com.wingedsheep.sdk.scripting.PlayersCantGetCounters,
+            is com.wingedsheep.sdk.scripting.PlayersCantLoseLife,
             is com.wingedsheep.sdk.scripting.ControlOpponentsLibrarySearches,
             is com.wingedsheep.sdk.scripting.ModifyDevotion,
             is com.wingedsheep.sdk.scripting.GrantCantLoseGameFromLife,

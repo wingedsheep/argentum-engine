@@ -1402,14 +1402,33 @@ data class GameState(
             ?.get<com.wingedsheep.engine.state.components.identity.LifeTotalComponent>()?.life ?: 0
 
     /**
-     * Whether [playerId] can't lose life (CR 119.8) — a `CantLoseLifeComponent` lock on them, or in a
-     * shared-life team game on any teammate (CR 810.9h). Damage and life loss leave the total
-     * unchanged; a lowering exchange or redistribution doesn't happen.
+     * Whether [playerId] can't lose life (CR 119.8) — a `CantLoseLifeComponent` lock on them, or a
+     * battlefield permanent's [com.wingedsheep.sdk.scripting.PlayersCantLoseLife] covering them
+     * (Platinum Emperion); in a shared-life team game, either on any teammate (CR 810.9h). Damage
+     * and life loss leave the total unchanged; a lowering exchange or redistribution doesn't happen.
      */
     fun isLifeLossLocked(playerId: EntityId): Boolean {
         val seats = if (format.sharesTeamLife) teamOf(playerId) else listOf(playerId)
-        return seats.any {
-            getEntity(it)?.has<com.wingedsheep.engine.state.components.player.CantLoseLifeComponent>() == true
+        if (seats.any {
+                getEntity(it)?.has<com.wingedsheep.engine.state.components.player.CantLoseLifeComponent>() == true
+            }
+        ) return true
+        return getBattlefield().any { entityId ->
+            val marker = getEntity(entityId)
+                ?.get<com.wingedsheep.engine.state.components.battlefield.ForbidsLifeLossComponent>()
+                ?: return@any false
+            val sourceController = projectedState.getController(entityId) ?: return@any false
+            !projectedState.hasLostAllAbilities(entityId) && marker.prohibitions.any { prohibition ->
+                seats.any { seat ->
+                    when (prohibition.affected) {
+                        is com.wingedsheep.sdk.scripting.references.Player.Each -> true
+                        is com.wingedsheep.sdk.scripting.references.Player.You -> seat == sourceController
+                        is com.wingedsheep.sdk.scripting.references.Player.EachOpponent ->
+                            isOpponentOf(seat, sourceController)
+                        else -> false
+                    }
+                }
+            }
         }
     }
 

@@ -1,0 +1,1 @@
+- #TBD The AI reads "you can't lose life" (Platinum Emperion) as a shield over its controller (protection) instead of an unrecognised ability

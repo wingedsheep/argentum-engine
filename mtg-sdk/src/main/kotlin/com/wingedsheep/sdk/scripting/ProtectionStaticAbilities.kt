@@ -371,6 +371,41 @@ data class PlayersCantGetCounters(
 }
 
 /**
+ * "You can't lose life" — a static prohibition on life loss (CR 119.8) for the [affected] players,
+ * relative to the source's controller. While it holds, damage and "lose N life" leave a covered
+ * player's total unchanged, an exchange or "your life total becomes N" can't lower it, and a cost
+ * that pays more than 0 life can't be paid (CR 119.4 / 119.8).
+ *
+ * Paired with a `PreventLifeGain` replacement on the same players it reads "your life total can't
+ * change" (CR 119.7 + 119.8 — Platinum Emperion). Every life-lowering path already asks
+ * `GameState.isLifeLossLocked`, so the static reaches them all through that one query. It holds
+ * only while the source is on the battlefield with its abilities.
+ *
+ * Closest types: `LockLifeLossEffect` (Flare of Fortitude, Teferi's Protection) is a one-shot that
+ * stamps a lock on a player for a duration, so it can't follow a static's source changing controller
+ * or losing its abilities; [PlayersCantGetCounters] is the same player-scoped static shape over a
+ * different resource (counters, not life), and a life axis on it would make its `counterType`
+ * meaningless half the time.
+ */
+@SerialName("PlayersCantLoseLife")
+@Serializable
+data class PlayersCantLoseLife(
+    val affected: Player = Player.You
+) : StaticAbility {
+    init {
+        require(affected is Player.Each || affected is Player.You || affected is Player.EachOpponent) {
+            "PlayersCantLoseLife supports Player.Each, You and EachOpponent, not $affected"
+        }
+    }
+
+    override val description: String = when (affected) {
+        is Player.You -> "You can't lose life"
+        is Player.EachOpponent -> "Your opponents can't lose life"
+        else -> "Players can't lose life"
+    }
+}
+
+/**
  * "This permanent can't have more than [max] [counterType] counters on it" (Rasputin Dreamweaver).
  *
  * A rule on the holder, not a replacement: a placement that would take it past [max] puts only as
