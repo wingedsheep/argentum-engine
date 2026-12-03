@@ -438,6 +438,15 @@ internal object ExpiringGrantWindow {
                     // Hexproof and shroud change no fight; only a spell or ability that targets the
                     // creature spends them, and one on the stack has already released this floor.
                     if (canWaitForATarget && keyword in SPENT_ONLY_AGAINST_TARGETING) return@none false
+                    // The untap beside the grant (Vault Skyward) does not end at cleanup: on our turn a
+                    // tapped creature of ours it untaps stays untapped through the opponent's turn — a
+                    // blocker, or a `{T}` ability — whatever window the keyword has left. On their turn
+                    // [canStillFight] judges it as the blocker it becomes; after their combat our own
+                    // untap step is next, so the untap buys nothing a held card would not.
+                    if (payoff.untaps && state.isActiveTurnFor(playerId) && affected.any { id ->
+                            projected.getController(id) == playerId && state.getEntity(id)?.has<TappedComponent>() == true
+                        }
+                    ) return@none true
                     // Already in force, or already on its way: a second grant of the same keyword
                     // adds nothing. Pending is read for a self-grant only, where "the same ability
                     // from the same source" can only mean the same creature.
@@ -1127,7 +1136,7 @@ internal object ExpiringGrantWindow {
             when (state.step) {
                 in UNTIL_ATTACKERS_DECLARED -> !tapsAway &&
                     (creature in CombatMath.getCreaturesThatCanAttack(state, projected, playerId) ||
-                        untaps && entity.has<TappedComponent>() && canAttackOnceUntapped(state, projected, playerId, creature)) &&
+                        untaps && CombatMath.canAttack(state, projected, playerId, creature, ignoreTapped = true)) &&
                     (!blockedOnly || couldBeBlocked(state, projected, playerId, creature))
                 Step.DECLARE_ATTACKERS -> entity.has<AttackingComponent>() &&
                     (!blockedOnly || couldBeBlocked(state, projected, playerId, creature))
@@ -1145,18 +1154,6 @@ internal object ExpiringGrantWindow {
                 else -> false
             }
         }
-    }
-
-    /**
-     * Whether tapped [creature] of ours could attack this turn once untapped: everything
-     * [CombatMath.getCreaturesThatCanAttack] asks of an attacker, the tap aside.
-     */
-    private fun canAttackOnceUntapped(state: GameState, projected: ProjectedState, playerId: EntityId, creature: EntityId): Boolean {
-        val entity = state.getEntity(creature) ?: return false
-        return projected.getController(creature) == playerId && projected.isCreature(creature) &&
-            !projected.cantAttack(creature) && !projected.hasKeyword(creature, Keyword.DEFENDER) &&
-            (!entity.has<SummoningSicknessComponent>() || projected.hasKeyword(creature, Keyword.HASTE) ||
-                projected.canAttackAsThoughHasty(creature))
     }
 
     /**

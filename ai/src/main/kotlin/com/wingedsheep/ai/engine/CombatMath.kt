@@ -725,15 +725,30 @@ object CombatMath {
         projected: ProjectedState,
         playerId: EntityId
     ): List<EntityId> {
-        return projected.getBattlefieldControlledBy(playerId).filter { entityId ->
+        return projected.getBattlefieldControlledBy(playerId).filter { canAttack(state, projected, playerId, it) }
+    }
+
+    /**
+     * Whether [entityId] of [playerId]'s can attack this turn — the check
+     * [getCreaturesThatCanAttack] makes of each creature. [ignoreTapped] judges a tapped one as the
+     * untapped creature something is about to make it (an untap riding on a keyword grant).
+     */
+    fun canAttack(
+        state: GameState,
+        projected: ProjectedState,
+        playerId: EntityId,
+        entityId: EntityId,
+        ignoreTapped: Boolean = false,
+    ): Boolean {
+        val entity = state.getEntity(entityId)
+        return projected.getController(entityId) == playerId &&
             projected.isCreature(entityId) &&
-                state.getEntity(entityId)?.has<TappedComponent>() != true &&
-                !projected.cantAttack(entityId) &&
-                Keyword.DEFENDER.name !in projected.getKeywords(entityId) &&
-                (state.getEntity(entityId)?.has<com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComponent>() != true ||
-                    Keyword.HASTE.name in projected.getKeywords(entityId) ||
-                    projected.canAttackAsThoughHasty(entityId))
-        }
+            (ignoreTapped || entity?.has<TappedComponent>() != true) &&
+            !projected.cantAttack(entityId) &&
+            Keyword.DEFENDER.name !in projected.getKeywords(entityId) &&
+            (entity?.has<com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComponent>() != true ||
+                Keyword.HASTE.name in projected.getKeywords(entityId) ||
+                projected.canAttackAsThoughHasty(entityId))
     }
 
     /**
