@@ -1,1 +1,1 @@
-- #TBD The AI reads an imprint from its own hand (Semblance Anvil, Chrome Mox) as the price of the card's linked abilities rather than an effect it can't place
+- #4993 The AI reads an imprint from its own hand (Semblance Anvil, Chrome Mox) as the price of the card's linked abilities rather than an effect it can't place
