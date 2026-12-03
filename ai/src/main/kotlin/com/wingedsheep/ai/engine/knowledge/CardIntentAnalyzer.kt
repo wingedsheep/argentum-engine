@@ -3308,7 +3308,7 @@ object CardIntentAnalyzer {
         // "Target creature you control gains protection from (hexproof from) the color of your
         // choice" (Center Soul, Gods Willing, Mother of Runes): the chosen-color form of the
         // `PROTECTION_FROM_<X>` grant [keywordTags] reads — the same shield.
-        is GrantProtectionFromChosenColorEffect, is GrantHexproofFromChosenColorEffect -> setOf(IntentTag.PROTECTION)
+        is GrantProtectionFromChosenColorEffect, is GrantProtectionFromColorlessOrChosenColorEffect, is GrantHexproofFromChosenColorEffect -> setOf(IntentTag.PROTECTION)
         // "Target creature must be blocked this turn if able" / "all creatures able to block it do
         // so" (Magitek Scythe, Lure effects): the attacker picks its fight, or drags every blocker
         // off the rest of the team. Read for our attacker; nobody lures their opponent's creature.
@@ -4367,6 +4367,7 @@ object CardIntentAnalyzer {
     private fun isExpiringProtection(effect: Effect): Boolean = when (effect) {
         is GrantKeywordEffect -> effect.duration == Duration.EndOfTurn && IntentTag.PROTECTION in keywordTags(effect.keyword)
         is GrantProtectionFromChosenColorEffect -> effect.duration == Duration.EndOfTurn
+        is GrantProtectionFromColorlessOrChosenColorEffect -> effect.duration == Duration.EndOfTurn
         is GrantHexproofFromChosenColorEffect -> effect.duration == Duration.EndOfTurn
         else -> false
     }

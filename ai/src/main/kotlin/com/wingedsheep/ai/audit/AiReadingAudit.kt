@@ -52,6 +52,7 @@ import com.wingedsheep.sdk.scripting.effects.ChooseOpponentForSourceEffect
 import com.wingedsheep.sdk.scripting.effects.GiveControlToTargetPlayerEffect
 import com.wingedsheep.sdk.scripting.effects.GrantKeywordEffect
 import com.wingedsheep.sdk.scripting.effects.GrantProtectionFromChosenColorEffect
+import com.wingedsheep.sdk.scripting.effects.GrantProtectionFromColorlessOrChosenColorEffect
 import com.wingedsheep.sdk.scripting.effects.AddDynamicCountersEffect
 import com.wingedsheep.sdk.scripting.effects.AttachEquipmentEffect
 import com.wingedsheep.sdk.scripting.effects.UnattachEquipmentEffect
@@ -1433,7 +1434,7 @@ object AiReadingAudit {
         // A keyword grant, or its chosen-color form (Feat of Resistance's "protection from the color
         // of your choice" beside its +1/+1 counter).
         fun protective(l: Effect) =
-            (l is GrantKeywordEffect || l is GrantProtectionFromChosenColorEffect || l is GrantHexproofFromChosenColorEffect) &&
+            (l is GrantKeywordEffect || l is GrantProtectionFromChosenColorEffect || l is GrantProtectionFromColorlessOrChosenColorEffect || l is GrantHexproofFromChosenColorEffect) &&
                 endsThisTurn(l) && IntentTag.PROTECTION in CardIntentAnalyzer.analyzeEffect(l).tags
         val grant = if (leaf is ForEachEffect) {
             EffectWalker.leaves(leaf.body).filter(::endsThisTurn).let { it.isNotEmpty() && it.all(::protective) }

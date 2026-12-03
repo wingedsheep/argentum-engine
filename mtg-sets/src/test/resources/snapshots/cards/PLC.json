@@ -539,6 +539,79 @@
     ]
 }
 
+// Dead // Gone
+{
+    "name": "Dead // Gone",
+    "manaCost": "",
+    "typeLine": "Instant",
+    "oracleText": "Dead deals 2 damage to target creature.\n//\nReturn target creature you don't control to its owner's hand.",
+    "metadata": {
+        "collectorNumber": "113",
+        "artist": "Tomas Giorello",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/6/96fd8d8e-8f2a-4240-bcb7-18f73fd47bd5.jpg?1783943145"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ],
+    "layout": "SPLIT",
+    "cardFaces": [
+        {
+            "name": "Dead",
+            "manaCost": "{R}",
+            "typeLine": "Instant",
+            "oracleText": "Dead deals 2 damage to target creature.",
+            "script": {
+                "spellEffect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        },
+        {
+            "name": "Gone",
+            "manaCost": "{2}{R}",
+            "typeLine": "Instant",
+            "oracleText": "Return target creature you don't control to its owner's hand.",
+            "script": {
+                "spellEffect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    },
+                    "destination": "Hand"
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:opponent"
+                        },
+                        "id": "t1"
+                    }
+                ]
+            }
+        }
+    ],
+    "hasNoManaCost": true
+}
+
 // Enslave
 {
     "name": "Enslave",

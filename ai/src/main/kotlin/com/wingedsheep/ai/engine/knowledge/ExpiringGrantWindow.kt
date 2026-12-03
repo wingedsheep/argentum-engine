@@ -70,6 +70,7 @@ import com.wingedsheep.sdk.scripting.effects.GrantEvasionKeywordEffect
 import com.wingedsheep.sdk.scripting.effects.GrantHexproofFromChosenColorEffect
 import com.wingedsheep.sdk.scripting.effects.GrantKeywordEffect
 import com.wingedsheep.sdk.scripting.effects.GrantProtectionFromChosenColorEffect
+import com.wingedsheep.sdk.scripting.effects.GrantProtectionFromColorlessOrChosenColorEffect
 import com.wingedsheep.sdk.scripting.effects.GrantReplacementEffectEffect
 import com.wingedsheep.sdk.scripting.effects.IterationSpace
 import com.wingedsheep.sdk.scripting.effects.ModifyStatsEffect
@@ -1884,6 +1885,8 @@ internal object ExpiringGrantWindow {
                 // it answers removal on the stack, which releases this floor on its own.
                 leaf is GrantProtectionFromChosenColorEffect && leaf.duration == Duration.EndOfTurn ->
                     payoffs += Payoff(PayoffKind.CREATURE, leaf.target)
+                leaf is GrantProtectionFromColorlessOrChosenColorEffect && leaf.duration == Duration.EndOfTurn ->
+                    payoffs += Payoff(PayoffKind.CREATURE, leaf.target)
                 // Its hexproof form changes no fight: like hexproof, it is spent only against
                 // something that targets the creature, so it reads as that keyword.
                 leaf is GrantHexproofFromChosenColorEffect && leaf.duration == Duration.EndOfTurn ->
@@ -2010,6 +2013,7 @@ internal object ExpiringGrantWindow {
                 is GrantEvasionKeywordEffect -> leaf.duration == Duration.EndOfTurn
                 is GrantCantBeBlockedByChosenColorEffect -> leaf.duration == Duration.EndOfTurn
                 is GrantProtectionFromChosenColorEffect -> leaf.duration == Duration.EndOfTurn
+                is GrantProtectionFromColorlessOrChosenColorEffect -> leaf.duration == Duration.EndOfTurn
                 is GrantHexproofFromChosenColorEffect -> leaf.duration == Duration.EndOfTurn
                 is ModifyStatsEffect ->
                     leaf.duration == Duration.EndOfTurn && isPump(leaf)
