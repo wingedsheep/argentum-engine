@@ -273,12 +273,13 @@ class StateProjector {
         // permanent into or out of its group, or an effect the dependency sort put ahead of it. Any
         // other plain effect keeps timestamp order with it — Turn to Frog's "becomes a Frog" after
         // Xenograft's "each creature you control is the chosen type" still overrides the chosen type.
-        val sortedIndex = typeLayerEffects.withIndex().associate { (index, effect) -> System.identityHashCode(effect) to index }
-        val waits = HashMap<Pair<Int, Int>, Boolean>()
+        val sortedIndex = java.util.IdentityHashMap<ContinuousEffect, Int>()
+        typeLayerEffects.forEachIndexed { index, effect -> sortedIndex[effect] = index }
+        val waits = java.util.IdentityHashMap<ContinuousEffect, java.util.IdentityHashMap<ContinuousEffect, Boolean>>()
         fun waitsFor(dependent: ContinuousEffect, plain: ContinuousEffect): Boolean =
-            waits.getOrPut(System.identityHashCode(dependent) to System.identityHashCode(plain)) {
-                val sortedAhead = sortedIndex.getValue(System.identityHashCode(plain)) <
-                    sortedIndex.getValue(System.identityHashCode(dependent)) && plain.timestamp > dependent.timestamp
+            waits.getOrPut(dependent) { java.util.IdentityHashMap() }.getOrPut(plain) {
+                val sortedAhead = sortedIndex.getValue(plain) < sortedIndex.getValue(dependent) &&
+                    plain.timestamp > dependent.timestamp
                 sortedAhead || (changesCreatureType(plain.modification) &&
                     animationReaches(state, dependent, plain, projectedValues))
             }
