@@ -43,7 +43,13 @@ import kotlin.reflect.KClass
  */
 class SelectFromCollectionExecutor(
     private val cardRegistry: CardRegistry,
-    private val predicateEvaluator: PredicateEvaluator
+    private val predicateEvaluator: PredicateEvaluator,
+    /**
+     * Whether `caster` could cast `card` as the given spell face right now (a face index as
+     * [SelectFromCollectionContinuation.spellFaces] holds it) — the "if able" test a required
+     * [SelectionMode.ChooseSpell] narrows its faces with.
+     */
+    private val faceCastable: (state: GameState, casterId: EntityId, cardId: EntityId, face: Int) -> Boolean,
 ) : EffectExecutor<SelectFromCollectionEffect> {
     private val amountEvaluator = predicateEvaluator.amounts
 
@@ -141,11 +147,11 @@ class SelectFromCollectionExecutor(
             return EffectResult.success(state).copy(updatedCollections = collections)
         }
 
-        if (effect.selection == SelectionMode.ChooseSpell) {
+        val spellSelection = effect.selection as? SelectionMode.ChooseSpell
+        if (spellSelection != null) {
             require(effect.restrictions.isEmpty() && !effect.matchChosenCreatureType) {
                 "ChooseSpell expresses eligibility through its face filter, not card-selection restrictions"
             }
-            val faces = spellFaces(state, cards.filterNot { it in unknown }, effect, context)
             val chooser = when (val outcome = ChooserResolution.resolve(state, effect.chooser, context, cards)) {
                 is ChooserResolution.Outcome.Resolved -> outcome.playerId
                 is ChooserResolution.Outcome.NeedsOpponentPick -> return ChooserResolution.pauseForOpponentPick(
@@ -153,11 +159,46 @@ class SelectFromCollectionExecutor(
                 )
                 is ChooserResolution.Outcome.Unresolvable -> return EffectResult.error(state, outcome.reason)
             }
+            val matchingFaces = spellFaces(state, cards.filterNot { it in unknown }, effect, context)
+            // "Cast it if able": only a face the chooser could actually cast is a choice at all.
+            val faces = if (!spellSelection.required) matchingFaces else matchingFaces
+                .mapValues { (cardId, indices) -> indices.filter { faceCastable(state, chooser, cardId, it) } }
+                .filterValues { it.isNotEmpty() }
+            val hiddenDeciders = (poolDeciders + HiddenPools.hiddenOwners(state, cards, visibility, context.pipeline.storedCollections)).distinct()
+            if (spellSelection.required && hiddenDeciders.isEmpty() && faces.size <= 1) {
+                // Every player can see the pool, so a forced answer needs no question: nothing
+                // castable selects nothing, one card with one castable face selects that face, and
+                // one card with several faces skips straight to which spell it is cast as.
+                val only = faces.keys.singleOrNull()
+                val onlyFaces = only?.let { faces.getValue(it) }
+                if (only != null && onlyFaces!!.size > 1) {
+                    val sourceName = context.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name }
+                    return EffectResult.from(state.suspendForDecision(
+                        spellFaceQuestion(state, cardRegistry, chooser, context.sourceId, sourceName, only, onlyFaces),
+                        SelectFromCollectionContinuation(
+                            playerId = chooser, sourceId = context.sourceId, objectReferences = context.objectReferences,
+                            sourceName = sourceName, allCards = cards, sourceCollection = effect.from,
+                            storeSelected = effect.storeSelected, storeRemainder = effect.storeRemainder,
+                            storedCollections = context.pipeline.storedCollections,
+                            spellFaces = faces, selectedSpellCard = only,
+                        )
+                    ))
+                }
+                val collections = mutableMapOf(effect.storeSelected to listOfNotNull(only))
+                remainderName?.let { collections[it] = cards - setOfNotNull(only) }
+                return EffectResult.success(state).copy(
+                    updatedCollections = collections,
+                    updatedStoredNumbers = if (onlyFaces == null) emptyMap()
+                        else mapOf(PipelineState.spellFaceKey(effect.storeSelected) to onlyFaces.single()),
+                )
+            }
             return createDecision(
-                state, context, effect, faces.keys.toList(), 0, minOf(1, faces.size), decidingPlayerId = chooser,
+                state, context, effect, faces.keys.toList(),
+                if (spellSelection.required) minOf(1, faces.size) else 0, minOf(1, faces.size),
+                decidingPlayerId = chooser,
                 allCards = cards, nonSelectableCards = if (effect.showAllCards) cards - faces.keys else emptyList(),
                 spellFaces = faces,
-                hiddenDeciders = (poolDeciders + HiddenPools.hiddenOwners(state, cards, visibility, context.pipeline.storedCollections)).distinct()
+                hiddenDeciders = hiddenDeciders
             )
         }
 
@@ -268,7 +309,7 @@ class SelectFromCollectionExecutor(
             }
 
         return when (val selection = effect.selection) {
-            SelectionMode.ChooseSpell -> error("Spell selection is handled before card filtering")
+            is SelectionMode.ChooseSpell -> error("Spell selection is handled before card filtering")
             // Auto-select all eligible: no decision is ever asked, so none can leak.
             is SelectionMode.All -> selectedWithoutAsking(eligibleCards)
 
@@ -730,6 +771,43 @@ class SelectFromCollectionExecutor(
                 requiredMatches = reduced.requiredMatches,
                 description = reduced.description
             )
+        }
+    }
+
+    companion object {
+        /**
+         * "Choose which spell to cast": the option prompt naming each castable face of [cardId]
+         * ([faces], indexed as [SelectFromCollectionContinuation.spellFaces] holds them). Its answer
+         * resumes a [SelectFromCollectionContinuation] whose `selectedSpellCard` is [cardId].
+         */
+        fun spellFaceQuestion(
+            state: GameState,
+            cardRegistry: CardRegistry,
+            playerId: EntityId,
+            sourceId: EntityId?,
+            sourceName: String?,
+            cardId: EntityId,
+            faces: List<Int>,
+        ): (String) -> com.wingedsheep.engine.core.ChooseOptionDecision {
+            val card = state.getEntity(cardId)?.get<CardComponent>()
+                ?: error("Spell card $cardId is missing")
+            val definition = cardRegistry.getCard(card.cardDefinitionId)
+            val options = faces.map {
+                when (it) {
+                    -1 -> card.name
+                    -2 -> definition!!.backFace!!.name
+                    com.wingedsheep.engine.mechanics.SplitSpellCasts.FUSED_FACE -> "${card.name} (fused)"
+                    else -> definition!!.cardFaces[it].name
+                }
+            }
+            return { id ->
+                com.wingedsheep.engine.core.ChooseOptionDecision(
+                    id = id, playerId = playerId, prompt = "Choose which spell to cast",
+                    context = DecisionContext(sourceId = sourceId, sourceName = sourceName, phase = DecisionPhase.RESOLUTION),
+                    options = options,
+                    optionCardIds = faces.indices.associateWith { listOf(cardId) }
+                )
+            }
         }
     }
 }

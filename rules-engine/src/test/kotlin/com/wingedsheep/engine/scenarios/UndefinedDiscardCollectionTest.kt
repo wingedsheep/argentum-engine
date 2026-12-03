@@ -120,7 +120,7 @@ class UndefinedDiscardCollectionTest : ScenarioTestBase() {
         test("undefined cards offer no castable faces") {
             val game = board()
             val result = services.effectExecutorRegistry.execute(game.state,
-                SelectFromCollectionEffect("discarded", SelectionMode.ChooseSpell, storeSelected = "spell"),
+                SelectFromCollectionEffect("discarded", SelectionMode.ChooseSpell(), storeSelected = "spell"),
                 unknownContext(game))
             (result.state.pendingDecision as SelectCardsDecision).options shouldBe emptyList()
         }

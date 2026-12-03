@@ -18,8 +18,9 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * costs. Exile Spelltwine.
  *
  * Mizzix's Mastery's exile → copy → free-cast chain over two targets, with the cast mandatory:
- * the bare `CastFromCollectionWithoutPayingCost` (no `May`) casts if able and can't be cancelled,
- * and is a no-op when a copy can't be cast (no legal targets). "Either order" (ruling) is the
+ * `chooseSpell(required = true)` picks the spell each copy is cast as (a split half, an Adventure)
+ * among the faces that could be cast, and the bare `CastFromCollectionWithoutPayingCost` (no `May`)
+ * casts it and can't be cancelled; a copy with no castable face isn't cast. "Either order" (ruling) is the
  * caster's pick of which copy goes first; the other is cast after it, so it can target the first
  * copy on the stack. Only targets still legal on resolution are gathered, so one illegal target
  * still exiles and copies the other. Copies are cast from exile during resolution; an uncast copy
@@ -44,8 +45,10 @@ val Spelltwine = card("Spelltwine") {
                 1, copies,
                 prompt = "Choose the copy to cast first",
             )
-            run(Effects.CastFromCollectionWithoutPayingCost(order.selected))
-            run(Effects.CastFromCollectionWithoutPayingCost(order.remainder))
+            val first = chooseSpell(order.selected, required = true)
+            run(Effects.CastFromCollectionWithoutPayingCost(first))
+            val second = chooseSpell(order.remainder, required = true)
+            run(Effects.CastFromCollectionWithoutPayingCost(second))
         }
 
         selfExile()

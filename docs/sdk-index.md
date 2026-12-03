@@ -1687,7 +1687,7 @@ Families:
 - `SelectionMode.All` — Select all cards (no choice needed).
 - `SelectionMode.ChooseAnyNumber` — Player may select any number of cards (0 to the full collection size).
 - `SelectionMode.ChooseExactly(count: DynamicAmount)` — Player must choose exactly N cards.
-- `SelectionMode.ChooseSpell` — Choose at most one spell, testing the filter against the face that will be cast.
+- `SelectionMode.ChooseSpell(required: Boolean)` — Choose a spell from the collection, testing the filter against each face that could be cast (an Adventure, a split half, a modal back face) rather than the card's current characteristics.
 - `SelectionMode.ChooseUpTo(count: DynamicAmount)` — Player may choose up to N cards.
 - `SelectionMode.Random(count: DynamicAmount)` — Randomly select N cards (no player choice — engine picks randomly).
 

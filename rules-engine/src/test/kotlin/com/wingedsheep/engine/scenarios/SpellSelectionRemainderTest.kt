@@ -24,7 +24,7 @@ class SpellSelectionRemainderTest : ScenarioTestBase() {
             effect = GatherCardsEffect(CardSource.FromZone(Zone.HAND), "hand") then
                 SelectFromCollectionEffect(
                     from = "hand",
-                    selection = SelectionMode.ChooseSpell,
+                    selection = SelectionMode.ChooseSpell(),
                     filter = GameObjectFilter.Nonland,
                     storeSelected = "selected",
                     storeRemainder = "rest"

@@ -4820,12 +4820,30 @@
                     "prompt": "Choose the copy to cast first"
                 },
                 {
-                    "type": "CastFromCollectionWithoutPayingCost",
-                    "from": "selected3"
+                    "type": "SelectFromCollection",
+                    "from": "selected3",
+                    "selection": {
+                        "type": "ChooseSpell",
+                        "required": true
+                    },
+                    "storeSelected": "selected4"
                 },
                 {
                     "type": "CastFromCollectionWithoutPayingCost",
-                    "from": "remainder3"
+                    "from": "selected4"
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "remainder3",
+                    "selection": {
+                        "type": "ChooseSpell",
+                        "required": true
+                    },
+                    "storeSelected": "selected6"
+                },
+                {
+                    "type": "CastFromCollectionWithoutPayingCost",
+                    "from": "selected6"
                 }
             ]
         },

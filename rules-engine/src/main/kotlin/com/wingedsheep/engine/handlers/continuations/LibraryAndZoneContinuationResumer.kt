@@ -422,23 +422,13 @@ class LibraryAndZoneContinuationResumer(
                 ?: return ExecutionResult.error(state, "Expected a spell face choice")
             faces.getOrNull(index) ?: return ExecutionResult.error(state, "Invalid spell face")
         } else if (faces.size == 1) faces.single() else {
-            val card = state.getEntity(selected)?.get<com.wingedsheep.engine.state.components.identity.CardComponent>()
-                ?: return ExecutionResult.error(state, "Selected card is missing")
-            val definition = services.cardRegistry.getCard(card.cardDefinitionId)
+            if (state.getEntity(selected)?.get<com.wingedsheep.engine.state.components.identity.CardComponent>() == null)
+                return ExecutionResult.error(state, "Selected card is missing")
             return state.suspendForDecision(
-                { id -> ChooseOptionDecision(
-                    id = id, playerId = continuation.playerId, prompt = "Choose which spell to cast",
-                    context = DecisionContext(sourceId = continuation.sourceId, sourceName = continuation.sourceName, phase = DecisionPhase.RESOLUTION),
-                    options = faces.map {
-                        when (it) {
-                            -1 -> card.name
-                            -2 -> definition!!.backFace!!.name
-                            com.wingedsheep.engine.mechanics.SplitSpellCasts.FUSED_FACE -> "${card.name} (fused)"
-                            else -> definition!!.cardFaces[it].name
-                        }
-                    },
-                    optionCardIds = faces.indices.associateWith { listOf(selected) }
-                ) },
+                com.wingedsheep.engine.handlers.effects.library.SelectFromCollectionExecutor.spellFaceQuestion(
+                    state, services.cardRegistry, continuation.playerId, continuation.sourceId,
+                    continuation.sourceName, selected, faces,
+                ),
                 continuation.copy(selectedSpellCard = selected)
             )
         }

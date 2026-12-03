@@ -381,7 +381,7 @@ private fun fuseDiscard(effects: List<Effect>, start: Int, namedPlayers: Mutable
         SelectionMode.ChooseAnyNumber -> "any number of ${SearchText.noun(filter, plural = true)}"
         SelectionMode.All -> handOf(owner).takeIf { filter == GameObjectFilter.Any }
             ?: "all ${SearchText.noun(filter, plural = true)} in ${handOf(owner)}"
-        SelectionMode.ChooseSpell -> return null
+        is SelectionMode.ChooseSpell -> return null
     }
     val who = subject(owner, namedPlayers)
     namedPlayers += owner

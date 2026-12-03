@@ -1,7 +1,9 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.CastSpell
+import com.wingedsheep.engine.core.ChooseOptionDecision
 import com.wingedsheep.engine.core.ChooseTargetsDecision
+import com.wingedsheep.engine.core.OptionChosenResponse
 import com.wingedsheep.engine.core.ExecutionResult
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -11,6 +13,7 @@ import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -25,7 +28,8 @@ import io.kotest.matchers.types.shouldBeInstanceOf
  *
  * Pins the two-target exile → copy → mandatory free cast: both copies are cast (no "may" offer),
  * in the order the caster picks, the copy of the opponent's card is the caster's spell, the
- * originals stay exiled, and Spelltwine exiles itself. It can't be cast without both targets.
+ * originals stay exiled, and Spelltwine exiles itself. A copied split card is cast as the half the
+ * caster chooses. It can't be cast without both targets.
  */
 class SpelltwineScenarioTest : ScenarioTestBase() {
 
@@ -115,6 +119,41 @@ class SpelltwineScenarioTest : ScenarioTestBase() {
             game.handSize(2) shouldBe 0
             game.getLifeTotal(2) shouldBe 17
             game.isInExile(2, "Divination") shouldBe true
+        }
+
+        test("a copied split card is cast as the half the caster chooses, and the cast can't be declined") {
+            val game = scenario()
+                .withPlayers("Player1", "Player2")
+                .withCardInHand(1, "Spelltwine")
+                .withLandsOnBattlefield(1, "Island", 6)
+                .withCardInGraveyard(1, "Wear // Tear")
+                .withCardInGraveyard(2, "Shock")
+                .withCardOnBattlefield(2, "Ornithopter")
+                .withCardOnBattlefield(2, "Glorious Anthem")
+                .withCardInLibrary(1, "Island")
+                .withCardInLibrary(2, "Island")
+                .withActivePlayer(1)
+                .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                .build()
+
+            val wearTear = game.findCardsInGraveyard(1, "Wear // Tear").single()
+            val shock = game.findCardsInGraveyard(2, "Shock").single()
+            game.castSpelltwine(wearTear, shock).error shouldBe null
+            game.resolveStack()
+            val order = game.getPendingDecision().shouldBeInstanceOf<SelectCardsDecision>()
+            game.selectCards(order.options.filter { game.nameOf(it) == "Wear // Tear" }).error shouldBe null
+
+            // Both halves have a legal target, so the caster picks which spell the copy is cast as.
+            val face = game.getPendingDecision().shouldBeInstanceOf<ChooseOptionDecision>()
+            face.options shouldContainExactly listOf("Wear", "Tear")
+            game.submitDecision(OptionChosenResponse(face.id, face.options.indexOf("Tear"))).error shouldBe null
+            game.getPendingDecision().shouldBeInstanceOf<ChooseTargetsDecision>()
+            game.selectTargets(listOf(game.findPermanent("Glorious Anthem")!!)).error shouldBe null
+            game.resolveAll(castFirst = "Shock")
+
+            game.isOnBattlefield("Glorious Anthem") shouldBe false
+            game.isOnBattlefield("Ornithopter") shouldBe true
+            game.getLifeTotal(2) shouldBe 18
         }
 
         test("can't be cast without a target in an opponent's graveyard") {

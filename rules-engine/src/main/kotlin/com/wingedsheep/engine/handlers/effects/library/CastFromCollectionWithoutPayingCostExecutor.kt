@@ -277,6 +277,35 @@ class CastFromCollectionWithoutPayingCostExecutor(
 
     companion object {
         /**
+         * Whether [casterId] could cast [cardId] right now as spell face [face] (`-1` the card as
+         * it is, `-2` its modal back face, [com.wingedsheep.engine.mechanics.SplitSpellCasts.FUSED_FACE]
+         * fused, `n >= 0` its `cardFaces[n]`), during a resolution that ignores timing: no cast
+         * prohibition stops it, and every required target slot has enough legal targets
+         * (CR 601.2c). The "if able" test of a required spell selection — the same two checks
+         * [execute] makes before it starts the cast.
+         */
+        fun faceCastable(
+            state: GameState,
+            casterId: EntityId,
+            cardId: EntityId,
+            face: Int,
+            castSpellHandler: CastSpellHandler,
+            cardRegistry: CardRegistry,
+            targetFinder: TargetFinder,
+        ): Boolean {
+            val faceIndex = face.takeIf { it >= 0 }
+            val castFused = face == com.wingedsheep.engine.mechanics.SplitSpellCasts.FUSED_FACE
+            if (castSpellHandler.resolutionCastProhibition(
+                    state, CastSpell(casterId, cardId, faceIndex = faceIndex, castFused = castFused)
+                ) != null
+            ) return false
+            return prepareTargetSelection(
+                state, cardId, casterId, cardRegistry, targetFinder,
+                castTransformed = face == -2, faceIndex = faceIndex, castFused = castFused,
+            ) !is TargetPrep.NoLegalTargets
+        }
+
+        /**
          * The [AlternativeCostType] a [CastFromCollectionWithoutPayingCostEffect.castUsing] keyword
          * announces, or null when the engine can't cast with that keyword this way. Miracle is the
          * one cost that is cast only like this: its trigger is the sole way to pay it (CR 702.94a).
