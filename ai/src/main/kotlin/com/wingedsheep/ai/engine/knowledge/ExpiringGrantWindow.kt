@@ -438,12 +438,23 @@ internal object ExpiringGrantWindow {
                     // Hexproof and shroud change no fight; only a spell or ability that targets the
                     // creature spends them, and one on the stack has already released this floor.
                     if (canWaitForATarget && keyword in SPENT_ONLY_AGAINST_TARGETING) return@none false
+                    // The untap beside the grant (Vault Skyward) does not end at cleanup: on our turn a
+                    // tapped creature of ours it untaps stays untapped through the opponent's turn — a
+                    // blocker, or a `{T}` ability — whatever window the keyword has left. On their turn
+                    // [canStillFight] judges it as the blocker it becomes; after their combat our own
+                    // untap step is next, so the untap buys nothing a held card would not.
+                    if (payoff.untaps && state.isActiveTurnFor(playerId) && affected.any { id ->
+                            projected.getController(id) == playerId && state.getEntity(id)?.has<TappedComponent>() == true
+                        }
+                    ) return@none true
                     // Already in force, or already on its way: a second grant of the same keyword
                     // adds nothing. Pending is read for a self-grant only, where "the same ability
                     // from the same source" can only mean the same creature.
                     val pendingOnSelf = pendingSelfGrant && payoff.target == EffectTarget.Self
                     val fresh = affected.filterNot { id ->
-                        val alreadyHas = keyword != null && projected.hasKeyword(id, keyword)
+                        // An untap beside the grant still readies a tapped creature that already has it.
+                        val alreadyHas = keyword != null && projected.hasKeyword(id, keyword) &&
+                            !(payoff.untaps && state.getEntity(id)?.has<TappedComponent>() == true)
                         // Losing defender on a creature that has none opens nothing.
                         val alreadyFree = payoff.attacks && !projected.hasKeyword(id, Keyword.DEFENDER)
                         alreadyHas || alreadyFree || (pendingOnSelf && (keyword != null || payoff.animates || payoff.attacks))
@@ -452,6 +463,7 @@ internal object ExpiringGrantWindow {
                         canStillFight(
                             state, projected, playerId, it, sourceId, sourceTaps, keyword, payoff.animates,
                             connects = payoff.connects, blocks = payoff.blocks, attacks = payoff.attacks,
+                            untaps = payoff.untaps,
                         )
                     }
                 }
@@ -1076,6 +1088,12 @@ internal object ExpiringGrantWindow {
          * restriction — the defender it is about to lose aside.
          */
         attacks: Boolean = false,
+        /**
+         * The same spell untaps [creature] as it grants the payoff (Vault Skyward): a tapped one is
+         * judged as untapped — it can still block on their turn, or attack on ours before attackers
+         * are declared. Read in the keyword-grant branch only; the other payoffs never set it.
+         */
+        untaps: Boolean = false,
     ): Boolean {
         val entity = state.getEntity(creature) ?: return false
         if (connects && !state.isActiveTurnFor(playerId)) return false
@@ -1117,7 +1135,8 @@ internal object ExpiringGrantWindow {
             val blockedOnly = keyword in MATTERS_ONLY_WHEN_BLOCKED
             when (state.step) {
                 in UNTIL_ATTACKERS_DECLARED -> !tapsAway &&
-                    creature in CombatMath.getCreaturesThatCanAttack(state, projected, playerId) &&
+                    (creature in CombatMath.getCreaturesThatCanAttack(state, projected, playerId) ||
+                        untaps && CombatMath.canAttack(state, projected, playerId, creature, ignoreTapped = true)) &&
                     (!blockedOnly || couldBeBlocked(state, projected, playerId, creature))
                 Step.DECLARE_ATTACKERS -> entity.has<AttackingComponent>() &&
                     (!blockedOnly || couldBeBlocked(state, projected, playerId, creature))
@@ -1128,8 +1147,8 @@ internal object ExpiringGrantWindow {
             }
         } else {
             when (state.step) {
-                in UNTIL_ATTACKERS_DECLARED -> !tapsAway && !entity.has<TappedComponent>()
-                Step.DECLARE_ATTACKERS -> !tapsAway && !entity.has<TappedComponent>() &&
+                in UNTIL_ATTACKERS_DECLARED -> !tapsAway && (untaps || !entity.has<TappedComponent>())
+                Step.DECLARE_ATTACKERS -> !tapsAway && (untaps || !entity.has<TappedComponent>()) &&
                     state.getBattlefield().any { state.getEntity(it)?.has<AttackingComponent>() == true }
                 in FIGHT_STILL_AHEAD -> entity.has<BlockingComponent>()
                 else -> false
@@ -1670,6 +1689,12 @@ internal object ExpiringGrantWindow {
         val group: GroupFilter? = null,
         /** For a [PayoffKind.SET_BASE]: its creature also loses all abilities until end of turn. */
         val neutralizes: Boolean = false,
+        /**
+         * For a [PayoffKind.CREATURE]: the same spell untaps the creature it grants to ("Target
+         * creature gains flying until end of turn. Untap it." — Vault Skyward), so a tapped one is
+         * judged as the untapped creature it is about to be — see [canStillFight]'s `untaps`.
+         */
+        val untaps: Boolean = false,
     )
 
     /**
@@ -1704,6 +1729,8 @@ internal object ExpiringGrantWindow {
         var borrowRiders = 0
         // What the end-of-turn delayed triggers riding on the payoffs watch — see the loop.
         val watchRiders = mutableListOf<EffectTarget>()
+        // The creatures it untaps beside the keyword it grants them — see the TapUntapEffect case.
+        val untapped = mutableSetOf<EffectTarget>()
         val leaves = EffectWalker.leaves(effect)
         // The creatures it strips of every ability for the turn — see the BecomeCreatureEffect case.
         val neutralized = if (!readShrinks) emptySet() else leaves.mapNotNullTo(mutableSetOf()) { leaf ->
@@ -1717,10 +1744,21 @@ internal object ExpiringGrantWindow {
                 // "Untap that creature" readies the borrowed creature to fight; "create a Treasure"
                 // is a rider holding the card keeps — the same cast in a window with a fight left
                 // buys it too, so it is no reason to spend the card where the borrow buys nothing.
-                readBorrows && leaf is TapUntapEffect && !leaf.tap && leaf.target != EffectTarget.Self ->
+                readBorrows && leaf is TapUntapEffect && !leaf.tap && leaf.target != EffectTarget.Self &&
+                    leaves.any { it is GainControlEffect } ->
                     borrowRiders++
                 readBorrows && leaf is CreatePredefinedTokenEffect -> borrowRiders++
                 leaf is TapUntapEffect && leaf.tap && leaf.target == EffectTarget.Self -> Unit
+                // "Target creature gains flying until end of turn. Untap it." (Vault Skyward): the
+                // untap readies the creature the grant lands on for this turn's fight — a tapped one
+                // can block again, or attack — so it rides on that grant, spent in the same fight.
+                // Checked against the payoffs' targets once the loop is done, and the grant is then
+                // judged as landing on an untapped creature ([Payoff.untaps]).
+                leaf is TapUntapEffect && !leaf.tap && leaf.target != EffectTarget.Self &&
+                    leaves.any { it is GrantKeywordEffect && it.duration == Duration.EndOfTurn && it.target == leaf.target } -> {
+                    watchRiders += leaf.target
+                    untapped += leaf.target
+                }
                 leaf is ChooseOptionEffect -> Unit
                 // "When that creature dies this turn, create a 2/2 Elf" (Scarblade's Malice): a
                 // rider watching the creature the grant lands on, gone at cleanup, so it pays off
@@ -1935,7 +1973,9 @@ internal object ExpiringGrantWindow {
         }
         if (borrowRiders > 0 && payoffs.none { it.kind == PayoffKind.BORROW }) return null
         if (watchRiders.any { watched -> payoffs.none { it.target == watched } }) return null
-        return payoffs.ifEmpty { null }
+        return payoffs
+            .map { if (it.kind == PayoffKind.CREATURE && it.target in untapped) it.copy(untaps = true) else it }
+            .ifEmpty { null }
     }
 
     /**
