@@ -17,8 +17,7 @@ import com.wingedsheep.sdk.scripting.effects.CardSource
  * itself; `selfExile()` sends it to exile as it finishes resolving. The no-maximum-hand-size grant
  * lives on the player ([Effects.RemoveMaximumHandSize]), so it outlasts the exiled card.
  *
- * Canonical printing: Mirrodin Besieged (MBS). Later printings (C14, CMA) are in sets not
- * modelled here.
+ * Canonical printing: Mirrodin Besieged (MBS); C14 carries a `Printing` row.
  */
 val PraetorsCounsel = card("Praetor's Counsel") {
     manaCost = "{5}{G}{G}{G}"

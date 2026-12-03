@@ -56,7 +56,7 @@ class TezzeretAgentOfBolasScenarioTest : FunSpec({
         }
     }
 
-    test("plus one puts a revealed artifact into hand and the rest on the bottom") {
+    test("plus one puts a revealed artifact from the top five into hand") {
         val d = driver()
         val me = d.player1
         val tez = putTezzeret(d, me)
