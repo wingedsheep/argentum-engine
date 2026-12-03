@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-nph',
+    date: '2026-12-03',
+    kind: 'set',
+    setCode: 'NPH',
+    title: 'New Phyrexia is complete',
+    body:
+      "Phyrexia has won Mirrodin: Phyrexian mana lets you pay 2 life instead of coloured mana, so any deck can splash Dismember or Gut Shot, while infect creatures race to ten poison counters and Splicers flood the board with 3/3 Golems. Drafts swing between fast poison decks and grindy Golem and life-drain midrange, with your life total as one more resource to spend.",
+    tryIf: 'poison counters, paying life for power and artifact-heavy boards',
+  },
+  {
     id: 'set-m12',
     date: '2026-12-01',
     kind: 'set',

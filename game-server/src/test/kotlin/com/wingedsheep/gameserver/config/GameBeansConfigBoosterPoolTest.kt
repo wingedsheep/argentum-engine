@@ -93,6 +93,37 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         (mythics.toDouble() / packs) shouldBe (0.125 plusOrMinus 0.03)
     }
 
+    test("New Phyrexia draft pack is 10 commons, 3 uncommons and one rare or mythic from its booster pool") {
+        // Booster: 15 cards (Card Kingdom's NPH sealed listing) — 10 commons, 3 uncommons, 1 rare
+        // or mythic and 1 basic land (the generator supplies basics at deck building); a premium
+        // foil replacing a common is cosmetic and not modelled. The rare sheet prints each rare
+        // twice and each mythic once: 10 / (2 * 35 + 10) = 1 in 8 rare slots is a mythic.
+        val nph = boosterGenerator.availableSets["NPH"].shouldNotBeNull()
+        nph.fullyImplemented shouldBe true
+        nph.boosterStrategy shouldBe StandardBooster(commons = 10)
+        val eligible = nph.cards.filter { it.metadata.inBooster && !it.typeLine.isBasicLand }
+        // Scryfall `set:nph is:booster -t:basic`.
+        eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.COMMON to 60, Rarity.UNCOMMON to 60, Rarity.RARE to 35, Rarity.MYTHIC to 10,
+        )
+        val eligibleNames = eligible.map { it.name }.toSet()
+        var mythics = 0
+        val packs = 2000
+        repeat(packs) {
+            val pack = boosterGenerator.generateBooster("NPH")
+            pack.size shouldBe 14
+            pack.map { it.name }.toSet().size shouldBe 14
+            withClue("pack ${pack.map { it.name }} holds an off-sheet card") {
+                pack.all { it.name in eligibleNames } shouldBe true
+            }
+            pack.count { it.metadata.rarity == Rarity.COMMON } shouldBe 10
+            pack.count { it.metadata.rarity == Rarity.UNCOMMON } shouldBe 3
+            mythics += pack.count { it.metadata.rarity == Rarity.MYTHIC }
+        }
+        (mythics.toDouble() / packs) shouldBe (0.125 plusOrMinus 0.03)
+        boosterGenerator.getBasicLands("NPH").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+    }
+
     test("Ixalan draft pack is 10 commons, 3 uncommons and a rare or mythic, never a Planeswalker Deck card") {
         // MTGJSON's XLN draft booster: 1 rare or mythic, 3 uncommons, 10 commons and a basic land (supplied
         // at deck building). The rare sheet prints each rare twice and each mythic once: 15 mythics in 141.

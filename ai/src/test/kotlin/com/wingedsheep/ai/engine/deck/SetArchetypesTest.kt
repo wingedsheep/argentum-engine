@@ -553,6 +553,26 @@ class SetArchetypesTest : StringSpec({
         synergies.archetypes.map { it.colors.toSet() }.toSet() shouldBe ALL_COLOR_PAIRS
     }
 
+    "New Phyrexia models all ten colour pairs from its mechanics (no gold signposts)" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("NPH"))
+
+        synergies.setName shouldBe "New Phyrexia"
+        synergies.archetypes.map { it.name } shouldContainExactly listOf(
+            "Splicer Flyers",
+            "Infect Flyers",
+            "Sacrifice",
+            "Ramp Beatdown",
+            "Splicer Golems",
+            "Life Drain",
+            "Proliferate Spells",
+            "Infect Midrange",
+            "Phyrexian Aggro",
+            "Evasive Infect",
+        )
+        synergies.archetypes.map { it.colors.toSet() } shouldContainExactly ALL_COLOR_PAIRS.toList()
+        synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
+    }
+
     "Innistrad Remastered exposes all ten two-color draft archetypes" {
         val synergies = SetArchetypes.getForSet("inr")
 
