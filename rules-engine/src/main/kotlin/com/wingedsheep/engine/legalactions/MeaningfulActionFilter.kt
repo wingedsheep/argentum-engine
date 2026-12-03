@@ -215,6 +215,11 @@ object MeaningfulActionFilter {
         // A land drop is always meaningful when it's offered.
         if (action.actionType == "PlayLand") return true
 
+        // Paying to ignore a static effect (CR 116.2d, Leonin Arbiter's {2}) only prepares another
+        // play — the search it lets through is its own action — so on its own it is never a reason
+        // to stop. The AI weighs it as the first half of that play (`Strategist.optOutFollowUps`).
+        if (action.actionType == "IgnoreStaticEffect") return false
+
         // A targeted spell that cannot be legally targeted is invisible — casting it isn't
         // possible. Both shapes count: the single-requirement one whose `validTargets` is empty,
         // and the multi-requirement one with an unfillable mandatory slot.

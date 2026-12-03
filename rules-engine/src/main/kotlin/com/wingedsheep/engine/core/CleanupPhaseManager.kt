@@ -941,6 +941,10 @@ class CleanupPhaseManager(
                     result = if (remaining.isEmpty()) result.without<CantCastSpellsComponent>()
                         else result.with(cantCast.copy(restrictions = remaining))
                 }
+                // "Ignore this effect until end of turn" (CR 116.2d) ends with the turn.
+                if (result.has<com.wingedsheep.engine.state.components.player.IgnoresStaticEffectsComponent>()) {
+                    result = result.without<com.wingedsheep.engine.state.components.player.IgnoresStaticEffectsComponent>()
+                }
                 val cantSearch = result.get<CantSearchLibrariesComponent>()
                 if (cantSearch?.removeOn == PlayerEffectRemoval.EndOfTurn) {
                     result = result.without<CantSearchLibrariesComponent>()

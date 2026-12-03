@@ -12810,7 +12810,7 @@ in the declare-blockers step, even before the turn-based block action has comple
   **when** (`condition`). A *filtered* lock never suppresses the land drop wholesale: the blanket
   `canPlayLand` probe deliberately ignores it and `EnumerationContext.cantPlayLand(cardId)` removes
   only the named cards, so the unaffected lands in a hand stay playable.
-- `PlayersCantSearchLibraries(affected = Player.Each, scope = LibrarySearchProhibition.ANY_LIBRARY)` —
+- `PlayersCantSearchLibraries(affected = Player.Each, scope = LibrarySearchProhibition.ANY_LIBRARY, ignoreCost = null)` —
   a static prohibition on searching libraries (CR 701.23); the battlefield twin of the one-shot
   `CantSearchLibrariesEffect`. `affected` is relative to the source's controller. `scope`:
   `ANY_LIBRARY` forbids every search (Stranglehold, `affected = Player.EachOpponent`);
@@ -12821,7 +12821,12 @@ in the declare-blockers step, even before the turn-based block action has comple
   spell/ability's controller (`effectControllerId`, stable across "each player searches"). A
   forbidden search is no search: the library contributes no cards, no searched event fires, a "you may
   search …" can't be chosen (so it doesn't shuffle), and a mandatory "search … then shuffle" still
-  shuffles. Stamped as `ForbidsLibrarySearchComponent` by `StaticAbilityHandler` (bare abilities only,
+  shuffles. `ignoreCost` (a `ManaCost`) is the CR 116.2d opt-out — Leonin Arbiter: "Any player may
+  pay {2} for that player to ignore this effect until end of turn." Paying is the `IgnoreStaticEffect`
+  special action (no stack, any time the player has priority, offered on the permanent to each player
+  it binds); it frees only the payer, from this object only, until cleanup — two Arbiters need two
+  payments. Tracked as `IgnoresStaticEffectsComponent` (object refs) on the payer.
+  Stamped as `ForbidsLibrarySearchComponent` by `StaticAbilityHandler` (bare abilities only,
   ignored while the source has lost its abilities) and read through `LibrarySearchRestrictions` by the
   search gather, `EmitLibrarySearchedEventExecutor` and the may-gate.
 - `ControlOpponentsLibrarySearches` — Opposition Agent's "You control your opponents while they're

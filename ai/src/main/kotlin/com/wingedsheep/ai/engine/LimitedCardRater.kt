@@ -1066,6 +1066,9 @@ object LimitedCardRater {
         // A counter lock blanks poison, -1/-1 and +1/+1 plans on both sides — a sideboard hoser
         // against a counters deck, priced like the trigger lock.
         IntentTag.COUNTER_LOCK to 0.1,
+        // A search lock blanks the opponent's tutors and land fetches (or taxes them, under an
+        // opt-out) — a sideboard hoser against a ramp deck, priced like the counter lock.
+        IntentTag.SEARCH_LOCK to 0.1,
         // Locking out the opponents' life gain blanks a lifegain deck's payoffs and turns a drain
         // race ours — a sideboard hoser in Limited, priced like the counter lock.
         IntentTag.LIFEGAIN_LOCK to 0.1,

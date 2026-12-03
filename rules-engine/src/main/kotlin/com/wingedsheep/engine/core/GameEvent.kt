@@ -1665,6 +1665,19 @@ data class CaseSolvedEvent(
  * [ZoneChangeEvent] (sideboard → hand); this one carries what the log announces, since a move
  * between two hidden zones names no card — but a revealed companion is public.
  */
+/**
+ * A player took the CR 116.2d special action: paid [cost] to ignore [sourceName]'s static effect
+ * until end of turn (Leonin Arbiter).
+ */
+@Serializable
+@SerialName("StaticEffectIgnoredEvent")
+data class StaticEffectIgnoredEvent(
+    val playerId: EntityId,
+    val sourceId: EntityId,
+    val sourceName: String,
+    val cost: String,
+) : GameEvent
+
 @Serializable
 @SerialName("CompanionPutIntoHandEvent")
 data class CompanionPutIntoHandEvent(

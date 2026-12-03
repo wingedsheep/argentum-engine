@@ -993,6 +993,7 @@ object AiReadingAudit {
         IntentTag.TRIGGER_LOCK -> "stops permanents entering or dying from triggering abilities"
         IntentTag.ACTIVATION_LOCK -> "stops activated abilities being activated"
         IntentTag.COUNTER_LOCK -> "stops counters being put on players or permanents"
+        IntentTag.SEARCH_LOCK -> "stops opponents searching libraries"
         IntentTag.LIFEGAIN_LOCK -> "stops opponents gaining life, or turns their life gain into loss"
         IntentTag.DRAW_LOCK -> "caps how many cards opponents can draw each turn"
         IntentTag.CAST_CAP -> "caps how many spells opponents can cast each turn"

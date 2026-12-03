@@ -1437,14 +1437,25 @@ enum class LibrarySearchProhibition {
  * search libraries this turn"), which stamps the player for a duration and can't follow its
  * source off the battlefield. Not a [LimitLibrarySearch]: that replacement still lets the search
  * happen, over the top N cards, and still counts as a search.
+ *
+ * [ignoreCost], when set, is the opt-out CR 116.2d describes — "Any player may pay {2} for that
+ * player to ignore this effect until end of turn." (Leonin Arbiter). Paying it is a special action
+ * each affected player may take any time they have priority (no stack, no response); it frees only
+ * the payer, and only from this permanent's prohibition, for the rest of the turn. With two such
+ * permanents a player pays for each. A permanent that leaves and returns is a new object whose
+ * prohibition binds again.
  */
 @SerialName("PlayersCantSearchLibraries")
 @Serializable
 data class PlayersCantSearchLibraries(
     val affected: Player = Player.Each,
     val scope: LibrarySearchProhibition = LibrarySearchProhibition.ANY_LIBRARY,
+    val ignoreCost: ManaCost? = null,
 ) : StaticAbility {
-    override val description: String = when (scope) {
+    override val description: String = baseDescription() +
+        (ignoreCost?.let { ". Any player may pay $it for that player to ignore this effect until end of turn" } ?: "")
+
+    private fun baseDescription(): String = when (scope) {
         LibrarySearchProhibition.ANY_LIBRARY -> when (affected) {
             is Player.You -> "You can't search libraries"
             is Player.EachOpponent -> "Your opponents can't search libraries"

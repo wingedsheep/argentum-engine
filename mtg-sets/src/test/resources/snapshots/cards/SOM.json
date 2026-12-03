@@ -3309,6 +3309,33 @@
     ]
 }
 
+// Leonin Arbiter
+{
+    "name": "Leonin Arbiter",
+    "manaCost": "{1}{W}",
+    "typeLine": "Creature — Cat Cleric",
+    "oracleText": "Players can't search libraries. Any player may pay {2} for that player to ignore this effect until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "PlayersCantSearchLibraries",
+                "ignoreCost": "{2}"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "14",
+        "rarity": "RARE",
+        "artist": "Shelly Wan",
+        "flavorText": "\"Our people are torn by infighting. Until the two sides reconcile, our laws can carry no meaning.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/b/4b0453cd-62ab-41ba-8d9c-9d6d25dc9a56.jpg?1783941744"
+    }
+}
+
 // Lifesmith
 {
     "name": "Lifesmith",

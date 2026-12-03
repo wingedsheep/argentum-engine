@@ -51,6 +51,7 @@ class LegalActionEnumerator(
         PlotEnumerator(),
         ForetellEnumerator(),
         CompanionEnumerator(),
+        IgnoreStaticEffectEnumerator(),
         SuspendEnumerator(),
         CastFromZoneEnumerator(predicateEvaluator = predicateEvaluator),
         ManaAbilityEnumerator(predicateEvaluator = predicateEvaluator),

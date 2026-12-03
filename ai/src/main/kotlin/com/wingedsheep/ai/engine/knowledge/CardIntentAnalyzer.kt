@@ -4931,6 +4931,12 @@ object CardIntentAnalyzer {
         // on them" lock counters out; an Aura's or the creature's own (Blossombind) is read by
         // whatever else the card does to what it enchants.
         is PlayersCantGetCounters -> setOf(IntentTag.COUNTER_LOCK)
+        // "Players can't search libraries" (Leonin Arbiter, Stranglehold's opponents-only form) and
+        // Ashiok, Dream Render's own-library ban: the opponents' tutors and fetches find nothing (or
+        // cost the opt-out's tax first). One over its controller alone is a price.
+        is com.wingedsheep.sdk.scripting.PlayersCantSearchLibraries ->
+            if (static.affected == Player.Each || static.affected in OPPONENT_PLAYERS) setOf(IntentTag.SEARCH_LOCK)
+            else emptySet()
         // "Each player can't draw more than one card each turn" (Spirit of the Labyrinth), "each
         // opponent …" (Narset, Parter of Veils): a draw cap over the opponents. One over its
         // controller alone is a price, not a lock.
