@@ -1,1 +1,1 @@
-- #TBD Deckbuilding and drafting read "for each creature that died / was put into your graveyard this turn" counts (Fresh Meat, Caller of the Claw, Season of Loss, the Zuberas) as death-axis payoffs, pairing them with sac outlets and token makers
+- #4975 Deckbuilding and drafting read "for each creature that died / was put into your graveyard this turn" counts (Fresh Meat, Caller of the Claw, Season of Loss, the Zuberas) as death-axis payoffs, pairing them with sac outlets and token makers
