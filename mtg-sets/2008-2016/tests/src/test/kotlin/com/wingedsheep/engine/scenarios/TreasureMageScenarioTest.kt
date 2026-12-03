@@ -1,11 +1,15 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.core.YesNoDecision
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 
 /**
  * Treasure Mage (MBS #34) — {2}{U} Creature — Human Wizard, 2/2.
@@ -32,13 +36,17 @@ class TreasureMageScenarioTest : ScenarioTestBase() {
 
             if (game.getPendingDecision() is YesNoDecision) game.answerYesNo(true)
             val colossus = game.findCardsInLibrary(1, "Darksteel Colossus").single()
+            val ornithopter = game.findCardsInLibrary(1, "Ornithopter").single()
+            val search = game.getPendingDecision().shouldBeInstanceOf<SelectCardsDecision>()
+            withClue("only artifacts with mana value 6 or greater are offered") {
+                search.options shouldContain colossus
+                search.options shouldNotContain ornithopter
+            }
             game.selectCards(listOf(colossus)).error shouldBe null
             game.resolveStack()
 
             game.isInHand(1, "Darksteel Colossus") shouldBe true
-            withClue("a cheap artifact isn't eligible and stays in the library") {
-                game.findCardsInLibrary(1, "Ornithopter").size shouldBe 1
-            }
+            game.findCardsInLibrary(1, "Ornithopter").size shouldBe 1
         }
     }
 }
