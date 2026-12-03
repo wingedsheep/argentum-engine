@@ -3062,6 +3062,7 @@ Celebrate the Mountain-king
 Celebrity Fencer
 Celestial Archon
 Celestial Armor
+Celestial Colonnade
 Celestial Enforcer
 Celestial Flare
 Celestial Gatekeeper
@@ -3354,6 +3355,7 @@ Chromanticore
 Chromatic Lantern
 Chromatic Orrery
 Chromatic Sphere
+Chromatic Star
 Chrome Cat
 Chrome Companion
 Chrome Dome
@@ -3577,6 +3579,7 @@ Clutch of the Undercity
 Coal Golem
 Coalborn Entity
 Coalhauler Swine
+Coalition Relic
 Coalition Skyknight
 Coalition Victory
 Coalition Warbrute
@@ -4053,6 +4056,7 @@ Creeping Dread
 Creeping Mold
 Creeping Peeper
 Creeping Renaissance
+Creeping Tar Pit
 Creeping Trailblazer
 Creepy Doll
 Creepy Puppeteer
@@ -4552,6 +4556,7 @@ Daybreak Combatants
 Daybreak Ranger
 Daydream
 Daysquad Marshal
+Daze
 Dazzling Angel
 Dazzling Denial
 Dazzling Lights
@@ -4776,6 +4781,7 @@ Defy Gravity
 Dega Disciple
 Deicide
 Deification
+Delayed Blast Fireball
 Deliberate
 Delif's Cone
 Delif's Cube	intent: GrantKeywordEffect
@@ -6408,6 +6414,7 @@ Exhaustion
 Exhibition Magician
 Exhibition Tidecaller
 Exhilarating Elocution
+Exhume	intent: ForEach>Pipeline(graveyard→?); intent: Pipeline(?→battlefield)
 Exiled Boggart
 Exiled Doomsayer
 Exit Specialist
@@ -6902,6 +6909,7 @@ Fierce Witchstalker
 Fiery Annihilation
 Fiery Cannonade
 Fiery Conclusion
+Fiery Confluence
 Fiery Emancipation
 Fiery Fall
 Fiery Finish
@@ -7546,6 +7554,7 @@ Furor of the Bitten
 Furtive Analyst
 Furtive Courier
 Furtive Homunculus
+Fury
 Fury Sliver
 Furyblade Vampire
 Furyborn Hellkite
@@ -8610,6 +8619,7 @@ Gretchen Titchwillow
 Grey Havens Navigator
 Grid Monitor
 Gridlock
+Grief
 Grievous Wound	polarity: Aura>LoseLifeEffect
 Griffin Aerie
 Griffin Dreamfinder
@@ -8633,6 +8643,7 @@ Grim Haruspex
 Grim Initiate
 Grim Javelineer
 Grim Lavamancer
+Grim Monolith
 Grim Physician
 Grim Reaper's Sprint
 Grim Reaper, Lethal Legionnaire
@@ -8805,6 +8816,7 @@ Gurmag Nightwatch
 Gurmag Rakshasa
 Gurmag Swiftwing
 Guru Pathik
+Gush
 Gust Walker
 Gust of Wind
 Gust-Skimmer
@@ -9474,6 +9486,7 @@ Horde of Boggarts
 Horde of Notions	intent: GrantFreeCastTargetFromExileEffect; polarity: GrantFreeCastTargetFromExileEffect
 Hordeling Outburst
 Hordewing Skaab
+Horizon Canopy
 Horizon Chimera
 Horizon Explorer
 Horizon Scholar
@@ -11714,6 +11727,7 @@ Lorehold, the Historian
 Lorescale Coatl
 Los Diablos Missile Base
 Lose Calm
+Lose Focus
 Lose Hope
 Lost Days
 Lost Isle Calling
@@ -12028,6 +12042,7 @@ Man-o'-War
 Mana Bloom
 Mana Clash
 Mana Confluence
+Mana Crypt
 Mana Cylix
 Mana Drain
 Mana Echoes
@@ -12041,6 +12056,7 @@ Mana Prism
 Mana Sculpt
 Mana Seism
 Mana Short	polarity: LoseUnspentManaEffect
+Mana Tithe
 Mana Vapors
 Mana Vault
 Mana Vortex	intent: PayOrSufferEffect
@@ -12049,6 +12065,7 @@ Manaform Hellkite
 Managorger Hydra
 Manakin
 Manalith
+Manamorphose
 Manaweft Sliver
 Mandible Justiciar
 Mandibular Kite
@@ -12364,6 +12381,7 @@ Memories Returning
 Memory Deluge
 Memory Drain
 Memory Guardian
+Memory Jar
 Memory Leak
 Memory Theft
 Memory Trap
@@ -14370,6 +14388,7 @@ Pendulum of Patterns
 Penregon Strongbull
 Pensive Minotaur
 Pensive Professor
+Pentad Prism
 Pentavus
 Penumbra Bobcat
 Penumbra Kavu
@@ -14963,6 +14982,7 @@ Prismari Charm
 Prismari Command
 Prismari Pledgemage
 Prismari, the Inspiration
+Prismatic Ending
 Prismatic Lens
 Prismatic Undercurrents
 Prismatic Vista
@@ -15741,6 +15761,7 @@ Recruiter of the Guard
 Recruitment Officer
 Recumbent Bliss
 Recuperate
+Recurring Nightmare
 Recursive Recruitment
 Red Alert!
 Red Cliffs Armada
@@ -17708,6 +17729,7 @@ Short Sword
 Shortcut Seeker
 Shortcut to Mushrooms
 Shoulder to Shoulder
+Show and Tell	intent: ForEach>Pipeline(hand→?); intent: Pipeline(?→battlefield)
 Show of Confidence
 Show of Valor
 Showdown of the Skalds
@@ -18319,6 +18341,7 @@ Snarling Gorehound
 Snarling Undorak
 Snarling Warg
 Snarling Wolf
+Sneak Attack
 Sneaking Guide
 Sneaky Snacker
 Sneering Shadewriter
@@ -18376,6 +18399,7 @@ Solitary Cell
 Solitary Hunter
 Solitary Sanctuary
 Soliton
+Solitude
 Solphim, Mayhem Dominus
 Solstice Revelations
 Solstice Zealot
@@ -19332,6 +19356,7 @@ Subterranean Schooner
 Subterranean Scout
 Subterranean Spirit
 Subtle Strike
+Subtlety
 Suburban Sanctuary
 Subway Train
 Succumb to Temptation
@@ -20771,6 +20796,7 @@ Tin Street Gossip
 Tin Street Market
 Tinder Farm
 Tine Shrike
+Tinker
 Tinker's Tote
 Tinybones Joins Up
 Tinybones, Bauble Burglar
@@ -22872,6 +22898,7 @@ Windreaper Falcon
 Windrider Eel
 Windrider Patrol
 Windrider Wizard
+Winds of Abandon
 Winds of Change
 Winds of Qal Sisma
 Winds of Rath
@@ -23201,6 +23228,7 @@ Yavimaya, Cradle of Growth
 Yawgmoth Demon
 Yawgmoth's Agenda
 Yawgmoth's Vile Offering
+Yawgmoth's Will	intent: GrantReplacementEffectEffect; intent: GrantStaticAbilityEffect
 Yawgmoth, Thran Physician
 Ydwen Efreet	intent: CantBlockEffect; intent: RemoveFromCombatEffect
 Year of Hell
