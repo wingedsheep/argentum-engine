@@ -113,7 +113,7 @@ internal enum class AmountSign {
             is DynamicAmount.CraftedMaterialsColorCount, is DynamicAmount.CreaturesThatCrewedOrSaddledThisTurn,
             is DynamicAmount.CardTypeEnteredUnderControlThisTurn, is DynamicAmount.CardTypeEnteredUnderControlLastTurn,
             is DynamicAmount.SubtypeEnteredUnderControlThisTurn,
-            is DynamicAmount.CreaturesWithSubtypeDiedThisTurn, is DynamicAmount.PermanentsSacrificedThisWay,
+            is DynamicAmount.CreaturesDiedThisTurnMatching, is DynamicAmount.PermanentsSacrificedThisWay,
             is DynamicAmount.CountersRemovedAsCost, is DynamicAmount.TotalPowerSacrificedThisWay,
             is DynamicAmount.LargestSharedCreatureTypeCount -> GAIN
             is DynamicAmount.PartySize -> GAIN

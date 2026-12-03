@@ -1,7 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.chk.cards
 
-import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.dsl.DynamicAmounts
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -24,7 +24,7 @@ val FloatingDreamZubera = card("Floating-Dream Zubera") {
 
     triggeredAbility {
         trigger = Triggers.self.dies()
-        effect = Effects.DrawCards(DynamicAmounts.creaturesWithSubtypeDiedThisTurn(Subtype("Zubera")))
+        effect = Effects.DrawCards(DynamicAmounts.creaturesDiedThisTurnMatching(GameObjectFilter.Creature.withSubtype("Zubera")))
         description = "When this creature dies, draw a card for each Zubera that died this turn."
     }
 

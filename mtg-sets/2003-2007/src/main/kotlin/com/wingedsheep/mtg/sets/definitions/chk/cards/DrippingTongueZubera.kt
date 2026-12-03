@@ -1,7 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.chk.cards
 
-import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.dsl.DynamicAmounts
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -28,7 +28,7 @@ val DrippingTongueZubera = card("Dripping-Tongue Zubera") {
     triggeredAbility {
         trigger = Triggers.self.dies()
         effect = Effects.CreateToken(
-            count = DynamicAmounts.creaturesWithSubtypeDiedThisTurn(Subtype("Zubera")),
+            count = DynamicAmounts.creaturesDiedThisTurnMatching(GameObjectFilter.Creature.withSubtype("Zubera")),
             power = 1,
             toughness = 1,
             creatureTypes = setOf("Spirit"),

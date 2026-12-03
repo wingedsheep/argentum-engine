@@ -7,7 +7,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 
 /**
  * Caller of the Claw
@@ -17,6 +17,9 @@ import com.wingedsheep.sdk.scripting.references.Player
  * Flash
  * When Caller of the Claw enters the battlefield, create a 2/2 green Bear creature
  * token for each nontoken creature put into your graveyard from the battlefield this turn.
+ *
+ * "Your graveyard" is its owner's, so the count is an owner filter over every seat's deaths: a
+ * creature of yours an opponent controlled counts, and one of theirs you controlled doesn't.
  */
 val CallerOfTheClaw = card("Caller of the Claw") {
     manaCost = "{2}{G}"
@@ -31,7 +34,7 @@ val CallerOfTheClaw = card("Caller of the Claw") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         effect = Effects.CreateToken(
-            count = DynamicAmounts.nonTokenCreaturesDiedThisTurn(Player.You),
+            count = DynamicAmounts.creaturesDiedThisTurnMatching(GameObjectFilter.Creature.nontoken().ownedByYou()),
             power = 2,
             toughness = 2,
             colors = setOf(Color.GREEN),

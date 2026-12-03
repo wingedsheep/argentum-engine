@@ -21,10 +21,8 @@ import com.wingedsheep.sdk.scripting.effects.CreatePredefinedTokenEffect
 import com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfTargetEffect
 import com.wingedsheep.sdk.scripting.effects.CreateTokenEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
-import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.ContextPropertyKey
-import com.wingedsheep.sdk.scripting.values.TurnTracker
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 /**
@@ -672,7 +670,7 @@ object Tokens {
                     "a",
                     plural = false,
                     words = null,
-                    fixed = DynamicAmount.TurnTracking(Player.You, TurnTracker.NONTOKEN_CREATURES_DIED),
+                    fixed = DynamicAmount.CreaturesDiedThisTurnMatching(GameObjectFilter.Creature.nontoken().ownedByYou()),
                 ),
                 keywords = false,
                 suffix = " for each nontoken creature put into your graveyard from the battlefield this turn",

@@ -2731,6 +2731,42 @@
     ]
 }
 
+// Fresh Meat
+{
+    "name": "Fresh Meat",
+    "manaCost": "{3}{G}",
+    "typeLine": "Instant",
+    "oracleText": "Create a 3/3 green Beast creature token for each creature put into your graveyard from the battlefield this turn.",
+    "script": {
+        "spellEffect": {
+            "type": "CreateToken",
+            "count": {
+                "type": "CreaturesDiedThisTurnMatching",
+                "filter": "creature own:you"
+            },
+            "power": 3,
+            "toughness": 3,
+            "colors": [
+                "GREEN"
+            ],
+            "creatureTypes": [
+                "Beast"
+            ],
+            "imageUri": "https://cards.scryfall.io/normal/front/7/b/7b226475-c85c-4b78-9d6a-70cc9545bc31.jpg?1783941288"
+        }
+    },
+    "metadata": {
+        "collectorNumber": "109",
+        "rarity": "RARE",
+        "artist": "Dave Allsop",
+        "flavorText": "A scavenger's favorite appetizer is death.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/0/000ce65b-5347-4a88-81af-be9053e4d3f3.jpg?1783941302"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Furnace Scamp
 {
     "name": "Furnace Scamp",

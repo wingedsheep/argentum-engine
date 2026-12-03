@@ -1,7 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.chk.cards
 
-import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.dsl.DynamicAmounts
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.Triggers
@@ -28,7 +28,7 @@ val AshenSkinZubera = card("Ashen-Skin Zubera") {
     triggeredAbility {
         trigger = Triggers.self.dies()
         val opponent = target(Targets.Opponent)
-        effect = Effects.Discard(DynamicAmounts.creaturesWithSubtypeDiedThisTurn(Subtype("Zubera")), opponent)
+        effect = Effects.Discard(DynamicAmounts.creaturesDiedThisTurnMatching(GameObjectFilter.Creature.withSubtype("Zubera")), opponent)
         description = "When this creature dies, target opponent discards a card for each Zubera that died this turn."
     }
 
