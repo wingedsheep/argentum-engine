@@ -796,7 +796,7 @@ object AiReadingAudit {
         if (sink.findings.size == before && tags.isNotEmpty()) {
             sink += Finding(Check.INTENT, read = true, reason = "knows what it's for: ${tags.sorted().joinToString(", ", transform = ::tagPhrase)}")
         } else if (sink.findings.size == before) {
-            sink += Finding(Check.INTENT, read = true, reason = "needs no intent: it only grows or puts counters on, shifts the P/T of, untaps, attaches, moves, transforms or animates or sacrifices its own source or permanents of its choosing, adds counters for its controller or removes them from itself or pays its own, moves counters of any kind or removes them from a target, damages a player, makes one lose life or sets their life total, mills one, returns its controller's own permanents to hand, pairs two of its controller's creatures for soulbond, damages only its controller's permanents, exiles cards from its controller's own graveyard, discards from its controller's own hand, is an unless-clause its payer suffers as an upkeep cost or life loss, or hands its exile pile back to the cards' owners")
+            sink += Finding(Check.INTENT, read = true, reason = "needs no intent: it only grows or puts counters on, shifts the P/T of, untaps, attaches, moves, transforms or animates or sacrifices its own source or permanents of its choosing, adds counters for its controller or removes them from itself or pays its own, moves counters of any kind or removes them from a target, damages a player, makes one lose life or sets their life total, mills one, returns its controller's own permanents to hand, pairs two of its controller's creatures for soulbond, damages only its controller's permanents, exiles cards from its controller's own graveyard, discards from its controller's own hand, imprints a card from its controller's own hand, is an unless-clause its payer suffers as an upkeep cost or life loss, or hands its exile pile back to the cards' owners")
         }
     }
 
@@ -1590,6 +1590,16 @@ object AiReadingAudit {
         if (label == "Pipeline(hand→graveyard)") {
             val sources = stages.filterIsInstance<GatherCardsEffect>().map { it.source }
             return sources.isNotEmpty() && sources.all { it is CardSource.FromZone && it.zone == Zone.HAND && it.player == Player.You }
+        }
+        // Imprint out of our own hand — Chrome Mox's and Semblance Anvil's "you may exile a nonland
+        // card from your hand", filed under the source's linked-exile pile — is the price of what
+        // the source's linked abilities read off that pile (its mana colours, its cost reduction).
+        // Those statics and mana abilities carry the card's purpose and are read on their own.
+        if (label == "Pipeline(hand→exile)") {
+            val sources = stages.filterIsInstance<GatherCardsEffect>().map { it.source }
+            return sources.isNotEmpty() &&
+                sources.all { it is CardSource.FromZone && it.zone == Zone.HAND && it.player == Player.You } &&
+                stages.filterIsInstance<MoveCollectionEffect>().let { moves -> moves.isNotEmpty() && moves.all { it.linkToSource } }
         }
         if (label != "Pipeline(BattlefieldMatching→hand)" && label != "Pipeline(BattlefieldMatching→exile)") return false
         val sources = stages.filterIsInstance<GatherCardsEffect>().map { it.source }

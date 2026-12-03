@@ -7637,7 +7637,10 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
   An empty pile matches nothing. Cemetery Illuminator:
   `CastSpellTypesFromTopOfLibrary(GameObjectFilter.Any.sharingCardTypeWithLinkedExile(), maxCastsPerTurn = 1)`.
   The cost-side reading of the same pile is `CostReductionSource.SharedCardTypesWithLinkedExile`
-  (Cemetery Prowler).
+  (Cemetery Prowler, {1} *per* shared type). For a *flat* reduction gated on sharing any type, put
+  the predicate on the `ModifySpellCost` spell filter instead — the cost calculator judges it against
+  the reducing permanent's pile: Semblance Anvil,
+  `ModifySpellCost(SpellCostTarget.YouCast(GameObjectFilter.Any.sharingCardTypeWithLinkedExile()), CostModification.ReduceGeneric(2))`.
 - `.sharingNameWithLinkedExile()` — `CardPredicate.SharesNameWithLinkedExile`: **same name** as any card
   still exiled with the filtering ability's source. The name axis of `.sharingCardTypeWithLinkedExile()`,
   and pile-wide for the same reason: Circu, Dimir Lobotomist exiles on every blue *and* every black
