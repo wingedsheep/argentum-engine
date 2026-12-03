@@ -41,6 +41,7 @@ import com.wingedsheep.sdk.scripting.effects.MoveAllLastKnownCountersEffect
 import com.wingedsheep.sdk.scripting.effects.MoveCountersEachKindMissingEffect
 import com.wingedsheep.sdk.scripting.effects.MoveChosenCountersToTargetEffect
 import com.wingedsheep.sdk.scripting.effects.MoveCountersEffect
+import com.wingedsheep.sdk.scripting.effects.ProliferateEffect
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CopyEachSpellCastEffect
@@ -301,6 +302,13 @@ object SynergyAxes {
             if (scripts.any { script ->
                     (script.triggeredAbilities.map { it.effect } + script.activatedAbilities.map { it.effect })
                         .any(::carriesCounters)
+                }
+            ) add(SynergyAxis.PLUS_COUNTERS)
+            // Proliferate — "choose any number of permanents and/or players, then give each another
+            // counter of each kind already there" (Spread the Sickness, Plaguemaw Beast) — adds only
+            // to counters already down: with no +1/+1 counters placed, it grows nothing.
+            if (scripts.any { script ->
+                    EffectWalker.slots(script).any { slot -> EffectWalker.leaves(slot.effect).any { it is ProliferateEffect } }
                 }
             ) add(SynergyAxis.PLUS_COUNTERS)
             // Copying an instant or sorcery — Fork, Lithoform Engine, "when you next cast an instant
