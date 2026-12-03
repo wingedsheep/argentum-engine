@@ -1972,7 +1972,9 @@ Blighted Steppe
 Blighted Woodland
 Blightreaper Thallid
 Blightspeaker
+Blightsteel Colossus
 Blightstep Pathway
+Blightwidow
 Blind Creeper
 Blind Obedience
 Blind Phantasm
@@ -2265,6 +2267,7 @@ Bonecaller Cleric
 Boneclad Necromancer
 Boneclub Berserker
 Bonecrusher Giant
+Bonehoard
 Bonehoard Dracosaur
 Boneknitter
 Bonepicker Skirge
@@ -2428,6 +2431,7 @@ Brass Gnat
 Brass Knuckles
 Brass Man
 Brass Secretary
+Brass Squire
 Brass's Bounty
 Brass's Tunnel-Grinder
 Brassclaw Orcs
@@ -3839,6 +3843,7 @@ Contaminated Landscape
 Contentious Plan
 Contested Cliffs
 Contested Game Ball	intent: GainControlByActivePlayerEffect
+Contested War Zone
 Contingency Plan
 Contortionist Troupe
 Contraband Kingpin
@@ -3862,6 +3867,7 @@ Coordinated Assault
 Coordinated Charge
 Coordinated Clobbering	polarity: ForEachEffect; polarity: Pipeline(ChosenTargets→?)
 Coordinated Maneuver
+Copper Carapace
 Copper Host Crusher
 Copper Longlegs
 Copper Myr
@@ -3882,6 +3888,7 @@ Coral Sword
 Coralhelm Chronicler
 Coralhelm Guide
 Cordial Vampire
+Core Prowler
 Cori Mountain Monastery
 Cori Mountain Stalwart
 Cori-Steel Cutter
@@ -4145,6 +4152,7 @@ Crumbling Vestige
 Crusade
 Crusader of Odric
 Crusading Knight
+Crush
 Crush Contraband
 Crush Dissent
 Crush Underfoot
@@ -4663,6 +4671,7 @@ Deceptive Frostkite
 Deceptive Landscape
 Decimate
 Decimator Beetle
+Decimator Web
 Decimator of the Provinces
 Decision Paralysis
 Decisive Denial
@@ -7096,6 +7105,7 @@ Flawless Maneuver
 Flaxen Intruder
 Flayed Nim
 Flayer Drone
+Flayer Husk
 Flayer of the Hatebound
 Flaying Tendrils
 Fledgling Dragon
@@ -7613,6 +7623,7 @@ Galvanic Juggernaut
 Galvanic Key
 Galvanize
 Galvanizing Sawship
+Galvanoth
 Gamble
 Game Trail
 Ganax, Astral Hunter
@@ -8294,6 +8305,7 @@ Goblin War Paint
 Goblin War Strike
 Goblin War Wagon
 Goblin Warchief
+Goblin Wardriver
 Goblin Warrens
 Goblin Wizard
 Goblin Wizardry
@@ -9214,6 +9226,7 @@ Hero of Bladehold
 Hero of Goma Fada
 Hero of Iroas
 Hero of Leina Tower
+Hero of Oxid Ridge
 Hero of Precinct One
 Hero of the Dunes
 Hero of the Games
@@ -9972,6 +9985,7 @@ Ink-Eyes, Servant of Oni
 Inkfathom Divers
 Inkling Mascot
 Inkling Summoning
+Inkmoth Nexus
 Inkrise Infiltrator
 Inkshape Demonstrator
 Inkshield
@@ -11099,6 +11113,7 @@ Kuldotha Cackler
 Kuldotha Flamefiend
 Kuldotha Forgemaster
 Kuldotha Rebirth
+Kuldotha Ringleader
 Kulrath Mystic
 Kulrath Zealot
 Kumano Faces Kakkazan
@@ -11919,6 +11934,7 @@ Magmatic Sprinter	intent: AddCountersEffect; polarity: AddCountersEffect
 Magmaw
 Magnanimous Magistrate	intent: MoveToZoneEffect
 Magnetic Flux
+Magnetic Mine
 Magnetic Mountain	intent: GatedEffect; intent: Pipeline(ControlledPermanents→?)
 Magnetic Snuffler
 Magnificent End
@@ -12315,6 +12331,7 @@ Melek, Reforged Researcher
 Melesse Spirit
 Meletis Astronomer
 Meletis Charlatan
+Melira's Keepers
 Melira, Sylvok Outcast
 Melira, the Living Cure	polarity: CreateDelayedTriggerEffect
 Melkotian Adjudicator
@@ -12424,6 +12441,7 @@ Messenger Hawk
 Messenger's Speed
 Metal Fatigue
 Metalhead
+Metallic Mastery
 Metallic Mimic
 Metallic Rebuke
 Metallic Sliver
@@ -12632,6 +12650,7 @@ Mirkwood Spider
 Mirran Banesplitter
 Mirran Bardiche
 Mirran Crusader
+Mirran Mettle
 Mirran Safehouse
 Mirran Spy
 Mirrex
@@ -12662,6 +12681,7 @@ Mirrormind Crown
 Mirrorpool
 Mirrorshell Crab
 Mirrorwing Dragon
+Mirrorworks
 Miscalculation
 Miscast
 Mischief and Mayhem
@@ -12945,6 +12965,7 @@ Mortal Obstinacy
 Mortal's Ardor
 Mortal's Resolve
 Mortality Spear
+Mortarpod
 Mortify
 Mortipede
 Mortiphobia
@@ -13107,6 +13128,7 @@ Myr Scrapling
 Myr Sire
 Myr Superion
 Myr Turbine
+Myr Welder
 Myrel, Shield of Argive
 Myriad Construct
 Myriad Landscape
@@ -14472,6 +14494,7 @@ Phyrexian Debaser
 Phyrexian Defiler
 Phyrexian Delver
 Phyrexian Denouncer
+Phyrexian Digester
 Phyrexian Dragon Engine
 Phyrexian Driver
 Phyrexian Espionage
@@ -14480,10 +14503,12 @@ Phyrexian Gargantua
 Phyrexian Ghoul
 Phyrexian Gremlins
 Phyrexian Hulk
+Phyrexian Hydra
 Phyrexian Infiltrator
 Phyrexian Ingester
 Phyrexian Ironfoot
 Phyrexian Ironworks
+Phyrexian Juggernaut
 Phyrexian Lens
 Phyrexian Metamorph
 Phyrexian Missionary
@@ -14592,6 +14617,7 @@ Pirate's Pillage
 Pirate's Prize
 Pirated Copy
 Piston-Fist Cyclops
+Pistus Strike
 Pit Automaton
 Pit Fight
 Pit Imp
@@ -14789,6 +14815,7 @@ Practiced Offense
 Practiced Scrollsmith
 Practiced Tactics
 Pradesh Gypsies
+Praetor's Counsel
 Praetor's Grasp
 Prairie Dog	intent: GrantCounterPlacementModifierEffect; timing: GrantCounterPlacementModifierEffect
 Prairie Stream
@@ -16377,6 +16404,7 @@ Rosie Cotton of South Lane
 Rot Farm Mortipede
 Rot Farm Skeleton
 Rot Shambler
+Rot Wolf
 Rot-Curse Rakshasa	intent: ForEach>AddCountersEffect; polarity: ForEachEffect
 Rot-Tide Gargantua
 Rotcrown Ghoul
@@ -20097,6 +20125,7 @@ Tezzeret's Gatebreaker
 Tezzeret's Simulacrum
 Tezzeret's Strider
 Tezzeret's Touch
+Tezzeret, Agent of Bolas
 Tezzeret, Artifice Master
 Tezzeret, Betrayer of Flesh	polarity: AddCardTypeEffect
 Tezzeret, Cruel Captain
@@ -21979,6 +22008,7 @@ Viridescent Bog
 Viridian Acolyte
 Viridian Betrayers
 Viridian Claw
+Viridian Corrupter
 Viridian Emissary
 Viridian Harvest
 Viridian Joiner
