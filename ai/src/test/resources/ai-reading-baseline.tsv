@@ -1817,6 +1817,7 @@ Birth of the Imperium
 Birthday Escape
 Birthing Boughs
 Birthing Hulk
+Birthing Pod
 Birthing Ritual
 Bishop of Binding
 Bishop of Rebirth
@@ -2600,6 +2601,7 @@ Brutal Deceiver	intent: Pipeline(TopOfLibrary→?)
 Brutal Expulsion
 Brutal Hordechief
 Brutal Nightstalker
+Brutalizer Exarch
 Brute Force
 Brute Strength
 Brute Suit
@@ -3157,6 +3159,7 @@ Chancellor of the Annex
 Chancellor of the Dross
 Chancellor of the Forge
 Chancellor of the Spires
+Chancellor of the Tangle
 Chandra Nalaar
 Chandra's Defeat
 Chandra's Embercat
@@ -3891,6 +3894,7 @@ Corpseweft
 Corpulent Corpse
 Corridor Monitor
 Corroding Dragonstorm
+Corrosive Gale
 Corrosive Mentor
 Corrosive Ooze	intent: DestroyAllEquipmentOnTargetEffect
 Corrupt
@@ -8049,6 +8053,7 @@ Glissa Sunseeker
 Glissa Sunslayer
 Glissa's Scorn
 Glissa, Herald of Predation
+Glistener Elf
 Glistener Seer
 Glistening Dawn
 Glistening Deluge
@@ -8540,6 +8545,7 @@ Green Ward
 Greenbelt Guardian
 Greenbelt Radical
 Greenbelt Rampager
+Greenhilt Trainee
 Greenhouse // Rickety Gazebo
 Greenhouse Propagator
 Greenseeker
@@ -11261,6 +11267,7 @@ Ledger Shredder
 Leech Collector
 Leech Fanatic
 Leech Gauntlet
+Leeching Bite
 Leeching Sliver
 Leechridden Swamp
 Leering Onlooker
@@ -12270,6 +12277,7 @@ Melek, Reforged Researcher
 Melesse Spirit
 Meletis Astronomer
 Meletis Charlatan
+Melira, Sylvok Outcast
 Melira, the Living Cure	polarity: CreateDelayedTriggerEffect
 Melkotian Adjudicator
 Meloku the Clouded Mirror
@@ -13034,6 +13042,7 @@ Muxus, Goblin Grandee
 Mwonvuli Beast Tracker
 My Precious
 Mycologist
+Mycosynth Fiend
 Mycosynth Lattice
 Mycosynth Wellspring
 Myojin of Cleansing Fire
@@ -14438,6 +14447,7 @@ Phyrexian Reclamation
 Phyrexian Revoker
 Phyrexian Scriptures	intent: ExileOpponentsGraveyardsEffect
 Phyrexian Slayer
+Phyrexian Swarmlord
 Phyrexian Tower
 Phyrexian Tyranny
 Phyrexian Unlife
@@ -17616,6 +17626,7 @@ Shrike Harpy
 Shrill Howler
 Shrine Keeper
 Shrine Steward
+Shrine of Boundless Growth
 Shrine of Burning Rage
 Shrine of the Forsaken Gods
 Shrivel
@@ -21881,6 +21892,7 @@ Viral Drake
 Viral Spawning
 Viridescent Bog
 Viridian Acolyte
+Viridian Harvest
 Viridian Joiner
 Viridian Longbow
 Viridian Revel
@@ -22071,6 +22083,7 @@ Vorapede
 Vorel of the Hull Clade
 Vorinclex
 Vorinclex, Monstrous Raider
+Vorinclex, Voice of Hunger
 Vorosh, the Hunter
 Vorpal Sword	timing: GrantTriggeredAbilityEffect
 Vorrac Battlehorns
