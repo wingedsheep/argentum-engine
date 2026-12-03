@@ -14,10 +14,6 @@ import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
  * Vigilance
  * This creature can block an additional creature each combat for each Equipment attached to
  * this creature.
- *
- * The extra blocks are a [CanBlockAdditionalForCreatureGroup] whose `dynamicCount` is the
- * Equipment-attached count, re-read on every projection — so they track Equipment being
- * attached or falling off rather than freezing at cast time.
  */
 val KembasLegion = card("Kemba's Legion") {
     manaCost = "{5}{W}{W}"

@@ -352,8 +352,8 @@ data class CanBlockAdditionalForCreatureGroup(
      * When set, replaces [count] with a value the engine re-reads on every projection, so the
      * extra blocks track the game state — "can block an additional creature each combat for each
      * Equipment attached to this creature" (Kemba's Legion) is
-     * `dynamicCount = DynamicAmounts.equipmentAttachedToSelf()`. Null keeps the fixed [count], so
-     * existing cards and their compiled snapshots are untouched.
+     * `dynamicCount = DynamicAmounts.equipmentAttachedToSelf()`. When set, [count] is ignored;
+     * null uses the fixed [count].
      */
     val dynamicCount: DynamicAmount? = null
 ) : StaticAbility {
