@@ -544,6 +544,14 @@ interface ObjectFilterBuilder<out Self> {
         withCardPredicate(CardPredicate.SharesNameWithYourCard(filter))
 
     /**
+     * Must have the same name as at least one permanent matching [filter] on the battlefield,
+     * **whoever controls it** — "if it has the same name as a permanent" (Mitotic Manipulation).
+     * The any-controller form of [sharingNameWithPermanentYouControl].
+     */
+    fun sharingNameWithPermanent(filter: GameObjectFilter = GameObjectFilter.Permanent) =
+        withCardPredicate(CardPredicate.SharesNameWithYourCard(filter, anyController = true))
+
+    /**
      * Must have the same name as at least one card matching [filter] in the evaluating player's own
      * [zone] — "an instant or sorcery card with the same name as a card in your graveyard"
      * (Frostpyre Arcanist, `zone = Zone.GRAVEYARD`). The battlefield form is

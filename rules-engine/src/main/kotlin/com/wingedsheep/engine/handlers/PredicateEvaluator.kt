@@ -1461,9 +1461,11 @@ class PredicateEvaluator(
                 val name = projectedValues?.name ?: card.name
                 if (name.isBlank()) return false
                 val controllerId = context?.controllerId ?: return false
-                // On the battlefield "yours" is control; every other zone is keyed by owner.
+                // On the battlefield "yours" is control (or every permanent, for "a permanent");
+                // every other zone is keyed by owner.
                 val compared = if (predicate.zone == Zone.BATTLEFIELD) {
-                    state.getBattlefield().asSequence().filter { projected.getController(it) == controllerId }
+                    state.getBattlefield().asSequence()
+                        .filter { predicate.anyController || projected.getController(it) == controllerId }
                 } else {
                     state.getZone(controllerId, predicate.zone).asSequence()
                 }

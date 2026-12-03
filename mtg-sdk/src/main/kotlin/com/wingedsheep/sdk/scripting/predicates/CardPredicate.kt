@@ -1292,6 +1292,9 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
      *   "… as **another** permanent you control" (`filter = GameObjectFilter.Permanent`,
      *   [excludeSelf] = true). [excludeSelf] leaves the candidate out of the compared set so an
      *   object never disqualifies itself; two objects sharing a name still disqualify each other.
+     * - Mitotic Manipulation — "if it has the same name as a permanent": [anyController] = true widens
+     *   the battlefield pool to every permanent, whoever controls it. It is ignored in other zones,
+     *   which stay the evaluating player's own.
      *
      * Names are compared exactly and read through the projection on both sides (falling back to
      * the card's own name), so a Layer 3 name-changing effect (Witness Protection, Honest Work) is
@@ -1307,13 +1310,20 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
         val filter: GameObjectFilter,
         val excludeSelf: Boolean = false,
         val zone: Zone = Zone.BATTLEFIELD,
+        val anyController: Boolean = false,
     ) : CardPredicate {
         override val description: String = buildString {
             val noun = filter.description
             append("with the same name as ")
             append(if (excludeSelf) "another " else if (noun.firstOrNull()?.lowercaseChar()?.let { it in "aeiou" } == true) "an " else "a ")
             append(noun)
-            append(if (zone == Zone.BATTLEFIELD) " you control" else " in your ${zone.noun}")
+            append(
+                when {
+                    zone != Zone.BATTLEFIELD -> " in your ${zone.noun}"
+                    anyController -> ""
+                    else -> " you control"
+                }
+            )
         }
         override fun applyTextReplacement(replacer: TextReplacer): CardPredicate {
             val newFilter = filter.applyTextReplacement(replacer)
