@@ -1,1 +1,1 @@
-- #PR Reads "can block an additional creature for each Equipment attached" (Kemba's Legion) as extra blocking and blocks with the live count
+- #4981 Reads "can block an additional creature for each Equipment attached" (Kemba's Legion) as extra blocking and blocks with the live count
