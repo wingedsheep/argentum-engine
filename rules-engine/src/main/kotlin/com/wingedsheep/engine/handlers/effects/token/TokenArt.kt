@@ -96,6 +96,8 @@ object TokenArt {
             // Monkey (MMQ — Monkey Cage, errata'd from Ape). No generic Monkey token was ever
             // printed (only the named Ragavan); this is the green Ape token art (C14).
             "Monkey" to "https://cards.scryfall.io/art_crop/front/8/3/8343e00c-5fc6-46a0-a238-3759338dced4.jpg?1562542388",
+            // Myr (SOM token #7) — Mirrodin Besieged printed no Myr token; Phyrexian Myr tokens resolve here too.
+            "Myr" to "https://cards.scryfall.io/art_crop/front/1/8/182308b3-86e0-46d8-9104-95576a3d3921.jpg?1783941681",
             "Ninja" to "https://cards.scryfall.io/art_crop/front/a/e/aeec04b1-475c-4e55-b72f-327ea5258146.jpg?1732302748",
             "Nymph" to "https://cards.scryfall.io/art_crop/front/3/6/36c8c075-9597-412e-9fc4-9d73b4405d12.jpg?1783931603",
             "Octopus" to "https://cards.scryfall.io/art_crop/front/1/9/19ac0a35-fae7-49f9-ae96-4406df992dc9.jpg?1562639696",

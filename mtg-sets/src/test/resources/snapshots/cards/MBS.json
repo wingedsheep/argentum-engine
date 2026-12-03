@@ -1,3 +1,90 @@
+// Ardent Recruit
+{
+    "name": "Ardent Recruit",
+    "manaCost": "{W}",
+    "typeLine": "Creature — Human Soldier",
+    "oracleText": "Metalcraft — This creature gets +2/+2 as long as you control three or more artifacts.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 2,
+                    "toughnessBonus": 2,
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "artifact"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 3
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2",
+        "artist": "Mike Bierek",
+        "flavorText": "\"We lost our homes and our kin. We won't let those rotters take our future as well.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/9/69c42dac-f0b3-41aa-b3b2-f203e265131d.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Banishment Decree
+{
+    "name": "Banishment Decree",
+    "manaCost": "{3}{W}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Put target artifact, creature, or enchantment on top of its owner's library.",
+    "script": {
+        "spellEffect": {
+            "type": "MoveToZone",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "destination": "Library",
+            "placement": "Top"
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "artifact|creature|enchantment"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "3",
+        "artist": "James Ryman",
+        "flavorText": "\"Unworthy of consecration.\"\n—Axsh, lesser cenobite",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/c/2c5f605c-9d16-493e-bc44-0e15bdf8c0bf.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Black Sun's Zenith
 {
     "name": "Black Sun's Zenith",
@@ -37,6 +124,93 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Bladed Sentinel
+{
+    "name": "Bladed Sentinel",
+    "manaCost": "{4}",
+    "typeLine": "Artifact Creature — Construct",
+    "oracleText": "{W}: This creature gains vigilance until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 4
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Bladed Sentinel:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{W}"
+                    }
+                },
+                "effect": {
+                    "type": "GrantKeyword",
+                    "keyword": "VIGILANCE",
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "98",
+        "artist": "Tomasz Jedruszek",
+        "flavorText": "The Mirran partisans created hundreds of patrol sentinels to divert Phyrexian assaults from the Tangle.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/9/69959c54-1350-4c64-8e5a-fc8447bb979c.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Blisterstick Shaman
+{
+    "name": "Blisterstick Shaman",
+    "manaCost": "{2}{R}",
+    "typeLine": "Creature — Goblin Shaman",
+    "oracleText": "When this creature enters, it deals 1 damage to any target.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Blisterstick Shaman:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "AnyTarget",
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "58",
+        "artist": "Svetlin Velinov",
+        "flavorText": "A productive warren requires a good deal of prodding.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/8/f8187e90-6a60-4ed0-9b3a-3a679743b7d0.jpg"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -82,6 +256,41 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Choking Fumes
+{
+    "name": "Choking Fumes",
+    "manaCost": "{2}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Put a -1/-1 counter on each attacking creature.",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": {
+                "type": "IterationSpace.Group",
+                "filter": {
+                    "baseFilter": "creature attacking"
+                }
+            },
+            "body": {
+                "type": "AddCounters",
+                "counterType": "MINUS_ONE_MINUS_ONE",
+                "count": 1,
+                "target": "IterationEntity"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "4",
+        "rarity": "UNCOMMON",
+        "artist": "Scott Chou",
+        "flavorText": "\"Fall to your knees and welcome our embrace.\"\n—Qal-Sha, Priest of Norn",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/b/1b9af543-5273-4754-ab7d-75d0b632240f.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -183,6 +392,320 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Darksteel Plate
+{
+    "name": "Darksteel Plate",
+    "manaCost": "{3}",
+    "typeLine": "Artifact — Equipment",
+    "oracleText": "Indestructible\nEquipped creature has indestructible.\nEquip {2}",
+    "keywords": [
+        "INDESTRUCTIBLE"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Darksteel Plate:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{2}"
+                    }
+                },
+                "effect": {
+                    "type": "AttachEquipment",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "creature you control"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        },
+                        "id": "creature you control"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isEquipAbility": true
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "INDESTRUCTIBLE"
+            }
+        ]
+    },
+    "equipCost": "{2}",
+    "metadata": {
+        "collectorNumber": "104",
+        "rarity": "RARE",
+        "artist": "Daniel Ljunggren",
+        "flavorText": "\"If there can be no victory, then I will fight forever.\"\n—Koth of the Hammer",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/a/ba60731f-ed96-4eba-b2de-94965745f35a.jpg"
+    },
+    "colorIdentityOverride": []
+}
+
+// Dross Ripper
+{
+    "name": "Dross Ripper",
+    "manaCost": "{4}",
+    "typeLine": "Artifact Creature — Phyrexian Dog",
+    "oracleText": "{2}{B}: This creature gets +1/+1 until end of turn.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Dross Ripper:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{2}{B}"
+                    }
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "106",
+        "artist": "David Rapoza",
+        "flavorText": "\"Such a creation serves no purpose other than exterminating every one of us.\"\n—Sadra Alic, Neurok strategist",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/5/55d54f08-53f0-41b2-8b86-8244515224eb.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Fangren Marauder
+{
+    "name": "Fangren Marauder",
+    "manaCost": "{5}{G}",
+    "typeLine": "Creature — Beast",
+    "oracleText": "Whenever an artifact is put into a graveyard from the battlefield, you may gain 5 life.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Fangren Marauder:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "artifact",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "GainLife",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 5
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "79",
+        "artist": "James Ryman",
+        "flavorText": "\"The fangren fight without comfort of any kind. We can ask no less of ourselves.\"\n—Tilien, Sylvok partisan",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/5/f5cf62a2-d03a-495d-924a-bf79524175fa.jpg"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Fuel for the Cause
+{
+    "name": "Fuel for the Cause",
+    "manaCost": "{2}{U}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Counter target spell, then proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                "Counter",
+                "Proliferate"
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {},
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "25",
+        "artist": "Steven Belledin",
+        "flavorText": "\"Your ideas will be discarded and your will repurposed.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/1/4126e0e5-9b23-496f-8a09-7a35499f9a09.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Glissa's Courier
+{
+    "name": "Glissa's Courier",
+    "manaCost": "{1}{G}{G}",
+    "typeLine": "Creature — Phyrexian Horror",
+    "oracleText": "Mountainwalk (This creature can't be blocked as long as defending player controls a Mountain.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "keywords": [
+        "MOUNTAINWALK"
+    ],
+    "metadata": {
+        "collectorNumber": "80",
+        "artist": "Dave Kendall",
+        "flavorText": "\"So, the survivors from Oxid Ridge are on the move. Let them come and witness predation in its purest form.\"\n—Glissa",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/5/45da44df-a83a-4974-bc22-5243dcda7cbd.jpg"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Glissa, the Traitor
+{
+    "name": "Glissa, the Traitor",
+    "manaCost": "{B}{G}{G}",
+    "typeLine": "Legendary Creature — Phyrexian Zombie Elf",
+    "oracleText": "First strike, deathtouch\nWhenever a creature an opponent controls dies, you may return target artifact card from your graveyard to your hand.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "FIRST_STRIKE",
+        "DEATHTOUCH"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Glissa, the Traitor:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature ctrl:opponent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "destination": "Hand"
+                    },
+                    "descriptionOverride": "Whenever a creature an opponent controls dies, you may return target artifact card from your graveyard to your hand."
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "artifact own:you",
+                        "zone": "Graveyard"
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "Whenever a creature an opponent controls dies, you may return target artifact card from your graveyard to your hand."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "96",
+        "rarity": "MYTHIC",
+        "artist": "Chris Rahn",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/5/755e0fbf-4f00-4b05-a535-27e78e96d6b6.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "GREEN"
+    ]
+}
+
+// Gnathosaur
+{
+    "name": "Gnathosaur",
+    "manaCost": "{4}{R}{R}",
+    "typeLine": "Creature — Dinosaur",
+    "oracleText": "Sacrifice an artifact: This creature gains trample until end of turn.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 4
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Gnathosaur:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomSacrifice",
+                        "filter": "artifact"
+                    }
+                },
+                "effect": {
+                    "type": "GrantKeyword",
+                    "keyword": "TRAMPLE",
+                    "target": "Self"
+                },
+                "descriptionOverride": "Sacrifice an artifact: This creature gains trample until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "63",
+        "artist": "Jason Chan",
+        "flavorText": "Mirran creatures that could withstand the Phyrexian oil found an abundance of crunchy snacks.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/7/27dcb0c8-e6d5-4f6b-a74f-e495b5e42606.jpg"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -313,6 +836,101 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Gust-Skimmer
+{
+    "name": "Gust-Skimmer",
+    "manaCost": "{2}",
+    "typeLine": "Artifact Creature — Insect",
+    "oracleText": "{U}: This creature gains flying until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Gust-Skimmer:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{U}"
+                    }
+                },
+                "effect": {
+                    "type": "GrantKeyword",
+                    "keyword": "FLYING",
+                    "target": "Self"
+                },
+                "descriptionOverride": "{U}: This creature gains flying until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "108",
+        "artist": "Dan Murayama Scott",
+        "flavorText": "Phyrexian smog clouds choked the skies, threatening creatures who couldn't comprehend the menace below.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/9/5970d053-e2e8-471b-b342-2e9b9177724c.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Hellkite Igniter
+{
+    "name": "Hellkite Igniter",
+    "manaCost": "{5}{R}{R}",
+    "typeLine": "Creature — Dragon",
+    "oracleText": "Flying, haste\n{1}{R}: This creature gets +X/+0 until end of turn, where X is the number of artifacts you control.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "FLYING",
+        "HASTE"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Hellkite Igniter:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}{R}"
+                    }
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "artifact"
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "target": "Self"
+                },
+                "descriptionOverride": "{1}{R}: This creature gets +X/+0 until end of turn, where X is the number of artifacts you control."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "65",
+        "rarity": "RARE",
+        "artist": "Jason Chan",
+        "flavorText": "Its flight sets the sky itself on fire.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/3/83715873-9330-4d29-b106-cf1e6a66d1e9.jpg"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -477,6 +1095,72 @@
         ]
     },
     "colorIdentityOverride": []
+}
+
+// Into the Core
+{
+    "name": "Into the Core",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Exile two target artifacts.",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": "IterationSpace.Targets",
+            "body": {
+                "type": "MoveToZone",
+                "target": {
+                    "type": "ContextTarget",
+                    "index": 0
+                },
+                "destination": "Exile"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "count": 2,
+                "filter": {
+                    "baseFilter": "artifact"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "67",
+        "rarity": "UNCOMMON",
+        "artist": "Whit Brachna",
+        "flavorText": "\"They believe they're driving us back, but we're leading them to their doom.\"\n—Kethek, furnace stoker",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/c/9cb91ecb-1962-4cd1-80c1-c9e2485822ae.jpg"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Koth's Courier
+{
+    "name": "Koth's Courier",
+    "manaCost": "{1}{R}{R}",
+    "typeLine": "Creature — Human Rogue",
+    "oracleText": "Forestwalk (This creature can't be blocked as long as defending player controls a Forest.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "keywords": [
+        "FORESTWALK"
+    ],
+    "metadata": {
+        "collectorNumber": "68",
+        "artist": "Wayne Reynolds",
+        "flavorText": "Koth sent partisans into the Tangle to bring survivors to the safe haven of the tunnels below Kuldotha.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/7/978cc53c-c038-4442-bd46-e0b9e8cdd924.jpg"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
 }
 
 // Kuldotha Flamefiend
@@ -696,6 +1380,275 @@
     ]
 }
 
+// Master's Call
+{
+    "name": "Master's Call",
+    "manaCost": "{2}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Create two 1/1 colorless Myr artifact creature tokens.",
+    "script": {
+        "spellEffect": {
+            "type": "CreateToken",
+            "count": {
+                "type": "Fixed",
+                "amount": 2
+            },
+            "power": 1,
+            "toughness": 1,
+            "colors": [],
+            "creatureTypes": [
+                "Myr"
+            ],
+            "artifactToken": true
+        }
+    },
+    "metadata": {
+        "collectorNumber": "13",
+        "artist": "David Rapoza",
+        "flavorText": "The need to obey was inscribed on every plate in their bodies.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/4/04f54188-2cfc-4964-add7-b452f32d57ef.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Mirran Crusader
+{
+    "name": "Mirran Crusader",
+    "manaCost": "{1}{W}{W}",
+    "typeLine": "Creature — Human Knight",
+    "oracleText": "Double strike, protection from black and from green",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "DOUBLE_STRIKE"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Protection",
+            "scope": {
+                "type": "ProtectionScope.Color",
+                "color": "BLACK"
+            }
+        },
+        {
+            "type": "Protection",
+            "scope": {
+                "type": "ProtectionScope.Color",
+                "color": "GREEN"
+            }
+        }
+    ],
+    "metadata": {
+        "collectorNumber": "14",
+        "rarity": "RARE",
+        "artist": "Eric Deschamps",
+        "flavorText": "A symbol of what Mirrodin once was and hope for what it will be again.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/a/aaf7a821-3587-4aad-8411-fca5c96ab5c4.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Mirran Spy
+{
+    "name": "Mirran Spy",
+    "manaCost": "{2}{U}",
+    "typeLine": "Creature — Drone",
+    "oracleText": "Flying\nWhenever you cast an artifact spell, you may untap target creature.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Mirran Spy:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            "IsArtifact"
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "TapUntap",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "tap": false
+                    },
+                    "descriptionOverride": "Whenever you cast an artifact spell, you may untap target creature."
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "Whenever you cast an artifact spell, you may untap target creature."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "26",
+        "artist": "Dave Kendall",
+        "flavorText": "Accurate information is a precious commodity in times of war.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/0/50e576ad-3e03-424c-8857-88ec8898a92e.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Myr Sire
+{
+    "name": "Myr Sire",
+    "manaCost": "{2}",
+    "typeLine": "Artifact Creature — Phyrexian Myr",
+    "oracleText": "When this creature dies, create a 1/1 colorless Phyrexian Myr artifact creature token.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Myr Sire:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [],
+                    "creatureTypes": [
+                        "Phyrexian",
+                        "Myr"
+                    ],
+                    "artifactToken": true
+                },
+                "descriptionOverride": "When this creature dies, create a 1/1 colorless Phyrexian Myr artifact creature token."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "116",
+        "artist": "Jaime Jones",
+        "flavorText": "For the Phyrexians, death is not an end, nor a one-time occurrence.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/0/507979fd-5459-4933-8707-adc303750ce9.jpg"
+    },
+    "colorIdentityOverride": []
+}
+
+// Myr Turbine
+{
+    "name": "Myr Turbine",
+    "manaCost": "{5}",
+    "typeLine": "Artifact",
+    "oracleText": "{T}: Create a 1/1 colorless Myr artifact creature token.\n{T}, Tap five untapped Myr you control: Search your library for a Myr creature card, put it onto the battlefield, then shuffle.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Myr Turbine:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [],
+                    "creatureTypes": [
+                        "Myr"
+                    ],
+                    "artifactToken": true
+                },
+                "descriptionOverride": "{T}: Create a 1/1 colorless Myr artifact creature token."
+            },
+            {
+                "id": "Myr Turbine:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomTapPermanents",
+                                "count": 5,
+                                "filter": "permanent Myr"
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Library",
+                                "filter": "creature Myr"
+                            },
+                            "storeAs": "searchable",
+                            "search": true
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "searchable",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "found",
+                            "prompt": "Search your library for a Myr creature card to put onto the battlefield",
+                            "selectedLabel": "Put onto the battlefield"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "found",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            }
+                        },
+                        "ShuffleLibrary",
+                        "EmitLibrarySearchedEvent"
+                    ]
+                },
+                "descriptionOverride": "{T}, Tap five untapped Myr you control: Search your library for a Myr creature card, put it onto the battlefield, then shuffle."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "117",
+        "rarity": "RARE",
+        "artist": "Randis Albion",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/1/71a76840-47f7-4e1e-b68b-00cb7da98cdf.jpg"
+    },
+    "colorIdentityOverride": []
+}
+
 // Nested Ghoul
 {
     "name": "Nested Ghoul",
@@ -753,6 +1706,103 @@
     ]
 }
 
+// Neurok Commando
+{
+    "name": "Neurok Commando",
+    "manaCost": "{1}{U}{U}",
+    "typeLine": "Creature — Human Rogue",
+    "oracleText": "Shroud (This creature can't be the target of spells or abilities.)\nWhenever this creature deals combat damage to a player, you may draw a card.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "SHROUD"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Neurok Commando:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                },
+                "descriptionOverride": "Whenever this creature deals combat damage to a player, you may draw a card."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "28",
+        "rarity": "UNCOMMON",
+        "artist": "Matt Stewart",
+        "flavorText": "\"There's no more time for secluded study. Answers are there only for those with the courage to take them.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/a/aa7084f3-9335-401f-9a62-6f131351338d.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Oculus
+{
+    "name": "Oculus",
+    "manaCost": "{1}{U}",
+    "typeLine": "Creature — Phyrexian Homunculus",
+    "oracleText": "When this creature dies, you may draw a card.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Oculus:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                },
+                "descriptionOverride": "When this creature dies, you may draw a card."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "29",
+        "artist": "Dan Murayama Scott",
+        "flavorText": "\"In its gaze I saw no mercy, no recognition that I was worthy to exist.\"\n—Kara Vrist, Neurok agent",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/7/673bebb4-9c82-40ca-8552-b9030e961005.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Ogre Resister
 {
     "name": "Ogre Resister",
@@ -771,6 +1821,45 @@
     "colorIdentityOverride": [
         "RED"
     ]
+}
+
+// Peace Strider
+{
+    "name": "Peace Strider",
+    "manaCost": "{4}",
+    "typeLine": "Artifact Creature — Construct",
+    "oracleText": "When this creature enters, you gain 3 life.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Peace Strider:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 3
+                    }
+                },
+                "descriptionOverride": "When this creature enters, you gain 3 life."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "119",
+        "rarity": "UNCOMMON",
+        "artist": "Igor Kieryluk",
+        "flavorText": "\"The Vanished must have sent it from beyond to aid us in this struggle.\"\n—Kessla, Sylvok shaman",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/5/55710eb0-ae16-420a-9f99-6a245e0f4c14.jpg"
+    },
+    "colorIdentityOverride": []
 }
 
 // Phyrexian Revoker
@@ -860,6 +1949,50 @@
     "colorIdentityOverride": []
 }
 
+// Plaguemaw Beast
+{
+    "name": "Plaguemaw Beast",
+    "manaCost": "{3}{G}{G}",
+    "typeLine": "Creature — Phyrexian Beast",
+    "oracleText": "{T}, Sacrifice a creature: Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Plaguemaw Beast:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomSacrifice",
+                                "filter": "creature"
+                            }
+                        }
+                    ]
+                },
+                "effect": "Proliferate",
+                "descriptionOverride": "{T}, Sacrifice a creature: Proliferate."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "87",
+        "rarity": "UNCOMMON",
+        "artist": "Whit Brachna",
+        "flavorText": "Phyrexia's spiral of consumption grows ever wider and darker.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/2/52341830-8cea-421f-b901-9229004f2d45.jpg"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Psychosis Crawler
 {
     "name": "Psychosis Crawler",
@@ -919,6 +2052,48 @@
     }
 }
 
+// Quicksilver Geyser
+{
+    "name": "Quicksilver Geyser",
+    "manaCost": "{4}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Return up to two target nonland permanents to their owners' hands.",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": "IterationSpace.Targets",
+            "body": {
+                "type": "MoveToZone",
+                "target": {
+                    "type": "ContextTarget",
+                    "index": 0
+                },
+                "destination": "Hand"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "count": 2,
+                "optional": true,
+                "filter": {
+                    "baseFilter": "nonland permanent"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "30",
+        "artist": "Erica Yang",
+        "flavorText": "\"Phyrexians are tenacious. That's not the same thing as clever.\"\n—Tezzeret",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/b/fb209cf5-ac7b-4521-b488-ef72451e3a25.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Quilled Slagwurm
 {
     "name": "Quilled Slagwurm",
@@ -938,6 +2113,104 @@
     "colorIdentityOverride": [
         "GREEN"
     ]
+}
+
+// Rally the Forces
+{
+    "name": "Rally the Forces",
+    "manaCost": "{2}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Attacking creatures get +1/+0 and gain first strike until end of turn.",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": {
+                "type": "IterationSpace.Group",
+                "filter": {
+                    "baseFilter": "creature attacking"
+                }
+            },
+            "body": {
+                "type": "Composite",
+                "effects": [
+                    {
+                        "type": "ModifyStats",
+                        "powerModifier": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "toughnessModifier": {
+                            "type": "Fixed",
+                            "amount": 0
+                        },
+                        "target": "IterationEntity"
+                    },
+                    {
+                        "type": "GrantKeyword",
+                        "keyword": "FIRST_STRIKE",
+                        "target": "IterationEntity"
+                    }
+                ]
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "73",
+        "artist": "Steven Belledin",
+        "flavorText": "\"Drive them back! Make their underworld into their grave!\"\n—Koth of the Hammer",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/f/8f251c71-0e83-424d-9e0e-85790289087c.jpg"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Razorfield Rhino
+{
+    "name": "Razorfield Rhino",
+    "manaCost": "{6}",
+    "typeLine": "Artifact Creature — Rhino",
+    "oracleText": "Metalcraft — This creature gets +2/+2 as long as you control three or more artifacts.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 2,
+                    "toughnessBonus": 2,
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "artifact"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 3
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "127",
+        "artist": "Kekai Kotaki",
+        "flavorText": "Adapted to tread on razorgrass, the rhino proved adept at treading on Phyrexians as well.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/0/2019a1b4-7f88-4c8a-9ef4-bdfbd2f9e9cc.jpg"
+    },
+    "colorIdentityOverride": []
 }
 
 // Red Sun's Zenith
@@ -1005,6 +2278,44 @@
     "colorIdentityOverride": [
         "RED"
     ]
+}
+
+// Rusted Slasher
+{
+    "name": "Rusted Slasher",
+    "manaCost": "{4}",
+    "typeLine": "Artifact Creature — Phyrexian Horror",
+    "oracleText": "Sacrifice an artifact: Regenerate this creature.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Rusted Slasher:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomSacrifice",
+                        "filter": "artifact"
+                    }
+                },
+                "effect": {
+                    "type": "Regenerate",
+                    "target": "Self"
+                },
+                "descriptionOverride": "Sacrifice an artifact: Regenerate this creature."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "128",
+        "artist": "Adrian Smith",
+        "flavorText": "\"It's a beautiful vision. Discarded debris is reborn as a singular entity.\"\n—Urabrask the Hidden",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/2/f2228ee5-507a-46ba-82ae-72ba3088a568.jpg"
+    },
+    "colorIdentityOverride": []
 }
 
 // Sangromancer
@@ -1123,6 +2434,89 @@
                 "text": "Shimmer Myr has no effect on artifact lands because they aren't cast as spells."
             }
         ]
+    },
+    "colorIdentityOverride": []
+}
+
+// Shriekhorn
+{
+    "name": "Shriekhorn",
+    "manaCost": "{1}",
+    "typeLine": "Artifact",
+    "oracleText": "This artifact enters with three charge counters on it.\n{T}, Remove a charge counter from this artifact: Target player mills two cards.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Shriekhorn:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomRemoveCounters",
+                                "counterType": "CHARGE",
+                                "self": true
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                },
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "isMill": true
+                            },
+                            "storeAs": "milled"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "milled",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{T}, Remove a charge counter from this artifact: Target player mills two cards."
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithCounters",
+                "counterType": "CHARGE",
+                "count": 3,
+                "selfOnly": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "130",
+        "artist": "Erica Yang",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/b/bb41269f-007d-43ba-a682-d3929cc69696.jpg"
     },
     "colorIdentityOverride": []
 }
