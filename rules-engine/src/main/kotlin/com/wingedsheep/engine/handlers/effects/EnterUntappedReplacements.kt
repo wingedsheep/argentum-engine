@@ -32,17 +32,21 @@ object EnterUntappedReplacements {
      * by an emblem, or granted for a duration ([ActiveReplacements]) — has an `appliesTo` filter
      * that matches [enteringEntityId] (controlled by [enteringControllerId]). The entering
      * entity must already carry its [ControllerComponent] / [com.wingedsheep.engine.state.components.identity.CardComponent]
-     * so the filter (type/subtype/"you control") resolves correctly.
+     * so the filter (type/subtype/"you control") resolves correctly. [entryGroup] is the
+     * entrant's simultaneous entry event: permanents entering in it don't apply theirs
+     * ([com.wingedsheep.engine.replacement.ActiveReplacement.enteredWith]).
      */
     fun entersUntapped(
         state: GameState,
         enteringEntityId: EntityId,
         enteringControllerId: EntityId,
-        predicateEvaluator: PredicateEvaluator
+        predicateEvaluator: PredicateEvaluator,
+        entryGroup: String? = null
     ): Boolean {
         for (active in ActiveReplacements.all(state) { it is EntersUntapped }) {
             val effect = active.effect as? EntersUntapped ?: continue
             if (!active.granted && active.sourceId == enteringEntityId) continue
+            if (active.enteredWith(state, entryGroup)) continue
             if (matchesEnterFilter(effect.appliesTo, enteringEntityId, active.sourceId, active.controllerId, state, predicateEvaluator = predicateEvaluator)) {
                 return true
             }

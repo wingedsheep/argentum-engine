@@ -7191,6 +7191,59 @@
     "colorIdentityOverride": []
 }
 
+// Urabrask the Hidden
+{
+    "name": "Urabrask the Hidden",
+    "manaCost": "{3}{R}{R}",
+    "typeLine": "Legendary Creature — Phyrexian Praetor",
+    "oracleText": "Creatures you control have haste.\nCreatures your opponents control enter tapped.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "HASTE",
+                "filter": {
+                    "baseFilter": "creature ctrl:you"
+                }
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "PermanentsEnterTapped",
+                "appliesTo": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature ctrl:opponent",
+                    "to": "Battlefield"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "98",
+        "rarity": "MYTHIC",
+        "artist": "Brad Rigney",
+        "flavorText": "When the Mirran resistance arrived, the furnace dwellers looked to Urabrask for guidance. His decree stunned the others: \"Let them be.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/0/b06fcab2-891e-4fa3-8583-068ba56c2e27.jpg?1783941305",
+        "rulings": [
+            {
+                "date": "2017-11-17",
+                "text": "Urabrask the Hidden gives itself haste while it's on the battlefield."
+            },
+            {
+                "date": "2017-11-17",
+                "text": "If a creature an opponent controls enters the battlefield at the same time that Urabrask the Hidden enters the battlefield under your control, Urabrask's effect doesn't apply to your opponent's creature."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Vapor Snag
 {
     "name": "Vapor Snag",
