@@ -2327,7 +2327,7 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
         name: 'Mirran Midrange',
         colors: ['G', 'W'],
         keyCard: "Melira's Keepers",
-        description: "Big Mirran bodies like Melira's Keepers, which infect can't touch, refilled by Lead the Stampede and pushed through with Mirran Mettle. A creature deck that wins the ground war against Phyrexian poison.",
+        description: "Big Mirran bodies like Kemba's Legion and Melira's Keepers, which infect can't touch, refilled by Lead the Stampede and pushed through with Mirran Mettle. A creature deck that wins the ground war against Phyrexian poison.",
       },
       {
         name: 'Living Weapon',
@@ -2339,13 +2339,13 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
         name: 'Metalcraft Tempo',
         colors: ['U', 'R'],
         keyCard: 'Concussive Bolt',
-        description: 'Fill the board with cheap artifacts to turn on metalcraft, then Concussive Bolt stops every blocker for a lethal swing while Galvanoth casts free spells off the top. An artifact aggro deck that ends games in one big turn.',
+        description: 'Fill the board with cheap artifacts to turn on metalcraft, then Concussive Bolt stops every blocker for a lethal swing while Mirran Spy untaps an attacker for every artifact you cast. An artifact aggro deck that ends games in one big turn.',
       },
       {
         name: 'Infect Midrange',
         colors: ['B', 'G'],
         keyCard: 'Septic Rats',
-        description: 'Curve out with Septic Rats, Rot Wolf and Blightwidow, and turn -1/-1 counters into poison with Virulent Wound. A resilient poison deck whose -1/-1 counters double as removal.',
+        description: 'Curve out with Septic Rats, Rot Wolf and Blightwidow, and finish off blockers with Virulent Wound, which adds a poison counter when its target dies. A resilient poison deck whose -1/-1 counters double as removal.',
       },
       {
         name: 'Battle Cry Aggro',
