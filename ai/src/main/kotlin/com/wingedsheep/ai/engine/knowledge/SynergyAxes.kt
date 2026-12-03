@@ -809,6 +809,9 @@ object SynergyAxes {
         // "Target creature gains infect until end of turn" (Tainted Strike): the pumped hit is poison.
         is com.wingedsheep.sdk.scripting.effects.GrantKeywordEffect ->
             if (poisonKeyword(leaf.keyword)) setOf(SynergyAxis.POISON) else emptySet()
+        // "Becomes a 1/1 ... creature with flying and infect" (Inkmoth Nexus): the animated body hits as poison.
+        is com.wingedsheep.sdk.scripting.effects.BecomeCreatureEffect ->
+            if (leaf.keywords.any { poisonKeyword(it.name) }) setOf(SynergyAxis.POISON) else emptySet()
         // "The next creature spell you cast this turn enters with an additional +1/+1 counter" (Savage Summoning).
         is com.wingedsheep.sdk.scripting.effects.GrantNextSpellRiderEffect ->
             (leaf.rider as? com.wingedsheep.sdk.scripting.effects.ManaSpellRider.EntersWithCountersWhenSpent)

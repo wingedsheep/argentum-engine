@@ -1,0 +1,1 @@
+- #TBD The AI reads a land that animates into an infect creature (Inkmoth Nexus) as a poison source when drafting and building decks
