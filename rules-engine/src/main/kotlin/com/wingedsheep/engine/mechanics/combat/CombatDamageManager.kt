@@ -355,8 +355,13 @@ internal class CombatDamageManager(
         val damagedAsThoughInfect = newState.turnOrder.filterTo(HashSet()) {
             DamageUtils.playerDealtDamageAsThoughInfect(newState, it, predicateEvaluator)
         }
+        // Each source's damage-shaping characteristics (infect, wither, deathtouch, toxic) are
+        // likewise read once, from the projection before any of the step's damage: the
+        // assignments below apply one by one, but the damage is dealt simultaneously (CR 510.2),
+        // so poison given by an earlier assignment can't switch on a later source's conditional
+        // infect (Viridian Betrayers' ruling).
         for (assignment in finalAssignments) {
-            newState = dealFinalDamage(newState, assignment.sourceId, assignment.targetId, assignment.amount, events, damagedAsThoughInfect)
+            newState = dealFinalDamage(newState, assignment.sourceId, assignment.targetId, assignment.amount, events, damagedAsThoughInfect, modifierProjected)
         }
         newState = replaceWholeStepLifeReduction(newState, lifeBeforeStep, ridersBeforeStep, events, eventsBeforeStep)
         val replacementResults = DamageReplacementChain.applyResults(zones, newState, replacement.results)
@@ -979,7 +984,9 @@ internal class CombatDamageManager(
         effectiveAmount: Int,
         events: MutableList<GameEvent>,
         /** The player's Phyrexian Unlife gate, read once before the step's damage. */
-        damagedAsThoughInfect: Boolean
+        damagedAsThoughInfect: Boolean,
+        /** Projection before the step's damage; source characteristics are read from it. */
+        sourceProjected: ProjectedState
     ): GameState {
         var newState = state
         // Reduce life. Per CR 120.3a, damage to a player without infect causes that
@@ -994,7 +1001,7 @@ internal class CombatDamageManager(
         // CR 702.90b — damage from a source with infect gives poison counters (below) instead of
         // causing life loss, so the life-loss replacements never see it. Phyrexian Unlife deals
         // every source's damage to its controller as though it had infect.
-        val hasInfect = damagedAsThoughInfect || DamageUtils.sourceHasInfect(newState, newState.projectedState, sourceId)
+        val hasInfect = damagedAsThoughInfect || DamageUtils.sourceHasInfect(newState, sourceProjected, sourceId)
         val (written, newLife) = if (hasInfect) newState to currentLife else {
             var lifeLossAmount = DamageUtils.applyStaticLifeLossModification(newState, targetId, effectiveAmount, predicateEvaluator = predicateEvaluator)
             lifeLossAmount = DamageUtils.applyLifeLossFloors(newState, targetId, currentLife, lifeLossAmount, predicateEvaluator = predicateEvaluator)
@@ -1042,9 +1049,9 @@ internal class CombatDamageManager(
         // Infect's poison (CR 120.3b) and toxic's (CR 120.3g) are separate results of the same
         // damage, so a creature with both gives the sum.
         val poisonAmount = (if (hasInfect) effectiveAmount else 0) +
-            getToxicAmount(newState, newState.projectedState, sourceId)
+            getToxicAmount(newState, sourceProjected, sourceId)
         newState = DamageUtils.givePoisonCounters(newState, targetId, poisonAmount,
-            newState.projectedState.getController(sourceId), events, predicateEvaluator)
+            sourceProjected.getController(sourceId), events, predicateEvaluator)
 
         return newState
     }
@@ -1139,7 +1146,9 @@ internal class CombatDamageManager(
         targetId: EntityId,
         incomingAmount: Int,
         events: MutableList<GameEvent>,
-        damagedAsThoughInfect: Set<EntityId>
+        damagedAsThoughInfect: Set<EntityId>,
+        /** Projection before the step's damage; source characteristics are read from it. */
+        sourceProjected: ProjectedState
     ): GameState {
         if (incomingAmount <= 0) return state
         var newState = state
@@ -1154,7 +1163,7 @@ internal class CombatDamageManager(
         val isBattle = !isPlayer && !isPlaneswalker && projected.isBattle(targetId)
 
         if (isPlayer) {
-            return applyFinalDamageToPlayer(newState, sourceId, targetId, amount, events, targetId in damagedAsThoughInfect)
+            return applyFinalDamageToPlayer(newState, sourceId, targetId, amount, events, targetId in damagedAsThoughInfect, sourceProjected)
         } else if (isPlaneswalker || isBattle) {
             if (targetId !in newState.getBattlefield()) return newState
             val counterType = if (isPlaneswalker) com.wingedsheep.sdk.core.CounterType.LOYALTY
@@ -1165,14 +1174,14 @@ internal class CombatDamageManager(
             val projected = newState.projectedState
             // Wither (CR 702.80) and infect (CR 702.90c) both deal damage to creatures as -1/-1
             // counters (CR 120.3d).
-            val hasWither = projected.hasKeyword(sourceId, Keyword.WITHER) ||
-                DamageUtils.sourceHasInfect(newState, projected, sourceId)
+            val hasWither = sourceProjected.hasKeyword(sourceId, Keyword.WITHER) ||
+                DamageUtils.sourceHasInfect(newState, sourceProjected, sourceId)
             // Excess damage (CR 120.4a): damage past lethal, whether it is marked or dealt as
             // wither's -1/-1 counters (CR 702.80a). With deathtouch any damage greater than 1 is
             // excess — lethal collapses to a flat 1 regardless of marked damage (CR 120.4a refs
             // 702.2). Trample is already removed by combat damage assignment, so any damage that
             // reaches this creature was assigned to it — the leftover above lethal is excess.
-            val lethalNeeded = if (projected.hasKeyword(sourceId, Keyword.DEATHTOUCH)) 1
+            val lethalNeeded = if (sourceProjected.hasKeyword(sourceId, Keyword.DEATHTOUCH)) 1
             else (projected.lethalDamageThreshold(targetId) -
                 (newState.getEntity(targetId)?.get<DamageComponent>()?.amount ?: 0)).coerceAtLeast(0)
             val excess = (amount - lethalNeeded).coerceAtLeast(0)
@@ -1181,7 +1190,7 @@ internal class CombatDamageManager(
                 // a counter placement the placement replacements see like any other.
                 val witherCounters = ReplacementEffectUtils.applyCounterPlacementModifiers(
                     newState, targetId, CounterType.MINUS_ONE_MINUS_ONE, amount,
-                    placerId = projected.getController(sourceId), predicateEvaluator = predicateEvaluator, byEffect = true
+                    placerId = sourceProjected.getController(sourceId), predicateEvaluator = predicateEvaluator, byEffect = true
                 )
                 if (witherCounters > 0) {
                     val counters = newState.getEntity(targetId)?.get<CountersComponent>() ?: CountersComponent()
@@ -1196,18 +1205,18 @@ internal class CombatDamageManager(
                             newState,
                             targetId,
                             CounterType.MINUS_ONE_MINUS_ONE,
-                            placerId = projected.getController(sourceId),
+                            placerId = sourceProjected.getController(sourceId),
                         )
                     newState = afterMark
                     events.add(CountersAddedEvent(targetId, CounterType.MINUS_ONE_MINUS_ONE, witherCounters,
                         newState.getEntity(targetId)?.get<CardComponent>()?.name ?: "Creature", firstThisTurn, firstOfTypeThisTurn = firstOfTypeThisTurn,
-                        placedBy = projected.getController(sourceId)))
+                        placedBy = sourceProjected.getController(sourceId)))
                 }
                 // Wither only changes the FORM of the damage (CR 702.80a); the creature was still
                 // dealt damage by this source, so a deathtouch source still marks it for
                 // destruction as an SBA (CR 702.2b / 704.5h) even though nothing is marked as
                 // normal damage. Record the deathtouch flag without marking damage.
-                if (projected.hasKeyword(sourceId, Keyword.DEATHTOUCH)) {
+                if (sourceProjected.hasKeyword(sourceId, Keyword.DEATHTOUCH)) {
                     newState = newState.updateEntity(targetId) { container ->
                         val existing = container.get<DamageComponent>()
                         container.with(DamageComponent(
@@ -1219,7 +1228,7 @@ internal class CombatDamageManager(
             } else {
                 val existingDamage = newState.getEntity(targetId)?.get<DamageComponent>()
                 val currentDamage = existingDamage?.amount ?: 0
-                val hasDeathtouch = projected.hasKeyword(sourceId, Keyword.DEATHTOUCH)
+                val hasDeathtouch = sourceProjected.hasKeyword(sourceId, Keyword.DEATHTOUCH)
                 newState = newState.updateEntity(targetId) { container ->
                     container.with(DamageComponent(
                         amount = currentDamage + amount,

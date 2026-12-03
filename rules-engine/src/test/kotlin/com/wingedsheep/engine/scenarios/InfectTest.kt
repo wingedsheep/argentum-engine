@@ -12,6 +12,7 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Targets
@@ -19,9 +20,12 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.GrantKeywordToOwnSpells
 import com.wingedsheep.sdk.scripting.KeywordAbility
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
@@ -31,7 +35,10 @@ import io.kotest.matchers.shouldBe
  *    (CR 702.90b / 120.3b) — combat and noncombat alike;
  *  - damage to a creature is dealt as -1/-1 counters, never marked (CR 702.90c / 120.3d);
  *  - it is still damage, so lifelink still gains life (CR 120.3f);
- *  - ten poison counters lose the game (CR 704.5c).
+ *  - ten poison counters lose the game (CR 704.5c);
+ *  - combat damage is simultaneous (CR 510.2), so each source's infect/wither is read before the
+ *    step's damage: poison an earlier assignment gives can't switch on a later source's
+ *    conditional infect (Viridian Betrayers' 2011-06-01 ruling).
  */
 class InfectTest : FunSpec({
 
@@ -112,6 +119,22 @@ class InfectTest : FunSpec({
         }
     }
 
+    fun poisonGated(name: String, keyword: Keyword) = card(name) {
+        manaCost = "{1}{G}{G}"
+        typeLine = "Creature — Phyrexian Elf"
+        power = 3
+        toughness = 1
+        oracleText = "This creature has ${keyword.name.lowercase()} as long as an opponent is poisoned."
+        staticAbility {
+            ability = ConditionalStaticAbility(
+                ability = GrantKeyword(keyword, GroupFilter.source()),
+                condition = Conditions.AnOpponentHasPoisonCountersAtLeast(1),
+            )
+        }
+    }
+    val gatedInfector = poisonGated("Gated Infector", Keyword.INFECT)
+    val gatedWitherer = poisonGated("Gated Witherer", Keyword.WITHER)
+
     val bigBlocker = CardDefinition.creature(
         name = "Big Blocker",
         manaCost = ManaCost.parse("{3}{G}"),
@@ -123,7 +146,7 @@ class InfectTest : FunSpec({
 
     fun newGame(): GameTestDriver {
         val driver = GameTestDriver()
-        driver.registerCards(TestCards.all + listOf(infectBear, infectLifelinker, infectTitan, infectPinger, infectFanatic, toxicInfector, infectSpellAnthem, bigBlocker))
+        driver.registerCards(TestCards.all + listOf(infectBear, infectLifelinker, infectTitan, infectPinger, infectFanatic, toxicInfector, infectSpellAnthem, gatedInfector, gatedWitherer, bigBlocker))
         driver.initMirrorMatch(deck = Deck.of("Swamp" to 20, "Forest" to 20), startingLife = 20)
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
         return driver
@@ -268,6 +291,67 @@ class InfectTest : FunSpec({
 
         // 1 from infect's damage (CR 120.3b) + 2 from toxic (CR 120.3g).
         driver.counters(opponent, CounterType.POISON) shouldBe 3
+        driver.assertLifeTotal(opponent, 20)
+    }
+
+    fun GameTestDriver.attackersReady(me: EntityId, vararg names: String): List<EntityId> =
+        names.map { putCreatureOnBattlefield(me, it).also { id -> removeSummoningSickness(id) } }
+
+    // The attackers are declared in both orders, so the conditional source's damage is applied
+    // both before and after the infect bear's poison lands.
+    listOf(true, false).forEach { infectFirst ->
+        test("a conditional infect is read before the step's damage, not flipped by simultaneous poison (infect first: $infectFirst)") {
+            val driver = newGame()
+            val me = driver.activePlayer!!
+            val opponent = driver.getOpponent(me)
+            val (bear, gated) = driver.attackersReady(me, "Infect Bear", "Gated Infector")
+
+            driver.passPriorityUntil(Step.DECLARE_ATTACKERS)
+            driver.declareAttackers(me, if (infectFirst) listOf(bear, gated) else listOf(gated, bear), opponent).error shouldBe null
+            driver.bothPass()
+            driver.declareNoBlockers(opponent)
+            driver.bothPass()
+            driver.bothPass()
+
+            driver.counters(opponent, CounterType.POISON) shouldBe 2
+            driver.assertLifeTotal(opponent, 17)
+        }
+
+        test("a conditional wither is read before the step's damage (infect first: $infectFirst)") {
+            val driver = newGame()
+            val me = driver.activePlayer!!
+            val opponent = driver.getOpponent(me)
+            val (bear, gated) = driver.attackersReady(me, "Infect Bear", "Gated Witherer")
+            val blocker = driver.putCreatureOnBattlefield(opponent, "Big Blocker")
+
+            driver.passPriorityUntil(Step.DECLARE_ATTACKERS)
+            driver.declareAttackers(me, if (infectFirst) listOf(bear, gated) else listOf(gated, bear), opponent).error shouldBe null
+            driver.bothPass()
+            driver.declareBlockers(opponent, mapOf(blocker to listOf(gated))).error shouldBe null
+            driver.bothPass()
+            driver.bothPass()
+
+            driver.counters(opponent, CounterType.POISON) shouldBe 2
+            // Marked as 3 ordinary damage, not -1/-1 counters.
+            driver.counters(blocker, CounterType.MINUS_ONE_MINUS_ONE) shouldBe 0
+            driver.state.getEntity(blocker)?.get<DamageComponent>()?.amount shouldBe 3
+        }
+    }
+
+    test("once an opponent is poisoned, the conditional infect applies to the next combat") {
+        val driver = newGame()
+        val me = driver.activePlayer!!
+        val opponent = driver.getOpponent(me)
+        val (gated) = driver.attackersReady(me, "Gated Infector")
+        driver.state.projectedState.hasKeyword(gated, Keyword.INFECT) shouldBe false
+
+        driver.replaceState(driver.state.updateEntity(opponent) { c ->
+            c.with((c.get<CountersComponent>() ?: CountersComponent()).withAdded(CounterType.POISON, 1))
+        })
+        driver.state.projectedState.hasKeyword(gated, Keyword.INFECT) shouldBe true
+        driver.attackUnblocked(gated, me, opponent)
+
+        driver.counters(opponent, CounterType.POISON) shouldBe 4
         driver.assertLifeTotal(opponent, 20)
     }
 })

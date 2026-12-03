@@ -15529,6 +15529,10 @@ life-lost-this-turn tally, and life-loss replacements never see it, but it is st
 triggers, damage tallies, commander damage and lifelink all apply). Damage to a creature is dealt as -1/-1
 counters exactly like wither (CR 120.3d); damage to a planeswalker or battle is unchanged. A source that has left
 the battlefield is read by last-known information (CR 702.90d). Toxic on the same creature adds its poison on top.
+In one combat damage step every source's infect, wither, deathtouch and toxic are read from the projection
+before any of the step's damage (CR 510.2), so a conditional grant —
+`ConditionalStaticAbility(GrantKeyword(Keyword.INFECT, GroupFilter.source()), Conditions.AnOpponentHasPoisonCountersAtLeast(1))`,
+Viridian Betrayers — doesn't switch on from poison another attacker gives in the same step.
 Blighted Agent, Ichor Rats, Plague Stinger, Skithiryx.
 
 **Skulk** (`Keyword.SKULK`, CR 702.118) — a plain `keywords(Keyword.SKULK)`, grantable like any other keyword
