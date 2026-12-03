@@ -1,1 +1,1 @@
-- The AI reads "protection from colorless or from the color of your choice" (Giver of Runes, Angelic Intervention) as a protective grant on its own creature, held as an answer to removal or a fight
+- #4994 The AI reads "protection from colorless or from the color of your choice" (Giver of Runes, Angelic Intervention) as a protective grant on its own creature, held as an answer to removal or a fight
