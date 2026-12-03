@@ -31,6 +31,12 @@ class CounterLockReadingAiTest : ScenarioTestBase() {
             CardIntentAnalyzer.analyze(card("Blossombind")).tags shouldNotContain IntentTag.COUNTER_LOCK
         }
 
+        test("a creature's own counter immunity reads as protection, not a lock") {
+            val tags = CardIntentAnalyzer.analyze(card("Melira's Keepers")).tags
+            tags shouldContain IntentTag.PROTECTION
+            tags shouldNotContain IntentTag.COUNTER_LOCK
+        }
+
         test("a symmetric lock is not read as aimed at the opponent") {
             CardIntentAnalyzer.analyze(card("Solemnity")).affectsOpponent shouldBe false
         }
