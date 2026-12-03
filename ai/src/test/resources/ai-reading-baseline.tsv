@@ -2251,6 +2251,7 @@ Bonded Horncrest
 Bonders' Enclave
 Bonds of Faith
 Bonds of Mortality
+Bonds of Quicksilver
 Bone Dragon
 Bone Flute
 Bone Miser
@@ -4465,6 +4466,7 @@ Darksteel Colossus
 Darksteel Forge
 Darksteel Gargoyle
 Darksteel Ingot
+Darksteel Juggernaut
 Darksteel Myr
 Darksteel Pendant
 Darksteel Plate
@@ -7062,6 +7064,7 @@ Flame-Wreathed Phoenix
 Flameblade Adept
 Flameblade Angel
 Flameblast Dragon
+Flameborn Hellion
 Flameborn Viron
 Flamebraider
 Flamecache Gecko
@@ -7129,6 +7132,7 @@ Fleetwheel Cruiser
 Flensermite
 Flensing Raptor
 Flesh // Blood
+Flesh Allergy
 Flesh Burrower
 Flesh to Dust
 Flesh-Eater Imp
@@ -7146,6 +7150,7 @@ Flickerform	polarity: Aura>CreateDelayedTriggerEffect; polarity: Aura>GatherCard
 Flickering Hound
 Flickering Ward
 Flight
+Flight Spellbomb
 Flight of Equenauts
 Flight of Fancy
 Flight-Deck Coordinator
@@ -7527,6 +7532,7 @@ Furious Forebear
 Furious Reprisal
 Furious Resistance
 Furious Rise
+Furnace Celebration
 Furnace Gremlin
 Furnace Hellkite
 Furnace Host Charger
@@ -8076,6 +8082,7 @@ Glimpse the Impossible
 Glimpse the Sun God
 Glimpse the Unthinkable
 Glint
+Glint Hawk Idol
 Glint Weaver
 Glint-Horn Buccaneer
 Glint-Nest Crane
@@ -8346,6 +8353,7 @@ Golden Egg
 Golden Guardian
 Golden Hind
 Golden Ratio
+Golden Urn
 Golden-Scale Aeronaut
 Golden-Tail Disciple
 Golden-Tail Trainer
@@ -8369,6 +8377,7 @@ Goldvein Hydra
 Goldvein Pick
 Goldwarden's Helm
 Golem Artisan
+Golem Foundry
 Golem's Heart
 Golem-Skin Gauntlets
 Golgari Brownscale
@@ -9107,6 +9116,7 @@ Heated Argument
 Heated Debate
 Heaven // Earth
 Heaven's Gate	intent: ForEach>ChangeColorEffect; polarity: ForEachEffect
+Heavy Arbalest
 Heavy Fog
 Heavy Infantry
 Heavy Mattock
@@ -9469,6 +9479,7 @@ Horizon Explorer
 Horizon Scholar
 Horizon Seed
 Horizon Seeker
+Horizon Spellbomb
 Horn of Deafening
 Horn of Gondor
 Horn of Ramos
@@ -12804,6 +12815,7 @@ Mogis, God of Slaughter
 Moira Brown, Guide Author	intent: AddCountersEffect; polarity: AddCountersEffect
 Mold Adder
 Mold Demon
+Molder Beast
 Molder Slug
 Molderhulk
 Moldering Gym // Weight Room
@@ -12949,6 +12961,7 @@ Morgul-Knife Wound	polarity: Aura>GrantTriggeredAbility; polarity: Aura>ModifySt
 Moria Marauder
 Moria Scavenger
 Moriok Reaver
+Moriok Replica
 Moriok Scavenger
 Moritte of the Frost
 Morkrut Banshee
@@ -13123,7 +13136,9 @@ Myr Incubator
 Myr Kinsmith
 Myr Mindservant	intent: Pipeline(?→?)
 Myr Moonvessel
+Myr Propagator
 Myr Prototype
+Myr Reservoir
 Myr Retriever
 Myr Scrapling
 Myr Sire
@@ -13133,6 +13148,7 @@ Myr Welder
 Myrel, Shield of Argive
 Myriad Construct
 Myriad Landscape
+Myrsmith
 Mysidian Elder
 Mysterio's Phantasm
 Mysterio, Master of Illusion
@@ -13200,7 +13216,7 @@ Nahiri, the Harbinger
 Nahiri, the Unforgiving	intent: GrantStaticAbilityEffect; polarity: GrantStaticAbilityEffect
 Naiad of Hidden Coves
 Najal, the Storm Runner
-Najeela, the Blade-Blossom	timing: ForEach>GrantKeywordEffect
+Najeela, the Blade-Blossom
 Namazu Trader
 Nameless Inversion
 Nameless One
@@ -14011,6 +14027,7 @@ Organic Avulsion Unit
 Organic Extinction
 Orgg
 Ori, Keeper of Songs
+Origin Spellbomb
 Origin of Metalbending
 Origin of Spider-Man
 Origin of the Avengers
@@ -14208,6 +14225,7 @@ Palladium Myr
 Panacea
 Pang Tong, "Young Phoenix"
 Panharmonicon
+Panic Spellbomb
 Panicked Altisaur
 Panicked Bystander
 Panther Pounce	polarity: InvestigateEffect
@@ -15603,6 +15621,7 @@ Razia's Purification
 Razia, Boros Archangel	polarity: RedirectNextDamageEffect; timing: RedirectNextDamageEffect
 Razor Barrier
 Razor Golem
+Razor Hippogriff
 Razor Rings
 Razor Swine
 Razorclaw Bear
@@ -18669,6 +18688,7 @@ Spiked Pit Trap
 Spiked Ripsaw
 Spikefield Hazard
 Spikeshell Harrier
+Spikeshot Elder
 Spikeshot Goblin
 Spikewheel Acrobat
 Spin Engine
@@ -20598,6 +20618,7 @@ Throat Slitter
 Throne of Bone
 Throne of Eldraine
 Throne of Empires
+Throne of Geth
 Throne of Makindi
 Throne of the God-Pharaoh
 Throne of the Grim Captain
@@ -21203,6 +21224,7 @@ Tukatongue Thallid
 Tuknir Deathlock
 Tuktuk Grunts
 Tuktuk Rubblefort
+Tumble Magnet
 Tumbleweed Rising
 Tundra
 Tundra Fumarole
@@ -21781,6 +21803,7 @@ Vault 87: Forced Evolution
 Vault Plunderer
 Vault Robber
 Vault Skirge
+Vault Skyward
 Vault of Champions
 Vault of Whispers
 Vault of the Archangel
@@ -21793,6 +21816,7 @@ Vector, Imperial Capital
 Vedalken Anatomist
 Vedalken Archmage
 Vedalken Blademaster
+Vedalken Certarch
 Vedalken Dismisser
 Vedalken Engineer
 Vedalken Entrancer
