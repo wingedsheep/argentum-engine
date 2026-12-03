@@ -452,6 +452,25 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Clash', inPlay: 'Both players reveal their top card for a bonus, which also lets you send bad draws to the bottom.' },
     ],
   },
+  MBS: {
+    tagline: 'A war between two factions: Mirran decks swarm and attack with battle cry, while Phyrexian decks poison with infect and grind with -1/-1 counters.',
+    setting: 'Mirrodin in the middle of the Phyrexian invasion, its metal plane split between the defending Mirrans and the spreading Phyrexian oil.',
+    gameplay: 'Games are aggressive and decided in combat. Mirran decks go wide with soldiers and Germ-carrying living weapons, and battle cry pumps every other attacker, so an unanswered board swings for a lot at once. Phyrexian decks lean on infect, where ten poison counters win, and on removal that leaves -1/-1 counters behind. Artifacts are everywhere, so metalcraft and artifact-matters cards turn up in most decks.',
+    tips: [
+      'Pick a side early: Mirran aggro wants attackers and battle cry, Phyrexian decks want infect creatures and pump spells, and a deck split between them wins neither race.',
+      'Living weapon equipment is two cards in one: the Germ trades early, and the equipment stays to arm a better creature later.',
+      'Count your artifacts: metalcraft needs three on the battlefield, and colourless cards fill any deck that needs them.',
+    ],
+    tryIf: 'faction warfare, wide attacking boards and poison counters',
+    power: 3, speed: 4, complexity: 3,
+    themes: ['aggro', 'artifacts', 'tokens'],
+    mechanics: [
+      { name: 'Battle cry', inPlay: 'Whenever the creature attacks, every other attacker gets +1/+0, so attacking with everything is the plan and wide boards hit hard.' },
+      { name: 'Infect', inPlay: 'Infect creatures deal damage to creatures as -1/-1 counters and to players as poison counters; ten poison wins regardless of life.' },
+      { name: 'Living weapon', inPlay: 'The equipment enters with a 0/0 Germ token attached, so it comes with its own body and stays behind when the Germ dies.' },
+      { name: 'Metalcraft', inPlay: 'Cards get stronger while you control three or more artifacts, so artifact removal and blocking with artifact creatures cost more than they look.' },
+    ],
+  },
   NPH: {
     tagline: 'A fast, aggressive format where Phyrexian mana lets any deck splash any colour for life, and infect creatures race to ten poison counters.',
     setting: 'New Phyrexia, the metal plane of Mirrodin after the Phyrexians have conquered it and remade it in their image.',
