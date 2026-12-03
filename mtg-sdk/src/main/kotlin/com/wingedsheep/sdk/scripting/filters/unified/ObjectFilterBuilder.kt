@@ -549,6 +549,14 @@ interface ObjectFilterBuilder<out Self> {
      * (Frostpyre Arcanist, `zone = Zone.GRAVEYARD`). The battlefield form is
      * [sharingNameWithPermanentYouControl].
      */
+    /**
+     * Must have the same name as at least one permanent matching [filter] on the battlefield,
+     * **whoever controls it** — "if it has the same name as a permanent" (Mitotic Manipulation).
+     * The any-controller form of [sharingNameWithPermanentYouControl].
+     */
+    fun sharingNameWithPermanent(filter: GameObjectFilter = GameObjectFilter.Permanent) =
+        withCardPredicate(CardPredicate.SharesNameWithYourCard(filter, anyController = true))
+
     fun sharingNameWithCardInYour(zone: Zone, filter: GameObjectFilter = GameObjectFilter.Any) =
         withCardPredicate(CardPredicate.SharesNameWithYourCard(filter, zone = zone))
 

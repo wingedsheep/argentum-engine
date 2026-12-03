@@ -1307,13 +1307,20 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
         val filter: GameObjectFilter,
         val excludeSelf: Boolean = false,
         val zone: Zone = Zone.BATTLEFIELD,
+        val anyController: Boolean = false,
     ) : CardPredicate {
         override val description: String = buildString {
             val noun = filter.description
             append("with the same name as ")
             append(if (excludeSelf) "another " else if (noun.firstOrNull()?.lowercaseChar()?.let { it in "aeiou" } == true) "an " else "a ")
             append(noun)
-            append(if (zone == Zone.BATTLEFIELD) " you control" else " in your ${zone.noun}")
+            append(
+                when {
+                    zone != Zone.BATTLEFIELD -> " in your ${zone.noun}"
+                    anyController -> ""
+                    else -> " you control"
+                }
+            )
         }
         override fun applyTextReplacement(replacer: TextReplacer): CardPredicate {
             val newFilter = filter.applyTextReplacement(replacer)

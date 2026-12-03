@@ -16,6 +16,7 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
+import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
@@ -23,7 +24,8 @@ import io.kotest.matchers.shouldBe
  * `CardPredicate.SharesNameWithYourCard`'s zone axis — "an instant or sorcery card with the same
  * name as a card in your graveyard" (Frostpyre Arcanist). Off the battlefield the compared set is
  * the evaluating player's *own* zone; a face-down card there has no name (CR 708.2a) and shares
- * none (CR 201.2a); the battlefield default still compares against permanents you control.
+ * none (CR 201.2a); the battlefield default still compares against permanents you control, and
+ * `anyController` widens it to every permanent — "the same name as a permanent" (Mitotic Manipulation).
  */
 class SharesNameWithYourCardZoneTest : FunSpec({
 
@@ -105,10 +107,25 @@ class SharesNameWithYourCardZoneTest : FunSpec({
         evaluator.matches(withPermanent, withPermanent.projectedState, boltInLibrary, onBattlefield, ctx) shouldBe true
     }
 
+    test("anyController compares against every permanent, whoever controls it") {
+        val theirBolt = EntityId.generate()
+        val withTheirs = state.put(theirBolt, card("Lightning Bolt", opponent, CardType.ARTIFACT), opponent, Zone.BATTLEFIELD)
+        val yours = GameObjectFilter.Any.sharingNameWithPermanentYouControl(GameObjectFilter.Any)
+        val anyones = GameObjectFilter.Any.sharingNameWithPermanent()
+        evaluator.matches(withTheirs, withTheirs.projectedState, boltInLibrary, yours, ctx) shouldBe false
+        evaluator.matches(withTheirs, withTheirs.projectedState, boltInLibrary, anyones, ctx) shouldBe true
+        evaluator.matches(withTheirs, withTheirs.projectedState, shockInLibrary, anyones, ctx) shouldBe false
+        withClue("cards elsewhere aren't permanents") {
+            evaluator.matches(state, state.projectedState, boltInLibrary, anyones, ctx) shouldBe false
+        }
+    }
+
     test("the description names the zone") {
         CardPredicate.SharesNameWithYourCard(GameObjectFilter.Any, zone = Zone.GRAVEYARD).description shouldBe
             "with the same name as a card in your graveyard"
         CardPredicate.SharesNameWithYourCard(GameObjectFilter.Permanent).description shouldBe
             "with the same name as a permanent you control"
+        CardPredicate.SharesNameWithYourCard(GameObjectFilter.Permanent, anyController = true).description shouldBe
+            "with the same name as a permanent"
     }
 })

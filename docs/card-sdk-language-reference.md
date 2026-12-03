@@ -7699,6 +7699,13 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
   the activating player, so the battlefield side is scoped to "you control". Evaluated for real in
   targeting/search/cost contexts; inert (false) in static-projection / trigger-gating, permissive (true)
   in cost-calculation.
+- `.sharingNameWithPermanent(filter = GameObjectFilter.Permanent)` — `CardPredicate.SharesNameWithYourCard(filter,
+  anyController = true)`: has the **same name** as at least one permanent on the battlefield matching `filter`,
+  **whoever controls it**. The any-controller form of `.sharingNameWithPermanentYouControl`, same projection-read
+  names and evaluation contexts; `anyController` only widens the battlefield pool. Mitotic Manipulation ("You may
+  put one of those cards onto the battlefield if it has the same name as a permanent"):
+  `Patterns.Library.lookAtTopAndTakeMatching(count = 7, filter = GameObjectFilter.Any.sharingNameWithPermanent(),
+  selection = SelectionMode.ChooseUpTo(1), keepDestination = BATTLEFIELD, …)`.
 - `.nameNotSharedWithAttachmentOf(host, filter)` — `Not(CardPredicate.SharesNameWithAttachment(host,
   filter))`: the candidate's name differs from every permanent matching `filter` **attached to `host`**
   (a player or a permanent), whoever controls those attachments. Curse of Misfortunes: "a Curse card
