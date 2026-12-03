@@ -392,10 +392,6 @@ object SynergyAxes {
     }
 
     /**
-     * Whether [condition] asks how much life we gained this turn, reaching some amount
-     * (`Conditions.YouGainedLifeThisTurn` / `YouGainedLifeThisTurnAtLeast(n)`).
-     */
-    /**
      * A reflective walk for an amount counting our own (or every) creature deaths this turn. A count
      * of only opponents' deaths (`Player.EachOpponent`, an `ownedByOpponent()` filter) pays off
      * removal, not what this deck feeds, so it stays out.
@@ -429,6 +425,10 @@ object SynergyAxes {
         TurnTracker.NONTOKEN_CREATURES_DIED,
     )
 
+    /**
+     * Whether [condition] asks how much life we gained this turn, reaching some amount
+     * (`Conditions.YouGainedLifeThisTurn` / `YouGainedLifeThisTurnAtLeast(n)`).
+     */
     private fun readsLifeGainedThisTurn(condition: Condition?): Boolean =
         condition is Compare && condition.left == DynamicAmount.TurnTracking(Player.You, TurnTracker.LIFE_GAINED) &&
             (condition.operator == ComparisonOperator.GTE || condition.operator == ComparisonOperator.GT)

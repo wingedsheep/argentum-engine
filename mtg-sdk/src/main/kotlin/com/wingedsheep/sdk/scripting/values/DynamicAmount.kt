@@ -2446,7 +2446,7 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
             return if (new === filter) this else copy(filter = new)
         }
         override val description: String = buildString {
-            append("the number of ${filter.description}s that died this turn")
+            append("the number of times ${filter.indefiniteArticle} ${filter.description} died this turn")
             if (player != Player.Each) append(" under ${player.possessive} control")
         }
     }
