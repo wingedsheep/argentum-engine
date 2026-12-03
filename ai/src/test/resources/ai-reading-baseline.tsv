@@ -102,6 +102,7 @@ Access Tunnel
 Acclaimed Contender
 Accomplished Alchemist
 Accomplished Automaton
+Accorder Paladin
 Accorder's Shield
 Accumulate Wisdom
 Accursed Centaur
@@ -3907,6 +3908,7 @@ Corrosive Ooze	intent: DestroyAllEquipmentOnTargetEffect
 Corrupt
 Corrupt Court Official
 Corrupt Eunuchs
+Corrupted Conscience
 Corrupted Conviction
 Corrupted Crossroads
 Corrupted Grafstone
@@ -4181,6 +4183,7 @@ Cryptic Serpent
 Cryptid Inspector
 Cryptolith Fragment
 Cryptolith Rite
+Cryptoplasm
 Crystacean
 Crystal Ball
 Crystal Barricade
@@ -5118,6 +5121,7 @@ Dissenter's Deliverance
 Dissipate
 Dissolve
 Distant Melody
+Distant Memories
 Distemper of the Blood
 Distended Mindbender
 Distinguished Conjurer
@@ -7375,6 +7379,7 @@ Fragmentize
 Frankenstein's Monster
 Frantic Firebolt
 Frantic Inventory
+Frantic Salvage
 Frantic Scapegoat	intent: ForEach>SuspectEffect; intent: Pipeline(?→?); intent: RemoveSuspectedEffect; intent: SuspectEffect
 Frantic Search
 Frantic Strength
@@ -8389,6 +8394,7 @@ Goobbue Gardener
 Good-Fortune Unicorn
 Gorbag of Minas Morgul
 Gore Swine
+Gore Vassal
 Gore-House Chainwalker
 Goreclaw, Terror of Qal Sisma
 Gorehorn Minotaurs
@@ -11327,6 +11333,7 @@ Leonin Elder
 Leonin Iconoclast
 Leonin Lightbringer
 Leonin Lightscribe
+Leonin Relic-Warder
 Leonin Scimitar
 Leonin Skyhunter
 Leonin Snarecaster
@@ -11717,6 +11724,7 @@ Loxodon Lifechanter	intent: ModifyStatsEffect
 Loxodon Line Breaker
 Loxodon Mender
 Loxodon Mystic
+Loxodon Partisan
 Loxodon Peacekeeper	intent: GainControlByRankEffect
 Loxodon Punisher
 Loxodon Restorer
@@ -14476,6 +14484,7 @@ Phyrexian Plaguelord
 Phyrexian Purge
 Phyrexian Rager
 Phyrexian Reaper
+Phyrexian Rebirth
 Phyrexian Reclamation
 Phyrexian Revoker
 Phyrexian Scriptures	intent: ExileOpponentsGraveyardsEffect
@@ -14847,6 +14856,7 @@ Priest of Yawgmoth
 Priest of the Blood Rite
 Priest of the Haunted Edge
 Priest of the Wakening Sun
+Priests of Norn
 Primal Adversary
 Primal Amulet
 Primal Boost
@@ -17331,6 +17341,7 @@ Serra's Emissary
 Serra's Guardian
 Serra's Sanctum
 Serrated Scorpion
+Serum Raker
 Serum Snare
 Serum Sovereign
 Serum Tank
@@ -18646,6 +18657,7 @@ Spire Mechcycle
 Spire Monitor
 Spire Owl
 Spire Patrol
+Spire Serpent
 Spire Tracer
 Spire Winder
 Spire of Industry
@@ -18942,6 +18954,7 @@ Steel Exemplar
 Steel Hellkite
 Steel Leaf Champion
 Steel Overseer
+Steel Sabotage
 Steel Seraph
 Steel Wall
 Steel Wrecking Ball
@@ -20681,6 +20694,7 @@ Tin Street Dodger	combat: GrantCantBeBlockedExceptByEffect; intent: GrantCantBeB
 Tin Street Gossip
 Tin Street Market
 Tinder Farm
+Tine Shrike
 Tinker's Tote
 Tinybones Joins Up
 Tinybones, Bauble Burglar
@@ -21880,6 +21894,7 @@ Victimize
 Victor, Valgavoth's Seneschal
 Victorious Destruction
 Victory's Envoy
+Victory's Herald
 View from Above	timing: GrantKeywordEffect
 Vigilance
 Vigilant Baloth
