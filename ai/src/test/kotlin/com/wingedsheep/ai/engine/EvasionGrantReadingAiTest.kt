@@ -50,6 +50,14 @@ class EvasionGrantReadingAiTest : ScenarioTestBase() {
         .build()
 
     init {
+        test("assigning combat damage as though unblocked reads as evasion") {
+            for (card in listOf("Spinebiter", "Thorn Elemental", "Lone Wolf")) {
+                withClue(card) {
+                    CardIntentAnalyzer.analyze(cardRegistry.requireCard(card)).tags shouldContain IntentTag.EVASION_GRANT
+                }
+            }
+        }
+
         test("a granted \"can't be blocked\" reads as an evasion grant, like a granted flying") {
             for (card in listOf("Eardrum Rattler", "Kiora of Salt and Sand", "Infiltrate")) {
                 withClue("$card grants the CANT_BE_BLOCKED ability flag") {

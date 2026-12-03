@@ -1,0 +1,1 @@
+- #TBD The AI reads draining an opponent's charge counters as shutting that artifact down (Gremlin Mine), assigning combat damage as though unblocked as evasion (Spinebiter, Thorn Elemental, Lone Wolf), and a life-loss toll an opponent buys off with mana as draining them (Isolation Cell)

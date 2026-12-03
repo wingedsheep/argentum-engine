@@ -13,6 +13,7 @@ import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.akh.cards.DefiantGreatmaw
 import com.wingedsheep.mtg.sets.definitions.akh.cards.ExemplarOfStrength
 import com.wingedsheep.mtg.sets.definitions.jou.cards.BloodcrazedHoplite
+import com.wingedsheep.mtg.sets.definitions.nph.cards.GremlinMine
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Step
@@ -82,6 +83,15 @@ class RemoveCountersReadingAiTest : FunSpec({
             listOf(TargetPolarity.HARMFUL)
         CardIntentAnalyzer.analyzeEffect(trigger.effect, trigger.allTargetRequirements).tags shouldContain IntentTag.REMOVAL
         val reading = AiReadingAudit.read(BloodcrazedHoplite)
+        withClue("$reading") { reading.readFully shouldBe true }
+    }
+
+    test("draining an opponent's charge counters reads as shutting that artifact down") {
+        val ability = GremlinMine.script.activatedAbilities[1]
+        TargetPolarityAnalyzer.forRequirements(ability.effect, ability.targetRequirements) shouldBe
+            listOf(TargetPolarity.HARMFUL)
+        CardIntentAnalyzer.analyzeEffect(ability.effect, ability.targetRequirements).tags shouldContain IntentTag.TAPPER
+        val reading = AiReadingAudit.read(GremlinMine)
         withClue("$reading") { reading.readFully shouldBe true }
     }
 })
