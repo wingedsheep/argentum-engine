@@ -2,6 +2,7 @@ package com.wingedsheep.engine.mechanics
 
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.handlers.effects.EntryCharacteristics
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -38,8 +39,7 @@ object RiotSynthesis {
      * separately). Honors each lord's `excludeSelf` (a granter never grants riot to itself) and
      * reads the lord's **projected** controller, so "Spiders you control" tracks control changes.
      *
-     * Works uniformly for a spell still on the stack (its subtype/type live on its [CardComponent],
-     * so the lord's filter resolves) and for a permanent already on the battlefield (token / land).
+     * Works uniformly for a spell still on the stack (judged as it would enter) and for a permanent already on the battlefield (token / land).
      * Two granter shapes count: printed battlefield `GrantKeyword(RIOT)` statics (Spider-Punk, Rhythm
      * of the Wild), and riot frozen onto the resolving spell's
      * [SpellOnStackComponent.entryKeywordGrants] — a mana rider's "if that mana is spent on a creature
@@ -75,6 +75,16 @@ object RiotSynthesis {
         predicateEvaluator: PredicateEvaluator,
     ): Int {
         var count = 0
+        // Judged as it would exist on the battlefield (CR 614.12): a spell on the stack is a Spider to
+        // Spider-Punk when Xenograft will make it one.
+        val projected by lazy {
+            if (entityId in state.getBattlefield()) state.projectedState
+            else EntryCharacteristics.projectedAsEntering(
+                state, entityId,
+                controllerId = state.getEntity(entityId)?.get<SpellOnStackComponent>()?.casterId,
+                entryCopy = null, cardRegistry, predicateEvaluator
+            ) ?: state.projectedState
+        }
         for (sourceId in state.getBattlefield()) {
             val def = state.getEntity(sourceId)?.faceUpCardDefinition(cardRegistry) ?: continue
             val srcController = state.projectedState.getController(sourceId) ?: continue
@@ -83,7 +93,7 @@ object RiotSynthesis {
                 if (ability.filter.excludeSelf && sourceId == entityId) continue
                 val context = PredicateContext(sourceId = sourceId, controllerId = srcController)
                 if (predicateEvaluator.matches(
-                        state, state.projectedState, entityId, ability.filter.baseFilter, context
+                        state, projected, entityId, ability.filter.baseFilter, context
                     )
                 ) {
                     count++

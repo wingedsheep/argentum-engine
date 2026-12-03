@@ -812,8 +812,8 @@ class PredicateEvaluator(
 
     /**
      * The creature/other subtypes an object effectively has for "shares a type with" / chosen-type
-     * comparisons. Battlefield permanents use their projected subtype set (empty if face down,
-     * Rule 708.2); non-battlefield objects use their printed subtypes plus any cross-zone "is the
+     * comparisons. Battlefield permanents use their projected subtype set (a face-down one has only
+     * the subtypes it gained, CR 708.2a); non-battlefield objects use their printed subtypes plus any cross-zone "is the
      * chosen type" grants ([ProjectedState.crossZoneGrantedSubtypes]). Changeling is intentionally
      * *not* folded in here (callers that honor Changeling check it separately), preserving the
      * pre-existing semantics of the share/chosen predicates.
@@ -825,9 +825,7 @@ class PredicateEvaluator(
         card: CardComponent,
         projectedValues: ProjectedValues?
     ): Set<String> {
-        if (projectedValues != null) {
-            return if (projectedValues.isFaceDown) emptySet() else projectedValues.subtypes
-        }
+        if (projectedValues != null) return projectedValues.subtypes
         return card.typeLine.subtypes.map { it.value }.toSet() +
             projected.crossZoneGrantedSubtypes(state, entityId)
     }
@@ -1043,43 +1041,22 @@ class PredicateEvaluator(
             CardPredicate.IsMonocolored -> colors.size == 1
             is CardPredicate.HasExactlyColors -> colors.size == predicate.count
 
-            // Subtype predicates - use projected subtypes when available (for text-changing effects)
-            // Face-down creatures have no subtypes (Rule 708.2)
-            is CardPredicate.HasSubtype -> {
-                if (projectedValues?.isFaceDown == true) {
-                    false
-                } else {
-                    projectedValues?.subtypes?.any { it.equals(predicate.subtype.value, ignoreCase = true) }
-                        ?: matchesBaseSubtype(state, projected, entityId, card, predicate.subtype)
+            // Subtype predicates - use projected subtypes when available (for text-changing effects).
+            // A face-down permanent's projection starts with no subtypes (CR 708.2a) and holds any it gained.
+            is CardPredicate.HasSubtype ->
+                projectedValues?.subtypes?.any { it.equals(predicate.subtype.value, ignoreCase = true) }
+                    ?: matchesBaseSubtype(state, projected, entityId, card, predicate.subtype)
+            is CardPredicate.NotSubtype ->
+                projectedValues?.subtypes?.none { it.equals(predicate.subtype.value, ignoreCase = true) }
+                    ?: !matchesBaseSubtype(state, projected, entityId, card, predicate.subtype)
+            is CardPredicate.HasAnyOfSubtypes ->
+                predicate.subtypes.any { subtype ->
+                    projectedValues?.subtypes?.any { it.equals(subtype.value, ignoreCase = true) }
+                        ?: matchesBaseSubtype(state, projected, entityId, card, subtype)
                 }
-            }
-            is CardPredicate.NotSubtype -> {
-                if (projectedValues?.isFaceDown == true) {
-                    true  // Face-down has no subtypes
-                } else {
-                    val hasSubtype = projectedValues?.subtypes?.any { it.equals(predicate.subtype.value, ignoreCase = true) }
-                        ?: matchesBaseSubtype(state, projected, entityId, card, predicate.subtype)
-                    !hasSubtype
-                }
-            }
-            is CardPredicate.HasAnyOfSubtypes -> {
-                if (projectedValues?.isFaceDown == true) {
-                    false
-                } else {
-                    predicate.subtypes.any { subtype ->
-                        projectedValues?.subtypes?.any { it.equals(subtype.value, ignoreCase = true) }
-                            ?: matchesBaseSubtype(state, projected, entityId, card, subtype)
-                    }
-                }
-            }
-            is CardPredicate.HasBasicLandType -> {
-                if (projectedValues?.isFaceDown == true) {
-                    false  // Face-down has no land types
-                } else {
-                    projectedValues?.subtypes?.any { it.equals(predicate.landType, ignoreCase = true) }
-                        ?: card.typeLine.hasSubtype(com.wingedsheep.sdk.core.Subtype(predicate.landType))
-                }
-            }
+            is CardPredicate.HasBasicLandType ->
+                projectedValues?.subtypes?.any { it.equals(predicate.landType, ignoreCase = true) }
+                    ?: card.typeLine.hasSubtype(com.wingedsheep.sdk.core.Subtype(predicate.landType))
 
             // Name predicates
             // A face-down permanent has no name (CR 708.2a), so it matches no name predicate —

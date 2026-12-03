@@ -11956,6 +11956,9 @@ staticAbility {
   and `SelectFromCollectionExecutor` — so a granted type drives type-matters checks everywhere ("target Zombie spell",
   "return target Zombie card from your graveyard", search filters). Leave both flags `false` for battlefield-only effects
   like Xenograft. (Leyline of Transformation)
+  A battlefield-only grant still reaches a permanent that is entering: filters on other permanents' enters-with
+  replacements and granted riot / read ahead judge it as it would exist there (CR 614.12 — Xenograft naming Warrior
+  beside Bramblewood Paragon), face-down casts included.
 - `IsAllCreatureTypes(filter = GroupFilter.attachedCreature(), includeControlledSpells = false,
   includeOwnedCardsOutsideBattlefield = false)` — Layer 4 static that gives the group **every creature type** in addition
   to its other types, without granting Changeling (no badge, and "loses all abilities" can't strip it) — Stalactite
