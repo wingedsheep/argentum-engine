@@ -544,7 +544,9 @@ object LimitedCardRater {
             keyword?.let { KEYWORD_BONUS[it] }?.let { return it }
         }
         when (static) {
-            is CanBlockAdditionalForCreatureGroup -> return 0.2 * static.count.coerceIn(0, 3)
+            is CanBlockAdditionalForCreatureGroup ->
+                // A dynamic count (one per Equipment attached) is valued as a single expected block.
+                return 0.2 * (if (static.dynamicCount != null) 1 else static.count).coerceIn(0, 3)
             is CantBlock -> if (static.filter.scope == Scope.Self) return -0.3
             is CantAttackUnlessCoAttacker -> if (static.filter.scope == Scope.Self) return -0.3
             // "Can't attack unless you sacrifice two Islands" (Leviathan) costs a permanent per

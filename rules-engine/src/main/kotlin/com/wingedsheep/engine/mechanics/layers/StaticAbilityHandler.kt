@@ -1034,7 +1034,7 @@ class StaticAbilityHandler(
             is MustBeBlocked -> null
             is CanBlockAdditionalForCreatureGroup -> {
                 ContinuousEffectData(
-                    modification = Modification.CanBlockAdditional(ability.count),
+                    modification = Modification.CanBlockAdditional(ability.count, ability.dynamicCount),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
             }

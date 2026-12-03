@@ -521,7 +521,23 @@ internal class EffectApplicator(
                     values.mustBlock = true
                 }
                 is Modification.CanBlockAdditional -> {
-                    values.additionalBlockCount += mod.count
+                    val dynamic = mod.dynamicCount
+                    if (dynamic == null) {
+                        values.additionalBlockCount += mod.count
+                    } else {
+                        val controllerId = projectedValues[effect.sourceId]?.controllerId
+                            ?: state.getEntity(effect.sourceId)?.get<ControllerComponent>()?.playerId
+                        if (controllerId != null) {
+                            val context = EffectContext(
+                                sourceId = effect.sourceId,
+                                controllerId = controllerId,
+                                affectedEntityId = entityId
+                            )
+                            val intermediateProjected = buildIntermediateProjectedState(state, projectedValues)
+                            values.additionalBlockCount +=
+                                dynamicAmountEvaluator.evaluate(state, dynamic, context, intermediateProjected).coerceAtLeast(0)
+                        }
+                    }
                 }
                 is Modification.ManaAbilitiesCostLife -> {
                     values.manaAbilityLifeTax += mod.amount

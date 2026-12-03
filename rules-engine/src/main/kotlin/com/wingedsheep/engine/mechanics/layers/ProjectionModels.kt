@@ -823,9 +823,13 @@ sealed interface Modification {
         override val layer get() = Layer.ABILITY
     }
 
-    /** Grants "can block an additional N creatures" to affected entities. Cumulative. */
+    /**
+     * Grants "can block an additional N creatures" to affected entities. Cumulative. When
+     * [dynamicCount] is set it replaces [count] and is evaluated at projection time against the
+     * affected entity (Kemba's Legion: one more block per Equipment attached to it).
+     */
     @Serializable
-    data class CanBlockAdditional(val count: Int = 1) : Modification {
+    data class CanBlockAdditional(val count: Int = 1, val dynamicCount: DynamicAmount? = null) : Modification {
         override val layer get() = Layer.ABILITY
     }
 
