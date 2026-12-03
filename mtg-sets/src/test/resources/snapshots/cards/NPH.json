@@ -500,6 +500,109 @@
     ]
 }
 
+// Birthing Pod
+{
+    "name": "Birthing Pod",
+    "manaCost": "{3}{G/P}",
+    "typeLine": "Artifact",
+    "oracleText": "({G/P} can be paid with either {G} or 2 life.)\n{1}{G/P}, {T}, Sacrifice a creature: Search your library for a creature card with mana value equal to 1 plus the sacrificed creature's mana value, put that card onto the battlefield, then shuffle. Activate only as a sorcery.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Birthing Pod:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}{G/P}"
+                            }
+                        },
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomSacrifice",
+                                "filter": "creature"
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Library",
+                                "filter": {
+                                    "cardPredicates": [
+                                        "IsCreature",
+                                        {
+                                            "type": "ManaValueEqualsDynamic",
+                                            "amount": {
+                                                "type": "Add",
+                                                "left": {
+                                                    "type": "Fixed",
+                                                    "amount": 1
+                                                },
+                                                "right": {
+                                                    "type": "EntityProperty",
+                                                    "entity": "SacrificedAsCost",
+                                                    "numericProperty": "ManaValue"
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            },
+                            "storeAs": "searchable",
+                            "search": true
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "searchable",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "found",
+                            "prompt": "Search your library for a creature card with mana value equal to (1 + the sacrificed creature's mana value) to put onto the battlefield",
+                            "selectedLabel": "Put onto the battlefield"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "found",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            }
+                        },
+                        "ShuffleLibrary",
+                        "EmitLibrarySearchedEvent"
+                    ]
+                },
+                "timing": "SorcerySpeed"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "104",
+        "rarity": "RARE",
+        "artist": "Daarken",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/7/b768efa2-e56b-4a7e-ace8-d673f10e0714.jpg?1783941303"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Blade Splicer
 {
     "name": "Blade Splicer",
@@ -854,6 +957,109 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Brutalizer Exarch
+{
+    "name": "Brutalizer Exarch",
+    "manaCost": "{5}{G}",
+    "typeLine": "Creature — Phyrexian Cleric",
+    "oracleText": "When this creature enters, choose one —\n• Search your library for a creature card, reveal it, then shuffle and put that card on top.\n• Put target noncreature permanent on the bottom of its owner's library.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Brutalizer Exarch:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Modal",
+                    "modes": [
+                        {
+                            "effect": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromZone",
+                                            "zone": "Library",
+                                            "filter": "creature"
+                                        },
+                                        "storeAs": "searchable",
+                                        "search": true
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "searchable",
+                                        "selection": {
+                                            "type": "ChooseUpTo",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "storeSelected": "found",
+                                        "prompt": "Search your library for a creature card to put on top of your library",
+                                        "selectedLabel": "Put on top of your library"
+                                    },
+                                    "ShuffleLibrary",
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "found",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Library",
+                                            "placement": "Top"
+                                        },
+                                        "revealed": true
+                                    },
+                                    "EmitLibrarySearchedEvent"
+                                ]
+                            },
+                            "description": "Search your library for a creature card, reveal it, then shuffle and put that card on top."
+                        },
+                        {
+                            "effect": {
+                                "type": "MoveToZone",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "destination": "Library",
+                                "placement": "Bottom"
+                            },
+                            "targetRequirements": [
+                                {
+                                    "type": "TargetObject",
+                                    "filter": {
+                                        "baseFilter": "noncreature permanent"
+                                    },
+                                    "id": "t0"
+                                }
+                            ],
+                            "description": "Put target noncreature permanent on the bottom of its owner's library."
+                        }
+                    ]
+                },
+                "descriptionOverride": "When this creature enters, choose one — Search your library for a creature card, reveal it, then shuffle and put that card on top; or put target noncreature permanent on the bottom of its owner's library."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "105",
+        "rarity": "UNCOMMON",
+        "artist": "Mark Zug",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/d/9ddfa4ed-70fb-4e25-875d-df0f973f7294.jpg?1783941304"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -1413,6 +1619,85 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Chancellor of the Tangle
+{
+    "name": "Chancellor of the Tangle",
+    "manaCost": "{4}{G}{G}{G}",
+    "typeLine": "Creature — Phyrexian Beast",
+    "oracleText": "You may reveal this card from your opening hand. If you do, at the beginning of your first main phase of the game, add {G}.\nReach, vigilance",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 7
+    },
+    "keywords": [
+        "REACH",
+        "VIGILANCE"
+    ],
+    "script": {
+        "openingHandReveal": {
+            "type": "CreateDelayedTrigger",
+            "step": "PRECOMBAT_MAIN",
+            "effect": {
+                "type": "AddMana",
+                "color": "GREEN"
+            },
+            "fireOnPlayer": {
+                "type": "PlayerRef",
+                "player": "You"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "106",
+        "rarity": "RARE",
+        "artist": "Steve Prescott",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/d/6d129aa8-b637-451e-8123-5221e08cc2cc.jpg?1783941303",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "A player's \"opening hand\" is the hand of cards the player has after all players have taken mulligans. If players have any cards in hand that allow actions to be taken with them from a player's opening hand, the starting player takes all such actions first in any order, followed by each other player in turn order. Then the first turn begins."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Corrosive Gale
+{
+    "name": "Corrosive Gale",
+    "manaCost": "{X}{G/P}",
+    "typeLine": "Sorcery",
+    "oracleText": "({G/P} can be paid with either {G} or 2 life.)\nCorrosive Gale deals X damage to each creature with flying.",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": {
+                "type": "IterationSpace.Group",
+                "filter": {
+                    "baseFilter": "creature kw:flying"
+                }
+            },
+            "body": {
+                "type": "DealDamage",
+                "amount": "XValue",
+                "target": "IterationEntity"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "107",
+        "rarity": "UNCOMMON",
+        "artist": "Dan Murayama Scott",
+        "flavorText": "\"Wipe Sheoldred's spies from the sky. She'll see the result of our vision soon enough.\"\n—Glissa",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/4/04a13825-ab9b-4ffd-9b59-6198181891b9.jpg?1783941303"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -2709,6 +2994,30 @@
     ]
 }
 
+// Glistener Elf
+{
+    "name": "Glistener Elf",
+    "manaCost": "{G}",
+    "typeLine": "Creature — Phyrexian Elf Warrior",
+    "oracleText": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "INFECT"
+    ],
+    "metadata": {
+        "collectorNumber": "111",
+        "artist": "Steve Argyle",
+        "flavorText": "\"Beg me for life, and I will fill you with the glory of Phyrexian perfection.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/b/8b94f4c6-b518-43b3-be52-e889d1f3ea38.jpg?1783941301"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Glistening Oil
 {
     "name": "Glistening Oil",
@@ -2777,6 +3086,85 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Greenhilt Trainee
+{
+    "name": "Greenhilt Trainee",
+    "manaCost": "{3}{G}",
+    "typeLine": "Creature — Elf Warrior",
+    "oracleText": "{T}: Target creature gets +4/+4 until end of turn. Activate only if this creature's power is 4 or greater.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Greenhilt Trainee:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 4
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 4
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "restrictions": [
+                    {
+                        "type": "ActivationOnlyIfCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "EntityProperty",
+                                "entity": "Self",
+                                "numericProperty": "Power"
+                            },
+                            "operator": "GTE",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 4
+                            }
+                        }
+                    }
+                ],
+                "descriptionOverride": "{T}: Target creature gets +4/+4 until end of turn. Activate only if this creature's power is 4 or greater."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "112",
+        "rarity": "UNCOMMON",
+        "artist": "Chris Rahn",
+        "flavorText": "\"Our ancestors adapted to this world of metal. Just as they did, we will adapt to this world of evil.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/7/370f8ef5-c809-43cc-903a-077fad33cd30.jpg?1783941301",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "Once Greenhilt Trainee's ability is activated, it will resolve as normal even if Greenhilt Trainee's power is less than 4 at that time (perhaps because an Equipment attached to it was destroyed)."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -3825,6 +4213,79 @@
     ]
 }
 
+// Leeching Bite
+{
+    "name": "Leeching Bite",
+    "manaCost": "{1}{G}",
+    "typeLine": "Instant",
+    "oracleText": "Target creature gets +1/+1 until end of turn. Another target creature gets -1/-1 until end of turn.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": -1
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": -1
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            },
+            {
+                "type": "TargetOther",
+                "baseRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    }
+                },
+                "id": "t1"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "113",
+        "artist": "Cos Koniotis",
+        "flavorText": "A substantial portion of Vorinclex's forces became fuel for the rest.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/c/1c3bdbeb-c376-42bd-af2a-251cd7ac704c.jpg?1783941301"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Life's Finale
 {
     "name": "Life's Finale",
@@ -4113,6 +4574,62 @@
     "colorIdentityOverride": [
         "GREEN"
     ]
+}
+
+// Melira, Sylvok Outcast
+{
+    "name": "Melira, Sylvok Outcast",
+    "manaCost": "{1}{G}",
+    "typeLine": "Legendary Creature — Human Scout",
+    "oracleText": "You can't get poison counters.\nCreatures you control can't have -1/-1 counters put on them.\nCreatures your opponents control lose infect.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "PlayersCantGetCounters",
+                "affected": "You",
+                "counterType": "POISON"
+            },
+            {
+                "type": "CantReceiveCounters",
+                "filter": {
+                    "baseFilter": "creature ctrl:you"
+                },
+                "counterType": "MINUS_ONE_MINUS_ONE"
+            },
+            {
+                "type": "RemoveKeywordStatic",
+                "keyword": "INFECT",
+                "filter": {
+                    "baseFilter": "creature ctrl:opponent"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "115",
+        "rarity": "RARE",
+        "artist": "Min Yum",
+        "flavorText": "Once a pariah, now Mirrodin's greatest hope.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/8/e83851a1-e4e8-49ec-af5c-4efe86fa51ad.jpg?1783941300",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "Melira doesn't remove any poison counters you already have or any -1/-1 counters already on creatures you control."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "If a creature with infect enters under an opponent's control after Melira enters, that creature loses infect."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "It's possible for a creature an opponent controls to gain infect after Melira enters. For example, your opponent could cast Glistening Oil on a creature, and then Melira's ability and Glistening Oil's ability would be applied in timestamp order, with the most recent effect winning. The damage dealt to you by such a creature won't result in you losing life (because the creature has infect) or in you getting poison counters (because Melira stops them). Similarly, damage dealt to a creature you control by such a creature won't result in damage being marked on the creature or in -1/-1 counters. However, abilities that check whether damage was dealt (such as lifelink or Whispering Specter's triggered ability) will still see that damage."
+            }
+        ]
+    }
 }
 
 // Mental Misstep
@@ -4452,6 +4969,49 @@
         "collectorNumber": "116",
         "artist": "Dave Kendall",
         "imageUri": "https://cards.scryfall.io/normal/front/a/f/af2d23da-70a1-49ba-91bf-c110cc4bbedc.jpg?1783941300"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Mycosynth Fiend
+{
+    "name": "Mycosynth Fiend",
+    "manaCost": "{2}{G}",
+    "typeLine": "Creature — Phyrexian Horror",
+    "oracleText": "This creature gets +1/+1 for each poison counter your opponents have.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantDynamicStats",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "Self"
+                },
+                "powerBonus": {
+                    "type": "PlayerCounterCount",
+                    "counterType": "POISON",
+                    "player": "EachOpponent"
+                },
+                "toughnessBonus": {
+                    "type": "PlayerCounterCount",
+                    "counterType": "POISON",
+                    "player": "EachOpponent"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "117",
+        "rarity": "UNCOMMON",
+        "artist": "Kev Walker",
+        "flavorText": "\"I wish I could take credit for it, but nature progresses on its own, just the way it should.\"\n—Vorinclex, Voice of Hunger",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/d/bdcd1b8e-9f1f-48a3-b7a1-43a32cc03bb1.jpg?1783941301"
     },
     "colorIdentityOverride": [
         "GREEN"
@@ -5158,6 +5718,63 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Phyrexian Swarmlord
+{
+    "name": "Phyrexian Swarmlord",
+    "manaCost": "{4}{G}{G}",
+    "typeLine": "Creature — Phyrexian Insect Horror",
+    "oracleText": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\nAt the beginning of your upkeep, create a 1/1 green Phyrexian Insect creature token with infect for each poison counter your opponents have.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "INFECT"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Phyrexian Swarmlord:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "CreateToken",
+                    "count": {
+                        "type": "PlayerCounterCount",
+                        "counterType": "POISON",
+                        "player": "EachOpponent"
+                    },
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "GREEN"
+                    ],
+                    "creatureTypes": [
+                        "Phyrexian",
+                        "Insect"
+                    ],
+                    "keywords": [
+                        "INFECT"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/5/a/5a90e8ab-5a76-4834-9cd6-186af939ea41.jpg?1783918174"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "119",
+        "rarity": "RARE",
+        "artist": "Svetlin Velinov",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/a/8a91dea7-9792-4714-82b0-ba2c06cef304.jpg?1783941300"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -6297,6 +6914,85 @@
     ]
 }
 
+// Shrine of Boundless Growth
+{
+    "name": "Shrine of Boundless Growth",
+    "manaCost": "{3}",
+    "typeLine": "Artifact",
+    "oracleText": "At the beginning of your upkeep and whenever you cast a green spell, put a charge counter on this artifact.\n{T}, Sacrifice this artifact: Add {C} for each charge counter on this artifact.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Shrine of Boundless Growth:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "CHARGE",
+                    "count": 1,
+                    "target": "Self"
+                }
+            },
+            {
+                "id": "Shrine of Boundless Growth:2",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "HasColor",
+                                "color": "GREEN"
+                            }
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "CHARGE",
+                    "count": 1,
+                    "target": "Self"
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Shrine of Boundless Growth:3",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        "CostTap",
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "AddColorlessMana",
+                    "amount": {
+                        "type": "EntityProperty",
+                        "entity": "Self",
+                        "numericProperty": {
+                            "type": "CounterCount",
+                            "counterType": "CHARGE"
+                        }
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "152",
+        "rarity": "UNCOMMON",
+        "artist": "Karl Kopinski",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/2/b2ec7b95-667f-43ed-b310-b657befd55a2.jpg?1783941292"
+    },
+    "colorIdentityOverride": []
+}
+
 // Shrine of Burning Rage
 {
     "name": "Shrine of Burning Rage",
@@ -7405,6 +8101,55 @@
     ]
 }
 
+// Viridian Harvest
+{
+    "name": "Viridian Harvest",
+    "manaCost": "{G}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant artifact\nWhen enchanted artifact is put into a graveyard, you gain 6 life.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Viridian Harvest:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ATTACHED",
+                "effect": {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 6
+                    }
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "artifact"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "125",
+        "artist": "Johann Bodin",
+        "flavorText": "\"In the midst of horror beyond imagining, I still see things that lift my heart.\"\n—Ezuri",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/6/666eb9a5-b105-45c1-be3e-7ac5cc650338.jpg?1783941299",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "If the enchanted artifact and Viridian Harvest are put into the graveyard at the same time, you'll still gain 6 life."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Vital Splicer
 {
     "name": "Vital Splicer",
@@ -7520,6 +8265,69 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Vorinclex, Voice of Hunger
+{
+    "name": "Vorinclex, Voice of Hunger",
+    "manaCost": "{6}{G}{G}",
+    "typeLine": "Legendary Creature — Phyrexian Praetor",
+    "oracleText": "Trample\nWhenever you tap a land for mana, add one mana of any type that land produced.\nWhenever an opponent taps a land for mana, that land doesn't untap during its controller's next untap step.",
+    "creatureStats": {
+        "power": 7,
+        "toughness": 6
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Vorinclex, Voice of Hunger:1",
+                "trigger": {
+                    "type": "PermanentTappedForMana",
+                    "player": "EachOpponent",
+                    "permanentFilter": {
+                        "cardPredicates": [
+                            "IsLand"
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "GrantKeyword",
+                    "keyword": "DOESNT_UNTAP",
+                    "target": "TriggeringEntity",
+                    "duration": "UntilAfterAffectedControllersNextUntap"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "AdditionalManaOnSourceTap",
+                "sourceFilter": "land ctrl:you"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "127",
+        "rarity": "MYTHIC",
+        "artist": "Karl Kopinski",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/8/0806adab-6a08-411b-b249-e1c58ade354b.jpg?1783941297",
+        "rulings": [
+            {
+                "date": "2017-11-17",
+                "text": "If a land you control produces multiple mana of more than one type, Vorinclex's first triggered ability adds one mana of only one of those types. You choose which of those types it adds."
+            },
+            {
+                "date": "2017-11-17",
+                "text": "If Vorinclex leaves the battlefield after its second ability has triggered, that ability still resolves and the affected land won't untap during its controller's next untap step."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
