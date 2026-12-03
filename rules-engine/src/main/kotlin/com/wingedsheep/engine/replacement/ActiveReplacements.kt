@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.replacement
 
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.battlefield.BattlefieldEntryTimestampComponent
 import com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSourceComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.sdk.model.EntityId
@@ -24,7 +25,19 @@ data class ActiveReplacement(
     val controllerId: EntityId,
     val sourceId: EntityId,
     val granted: Boolean
-)
+) {
+    /**
+     * True when this is a printed replacement whose source permanent entered the battlefield in
+     * the simultaneous entry event [entryGroup] (`ZoneEntryOptions.simultaneousEntryGroup`). A
+     * replacement effect must already exist before the event it would modify, so a permanent
+     * entering alongside another can't apply its "[filter] enter tapped/untapped" to it (Urabrask
+     * the Hidden ruling, 2017-11-17: creatures entering at the same time as it aren't affected).
+     * A grant or an emblem is never part of an entry event.
+     */
+    fun enteredWith(state: GameState, entryGroup: String?): Boolean =
+        entryGroup != null && !granted &&
+            state.getEntity(sourceId)?.get<BattlefieldEntryTimestampComponent>()?.simultaneousEntryGroup == entryGroup
+}
 
 /**
  * Enumerates the replacement effects in force for read sites that resolve a replacement

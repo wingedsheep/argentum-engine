@@ -1945,7 +1945,8 @@ class ZoneTransitionService(
             withDayboundEntry,
             entityId,
             controllerId,
-            predicateEvaluator = predicateEvaluator
+            predicateEvaluator = predicateEvaluator,
+            entryGroup = options.simultaneousEntryGroup
         )
         // The entering card's OWN printed "this permanent enters tapped" clause. The cast path
         // (StackResolver) and the land-play path (PlayLandHandler) read it themselves because
@@ -1960,7 +1961,8 @@ class ZoneTransitionService(
             // — an "enters untapped" replacement doesn't undo the tap. A face-down entrant is a 2/2
             // creature and is read as one by the filter.
             !options.tappedAndAttacking &&
-                EnterTappedReplacements.entersAttacking(withDayboundEntry, entityId, predicateEvaluator = predicateEvaluator) ->
+                EnterTappedReplacements.entersAttacking(withDayboundEntry, entityId, predicateEvaluator = predicateEvaluator,
+                    entryGroup = options.simultaneousEntryGroup) ->
                 EnterTappedReplacements.enterTappedAndAttacking(withDayboundEntry, entityId, controllerId)
             // A tapped entry — asked for by the effect (ramp/fetch) or printed on the card itself
             // — overridden by "enters untapped" (The Wandering Minstrel). Two applicable entry
@@ -1975,7 +1977,8 @@ class ZoneTransitionService(
             !options.tapped && !entersUntapped &&
                 (
                     selfEntersTapped ||
-                        EnterTappedReplacements.entersTapped(withDayboundEntry, entityId, controllerId, predicateEvaluator = predicateEvaluator)
+                        EnterTappedReplacements.entersTapped(withDayboundEntry, entityId, controllerId, predicateEvaluator = predicateEvaluator,
+                            entryGroup = options.simultaneousEntryGroup)
                     ) ->
                 withDayboundEntry.updateEntity(entityId) { it.with(TappedComponent) }
             else -> withDayboundEntry

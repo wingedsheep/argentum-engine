@@ -20847,7 +20847,11 @@ The priority groups are (CR 616.1a–f):
   the *affected* permanents. The entry paths (`PlayLandHandler`, `ZoneTransitionService`, `StackResolver`,
   and `CreateTokenExecutor` for created tokens) call
   `EnterTappedReplacements.entersTapped(...)` and mark the permanent tapped — **after** consulting
-  `EnterUntappedReplacements`, so per CR 614 an applicable `EntersUntapped` still wins. Created tokens are
+  `EnterUntappedReplacements`, so per CR 614 an applicable `EntersUntapped` still wins. A permanent entering
+  in the same simultaneous event as the replacement's source isn't affected — the kernels skip printed sources
+  stamped with the entrant's `simultaneousEntryGroup` (`ActiveReplacement.enteredWith`), so an opponent's
+  creature that Living Death returns alongside Urabrask the Hidden enters untapped (likewise for
+  `EntersUntapped`). A face-down spell is matched as the 2/2 creature it enters as. Created tokens are
   covered too: e.g. Dauntless Dismantler's "Artifacts your opponents control enter tapped" taps an
   opponent's Map/Treasure/Clue token, and Authority of the Consuls taps opponents' creature tokens (a token
   entering attacking keeps its tapped state and is not overridden). The optional `condition` is a gate

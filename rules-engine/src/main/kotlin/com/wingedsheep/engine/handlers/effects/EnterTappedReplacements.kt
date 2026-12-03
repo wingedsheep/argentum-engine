@@ -38,14 +38,17 @@ object EnterTappedReplacements {
      * whose optional `condition` gate holds. The entering entity must already carry its
      * [ControllerComponent] /
      * [com.wingedsheep.engine.state.components.identity.CardComponent] so the filter
-     * (type/subtype/"you control") resolves correctly.
+     * (type/subtype/"you control") resolves correctly. [entryGroup] is the entrant's simultaneous
+     * entry event: permanents entering in it don't apply theirs (Urabrask the Hidden entering
+     * alongside an opponent's creatures, [com.wingedsheep.engine.replacement.ActiveReplacement.enteredWith]).
      */
     fun entersTapped(
         state: GameState,
         enteringEntityId: EntityId,
         enteringControllerId: EntityId,
-        predicateEvaluator: PredicateEvaluator
-    ): Boolean = applicable(state, enteringEntityId, predicateEvaluator).any()
+        predicateEvaluator: PredicateEvaluator,
+        entryGroup: String? = null
+    ): Boolean = applicable(state, enteringEntityId, predicateEvaluator, entryGroup).any()
 
     /**
      * True if an applicable [PermanentsEnterTapped] says "instead it enters tapped **and attacking**"
@@ -57,8 +60,9 @@ object EnterTappedReplacements {
     fun entersAttacking(
         state: GameState,
         enteringEntityId: EntityId,
-        predicateEvaluator: PredicateEvaluator
-    ): Boolean = applicable(state, enteringEntityId, predicateEvaluator).any { it.attackDefender != null }
+        predicateEvaluator: PredicateEvaluator,
+        entryGroup: String? = null
+    ): Boolean = applicable(state, enteringEntityId, predicateEvaluator, entryGroup).any { it.attackDefender != null }
 
     /**
      * Tap [entityId], which just entered under [controllerId] through an applicable
@@ -70,12 +74,14 @@ object EnterTappedReplacements {
     private fun applicable(
         state: GameState,
         enteringEntityId: EntityId,
-        predicateEvaluator: PredicateEvaluator
+        predicateEvaluator: PredicateEvaluator,
+        entryGroup: String?
     ): Sequence<PermanentsEnterTapped> = ActiveReplacements.all(state) { it is PermanentsEnterTapped }
         .asSequence()
         .filter { active ->
             val effect = active.effect as PermanentsEnterTapped
             if (!active.granted && active.sourceId == enteringEntityId) return@filter false
+            if (active.enteredWith(state, entryGroup)) return@filter false
             if (!matchesEnterFilter(effect.appliesTo, enteringEntityId, active.sourceId, active.controllerId, state, predicateEvaluator = predicateEvaluator)) return@filter false
             // Optional gate evaluated against the replacement *source*, mirroring
             // RedirectDamage.condition — e.g. Ashling's Prerogative's tap clause applies only

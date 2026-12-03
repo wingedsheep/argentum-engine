@@ -969,7 +969,9 @@ internal class PermanentEntry(
             return com.wingedsheep.engine.handlers.effects.EnterTappedReplacements
                 .enterTappedAndAttacking(newState, spellId, controllerId)
         }
-        if (cardDef != null && !spellComponent.castFaceDown && !spellComponent.wasSneaked) {
+        // A face-down spell enters as a 2/2 creature (CR 708.2a) and is matched as one: Authority of
+        // the Consuls taps an opponent's morph like any other creature.
+        if (cardDef != null && !spellComponent.wasSneaked) {
             val alreadyTapped = newState.getEntity(spellId)?.has<TappedComponent>() == true
             val entersUntapped = com.wingedsheep.engine.handlers.effects.EnterUntappedReplacements
                 .entersUntapped(newState, spellId, controllerId, predicateEvaluator = conditionEvaluator.predicates)
