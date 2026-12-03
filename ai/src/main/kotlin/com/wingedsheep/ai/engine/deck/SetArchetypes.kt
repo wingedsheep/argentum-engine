@@ -1007,6 +1007,32 @@ object SetArchetypes {
                     "Spread counters of every kind, then proliferate them — poison, +1/+1, and oil alike. A value midrange deck whose whole board grows with every new creature."),
             )
         ),
+        "NPH" to SetSynergies(
+            setCode = "NPH",
+            setName = "New Phyrexia",
+            archetypes = listOf(
+                Archetype("Splicer Flyers", listOf(Color.WHITE, Color.BLUE),
+                    "Splicers bring 3/3 Golem tokens that share their gifts — flying from Wing Splicer — backed by Spined Thopter and Spire Monitor. A tempo deck that wins in the air while big Golems hold the ground."),
+                Archetype("Infect Flyers", listOf(Color.BLUE, Color.BLACK),
+                    "Poison the opponent with evasive infect creatures like Whispering Specter and Viral Drake, and protect them with bounce and counterspells. A tempo deck that only needs ten poison counters, not twenty damage."),
+                Archetype("Sacrifice", listOf(Color.BLACK, Color.RED),
+                    "Trade creatures and artifacts for value with Artillerize, Ichor Explosion and Furnace Scamp, backed by cheap Phyrexian-mana removal. An attrition deck that turns every expendable body into removal and damage."),
+                Archetype("Ramp Beatdown", listOf(Color.RED, Color.GREEN),
+                    "Ramp with Priest of Urabrask and Geosurge into big artifact bodies, then trample over blockers and clear the way with Beast Within and burn. A midrange deck that goes bigger than everyone else."),
+                Archetype("Splicer Golems", listOf(Color.GREEN, Color.WHITE),
+                    "Splicers flood the board with 3/3 Golem tokens that share trample, vigilance or a +1/+1 boost. A go-big creature deck whose Golems outclass the format's commons."),
+                Archetype("Life Drain", listOf(Color.WHITE, Color.BLACK),
+                    "Drain life with Suture Priest, Inquisitor Exarch and War Report while Vault Skirge pays back the Phyrexian mana. A grindy midrange deck that spends life early and gains it all back."),
+                Archetype("Proliferate Spells", listOf(Color.BLUE, Color.RED),
+                    "Burn, bounce and draw with Volt Charge, Vapor Snag and Tezzeret's Gambit, proliferating counters as you go, and finish with Exarchs. A spells-matter tempo deck that grinds out card advantage."),
+                Archetype("Infect Midrange", listOf(Color.BLACK, Color.GREEN),
+                    "Curve out with infect creatures, then shrink blockers with Grim Affliction and proliferate the poison toward ten. A resilient poison deck whose -1/-1 counters double as removal."),
+                Archetype("Phyrexian Aggro", listOf(Color.RED, Color.WHITE),
+                    "Pay life instead of mana for Porcelain Legionnaire and Slash Panther, then make blocks impossible with Ruthless Invasion. A fast aggro deck that ends the game before its life total matters."),
+                Archetype("Evasive Infect", listOf(Color.GREEN, Color.BLUE),
+                    "Sneak unblockable infect creatures through and pump them with Mutagenic Growth and Triumph of the Hordes. A combo-aggro deck that can win from one connected hit."),
+            )
+        ),
         "MH3" to SetSynergies(
             setCode = "MH3",
             setName = "Modern Horizons 3",
