@@ -21,11 +21,14 @@ object MirrodinBesiegedSet : MtgSet {
     override val displayName = "Mirrodin Besieged"
     override val releaseDate = "2011-02-04"
     override val block = "Scars of Mirrodin"
-    override val basicLandsFallbackCode = "POR"
     override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)
+    }
+
+    override val basicLands: List<CardDefinition> by lazy {
+        CardDiscovery.findBasicLandsIn(CARDS_PACKAGE, code)
     }
 
     override val printings: List<Printing> by lazy {

@@ -1,0 +1,1 @@
+- #PR The AI drafts and builds Mirrodin Besieged from a first-party pick and removal table instead of guessing every card from the effect heuristic

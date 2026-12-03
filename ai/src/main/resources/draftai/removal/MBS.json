@@ -1,0 +1,116 @@
+{
+  "Banishment Decree": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Black Sun's Zenith": [
+    "removal",
+    "creature-removal"
+  ],
+  "Blisterstick Shaman": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Burn the Impure": [
+    "removal",
+    "creature-removal"
+  ],
+  "Choking Fumes": [
+    "removal",
+    "creature-removal"
+  ],
+  "Concussive Bolt": [
+    "removal",
+    "planeswalker-removal"
+  ],
+  "Corrupted Conscience": [
+    "removal",
+    "creature-removal"
+  ],
+  "Creeping Corrosion": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Crush": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Divine Offering": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Go for the Throat": [
+    "removal",
+    "creature-removal"
+  ],
+  "Gore Vassal": [
+    "removal",
+    "creature-removal"
+  ],
+  "Into the Core": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Kuldotha Flamefiend": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Leonin Relic-Warder": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Massacre Wurm": [
+    "removal",
+    "creature-removal"
+  ],
+  "Mortarpod": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Phyrexian Rebirth": [
+    "removal",
+    "creature-removal"
+  ],
+  "Pistus Strike": [
+    "removal",
+    "creature-removal"
+  ],
+  "Red Sun's Zenith": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Slagstorm": [
+    "removal",
+    "creature-removal"
+  ],
+  "Spine of Ish Sah": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Spread the Sickness": [
+    "removal",
+    "creature-removal"
+  ],
+  "Vedalken Anatomist": [
+    "removal",
+    "creature-removal"
+  ],
+  "Viridian Corrupter": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Virulent Wound": [
+    "removal",
+    "creature-removal"
+  ]
+}
