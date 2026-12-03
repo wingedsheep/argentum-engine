@@ -165,7 +165,10 @@ class SelectFromCollectionExecutor(
                 .mapValues { (cardId, indices) -> indices.filter { faceCastable(state, chooser, cardId, it) } }
                 .filterValues { it.isNotEmpty() }
             val hiddenDeciders = (poolDeciders + HiddenPools.hiddenOwners(state, cards, visibility, context.pipeline.storedCollections)).distinct()
-            if (spellSelection.required && hiddenDeciders.isEmpty() && faces.size <= 1) {
+            val searchControlled = LibrarySearchControl.decider(context.pipeline.storedCollections, effect.from, chooser) != chooser
+            if (spellSelection.required && !effect.alwaysPrompt && !searchControlled &&
+                hiddenDeciders.isEmpty() && faces.size <= 1
+            ) {
                 // Every player can see the pool, so a forced answer needs no question: nothing
                 // castable selects nothing, one card with one castable face selects that face, and
                 // one card with several faces skips straight to which spell it is cast as.

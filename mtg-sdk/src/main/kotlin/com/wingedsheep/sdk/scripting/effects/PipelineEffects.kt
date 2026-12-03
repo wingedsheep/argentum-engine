@@ -602,6 +602,9 @@ sealed interface SelectionMode {
      * faces that could actually be cast right now — every required target slot has a legal target,
      * no cast prohibition stops it — are offered. A lone card with a lone castable face is selected
      * without asking; a card with no castable face is not selected (it "remains where it is").
+     * Castability is judged for the chooser making a plain resolution-time cast (feed it to a bare
+     * `CastFromCollectionWithoutPayingCost`, as both cards do); it does not see a modal spell's
+     * per-mode targets or an additional cost, which the cast itself checks.
      * Without it (the default) the choice is "you may cast": zero or one spell, any matching face.
      */
     @SerialName("ChooseSpell")
