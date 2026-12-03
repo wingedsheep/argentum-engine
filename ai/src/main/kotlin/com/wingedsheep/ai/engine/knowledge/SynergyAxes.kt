@@ -695,7 +695,7 @@ object SynergyAxes {
         if (script.replacementEffects.any(::entersWithPlusCounters)) add(SynergyAxis.PLUS_COUNTERS)
         // "Enchanted creature has infect" (Phyresis), "equipped creature has infect" (Grafted
         // Exoskeleton), "creatures you control have toxic 1": our creatures' hits become poison.
-        if (!curse && script.staticAbilities.any { it is GrantKeyword && it.keyword in POISON_KEYWORDS }) {
+        if (!curse && script.staticAbilities.any { it is GrantKeyword && poisonKeyword(it.keyword) }) {
             add(SynergyAxis.POISON)
         }
         if (script.additionalCosts.any(::sacrifices)) add(SynergyAxis.DEATH)
@@ -808,7 +808,7 @@ object SynergyAxes {
         is AddDynamicCountersEffect -> plusCounters(leaf.counterType) + poisons(leaf.counterType, leaf.target)
         // "Target creature gains infect until end of turn" (Tainted Strike): the pumped hit is poison.
         is com.wingedsheep.sdk.scripting.effects.GrantKeywordEffect ->
-            if (leaf.keyword in POISON_KEYWORDS && leaf.target != EffectTarget.Self) setOf(SynergyAxis.POISON) else emptySet()
+            if (poisonKeyword(leaf.keyword)) setOf(SynergyAxis.POISON) else emptySet()
         // "The next creature spell you cast this turn enters with an additional +1/+1 counter" (Savage Summoning).
         is com.wingedsheep.sdk.scripting.effects.GrantNextSpellRiderEffect ->
             (leaf.rider as? com.wingedsheep.sdk.scripting.effects.ManaSpellRider.EntersWithCountersWhenSpent)
@@ -1058,7 +1058,9 @@ object SynergyAxes {
             target != EffectTarget.PlayerRef(Player.You)
         ) setOf(SynergyAxis.POISON) else emptySet()
 
-    private val POISON_KEYWORDS = setOf(Keyword.INFECT.name, Keyword.TOXIC.name)
+    /** Infect, or a granted toxic — written `TOXIC_<n>` (`Effects.GrantToxic`, Prosthetic Injector). */
+    private fun poisonKeyword(keyword: String): Boolean =
+        keyword == Keyword.INFECT.name || keyword == Keyword.TOXIC.name || keyword.startsWith("${Keyword.TOXIC.name}_")
 
     /**
      * A reflective walk for an amount reading an opponent's poison counters — corrupted's

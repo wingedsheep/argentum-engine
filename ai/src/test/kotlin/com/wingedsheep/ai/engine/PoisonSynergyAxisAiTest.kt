@@ -45,6 +45,7 @@ class PoisonSynergyAxisAiTest : ScenarioTestBase() {
         test("granting infect and giving an opponent poison counters feed the axis") {
             axes("Triumph of the Hordes").feeds shouldContain SynergyAxis.POISON
             axes("Persuasive Interrogators").feeds shouldContain SynergyAxis.POISON
+            axes("Prosthetic Injector").feeds shouldContain SynergyAxis.POISON
         }
 
         test("proliferate and corrupted reward the axis") {
