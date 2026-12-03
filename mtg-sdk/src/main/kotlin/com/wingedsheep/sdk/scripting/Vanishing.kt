@@ -40,10 +40,6 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount
  * [Sieges.defeatAbility]. Deriving from the projection rather than from the printed card is what
  * makes *granted* vanishing work — a token created "with vanishing 3", or a creature that gains
  * vanishing — and what makes a "loses all abilities" effect strip it.
- *
- * Fading (CR 702.30) is a near neighbour and is deliberately **not** covered here: it counts a
- * distinct fade counter type that this codebase does not have, and its third ability is "if you
- * can't remove a counter, sacrifice it" — a different rule from vanishing's, and one turn earlier.
  */
 object Vanishing {
 

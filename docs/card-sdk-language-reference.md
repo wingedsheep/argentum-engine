@@ -16213,9 +16213,10 @@ MacCready, Lamplight Mayor (granted).
   counters would hand its leftover -1/-1 counters to the target too.
 - `Fading(n)` — ETB with N fade counters; removes one each upkeep, sacrifice if can't. **Display-only
   — nothing in the engine reads `Keyword.FADING`**, and unlike vanishing it cannot simply borrow the
-  time-counter machinery: fading counts a distinct fade counter type this codebase does not have, and
-  its third ability is "if you *can't* remove a counter, sacrifice it" — one turn earlier than
-  vanishing's. Hand-lower it, or add the counter type first.
+  time-counter machinery: fading counts its own `CounterType.FADE`, and its third ability is "if you
+  *can't* remove a counter, sacrifice it" — one turn earlier than vanishing's. Hand-lower it beside
+  the keyword (Parallax Wave): `EntersWithCounters(FADE, n, selfOnly = true)` plus an upkeep trigger
+  `If(SourceHasCounter(FADE), RemoveCounters(FADE, 1, Self), otherwise = SacrificeTarget(Self))`.
 - `Vanishing(n)` — **engine-live.** Declare it and nothing else: `keywordAbility(KeywordAbility.vanishing(3))`
   (Deep Forest Hermit). The engine supplies all three CR 702.63a abilities from
   [`Vanishing`](../mtg-sdk/src/main/kotlin/com/wingedsheep/sdk/scripting/Vanishing.kt) — the
@@ -21874,7 +21875,8 @@ are their printed spellings (`CounterType.printed`). Text converts back only thr
 - `blaze` (`CounterType.BLAZE`): GTC — Five-Alarm Fire. Passive spendable store with no inherent rule: `Triggers.a(Creature.youControl()).dealsCombatDamage()` adds one per creature that deals combat damage (once per source, however many recipients), and `Costs.RemoveCounterFromSelf(BLAZE, 5)` pays for its 5-damage ability. The passive-counter badge displays its count.
 - `filibuster` (`CounterType.FILIBUSTER`): RTR — Azor's Elocutors. Passive tally with no inherent rule: an upkeep trigger `AddCounters(FILIBUSTER, 1, Self) then If(countersOnSelf(FILIBUSTER) >= 5, WinGame(Controller))` (a resolution-time check, not an intervening if), and `Triggers.you.isDealtDamage()` removes one per damage instance. The passive-counter badge displays its count.
 - `eyeball` (`CounterType.EYEBALL`): DKA — Jar of Eyeballs. Passive tally with no inherent rule: `Triggers.a(Creature.youControl()).dies()` adds two, and the cost `Costs.RemoveAllCountersFromSelf(EYEBALL)` feeds `DynamicAmounts.countersRemovedAsCost()` as the X of a look-at-the-top-X `Patterns.Library.lookAtTopAndKeep`.
-- `charge`, `time`, `level`, `quest`, `fade`, `vanishing`, `experience`, `age`, `awakening`,
+- `fade` (`CounterType.FADE`): NEM — Parallax Wave. The fading counter (CR 702.32a), hand-lowered beside the display-only `KeywordAbility.fading(n)`: `EntersWithCounters(FADE, n, selfOnly = true)`, an upkeep trigger `If(SourceHasCounter(FADE), RemoveCounters(FADE, 1, Self), otherwise = SacrificeTarget(Self))`, and any `Costs.RemoveCounterFromSelf(FADE)` the card prints. The passive-counter badge displays its count.
+- `charge`, `time`, `level`, `quest`, `vanishing`, `experience`, `age`, `awakening`,
   `blood`, `cage`, `doom`, `storage`, `divinity` (`CounterType.DIVINITY`, a passive counter used by the Myojin
   cycle), `charm`, `music`, `crumble`, `corpse`, `germ`, `ink`, `growth`,
   `hour`, `energy`, `scry`, `aura`, `chapter`, `citation`, `rune`, `scar`, `crux`, `omen`, `secret`, `feather`,

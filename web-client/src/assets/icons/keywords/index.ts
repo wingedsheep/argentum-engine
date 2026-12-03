@@ -256,4 +256,5 @@ export const counterManaClass: Record<string, string> = {
   BLAZE: 'counter-flame',
   FILIBUSTER: 'counter-time',
   EYEBALL: 'counter-skull',
+  FADE: 'counter-time',
 }

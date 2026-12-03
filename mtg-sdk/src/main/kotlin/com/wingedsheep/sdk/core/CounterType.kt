@@ -1045,6 +1045,8 @@ value class CounterType(val name: String) {
          */
         val EYEBALL = CounterType("EYEBALL")
 
+        val FADE = CounterType("FADE")
+
         /** Every counter kind the SDK names, in declaration order. */
         val KNOWN: List<CounterType> = listOf(
             PLUS_ONE_PLUS_ONE,
@@ -1225,6 +1227,7 @@ value class CounterType(val name: String) {
             BLAZE,
             FILIBUSTER,
             EYEBALL,
+            FADE,
         )
 
         /**
