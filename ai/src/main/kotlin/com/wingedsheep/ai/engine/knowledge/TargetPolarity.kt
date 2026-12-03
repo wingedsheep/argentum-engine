@@ -1028,6 +1028,17 @@ object TargetPolarityAnalyzer {
                         slotOf(target, requirements) == slot && polarity == TargetPolarity.HARMFUL
                     } }.let { harmful -> harmful.isNotEmpty() && harmful.all { it is RemoveAllAbilitiesEffect } } ->
                     TargetPolarity.FLEXIBLE
+                // "Put a -1/-1 counter on target creature. Then if its toughness is 1 or greater,
+                // regenerate it" (Gore Vassal): the counter kills a small opposing creature, or is
+                // the toll for shielding one of ours from destruction. Which side it serves is the
+                // creature's toughness and the board's threats, so both stay open for the simulation.
+                readings.toSet() == setOf(TargetPolarity.HARMFUL, TargetPolarity.BENEFICIAL) &&
+                    leaves.filter { leaf -> classify(leaf, definitions, source).any { (target, _) -> slotOf(target, requirements) == slot } }
+                        .let { acting ->
+                            acting.any { it is RegenerateEffect } &&
+                                acting.all { it is RegenerateEffect || (it is AddCountersEffect && (it.counterType.ptDelta?.second ?: 0) < 0) }
+                        } ->
+                    TargetPolarity.FLEXIBLE
                 // "Target player sacrifices a creature, then gains life equal to its toughness"
                 // (Devour Flesh): an edict on an opponent, or a creature we no longer need cashed in
                 // for life on ourselves — which side it serves is the board's to say.

@@ -1,3 +1,56 @@
+// Accorder Paladin
+{
+    "name": "Accorder Paladin",
+    "manaCost": "{1}{W}",
+    "typeLine": "Creature — Human Knight",
+    "oracleText": "Battle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Accorder Paladin:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature attacking",
+                            "excludeSelf": true
+                        }
+                    },
+                    "body": {
+                        "type": "ModifyStats",
+                        "powerModifier": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "toughnessModifier": {
+                            "type": "Fixed",
+                            "amount": 0
+                        },
+                        "target": "IterationEntity"
+                    }
+                },
+                "descriptionOverride": "Battle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "1",
+        "rarity": "UNCOMMON",
+        "artist": "Kekai Kotaki",
+        "flavorText": "\"I fight for the suns, the surface, and everything in between.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/f/df0a4370-729d-40e7-b68b-21902648492d.jpg?1783941394"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Ardent Recruit
 {
     "name": "Ardent Recruit",
@@ -353,6 +406,45 @@
     }
 }
 
+// Corrupted Conscience
+{
+    "name": "Corrupted Conscience",
+    "manaCost": "{3}{U}{U}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nYou control enchanted creature.\nEnchanted creature has infect. (It deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)",
+    "script": {
+        "staticAbilities": [
+            "ControlEnchantedPermanent",
+            {
+                "type": "GrantKeyword",
+                "keyword": "INFECT"
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "22",
+        "rarity": "UNCOMMON",
+        "artist": "Jason Chan",
+        "flavorText": "Karn's creation is now his master.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/2/7276c584-76ed-4c20-a5ea-627c8f7751e6.jpg?1783941389",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "Multiple instances of infect on the same creature are redundant."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Creeping Corrosion
 {
     "name": "Creeping Corrosion",
@@ -392,6 +484,82 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Cryptoplasm
+{
+    "name": "Cryptoplasm",
+    "manaCost": "{1}{U}{U}",
+    "typeLine": "Creature — Shapeshifter",
+    "oracleText": "At the beginning of your upkeep, you may have this creature become a copy of another target creature, except it has this ability.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Cryptoplasm:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayDecide",
+                        "sourceRequiredZone": "Battlefield"
+                    },
+                    "then": {
+                        "type": "EachPermanentBecomesCopyOfTarget",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "affected": "Self",
+                        "exceptions": {
+                            "retainResolvingTriggeredAbility": true
+                        }
+                    },
+                    "descriptionOverride": "Have this creature become a copy of that creature?"
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature",
+                        "excludeSelf": true
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "At the beginning of your upkeep, you may have this creature become a copy of another target creature, except it has this ability."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "23",
+        "rarity": "RARE",
+        "artist": "Eric Deschamps",
+        "flavorText": "\"If left in the enemy's shape too long, it might be lost to them.\"\n—Vy Covalt, Neurok agent",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/5/15a31710-c1d6-45e4-9dbe-a75453a74da0.jpg?1783941388",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "You choose the target for the triggered ability when the ability is put onto the stack. You choose whether or not Cryptoplasm becomes a copy of that creature when the ability resolves."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "The copy effect lasts indefinitely. Often, it will last until it is overwritten by another copy effect (if it copies another creature on a future turn, perhaps.)"
+            },
+            {
+                "date": "2011-06-01",
+                "text": "If another creature becomes a copy of Cryptoplasm, it will become a copy of whatever Cryptoplasm is currently copying (if anything), plus it will have Cryptoplasm's triggered ability."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -451,6 +619,104 @@
         "imageUri": "https://cards.scryfall.io/normal/front/b/a/ba60731f-ed96-4eba-b2de-94965745f35a.jpg"
     },
     "colorIdentityOverride": []
+}
+
+// Distant Memories
+{
+    "name": "Distant Memories",
+    "manaCost": "{2}{U}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "Search your library for a card, exile it, then shuffle. Any opponent may have you put that card into your hand. If no player does, you draw three cards.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Library"
+                    },
+                    "storeAs": "gathered0",
+                    "search": true
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "gathered0",
+                    "selection": {
+                        "type": "ChooseExactly",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "storeSelected": "selected1",
+                    "prompt": "Search your library for a card"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "selected1",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Exile"
+                    },
+                    "storeMovedAs": "moved2"
+                },
+                "ShuffleLibrary",
+                "EmitLibrarySearchedEvent",
+                {
+                    "type": "AnyPlayerMayPay",
+                    "cost": null,
+                    "consequence": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "MoveCollection",
+                                "from": "moved2",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Hand"
+                                }
+                            }
+                        ]
+                    },
+                    "consequenceIfNonePaid": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 3
+                        }
+                    },
+                    "eligiblePlayers": "EachOpponent",
+                    "prompt": "Have your opponent put the exiled card into their hand? If no one does, they draw three cards."
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "24",
+        "rarity": "RARE",
+        "artist": "Karl Kopinski",
+        "flavorText": "\"The fleeting shadows of his primitive self have all but vanished.\"\n—Jin-Gitaxias, Core Augur",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/5/158da0aa-8317-498b-89ed-2f84317fe256.jpg?1783941389",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "The card is exiled face up. Each opponent will know what the card is when deciding whether to have you put it in your hand."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "If no opponent has you put the card into your hand, the card remains exiled."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "In multiplayer formats, your opponents each make the decision in turn order."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
 }
 
 // Dross Ripper
@@ -543,6 +809,73 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Frantic Salvage
+{
+    "name": "Frantic Salvage",
+    "manaCost": "{3}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Put any number of target artifact cards from your graveyard on top of your library.\nDraw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": "ChosenTargets",
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "gathered0",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Library",
+                        "placement": "Top"
+                    },
+                    "order": "ControllerChooses"
+                },
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "unlimited": true,
+                "filter": {
+                    "baseFilter": "artifact own:you",
+                    "zone": "Graveyard"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "6",
+        "artist": "Scott Chou",
+        "flavorText": "\"We will mourn when there is time. For now, we survive.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/f/aff909bc-0bda-4e8a-b7a3-ebc963552246.jpg?1783941394",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "You choose the order of the cards you put on top of your library."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "You can cast this with zero targets. If you do, you'll get to draw a card. However, if you cast this with at least one target and all of those targets become illegal (because another effect has removed them from the graveyard, perhaps), the spell won't resolve and you won't get to draw a card."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -745,6 +1078,77 @@
     "colorIdentityOverride": [
         "BLACK"
     ]
+}
+
+// Gore Vassal
+{
+    "name": "Gore Vassal",
+    "manaCost": "{2}{W}",
+    "typeLine": "Creature — Phyrexian Dog",
+    "oracleText": "Sacrifice this creature: Put a -1/-1 counter on target creature. Then if that creature's toughness is 1 or greater, regenerate it.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Gore Vassal:1",
+                "cost": "CostSacrificeSelf",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "MINUS_ONE_MINUS_ONE",
+                            "count": 1,
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "EntityMatches",
+                                    "entity": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    },
+                                    "filter": "creature tou>=1"
+                                }
+                            },
+                            "then": {
+                                "type": "Regenerate",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "7",
+        "rarity": "UNCOMMON",
+        "artist": "Matt Cavotta",
+        "flavorText": "\"Rid them of their unfaithful organs. Bring new hearts to the unbelievers.\"\n—*Tome of Machines*, verse 1703",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/2/c2889bba-58a8-46e1-959c-0fd38c1732f9.jpg?1783941393"
+    }
 }
 
 // Green Sun's Zenith
@@ -1324,6 +1728,137 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Leonin Relic-Warder
+{
+    "name": "Leonin Relic-Warder",
+    "manaCost": "{W}{W}",
+    "typeLine": "Creature — Cat Cleric",
+    "oracleText": "When this creature enters, you may exile target artifact or enchantment.\nWhen this creature leaves the battlefield, return the exiled card to the battlefield under its owner's control.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Leonin Relic-Warder:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "ExileUntilLeaves",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "optional": true,
+                    "filter": {
+                        "baseFilter": "artifact|enchantment"
+                    },
+                    "id": "t0"
+                }
+            },
+            {
+                "id": "Leonin Relic-Warder:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": "FromLinkedExile",
+                            "storeAs": "linked_return"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "linked_return",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            },
+                            "underOwnersControl": true
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "10",
+        "rarity": "UNCOMMON",
+        "artist": "Greg Staples",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/d/dd0900e1-df78-466d-b747-33f22c273d67.jpg?1783941392",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "If Leonin Relic-Warder leaves the battlefield before its first ability has resolved, its second ability will trigger and when it resolves, do nothing. Then its first ability will resolve and exile the targeted artifact or enchantment with no way to return it to the battlefield."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Loxodon Partisan
+{
+    "name": "Loxodon Partisan",
+    "manaCost": "{4}{W}",
+    "typeLine": "Creature — Elephant Soldier",
+    "oracleText": "Battle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Loxodon Partisan:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature attacking",
+                            "excludeSelf": true
+                        }
+                    },
+                    "body": {
+                        "type": "ModifyStats",
+                        "powerModifier": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "toughnessModifier": {
+                            "type": "Fixed",
+                            "amount": 0
+                        },
+                        "target": "IterationEntity"
+                    }
+                },
+                "descriptionOverride": "Battle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "12",
+        "artist": "Matt Stewart",
+        "flavorText": "\"This war is not about loxodon or leonin, Sylvok or Auriok. To defeat these rotters, we must do it together.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/4/a4a76016-96a1-40f5-9002-4b3bed65cd5c.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -1984,6 +2519,84 @@
     "colorIdentityOverride": []
 }
 
+// Phyrexian Rebirth
+{
+    "name": "Phyrexian Rebirth",
+    "manaCost": "{4}{W}{W}",
+    "typeLine": "Sorcery",
+    "oracleText": "Destroy all creatures, then create an X/X colorless Phyrexian Horror artifact creature token, where X is the number of creatures destroyed this way.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "filter": "creature"
+                            },
+                            "storeAs": "destroyAll_gathered"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "destroyAll_gathered",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Destroy",
+                            "storeMovedAs": "stored0"
+                        }
+                    ]
+                },
+                {
+                    "type": "CreateToken",
+                    "power": 0,
+                    "toughness": 0,
+                    "colors": [],
+                    "creatureTypes": [
+                        "Phyrexian",
+                        "Horror"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/a/a/aa53489d-7e4e-461c-9eed-406ecf7c7abc.jpg?1783916641",
+                    "dynamicPower": {
+                        "type": "VariableReference",
+                        "variableName": "stored0_count"
+                    },
+                    "dynamicToughness": {
+                        "type": "VariableReference",
+                        "variableName": "stored0_count"
+                    },
+                    "artifactToken": true
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "15",
+        "rarity": "RARE",
+        "artist": "Scott Chou",
+        "flavorText": "As long as one drop of the oil exists, the joyous work continues.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/6/36b7536d-6b0b-4906-ba88-7fcfe9b854ee.jpg?1783941390",
+        "rulings": [
+            {
+                "date": "2013-07-01",
+                "text": "If a creature regenerates or has indestructible, it won't be counted when determining the value of X."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "Any triggered abilities that trigger because a creature was destroyed won't be put onto the stack until after Phyrexian Rebirth finishes resolving. This means the Horror creature token can be targeted by those abilities, if applicable."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Phyrexian Revoker
 {
     "name": "Phyrexian Revoker",
@@ -2112,6 +2725,31 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Priests of Norn
+{
+    "name": "Priests of Norn",
+    "manaCost": "{2}{W}",
+    "typeLine": "Creature — Phyrexian Cleric",
+    "oracleText": "Vigilance\nInfect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 4
+    },
+    "keywords": [
+        "VIGILANCE",
+        "INFECT"
+    ],
+    "metadata": {
+        "collectorNumber": "16",
+        "artist": "Igor Kieryluk",
+        "flavorText": "\"May our blessings sever the tongues of the forsaken.\"\n—Elesh Norn, Grand Cenobite",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/9/a978c49d-483a-42fe-971c-858288d07e40.jpg?1783941395"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -2518,6 +3156,93 @@
     ]
 }
 
+// Serum Raker
+{
+    "name": "Serum Raker",
+    "manaCost": "{2}{U}{U}",
+    "typeLine": "Creature — Phyrexian Drake",
+    "oracleText": "Flying\nWhen this creature dies, each player discards a card.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Serum Raker:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "ActivePlayerFirst"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromZone",
+                                            "zone": "Hand"
+                                        },
+                                        "storeAs": "hand"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "hand",
+                                        "selection": {
+                                            "type": "ChooseExactly",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "storeSelected": "chosenToDiscard",
+                                        "prompt": "Choose a card to discard"
+                                    }
+                                ]
+                            },
+                            "collectCollections": {
+                                "chosenToDiscard": "discarded_by_each_player"
+                            }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "discarded_by_each_player",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Discard"
+                        }
+                    ]
+                },
+                "descriptionOverride": "When this creature dies, each player discards a card."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "31",
+        "artist": "Austin Hsu",
+        "flavorText": "The serum from the blinkmoths they gather greases the joints of witch engines.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/1/f157d08a-7cd7-4120-a8bb-1b50fa0ba99b.jpg?1783941387"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Shimmer Myr
 {
     "name": "Shimmer Myr",
@@ -2817,6 +3542,75 @@
     ]
 }
 
+// Spire Serpent
+{
+    "name": "Spire Serpent",
+    "manaCost": "{4}{U}",
+    "typeLine": "Creature — Serpent",
+    "oracleText": "Defender\nMetalcraft — As long as you control three or more artifacts, this creature gets +2/+2 and can attack as though it didn't have defender.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 5
+    },
+    "keywords": [
+        "DEFENDER"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 2,
+                    "toughnessBonus": 2,
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "artifact"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 3
+                    }
+                }
+            },
+            {
+                "type": "CanAttackDespiteDefender",
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "artifact"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 3
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "32",
+        "artist": "Johann Bodin",
+        "flavorText": "A mirror to draw its eye, a rod to rouse its rage, and a sword to break its bonds.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/a/9a14e2a4-484b-46e4-a5a1-c66cb13be178.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Spread the Sickness
 {
     "name": "Spread the Sickness",
@@ -2857,6 +3651,64 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Steel Sabotage
+{
+    "name": "Steel Sabotage",
+    "manaCost": "{U}",
+    "typeLine": "Instant",
+    "oracleText": "Choose one —\n• Counter target artifact spell.\n• Return target artifact to its owner's hand.",
+    "script": {
+        "spellEffect": {
+            "type": "Modal",
+            "modes": [
+                {
+                    "effect": "Counter",
+                    "targetRequirements": [
+                        {
+                            "type": "TargetObject",
+                            "filter": {
+                                "baseFilter": "artifact",
+                                "zone": "Stack"
+                            },
+                            "id": "t0"
+                        }
+                    ],
+                    "description": "Counter target artifact spell"
+                },
+                {
+                    "effect": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t1"
+                        },
+                        "destination": "Hand"
+                    },
+                    "targetRequirements": [
+                        {
+                            "type": "TargetObject",
+                            "filter": {
+                                "baseFilter": "artifact"
+                            },
+                            "id": "t1"
+                        }
+                    ],
+                    "description": "Return target artifact to its owner's hand"
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "33",
+        "artist": "Daarken",
+        "flavorText": "\"You are hopelessly obsolete, my brothers. Come and join the Great Work.\"\n—Rhmir, Hand of the Augur",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/b/bb40de7c-1905-4615-844b-4abc231fb01e.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -2964,6 +3816,31 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Tine Shrike
+{
+    "name": "Tine Shrike",
+    "manaCost": "{3}{W}",
+    "typeLine": "Creature — Phyrexian Bird",
+    "oracleText": "Flying\nInfect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING",
+        "INFECT"
+    ],
+    "metadata": {
+        "collectorNumber": "17",
+        "artist": "Adrian Smith",
+        "flavorText": "A new bird of prey—one that hunts sentience.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/4/845b665e-8236-4ab9-bee4-414f075461d2.jpg?1783941390"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -3262,6 +4139,63 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Victory's Herald
+{
+    "name": "Victory's Herald",
+    "manaCost": "{3}{W}{W}{W}",
+    "typeLine": "Creature — Angel",
+    "oracleText": "Flying\nWhenever this creature attacks, attacking creatures gain flying and lifelink until end of turn.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Victory's Herald:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature attacking"
+                        }
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "FLYING",
+                                "target": "IterationEntity"
+                            },
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "LIFELINK",
+                                "target": "IterationEntity"
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "18",
+        "rarity": "RARE",
+        "artist": "rk post",
+        "flavorText": "The corruption stirred the heavens above, awaking a shining champion.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/c/ac76f857-faf6-482d-a82e-7ff681f8007b.jpg?1783941390"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
