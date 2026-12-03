@@ -269,26 +269,38 @@ class StateProjector {
             filterResolver.isCreatureDependentFilter(filter) ||
                 (filterResolver.isCreatureStatusDependentFilter(filter) && !changesCreatureType(effect.modification))
         }
-        // They wait only for the effects that change creature status, though (CR 613.8b): a later
-        // plain effect — Turn to Frog's "becomes a Frog" after Xenograft's "each creature you control
-        // is the chosen type" — still applies after them, by timestamp.
-        val lastStatusChange = plainTypeEffects.indexOfLast { changesCreatureType(it.modification) }
-        for (effect in plainTypeEffects.take(lastStatusChange + 1)) {
-            effectApplicator.applyEffect(
-                effect.copy(affectedEntities = lockAffected(effect, effect.affectedEntities)),
-                state,
-                projectedValues
-            )
-        }
-        for ((effect, dependent) in mergeByTimestamp(plainTypeEffects.drop(lastStatusChange + 1), creatureDependentTypeEffects)) {
-            val resolved = if (!dependent) effect.affectedEntities else effect.affectsFilter
+        // Each waits only for what it depends on, though (CR 613.8b): an animation that could bring a
+        // permanent into or out of its group, or an effect the dependency sort put ahead of it. Any
+        // other plain effect keeps timestamp order with it — Turn to Frog's "becomes a Frog" after
+        // Xenograft's "each creature you control is the chosen type" still overrides the chosen type.
+        val sortedIndex = typeLayerEffects.withIndex().associate { (index, effect) -> System.identityHashCode(effect) to index }
+        val waits = HashMap<Pair<Int, Int>, Boolean>()
+        fun waitsFor(dependent: ContinuousEffect, plain: ContinuousEffect): Boolean =
+            waits.getOrPut(System.identityHashCode(dependent) to System.identityHashCode(plain)) {
+                val sortedAhead = sortedIndex.getValue(System.identityHashCode(plain)) <
+                    sortedIndex.getValue(System.identityHashCode(dependent)) && plain.timestamp > dependent.timestamp
+                sortedAhead || (changesCreatureType(plain.modification) &&
+                    animationReaches(state, dependent, plain, projectedValues))
+            }
+        fun apply(effect: ContinuousEffect, reResolve: Boolean) {
+            val resolved = if (!reResolve) effect.affectedEntities else effect.affectsFilter
                 ?.let { filterResolver.resolveAffectedEntities(state, effect.sourceId, it, projectedValues, effect.controllerId) }
                 ?: effect.affectedEntities
-            effectApplicator.applyEffect(
-                effect.copy(affectedEntities = lockAffected(effect, resolved)),
-                state,
-                projectedValues
-            )
+            effectApplicator.applyEffect(effect.copy(affectedEntities = lockAffected(effect, resolved)), state, projectedValues)
+        }
+        val pending = creatureDependentTypeEffects.toMutableList()
+        var next = 0
+        while (next < plainTypeEffects.size || pending.isNotEmpty()) {
+            val upcoming = plainTypeEffects.getOrNull(next)
+            val ready = pending.firstOrNull { dependent ->
+                (upcoming == null || dependent.timestamp < upcoming.timestamp) &&
+                    (next until plainTypeEffects.size).none { waitsFor(dependent, plainTypeEffects[it]) }
+            }
+            when {
+                ready != null -> { apply(ready, reResolve = true); pending.remove(ready) }
+                upcoming != null -> { apply(upcoming, reResolve = false); next++ }
+                else -> { pending.forEach { apply(it, reResolve = true) }; pending.clear() }
+            }
         }
 
         // CR 205.1a: "If an object's card type is removed, the subtypes correlated with that card
@@ -1403,24 +1415,30 @@ class StateProjector {
     }
 
     /**
-     * [plain] and [dependent] (each already in application order) merged by timestamp, each
-     * paired with whether it came from [dependent]; on a tie the plain effect goes first.
+     * Whether [animation] (an effect changing creature status) could change which permanents
+     * [dependent]'s group holds (CR 613.8a): one of the permanents it animates or un-animates would
+     * fall on the other side of the group's filter were its creature status flipped. An opponent's
+     * crewed Vehicle doesn't reach Xenograft's "each creature you control".
      */
-    private fun mergeByTimestamp(
-        plain: List<ContinuousEffect>,
-        dependent: List<ContinuousEffect>,
-    ): List<Pair<ContinuousEffect, Boolean>> {
-        val merged = ArrayList<Pair<ContinuousEffect, Boolean>>(plain.size + dependent.size)
-        var p = 0
-        var d = 0
-        while (p < plain.size || d < dependent.size) {
-            merged += if (d >= dependent.size || (p < plain.size && plain[p].timestamp <= dependent[d].timestamp)) {
-                plain[p++] to false
-            } else {
-                dependent[d++] to true
-            }
+    private fun animationReaches(
+        state: GameState,
+        dependent: ContinuousEffect,
+        animation: ContinuousEffect,
+        projectedValues: Map<EntityId, MutableProjectedValues>,
+    ): Boolean {
+        val filter = dependent.affectsFilter ?: return false
+        val touched = animation.affectedEntities.filter { it in projectedValues }
+        if (touched.isEmpty()) return false
+        val flipped = projectedValues.toMutableMap()
+        for (id in touched) {
+            val values = projectedValues.getValue(id)
+            val types = values.types.toMutableSet()
+            if (!types.remove("CREATURE")) types.add("CREATURE")
+            flipped[id] = values.copy(types = types)
         }
-        return merged
+        val before = filterResolver.resolveAffectedEntities(state, dependent.sourceId, filter, projectedValues, dependent.controllerId)
+        val after = filterResolver.resolveAffectedEntities(state, dependent.sourceId, filter, flipped, dependent.controllerId)
+        return touched.any { (it in before) != (it in after) }
     }
 
     /** Whether [modification] grants, removes or sets the CREATURE card type — an animation. */

@@ -7,8 +7,10 @@ import com.wingedsheep.engine.core.OptionChosenResponse
 import com.wingedsheep.engine.core.PaymentStrategy
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
+import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.mtg.sets.definitions.ktk.cards.ChiefOfTheEdge
 import com.wingedsheep.mtg.sets.definitions.m10.cards.RuneclawBear
 import com.wingedsheep.mtg.sets.definitions.m12.cards.TurnToFrog
 import com.wingedsheep.mtg.sets.definitions.m21.cards.ConclaveMentor
@@ -25,6 +27,11 @@ import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.mechanics.layers.Layer
+import com.wingedsheep.engine.mechanics.layers.SerializableModification
+import com.wingedsheep.engine.mechanics.layers.addFloatingEffect
+import com.wingedsheep.sdk.scripting.Duration
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -39,7 +46,7 @@ class XenograftScenarioTest : FunSpec({
         registerCards(
             TestCards.all + listOf(
                 Xenograft, BramblewoodParagon, RuneclawBear, TurnToFrog, ConclaveMentor, RaiseTheAlarm, Zombify,
-                TitanicBulvox, SpiderPunk
+                TitanicBulvox, SpiderPunk, ChiefOfTheEdge
             )
         )
         initMirrorMatch(deck = Deck.of("Forest" to 40), skipMulligans = true)
@@ -103,7 +110,7 @@ class XenograftScenarioTest : FunSpec({
 
         d.cast(me, "Raise the Alarm")
         d.bothPass()
-        val tokens = d.getCreatures(me).filter { d.getCardName(it) == "Soldier Token" || d.getCardName(it) == "Soldier" }
+        val tokens = d.getCreatures(me).filter { d.state.getEntity(it)?.has<TokenComponent>() == true }
         tokens.map { d.counters(it) } shouldBe listOf(1, 1)
 
         d.moveToGraveyard(xenograft)
@@ -142,8 +149,25 @@ class XenograftScenarioTest : FunSpec({
         d.counters(morph) shouldBe 1
         d.state.projectedState.getSubtypes(morph) shouldBe setOf("Warrior")
         d.events.filterIsInstance<CountersAddedEvent>().last().entityName shouldBe "Face-down creature"
-        // The type it gained counts for filters too: Paragon's counter gives it trample.
+        // Paragon's trample reaches it through the counter.
         d.state.projectedState.hasKeyword(morph, Keyword.TRAMPLE) shouldBe true
+    }
+
+    test("a face-down creature is the chosen type to a lord, but a creature spell isn't") {
+        val d = driver()
+        val me = d.activePlayer!!
+        d.putCreatureOnBattlefield(me, "Chief of the Edge")
+        d.xenograft(me, "Warrior")
+        val morph = d.cast(me, "Titanic Bulvox", faceDown = true)
+        d.bothPass()
+        // Chief of the Edge: other Warrior creatures you control get +1/+0.
+        d.state.projectedState.getPower(morph) shouldBe 3
+        d.state.projectedState.getToughness(morph) shouldBe 2
+
+        val spell = d.cast(me, "Runeclaw Bear")
+        d.state.projectedState.hasSubtype(spell, "Warrior") shouldBe false
+        d.bothPass()
+        d.state.projectedState.hasSubtype(spell, "Warrior") shouldBe true
     }
 
     test("a creature that will be a Spider is asked for Spider-Punk's granted riot") {
@@ -167,5 +191,27 @@ class XenograftScenarioTest : FunSpec({
         d.state.projectedState.getSubtypes(bear) shouldBe setOf("Frog")
         d.xenograft(me, "Elf")
         d.state.projectedState.getSubtypes(bear) shouldBe setOf("Frog", "Elf")
+    }
+
+    test("an opponent's animation doesn't make Xenograft wait past a later Turn to Frog") {
+        val d = driver()
+        val me = d.activePlayer!!
+        val opponent = d.getOpponent(me)
+        val bear = d.putCreatureOnBattlefield(me, "Runeclaw Bear")
+        d.xenograft(me, "Warrior")
+        d.cast(me, "Turn to Frog", listOf(ChosenTarget.Permanent(bear)))
+        d.bothPass()
+        // Opponent's land becomes a creature after the Frog: not one Xenograft could ever reach.
+        val land = d.putLandOnBattlefield(opponent, "Island")
+        d.replaceState(d.state.addFloatingEffect(
+            layer = Layer.TYPE,
+            modification = SerializableModification.AddType("CREATURE"),
+            affectedEntities = setOf(land),
+            duration = Duration.EndOfTurn,
+            context = EffectContext(sourceId = null, controllerId = opponent),
+            timestamp = d.state.timestamp + 100
+        ))
+        d.state.projectedState.isCreature(land) shouldBe true
+        d.state.projectedState.getSubtypes(bear) shouldBe setOf("Frog")
     }
 })

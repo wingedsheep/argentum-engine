@@ -523,10 +523,19 @@ object EntersWithReplacements {
     ): Pair<GameState, List<GameEvent>> {
         var newState = state
         val events = mutableListOf<GameEvent>()
-        val entityName = nameVisibleToAll(
-            entrantView(newState, enteringEntityId), enteringEntityId,
-            newState.getEntity(enteringEntityId)?.get<CardComponent>()?.name ?: ""
-        )
+        // A face-down entrant (CR 708.2a) is named as it will be once it stands on the battlefield.
+        val entityName = newState.getEntity(enteringEntityId)?.get<CardComponent>()?.name.orEmpty().let { name ->
+            if (newState.getEntity(enteringEntityId)?.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>() == true) {
+                nameVisibleToAll(entrantView(newState, enteringEntityId), enteringEntityId, name)
+            } else name
+        }
+        // The entrant judged as it will be (CR 614.12), rebuilt only when an applied replacement changed it.
+        var viewOf: GameState? = null
+        var view: GameState = newState
+        fun entrant(): GameState {
+            if (viewOf !== newState) { view = entrantView(newState, enteringEntityId); viewOf = newState }
+            return view
+        }
 
         val sources = mutableListOf<GlobalReplacementSource>()
         val sourceState = replacementSourceState ?: newState
@@ -568,7 +577,7 @@ object EntersWithReplacements {
                 val applied = when (effect) {
                     is EntersWithCounters -> {
                         if (effect.selfOnly) continue
-                        if (!matchesEnterFilter(effect.appliesTo, enteringEntityId, sourceId, sourceControllerId, newState, predicateEvaluator = predicateEvaluator)) continue
+                        if (!matchesEnterFilter(effect.appliesTo, enteringEntityId, sourceId, sourceControllerId, entrant(), predicateEvaluator = predicateEvaluator)) continue
                         if (effect.condition != null) {
                             // A non-self "enters with counters" condition describes the ENTERING
                             // creature ("it was cast from your graveyard", Leonardo), not the
@@ -597,7 +606,7 @@ object EntersWithReplacements {
                     }
                     is EntersWithDynamicCounters -> {
                         if (!effect.otherOnly) continue
-                        if (!matchesEnterFilter(effect.appliesTo, enteringEntityId, sourceId, sourceControllerId, newState, predicateEvaluator = predicateEvaluator)) continue
+                        if (!matchesEnterFilter(effect.appliesTo, enteringEntityId, sourceId, sourceControllerId, entrant(), predicateEvaluator = predicateEvaluator)) continue
                         val counterType = effect.counterType
                         // An "enters with N counters" count always describes the ENTERING object,
                         // not the replacement source — the counters go on the entering permanent and
@@ -634,7 +643,7 @@ object EntersWithReplacements {
                     }
                     is EntersWithKeywords -> {
                         if (effect.selfOnly) continue
-                        if (!matchesEnterFilter(effect.appliesTo, enteringEntityId, sourceId, sourceControllerId, newState, predicateEvaluator = predicateEvaluator)) continue
+                        if (!matchesEnterFilter(effect.appliesTo, enteringEntityId, sourceId, sourceControllerId, entrant(), predicateEvaluator = predicateEvaluator)) continue
                         // Like the counters branch above: the condition describes the ENTERING
                         // permanent; controllerId stays the source's controller.
                         if (effect.condition != null) {
@@ -658,7 +667,7 @@ object EntersWithReplacements {
                     }
                     is EntersAs -> {
                         if (effect.selfOnly) continue
-                        if (!matchesEnterFilter(effect.appliesTo, enteringEntityId, sourceId, sourceControllerId, newState, predicateEvaluator = predicateEvaluator)) continue
+                        if (!matchesEnterFilter(effect.appliesTo, enteringEntityId, sourceId, sourceControllerId, entrant(), predicateEvaluator = predicateEvaluator)) continue
                         // The condition describes the ENTERING permanent, as on the branches above.
                         if (effect.condition != null) {
                             val condContext = EffectContext(
@@ -811,7 +820,7 @@ object EntersWithReplacements {
 
     /**
      * Does [enteringEntityId] match the `appliesTo` filter of a replacement carried by
-     * [replacementSourceId]?
+     * [replacementSourceId]? [view] has it standing on the battlefield ([entrantView]).
      *
      * `sourceId` in the predicate context is the **replacement's source**, not the entering
      * permanent: `appliesTo` describes the affected permanents *relative to the source*, so
@@ -825,7 +834,7 @@ object EntersWithReplacements {
         enteringEntityId: EntityId,
         replacementSourceId: EntityId,
         sourceControllerId: EntityId,
-        state: GameState,
+        view: GameState,
         predicateEvaluator: PredicateEvaluator
     ): Boolean {
         if (event !is com.wingedsheep.sdk.scripting.EventPattern.ZoneChangeEvent) return false
@@ -836,7 +845,6 @@ object EntersWithReplacements {
             sourceId = replacementSourceId,
             controllerId = sourceControllerId
         )
-        val view = entrantView(state, enteringEntityId)
         return predicateEvaluator.matches(view, view.projectedState, enteringEntityId, filter, predicateContext)
     }
 

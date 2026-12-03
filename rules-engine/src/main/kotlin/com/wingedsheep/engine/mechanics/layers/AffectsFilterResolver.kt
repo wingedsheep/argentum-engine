@@ -1273,18 +1273,32 @@ internal class AffectsFilterResolver(
 }
 
 /**
- * The keywords a [AffectsFilter.Generic] filter's card predicates read, looking through
- * `And`/`Or`/`Not`; empty for every other filter shape.
+ * True when [filter] picks its objects by subtype ("other Goblins", "non-Human creatures",
+ * "creatures of the chosen type"), looking through `And`/`Or`/`Not`.
  */
-/** True when [filter] picks its objects by subtype ("other Goblins", "creatures of the chosen type"). */
 internal fun readsSubtypes(filter: AffectsFilter): Boolean =
     filter is AffectsFilter.OtherCreaturesWithSubtype ||
         filter is AffectsFilter.WithSubtype ||
         (filter is AffectsFilter.Generic && (
-            filter.groupFilter.baseFilter.cardPredicates.any { it is CardPredicate.HasSubtype } ||
+            filter.groupFilter.baseFilter.cardPredicates.any(::readsSubtypes) ||
                 filter.groupFilter.chosenSubtypeKey != null
             ))
 
+private fun readsSubtypes(predicate: CardPredicate): Boolean = when (predicate) {
+    is CardPredicate.HasSubtype, is CardPredicate.NotSubtype, is CardPredicate.HasAnyOfSubtypes,
+    is CardPredicate.HasBasicLandType, CardPredicate.HasChosenSubtype, is CardPredicate.HasSubtypeFromVariable,
+    is CardPredicate.HasSubtypeInStoredList, is CardPredicate.HasSubtypeInEachStoredGroup,
+    is CardPredicate.SharesCreatureTypeWith -> true
+    is CardPredicate.Not -> readsSubtypes(predicate.predicate)
+    is CardPredicate.And -> predicate.predicates.any(::readsSubtypes)
+    is CardPredicate.Or -> predicate.predicates.any(::readsSubtypes)
+    else -> false
+}
+
+/**
+ * The keywords a [AffectsFilter.Generic] filter's card predicates read, looking through
+ * `And`/`Or`/`Not`; empty for every other filter shape.
+ */
 internal fun keywordsReadBy(filter: AffectsFilter): Set<Keyword> {
     if (filter !is AffectsFilter.Generic) return emptySet()
     return keywordsReadBy(filter.groupFilter.baseFilter)
