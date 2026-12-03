@@ -664,7 +664,7 @@ Angelic Exaltation
 Angelic Field Marshal
 Angelic Gift
 Angelic Guardian
-Angelic Intervention	timing: GrantProtectionFromColorlessOrChosenColorEffect
+Angelic Intervention
 Angelic Observer
 Angelic Overseer
 Angelic Page
@@ -1524,6 +1524,7 @@ Barrin, Tolarian Archmage
 Barrow Naughty
 Barrow Witches
 Barrow-Blade
+Barrowgoyf
 Barrowin of Clan Undurr
 Bartel Runeaxe
 Barter in Blood
@@ -2258,6 +2259,7 @@ Bone Miser
 Bone Picker
 Bone Pit Brute
 Bone Saw
+Bone Shards
 Bone Splinters
 Bone to Ash
 Bone-Cairn Butcher
@@ -4564,6 +4566,7 @@ Dazzling Ramparts
 Dazzling Reflection
 Dazzling Theater // Prop Room
 De-evolve
+Dead // Gone
 Dead Drop
 Dead Man's Chest
 Dead Reveler
@@ -5353,6 +5356,7 @@ Dragon's Eye Sentry
 Dragon's Fire
 Dragon's Hoard
 Dragon's Prey
+Dragon's Rage Channeler
 Dragon-Scarred Bear
 Dragon-Style Twins
 Dragonback Assault
@@ -6928,6 +6932,7 @@ Fight or Flight
 Fight with Fire
 Fighter Class
 Fighting Drake
+Figure of Destiny
 Figure of Fable
 Filigree Angel
 Filigree Attendant
@@ -7157,6 +7162,7 @@ Flicker of Fate
 Flickerform	polarity: Aura>CreateDelayedTriggerEffect; polarity: Aura>GatherCardsEffect; polarity: Aura>MoveCollectionEffect
 Flickering Hound
 Flickering Ward
+Flickerwisp
 Flight
 Flight Spellbomb
 Flight of Equenauts
@@ -8011,6 +8017,7 @@ Gitaxian Raptor
 Give // Take
 Give In to Violence
 Give No Ground
+Giver of Runes
 Gix's Caress
 Gix's Command
 Gix, Yawgmoth Praetor	intent: GatedEffect
@@ -8240,6 +8247,7 @@ Goblin Dirigible
 Goblin Dynamo
 Goblin Electromancer
 Goblin Elite Infantry
+Goblin Engineer
 Goblin Fire Fiend
 Goblin Firebomb
 Goblin Firebug
@@ -9600,6 +9608,7 @@ Hulking Metamorph
 Hulking Ogre
 Hulking Raptor
 Hulkling, Burgeoning Bruiser
+Hullbreacher
 Hullbreaker Horror
 Hullcarver
 Hulldrifter
@@ -10027,6 +10036,7 @@ Innocuous Rat
 Innovative Commons
 Inordinate Rage
 Inquisition
+Inquisition of Kozilek
 Inquisitive Glimmer
 Inquisitive Puppet
 Inquisitor Exarch
@@ -11445,6 +11455,7 @@ Lier, Disciple of the Drowned
 Liesa, Forgotten Archangel
 Lieutenant Commander Data
 Lieutenant Kirtar
+Life // Death
 Life Chisel
 Life Goes On
 Life Insurance
@@ -12382,6 +12393,7 @@ Memory Deluge
 Memory Drain
 Memory Guardian
 Memory Jar
+Memory Lapse
 Memory Leak
 Memory Theft
 Memory Trap
@@ -13176,6 +13188,7 @@ Mysterious Pathlighter
 Mysterious Stranger	polarity: CastFromCollectionWithoutPayingCostEffect; polarity: CopyCollectionIntoCollectionEffect; polarity: Pipeline(ChosenTargets→exile)
 Mysterious Tome
 Mystic Archaeologist
+Mystic Confluence
 Mystic Denial
 Mystic Forge	intent: Pipeline(TopOfLibrary→exile)
 Mystic Genesis
@@ -14108,6 +14121,7 @@ Otter-Penguin
 Otterball Antics
 Oubliette	intent: PhaseInLinkedToSourceEffect; polarity: PhaseOutUntilLeavesEffect
 Ouroboroid
+Oust
 Out Cold
 Out of Air
 Out of the Way
@@ -14264,6 +14278,7 @@ Paragon of Gathering Mists
 Paragon of Modernity
 Paragon of New Dawns
 Paragon of Open Graves
+Parallax Wave
 Parallel Lives
 Parallel Thoughts
 Paralyze	intent: GatedEffect
@@ -15209,6 +15224,8 @@ Pyroclasm
 Pyroclastic Elemental
 Pyroclastic Hellion
 Pyroconvergence
+Pyrogoyf
+Pyrokinesis
 Pyromancer's Assault
 Pyromancer's Gauntlet
 Pyromancer's Goggles
@@ -17217,6 +17234,7 @@ Seasoned Cryomancer
 Seasoned Dungeoneer	intent: TakeDesignationEffect
 Seasoned Hallowblade
 Seasoned Marshal
+Seasoned Pyromancer
 Seasoned Warrenguard
 Seasons Past
 Seat of the Synod
@@ -18643,6 +18661,7 @@ Spellheart Chimera
 Spellkeeper Weird
 Spellrune Painter
 Spellscorn Coven
+Spellseeker
 Spellskite
 Spellstutter Sprite
 Spelltwine
@@ -19171,6 +19190,7 @@ Stonecoil Serpent
 Stonefare Crocodile
 Stoneforge Acolyte
 Stoneforge Masterwork
+Stoneforge Mystic
 Stonefury
 Stonehorn Chanter
 Stonehorn Dignitary
@@ -20737,6 +20757,7 @@ Tide Skimmer
 Tide of War
 Tidebinder Mage
 Tidecaller Mentor
+Tidehollow Sculler	intent: Pipeline(FromLinkedExile→hand)
 Tidehollow Strix
 Tidepool Turtle
 Tideshaper Mystic	intent: ChooseOptionEffect; intent: SetLandTypeEffect; polarity: SetLandTypeEffect
@@ -20772,6 +20793,7 @@ Time Ebb
 Time Elemental
 Time Reversal
 Time Sieve
+Time Spiral
 Time Stop
 Time Vault
 Time Walk
@@ -21526,6 +21548,7 @@ Unexpected Fangs
 Unexpected Request	polarity: CreateDelayedTriggerEffect
 Unexpected Results
 Unexpected Windfall
+Unexpectedly Absent
 Unexplained Disappearance
 Unexplained Vision
 Unexplored Territory
@@ -21543,6 +21566,7 @@ Unhinge
 Unholy Annex // Ritual Chamber
 Unholy Citadel
 Unholy Grotto
+Unholy Heat
 Unholy Hunger
 Unholy Indenture	polarity: Aura>MoveToZoneEffect
 Unholy Officiant
@@ -21629,6 +21653,7 @@ Unyielding Gatekeeper	polarity: MoveToZoneEffect
 Unyielding Krumar
 Up the Beanstalk
 Updraft Elemental
+Upheaval
 Upriser Renegade
 Upwelling
 Ur-Drago
