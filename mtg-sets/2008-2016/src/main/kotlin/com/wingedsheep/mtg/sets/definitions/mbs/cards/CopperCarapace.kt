@@ -31,9 +31,9 @@ val CopperCarapace = card("Copper Carapace") {
 
     metadata {
         rarity = Rarity.COMMON
-        collectorNumber = "205"
+        collectorNumber = "102"
         artist = "Franz Vohwinkel"
         flavorText = "\"We will fight as they do: our flesh protected behind metal.\"\n—Tae Aquil, Viridian weaponsmith"
-        imageUri = "https://cards.scryfall.io/normal/front/2/4/24eb220b-3ff1-4396-87e3-7aaaa1098691.jpg"
+        imageUri = "https://cards.scryfall.io/normal/front/6/0/60ccb013-4641-400f-a035-86030ac55582.jpg?1783941370"
     }
 }
