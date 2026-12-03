@@ -1,0 +1,1 @@
+- #PR The AI reads a pile every player stocks from their library and casts from for free (Knowledge Pool) as banked free spells instead of an unread imprint

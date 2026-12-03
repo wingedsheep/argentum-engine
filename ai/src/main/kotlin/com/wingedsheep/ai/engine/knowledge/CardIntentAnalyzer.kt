@@ -1622,10 +1622,23 @@ object CardIntentAnalyzer {
         // "{X}, {T}: Copy the exiled card. You may cast the copy without paying its mana cost"
         // (Isochron Scepter, Elite Arcanist): an ability casting the pile — or copies of it — for
         // free makes every card put there a banked [IntentTag.FREE_SPELL].
-        if (scripts.any { script -> EffectWalker.slots(script).any { castsPileFree(EffectWalker.leaves(it.effect)) } }) {
+        if (scripts.any { script -> EffectWalker.slots(script).any { castsPileFree(throughPlayerLoops(EffectWalker.leaves(it.effect)) { e -> EffectWalker.payoffLeaves(e) }) } }) {
             add(IntentTag.FREE_SPELL)
         }
     }
+
+    /**
+     * [leaves] with every loop over players opened onto its body's [walk]: "each player exiles the
+     * top three cards of their library" (Knowledge Pool's imprint) fills the pile one player at a
+     * time, and "that player exiles it … may cast a spell from among other cards exiled with this"
+     * casts from it in the triggering player's frame. Who the body's `you` is changes nothing about
+     * the pile the cards go into or come out of.
+     */
+    private fun throughPlayerLoops(leaves: List<Effect>, walk: (Effect) -> List<Effect>): List<Effect> =
+        leaves.flatMap { leaf ->
+            if (leaf is ForEachEffect && leaf.space is IterationSpace.Players) throughPlayerLoops(walk(leaf.body), walk)
+            else listOf(leaf)
+        }
 
     /** Whether [leaves] gather the source's linked-exile pile and cast it, or copies of it, without paying. */
     private fun castsPileFree(leaves: List<Effect>): Boolean {
@@ -1756,7 +1769,7 @@ object CardIntentAnalyzer {
      */
     private fun pileFillTags(root: Effect, pileCast: Set<IntentTag>): Set<IntentTag> {
         if (pileCast.isEmpty()) return emptySet()
-        val leaves = readingLeaves(root)
+        val leaves = throughPlayerLoops(readingLeaves(root)) { readingLeaves(it) }
         val fromAnyTop = collectionsFromTop(leaves) { true }
         val fillsThePile = leaves.any {
             it is MoveCollectionEffect && it.linkToSource && it.from in fromAnyTop &&
