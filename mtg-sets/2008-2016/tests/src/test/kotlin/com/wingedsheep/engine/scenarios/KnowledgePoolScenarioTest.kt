@@ -25,7 +25,7 @@ import io.kotest.matchers.shouldNotBe
  * resolves) and isn't among the offered cards; lands in the pile aren't offered; the caster — even
  * an opponent of Knowledge Pool's controller — picks, and may cast a card someone else owns; the
  * free cast (from exile) doesn't retrigger; declining leaves the original exiled; with no nonland
- * card to cast, the original is still exiled.
+ * card to cast, the original is still exiled; with two Pools, only the one that exiled the original offers.
  */
 class KnowledgePoolScenarioTest : FunSpec({
 
@@ -168,5 +168,44 @@ class KnowledgePoolScenarioTest : FunSpec({
         d.getLifeTotal(opponent) shouldBe 20
         d.getExileCardNames(me) shouldContainExactlyInAnyOrder
             listOf("Lightning Bolt", "Mountain", "Mountain", "Mountain")
+    }
+
+    test("with two Knowledge Pools, only the one that exiled the original offers a free cast") {
+        val d = setup()
+        val me = d.player1
+        val opponent = d.player2
+
+        // A second Pool, whose imprint also takes a nonland card (Giant Growth) from player 2.
+        d.putCardOnTopOfLibrary(d.player2, "Giant Growth")
+        val second = d.putCardInHand(me, "Knowledge Pool")
+        d.giveColorlessMana(me, 6)
+        d.castSpell(me, second).error shouldBe null
+        var guard = 0
+        while ((d.state.stack.isNotEmpty() || d.state.pendingDecision != null) && guard++ < 20) {
+            if (d.state.pendingDecision != null) d.autoResolveDecision() else d.bothPass()
+        }
+
+        val bolt = d.putCardInHand(me, "Lightning Bolt")
+        d.giveMana(me, Color.RED, 1)
+        d.castSpell(me, bolt, listOf(opponent)).error shouldBe null
+
+        // Both Pools trigger. The first to resolve exiles the Bolt and offers its pile; the other
+        // finds the Bolt not exiled with it ("if the player does") and does nothing.
+        var selections = 0
+        guard = 0
+        while ((d.state.stack.isNotEmpty() || d.state.pendingDecision != null) && guard++ < 60) {
+            val decision = d.state.pendingDecision
+            when {
+                decision is SelectCardsDecision -> {
+                    selections++
+                    d.submitCardSelection(me, emptyList()).error shouldBe null
+                }
+                decision != null -> d.autoResolveDecision()
+                else -> d.bothPass()
+            }
+        }
+        withClue("exactly one Pool offered a free cast") { selections shouldBe 1 }
+        d.getLifeTotal(opponent) shouldBe 20
+        d.getExileCardNames(me).count { it == "Lightning Bolt" } shouldBe 1
     }
 })
