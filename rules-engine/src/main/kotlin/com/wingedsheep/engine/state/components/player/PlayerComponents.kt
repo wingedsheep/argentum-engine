@@ -1682,12 +1682,12 @@ data class ManaSpentOnSpellsThisTurnComponent(
 ) : Component
 
 /**
- * Tracks the number of nontoken creatures put into this player's graveyard
- * from the battlefield during the current turn.
- * Cleared at end of turn by TurnManager.
+ * Tracks the number of nontoken creatures that died under this player's (last-known) control
+ * during the current turn. Cleared at end of turn by CleanupPhaseManager.
  *
- * Used by Caller of the Claw: "create a 2/2 green Bear creature token for each
- * nontoken creature put into your graveyard from the battlefield this turn."
+ * Used by Vile Redeemer: "for each nontoken creature that died under your control this turn."
+ * "Put into your graveyard" counts by owner instead, off [CreatureDeathsThisTurnComponent]
+ * (Caller of the Claw).
  */
 @Serializable
 data class NonTokenCreaturesDiedThisTurnComponent(

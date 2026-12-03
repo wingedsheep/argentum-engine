@@ -272,6 +272,11 @@ object SynergyAxes {
                 }
             ) add(SynergyAxis.SPELLS)
             if (GraveyardSynergy.isPayoff(card)) add(SynergyAxis.GRAVEYARD)
+            // "For each creature put into your graveyard from the battlefield this turn" (Fresh Meat,
+            // Caller of the Claw), "for each creature that died under your control this turn" (Season
+            // of Loss), "for each Zubera that died this turn": an amount read off the turn's death
+            // history scales with the deaths the axis feeds — a sac outlet, a chump block, a token.
+            if (scripts.any { DeathHistoryWalk().visit(it) }) add(SynergyAxis.DEATH)
             // The processor cost spends an opponent's exiled card: with none there, the ability
             // can't be activated and the spell can't be cast.
             // So does an as-enters processor (Ulamog's Despoiler): with nothing to put back, it
@@ -385,6 +390,40 @@ object SynergyAxes {
             punishes = SynergyStrength.punished(card),
         )
     }
+
+    /**
+     * A reflective walk for an amount counting our own (or every) creature deaths this turn. A count
+     * of only opponents' deaths (`Player.EachOpponent`, an `ownedByOpponent()` filter) pays off
+     * removal, not what this deck feeds, so it stays out.
+     */
+    private class DeathHistoryWalk {
+        private val seen = java.util.IdentityHashMap<Any, Unit>()
+
+        fun visit(node: Any?): Boolean {
+            if (node == null || node is String || node is Number || node is Boolean || node is Char || node is Enum<*>) return false
+            if (seen.put(node, Unit) != null) return false
+            if (node is DynamicAmount.TurnTracking) {
+                return node.tracker in DEATH_TRACKERS && (node.player == Player.You || node.player == Player.Each)
+            }
+            if (node is DynamicAmount.CreaturesDiedThisTurnMatching) {
+                val pred = node.filter.controllerPredicate
+                return (node.player == Player.You || node.player == Player.Each) && !opponents(node.filter) &&
+                    pred != ControllerPredicate.OwnedByOpponent
+            }
+            return when (node) {
+                is Collection<*> -> node.any(::visit)
+                is Map<*, *> -> node.values.any(::visit)
+                is Array<*> -> node.any(::visit)
+                else -> node.javaClass.name.startsWith(GraveyardSynergy.SDK_PACKAGE) &&
+                    GraveyardSynergy.fieldsOf(node.javaClass).any { visit(runCatching { it.get(node) }.getOrNull()) }
+            }
+        }
+    }
+
+    private val DEATH_TRACKERS = setOf(
+        TurnTracker.CREATURES_DIED,
+        TurnTracker.NONTOKEN_CREATURES_DIED,
+    )
 
     /**
      * Whether [condition] asks how much life we gained this turn, reaching some amount

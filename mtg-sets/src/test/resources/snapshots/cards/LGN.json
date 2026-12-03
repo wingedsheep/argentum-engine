@@ -717,9 +717,8 @@
                 "effect": {
                     "type": "CreateToken",
                     "count": {
-                        "type": "TurnTracking",
-                        "player": "You",
-                        "tracker": "NONTOKEN_CREATURES_DIED"
+                        "type": "CreaturesDiedThisTurnMatching",
+                        "filter": "creature nontoken own:you"
                     },
                     "power": 2,
                     "toughness": 2,

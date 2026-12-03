@@ -19791,7 +19791,7 @@ of `AddMana`, `AddColorlessMana` and `AddDynamicMana` / `AddManaInAnyCombination
   turn" (Ashen Reaper). "An artifact or creature was put into a graveyard from the battlefield this
   turn" (Ichor Shade) composes as `CREATURES_DIED + ARTIFACTS_DIED` over `Player.Each`, compared
   `GT 0` (an artifact creature counts twice, which an "any" check doesn't mind).
-- `NONTOKEN_CREATURES_DIED` — nontoken creatures that died this turn.
+- `NONTOKEN_CREATURES_DIED` — nontoken creatures that died under the player's (last-known) control this turn. "Put into your graveyard" is by owner: `creaturesDiedThisTurnMatching(Creature.nontoken().ownedByYou())`.
 - `CREATURES_LEFT_BATTLEFIELD` — creatures (incl. tokens) that left the battlefield under the
   player's control this turn, regardless of destination (death, exile, bounce, …). The creature-scoped
   sibling of `PermanentLeftBattlefieldThisTurn`; broader than `CREATURES_DIED` (which is
@@ -20048,13 +20048,21 @@ since doesn't matter. `excludeSource = true` drops the source's own current obje
 God of the Polis: `Triggers.anyPlayer.beginningOf(Step.UPKEEP)` with `interveningIf = Conditions.CompareAmounts(cardTypeEnteredUnderControlLastTurn(CREATURE,
 excludeSource = true), GTE, 1)`.
 
-`CreaturesWithSubtypeDiedThisTurn(subtype, player = Player.Each)` /
-`DynamicAmounts.creaturesWithSubtypeDiedThisTurn(subtype, player?)` — "the number of [subtype]s that
-died this turn" (the CHK Zubera cycle: "for each Zubera that died this turn"). Game-wide by default;
-pass a player to count only deaths under that player's control. Reads the same per-death record as the
-`CreatureDiedThisTurnMatching` condition (`CreatureDeathsThisTurnComponent`, each entry the
-dying creature's last-known projected subtypes), so a dies trigger's own source is already counted when
-it resolves, and a creature that had the type only through a continuous effect counts.
+`CreaturesDiedThisTurnMatching(filter, player = Player.Each)` /
+`DynamicAmounts.creaturesDiedThisTurnMatching(filter, player?)` — "the number of [filter] creatures
+that died this turn". Game-wide by default; pass a player to count only deaths under that player's
+(last-known) control. Reads the same per-death record as the `CreatureDiedThisTurnMatching` condition
+(`CreatureDeathsThisTurnComponent`, each entry the dying creature's last-known projected
+characteristics, token status, controller and owner), matched like it, so a dies trigger's own source is
+already counted when it resolves, and a creature that had a type only through a continuous effect counts.
+- the CHK Zubera cycle, "for each Zubera that died this turn":
+  `creaturesDiedThisTurnMatching(GameObjectFilter.Creature.withSubtype("Zubera"))`.
+- "for each creature put into **your graveyard** from the battlefield this turn" (Fresh Meat): a card
+  goes to its owner's graveyard, so it is an owner filter over every seat's deaths, tokens included —
+  `creaturesDiedThisTurnMatching(GameObjectFilter.Creature.ownedByYou())`. Caller of the Claw adds
+  `.nontoken()`. Not `creaturesDiedThisTurn(Player.You)` / `nonTokenCreaturesDiedThisTurn(Player.You)`:
+  those `TurnTracking` counters credit the last-known **controller** ("died under your control", Vile
+  Redeemer), so a stolen creature of yours that dies would be missed and a stolen one of theirs counted.
 
 ---
 

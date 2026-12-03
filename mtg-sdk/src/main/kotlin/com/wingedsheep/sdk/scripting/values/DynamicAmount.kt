@@ -25,7 +25,11 @@ import com.wingedsheep.sdk.dsl.station
 enum class TurnTracker {
     /** Count of all creatures (including tokens) that died under a player's control this turn. */
     CREATURES_DIED,
-    /** Count of nontoken creatures put into a player's graveyard from the battlefield this turn. */
+    /**
+     * Count of nontoken creatures that died under a player's control this turn (last-known
+     * controller, like [CREATURES_DIED]). "Put into your graveyard" counts by owner instead — that is
+     * [DynamicAmount.CreaturesDiedThisTurnMatching] over `Creature.nontoken().ownedByYou()`.
+     */
     NONTOKEN_CREATURES_DIED,
     /**
      * Count of creatures (including tokens) that left the battlefield under a player's control this
@@ -411,7 +415,7 @@ enum class TurnTracker {
 
     fun descriptionFor(player: Player): String = when (this) {
         CREATURES_DIED -> "the number of creatures that died under ${player.possessive} control this turn"
-        NONTOKEN_CREATURES_DIED -> "the number of nontoken creatures put into ${player.possessive} graveyard from the battlefield this turn"
+        NONTOKEN_CREATURES_DIED -> "the number of nontoken creatures that died under ${player.possessive} control this turn"
         CREATURES_LEFT_BATTLEFIELD -> "the number of creatures that left the battlefield under ${player.possessive} control this turn"
         OPPONENT_CREATURES_EXILED -> "the number of creatures that were exiled under your opponents' control this turn"
         OPPONENTS_WHO_LOST_LIFE -> "the number of opponents who lost life this turn"
@@ -2415,30 +2419,34 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
     }
 
     /**
-     * The number of creatures with [subtype] that died (were put into a graveyard from the
+     * The number of creatures matching [filter] that died (were put into a graveyard from the
      * battlefield) this turn while under [player]'s control. Defaults to [Player.Each] — the
-     * game-wide count every printed card so far wants ("for each Zubera that died this turn",
-     * the Champions of Kamigawa Zubera cycle).
+     * game-wide count: "for each Zubera that died this turn" (the Champions of Kamigawa Zubera
+     * cycle, `Creature.withSubtype("Zubera")`), and "for each creature put into your graveyard from
+     * the battlefield this turn" (Fresh Meat, `Creature.ownedByYou()`) — a graveyard is its card's
+     * owner's (CR 404.2), so "your graveyard" is an owner filter over every seat's deaths, not
+     * [Player.You], which would credit the last-known controller.
      *
      * A turn-history count over the same per-death record as the
      * [com.wingedsheep.sdk.scripting.conditions.CreatureDiedThisTurnMatching] condition
-     * (`CreatureDeathsThisTurnComponent`, one entry per death holding the creature's
-     * last-known subtypes). A dies trigger's own source is already recorded when the trigger
-     * resolves, so "for each Zubera that died this turn" counts the Zubera itself, and a creature
-     * that was a Zubera only through a continuous effect counts too.
+     * (`CreatureDeathsThisTurnComponent`, one entry per death holding the creature's last-known
+     * characteristics, token status, controller and owner), matched the same way. A dies trigger's
+     * own source is already recorded when the trigger resolves, so "for each Zubera that died this
+     * turn" counts the Zubera itself, and a creature that was a Zubera only through a continuous
+     * effect counts too.
      */
-    @SerialName("CreaturesWithSubtypeDiedThisTurn")
+    @SerialName("CreaturesDiedThisTurnMatching")
     @Serializable
-    data class CreaturesWithSubtypeDiedThisTurn(
-        val subtype: com.wingedsheep.sdk.core.Subtype,
+    data class CreaturesDiedThisTurnMatching(
+        val filter: GameObjectFilter,
         val player: Player = Player.Each
     ) : DynamicAmount {
         override fun applyTextReplacement(replacer: TextReplacer): DynamicAmount {
-            val new = replacer.replaceSubtype(subtype)
-            return if (new == subtype) this else copy(subtype = new)
+            val new = filter.applyTextReplacement(replacer)
+            return if (new === filter) this else copy(filter = new)
         }
         override val description: String = buildString {
-            append("the number of ${subtype.value}s that died this turn")
+            append("the number of times ${filter.indefiniteArticle} ${filter.description} died this turn")
             if (player != Player.Each) append(" under ${player.possessive} control")
         }
     }

@@ -1,12 +1,12 @@
 package com.wingedsheep.mtg.sets.definitions.chk.cards
 
-import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.times
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 
 /**
  * Silent-Chant Zubera
@@ -25,7 +25,7 @@ val SilentChantZubera = card("Silent-Chant Zubera") {
 
     triggeredAbility {
         trigger = Triggers.self.dies()
-        effect = Effects.GainLife(DynamicAmounts.creaturesWithSubtypeDiedThisTurn(Subtype("Zubera")) * 2)
+        effect = Effects.GainLife(DynamicAmounts.creaturesDiedThisTurnMatching(GameObjectFilter.Creature.withSubtype("Zubera")) * 2)
         description = "When this creature dies, you gain 2 life for each Zubera that died this turn."
     }
 

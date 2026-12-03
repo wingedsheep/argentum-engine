@@ -1,12 +1,12 @@
 package com.wingedsheep.mtg.sets.definitions.chk.cards
 
-import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 
 /**
  * Ember-Fist Zubera
@@ -27,7 +27,7 @@ val EmberFistZubera = card("Ember-Fist Zubera") {
     triggeredAbility {
         trigger = Triggers.self.dies()
         val t = target(Targets.Any)
-        effect = Effects.DealDamage(DynamicAmounts.creaturesWithSubtypeDiedThisTurn(Subtype("Zubera")), t)
+        effect = Effects.DealDamage(DynamicAmounts.creaturesDiedThisTurnMatching(GameObjectFilter.Creature.withSubtype("Zubera")), t)
         description = "When this creature dies, it deals damage to any target equal to the number of Zubera that died this turn."
     }
 

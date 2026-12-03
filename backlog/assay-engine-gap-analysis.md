@@ -825,7 +825,7 @@ Also (1–2 cards each): `AbilityTriggeredEvent`, `BecameSaddledEvent`, `Becomes
 | `CastChoice` | 6 | Shapeshifter; Soul Immolation; Ancient Imperiosaur; Knight-Errant of Eos |
 | `PlayerCount` | 6 | Hapatra, the Desert Fang; Hapatra, the Desert Frost; Lich's Relic; The Theorist, Jace Beleren |
 | `StartingLifeTotal` | 6 | Chalice of Life; Torgaar, Famine Incarnate; Leyline of Hope; The Endstone |
-| `CreaturesWithSubtypeDiedThisTurn` | 5 | Ashen-Skin Zubera; Dripping-Tongue Zubera; Ember-Fist Zubera; Floating-Dream Zubera |
+| `CreaturesDiedThisTurnMatching` (was `CreaturesWithSubtypeDiedThisTurn`) | 5 | Ashen-Skin Zubera; Dripping-Tongue Zubera; Ember-Fist Zubera; Floating-Dream Zubera |
 | `LastKnownSourceCounters` | 5 | Twitching Doll; Nine-Lives Familiar; Ravenous Amulet; Icatian Moneychanger |
 | `ManaValueSumOfCollection` | 5 | Necropolis; Wand of Ith; Lammastide Weave; Palantír of Orthanc |
 | `Max` | 5 | Nezumi Shortfang; Doran, Besieged by Time; Spry and Mighty; Triumphant Chomp |

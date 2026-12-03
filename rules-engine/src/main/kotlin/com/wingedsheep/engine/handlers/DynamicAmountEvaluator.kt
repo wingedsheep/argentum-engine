@@ -248,7 +248,7 @@ class DynamicAmountEvaluator(
         is DynamicAmount.SubtypeEnteredUnderControlThisTurn,
         is DynamicAmount.CardTypeEnteredUnderControlThisTurn,
         is DynamicAmount.CardTypeEnteredUnderControlLastTurn,
-        is DynamicAmount.CreaturesWithSubtypeDiedThisTurn,
+        is DynamicAmount.CreaturesDiedThisTurnMatching,
         DynamicAmount.TotalManaSpent,
         DynamicAmount.TotalPowerSacrificedThisWay,
         is DynamicAmount.TurnTracking,
@@ -1308,15 +1308,17 @@ class DynamicAmountEvaluator(
                 }
             }
 
-            // One record per death, holding that creature's last-known (projected) subtypes — so a
-            // creature that was a Zubera only through a continuous effect still counts.
-            is DynamicAmount.CreaturesWithSubtypeDiedThisTurn -> {
-                val wanted = amount.subtype.value
+            // One record per death, holding that creature's last-known (projected) characteristics,
+            // token status, controller and owner — so a creature that was a Zubera only through a
+            // continuous effect still counts, and an owner filter ("put into your graveyard") reads
+            // the owner every seat's record froze rather than the controller it is filed under.
+            is DynamicAmount.CreaturesDiedThisTurnMatching -> {
+                val predicateContext = PredicateContext.fromEffectContext(context)
                 resolveUnifiedPlayerIds(state, amount.player, context, projectedState).sumOf { playerId ->
                     state.getEntity(playerId)
                         ?.get<com.wingedsheep.engine.state.components.player.CreatureDeathsThisTurnComponent>()
                         ?.deaths
-                        ?.count { died -> died.subtypes.any { it.equals(wanted, ignoreCase = true) } }
+                        ?.count { predicateEvaluator.matchesSnapshot(state, it, amount.filter, predicateContext) }
                         ?: 0
                 }
             }

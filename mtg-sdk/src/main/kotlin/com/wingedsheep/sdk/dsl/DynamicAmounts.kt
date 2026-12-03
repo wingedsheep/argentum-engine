@@ -883,6 +883,11 @@ object DynamicAmounts {
     fun damageDealtBySourceThisTurn(player: Player = Player.TriggeringPlayer): DynamicAmount =
         DynamicAmount.TurnTracking(player, TurnTracker.DAMAGE_RECEIVED_FROM_SOURCE)
 
+    /**
+     * Nontoken creatures that died under [player]'s control this turn (Vile Redeemer). "Put into
+     * your graveyard" is by owner instead: [creaturesDiedThisTurnMatching] over
+     * `Creature.nontoken().ownedByYou()` (Caller of the Claw).
+     */
     fun nonTokenCreaturesDiedThisTurn(player: Player = Player.You): DynamicAmount =
         DynamicAmount.TurnTracking(player, TurnTracker.NONTOKEN_CREATURES_DIED)
 
@@ -1027,14 +1032,15 @@ object DynamicAmounts {
         DynamicAmount.TurnTracking(player, TurnTracker.NONLAND_PERMANENTS_ENTERED)
 
     /**
-     * "The number of [subtype]s that died this turn" — game-wide by default ([Player.Each]).
-     * See [DynamicAmount.CreaturesWithSubtypeDiedThisTurn]. Used by the Zubera cycle
-     * ("for each Zubera that died this turn").
+     * "The number of [filter] creatures that died this turn" — game-wide by default ([Player.Each]).
+     * See [DynamicAmount.CreaturesDiedThisTurnMatching]. "For each Zubera that died this turn" is
+     * `Creature.withSubtype("Zubera")`; "for each creature put into your graveyard from the
+     * battlefield this turn" is `Creature.ownedByYou()` (Fresh Meat).
      */
-    fun creaturesWithSubtypeDiedThisTurn(
-        subtype: com.wingedsheep.sdk.core.Subtype,
+    fun creaturesDiedThisTurnMatching(
+        filter: GameObjectFilter,
         player: Player = Player.Each
-    ): DynamicAmount = DynamicAmount.CreaturesWithSubtypeDiedThisTurn(subtype, player)
+    ): DynamicAmount = DynamicAmount.CreaturesDiedThisTurnMatching(filter, player)
 
     /**
      * "The number of [other] [subtype]s that entered the battlefield under [player]'s control
