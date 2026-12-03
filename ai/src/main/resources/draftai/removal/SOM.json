@@ -1,0 +1,180 @@
+{
+  "Acid Web Spider": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Arc Trail": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Argentum Armor": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Arrest": [
+    "removal",
+    "creature-removal"
+  ],
+  "Bloodshot Trainee": [
+    "removal",
+    "creature-removal"
+  ],
+  "Bonds of Quicksilver": [
+    "removal",
+    "creature-removal"
+  ],
+  "Carnifex Demon": [
+    "removal",
+    "creature-removal"
+  ],
+  "Cerebral Eruption": [
+    "removal",
+    "creature-removal"
+  ],
+  "Dispense Justice": [
+    "removal",
+    "creature-removal"
+  ],
+  "Elspeth Tirel": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Embersmith": [
+    "removal",
+    "creature-removal"
+  ],
+  "Flesh Allergy": [
+    "removal",
+    "creature-removal"
+  ],
+  "Fume Spitter": [
+    "removal",
+    "creature-removal"
+  ],
+  "Galvanic Blast": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Geth, Lord of the Vault": [
+    "removal",
+    "creature-removal",
+    "artifact-removal"
+  ],
+  "Grasp of Darkness": [
+    "removal",
+    "creature-removal"
+  ],
+  "Heavy Arbalest": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Hoard-Smelter Dragon": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Instill Infection": [
+    "removal",
+    "creature-removal"
+  ],
+  "Lux Cannon": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Molten-Tail Masticore": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Necropede": [
+    "removal",
+    "creature-removal"
+  ],
+  "Oxidda Scrapmelter": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Perilous Myr": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Ratchet Bomb": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Revoke Existence": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Shape Anew": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Shatter": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Skinrender": [
+    "removal",
+    "creature-removal"
+  ],
+  "Slice in Twain": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Spikeshot Elder": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Sunblast Angel": [
+    "removal",
+    "creature-removal"
+  ],
+  "Sylvok Replica": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Tower of Calamities": [
+    "removal",
+    "creature-removal"
+  ],
+  "Trigon of Corruption": [
+    "removal",
+    "creature-removal"
+  ],
+  "Turn to Slag": [
+    "removal",
+    "creature-removal",
+    "artifact-removal"
+  ],
+  "Volition Reins": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Wing Puncture": [
+    "removal",
+    "creature-removal"
+  ]
+}

@@ -1,0 +1,1 @@
+- #TBD Reads "target creature gains a keyword until end of turn. Untap it." (Vault Skyward) as the keyword trick it is: holds it for a fight still to come this turn, counting a tapped creature it untaps as a ready blocker or attacker, instead of casting it where it buys nothing.
