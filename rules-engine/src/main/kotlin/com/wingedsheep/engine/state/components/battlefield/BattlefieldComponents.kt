@@ -1441,6 +1441,18 @@ data class ForbidsPlayerCountersComponent(
 ) : Component
 
 /**
+ * Marks a permanent whose static abilities forbid players to lose life —
+ * [com.wingedsheep.sdk.scripting.PlayersCantLoseLife] (Platinum Emperion). Read through
+ * [com.wingedsheep.engine.state.GameState.isLifeLossLocked]; leaves with the permanent, and is
+ * ignored while the permanent has lost its abilities. Unconditional by construction, as
+ * [ForbidsPlayerCountersComponent] is.
+ */
+@Serializable
+data class ForbidsLifeLossComponent(
+    val prohibitions: List<com.wingedsheep.sdk.scripting.PlayersCantLoseLife>
+) : Component
+
+/**
  * Marks a permanent whose static abilities take over its controller's opponents' library searches —
  * [com.wingedsheep.sdk.scripting.ControlOpponentsLibrarySearches] (Opposition Agent). Read through
  * [com.wingedsheep.engine.handlers.effects.library.LibrarySearchControl]; leaves with the permanent,

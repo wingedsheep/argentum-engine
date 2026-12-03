@@ -12087,6 +12087,13 @@ staticAbility {
   effect placement, proliferate, infect/toxic damage and costs that would give the payer counters
   (ward "get N poison counters" can't be paid) all honor it. Counters a player already has stay; it
   ends when the source leaves or loses its abilities.
+- `PlayersCantLoseLife(affected = Player.You)` — "You can't lose life" (CR 119.8), the static twin
+  of the one-shot `Effects.LockLifeLoss`. `affected` is relative to the source's controller (`You`,
+  `EachOpponent`, `Each`). The source's permanent carries a marker read by
+  `GameState.isLifeLossLocked`, so damage and "lose N life" leave a covered total unchanged, a set
+  life total or exchange can't lower it, and any life payment above 0 can't be paid. Ends when the
+  source leaves or loses its abilities. "Your life total can't change" (Platinum Emperion) is this
+  plus a `PreventLifeGain(EventPattern.LifeGainEvent(player = Player.You))` replacement.
 - `MaxCounters(counterType, max)` — "This permanent can't have more than `max` `counterType` counters
   on it" (Rasputin Dreamweaver). A `ProjectedStaticAbility` on the holder, read by the
   counter-placement chokepoint (`ReplacementEffectUtils.applyCounterPlacementModifiers`) after every

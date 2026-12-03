@@ -4829,6 +4829,33 @@
     ]
 }
 
+// Platinum Emperion
+{
+    "name": "Platinum Emperion",
+    "manaCost": "{8}",
+    "typeLine": "Artifact Creature — Golem",
+    "oracleText": "Your life total can't change. (You can't gain or lose life. You can't pay any amount of life except 0.)",
+    "creatureStats": {
+        "power": 8,
+        "toughness": 8
+    },
+    "script": {
+        "staticAbilities": [
+            "PlayersCantLoseLife"
+        ],
+        "replacementEffects": [
+            "PreventLifeGain"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "193",
+        "rarity": "MYTHIC",
+        "artist": "Chris Rahn",
+        "flavorText": "It ignores such insignificant forces as time, entropy, and death.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/7/b7919474-db2b-441a-b368-9e430ddf70ab.jpg?1783941699"
+    }
+}
+
 // Ratchet Bomb
 {
     "name": "Ratchet Bomb",

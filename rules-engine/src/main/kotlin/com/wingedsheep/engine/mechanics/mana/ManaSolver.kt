@@ -3329,7 +3329,9 @@ class ManaSolver private constructor(
      * This is affordability only: auto-pay never spends life without the player's explicit action.
      */
     private fun playerActionMana(state: GameState, playerId: EntityId, committedLife: Int = 0): TapPermanentsBonusMana {
-        if (state.isLifeLossLocked(playerId)) return TapPermanentsBonusMana()
+        if (state.playerActionPermissions.none { it.playerId == playerId } ||
+            state.isLifeLossLocked(playerId)
+        ) return TapPermanentsBonusMana()
         var bestProduction = 0L
         val life = (state.lifeTotal(playerId) - committedLife - reservedLife).coerceAtLeast(0)
         for (permission in state.playerActionPermissions) {
