@@ -707,6 +707,15 @@ enum class Keyword(val displayName: String) {
     ENCORE("Encore"),
 
     /**
+     * Level up [cost] (CR 702.87, Rise of the Eldrazi). "[Cost]: Put a level counter on this
+     * permanent. Activate only as a sorcery." Wired by the `levelUp(cost)` helper on
+     * [com.wingedsheep.sdk.dsl.CardBuilder], which adds the activated ability and this keyword. The
+     * keyword is what "creature with level up" filters read (`withKeyword(Keyword.LEVEL_UP)`,
+     * Venerated Teacher); it is lost with the ability when the permanent loses all abilities.
+     */
+    LEVEL_UP("Level up"),
+
+    /**
      * Ascend (Ixalan, CR 702.131). On a permanent spell, means "When this permanent
      * enters, if you control ten or more permanents, you get the city's blessing
      * for the rest of the game." Engine wires the trigger explicitly per card; the

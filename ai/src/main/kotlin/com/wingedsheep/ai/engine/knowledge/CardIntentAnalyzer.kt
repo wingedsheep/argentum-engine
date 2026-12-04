@@ -4039,6 +4039,9 @@ object CardIntentAnalyzer {
             }
         }
         if (type == CounterType.SHIELD) return setOf(IntentTag.PROTECTION)
+        // Level counters on another permanent (Venerated Teacher's "two level counters on each
+        // creature you control with level up") climb a leveler's striations: a lasting growth.
+        if (type == CounterType.LEVEL) return setOf(IntentTag.PUMP)
         // A marker whose only meaning is "this one gets destroyed" picks the victim of the card's
         // removal: marking it is the targeting half of that removal.
         if (type in MARKED_FOR_REMOVAL_COUNTERS) return setOf(IntentTag.REMOVAL)

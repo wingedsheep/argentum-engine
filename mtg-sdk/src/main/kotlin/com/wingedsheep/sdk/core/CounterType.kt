@@ -406,6 +406,15 @@ value class CounterType(val name: String) {
         val LANDMARK = CounterType("LANDMARK")
 
         /**
+         * Level counter (CR 702.87a, Rise of the Eldrazi levelers). Put on a leveler by its Level up
+         * ability (`levelUp(cost)`); its count selects which level striation (CR 711.2) applies,
+         * read by `levelStriation(...)` through `Conditions.SourceCounterCountAtLeast/AtMost`. No
+         * inherent rule of its own, so it is intentionally absent from
+         * `StateProjector.KEYWORD_COUNTER_MAP`. Not the same as a Class's level (CR 702.87c).
+         */
+        val LEVEL = CounterType("LEVEL")
+
+        /**
          * Dread counter (LCI — Grasping Shadows). Passive named counter with no inherent rule of its
          * own — Grasping Shadows adds one whenever a creature you control attacks alone and reads the
          * count (via `Conditions.SourceCounterCountAtLeast(...)`) to transform into Shadows' Lair,
@@ -1147,6 +1156,7 @@ value class CounterType(val name: String) {
             CONQUEROR,
             NET,
             LANDMARK,
+            LEVEL,
             DREAD,
             SPORE,
             INCUBATION,

@@ -1,0 +1,1 @@
+- #5016 The AI reads Level up: a leveler's level counters count as its striation thresholds, so it levels toward the next striation and stops past the last, and level counters put on your levelers (Venerated Teacher) read as a pump.

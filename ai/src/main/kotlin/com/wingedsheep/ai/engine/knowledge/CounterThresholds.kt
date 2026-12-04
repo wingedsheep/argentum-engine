@@ -46,6 +46,10 @@ import java.util.IdentityHashMap
  * placed, a cost that removes it, an amount that counts it (The Eternity Elevator's mana) — means
  * the counter is worth something this cannot see, and the card is left to the search. Of the 46
  * Station cards in the corpus when this was written, 42 read charge by thresholds alone.
+ *
+ * Level up (CR 702.87a, "put a level counter on this permanent") is the same shape: a leveler's
+ * level counters mean nothing but which `{LEVEL N1-N2}` striation applies (CR 711.2), so a
+ * Student of Warfare at level 7 stops levelling.
  */
 internal object CounterThresholds {
 
@@ -153,16 +157,25 @@ internal object CounterThresholds {
         is JsonPrimitive -> element.contentOrNull != key
     }
 
-    /** N, when [compare] is "counters of [key] on this permanent ≥ N" (`Conditions.SourceCounterCountAtLeast`). */
+    /**
+     * The count at which [compare] changes, when it is "counters of [key] on this permanent ≥ N"
+     * (`Conditions.SourceCounterCountAtLeast`, N) or "≤ N" (`SourceCounterCountAtMost`, N + 1 — the
+     * upper end of a leveler's `{LEVEL N1-N2}` range, CR 711.2a, which the next range's lower end
+     * repeats).
+     */
     private fun thresholdIn(compare: JsonObject, key: String): Int? {
         val left = compare["left"] as? JsonObject ?: return null
         val right = compare["right"] as? JsonObject ?: return null
         val property = left["numericProperty"] as? JsonObject ?: return null
-        if (compare.string("operator") != "GTE") return null
+        val step = when (compare.string("operator")) {
+            "GTE" -> 0
+            "LTE" -> 1
+            else -> return null
+        }
         if (left.string("type") != "EntityProperty" || !left.isSelf("entity")) return null
         if (property.string("type") != "CounterCount" || property.string("counterType") != key) return null
         if (right.string("type") != "Fixed") return null
-        return right.string("amount")?.toIntOrNull()
+        return right.string("amount")?.toIntOrNull()?.plus(step)
     }
 
     private fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
