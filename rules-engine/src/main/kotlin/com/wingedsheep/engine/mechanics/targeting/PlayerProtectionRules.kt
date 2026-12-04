@@ -151,6 +151,7 @@ object PlayerProtectionRules {
             is ProtectionScope.EachOpponent -> sourceControlledByOpponent(state, protectedPlayerId, sourceId, casterId, sourceSnapshot)
             ProtectionScope.Everything -> true
             ProtectionScope.Spells -> sourceSnapshot == null && SourceKindProtection.isSpell(state, sourceId)
+            ProtectionScope.ColoredSpells -> sourceSnapshot == null && SourceKindProtection.isColoredSpell(state, sourceId)
             ProtectionScope.PermanentsCastThisTurn -> if (sourceSnapshot != null) sourceSnapshot.wasCast && sourceSnapshot.enteredOnTurn == state.turnNumber else SourceKindProtection.isPermanentCastThisTurn(state, sourceId)
             ProtectionScope.RingBearers -> if (sourceSnapshot != null) sourceSnapshot.wasRingBearer else SourceKindProtection.isRingBearer(state, sourceId)
             is ProtectionScope.ManaValueParity ->

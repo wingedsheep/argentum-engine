@@ -34,6 +34,7 @@ class HexproofFromScopeCoverageTest : FunSpec({
         ProtectionScope.Everything,
         ProtectionScope.EachOpponent,
         ProtectionScope.Spells,
+        ProtectionScope.ColoredSpells,
         ProtectionScope.PermanentsCastThisTurn,
         ProtectionScope.RingBearers,
         ProtectionScope.ActivatedAbilities,

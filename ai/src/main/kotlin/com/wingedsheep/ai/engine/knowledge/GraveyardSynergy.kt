@@ -140,6 +140,27 @@ object GraveyardSynergy {
             // grows with our own graveyard as much as anyone's; the `player = You` count is read by the
             // zone-field walk below.
             if (node is DynamicAmount.Count && node.zone == Zone.GRAVEYARD && node.player == Player.Each) return true
+            // "When this is put into a graveyard from anywhere" (Emrakul, the Aeons Torn, Kozilek,
+            // Butcher of Truth) functions from the graveyard only to see the card arrive there: it
+            // uses no card waiting in it. The effect it fires is still read below.
+            if (node is com.wingedsheep.sdk.scripting.TriggeredAbility && node.activeZones == setOf(Zone.GRAVEYARD) &&
+                node.binding == com.wingedsheep.sdk.scripting.TriggerBinding.SELF &&
+                (node.trigger as? EventPattern.ZoneChangeEvent)?.to == Zone.GRAVEYARD
+            ) {
+                return visitFields(node.copy(activeZones = setOf(Zone.BATTLEFIELD)))
+            }
+            // "Shuffle your graveyard into your library" (Feldon's Cane, the Eldrazi titans'
+            // trigger): a refill that staves off decking, not a graveyard put to use — whatever
+            // else the same composite does is still read.
+            if (node is com.wingedsheep.sdk.scripting.effects.CompositeEffect) {
+                val refilled = CardIntentAnalyzer.refilledOwnGraveyards(node.effects)
+                if (refilled.isNotEmpty()) {
+                    return visitFields(node.copy(effects = node.effects.filterNot {
+                        (it is GatherCardsEffect && it.storeAs in refilled) ||
+                            (it is com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect && it.from in refilled)
+                    }))
+                }
+            }
             // A destination fills a graveyard; it never consumes that resource.
             if (node is com.wingedsheep.sdk.scripting.effects.CardDestination) return false
             if (node is ChooseActionEffect && isTutorWithGraveyardFallback(node)) return false
