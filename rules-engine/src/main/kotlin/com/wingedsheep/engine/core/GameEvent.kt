@@ -1674,6 +1674,19 @@ data class CompanionPutIntoHandEvent(
 ) : GameEvent
 
 /**
+ * A player took the CR 116.2d special action: paid [cost] to ignore [sourceName]'s static effect
+ * until end of turn (Leonin Arbiter).
+ */
+@Serializable
+@SerialName("StaticEffectIgnoredEvent")
+data class StaticEffectIgnoredEvent(
+    val playerId: EntityId,
+    val sourceId: EntityId,
+    val sourceName: String,
+    val cost: String,
+) : GameEvent
+
+/**
  * A creature became renowned (CR 702.112b) — its renown trigger resolved with the intervening-`if`
  * still holding.
  *

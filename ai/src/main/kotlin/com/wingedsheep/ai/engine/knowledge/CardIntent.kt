@@ -565,6 +565,17 @@ enum class IntentTag {
     COUNTER_LOCK,
 
     /**
+     * Stops opponents searching libraries — Leonin Arbiter's "Players can't search libraries"
+     * (with its {2} opt-out, a tax on every tutor and fetch), Ashiok, Dream Render's "spells and
+     * abilities your opponents control can't cause their controller to search their library".
+     *
+     * Like [COUNTER_LOCK], a lock moves nothing — its payoff is the land or card a search never
+     * finds — so no board simulation sees it. An opponents-only lock and a symmetric one both read;
+     * one over its controller alone is a price. A sideboard hoser against a ramp or tutor deck.
+     */
+    SEARCH_LOCK,
+
+    /**
      * Stops opponents gaining life, or turns their life gain into life loss — Archfiend of
      * Despair's "your opponents can't gain life", Tainted Remedy's "if an opponent would gain life,
      * that player loses that much life instead" ([LifeGainLocks]).

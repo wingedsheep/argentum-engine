@@ -39,6 +39,7 @@ import com.wingedsheep.engine.core.CrewVehicle
 import com.wingedsheep.engine.core.DeclareAttackers
 import com.wingedsheep.engine.core.DeclareBlockers
 import com.wingedsheep.engine.core.GameAction
+import com.wingedsheep.engine.core.IgnoreStaticEffect
 import com.wingedsheep.engine.core.PaymentStrategy
 import com.wingedsheep.engine.core.PassPriority
 import com.wingedsheep.engine.core.PlayLand
@@ -406,7 +407,7 @@ class Strategist(
         val pass = legalActions.find { it.actionType == "PassPriority" }
         val offered = if (forcedPlay) {
             legalActions.filter { it.affordable && !it.hasUnfillableTargetRequirement }
-        } else candidatesFrom(legalActions)
+        } else (candidatesFrom(legalActions) + optOutOffers(legalActions)).distinct()
         // Crew activations that buy nothing are set aside before they cost a simulation — see [idleCrew].
         // So is an activation that only charges a permanent already past its last threshold — see
         // [CounterThresholds.idle].
@@ -543,6 +544,10 @@ class Strategist(
             if (!forcedPlay) {
                 addAll(answerBreakerFollowUps(evaluationState, leaves, leafStates, playerId, budget))
             }
+            // ── Pass 1g: what paying to ignore a static effect lets through — see [optOutFollowUps] ──
+            if (!forcedPlay) {
+                addAll(optOutFollowUps(leaves, leafStates, playerId, budget))
+            }
         }
 
         // ── Pass 2: score every leaf at once ──
@@ -587,9 +592,15 @@ class Strategist(
                         rooted.evaluate(leafStates[sibling], leafStates[sibling].projectedState, playerId)
                     siblingScore.copy(score = siblingScore.score + pairGain)
                 } else {
-                    adjustScore(leafStates[i], followUp.action, playerId, followUpScores[f], passScore, followUp.leaf)
+                    val score = adjustScore(leafStates[i], followUp.action, playerId, followUpScores[f], passScore, followUp.leaf)
+                    // Paying to ignore an effect the play never meets buys nothing: the pair must
+                    // beat the same play made without paying, or a tie would spend the mana for
+                    // nothing ([optOutFollowUps]).
+                    val unpaid = followUp.mustBeat?.maxOfOrNull { owns[it]!!.score }
+                    if (unpaid != null && score.score <= unpaid + SCORE_EPSILON) return@map null
+                    score
                 }
-            }.maxByOrNull { it.second.score }
+            }.filterNotNull().maxByOrNull { it.second.score }
             val adjustment = if (unlocked != null && unlocked.second.score > own.score) {
                 val name = resolveCardName(leafStates[i], unlocked.first.action) ?: "a spell"
                 val why = when {
@@ -1468,7 +1479,88 @@ class Strategist(
         val sibling: Int? = null,
         /** How the panel names the pair, when the default wording for its shape would mislabel it. */
         val note: String? = null,
+        /**
+         * The leaf indices of the same play made from the root without this line's first action; the
+         * pair counts only when it scores above the best of them ([optOutFollowUps]). Unlike [sibling], the pair
+         * keeps its own score — a search the payment lets through stops at its choice, a position
+         * the static evaluator can't price against the resolved one.
+         */
+        val mustBeat: List<Int>? = null,
     )
+
+    /**
+     * The affordable offers to pay a static ability's opt-out cost (CR 116.2d — Leonin Arbiter's
+     * {2}). Never "meaningful" on their own, so [candidatesFrom] drops them; they are candidates
+     * only so [optOutFollowUps] can price the play the payment lets through.
+     */
+    private fun optOutOffers(legalActions: List<LegalAction>): List<LegalAction> =
+        legalActions.filter { it.action is IgnoreStaticEffect && it.affordable }
+
+    /**
+     * For each leaf that paid to ignore a static effect (CR 116.2d), the plays from the position
+     * right after it, each priced against the same play made without paying.
+     *
+     * The search is one action deep, so Leonin Arbiter's "any player may pay {2} for that player to
+     * ignore this effect" reads as {2} spent on nothing, and Rampant Growth cast under it finds no
+     * land — the payment is worth exactly what it lets the next play do. A pair counts only when it
+     * beats the play alone ([LandFollowUp.mustBeat]), so a spell that never searches is not preceded
+     * by a payment that changes nothing. Only a quiet leaf where we still hold priority.
+     */
+    private fun optOutFollowUps(
+        leaves: List<LegalAction>,
+        leafStates: List<GameState>,
+        playerId: EntityId,
+        budget: DecisionBudget,
+    ): List<LandFollowUp> {
+        val followUps = mutableListOf<LandFollowUp>()
+        for (i in leaves.indices) {
+            if (leaves[i].action !is IgnoreStaticEffect) continue
+            val after = leafStates[i]
+            if (after.pendingDecision != null || after.stack.isNotEmpty() || after.priorityPlayerId != playerId) continue
+            val here = StateProgress.digest(after)
+            val plays = candidatesFrom(simulator.getLegalActions(after, playerId)).filter { !it.hasUnfillableTargetRequirement }
+            for (action in plays) {
+                if (budget.expired()) return followUps
+                // Only a play also open without paying: the pair is priced against it.
+                val unpaid = leaves.indices.filter { j -> j != i && sameOptOutPlay(leaves[j].action, action.action) }
+                if (unpaid.isEmpty()) continue
+                val (materialized, simulation) = materialize(after, action, playerId, budget, here)
+                if (simulation is SimulationResult.Illegal || simulation is SimulationResult.StoppedAtLimit) continue
+                // A play the ban never touches ends the same whether or not we paid — only two more
+                // lands tapped — and two rollout scores of near-identical boards differ by noise.
+                // Keep the pair only when the payment changed what the play did: a library or a
+                // hand that the unpaid play left alone, or a search choice it never offered.
+                val changed = unpaid.all { j -> searchedDifferently(simulation.state, leafStates[j]) }
+                if (!changed) continue
+                followUps += LandFollowUp(
+                    i, action.copy(action = materialized), simulation.state,
+                    note = "pay to ignore first:", mustBeat = unpaid,
+                )
+            }
+        }
+        return followUps
+    }
+
+    /**
+     * Whether a paid line [paid] reached a different search outcome than the unpaid [unpaid]: some
+     * player's library or hand holds different cards, or [paid] stopped at a choice [unpaid] never
+     * reached. Card sets, not order — a forbidden "search, then shuffle" still shuffles.
+     */
+    private fun searchedDifferently(paid: GameState, unpaid: GameState): Boolean {
+        if (paid.pendingDecision != null && unpaid.pendingDecision == null) return true
+        return paid.turnOrder.any { player ->
+            listOf(Zone.LIBRARY, Zone.HAND).any { zone ->
+                paid.getZone(ZoneKey(player, zone)).toSet() != unpaid.getZone(ZoneKey(player, zone)).toSet()
+            }
+        }
+    }
+
+    /** Whether two actions are the same play — the same card cast, or the same ability activated. */
+    private fun sameOptOutPlay(a: GameAction, b: GameAction): Boolean = when {
+        a is CastSpell && b is CastSpell -> a.cardId == b.cardId
+        a is ActivateAbility && b is ActivateAbility -> a.sourceId == b.sourceId && a.abilityId == b.abilityId
+        else -> false
+    }
 
     /**
      * For each land-drop leaf, the spells castable after the land that were not castable before it

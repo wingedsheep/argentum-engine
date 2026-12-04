@@ -719,6 +719,20 @@ export function buildActionOptions(
     })
   })
 
+  // 9. Pay to ignore this permanent's static effect this turn (CR 116.2d — Leonin Arbiter's {2}).
+  // Offered on the permanent itself, whoever controls it.
+  const ignoreActions = legalActions.filter((a) => a.action.type === 'IgnoreStaticEffect')
+  ignoreActions.forEach((ignoreAction, index) => {
+    options.push({
+      key: `ignore-static-${index}`,
+      label: ignoreAction.description,
+      manaCost: ignoreAction.manaCostString || null,
+      isAvailable: ignoreAction.isAffordable !== false,
+      action: ignoreAction,
+      actionType: 'activate',
+    })
+  })
+
   return tagFaces(cardInfo, options)
 }
 

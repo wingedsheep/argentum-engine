@@ -343,6 +343,7 @@ object AiCardRating {
         IntentTag.TRIGGER_LOCK to "Locks out enter/dies triggers",
         IntentTag.ACTIVATION_LOCK to "Locks out activated abilities",
         IntentTag.COUNTER_LOCK to "Stops counters being put on players or permanents",
+        IntentTag.SEARCH_LOCK to "Stops opponents searching libraries",
         IntentTag.LIFEGAIN_LOCK to "Locks out opponents' life gain",
         IntentTag.DRAW_LOCK to "Caps opponents' card draw",
         IntentTag.CAST_CAP to "Caps how many spells opponents cast each turn",

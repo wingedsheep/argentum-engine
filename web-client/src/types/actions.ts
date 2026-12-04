@@ -32,6 +32,7 @@ export type GameAction =
   | BottomCardsAction
   | ConcedeAction
   | UnlockRoomDoorAction
+  | IgnoreStaticEffectAction
 
 // =============================================================================
 // Priority Actions
@@ -472,6 +473,18 @@ export interface UnlockRoomDoorAction {
 }
 
 // =============================================================================
+// Ignore a static effect (CR 116.2d — special action, not the stack)
+// =============================================================================
+
+/** Pay a permanent's opt-out cost to ignore its static effect this turn (Leonin Arbiter). */
+export interface IgnoreStaticEffectAction {
+  readonly type: 'IgnoreStaticEffect'
+  readonly playerId: EntityId
+  readonly sourceId: EntityId
+  readonly paymentStrategy?: PaymentStrategy
+}
+
+// =============================================================================
 // Concession
 // =============================================================================
 
@@ -532,6 +545,8 @@ export function getActionSubject(action: GameAction): EntityId | null {
       return action.mountId
     case 'UnlockRoomDoor':
       return action.roomId
+    case 'IgnoreStaticEffect':
+      return action.sourceId
     default:
       return null
   }

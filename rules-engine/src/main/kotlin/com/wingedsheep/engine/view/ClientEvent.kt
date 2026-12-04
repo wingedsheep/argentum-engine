@@ -484,6 +484,22 @@ sealed interface ClientEvent {
         }
     ) : ClientEvent
 
+    /** A player paid to ignore a permanent's static effect until end of turn (CR 116.2d, Leonin Arbiter). */
+    @Serializable
+    @SerialName("staticEffectIgnored")
+    data class StaticEffectIgnored(
+        val playerId: EntityId,
+        val sourceId: EntityId,
+        val sourceName: String,
+        val cost: String,
+        val isYours: Boolean? = null,
+        override val description: String = when (isYours) {
+            true -> "You paid $cost to ignore $sourceName's effect this turn"
+            false -> "Opponent paid $cost to ignore $sourceName's effect this turn"
+            null -> "A player paid $cost to ignore $sourceName's effect this turn"
+        }
+    ) : ClientEvent
+
     /** A creature became renowned (CR 702.112b) — its renown payoffs are now switched on. */
     @Serializable
     @SerialName("permanentRenowned")
@@ -1508,6 +1524,14 @@ object ClientEventTransformer {
                 playerId = event.playerId,
                 cardId = event.cardId,
                 cardName = event.cardName,
+                isYours = event.playerId == viewingPlayerId
+            )
+
+            is StaticEffectIgnoredEvent -> ClientEvent.StaticEffectIgnored(
+                playerId = event.playerId,
+                sourceId = event.sourceId,
+                sourceName = event.sourceName,
+                cost = event.cost,
                 isYours = event.playerId == viewingPlayerId
             )
 

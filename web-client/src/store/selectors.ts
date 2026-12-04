@@ -564,6 +564,8 @@ export function cardIdForAction(info: LegalActionInfo): EntityId | undefined {
       return a.mountId
     case 'UnlockRoomDoor':
       return a.roomId
+    case 'IgnoreStaticEffect':
+      return a.sourceId
     default:
       return undefined
   }
