@@ -2253,7 +2253,9 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   creature saved from lethal damage isn't seen as lethally damaged again.
 - `DestroyAll(filter, noRegenerate?, storeDestroyedAs?, excludeTriggering?)` — destroy all matching; optionally
   save the ID list for follow-up. `excludeTriggering = true` spares the triggering entity, for "destroy all
-  *other* … with it" triggers (Spreading Plague).
+  *other* … with it" triggers (Spreading Plague). The wipe is one simultaneous destruction: indestructibility,
+  umbra armor and "would be destroyed" replacements are read off the board *before* it, so a lord granting
+  indestructible (Knight Exemplar) still saves its team from the wipe that destroys the lord.
 - `DestroyAllAndAttached(filter, noRegenerate?)` — also destroys auras/equipment on the matching permanents.
 - `SacrificeAll(filter, excludeTriggering?)` — each matching permanent is *sacrificed by its controller*
   (CR 701.21): emits `PermanentsSacrificedEvent` (sacrifice triggers fire), routes each card to its owner's

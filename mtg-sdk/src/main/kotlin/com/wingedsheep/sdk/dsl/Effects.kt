@@ -1024,7 +1024,9 @@ object Effects {
 
     /**
      * Destroy all permanents matching a filter using the pipeline.
-     * Correctly handles indestructible and regeneration via MoveType.Destroy.
+     * Correctly handles indestructible and regeneration via MoveType.Destroy. Every matching
+     * permanent is destroyed at once: indestructibility is read off the board before the wipe, so
+     * a lord granting indestructible (Knight Exemplar) still saves the rest when it is destroyed too.
      *
      * @param filter Which permanents to destroy
      * @param noRegenerate If true, destroyed permanents can't be regenerated
