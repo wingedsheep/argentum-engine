@@ -365,7 +365,7 @@ Ajani, Inspiring Leader
 Ajani, Mentor of Heroes
 Ajani, Nacatl Pariah
 Ajani, Outland Chaperone
-Ajani, Sleeper Agent	intent: CreateGlobalTriggeredAbilityEffect
+Ajani, Sleeper Agent
 Ajani, Strength of the Pride
 Ajani, Valiant Protector
 Ajani, Wise Counselor
@@ -830,6 +830,7 @@ Arc Lightning
 Arc Reactor
 Arc Runner
 Arc Spitter
+Arc Trail
 Arc-Slogger
 Arcade Gannon
 Arcades Sabboth
@@ -1869,6 +1870,7 @@ Black Widow, Super Spy
 Blackblade Reforged
 Blackbloom Rogue
 Blackcleave Cliffs
+Blackcleave Goblin
 Blacklance Paragon
 Blackmail
 Blacksmith's Talent
@@ -2114,6 +2116,7 @@ Bloodrock Cyclops
 Bloodroot Apothecary
 Bloodscent
 Bloodshot Cyclops
+Bloodshot Trainee
 Bloodsky Berserker
 Bloodsoaked Altar
 Bloodsoaked Champion
@@ -2920,6 +2923,7 @@ Carnage Tyrant
 Carnage Wurm
 Carnage, Crimson Chaos
 Carnelian Orb of Dragonkind
+Carnifex Demon
 Carnival // Carnage
 Carnival Hellsteed
 Carnival of Souls
@@ -3112,6 +3116,7 @@ Cephalid Scout
 Cephalopod Sentry
 Cerebral Confiscation
 Cerebral Download
+Cerebral Eruption
 Ceremonial Groundbreaker
 Ceremonial Knife
 Ceremonious Rejection
@@ -7628,6 +7633,7 @@ Gallows at Willow Hill
 Galuf's Final Act
 Galvanic Alchemist
 Galvanic Arc
+Galvanic Blast
 Galvanic Bombardment
 Galvanic Discharge
 Galvanic Giant
@@ -7819,6 +7825,7 @@ Getaway Car
 Getaway Glamer
 Geth's Grimoire
 Geth's Verdict
+Geth, Lord of the Vault
 Geth, Thane of Contracts
 Gev, Scaled Scorch
 Geyser Drake
@@ -8248,6 +8255,7 @@ Goblin Flotilla	intent: PayOrSufferEffect
 Goblin Freerunner
 Goblin Gardener
 Goblin Gathering
+Goblin Gaveleer
 Goblin General
 Goblin Glasswright
 Goblin Glider
@@ -8923,6 +8931,7 @@ Hand of Death
 Hand of Justice
 Hand of Silumgar
 Hand of Vecna
+Hand of the Praetors
 Hands of Binding
 Hangar Scrounger	polarity: GrantTriggeredAbilityEffect
 Hangarback Walker
@@ -10071,6 +10080,7 @@ Instant Ramen
 Instigator Gang
 Instill Energy	intent: TapUntapEffect
 Instill Furor	polarity: Aura>GrantTriggeredAbility
+Instill Infection
 Instrument of the Bards
 Instruments of War
 Insult // Injury
@@ -12369,6 +12379,7 @@ Memorial to Genius
 Memorial to Glory
 Memorial to Unity
 Memorial to War
+Memoricide
 Memories Returning
 Memory Deluge
 Memory Drain
@@ -14206,6 +14217,7 @@ Pain for All
 Painful Lesson
 Painful Quandary
 Painful Truths
+Painsmith
 Painted Bluffs
 Painter's Studio // Defaced Gallery
 Painwracker Oni
@@ -15097,6 +15109,7 @@ Psychic Drain
 Psychic Frog
 Psychic Intrusion
 Psychic Membrane
+Psychic Miasma
 Psychic Pickpocket
 Psychic Puppetry
 Psychic Purge
@@ -15854,6 +15867,7 @@ Relic Bane
 Relic Barrier
 Relic Bind
 Relic Golem
+Relic Putrescence
 Relic Robber
 Relic Runner
 Relic Seeker
