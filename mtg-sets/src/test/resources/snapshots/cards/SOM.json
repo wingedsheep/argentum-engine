@@ -264,6 +264,98 @@
     ]
 }
 
+// Argent Sphinx
+{
+    "name": "Argent Sphinx",
+    "manaCost": "{2}{U}{U}",
+    "typeLine": "Creature — Sphinx",
+    "oracleText": "Flying\nMetalcraft — {U}: Exile this creature. Return it to the battlefield under your control at the beginning of the next end step. Activate only if you control three or more artifacts.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Argent Sphinx:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{U}"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "MoveToZone",
+                            "target": "Self",
+                            "destination": "Exile"
+                        },
+                        {
+                            "type": "CreateDelayedTrigger",
+                            "step": "END",
+                            "effect": {
+                                "type": "MoveToZone",
+                                "target": "Self",
+                                "destination": "Battlefield",
+                                "controllerOverride": "Controller"
+                            }
+                        }
+                    ]
+                },
+                "restrictions": [
+                    {
+                        "type": "ActivationOnlyIfCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "AggregateBattlefield",
+                                "player": "You",
+                                "filter": "artifact"
+                            },
+                            "operator": "GTE",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 3
+                            }
+                        }
+                    }
+                ],
+                "descriptionOverride": "Exile this creature. Return it to the battlefield under your control at the beginning of the next end step."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "28",
+        "rarity": "RARE",
+        "artist": "Chris Rahn",
+        "flavorText": "A great mirage, a dream of wings and silver.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/8/280e75af-7e43-4c15-a8a8-bec7389c6c4e.jpg?1783941740",
+        "rulings": [
+            {
+                "date": "2011-01-01",
+                "text": "If you activate Argent Sphinx's metalcraft ability, Argent Sphinx will return to the battlefield at the beginning of the next end step no matter how many artifacts you control at that time."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "If you activate Argent Sphinx's metalcraft ability during a turn's end step, Argent Sphinx will return to the battlefield at the beginning of the following turn's end step."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "If you control an Argent Sphinx owned by another player and activate its ability, Argent Sphinx will return to the battlefield under your control at the beginning of the next end step. You'll retain control of it indefinitely."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Asceticism
 {
     "name": "Asceticism",
@@ -2015,6 +2107,114 @@
     "colorIdentityOverride": []
 }
 
+// Dispense Justice
+{
+    "name": "Dispense Justice",
+    "manaCost": "{2}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Target player sacrifices an attacking creature of their choice.\nMetalcraft — That player sacrifices two attacking creatures of their choice instead if you control three or more artifacts.",
+    "script": {
+        "spellEffect": {
+            "type": "Gated",
+            "gate": {
+                "type": "Gate.WhenCondition",
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "artifact"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 3
+                    }
+                }
+            },
+            "then": {
+                "type": "ForceSacrifice",
+                "filter": "creature attacking",
+                "count": 2,
+                "target": {
+                    "type": "BoundVariable",
+                    "name": "t0"
+                }
+            },
+            "otherwise": {
+                "type": "ForceSacrifice",
+                "filter": "creature attacking",
+                "target": {
+                    "type": "BoundVariable",
+                    "name": "t0"
+                }
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "5",
+        "rarity": "UNCOMMON",
+        "artist": "Austin Hsu",
+        "flavorText": "The Accorders never strike first, but they always strike back.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/b/7b3330a1-98b6-4b09-9bca-6c7c89447ba2.jpg?1783941747"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Dissipation Field
+{
+    "name": "Dissipation Field",
+    "manaCost": "{2}{U}{U}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever a permanent deals damage to you, return it to its owner's hand.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Dissipation Field:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "You"
+                    },
+                    "sourceFilter": "permanent"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": "TriggeringEntity",
+                    "destination": "Hand",
+                    "fromZone": "Battlefield"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "32",
+        "rarity": "RARE",
+        "artist": "Matt Cavotta",
+        "flavorText": "\"Strike me once, shame on you. Strike me twice . . . Well, let's just see if you can.\"\n—Kara Vrist, Neurok agent",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/4/247694c5-5813-4256-9fd8-478d4be52081.jpg?1783941739",
+        "rulings": [
+            {
+                "date": "2011-01-01",
+                "text": "The ability triggers whenever you're dealt any damage (not just combat damage) by any permanent (not just creatures). This includes permanents you control."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Dross Hopper
 {
     "name": "Dross Hopper",
@@ -2052,6 +2252,112 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Elspeth Tirel
+{
+    "name": "Elspeth Tirel",
+    "manaCost": "{3}{W}{W}",
+    "typeLine": "Legendary Planeswalker — Elspeth",
+    "oracleText": "+2: You gain 1 life for each creature you control.\n−2: Create three 1/1 white Soldier creature tokens.\n−5: Destroy all other permanents except for lands and tokens.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Elspeth Tirel:1",
+                "cost": {
+                    "type": "CostLoyalty",
+                    "change": 2
+                },
+                "effect": {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "creature"
+                    }
+                },
+                "timing": "SorcerySpeed",
+                "isPlaneswalkerAbility": true
+            },
+            {
+                "id": "Elspeth Tirel:2",
+                "cost": {
+                    "type": "CostLoyalty",
+                    "change": -2
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 3
+                    },
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "WHITE"
+                    ],
+                    "creatureTypes": [
+                        "Soldier"
+                    ]
+                },
+                "timing": "SorcerySpeed",
+                "isPlaneswalkerAbility": true
+            },
+            {
+                "id": "Elspeth Tirel:3",
+                "cost": {
+                    "type": "CostLoyalty",
+                    "change": -5
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "filter": {
+                                    "cardPredicates": [
+                                        "IsNonland",
+                                        "IsPermanent",
+                                        "IsNontoken"
+                                    ],
+                                    "statePredicates": [
+                                        {
+                                            "type": "StateNot",
+                                            "predicate": "IsSource"
+                                        }
+                                    ]
+                                }
+                            },
+                            "storeAs": "destroyAll_gathered"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "destroyAll_gathered",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Destroy"
+                        }
+                    ]
+                },
+                "timing": "SorcerySpeed",
+                "isPlaneswalkerAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "6",
+        "rarity": "MYTHIC",
+        "artist": "Michael Komarck",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/b/ebe9116e-7b04-4f2a-aa67-89a42c6e1801.jpg?1783941746"
+    },
+    "startingLoyalty": 4,
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -2683,6 +2989,97 @@
     ]
 }
 
+// Fulgent Distraction
+{
+    "name": "Fulgent Distraction",
+    "manaCost": "{2}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Choose two target creatures. Tap those creatures, then unattach all Equipment from them.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": "IterationSpace.Targets",
+                    "body": {
+                        "type": "TapUntap",
+                        "target": {
+                            "type": "ContextTarget",
+                            "index": 0
+                        }
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": "IterationSpace.Targets",
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "AttachedToTarget",
+                                    "host": {
+                                        "type": "ContextTarget",
+                                        "index": 0
+                                    },
+                                    "filter": "artifact Equipment"
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Collection",
+                                    "collection": "gathered0"
+                                },
+                                "body": {
+                                    "type": "UnattachEquipment",
+                                    "target": "IterationEntity"
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "count": 2,
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "7",
+        "artist": "Nic Klein",
+        "flavorText": "\"Channeling the white-hot power of all five suns creates a pretty good diversion.\"\n—Yavash of the Accorders",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/3/c33a8cf1-e413-4633-b348-2ef594a945a5.jpg?1783941745",
+        "rulings": [
+            {
+                "date": "2011-01-01",
+                "text": "You must target two creatures as you cast Fulgent Distraction. If you can't (because there's just one creature on the battlefield, perhaps), you can't cast the spell."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "Fulgent Distraction can target tapped and/or unequipped creatures."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "If one of the targeted creatures is an illegal target by the time Fulgent Distraction resolves, that creature won't become tapped and no Equipment will be unattached from it. The other creature will still be affected. If both of the targeted creatures are illegal targets by the time Fulgent Distraction resolves, the spell doesn't resolve."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Fume Spitter
 {
     "name": "Fume Spitter",
@@ -3115,6 +3512,131 @@
         "artist": "Mike Bierek",
         "flavorText": "A special unit guards the loxodon artificer known as Ghalma the Shaper. They are armed and armored in her finest works of silver and steel.",
         "imageUri": "https://cards.scryfall.io/normal/front/e/f/efbf5ff1-6539-4116-ad4f-ce412ae20640.jpg?1783941745"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Glimmerpoint Stag
+{
+    "name": "Glimmerpoint Stag",
+    "manaCost": "{2}{W}{W}",
+    "typeLine": "Creature — Elk",
+    "oracleText": "Vigilance\nWhen this creature enters, exile another target permanent. Return that card to the battlefield under its owner's control at the beginning of the next end step.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "VIGILANCE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Glimmerpoint Stag:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "destination": "Exile"
+                        },
+                        {
+                            "type": "CreateDelayedTrigger",
+                            "step": "END",
+                            "effect": {
+                                "type": "MoveToZone",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "destination": "Battlefield"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "excludeSelf": true
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "exile another target permanent. Return that card to the battlefield under its owner's control at the beginning of the next end step."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "9",
+        "rarity": "UNCOMMON",
+        "artist": "Ryan Pancoast",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/f/5fb553f3-b1f6-47e7-94c1-8c09410c7163.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Glint Hawk
+{
+    "name": "Glint Hawk",
+    "manaCost": "{W}",
+    "typeLine": "Creature — Bird",
+    "oracleText": "Flying\nWhen this creature enters, sacrifice it unless you return an artifact you control to its owner's hand.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Glint Hawk:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomReturnToHand",
+                            "filter": "artifact"
+                        }
+                    },
+                    "suffer": "SacrificeSelf"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "10",
+        "artist": "Dave Allsop",
+        "flavorText": "Its eyes burned nearly blind by the Whitesun, it hunts by metallic gleam.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/8/284c4710-4183-4743-9c8b-515cc98cbbb8.jpg?1783941745",
+        "rulings": [
+            {
+                "date": "2011-01-01",
+                "text": "You may choose to sacrifice Glint Hawk as its triggered ability resolves even if you control an artifact."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "You choose which artifact to return to its owner's hand as the triggered ability resolves. If you control no artifacts at that time, you must sacrifice Glint Hawk. Although players can respond to the ability, once it starts to resolve and you choose an artifact you control to return to its owner's hand, it's too late for players to respond."
+            }
+        ]
     },
     "colorIdentityOverride": [
         "WHITE"
@@ -3678,6 +4200,49 @@
     "colorIdentityOverride": []
 }
 
+// Halt Order
+{
+    "name": "Halt Order",
+    "manaCost": "{2}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Counter target artifact spell.\nDraw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                "Counter",
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "artifact",
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "34",
+        "rarity": "UNCOMMON",
+        "artist": "Izzy",
+        "flavorText": "An artificer's least favorite mind-missive may be \"I regret to inform you that the funding for your project has been cut.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/f/7fed18af-7301-4d03-ba7c-e94f07f078b3.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Hand of the Praetors
 {
     "name": "Hand of the Praetors",
@@ -3980,6 +4545,58 @@
     ]
 }
 
+// Indomitable Archangel
+{
+    "name": "Indomitable Archangel",
+    "manaCost": "{2}{W}{W}",
+    "typeLine": "Creature — Angel",
+    "oracleText": "Flying\nMetalcraft — Artifacts you control have shroud as long as you control three or more artifacts. (An artifact with shroud can't be the target of spells or abilities.)",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantKeyword",
+                    "keyword": "SHROUD",
+                    "filter": {
+                        "baseFilter": "artifact ctrl:you"
+                    }
+                },
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "artifact"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 3
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "11",
+        "rarity": "MYTHIC",
+        "artist": "Allen Williams",
+        "flavorText": "\"Every sword drawn to defend is an angelic blade, guided to justice by an angelic hand.\"\n—Auriok proverb",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/5/a50e72a2-1e94-43cf-a605-bf3bb456d12f.jpg?1783941744"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Inexorable Tide
 {
     "name": "Inexorable Tide",
@@ -4129,6 +4746,65 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Kemba, Kha Regent
+{
+    "name": "Kemba, Kha Regent",
+    "manaCost": "{1}{W}{W}",
+    "typeLine": "Legendary Creature — Cat Cleric",
+    "oracleText": "At the beginning of your upkeep, create a 2/2 white Cat creature token for each Equipment attached to Kemba.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Kemba, Kha Regent:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "CreateToken",
+                    "count": {
+                        "type": "EntityProperty",
+                        "entity": "Self",
+                        "numericProperty": {
+                            "type": "AttachmentCount",
+                            "kind": "EQUIPMENT"
+                        }
+                    },
+                    "power": 2,
+                    "toughness": 2,
+                    "colors": [
+                        "WHITE"
+                    ],
+                    "creatureTypes": [
+                        "Cat"
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "12",
+        "rarity": "RARE",
+        "artist": "Todd Lockwood",
+        "flavorText": "\"I am not Raksha. I never will be. But I refuse to be the kha who watched her pride be torn asunder.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/9/1964ca48-3260-4e2d-9014-984c1efc9a43.jpg?1783941744",
+        "rulings": [
+            {
+                "date": "2020-08-07",
+                "text": "The number of Equipment attached to Kemba is determined as the ability resolves. If Kemba is no longer on the battlefield at that time, its last existence on the battlefield is checked to determine the number of Equipment attached to it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -6689,6 +7365,95 @@
     ]
 }
 
+// Riddlesmith
+{
+    "name": "Riddlesmith",
+    "manaCost": "{1}{U}",
+    "typeLine": "Creature — Human Artificer",
+    "oracleText": "Whenever you cast an artifact spell, you may draw a card. If you do, discard a card.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Riddlesmith:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            "IsArtifact"
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromZone",
+                                            "zone": "Hand"
+                                        },
+                                        "storeAs": "hand"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "hand",
+                                        "selection": {
+                                            "type": "ChooseExactly",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "storeSelected": "discarded",
+                                        "prompt": "Choose 1 card to discard"
+                                    },
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "discarded",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Graveyard"
+                                        },
+                                        "moveType": "Discard"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "40",
+        "rarity": "UNCOMMON",
+        "artist": "Eric Deschamps",
+        "flavorText": "The Neurok see the artificer as an archaeologist, clearing away falsehoods to see the truth hidden beneath.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/8/08e25713-05ea-4eed-aa7f-5ca4e57a8152.jpg?1783941737"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Saberclaw Golem
 {
     "name": "Saberclaw Golem",
@@ -6806,6 +7571,86 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Screeching Silcaw
+{
+    "name": "Screeching Silcaw",
+    "manaCost": "{1}{U}",
+    "typeLine": "Creature — Bird",
+    "oracleText": "Flying\nMetalcraft — Whenever this creature deals combat damage to a player, if you control three or more artifacts, that player mills four cards.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Screeching Silcaw:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 4
+                                },
+                                "player": "TriggeringPlayer",
+                                "isMill": true
+                            },
+                            "storeAs": "milled"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "milled",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard",
+                                "player": "TriggeringPlayer"
+                            }
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "artifact"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 3
+                    }
+                },
+                "descriptionOverride": "Metalcraft — Whenever this creature deals combat damage to a player, if you control three or more artifacts, that player mills four cards."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "42",
+        "artist": "Mike Bierek",
+        "flavorText": "It's adaptively deaf to its own cries.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/7/1767355d-82a2-495e-ae95-d91984a9c62a.jpg?1783941737"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -7365,6 +8210,54 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Soul Parry
+{
+    "name": "Soul Parry",
+    "manaCost": "{1}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Prevent all damage one or two target creatures would deal this turn.",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": "IterationSpace.Targets",
+            "body": {
+                "type": "PreventDamageShield",
+                "target": {
+                    "type": "ContextTarget",
+                    "index": 0
+                },
+                "direction": "FromTarget"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "count": 2,
+                "minCount": 1,
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "21",
+        "artist": "Igor Kieryluk",
+        "flavorText": "\"I was called to this world of steel, and it will be my steel that answers.\"\n—Elspeth Tirel",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/2/e241ea47-cbbe-4241-94f9-315cc7cfd79b.jpg?1783941742",
+        "rulings": [
+            {
+                "date": "2011-01-01",
+                "text": "Soul Parry prevents all damage the targeted creatures would deal this turn, not just combat damage."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -8542,6 +9435,42 @@
     ]
 }
 
+// True Conviction
+{
+    "name": "True Conviction",
+    "manaCost": "{3}{W}{W}{W}",
+    "typeLine": "Enchantment",
+    "oracleText": "Creatures you control have double strike and lifelink.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "DOUBLE_STRIKE",
+                "filter": {
+                    "baseFilter": "creature ctrl:you"
+                }
+            },
+            {
+                "type": "GrantKeyword",
+                "keyword": "LIFELINK",
+                "filter": {
+                    "baseFilter": "creature ctrl:you"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "25",
+        "rarity": "RARE",
+        "artist": "Svetlin Velinov",
+        "flavorText": "Dozens of spells known only to the Auriok elders were lost, but the next generation, galvanized by war, devised even more potent magic.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/3/23a1d384-1b36-42d0-957f-48103f9cdbdd.jpg?1783941741"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Tumble Magnet
 {
     "name": "Tumble Magnet",
@@ -8859,6 +9788,46 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Vigil for the Lost
+{
+    "name": "Vigil for the Lost",
+    "manaCost": "{3}{W}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever a creature you control dies, you may pay {X}. If you do, you gain X life.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Vigil for the Lost:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature ctrl:you",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayPayX",
+                    "then": {
+                        "type": "GainLife",
+                        "amount": "XValue"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "26",
+        "rarity": "UNCOMMON",
+        "artist": "Igor Kieryluk",
+        "flavorText": "\"As she grew cold in my arms, I swore an oath that her funeral pyre would be dwarfed by a bonfire of our enemies.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/a/4a87b48b-2ae9-4753-8719-62411f94ca87.jpg?1783941741"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 

@@ -95,6 +95,7 @@ import com.wingedsheep.sdk.scripting.effects.AttachEquipmentEffect
 import com.wingedsheep.sdk.scripting.effects.ReturnSelfToBattlefieldAttachedEffect
 import com.wingedsheep.sdk.scripting.effects.AttachTargetEquipmentToCreatureEffect
 import com.wingedsheep.sdk.scripting.effects.BecomePreparedEffect
+import com.wingedsheep.sdk.scripting.effects.UnattachEquipmentEffect
 import com.wingedsheep.sdk.scripting.effects.UnprepareEffect
 import com.wingedsheep.sdk.scripting.effects.CantBeRegeneratedEffect
 import com.wingedsheep.sdk.scripting.effects.CantAttackEffect
@@ -1893,6 +1894,11 @@ object TargetPolarityAnalyzer {
      * their creature — so stripping them is aimed at an opponent's permanent, the slot reading
      * [TargetPolarity.HARMFUL]. A slot only our own permanents fill is left alone (there the strip is
      * the price of something else), as is an attachment filter confined to our own.
+     *
+     * "Unattach all Equipment from target creature" (Disarm, Fulgent Distraction) strips the same
+     * gear without destroying it: a loop over the gathered collection whose body only unattaches each
+     * one ([UnattachEquipmentEffect] on `IterationEntity`). The Equipment stays on the battlefield to
+     * be re-equipped at sorcery speed, but this turn the creature fights without it — the same harm.
      */
     private fun attachmentRemovalSlot(
         gather: GatherCardsEffect,
@@ -1905,7 +1911,11 @@ object TargetPolarityAnalyzer {
         val slot = slotOf(source.host, requirements) ?: return null
         if (isOwnSide(requirements[slot])) return null
         val removed = EffectWalker.leaves(effect).any {
-            it is MoveCollectionEffect && it.from == gather.storeAs && removesForGood(it, effect)
+            (it is MoveCollectionEffect && it.from == gather.storeAs && removesForGood(it, effect)) ||
+                (it is ForEachEffect && it.space == IterationSpace.Collection(gather.storeAs) &&
+                    EffectWalker.leaves(it.body).let { body ->
+                        body.isNotEmpty() && body.all { leaf -> leaf is UnattachEquipmentEffect && leaf.target == EffectTarget.IterationEntity }
+                    })
         }
         return slot.takeIf { removed }
     }

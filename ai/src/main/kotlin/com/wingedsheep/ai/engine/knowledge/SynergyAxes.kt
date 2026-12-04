@@ -698,6 +698,11 @@ object SynergyAxes {
         if (!curse && script.staticAbilities.any { it is GrantKeyword && poisonKeyword(it.keyword) }) {
             add(SynergyAxis.POISON)
         }
+        // "Creatures you control have double strike and lifelink" (True Conviction), "equipped
+        // creature has lifelink" (Loxodon Warhammer): our creatures' hits gain us life, as a printed
+        // lifelinker's do — the lifegain axis feeds the same way the infect grant above feeds poison.
+        // A grant reaching only the opponent's creatures, or a curse's, gains us nothing.
+        if (!curse && script.staticAbilities.any(::grantsOwnLifelink)) add(SynergyAxis.LIFEGAIN)
         if (script.additionalCosts.any(::sacrifices)) add(SynergyAxis.DEATH)
         // "As an additional cost, discard a card / X cards" bins our cards like a discard effect
         // (Nahiri's Wrath, Channeled Force, Tormenting Voice).
@@ -1062,6 +1067,12 @@ object SynergyAxes {
         ) setOf(SynergyAxis.POISON) else emptySet()
 
     /** Infect, or a granted toxic — written `TOXIC_<n>` (`Effects.GrantToxic`, Prosthetic Injector). */
+    /** A static handing lifelink to our host or to creatures we control. */
+    private fun grantsOwnLifelink(ability: StaticAbility): Boolean =
+        ability is GrantKeyword && ability.keyword == Keyword.LIFELINK.name &&
+            (ability.filter.scope == Scope.AttachedTo ||
+                ability.filter.baseFilter.controllerPredicate == ControllerPredicate.ControlledByYou)
+
     private fun poisonKeyword(keyword: String): Boolean =
         keyword == Keyword.INFECT.name || keyword == Keyword.TOXIC.name || keyword.startsWith("${Keyword.TOXIC.name}_")
 
