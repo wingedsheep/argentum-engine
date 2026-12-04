@@ -12825,7 +12825,8 @@ in the declare-blockers step, even before the turn-based block action has comple
   pay {2} for that player to ignore this effect until end of turn." Paying is the `IgnoreStaticEffect`
   special action (no stack, any time the player has priority, offered on the permanent to each player
   it binds); it frees only the payer, from this object only, until cleanup — two Arbiters need two
-  payments. Tracked as `IgnoresStaticEffectsComponent` (object refs) on the payer.
+  payments. Tracked as `IgnoresStaticEffectsComponent` (object refs) on the payer; offered through
+  the engine's one opt-out seam, `StaticEffectOptOuts.ignoreCost`, where a future opt-out static plugs in.
   Stamped as `ForbidsLibrarySearchComponent` by `StaticAbilityHandler` (bare abilities only,
   ignored while the source has lost its abilities) and read through `LibrarySearchRestrictions` by the
   search gather, `EmitLibrarySearchedEventExecutor` and the may-gate.

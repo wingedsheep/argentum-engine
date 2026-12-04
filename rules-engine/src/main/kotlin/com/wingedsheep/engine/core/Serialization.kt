@@ -822,7 +822,7 @@ val engineSerializersModule = SerializersModule {
         subclass(InAdditionalEndStepComponent::class)
         subclass(CantCastSpellsComponent::class)
         subclass(CantSearchLibrariesComponent::class)
-        subclass(com.wingedsheep.engine.state.components.player.IgnoresStaticEffectsComponent::class)
+        subclass(IgnoresStaticEffectsComponent::class)
         subclass(BlockerCountLimitThisCombatComponent::class)
         subclass(CantCastFromNonHandZonesComponent::class)
         subclass(CantGainLifeComponent::class)

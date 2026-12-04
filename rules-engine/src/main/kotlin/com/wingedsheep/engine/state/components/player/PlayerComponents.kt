@@ -2,6 +2,7 @@ package com.wingedsheep.engine.state.components.player
 
 import com.wingedsheep.engine.state.Component
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.ObjectRef
 import com.wingedsheep.sdk.core.BendType
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Color
@@ -1355,21 +1356,21 @@ fun GameState.bindingCastBans(playerId: EntityId): List<SpellCastRestriction> =
  * library cards) and by `EmitLibrarySearchedEventExecutor` (no search took place, so no
  * "whenever a player searches their library" event).
  */
+@Serializable
+data class CantSearchLibrariesComponent(
+    val removeOn: PlayerEffectRemoval = PlayerEffectRemoval.EndOfTurn
+) : Component
+
 /**
  * The permanents whose static effect this player has paid to ignore until end of turn — the
  * special action of CR 116.2d ("Any player may pay {2} for that player to ignore this effect until
- * end of turn", Leonin Arbiter). Keyed by [com.wingedsheep.engine.state.ObjectRef], so a permanent
+ * end of turn", Leonin Arbiter). Keyed by [ObjectRef], so a permanent
  * that leaves and returns is a new object the payment no longer covers. Taken by
  * `IgnoreStaticEffectHandler`, read by `LibrarySearchRestrictions`, removed at cleanup.
  */
 @Serializable
 data class IgnoresStaticEffectsComponent(
-    val sources: Set<com.wingedsheep.engine.state.ObjectRef>
-) : Component
-
-@Serializable
-data class CantSearchLibrariesComponent(
-    val removeOn: PlayerEffectRemoval = PlayerEffectRemoval.EndOfTurn
+    val sources: Set<ObjectRef>
 ) : Component
 
 /**

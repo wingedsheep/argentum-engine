@@ -10,6 +10,7 @@ import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.card
@@ -46,11 +47,14 @@ class IgnoreStaticEffectSpecialActionTest : FunSpec({
         spell { effect = Patterns.Library.searchLibrary(GameObjectFilter.Any) } }
     val everyoneTutors = card("Everyone Tutors") { manaCost = "{0}"; typeLine = "Sorcery"
         spell { effect = Patterns.Library.eachPlayerSearchesLibrary(GameObjectFilter.Any, DynamicAmount.Fixed(1)) } }
+    // "Exile target creature you control, then return it to the battlefield" (Momentary Blink).
+    val blink = card("Blink Arbiter") { manaCost = "{0}"; typeLine = "Instant"
+        spell { val t = target(TargetFilter.CreatureYouControl); effect = Effects.Exile(t) then Effects.Move(t, Zone.BATTLEFIELD) } }
     val mute = card("Mute Arbiter") { manaCost = "{0}"; typeLine = "Instant"
         spell { val t = target(TargetFilter.Permanent); effect = Effects.RemoveAllAbilities(t) } }
 
     fun driver() = GameTestDriver().apply {
-        registerCards(TestCards.all + listOf(arbiter, mandatoryTutor, everyoneTutors, mute))
+        registerCards(TestCards.all + listOf(arbiter, mandatoryTutor, everyoneTutors, blink, mute))
         initMirrorMatch(Deck.of("Island" to 40)); passPriorityUntil(Step.PRECOMBAT_MAIN)
     }
     fun GameTestDriver.ignoreOffers(p: EntityId) = legalActions(p).filter { it.actionType == "IgnoreStaticEffect" }
@@ -141,6 +145,21 @@ class IgnoreStaticEffectSpecialActionTest : FunSpec({
         d.state.getEntity(me)!!.has<IgnoresStaticEffectsComponent>() shouldBe false
         LibrarySearchRestrictions.ignoreCost(d.state, me, arb) shouldBe ManaCost.parse("{2}")
         LibrarySearchRestrictions.isSearchForbidden(d.state, me, me, listOf(me)) shouldBe true
+    }
+
+    test("an Arbiter that leaves and returns is a new object, and its ban binds again (CR 400.7)") {
+        val d = driver(); val me = d.activePlayer!!
+        val arb = d.putPermanentOnBattlefield(me, "Test Arbiter")
+        d.twoLands(me)
+        d.submitSuccess(IgnoreStaticEffect(me, arb))
+        LibrarySearchRestrictions.isSearchForbidden(d.state, me, me, listOf(me)) shouldBe false
+
+        d.castSpell(me, d.putCardInHand(me, "Blink Arbiter"), listOf(arb)).error shouldBe null
+        d.bothPass()
+        val returned = d.findPermanent(me, "Test Arbiter").shouldNotBeNull()
+        LibrarySearchRestrictions.isSearchForbidden(d.state, me, me, listOf(me)) shouldBe true
+        LibrarySearchRestrictions.ignoreCost(d.state, me, returned) shouldBe ManaCost.parse("{2}")
+        d.ignoreOffers(me).single().action shouldBe IgnoreStaticEffect(me, returned)
     }
 
     test("an Arbiter that has lost its abilities forbids nothing and offers nothing") {

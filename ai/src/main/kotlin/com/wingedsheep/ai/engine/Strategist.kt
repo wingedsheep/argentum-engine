@@ -407,7 +407,7 @@ class Strategist(
         val pass = legalActions.find { it.actionType == "PassPriority" }
         val offered = if (forcedPlay) {
             legalActions.filter { it.affordable && !it.hasUnfillableTargetRequirement }
-        } else candidatesFrom(legalActions) + optOutOffers(legalActions)
+        } else (candidatesFrom(legalActions) + optOutOffers(legalActions)).distinct()
         // Crew activations that buy nothing are set aside before they cost a simulation — see [idleCrew].
         // So is an activation that only charges a permanent already past its last threshold — see
         // [CounterThresholds.idle].
@@ -596,7 +596,7 @@ class Strategist(
                     // Paying to ignore an effect the play never meets buys nothing: the pair must
                     // beat the same play made without paying, or a tie would spend the mana for
                     // nothing ([optOutFollowUps]).
-                    val unpaid = followUp.mustBeat?.let { owns[it]!!.score }
+                    val unpaid = followUp.mustBeat?.maxOfOrNull { owns[it]!!.score }
                     if (unpaid != null && score.score <= unpaid + SCORE_EPSILON) return@map null
                     score
                 }
@@ -1480,12 +1480,12 @@ class Strategist(
         /** How the panel names the pair, when the default wording for its shape would mislabel it. */
         val note: String? = null,
         /**
-         * The leaf index of the same play made from the root without this line's first action; the
-         * pair counts only when it scores above it ([optOutFollowUps]). Unlike [sibling], the pair
+         * The leaf indices of the same play made from the root without this line's first action; the
+         * pair counts only when it scores above the best of them ([optOutFollowUps]). Unlike [sibling], the pair
          * keeps its own score — a search the payment lets through stops at its choice, a position
          * the static evaluator can't price against the resolved one.
          */
-        val mustBeat: Int? = null,
+        val mustBeat: List<Int>? = null,
     )
 
     /**
@@ -1521,17 +1521,38 @@ class Strategist(
             val plays = candidatesFrom(simulator.getLegalActions(after, playerId)).filter { !it.hasUnfillableTargetRequirement }
             for (action in plays) {
                 if (budget.expired()) return followUps
+                // Only a play also open without paying: the pair is priced against it.
+                val unpaid = leaves.indices.filter { j -> j != i && sameOptOutPlay(leaves[j].action, action.action) }
+                if (unpaid.isEmpty()) continue
                 val (materialized, simulation) = materialize(after, action, playerId, budget, here)
                 if (simulation is SimulationResult.Illegal || simulation is SimulationResult.StoppedAtLimit) continue
-                val sibling = leaves.indices.firstOrNull { j -> j != i && sameOptOutPlay(leaves[j].action, action.action) }
-                    ?: continue
+                // A play the ban never touches ends the same whether or not we paid — only two more
+                // lands tapped — and two rollout scores of near-identical boards differ by noise.
+                // Keep the pair only when the payment changed what the play did: a library or a
+                // hand that the unpaid play left alone, or a search choice it never offered.
+                val changed = unpaid.all { j -> searchedDifferently(simulation.state, leafStates[j]) }
+                if (!changed) continue
                 followUps += LandFollowUp(
                     i, action.copy(action = materialized), simulation.state,
-                    note = "pay to ignore first:", mustBeat = sibling,
+                    note = "pay to ignore first:", mustBeat = unpaid,
                 )
             }
         }
         return followUps
+    }
+
+    /**
+     * Whether a paid line [paid] reached a different search outcome than the unpaid [unpaid]: some
+     * player's library or hand holds different cards, or [paid] stopped at a choice [unpaid] never
+     * reached. Card sets, not order — a forbidden "search, then shuffle" still shuffles.
+     */
+    private fun searchedDifferently(paid: GameState, unpaid: GameState): Boolean {
+        if (paid.pendingDecision != null && unpaid.pendingDecision == null) return true
+        return paid.turnOrder.any { player ->
+            listOf(Zone.LIBRARY, Zone.HAND).any { zone ->
+                paid.getZone(ZoneKey(player, zone)).toSet() != unpaid.getZone(ZoneKey(player, zone)).toSet()
+            }
+        }
     }
 
     /** Whether two actions are the same play — the same card cast, or the same ability activated. */
