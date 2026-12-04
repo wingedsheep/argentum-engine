@@ -17108,6 +17108,26 @@ MacCready, Lamplight Mayor (granted).
   itself. `cost = null` is "the scavenge cost is equal to its mana cost" (`AbilityCost.OwnManaCost`):
   Young Deathclaws — `GrantActivatedAbility(scavengeAbility(), GroupFilter(GameObjectFilter.Creature.ownedByYou()),
   recipientZone = Zone.GRAVEYARD)`. No display keyword.
+- `levelUp(cost)` — `card { levelUp("{W}") }` builder helper (CR 702.87, Rise of the Eldrazi levelers).
+  Emits "[Cost]: Put a level counter on this permanent. Activate only as a sorcery." (`levelUpAbility(cost)`:
+  `AbilityCost.Atom(CostAtom.Mana(cost))` → `Effects.AddCounters(CounterType.LEVEL, 1, Self)` at
+  `TimingRule.SorcerySpeed`, displayed as "Level up {cost}") and adds `Keyword.LEVEL_UP`, which is what "creature with
+  level up" reads: `GameObjectFilter.Creature.withKeyword(Keyword.LEVEL_UP)` (Venerated Teacher). The leveler has the
+  ability at every level (CR 711.4).
+- `levelStriation(from, to = null, power, toughness) { … }` — one level symbol of a leveler (CR 711.2):
+  "{LEVEL from-to} [abilities] [P/T]"; `to = null` is the open-ended `{LEVEL N+}` (CR 711.2b). Pure composition:
+  every part becomes a `ConditionalStaticAbility` gated on `Conditions.SourceCounterCountAtLeast(LEVEL, from)`
+  (`Conditions.All(…, SourceCounterCountAtMost(LEVEL, to))` for a range) — a layer-7b
+  `SetBasePowerToughnessStatic(power, toughness, GroupFilter.source())` plus what the block adds:
+  `keywords(…)` (`GrantKeyword` on the source), `activatedAbility { }` / `triggeredAbility { }`
+  (`GrantActivatedAbility` / `GrantTriggeredAbility` on the source) and `staticAbility(ability)` for anything else
+  ("Other creatures you control get +1/+1"). Below the first striation the card keeps its printed P/T (CR 711.5) —
+  set `power`/`toughness` on the card to the uppermost box. +1/+1 counters still apply on top (layer 7c).
+  ```kotlin
+  levelUp("{W}")                                                            // Student of Warfare
+  levelStriation(2, 6, power = 3, toughness = 3) { keywords(Keyword.FIRST_STRIKE) }
+  levelStriation(7, power = 4, toughness = 4) { keywords(Keyword.DOUBLE_STRIKE) }
+  ```
 - `station()` — `card { station() }` builder helper (CR 702.184, Edge of Eternities; Spacecraft and Planet cards).
   Emits the fixed station keyword ability (CR 702.184a): "Tap another untapped creature you control: Put a number of
   charge counters on this permanent equal to the tapped creature's power. Activate only as a sorcery." The ability is
@@ -21852,6 +21872,7 @@ are their printed spellings (`CounterType.printed`). Text converts back only thr
 
 - `+1/+1`, `-1/-1` — power/toughness counters.
 - `loyalty` — planeswalker loyalty.
+- `level` (`CounterType.LEVEL`): ROE levelers. Put on by `levelUp(cost)` (or any effect naming it — Venerated Teacher); its count selects the active `levelStriation`. No inherent rule; the passive-counter badge displays its count.
 - `brick` (`CounterType.BRICK`): AKH — Edifice of Authority. Passive progress marker with no inherent rule; `Conditions.SourceCounterCountAtLeast(BRICK, 3)` gates its second activation. The passive-counter badge displays its count.
 - `mire` (`CounterType.MIRE`): LEA — Cyclopean Tomb. Passive marker read by its counter-bounded Swamp duration and source-linked cleanup history; it has no inherent rule. The existing passive-counter badge displays its count.
 - `collection` (`CounterType.COLLECTION`): MH3 — Charitable Levy. Passive accumulate-then-threshold marker: its noncreature-cast trigger adds one, and `Conditions.SourceCounterCountAtLeast(COLLECTION, 3)` gates the sacrifice. No inherent rule; the passive-counter badge displays its count.

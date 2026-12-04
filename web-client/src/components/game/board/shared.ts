@@ -794,6 +794,7 @@ export const PASSIVE_COUNTER_TYPES: readonly CounterType[] = [
   CounterType.DIVINITY,
   CounterType.POSSESSION,
   CounterType.LANDMARK,
+  CounterType.LEVEL,
   CounterType.DREAD,
   CounterType.INCUBATION,
   CounterType.FELLOWSHIP,
