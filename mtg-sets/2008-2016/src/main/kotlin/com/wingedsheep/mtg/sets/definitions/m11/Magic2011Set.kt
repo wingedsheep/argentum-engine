@@ -8,8 +8,8 @@ import com.wingedsheep.sdk.model.Printing
 /**
  * Magic 2011 (2010)
  *
- * mtgish-tooling auto-generated seed: only the cards relocated here as their canonical
- * earliest printing. Intentionally incomplete relative to the official set.
+ * Every card of the set is implemented; reprints carry `Printing` rows pointing at their
+ * canonical earliest printing.
  *
  * Set Code: M11
  * Release Date: 2010-07-16
@@ -20,7 +20,6 @@ object Magic2011Set : MtgSet {
     override val displayName = "Magic 2011"
     override val releaseDate = "2010-07-16"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)
