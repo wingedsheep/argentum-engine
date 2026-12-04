@@ -1094,6 +1094,47 @@
     "colorIdentityOverride": []
 }
 
+// Emerge Unscathed
+{
+    "name": "Emerge Unscathed",
+    "manaCost": "{W}",
+    "typeLine": "Instant",
+    "oracleText": "Target creature you control gains protection from the color of your choice until end of turn.\nRebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.)",
+    "keywords": [
+        "REBOUND"
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "ChooseColorThen",
+            "then": {
+                "type": "GrantProtectionFromChosenColor",
+                "target": {
+                    "type": "BoundVariable",
+                    "name": "t0"
+                }
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature ctrl:you"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "20",
+        "rarity": "UNCOMMON",
+        "artist": "Steve Argyle",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/c/0c23013b-4202-45c1-a756-b9a8c5a9dc05.jpg?1783942009"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Enatu Golem
 {
     "name": "Enatu Golem",
@@ -1577,6 +1618,68 @@
     "startingLoyalty": 6,
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Gigantomancer
+{
+    "name": "Gigantomancer",
+    "manaCost": "{7}{G}",
+    "typeLine": "Creature — Human Shaman",
+    "oracleText": "{1}: Target creature you control has base power and toughness 7/7 until end of turn.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Gigantomancer:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}"
+                    }
+                },
+                "effect": {
+                    "type": "SetBaseStats",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "power": {
+                        "type": "Fixed",
+                        "amount": 7
+                    },
+                    "toughness": {
+                        "type": "Fixed",
+                        "amount": 7
+                    },
+                    "duration": "EndOfTurn"
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{1}: Target creature you control has base power and toughness 7/7 until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "184",
+        "rarity": "RARE",
+        "artist": "Chippy",
+        "flavorText": "\"All life is driven by an indomitable will to survive. I simply turn that into something more . . . tangible.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/f/af25e35c-d1a4-4c10-8574-82babaaac4fd.jpg?1783941966"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -4049,6 +4152,56 @@
     "colorIdentityOverride": [
         "RED"
     ]
+}
+
+// Ulamog's Crusher
+{
+    "name": "Ulamog's Crusher",
+    "manaCost": "{8}",
+    "typeLine": "Creature — Eldrazi",
+    "oracleText": "Annihilator 2 (Whenever this creature attacks, defending player sacrifices two permanents of their choice.)\nThis creature attacks each combat if able.",
+    "creatureStats": {
+        "power": 8,
+        "toughness": 8
+    },
+    "keywords": [
+        "ANNIHILATOR"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Numeric",
+            "keyword": "ANNIHILATOR",
+            "n": 2
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ulamog's Crusher:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "ForceSacrifice",
+                    "filter": "permanent",
+                    "count": 2,
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": "DefendingPlayer"
+                    }
+                },
+                "descriptionOverride": "Annihilator 2"
+            }
+        ],
+        "staticAbilities": [
+            "MustAttack"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "13",
+        "artist": "Todd Lockwood",
+        "flavorText": "\"Whatever the Eldrazi's purpose is, it has nothing to do with something so insignificant as us.\"\n—Nirthu, lone missionary",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/6/76bacedb-9fa8-4a21-b0eb-e7ead64360b4.jpg?1783942011"
+    },
+    "colorIdentityOverride": []
 }
 
 // Ulamog, the Infinite Gyre
