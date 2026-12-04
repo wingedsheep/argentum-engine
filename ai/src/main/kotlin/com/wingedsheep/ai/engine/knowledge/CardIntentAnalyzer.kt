@@ -937,7 +937,11 @@ object CardIntentAnalyzer {
                     // library top, moving each one on — the dig [digTags] reads, never the bounce an
                     // unplaced move of `IterationEntity` to hand reads as on the battlefield.
                     leaf.space is IterationSpace.Collection &&
-                        EffectWalker.payoffLeaves(leaf.body).all { it is MoveToZoneEffect && it.target == EffectTarget.IterationEntity } &&
+                        EffectWalker.payoffLeaves(leaf.body).let { moves ->
+                            moves.all { it is MoveToZoneEffect && it.target == EffectTarget.IterationEntity &&
+                                (it.destination == Zone.HAND || it.destination == Zone.LIBRARY) } &&
+                                moves.any { it is MoveToZoneEffect && it.destination == Zone.HAND }
+                        } &&
                         (leaf.space as IterationSpace.Collection).collection in collectionsFromTop(leaves) { true } ->
                         emptyList()
                     // "Target player shuffles up to three target cards from their graveyard into

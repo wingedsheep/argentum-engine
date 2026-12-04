@@ -49,6 +49,6 @@ val MystifyingMaze = card("Mystifying Maze") {
         rarity = Rarity.RARE
         collectorNumber = "226"
         artist = "Robh Ruppel"
-        imageUri = "https://cards.scryfall.io/normal/front/1/6/16e92409-d301-49f5-a8a9-acd531a928d4.jpg"
+        imageUri = "https://cards.scryfall.io/normal/front/1/6/16e92409-d301-49f5-a8a9-acd531a928d4.jpg?1783941787"
     }
 }

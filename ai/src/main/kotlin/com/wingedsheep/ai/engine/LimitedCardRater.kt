@@ -949,7 +949,9 @@ object LimitedCardRater {
             }
 
             // Life gain — low value in limited
-            is GainLifeEffect -> 0.1
+            // Life handed to the answered creature's controller (Condemn, Swords to Plowshares) is
+            // the removal's price, not our life gain — the intent reader draws the same line.
+            is GainLifeEffect -> if (effect.target == EffectTarget.TargetController) 0.0 else 0.1
             // "You lose 1 life" (Herald of Torment's upkeep, Sanguimancy's price): life its controller
             // pays is the card's cost, not a clock on an opponent — the intent reader draws the same line.
             is LoseLifeEffect ->

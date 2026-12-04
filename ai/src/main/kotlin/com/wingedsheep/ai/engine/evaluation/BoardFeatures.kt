@@ -31,10 +31,8 @@ import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
-import com.wingedsheep.sdk.scripting.CanBlockAnyNumber
 import com.wingedsheep.sdk.scripting.CardsInZonesCantBeTargeted
 import com.wingedsheep.sdk.scripting.StaticAbility
-import com.wingedsheep.sdk.scripting.filters.unified.Scope
 import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.effects.DrawCardsEffect
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -554,7 +552,9 @@ object BoardPresence : BoardFeature {
             } else 0.0
             // [creatureBodyValue] already pays for one exalted instance through the keyword.
             val extraExalted = (exaltedInstances(projected, entityId, container, card) - 1).coerceAtLeast(0)
-            return (creatureValue(state, projected, entityId, container, creatureValuation, context) + growth + millValue + abilityValue +
+            val blocksAnyNumber = intents.isEnabled && !container.has<FaceDownComponent>() &&
+                !projected.hasLostAllAbilities(entityId) && intents.blocksAnyNumber(card.name)
+            return (creatureValue(state, projected, entityId, container, creatureValuation, context, blocksAnyNumber) + growth + millValue + abilityValue +
                 extraExalted * EXALTED_INSTANCE_VALUE)
                 .coerceAtLeast(0.1)
         }
@@ -1002,6 +1002,8 @@ object BoardPresence : BoardFeature {
         container: ComponentContainer,
         valuation: CreatureValuation = CreatureValuation.LEGACY,
         statContext: StatContext? = null,
+        /** "Can block any number of creatures" — read off the card script, see [IntentCatalog.blocksAnyNumber]. */
+        blocksAnyNumber: Boolean = false,
     ): Double {
         val power = projected.getPower(entityId) ?: 0
         val toughness = projected.getToughness(entityId) ?: 0
@@ -1030,7 +1032,6 @@ object BoardPresence : BoardFeature {
 
         if (!projected.cantBlock(entityId)) {
             // "Can block any number of creatures" (Palace Guard) is the capped extra block.
-            val blocksAnyNumber = projected.getStaticAbilities(entityId).any { it is CanBlockAnyNumber && it.filter.scope == Scope.Self }
             value += extraBlockingValue(if (blocksAnyNumber) ANY_NUMBER_EXTRA_BLOCKS else projected.getAdditionalBlockCount(entityId))
         }
 
