@@ -978,6 +978,7 @@ Armor Thrull
 Armor Wars
 Armorcraft Judge
 Armored Armadillo
+Armored Ascension
 Armored Cancrix
 Armored Galleon
 Armored Griffin
@@ -1922,7 +1923,7 @@ Blastoneuron
 Blatant Thievery
 Blaze
 Blaze Commando
-Blaze of Glory	intent: GrantStaticAbilityEffect; polarity: GrantStaticAbilityEffect; timing: GrantStaticAbilityEffect
+Blaze of Glory	polarity: GrantStaticAbilityEffect; timing: GrantStaticAbilityEffect
 Blazemire Verge
 Blazethorn Scarecrow
 Blazing Archon
@@ -2064,6 +2065,7 @@ Blood Servitor
 Blood Spatter Analysis
 Blood Speaker
 Blood Sun
+Blood Tithe
 Blood Vassal
 Blood for Bones
 Blood of the Martyr	timing: RedirectNextDamageEffect
@@ -3770,6 +3772,7 @@ Conclave's Blessing
 Concordant Crossroads
 Concordia Pegasus
 Concussive Bolt
+Condemn
 Condescend
 Conduct Electricity
 Conductive Machete
@@ -3869,6 +3872,7 @@ Contract from Below
 Contradict
 Control Magic
 Control of the Court
+Conundrum Sphinx
 Convalescent Care
 Convenient Target	intent: SuspectEffect
 Conversion
@@ -4464,6 +4468,7 @@ Dark Ritual
 Dark Salvation
 Dark Sphere
 Dark Supplicant
+Dark Tutelage
 Dark Withering
 Dark-Dweller Oracle
 Darkblade Agent
@@ -4823,6 +4828,7 @@ Demon Bolt
 Demon Wall
 Demon of Catastrophes
 Demon of Dark Schemes
+Demon of Death's Gate
 Demon of Loathing
 Demon's Disciple
 Demon's Due
@@ -12262,6 +12268,7 @@ Mass Appeal
 Mass Calcify
 Mass Hysteria
 Mass Manipulation
+Mass Polymorph
 Mass Production
 Mass of Ghouls
 Massacre Girl
@@ -13233,6 +13240,7 @@ Mystical Dispute
 Mystical Teachings
 Mystical Tether
 Mystical Tutor
+Mystifying Maze
 Myth Realized
 Mythic Proportions
 Mythos of Brokkos
@@ -14171,7 +14179,7 @@ Outwit
 Ovalchase Daredevil
 Ovalchase Dragster
 Over the Edge
-Over the Top	intent: ForEach>Pipeline(ControlledPermanents|TopOfLibrary→?); intent: Pipeline(?→battlefield|graveyard)
+Over the Top
 Overabundance
 Overcharged Amalgam
 Overcome
@@ -14262,6 +14270,7 @@ Painter's Studio // Defaced Gallery
 Painwracker Oni
 Paired Tactician
 Palace Familiar
+Palace Guard
 Palace Siege
 Paladin Class
 Paladin Danse, Steel Maverick
@@ -14521,6 +14530,7 @@ Phantasmal Image
 Phantasmal Shieldback
 Phantasmal Terrain	polarity: Aura>SetEnchantedLandTypeFromChosen
 Phantatog
+Phantom Beast
 Phantom Carriage
 Phantom General
 Phantom Interference
@@ -18495,6 +18505,7 @@ Soratami Seer
 Sorcerer Class
 Sorcerer of the Fang
 Sorcerer's Broom
+Sorcerer's Strongbox
 Sorcerer's Wand
 Sorceress Queen
 Sorceress's Schemes
@@ -18928,6 +18939,7 @@ Spymaster's Vault
 Squad Captain
 Squad Commander
 Squad Rallier
+Squadron Hawk
 Squall
 Squall Line
 Squall, SeeD Mercenary
@@ -20075,6 +20087,7 @@ Tempest Hawk
 Tempest of Light
 Temple Acolyte
 Temple Altisaur
+Temple Bell
 Temple Elder
 Temple Garden
 Temple Thief
@@ -21939,6 +21952,7 @@ Venerated Stormsinger
 Vengeance
 Vengeance Mission
 Vengeant Earth	timing: AddSubtypeEffect; timing: BecomeCreatureEffect
+Vengeful Archon
 Vengeful Bloodwitch
 Vengeful Creeper
 Vengeful Dead
