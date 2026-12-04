@@ -933,6 +933,7 @@ Ares, God of War
 Argent Dais
 Argent Mutation
 Argent Sphinx
+Argentum Armor
 Argentum Masticore
 Argivian Archaeologist
 Argivian Avenger
@@ -1212,6 +1213,7 @@ Aurification	intent: AddCountersEffect; intent: ForEach>RemoveCountersEffect
 Auriok Bladewarden
 Auriok Champion
 Auriok Edgewright
+Auriok Replica
 Auriok Steelshaper
 Auriok Sunchaser
 Auriok Survivors
@@ -5779,6 +5781,7 @@ Ebony Horse	timing: PreventDamageEffect
 Ebony Treefolk
 Eccentric Apprentice	polarity: SetCreatureSubtypesEffect
 Eccentric Farmer
+Echo Circlet
 Echo Inspector
 Echo Tracer
 Echo of Dusk
@@ -8093,6 +8096,7 @@ Glimmerdust Nap
 Glimmering Angel
 Glimmerlight
 Glimmerpoint Stag
+Glimmerpost
 Glimmervoid
 Glimpse of Freedom
 Glimpse of Nature
@@ -8481,6 +8485,7 @@ Graf Reaver
 Grafdigger's Cage
 Graft Surgeon
 Grafted Butcher
+Grafted Exoskeleton
 Grafted Growth
 Grafted Identity
 Grakmaw, Skyclave Ravager
@@ -9765,6 +9770,7 @@ Ichor Rats
 Ichor Shade
 Ichor Synthesizer
 Ichor Wellspring
+Ichorclaw Myr
 Ichormoon Gauntlet
 Ichorplate Golem	intent: AddCountersEffect
 Ichorspit Basilisk
@@ -11614,6 +11620,7 @@ Live Fast
 Live Long and Prosper
 Live or Die
 Lively Dirge
+Livewire Lash
 Living Airship
 Living Armor
 Living Artifact	polarity: Aura>AddDynamicCountersEffect; polarity: Aura>GainLifeEffect; polarity: Aura>RemoveCountersEffect
@@ -13168,6 +13175,7 @@ Myr Battlesphere
 Myr Convert
 Myr Custodian
 Myr Enforcer
+Myr Galvanizer
 Myr Incubator
 Myr Kinsmith
 Myr Mindservant	intent: Pipeline(?→?)
@@ -13346,6 +13354,7 @@ Necromantic Thirst	polarity: Aura>MoveToZoneEffect
 Necromaster Dragon
 Necromentia
 Necropanther
+Necropede
 Necroplasm
 Necropolis	intent: Pipeline(ExiledAsCost→?)
 Necropolis Fiend
@@ -13532,6 +13541,7 @@ Nightveil Sprite
 Nightwhorl Hermit
 Nightwind Glider
 Nightwing Shade
+Nihil Spellbomb
 Niko Aris
 Niko Defies Destiny
 Niko, Light of Hope
@@ -16629,6 +16639,7 @@ Rust Monster
 Rust Scarab
 Rust Tick
 Rust-Shield Rampager
+Rusted Relic
 Rusted Sentinel
 Rusted Slasher
 Rustler Rampage
@@ -19730,6 +19741,7 @@ Sylvan Tutor
 Sylvan Yeti
 Sylvia Tilly, Joy of Discovery
 Sylvok Battle-Chair
+Sylvok Lifestaff
 Sylvok Replica
 Symbiote Spider-Man	polarity: GrantTriggeredAbilityEffect
 Symbiotic Beast
@@ -21191,6 +21203,7 @@ Trickster's Talisman
 Triclopean Sight	intent: TapUntapEffect
 Tricorder
 Trigon of Corruption
+Trigon of Infestation
 Trigon of Mending
 Trigon of Rage
 Trigon of Thought
@@ -21871,6 +21884,7 @@ Vaultbreaker
 Vaultguard Trooper
 Vayne's Treachery
 Vectis Silencers
+Vector Asp
 Vector, Imperial Capital
 Vedalken Anatomist
 Vedalken Archmage
@@ -23202,6 +23216,7 @@ Wu Spy
 Wu Warship
 Wumpus Aberration	polarity: ForEachEffect
 Wurm's Tooth
+Wurmcoil Engine
 Wurmcoil Larva
 Wurmskin Forger
 Wurmwall Sweeper
