@@ -1,1 +1,1 @@
-- #TBD Reads a counter that keeps an animation alive ("8/8 for as long as it has an awakening counter", Liege of the Tangle) as part of that animation, so it animates its own lands instead of leaving the target unread
+- #4997 Reads a counter that keeps an animation alive ("8/8 for as long as it has an awakening counter", Liege of the Tangle) as part of that animation, so it animates its own lands instead of leaving the target unread
