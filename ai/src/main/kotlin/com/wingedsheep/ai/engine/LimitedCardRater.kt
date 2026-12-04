@@ -23,6 +23,7 @@ import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.CantBlock
 import com.wingedsheep.sdk.scripting.CanBlockAdditionalForCreatureGroup
+import com.wingedsheep.sdk.scripting.CanBlockAnyNumber
 import com.wingedsheep.sdk.scripting.AttackPermanentCostAction
 import com.wingedsheep.sdk.scripting.CantAttackUnlessCoAttacker
 import com.wingedsheep.sdk.scripting.CantAttackUnlessPermanentCost
@@ -547,6 +548,8 @@ object LimitedCardRater {
             is CanBlockAdditionalForCreatureGroup ->
                 // A dynamic count (one per Equipment attached) is valued as a single expected block.
                 return 0.2 * (if (static.dynamicCount != null) 1 else static.count).coerceIn(0, 3)
+            // "Can block any number of creatures" (Palace Guard): priced as the capped extra block.
+            is CanBlockAnyNumber -> if (static.filter.scope == Scope.Self) return 0.2 * com.wingedsheep.ai.engine.evaluation.BoardPresence.ANY_NUMBER_EXTRA_BLOCKS
             is CantBlock -> if (static.filter.scope == Scope.Self) return -0.3
             is CantAttackUnlessCoAttacker -> if (static.filter.scope == Scope.Self) return -0.3
             // "Can't attack unless you sacrifice two Islands" (Leviathan) costs a permanent per

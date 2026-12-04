@@ -2292,6 +2292,32 @@
     ]
 }
 
+// Palace Guard
+{
+    "name": "Palace Guard",
+    "manaCost": "{2}{W}",
+    "typeLine": "Creature — Human Soldier",
+    "oracleText": "This creature can block any number of creatures.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 4
+    },
+    "script": {
+        "staticAbilities": [
+            "CanBlockAnyNumber"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "23",
+        "artist": "Volkan Baǵa",
+        "flavorText": "\"I'm not nearly as bothered by being outnumbered as I am by their foul stench.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/c/ccaa60be-f989-4aa8-a3fb-a95143d32131.jpg?1783942399"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Planar Cleansing
 {
     "name": "Planar Cleansing",

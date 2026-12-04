@@ -31,8 +31,10 @@ import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.CanBlockAnyNumber
 import com.wingedsheep.sdk.scripting.CardsInZonesCantBeTargeted
 import com.wingedsheep.sdk.scripting.StaticAbility
+import com.wingedsheep.sdk.scripting.filters.unified.Scope
 import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.effects.DrawCardsEffect
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -1027,7 +1029,9 @@ object BoardPresence : BoardFeature {
         if (projected.getStaticAbilities(entityId).any(::isSelfTargetLock)) value += SELF_TARGET_LOCK_VALUE
 
         if (!projected.cantBlock(entityId)) {
-            value += extraBlockingValue(projected.getAdditionalBlockCount(entityId))
+            // "Can block any number of creatures" (Palace Guard) is the capped extra block.
+            val blocksAnyNumber = projected.getStaticAbilities(entityId).any { it is CanBlockAnyNumber && it.filter.scope == Scope.Self }
+            value += extraBlockingValue(if (blocksAnyNumber) ANY_NUMBER_EXTRA_BLOCKS else projected.getAdditionalBlockCount(entityId))
         }
 
 
@@ -1092,7 +1096,10 @@ object BoardPresence : BoardFeature {
         return value.coerceAtLeast(0.1)
     }
 
-    internal fun extraBlockingValue(count: Int): Double = count.coerceIn(0, 3) * 0.4
+    internal fun extraBlockingValue(count: Int): Double = count.coerceIn(0, ANY_NUMBER_EXTRA_BLOCKS) * 0.4
+
+    /** The extra blocks "can block any number of creatures" is priced as — [extraBlockingValue]'s cap. */
+    const val ANY_NUMBER_EXTRA_BLOCKS = 3
 
     /** What a land is worth on the battlefield. Historical constants; [landSequencing] refines them. */
     internal const val LAND_UNTAPPED = 0.6

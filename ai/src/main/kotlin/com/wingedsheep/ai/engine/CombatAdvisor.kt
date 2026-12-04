@@ -14,6 +14,7 @@ import com.wingedsheep.engine.core.GameAction
 import com.wingedsheep.engine.core.PassPriority
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.legalactions.LegalAction
+import com.wingedsheep.engine.mechanics.combat.BlockStaticRules
 import com.wingedsheep.engine.mechanics.combat.SharedTeamBlockChoices
 import com.wingedsheep.engine.mechanics.combat.rules.BlockCheckContext
 import com.wingedsheep.engine.mechanics.combat.rules.BlockEvasionRule
@@ -223,6 +224,9 @@ class CombatAdvisor(
     private val blockEvasionRules: List<BlockEvasionRule>? by lazy {
         cardRegistry?.let { defaultBlockEvasionRules(PredicateEvaluator(it)) }
     }
+
+    /** Reads the rule-changing block statics ("can block any number of creatures") — see [blockCapacity]. */
+    private val blockRulePredicates: PredicateEvaluator? by lazy { cardRegistry?.let { PredicateEvaluator(it) } }
 
     /** Matches a block trigger's attacker filter ("blocks a creature with flying"); see [blockTriggersKill]. */
     private val blockTriggerPredicates: PredicateEvaluator? by lazy {
@@ -993,6 +997,13 @@ class CombatAdvisor(
 
         val blockedAttackerIds = currentPlan.values.flatten().toSet()
         val assignedBlockerIds = currentPlan.keys
+        // How many attackers a blocker may take on: its extra blocks, or no limit under "can block
+        // any number of creatures" (Palace Guard) — the engine's own [BlockStaticRules] count.
+        val blockRules by lazy {
+            cardRegistry?.let { registry -> blockRulePredicates?.let { BlockStaticRules(state, registry, it) } }
+        }
+        fun blockCapacity(blocker: EntityId): Long =
+            blockRules?.maxBlocks(blocker)?.toLong() ?: (1L + projected.getAdditionalBlockCount(blocker).coerceAtLeast(0))
 
         // 1. Remove: try removing blockers assigned to low-value attackers
         //    (the heuristic might have over-blocked)
@@ -1032,7 +1043,7 @@ class CombatAdvisor(
         // Adding targets preserves required blocks; earlier teammates' saved choices stay fixed.
         for ((blocker, targets) in currentPlan.entries.filter {
             it.key in validBlockers &&
-                it.value.size < 1L + projected.getAdditionalBlockCount(it.key).coerceAtLeast(0)
+                it.value.size < blockCapacity(it.key)
         }.take(3)) {
             for (attacker in unblockedAttackers.take(3)) {
                 if (!canBlock(state, projected, attacker, blocker)) continue

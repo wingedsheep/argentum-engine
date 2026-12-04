@@ -52,6 +52,7 @@ import com.wingedsheep.sdk.scripting.CantAttackOrBlockUnlessPay
 import com.wingedsheep.sdk.scripting.CantBlock
 import com.wingedsheep.sdk.scripting.CanOnlyBlockCreaturesWith
 import com.wingedsheep.sdk.scripting.CanBlockAdditionalForCreatureGroup
+import com.wingedsheep.sdk.scripting.CanBlockAnyNumber
 import com.wingedsheep.sdk.scripting.CanBlockAsThoughHadReach
 import com.wingedsheep.sdk.scripting.CantAttackUnless
 import com.wingedsheep.sdk.scripting.CantAttackUnlessPermanentCost
@@ -931,6 +932,14 @@ object CardIntentAnalyzer {
                         payoff.count { it !is GatherCardsEffect } == 1 && requirements.any(::isUntappableLandSlot)
                     ) listOf(UNTAP_OUR_LANDS) else listOf(leaf)
                 is ForEachEffect -> when {
+                    // "If the card a player revealed has the name they chose, that player puts it
+                    // into their hand" (Conundrum Sphinx): a for-each over cards revealed off a
+                    // library top, moving each one on — the dig [digTags] reads, never the bounce an
+                    // unplaced move of `IterationEntity` to hand reads as on the battlefield.
+                    leaf.space is IterationSpace.Collection &&
+                        EffectWalker.payoffLeaves(leaf.body).all { it is MoveToZoneEffect && it.target == EffectTarget.IterationEntity } &&
+                        (leaf.space as IterationSpace.Collection).collection in collectionsFromTop(leaves) { true } ->
+                        emptyList()
                     // "Target player shuffles up to three target cards from their graveyard into
                     // their library" (Memory's Journey, Loaming Shaman): our own graveyard recycled
                     // or theirs emptied, as the player slot is named — recursion or graveyard hate,
@@ -2731,7 +2740,7 @@ object CardIntentAnalyzer {
         // Opulence): cards to spend now, not cards banked — [IntentTag.IMPULSE].
         val grantsThemThisTurn = leaves.any { it is GrantMayPlayFromExileEffect && it.from in fromAnyTop && grantsToUs(it) }
         val castsThemNow = leaves.any { it is CastAnyNumberFromCollectionWithoutPayingCostEffect && it.from in fromAnyTop }
-        val offersThemToOurHand = leaves.any {
+        val offersThemToOurHand = EffectWalker.payoffLeaves(root).any {
             it is ForEachEffect && (it.space as? IterationSpace.Collection)?.collection in fromOurTop &&
                 EffectWalker.payoffLeaves(it.body).any(::putsTheIteratedCardIntoHand)
         }
@@ -2844,6 +2853,17 @@ object CardIntentAnalyzer {
             is GatherUntilMatchEffect -> if (whose(leaf.player)) names += listOf(leaf.storeMatch, leaf.storeRevealed)
             // "Each opponent exiles cards from the top of their library until …" (Dream Harvest).
             is ExileLibraryUntilManaValueEffect -> if (whose(leaf.players)) names += leaf.storeAs
+            // "Each player reveals the top card of their library" written as a loop over players that
+            // collects each one's pile (Conundrum Sphinx): `you` in the body is the player visited,
+            // so a pile off their top counts as ours when the loop visits us.
+            is ForEachEffect -> {
+                val players = (leaf.space as? IterationSpace.Players)?.players
+                if (players != null && leaf.collectCollections.isNotEmpty()) {
+                    val visitsWhose = whose(players) || (includesYou(players) && whose(Player.You))
+                    val inner = collectionsFromTop(EffectWalker.payoffLeaves(leaf.body)) { if (it == Player.You) visitsWhose else whose(it) }
+                    for ((each, all) in leaf.collectCollections) if (each in inner) names += all
+                }
+            }
             else -> {}
         }
         if (names.isEmpty()) return names
@@ -3202,7 +3222,11 @@ object CardIntentAnalyzer {
         // the library instead is a cost of a cast-this-way grant, never a payoff.
         is GrantNextSpellResolveDestinationEffect ->
             if (effect.destination == AfterResolveDestination.HAND) setOf(IntentTag.RECURSION) else emptySet()
-        is GainLifeEffect, is DrainLifeEffect -> setOf(IntentTag.LIFEGAIN)
+        // "Its controller gains life equal to its toughness" (Condemn, Swords to Plowshares, Path-
+        // style removal): the life goes to the controller of what the card answers — the opponent's
+        // compensation, the answer's price, never a gain of ours.
+        is GainLifeEffect -> if (effect.target == EffectTarget.TargetController) emptySet() else setOf(IntentTag.LIFEGAIN)
+        is DrainLifeEffect -> setOf(IntentTag.LIFEGAIN)
         // An exchange is carried out as a gain for the player whose total goes up (rule 701.12c),
         // and its controller only casts it to be that player: Psychic Transfer at 4 against 9.
         is ExchangeLifeTotalsEffect -> setOf(IntentTag.LIFEGAIN)
@@ -4595,6 +4619,9 @@ object CardIntentAnalyzer {
         // "This creature can block Dragons as though it had reach" (Dragon Hunter): attackers it
         // otherwise couldn't block become blockable — more blocks open to it, as an extra block is.
         is CanBlockAsThoughHadReach -> setOf(IntentTag.EXTRA_BLOCKING)
+        // "This creature can block any number of creatures" (Palace Guard, Ironfist Crusher): the
+        // unbounded form of an extra block — every attacker it can stop, it can stop at once.
+        is CanBlockAnyNumber -> setOf(IntentTag.EXTRA_BLOCKING)
         is CantBeBlocked -> setOf(IntentTag.EVASION_GRANT)
         // "You may have this creature assign its combat damage as though it weren't blocked" (Thorn
         // Elemental, Spinebiter, Lone Wolf; Zilortha's team-wide form): a chump block no longer stops
