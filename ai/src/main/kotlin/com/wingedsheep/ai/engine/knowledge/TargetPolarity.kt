@@ -2624,6 +2624,14 @@ object TargetPolarityAnalyzer {
      * sides. Beside an effect that reads the slot one way (Taranika's indestructible) that effect
      * decides, which is why [classify] leaves the leaf unattributed and this is applied last.
      */
+    private fun largeBaseSlots(leaves: List<Effect>, requirements: List<TargetRequirement>): Set<Int> =
+        leaves.filterIsInstance<SetBaseStatsEffect>()
+            .filter { leaf ->
+                val set = listOfNotNull(leaf.power, leaf.toughness)
+                set.isNotEmpty() && set.all { it is DynamicAmount.Fixed } && baseStatsPolarity(leaf.power, leaf.toughness) == null
+            }
+            .mapNotNullTo(HashSet()) { slotOf(it.target, requirements) }
+
     /**
      * Whether [source] cashes in its own controller's permanents of one of [colours] — a lord over
      * them, a cost that taps one ([CardAsks]: the filters a payoff asks its deck for).
@@ -2632,14 +2640,6 @@ object TargetPolarityAnalyzer {
         source != null && CardAsks.of(source).any { ask ->
             ask.filter.cardPredicates.any { it is CardPredicate.HasColor && it.color.name in colours }
         }
-
-    private fun largeBaseSlots(leaves: List<Effect>, requirements: List<TargetRequirement>): Set<Int> =
-        leaves.filterIsInstance<SetBaseStatsEffect>()
-            .filter { leaf ->
-                val set = listOfNotNull(leaf.power, leaf.toughness)
-                set.isNotEmpty() && set.all { it is DynamicAmount.Fixed } && baseStatsPolarity(leaf.power, leaf.toughness) == null
-            }
-            .mapNotNullTo(HashSet()) { slotOf(it.target, requirements) }
 
     /**
      * The slots a body-sized "becomes an N/N creature" names (Embodiment of Fury's landfall

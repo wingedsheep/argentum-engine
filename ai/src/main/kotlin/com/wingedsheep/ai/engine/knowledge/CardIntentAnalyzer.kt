@@ -4359,16 +4359,16 @@ object CardIntentAnalyzer {
      * it is spent in this turn's fight, so an instant carrying one is a combat trick. A base of 0
      * toughness (removal) or one small enough to neutralize is not this shape.
      */
-    /** A [SwitchPowerToughnessEffect] on a chosen creature that ends this turn (see [isExpiringBaseStats]). */
-    private fun isExpiringSwitch(effect: Effect): Boolean =
-        effect is SwitchPowerToughnessEffect && effect.duration == Duration.EndOfTurn && hitsAnotherPermanent(effect.target)
-
     private fun isExpiringBaseStats(effect: Effect): Boolean = when (effect) {
         is SetBaseStatsEffect -> effect.duration == Duration.EndOfTurn && hitsAnotherPermanent(effect.target) &&
             effect.toughness?.let(::fixed) != 0 && !setsSmallBase(effect)
         is ForEachEffect -> effect.space == IterationSpace.Targets && readingLeaves(effect.body).any(::isExpiringBaseStats)
         else -> false
     }
+
+    /** A [SwitchPowerToughnessEffect] on a chosen creature that ends this turn (see [isExpiringBaseStats]). */
+    private fun isExpiringSwitch(effect: Effect): Boolean =
+        effect is SwitchPowerToughnessEffect && effect.duration == Duration.EndOfTurn && hitsAnotherPermanent(effect.target)
 
     /** The fixed toughness an [isExpiringBaseStats] effect sets, or null when it sets none or not a number. */
     private fun expiringBaseToughnessOf(effect: Effect): Int? = when {
