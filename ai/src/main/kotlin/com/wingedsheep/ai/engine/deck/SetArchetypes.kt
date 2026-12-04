@@ -1630,7 +1630,7 @@ object SetArchetypes {
                 Archetype("Big Creatures", listOf(Color.RED, Color.GREEN),
                     "Ramp with Llanowar Elves and Cultivate into Garruk's Packleader, Spined Wurm, Duskdale Wurm and Yavimaya Wurm, and burn away blockers with Lightning Bolt and Fireball. A stompy midrange deck that wins on the ground."),
                 Archetype("Auras Midrange", listOf(Color.GREEN, Color.WHITE),
-                    "Put Armored Ascension and Warlord's Axe on sturdy bodies like Giant Spider and Garruk's Packleader, grow Ajani's Pridemate with lifegain, and remove a blocker with Pacifism. A midrange deck that bets on one big attacker at a time."),
+                    "Put Armored Ascension on sturdy bodies like Giant Spider and Garruk's Packleader, grow Ajani's Pridemate with lifegain, and remove a blocker with Pacifism. A midrange deck that bets on one big attacker at a time."),
                 Archetype("Burn Tempo", listOf(Color.BLUE, Color.RED),
                     "Ping with Prodigal Pyromancer and burn with Lightning Bolt and Fireball so Chandra's Spitfire swings in the air, and protect the lead with Mana Leak and Sleep. A tempo deck that wins with spells as much as creatures."),
                 Archetype("Graveyard Value", listOf(Color.BLACK, Color.GREEN),

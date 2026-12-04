@@ -3898,7 +3898,7 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
         name: 'Auras Midrange',
         colors: ['G', 'W'],
         keyCard: 'Armored Ascension',
-        description: 'Put Armored Ascension and Warlord\'s Axe on sturdy bodies like Giant Spider and Garruk\'s Packleader, grow Ajani\'s Pridemate with lifegain, and remove a blocker with Pacifism. A midrange deck that bets on one big attacker at a time.',
+        description: 'Put Armored Ascension on sturdy bodies like Giant Spider and Garruk\'s Packleader, grow Ajani\'s Pridemate with lifegain, and remove a blocker with Pacifism. A midrange deck that bets on one big attacker at a time.',
       },
       {
         name: 'Burn Tempo',
