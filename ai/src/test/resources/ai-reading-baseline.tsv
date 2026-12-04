@@ -932,6 +932,7 @@ Arena of the Ancients
 Ares, God of War
 Argent Dais
 Argent Mutation
+Argent Sphinx
 Argentum Masticore
 Argivian Archaeologist
 Argivian Avenger
@@ -5075,7 +5076,7 @@ Dirgur Nemesis
 Dirtwater Wraith
 Disallow
 Disappearing Act
-Disarm	intent: ForEach>UnattachEquipmentEffect; intent: Pipeline(AttachedTo→?); polarity: Pipeline(AttachedTo→?)
+Disarm	intent: ForEach>UnattachEquipmentEffect; intent: Pipeline(AttachedTo→?)
 Discerning Financier
 Discerning Peddler
 Disciple of Bolas
@@ -5119,6 +5120,7 @@ Dispatch
 Dispel
 Dispeller's Capsule
 Dispelling Exhale
+Dispense Justice
 Dispersal Shield
 Dispersal Technician
 Disperse
@@ -5144,6 +5146,7 @@ Dissection Tools
 Dissension in the Ranks
 Dissenter's Deliverance
 Dissipate
+Dissipation Field
 Dissolve
 Distant Melody
 Distant Memories
@@ -5947,6 +5950,7 @@ Elrond, Master of Healing
 Elrond, Moon-Reader
 Elspeth Conquers Death
 Elspeth Resplendent
+Elspeth Tirel
 Elspeth's Devotee
 Elspeth's Nightmare
 Elspeth's Smite
@@ -7516,6 +7520,7 @@ Fugitive Codebreaker
 Fugitive Droid
 Fugitive Listener
 Fugitive Wizard
+Fulgent Distraction
 Full Bore
 Full Moon's Rise
 Full Steam Ahead
@@ -8086,6 +8091,7 @@ Glimmerburst
 Glimmerdust Nap
 Glimmering Angel
 Glimmerlight
+Glimmerpoint Stag
 Glimmervoid
 Glimpse of Freedom
 Glimpse of Nature
@@ -8096,6 +8102,7 @@ Glimpse the Impossible
 Glimpse the Sun God
 Glimpse the Unthinkable
 Glint
+Glint Hawk
 Glint Hawk Idol
 Glint Weaver
 Glint-Horn Buccaneer
@@ -8906,6 +8913,7 @@ Halo Hopper
 Halo Hunter
 Halo Scarab
 Halo-Charged Skaab
+Halt Order
 Halvar, God of Battle
 Hama Pashar, Ruin Seeker
 Hama, the Bloodbender
@@ -9932,6 +9940,7 @@ Indestructible Aura
 Index
 Indoctrination Attendant
 Indomitable Ancients
+Indomitable Archangel
 Indomitable Creativity
 Indomitable Will
 Indrik Stomphowler
@@ -10785,6 +10794,7 @@ Kelsinko Ranger
 Kemba's Legion
 Kemba's Skyguard
 Kemba, Kha Enduring
+Kemba, Kha Regent
 Kenessos, Priest of Thassa
 Kenrith's Transformation
 Kenrith, the Returned King
@@ -16138,6 +16148,7 @@ Riddle of Lightning
 Riddleform
 Riddlemaster Sphinx
 Riddles in the Dark
+Riddlesmith
 Ride Down	timing: GrantKeywordToAttackersBlockedByEffect
 Ride the Shoopuf
 Ride's End
@@ -17104,6 +17115,7 @@ Screeching Drake
 Screeching Griffin
 Screeching Harpy
 Screeching Scorchbeast
+Screeching Silcaw
 Screeching Skaab
 Screeching Soulbreaker
 Scribe of the Mindful
@@ -17398,7 +17410,7 @@ Serendib Efreet
 Serene Heart
 Serene Remembrance
 Serene Steward
-Serene Sunset	timing: ForEach>PreventDamageEffect
+Serene Sunset
 Sergeant-at-Arms
 Serpent Assassin
 Serpent Generator
@@ -18479,6 +18491,7 @@ Soul Immolation
 Soul Manipulation
 Soul Net
 Soul Nova
+Soul Parry
 Soul Partition	intent: ExileAndGrantOwnerPlayPermissionEffect; polarity: ExileAndGrantOwnerPlayPermissionEffect
 Soul Ransom
 Soul Read
@@ -21222,6 +21235,7 @@ Troyan, Gutsy Explorer
 Truck Toss
 True Ancestry
 True Believer
+True Conviction
 True Love's Kiss
 True Polymorph
 True-Faith Censer
@@ -22007,6 +22021,7 @@ Victorious Destruction
 Victory's Envoy
 Victory's Herald
 View from Above	timing: GrantKeywordEffect
+Vigil for the Lost
 Vigilance
 Vigilant Baloth
 Vigilant Drake
