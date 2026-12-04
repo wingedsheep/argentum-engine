@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-som',
+    date: '2026-12-04',
+    kind: 'set',
+    setCode: 'SOM',
+    title: 'Scars of Mirrodin is complete',
+    body:
+      "Return to the metal plane as the Phyrexians creep in: Mirran decks count artifacts to switch on metalcraft, while infect creatures deal damage as -1/-1 counters and poison, and proliferate pushes every counter one step further. Drafts are a tug-of-war between artifact-heavy metalcraft aggro and poison decks that only need ten counters to win.",
+    tryIf: 'artifact synergies, poison counters and racing an alternate win condition',
+  },
+  {
     id: 'set-mbs',
     date: '2026-12-03',
     kind: 'set',

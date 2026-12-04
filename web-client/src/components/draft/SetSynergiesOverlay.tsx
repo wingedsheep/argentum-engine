@@ -2295,6 +2295,72 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  SOM: {
+    setCode: 'SOM',
+    setName: 'Scars of Mirrodin',
+    archetypes: [
+      {
+        name: 'Metalcraft Flyers',
+        colors: ['W', 'U'],
+        keyCard: 'Auriok Sunchaser',
+        description: 'Turn on metalcraft with cheap artifacts so Auriok Sunchaser flies in as a 4/4, rebuy Myr with Glint Hawk and lock down blockers with Vedalken Certarch. An artifact tempo deck that wins in the air.',
+      },
+      {
+        name: 'Infect Control',
+        colors: ['U', 'B'],
+        keyCard: 'Plague Stinger',
+        description: "Poison the opponent with evasive infect like Plague Stinger, kill blockers with Grasp of Darkness, and add counters with Thrummingbird and Steady Progress's proliferate. A controlling deck that needs ten poison counters, not twenty damage.",
+      },
+      {
+        name: 'Artifact Sacrifice',
+        colors: ['B', 'R'],
+        keyCard: 'Barrage Ogre',
+        description: 'Feed spare artifacts to Barrage Ogre and Oxidda Daredevil, while Bleak Coven Vampires drains four once metalcraft is on. An attrition deck that turns expendable artifacts into removal and damage.',
+      },
+      {
+        name: 'Artifact Smash',
+        colors: ['R', 'G'],
+        keyCard: 'Molder Beast',
+        description: "Break the opponent's artifacts with Acid Web Spider and Turn to Slag, and every one that goes to the graveyard pumps Molder Beast. A big-bodied midrange deck that punishes metalcraft decks.",
+      },
+      {
+        name: 'Mirran Beatdown',
+        colors: ['G', 'W'],
+        keyCard: "Ezuri's Brigade",
+        description: "Big Mirran bodies that infect can't easily kill, with Ezuri's Brigade trampling over as an 8/8 once metalcraft is on and Untamed Might pushing the last points through. A creature deck that wins the ground war against poison.",
+      },
+      {
+        name: 'Equipment Aggro',
+        colors: ['W', 'B'],
+        keyCard: 'Sunspear Shikari',
+        description: 'Suit up Sunspear Shikari and other cheap attackers with Equipment for first strike and lifelink, while Skinrender and Grasp of Darkness clear the way. A grindy aggro deck that gains back what it spends.',
+      },
+      {
+        name: 'Metalcraft Tempo',
+        colors: ['U', 'R'],
+        keyCard: 'Embersmith',
+        description: 'Cast artifact after artifact so Embersmith pings and Riddlesmith loots, then finish blockers with a metalcraft Galvanic Blast for four. An artifact spells deck that turns every cheap Myr into value.',
+      },
+      {
+        name: 'Infect Aggro',
+        colors: ['B', 'G'],
+        keyCard: 'Cystbearer',
+        description: "Curve out with Cystbearer, Tel-Jilad Fallen and Carrion Call's Insect tokens, then pump an unblocked infecter with Untamed Might. A fast poison deck whose -1/-1 counters double as removal.",
+      },
+      {
+        name: 'Artifact Aggro',
+        colors: ['R', 'W'],
+        keyCard: 'Auriok Edgewright',
+        description: 'Flood the board with cheap artifacts and creatures so Auriok Edgewright gets double strike, then burn blockers with Arc Trail and Galvanic Blast. A fast metalcraft deck that ends games before the Phyrexians set up.',
+      },
+      {
+        name: 'Proliferate',
+        colors: ['G', 'U'],
+        keyCard: 'Steady Progress',
+        description: 'Put poison and -1/-1 counters out with Ichorclaw Myr and green infect creatures, then grow them all with Steady Progress and Thrummingbird. A tempo deck where every proliferate adds poison and cards.',
+      },
+    ],
+  },
   MBS: {
     setCode: 'MBS',
     setName: 'Mirrodin Besieged',
