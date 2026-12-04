@@ -470,8 +470,11 @@ object AiReadingAudit {
                             ExpiringGrantWindow.tapsEntriesThisTurn(leaf) ||
                             // The same shield on each player in turn (Commencement of Festivities'
                             // "prevent all combat damage that would be dealt to players this turn"):
-                            // a ForEach over players whose body is only that shield.
-                            (leaf is ForEachEffect && leaf.space is IterationSpace.Players &&
+                            // a ForEach over players whose body is only that shield. The same over
+                            // the spell's own targets ("prevent all damage one or two target creatures
+                            // would deal this turn", Soul Parry; Feint): the single-target silence run
+                            // once per target, so it needs no hold either.
+                            (leaf is ForEachEffect && (leaf.space is IterationSpace.Players || leaf.space == IterationSpace.Targets) &&
                                 EffectWalker.leaves(leaf.body).let { body -> body.isNotEmpty() && body.all { it is PreventDamageEffect } }) ||
                             // A death-return grant (Verdant Rebirth, Feign Death): HoldPolicy holds
                             // it for the removal it answers or the fight its target is in.
