@@ -4088,9 +4088,11 @@ class TriggerDetector(
     }
 
     /**
-     * Replace each per-counter ([EventPattern.CountersPlacedEvent.perCounter]) trigger with one
-     * copy per counter its recipient received, each carrying a `counterCount` of 1. Runs after
-     * [mergePerRecipientCounterTriggers], so a recipient's simultaneous placements are summed first.
+     * Replace each per-counter ([EventPattern.CountersPlacedEvent.perCounter],
+     * [EventPattern.CountersRemovedEvent.perCounter]) trigger with one copy per counter its
+     * permanent received or lost, each carrying a `counterCount` of 1. Placements run after
+     * [mergePerRecipientCounterTriggers], so a recipient's simultaneous placements are summed
+     * first; removals aren't merged and expand per removal event — the total is the same.
      */
     private fun expandPerCounterTriggers(triggers: MutableList<PendingTrigger>) {
         if (triggers.none { isPerCounterTrigger(it) }) return
@@ -4110,7 +4112,8 @@ class TriggerDetector(
 
     private fun isPerCounterTrigger(pending: PendingTrigger): Boolean {
         val trigger = pending.ability.trigger
-        return trigger is EventPattern.CountersPlacedEvent && trigger.perCounter
+        return (trigger is EventPattern.CountersPlacedEvent && trigger.perCounter) ||
+            (trigger is EventPattern.CountersRemovedEvent && trigger.perCounter)
     }
 
     private fun isPerRecipientCounterTrigger(pending: PendingTrigger): Boolean {

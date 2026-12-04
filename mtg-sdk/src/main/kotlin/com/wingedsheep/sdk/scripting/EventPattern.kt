@@ -3158,7 +3158,21 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
          * player (a state-based action, damage to a battle) never matches a non-null selector.
          */
         val removedBy: Player? = null,
+        /**
+         * The *per-counter* template "Whenever **a** +1/+1 counter is removed from Protean Hydra" —
+         * the mirror of [CountersPlacedEvent.perCounter]: the ability triggers once for **each
+         * counter** removed, so damage that strips three counters at once triggers it three times.
+         * Each firing carries a counter count of 1 (`TriggerDetector.expandPerCounterTriggers`).
+         * Not combinable with [lastRemoved], which fires at most once per removal.
+         */
+        val perCounter: Boolean = false,
     ) : EventPattern {
+        init {
+            require(!(perCounter && lastRemoved)) {
+                "CountersRemovedEvent.perCounter fires once per counter; lastRemoved fires at most once"
+            }
+        }
+
         override val description: String = buildString {
             val typeLabel = counterType?.let { "${it.printed} " } ?: ""
             val from = describeObjectForEvent(filter)
@@ -3168,6 +3182,8 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
                 "${it.description} remove${if (plural) "" else "s"}"
             }
             when {
+                remover != null && perCounter -> append("$remover a ${typeLabel}counter from $from")
+                perCounter -> append("a ${typeLabel}counter is removed from $from")
                 remover != null && lastRemoved -> append("$remover the last ${typeLabel}counter from $from")
                 remover != null -> append("$remover one or more ${typeLabel}counters from $from")
                 lastRemoved -> append("the last ${typeLabel}counter is removed from $from")
