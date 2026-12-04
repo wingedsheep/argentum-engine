@@ -6120,6 +6120,7 @@ Empyrial Plate
 Emrakul's Evangel
 Emrakul's Influence
 Emrakul's Messenger
+Emrakul, the Aeons Torn
 Emrakul, the Exigent Doom
 Emrakul, the Promised End
 Emrakul, the World Anew	intent: Pipeline(BattlefieldMatching→graveyard)
@@ -6185,7 +6186,7 @@ Engulf the Shore
 Engulfing Eruption
 Engulfing Slagwurm
 Enhanced Awareness
-Enhanced Surveillance	intent: Pipeline(graveyard→library)
+Enhanced Surveillance
 Enigma Drake
 Enigmatic Incarnation
 Enlarge
@@ -6821,7 +6822,7 @@ Feeling of Dread
 Feign Death
 Feint	timing: ForEach>PreventDamageEffect
 Feisty Spikeling
-Feldon's Cane	intent: Pipeline(graveyard→library)
+Feldon's Cane
 Feldon, Ronom Excavator
 Felhide Brawler
 Felhide Minotaur
@@ -7615,7 +7616,7 @@ Gadwick's First Duel
 Gadwick, the Wizened
 Gaea's Anthem
 Gaea's Avenger
-Gaea's Blessing	intent: Pipeline(graveyard→library)
+Gaea's Blessing
 Gaea's Bounty
 Gaea's Courser
 Gaea's Cradle
@@ -11112,7 +11113,7 @@ Kozilek's Sentinel
 Kozilek's Shrieker
 Kozilek's Translator
 Kozilek's Unsealing
-Kozilek, Butcher of Truth	intent: Pipeline(graveyard→library)
+Kozilek, Butcher of Truth
 Kozilek, the Broken Reality	polarity: DrawCardsEffect; polarity: ForEachEffect
 Kozilek, the Great Distortion
 Kragma Butcher
@@ -21487,7 +21488,7 @@ Ulamog's Nullifier
 Ulamog's Reclaimer
 Ulamog, the Ceaseless Hunger
 Ulamog, the Defiler
-Ulamog, the Infinite Gyre	intent: Pipeline(graveyard→library)
+Ulamog, the Infinite Gyre
 Ulcerate
 Uldaros Theorix
 Ulna Alley Shopkeep
