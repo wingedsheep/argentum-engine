@@ -10341,8 +10341,8 @@ Triggers.you.casts(GameObjectFilter.Noncreature or
   Equipment", no "this turn") uses `DelayedTriggerExpiry.Never` + `fireOnce`. An "until end of turn" steal
   ending in the cleanup step is a control change too (the cleanup publishes a `ControlChangedEvent` per
   permanent whose projected controller changed), so such a watcher fires there and the active player gets
-  priority in that cleanup step (CR 514.3a). A `DelayedTriggerExpiry.EndOfTurn` watcher ends in that same
-  cleanup and does not see it. `EventPattern.ControlChangeEvent(direction,
+  priority in that cleanup step (CR 514.3a). The engine expires a `DelayedTriggerExpiry.EndOfTurn` watcher
+  in that same cleanup, so it does not fire there. `EventPattern.ControlChangeEvent(direction,
   requireOpponent)` is the underlying primitive: `direction` (`ControlChangeDirection.GAINED` default /
   `LOST`) selects which side of the control change — relative to the ability's controller — the ability
   watches.
