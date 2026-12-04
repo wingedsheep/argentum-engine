@@ -13,6 +13,7 @@ import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.IntentTag
 import com.wingedsheep.ai.engine.knowledge.LossShields
 import com.wingedsheep.ai.engine.knowledge.VehicleBody
+import com.wingedsheep.ai.engine.knowledge.SelfAnimation
 import com.wingedsheep.ai.engine.knowledge.Speed
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.CounterType
@@ -99,7 +100,7 @@ object AiCardRating {
         return Rating(
             limited = Limited(LimitedCardRater.explain(card), setCodes.distinct().map { setPick(card, it) }),
             board = board(card, intent),
-            intent = intent(intent, unrecognised(card, intent)),
+            intent = intent(intent, unrecognised(card, intent), SelfAnimation.body(card)),
             advisor = liveAdvisors.getAdvisor(card.name)?.let { it::class.simpleName },
         )
     }
@@ -241,7 +242,19 @@ object AiCardRating {
             VehicleBody.CREWABLE_SHARE * BoardPresence.creatureBodyValue(
                 vehicleP, vehicleT, card.keywords.mapTo(HashSet()) { it.name }, diminishingReturns = true,
             )
-        val readParts = if (vehicle != null) {
+        // A permanent that animates itself under a condition: [SelfAnimation]'s share of that body.
+        val animated = SelfAnimation.body(card)
+        val readParts = if (animated != null) {
+            val ability = (prior - CardIntent.UNKNOWN.staticPriorValue).coerceAtLeast(0.0)
+            val value = animated.share * BoardPresence.creatureBodyValue(
+                animated.power, animated.toughness, emptySet(), diminishingReturns = true,
+            ).coerceAtLeast(0.0)
+            listOfNotNull(
+                Part("Creature body (${animated.power}/${animated.toughness}${if (animated.conditional) ", conditional" else ""})", value,
+                    "${animated.share} × the creature it makes itself while that is off; priced as the creature once it is one"),
+                best?.takeIf { ability > 0.0 }?.let { Part(it.claim.replaceFirstChar { c -> c.uppercase() }, ability) },
+            )
+        } else if (vehicle != null) {
             val ability = (prior - CardIntent.UNKNOWN.staticPriorValue).coerceAtLeast(0.0)
             listOfNotNull(
                 Part("Vehicle body ($vehicleP/$vehicleT, crew $crew)", vehicle,
@@ -260,6 +273,7 @@ object AiCardRating {
             inPlay.anthemBonus > 0 ->
                 "Plus ${"%.2f".format(0.25 * inPlay.anthemBonus)} for each creature it pumps."
             vehicle != null -> "Crewed, it is priced as the creature it is."
+            animated != null -> "Animated, it is priced as the creature it is."
             best == null -> "The AI recognises nothing this permanent does, so it gets the generic price."
             else -> null
         }
@@ -283,8 +297,11 @@ object AiCardRating {
             (back != null && onBack.isNotEmpty() && CardIntentAnalyzer.analyze(back).tags.isEmpty())
     }
 
-    private fun intent(intent: CardIntent, unrecognised: Boolean): Intent {
+    private fun intent(intent: CardIntent, unrecognised: Boolean, animated: SelfAnimation.Body? = null): Intent {
         val facts = buildList {
+            animated?.let {
+                add("Creature body: becomes a ${it.power}/${it.toughness} creature${if (it.conditional) " (conditional)" else ""}")
+            }
             if (IntentTag.FIGHT in intent.tags) add("Its removal reach is the fighting creature's power")
             else if (intent.removalReach != null) add("Its damage answers toughness ${intent.removalReach} or less")
             intent.cardsDrawn?.let { add("Draws $it card${if (it == 1) "" else "s"} at a time") }

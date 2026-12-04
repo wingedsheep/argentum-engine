@@ -356,6 +356,86 @@
     ]
 }
 
+// Argentum Armor
+{
+    "name": "Argentum Armor",
+    "manaCost": "{6}",
+    "typeLine": "Artifact — Equipment",
+    "oracleText": "Equipped creature gets +6/+6.\nWhenever equipped creature attacks, destroy target permanent.\nEquip {6}",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Argentum Armor:1",
+                "trigger": "AttackEvent",
+                "binding": "ATTACHED",
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "permanent"
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "Whenever equipped creature attacks, destroy target permanent."
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Argentum Armor:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{6}"
+                    }
+                },
+                "effect": {
+                    "type": "AttachEquipment",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "creature you control"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        },
+                        "id": "creature you control"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isEquipAbility": true
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 6,
+                "toughnessBonus": 6
+            }
+        ]
+    },
+    "equipCost": "{6}",
+    "metadata": {
+        "collectorNumber": "137",
+        "rarity": "RARE",
+        "artist": "Matt Cavotta",
+        "flavorText": "Mirrodin's creator still lives, still shapes metal, and still commands world-shaking power.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/2/1283c05a-905b-421a-9096-e86b9c807aaf.jpg?1783941714"
+    },
+    "colorIdentityOverride": []
+}
+
 // Asceticism
 {
     "name": "Asceticism",
@@ -494,6 +574,62 @@
         "artist": "Mike Bierek",
         "flavorText": "Auriok soldiers craft their own weapons, forging a connection to the steel with each blow of the hammer.",
         "imageUri": "https://cards.scryfall.io/normal/front/0/f/0f76b18a-396b-41f5-b34b-ac232b7f316b.jpg?1783941747"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Auriok Replica
+{
+    "name": "Auriok Replica",
+    "manaCost": "{3}",
+    "typeLine": "Artifact Creature — Cleric",
+    "oracleText": "{W}, Sacrifice this creature: Prevent all damage a source of your choice would deal to you this turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Auriok Replica:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{W}"
+                            }
+                        },
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "PreventDamageShield",
+                    "sourceFilter": "PreventFromChosen"
+                },
+                "descriptionOverride": "{W}, Sacrifice this creature: Prevent all damage a source of your choice would deal to you this turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "138",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "flavorText": "All the loyalty of the Auriok with only a trace of their self-righteousness.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/2/02745a0a-9872-4c30-a25d-61695c5fa9cc.jpg?1783941714",
+        "rulings": [
+            {
+                "date": "2011-01-01",
+                "text": "You choose a source of damage as the ability resolves. Since the ability doesn't target the source, you could choose a source with protection from artifacts, for example."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "If the chosen source would deal damage to you and to other creatures, players, and/or planeswalkers, only the damage that would be dealt to you is prevented."
+            }
+        ]
     },
     "colorIdentityOverride": [
         "WHITE"
@@ -2307,6 +2443,73 @@
     ]
 }
 
+// Echo Circlet
+{
+    "name": "Echo Circlet",
+    "manaCost": "{2}",
+    "typeLine": "Artifact — Equipment",
+    "oracleText": "Equipped creature can block an additional creature each combat.\nEquip {1}",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Echo Circlet:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}"
+                    }
+                },
+                "effect": {
+                    "type": "AttachEquipment",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "creature you control"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        },
+                        "id": "creature you control"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isEquipAbility": true
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "CanBlockAdditionalForCreatureGroup",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "AttachedTo"
+                }
+            }
+        ]
+    },
+    "equipCost": "{1}",
+    "metadata": {
+        "collectorNumber": "153",
+        "artist": "Daarken",
+        "flavorText": "After the vanishing of the elder generations, the Anvil Tribe developed creative solutions to their personnel shortages.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/9/49e661c6-bc3e-45b4-ae1c-5002e381faf3.jpg?1783941709",
+        "rulings": [
+            {
+                "date": "2011-01-01",
+                "text": "Destroying or unequipping the Echo Circlet after blockers have been declared will not undo any blocks made by the equipped creature."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "Echo Circlet's effect is cumulative. If it equips a creature that can already block an additional creature, now it can block three creatures. The same is true if two Echo Circlets equip the same creature, for example."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
+}
+
 // Elspeth Tirel
 {
     "name": "Elspeth Tirel",
@@ -3639,6 +3842,55 @@
     ]
 }
 
+// Glimmerpost
+{
+    "name": "Glimmerpost",
+    "manaCost": "",
+    "typeLine": "Land — Locus",
+    "oracleText": "When this land enters, you gain 1 life for each Locus on the battlefield.\n{T}: Add {C}.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Glimmerpost:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "AggregateBattlefield",
+                        "player": "Each",
+                        "filter": "land Locus"
+                    }
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Glimmerpost:2",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddColorlessMana",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "227",
+        "artist": "Matt Cavotta",
+        "flavorText": "What once spied upon Mirrodin from above now waits below for another to assume control.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/b/8b63efb6-249c-4f57-9af1-baffe938520c.jpg?1783941691"
+    },
+    "colorIdentityOverride": []
+}
+
 // Glint Hawk
 {
     "name": "Glint Hawk",
@@ -4120,6 +4372,86 @@
         "artist": "Matt Cavotta",
         "flavorText": "The heart of a golem gives life to more than just the iron husk around it.",
         "imageUri": "https://cards.scryfall.io/normal/front/6/4/647ecb81-2d23-40f3-8570-0b86e2ed1c5e.jpg?1783941707"
+    },
+    "colorIdentityOverride": []
+}
+
+// Grafted Exoskeleton
+{
+    "name": "Grafted Exoskeleton",
+    "manaCost": "{4}",
+    "typeLine": "Artifact — Equipment",
+    "oracleText": "Equipped creature gets +2/+2 and has infect. (It deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\nWhenever this Equipment becomes unattached from a permanent, sacrifice that permanent.\nEquip {2}",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Grafted Exoskeleton:1",
+                "trigger": "BecomesUnattachedEvent",
+                "effect": {
+                    "type": "SacrificeTarget",
+                    "target": "AttachedToTriggeringPermanent"
+                },
+                "descriptionOverride": "Whenever this Equipment becomes unattached from a permanent, sacrifice that permanent."
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Grafted Exoskeleton:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{2}"
+                    }
+                },
+                "effect": {
+                    "type": "AttachEquipment",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "creature you control"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        },
+                        "id": "creature you control"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isEquipAbility": true
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 2,
+                "toughnessBonus": 2
+            },
+            {
+                "type": "GrantKeyword",
+                "keyword": "INFECT"
+            }
+        ]
+    },
+    "equipCost": "{2}",
+    "metadata": {
+        "collectorNumber": "162",
+        "rarity": "UNCOMMON",
+        "artist": "Allen Williams",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/a/9aa64374-0693-47c9-8b69-56def3817b14.jpg?1783941707",
+        "rulings": [
+            {
+                "date": "2011-01-01",
+                "text": "In addition to the effect of its equip ability, Grafted Exoskeleton becomes unattached from the creature it's equipping if a spell or ability (such as Fulgent Distraction) causes it to become unattached, if Grafted Exoskeleton leaves the battlefield, if the equipped creature ceases to be a creature, or if Grafted Exoskeleton ceases to be an Equipment. (It also becomes unattached if the equipped creature leaves the battlefield, but the triggered ability won't do anything in that case.)"
+            },
+            {
+                "date": "2011-01-01",
+                "text": "If Grafted Exoskeleton's last ability triggers, but you don't control the permanent it became unattached from at the time that ability resolves (perhaps because another player has somehow gained control of it), you won't be able to sacrifice it."
+            }
+        ]
     },
     "colorIdentityOverride": []
 }
@@ -4789,6 +5121,46 @@
     "colorIdentityOverride": [
         "BLACK"
     ]
+}
+
+// Ichorclaw Myr
+{
+    "name": "Ichorclaw Myr",
+    "manaCost": "{2}",
+    "typeLine": "Artifact Creature — Phyrexian Myr",
+    "oracleText": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\nWhenever this creature becomes blocked, it gets +2/+2 until end of turn.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "INFECT"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ichorclaw Myr:1",
+                "trigger": "BecomesBlockedEvent",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "166",
+        "artist": "Eric Deschamps",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/a/faef8b8b-2c45-4fed-b6ba-a8ac49c66330.jpg?1783941706"
+    }
 }
 
 // Indomitable Archangel
@@ -5643,6 +6015,86 @@
     "colorIdentityOverride": []
 }
 
+// Livewire Lash
+{
+    "name": "Livewire Lash",
+    "manaCost": "{2}",
+    "typeLine": "Artifact — Equipment",
+    "oracleText": "Equipped creature gets +2/+0 and has \"Whenever this creature becomes the target of a spell, this creature deals 2 damage to any target.\"\nEquip {2}",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Livewire Lash:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{2}"
+                    }
+                },
+                "effect": {
+                    "type": "AttachEquipment",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "creature you control"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        },
+                        "id": "creature you control"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isEquipAbility": true
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 2,
+                "toughnessBonus": 0
+            },
+            {
+                "type": "GrantTriggeredAbility",
+                "ability": {
+                    "id": "Livewire Lash:1",
+                    "trigger": {
+                        "type": "BecomesTargetEvent",
+                        "spellsOnly": true
+                    },
+                    "effect": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "targetRequirement": {
+                        "type": "AnyTarget",
+                        "id": "t0"
+                    }
+                }
+            }
+        ]
+    },
+    "equipCost": "{2}",
+    "metadata": {
+        "collectorNumber": "172",
+        "rarity": "RARE",
+        "artist": "Daniel Ljunggren",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/b/bbef3e31-eb5a-43f7-a0b2-12348df6968d.jpg?1783941704"
+    },
+    "colorIdentityOverride": []
+}
+
 // Loxodon Wayfarer
 {
     "name": "Loxodon Wayfarer",
@@ -6361,6 +6813,72 @@
     "colorIdentityOverride": []
 }
 
+// Myr Galvanizer
+{
+    "name": "Myr Galvanizer",
+    "manaCost": "{3}",
+    "typeLine": "Artifact Creature — Myr",
+    "oracleText": "Other Myr creatures you control get +1/+1.\n{1}, {T}: Untap each other Myr you control.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Myr Galvanizer:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "permanent Myr ctrl:you",
+                            "excludeSelf": true
+                        }
+                    },
+                    "body": {
+                        "type": "TapUntap",
+                        "target": "IterationEntity",
+                        "tap": false
+                    }
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 1,
+                "toughnessBonus": 1,
+                "filter": {
+                    "baseFilter": "creature Myr ctrl:you",
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "181",
+        "rarity": "UNCOMMON",
+        "artist": "Greg Staples",
+        "flavorText": "\"We can't quite determine what they're doing, but they seem to be doing it quite well.\"\n—Vedalken research notes",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/5/e55ca835-b7f3-497c-b0bc-50a182cabecf.jpg?1783941702"
+    },
+    "colorIdentityOverride": []
+}
+
 // Myr Propagator
 {
     "name": "Myr Propagator",
@@ -6639,6 +7157,60 @@
     ]
 }
 
+// Necropede
+{
+    "name": "Necropede",
+    "manaCost": "{2}",
+    "typeLine": "Artifact Creature — Phyrexian Insect",
+    "oracleText": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\nWhen this creature dies, you may put a -1/-1 counter on target creature.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "INFECT"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Necropede:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AddCounters",
+                        "counterType": "MINUS_ONE_MINUS_ONE",
+                        "count": 1,
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "185",
+        "rarity": "UNCOMMON",
+        "artist": "Nic Klein",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/d/8d2e522b-e6f8-4fae-8c08-ce2bb8bed04f.jpg?1783941701"
+    },
+    "colorIdentityOverride": []
+}
+
 // Necrotic Ooze
 {
     "name": "Necrotic Ooze",
@@ -6785,6 +7357,98 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Nihil Spellbomb
+{
+    "name": "Nihil Spellbomb",
+    "manaCost": "{1}",
+    "typeLine": "Artifact",
+    "oracleText": "{T}, Sacrifice this artifact: Exile target player's graveyard.\nWhen this artifact is put into a graveyard from the battlefield, you may pay {B}. If you do, draw a card.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Nihil Spellbomb:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{B}"
+                        }
+                    },
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Nihil Spellbomb:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        "CostTap",
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Graveyard",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "187",
+        "artist": "Franz Vohwinkel",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/0/603d217b-6375-46fc-992a-8dbd779da1e5.jpg?1783941703"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -8122,6 +8786,91 @@
                 "text": "If you control both Rust Tick and the affected artifact, that artifact won't untap during the untap step in which you choose to untap Rust Tick. (It will untap during your next one.)"
             }
         ]
+    },
+    "colorIdentityOverride": []
+}
+
+// Rusted Relic
+{
+    "name": "Rusted Relic",
+    "manaCost": "{4}",
+    "typeLine": "Artifact",
+    "oracleText": "Metalcraft — This artifact is a 5/5 Golem artifact creature as long as you control three or more artifacts.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantCardType",
+                    "cardType": "CREATURE"
+                },
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "artifact"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 3
+                    }
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantSubtype",
+                    "subtype": "Golem"
+                },
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "artifact"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 3
+                    }
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "SetBasePowerToughnessStatic",
+                    "power": 5,
+                    "toughness": 5,
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "artifact"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 3
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "199",
+        "rarity": "UNCOMMON",
+        "artist": "Igor Kieryluk",
+        "flavorText": "\"We consider rust a curable disease.\"\n—Tarrin, Hammer-Tribe shaman",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/2/d2419dd5-9c31-42b2-b6ef-bbdf11c558ac.jpg?1783941698"
     },
     "colorIdentityOverride": []
 }
@@ -9485,6 +10234,79 @@
     ]
 }
 
+// Sylvok Lifestaff
+{
+    "name": "Sylvok Lifestaff",
+    "manaCost": "{1}",
+    "typeLine": "Artifact — Equipment",
+    "oracleText": "Equipped creature gets +1/+0.\nWhenever equipped creature dies, you gain 3 life.\nEquip {1}",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Sylvok Lifestaff:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ATTACHED",
+                "effect": {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 3
+                    }
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Sylvok Lifestaff:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}"
+                    }
+                },
+                "effect": {
+                    "type": "AttachEquipment",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "creature you control"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        },
+                        "id": "creature you control"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isEquipAbility": true
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 1,
+                "toughnessBonus": 0
+            }
+        ]
+    },
+    "equipCost": "{1}",
+    "metadata": {
+        "collectorNumber": "209",
+        "artist": "Martina Pilcerova",
+        "flavorText": "The druid's lifestaff connects her to generations of bygone Sylvok.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/b/abbc5ae5-8e8b-4106-844f-2d49d2a51ed9.jpg?1783941695"
+    },
+    "colorIdentityOverride": []
+}
+
 // Sylvok Replica
 {
     "name": "Sylvok Replica",
@@ -9988,6 +10810,97 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Trigon of Infestation
+{
+    "name": "Trigon of Infestation",
+    "manaCost": "{4}",
+    "typeLine": "Artifact",
+    "oracleText": "This artifact enters with three charge counters on it.\n{G}{G}, {T}: Put a charge counter on this artifact.\n{2}, {T}, Remove a charge counter from this artifact: Create a 1/1 green Phyrexian Insect creature token with infect.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Trigon of Infestation:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{G}{G}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "CHARGE",
+                    "count": 1,
+                    "target": "Self"
+                }
+            },
+            {
+                "id": "Trigon of Infestation:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}"
+                            }
+                        },
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomRemoveCounters",
+                                "counterType": "CHARGE",
+                                "self": true
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "GREEN"
+                    ],
+                    "creatureTypes": [
+                        "Phyrexian",
+                        "Insect"
+                    ],
+                    "keywords": [
+                        "INFECT"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/8/5/85f9e977-f718-41b2-b30b-77a9a17e9733.jpg?1783941681"
+                }
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithCounters",
+                "counterType": "CHARGE",
+                "count": 3,
+                "selfOnly": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "214",
+        "rarity": "UNCOMMON",
+        "artist": "Dave Allsop",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/e/be409a80-846c-4883-8aee-c2e3f973fc0f.jpg?1783941693"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -10689,6 +11602,47 @@
     ]
 }
 
+// Vector Asp
+{
+    "name": "Vector Asp",
+    "manaCost": "{1}",
+    "typeLine": "Artifact Creature — Phyrexian Snake",
+    "oracleText": "{B}: This creature gains infect until end of turn. (It deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Vector Asp:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{B}"
+                    }
+                },
+                "effect": {
+                    "type": "GrantKeyword",
+                    "keyword": "INFECT",
+                    "target": "Self"
+                },
+                "descriptionOverride": "{B}: This creature gains infect until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "219",
+        "artist": "Erica Yang",
+        "flavorText": "Phyrexia's machines take inspiration from nature. Twisted, disturbing inspiration.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/f/7ffe86e1-ad47-4ccb-aa55-119dc681d370.jpg?1783941692"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Vedalken Certarch
 {
     "name": "Vedalken Certarch",
@@ -11324,4 +12278,74 @@
     "colorIdentityOverride": [
         "GREEN"
     ]
+}
+
+// Wurmcoil Engine
+{
+    "name": "Wurmcoil Engine",
+    "manaCost": "{6}",
+    "typeLine": "Artifact Creature — Phyrexian Wurm",
+    "oracleText": "Deathtouch, lifelink\nWhen this creature dies, create a 3/3 colorless Phyrexian Wurm artifact creature token with deathtouch and a 3/3 colorless Phyrexian Wurm artifact creature token with lifelink.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 6
+    },
+    "keywords": [
+        "DEATHTOUCH",
+        "LIFELINK"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Wurmcoil Engine:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "CreateTokenBatch",
+                    "groups": [
+                        {
+                            "type": "CreateToken",
+                            "power": 3,
+                            "toughness": 3,
+                            "colors": [],
+                            "creatureTypes": [
+                                "Phyrexian",
+                                "Wurm"
+                            ],
+                            "keywords": [
+                                "DEATHTOUCH"
+                            ],
+                            "imageUri": "https://cards.scryfall.io/normal/front/3/e/3e46e703-2157-41e5-9c21-c17af43e0d3f.jpg?1783941680",
+                            "artifactToken": true
+                        },
+                        {
+                            "type": "CreateToken",
+                            "power": 3,
+                            "toughness": 3,
+                            "colors": [],
+                            "creatureTypes": [
+                                "Phyrexian",
+                                "Wurm"
+                            ],
+                            "keywords": [
+                                "LIFELINK"
+                            ],
+                            "imageUri": "https://cards.scryfall.io/normal/front/e/e/ee53b9a0-8e07-404d-87ae-ff8397a0ba29.jpg?1783941680",
+                            "artifactToken": true
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "223",
+        "rarity": "MYTHIC",
+        "artist": "Raymond Swanland",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/3/33672990-4860-4aa6-ac1b-f9da66f5da59.jpg?1783941691"
+    },
+    "colorIdentityOverride": []
 }

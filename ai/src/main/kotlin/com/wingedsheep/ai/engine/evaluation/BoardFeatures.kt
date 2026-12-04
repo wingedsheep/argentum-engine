@@ -11,6 +11,7 @@ import com.wingedsheep.ai.engine.knowledge.EffectWalker
 import com.wingedsheep.ai.engine.knowledge.IntentTag
 import com.wingedsheep.ai.engine.knowledge.IntentCatalog
 import com.wingedsheep.ai.engine.knowledge.VehicleBody
+import com.wingedsheep.ai.engine.knowledge.SelfAnimation
 import com.wingedsheep.ai.engine.lifePoolsOf
 import com.wingedsheep.ai.engine.sidesFor
 import com.wingedsheep.engine.state.ComponentContainer
@@ -652,6 +653,17 @@ object BoardPresence : BoardFeature {
             alternativeCrewReady = alternativeCrewReady(state, projected, entityId, container, card, intents, controller),
         )
         if (vehicle != null) return maxOf(0.5, vehicle + abilityOverBaseline(prior))
+        // A permanent that animates itself under a condition (Rusted Relic, Warden of the Wall) and
+        // isn't a creature right now: a share of the creature it becomes ([SelfAnimation]). Once
+        // the condition holds the projection makes it a creature, priced above.
+        val animated = if (!intents.isEnabled || container.has<FaceDownComponent>() || projected.hasLostAllAbilities(entityId)) null
+        else intents.definition(card.name)?.let(SelfAnimation::body)
+        if (animated != null) {
+            val body = animated.share * creatureBodyValue(
+                animated.power, animated.toughness, emptySet(), diminishingReturns = true,
+            ).coerceAtLeast(0.0)
+            return maxOf(0.5, body + abilityOverBaseline(prior))
+        }
         return maxOf(0.5, prior)
     }
 

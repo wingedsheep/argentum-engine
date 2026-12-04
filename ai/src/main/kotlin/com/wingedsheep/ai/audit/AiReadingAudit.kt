@@ -2,6 +2,7 @@ package com.wingedsheep.ai.audit
 
 import com.wingedsheep.ai.engine.knowledge.AmountSign
 import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
+import com.wingedsheep.ai.engine.knowledge.SelfAnimation
 import com.wingedsheep.ai.engine.knowledge.CardLookup
 import com.wingedsheep.ai.engine.knowledge.CombatReach
 import com.wingedsheep.ai.engine.knowledge.EffectWalker
@@ -324,7 +325,10 @@ object AiReadingAudit {
         is CardsInZonesCantBeTargeted -> BoardPresence.isSelfTargetLock(static)
         is ConditionalStaticAbility -> isBodyStatic(static.ability)
         is CompositeStaticAbility -> static.abilities.isNotEmpty() && static.abilities.all(::isBodyStatic)
-        else -> false
+        // "This artifact is a 5/5 Golem artifact creature as long as …" (Rusted Relic): the creature
+        // type, subtype and base P/T it gives itself are the body it becomes — priced as a share of
+        // that body by [SelfAnimation] while the condition is off, as a creature once it holds.
+        else -> SelfAnimation.isAnimationPart(static)
     }
 
     /** Whether [card] is a choose-more-than-one modal anywhere — informational. */
