@@ -55,6 +55,28 @@ class StealAuraAndAuraMoverReadingAiTest : ScenarioTestBase() {
             }
         }
 
+        test("an untap on the host of a steal Aura is part of the theft") {
+            // "When this Aura enters, if enchanted permanent is tapped, untap it. You control
+            // enchanted permanent" (Volition Reins): the untapped host is already ours.
+            val reins = cardRegistry.getCard("Volition Reins")!!
+            TargetPolarityAnalyzer.forSpell(reins) shouldBe listOf(TargetPolarity.HARMFUL)
+            withClue(AiReadingAudit.read(reins).toString()) { AiReadingAudit.read(reins).readFully shouldBe true }
+        }
+
+        test("Volition Reins steals the opponent's creature, not our own") {
+            decide({ s ->
+                s.withPlayers()
+                    .withLandsOnBattlefield(1, "Island", 6)
+                    .withCardInHand(1, "Volition Reins")
+                    .withCardOnBattlefield(1, "Grizzly Bears")
+                    .withCardOnBattlefield(2, "Hill Giant", tapped = true)
+                    .build()
+            }) {
+                shouldCast("Volition Reins")
+                shouldTarget("Hill Giant")
+            }
+        }
+
         test("Bruna moves Auras, not Equipment, and asks the deck for Auras") {
             val bruna = cardRegistry.getCard("Bruna, Light of Alabaster")!!
             CardIntentAnalyzer.analyze(bruna).tags shouldNotContain IntentTag.EQUIPMENT_RELOCATION

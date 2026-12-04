@@ -727,6 +727,12 @@ object AiReadingAudit {
                 // And a Cursed Role on our own creature (Spiteful Hexmage's "target creature you control").
                 (leaf is CreateAuraTokenEffect && CardIntentAnalyzer.auraTokenHarmsOwnTarget(leaf, reqs)) ||
                 untapsOwnTarget(leaf, reqs) ||
+                // "When this Aura enters, if enchanted permanent is tapped, untap it. You control
+                // enchanted permanent" (Volition Reins): the host it untaps is already ours, so
+                // it is [untapsOwnTarget] spelled through the attachment — worth what tapping it
+                // again buys, which the simulation sees on the board.
+                (leaf is TapUntapEffect && !leaf.tap && leaf.target == EffectTarget.EnchantedPermanent &&
+                    CardIntentAnalyzer.stealsItsHost(source, root)) ||
                 // A card exiled from our own graveyard is the price or fuel of what follows
                 // (Patchwork Crawler, Trove Warden), not an answer.
                 (leaf is MoveToZoneEffect &&
@@ -1098,6 +1104,11 @@ object AiReadingAudit {
         // which the simulation prices on the board; which object gets it is the polarity check's
         // (either side, [TargetPolarity.FLEXIBLE]).
         if (leaf is ChangeWordInTextEffect) return true
+        // "Target artifact creature becomes blue until end of turn" (Grand Architect, Chaoslace):
+        // a colour does nothing of its own either — its payoff is the colour-matters lord, mana
+        // ability or protection it then meets, which the simulation prices on the board; which
+        // object gets it is the polarity check's.
+        if (leaf is ChangeColorEffect) return true
         // "Each opponent may search their library for a basic land card …" (Old-Growth Dryads): an
         // opponents-only iteration whose body is only their gain is the card's drawback, with
         // nothing to aim or hold; the rater prices it as one.

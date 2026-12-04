@@ -8,6 +8,7 @@ import com.wingedsheep.mtg.sets.definitions.isd.cards.OrchardSpirit
 import com.wingedsheep.mtg.sets.definitions.leg.cards.ElvenRiders
 import com.wingedsheep.mtg.sets.definitions.mrd.cards.VulshokGauntlets
 import com.wingedsheep.mtg.sets.definitions.soi.cards.HowlpackWolf
+import com.wingedsheep.mtg.sets.definitions.som.cards.ScrapdiverSerpent
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
@@ -20,7 +21,9 @@ import io.kotest.matchers.collections.shouldNotContain
  * - an Aura's `GrantKeyword(DOESNT_UNTAP)` ("enchanted permanent doesn't untap") — the standing
  *   form of the tapper's lock. The same grant on an Equipment is its wearer's price;
  * - `CantBeBlockedExceptBy` ("can't be blocked except by creatures with flying or reach", Orchard
- *   Spirit) — evasion, the inverse spelling of `CantBeBlockedBy`.
+ *   Spirit) — evasion, the inverse spelling of `CantBeBlockedBy`;
+ * - `CantBeBlockedIfDefenderControls` ("can't be blocked as long as defending player controls an
+ *   artifact", Scrapdiver Serpent) — evasion against the boards that hold one.
  */
 class BlockingAndUntapLockStaticReadingAiTest : FunSpec({
 
@@ -35,6 +38,10 @@ class BlockingAndUntapLockStaticReadingAiTest : FunSpec({
     test("can't be blocked except by flyers or reach reads as evasion") {
         CardIntentAnalyzer.analyze(OrchardSpirit).tags shouldContain IntentTag.EVASION_GRANT
         CardIntentAnalyzer.analyze(ElvenRiders).tags shouldContain IntentTag.EVASION_GRANT
+    }
+
+    test("can't be blocked while the defender controls an artifact reads as evasion") {
+        CardIntentAnalyzer.analyze(ScrapdiverSerpent).tags shouldContain IntentTag.EVASION_GRANT
     }
 
     test("an Aura's doesn't-untap lock reads as a tapper") {
