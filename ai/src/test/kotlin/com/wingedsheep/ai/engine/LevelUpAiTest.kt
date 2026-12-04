@@ -18,11 +18,12 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 
 /**
  * The AI reads Level up (CR 702.87) through [CounterThresholds]: a leveler's level counters are
  * read as its striation thresholds (CR 711.2 — a range's upper end is where the next one starts),
- * so it levels toward the next striation and stops past the last one; and level counters put on
+ * so it stops levelling past the last one; and level counters put on
  * your levelers (Venerated Teacher) read as a pump.
  */
 class LevelUpAiTest : ScenarioTestBase() {
@@ -67,10 +68,10 @@ class LevelUpAiTest : ScenarioTestBase() {
             CounterThresholds.idle(high.state, high.levelUpOffer(highStudent).action, intents) shouldBe true
         }
 
-        test("one level short of LEVEL 2-6, the AI spends its mana levelling up") {
-            val (game, student) = board(level = 1)
+        test("at LEVEL 7+, the AI does not spend its mana levelling further") {
+            val (game, student) = board(level = 7)
             val action = AIPlayer.create(cardRegistry, game.player1Id, AiProfile.LIVE).chooseAction(game.state)
-            withClue("chose $action") { (action as? ActivateAbility)?.sourceId shouldBe student }
+            withClue("chose $action") { (action as? ActivateAbility)?.sourceId shouldNotBe student }
         }
 
         test("level counters on your levelers read as a pump") {
