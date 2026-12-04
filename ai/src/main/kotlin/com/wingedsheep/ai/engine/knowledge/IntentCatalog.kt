@@ -165,6 +165,18 @@ class IntentCatalog private constructor(private val registry: CardRegistry?) {
             .map { CardIntentAnalyzer.analyzeFace(definition, it) }
     }
 
+    /**
+     * Whether [cardName]'s printed script says "this creature can block any number of creatures"
+     * (Palace Guard). The engine reads that static off the definition at declare-blockers time
+     * rather than projecting it, so a board reader can't find it on the projected statics.
+     * Callers skip face-down permanents and ones that lost all abilities.
+     */
+    fun blocksAnyNumber(cardName: String): Boolean =
+        registry?.getCard(cardName)?.staticAbilities?.any {
+            it is com.wingedsheep.sdk.scripting.CanBlockAnyNumber &&
+                it.filter.scope == com.wingedsheep.sdk.scripting.filters.unified.Scope.Self
+        } == true
+
     /** The intent of a definition already in hand. Always answers, even on [NONE]. */
     fun forCard(card: CardDefinition): CardIntent = CardIntentAnalyzer.analyze(card)
 

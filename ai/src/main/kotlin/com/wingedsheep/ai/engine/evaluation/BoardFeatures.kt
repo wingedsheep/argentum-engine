@@ -552,7 +552,9 @@ object BoardPresence : BoardFeature {
             } else 0.0
             // [creatureBodyValue] already pays for one exalted instance through the keyword.
             val extraExalted = (exaltedInstances(projected, entityId, container, card) - 1).coerceAtLeast(0)
-            return (creatureValue(state, projected, entityId, container, creatureValuation, context) + growth + millValue + abilityValue +
+            val blocksAnyNumber = intents.isEnabled && !container.has<FaceDownComponent>() &&
+                !projected.hasLostAllAbilities(entityId) && intents.blocksAnyNumber(card.name)
+            return (creatureValue(state, projected, entityId, container, creatureValuation, context, blocksAnyNumber) + growth + millValue + abilityValue +
                 extraExalted * EXALTED_INSTANCE_VALUE)
                 .coerceAtLeast(0.1)
         }
@@ -1000,6 +1002,8 @@ object BoardPresence : BoardFeature {
         container: ComponentContainer,
         valuation: CreatureValuation = CreatureValuation.LEGACY,
         statContext: StatContext? = null,
+        /** "Can block any number of creatures" — read off the card script, see [IntentCatalog.blocksAnyNumber]. */
+        blocksAnyNumber: Boolean = false,
     ): Double {
         val power = projected.getPower(entityId) ?: 0
         val toughness = projected.getToughness(entityId) ?: 0
@@ -1027,7 +1031,8 @@ object BoardPresence : BoardFeature {
         if (projected.getStaticAbilities(entityId).any(::isSelfTargetLock)) value += SELF_TARGET_LOCK_VALUE
 
         if (!projected.cantBlock(entityId)) {
-            value += extraBlockingValue(projected.getAdditionalBlockCount(entityId))
+            // "Can block any number of creatures" (Palace Guard) is the capped extra block.
+            value += extraBlockingValue(if (blocksAnyNumber) ANY_NUMBER_EXTRA_BLOCKS else projected.getAdditionalBlockCount(entityId))
         }
 
 
@@ -1092,7 +1097,10 @@ object BoardPresence : BoardFeature {
         return value.coerceAtLeast(0.1)
     }
 
-    internal fun extraBlockingValue(count: Int): Double = count.coerceIn(0, 3) * 0.4
+    internal fun extraBlockingValue(count: Int): Double = count.coerceIn(0, ANY_NUMBER_EXTRA_BLOCKS) * 0.4
+
+    /** The extra blocks "can block any number of creatures" is priced as — [extraBlockingValue]'s cap. */
+    const val ANY_NUMBER_EXTRA_BLOCKS = 3
 
     /** What a land is worth on the battlefield. Historical constants; [landSequencing] refines them. */
     internal const val LAND_UNTAPPED = 0.6

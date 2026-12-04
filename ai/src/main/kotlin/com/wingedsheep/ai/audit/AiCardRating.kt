@@ -20,6 +20,7 @@ import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.scripting.CanBlockAdditionalForCreatureGroup
+import com.wingedsheep.sdk.scripting.CanBlockAnyNumber
 import com.wingedsheep.sdk.scripting.EntersWithCounters
 import com.wingedsheep.sdk.scripting.GrantDynamicStats
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
@@ -175,7 +176,11 @@ object AiCardRating {
                     .filter { it.filter.scope == Scope.Self }
                     // A dynamic count (Kemba's Legion: one per Equipment attached) reads as one
                     // expected extra block — the card can't know what it will carry.
-                    .sumOf { if (it.dynamicCount != null) 1 else it.count }
+                    .sumOf { if (it.dynamicCount != null) 1 else it.count } +
+                    // "Can block any number of creatures" (Palace Guard): the evaluator's capped count.
+                    if (card.script.staticAbilities.any { it is CanBlockAnyNumber && it.filter.scope == Scope.Self }) {
+                        BoardPresence.ANY_NUMBER_EXTRA_BLOCKS
+                    } else 0
                 if (extraBlocks > 0) add(Part("Additional blocks", BoardPresence.extraBlockingValue(extraBlocks)))
                 if (inPlayIntent.repeatable && IntentTag.MILL in inPlayIntent.tags) {
                     add(Part("Repeatable mill", BoardPresence.MILL_ENGINE_VALUE))

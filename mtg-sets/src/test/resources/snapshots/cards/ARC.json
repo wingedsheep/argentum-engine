@@ -136,3 +136,69 @@
         "BLACK"
     ]
 }
+
+// Sorcerer's Strongbox
+{
+    "name": "Sorcerer's Strongbox",
+    "manaCost": "{4}",
+    "typeLine": "Artifact",
+    "oracleText": "{2}, {T}: Flip a coin. If you win the flip, sacrifice this artifact and draw three cards.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Sorcerer's Strongbox:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "FlipCoin",
+                    "wonEffect": {
+                        "type": "Composite",
+                        "effects": [
+                            "SacrificeSelf",
+                            {
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                },
+                                "target": {
+                                    "type": "PlayerRef",
+                                    "player": "You"
+                                }
+                            }
+                        ]
+                    }
+                },
+                "descriptionOverride": "{2}, {T}: Flip a coin. If you win the flip, sacrifice this artifact and draw three cards."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "116",
+        "rarity": "UNCOMMON",
+        "artist": "Chuck Lukacs",
+        "flavorText": "Simun the Quiet filled the chest with his most precious thoughts. But in a fit of paranoia, he locked up the memory of where he hid the key.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/9/09379286-54c1-432a-bb3f-00ad56273977.jpg?1783941890",
+        "rulings": [
+            {
+                "date": "2010-08-15",
+                "text": "If you lose the flip, nothing happens."
+            },
+            {
+                "date": "2010-08-15",
+                "text": "If you no longer control Sorcerer's Strongbox by the time you win the flip, you won't be able to sacrifice it. You'll still draw three cards, though."
+            }
+        ]
+    }
+}
