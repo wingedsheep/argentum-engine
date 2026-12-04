@@ -1,0 +1,1 @@
+- #TBD Auras that poison their host's controller on tap (Relic Putrescence) read as curses for opponents' artifacts, poison counters on an opponent count as a clock on that player, and a spell returning itself to hand (Cerebral Eruption) no longer reads as card selection
