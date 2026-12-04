@@ -2303,7 +2303,7 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
         name: 'Metalcraft Flyers',
         colors: ['W', 'U'],
         keyCard: 'Auriok Sunchaser',
-        description: 'Turn on metalcraft with cheap artifacts so Auriok Sunchaser flies in as a 4/4, rebuy Myr with Glint Hawk and lock down blockers with Vedalken Certarch. An artifact tempo deck that wins in the air.',
+        description: 'Turn on metalcraft with cheap artifacts so Auriok Sunchaser flies in as a 3/3, rebuy Myr with Glint Hawk and lock down blockers with Vedalken Certarch. An artifact tempo deck that wins in the air.',
       },
       {
         name: 'Infect Control',
@@ -2321,7 +2321,7 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
         name: 'Artifact Smash',
         colors: ['R', 'G'],
         keyCard: 'Molder Beast',
-        description: "Break the opponent's artifacts with Acid Web Spider and Turn to Slag, and every one that goes to the graveyard pumps Molder Beast. A big-bodied midrange deck that punishes metalcraft decks.",
+        description: "Break the opponent's Equipment with Acid Web Spider and Turn to Slag, and every artifact that goes to the graveyard pumps Molder Beast. A big-bodied midrange deck that punishes metalcraft decks.",
       },
       {
         name: 'Mirran Beatdown',
