@@ -113,6 +113,7 @@ Accursed Spirit
 Accursed Witch
 Acererak the Archlich	intent: ForEach>PayOrSufferEffect
 Acid Rain
+Acid Web Spider
 Acid-Spewer Dragon
 Acidic Slime
 Aclazotz, Deepest Betrayal
@@ -1953,6 +1954,7 @@ Blex, Vexing Pest
 Blight
 Blight Herder
 Blight Keeper
+Blight Mamba
 Blight Pile
 Blight Rot
 Blight Sickle
@@ -2927,6 +2929,7 @@ Carnivorous Moss-Beast
 Carnivorous Plant
 Carrier Thrall
 Carrion Ants
+Carrion Call
 Carrion Crow
 Carrion Cruiser
 Carrion Feeder
@@ -3830,6 +3833,7 @@ Consumptive Goo
 Contact Other Plane
 Contagion Clasp
 Contagion Engine
+Contagious Nim
 Contagious Vorrac
 Containment Breach
 Containment Construct	intent: GrantMayPlayFromExileEffect; intent: Pipeline(Entity→exile)
@@ -3875,6 +3879,7 @@ Copper Myr
 Copper Tablet
 Coppercoat Vanguard
 Copperhoof Vorrac
+Copperhorn Scout
 Copperline Gorge
 Copy Artifact
 Copy Enchantment
@@ -4330,6 +4335,7 @@ Cyclops of One-Eyed Pass
 Cylian Elf
 Cynette, Jelly Drover
 Cynical Loner
+Cystbearer
 D'Avenant Archer
 D'Avenant Healer
 D'Avenant Trapper
@@ -6516,6 +6522,7 @@ Eyes of the Wisent
 Eyetwitch
 Ezekiel Sims, Spider-Totem
 Ezrim, Agency Chief
+Ezuri's Archers
 Ezuri's Brigade
 Ezuri, Renegade Leader
 Ezuri, Stalker of Spheres
@@ -11429,6 +11436,7 @@ Lich's Relic
 Lich-Knights' Conquest
 Lie in Wait
 Liege of the Axe
+Liege of the Tangle
 Lier, Disciple of the Drowned
 Liesa, Forgotten Archangel
 Lieutenant Commander Data
@@ -15157,6 +15165,7 @@ Pursued Whale
 Pursuit of Flight
 Push // Pull
 Push the Limit
+Putrefax
 Putrefy
 Putrid Goblin
 Putrid Imp
@@ -19756,6 +19765,7 @@ Tainted Isle
 Tainted Observer
 Tainted Peak
 Tainted Remedy
+Tainted Strike
 Tainted Treats
 Tainted Well	polarity: Aura>DrawCardsEffect; polarity: Aura>SetEnchantedLandType
 Tainted Wood
@@ -19842,6 +19852,7 @@ Tandem Lookout
 Tandem Tactics
 Tandem Takedown
 Tangle
+Tangle Angler
 Tangle Golem
 Tangle Hulk
 Tangle Kelp
@@ -19962,7 +19973,9 @@ Tek
 Tekuthal, Inquiry Dominus
 Tel-Jilad Archers
 Tel-Jilad Chosen
+Tel-Jilad Defiance
 Tel-Jilad Exile
+Tel-Jilad Fallen
 Tel-Jilad Justice
 Tel-Jilad Stylus
 Telekinesis
@@ -21587,6 +21600,7 @@ Unswerving Sloth
 Untaidake, the Cloud Keeper
 Untamed Hunger
 Untamed Kavu
+Untamed Might
 Untamed Wilds
 Untethered Express
 Untimely Malfunction
@@ -22883,6 +22897,7 @@ Windswept Heath
 Windurst, Federation Center
 Wing Commando
 Wing It
+Wing Puncture
 Wing Shards
 Wing Snare
 Wing Splicer
