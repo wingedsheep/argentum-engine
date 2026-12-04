@@ -2695,6 +2695,45 @@
     ]
 }
 
+// Gush
+{
+    "name": "Gush",
+    "manaCost": "{4}{U}",
+    "typeLine": "Instant",
+    "oracleText": "You may return two Islands you control to their owner's hand rather than pay this spell's mana cost.\nDraw two cards.",
+    "script": {
+        "spellEffect": {
+            "type": "DrawCards",
+            "count": {
+                "type": "Fixed",
+                "amount": 2
+            }
+        },
+        "selfAlternativeCost": {
+            "manaCost": "{0}",
+            "additionalCosts": [
+                {
+                    "type": "AdditionalAtom",
+                    "atom": {
+                        "type": "AtomReturnToHand",
+                        "filter": "land Island",
+                        "count": 2
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "82",
+        "artist": "Kev Walker",
+        "flavorText": "Don't trust your secrets to the sea.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/7/e755bbef-bf34-49c0-ae72-d70e3599de52.jpg?1783945965"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Hammer Mage
 {
     "name": "Hammer Mage",

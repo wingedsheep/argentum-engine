@@ -1927,6 +1927,51 @@
     ]
 }
 
+// Pentad Prism
+{
+    "name": "Pentad Prism",
+    "manaCost": "{2}",
+    "typeLine": "Artifact",
+    "oracleText": "Sunburst (This artifact enters with a charge counter on it for each color of mana spent to cast it.)\nRemove a charge counter from this artifact: Add one mana of any color.",
+    "keywords": [
+        "SUNBURST"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Pentad Prism:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomRemoveCounters",
+                        "counterType": "CHARGE",
+                        "self": true
+                    }
+                },
+                "effect": "AddManaOfChoice",
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "143",
+        "artist": "David Martin",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/7/672b9b16-daef-44e6-9a3a-cfd9f3c78bc7.jpg?1783944376",
+        "rulings": [
+            {
+                "date": "2020-08-07",
+                "text": "Sunburst checks what mana was actually spent to cast the spell. If an effect allows you to spend mana \"as though it were mana\" of any color or type, that allows you to spend mana you couldn't otherwise spend, but it doesn't change what mana you spent to cast the spell."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "Once Pentad Prism has run out of charge counters, it remains on the battlefield."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
+}
+
 // Plasma Elemental
 {
     "name": "Plasma Elemental",
