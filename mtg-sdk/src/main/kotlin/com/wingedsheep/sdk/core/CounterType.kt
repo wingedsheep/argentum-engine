@@ -296,6 +296,14 @@ value class CounterType(val name: String) {
         val MANNEQUIN = CounterType("MANNEQUIN")
 
         /**
+         * Awakening counter (SOM — Liege of the Tangle). A pure marker with no inherent rule: each
+         * land Liege marks is an 8/8 green Elemental creature through a
+         * [com.wingedsheep.sdk.scripting.Duration.WhileAffectedHasCounter] animation keyed to it, so
+         * removing the counter ends the animation (and moving it to another land doesn't start one).
+         */
+        val AWAKENING = CounterType("AWAKENING")
+
+        /**
          * Incarnation counter (M21 — Nine Lives). A pure marker with no inherent rule: Nine Lives
          * puts one on itself each time it prevents damage to you, and its state trigger exiles it at
          * nine or more.
@@ -1125,6 +1133,7 @@ value class CounterType(val name: String) {
             PAGE,
             HOOFPRINT,
             MANNEQUIN,
+            AWAKENING,
             INCARNATION,
             REV,
             BLOODSTAIN,

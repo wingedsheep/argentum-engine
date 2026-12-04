@@ -160,6 +160,7 @@ export const counterManaClass: Record<string, string> = {
   PAGE: 'counter-lore',
   HOOFPRINT: 'counter-arrow',
   MANNEQUIN: 'counter-charge',
+  AWAKENING: 'counter-flood',
   INCARNATION: 'counter-skull',
   REV: 'counter-bolt',
   BLOODSTAIN: 'counter-skull',

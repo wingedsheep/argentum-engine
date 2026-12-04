@@ -130,6 +130,62 @@
     "colorIdentityOverride": []
 }
 
+// Acid Web Spider
+{
+    "name": "Acid Web Spider",
+    "manaCost": "{3}{G}{G}",
+    "typeLine": "Creature — Spider",
+    "oracleText": "Reach\nWhen this creature enters, you may destroy target Equipment.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 5
+    },
+    "keywords": [
+        "REACH"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Acid Web Spider:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "destination": "Graveyard",
+                        "byDestruction": true
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "artifact Equipment"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "108",
+        "rarity": "UNCOMMON",
+        "artist": "Austin Hsu",
+        "flavorText": "Its web is an excellent source of found copper for the daring or the stupid.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/6/968a25a5-9ec1-47fa-bf1f-e65eb75fdb00.jpg?1783941720"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Alpha Tyrranax
 {
     "name": "Alpha Tyrranax",
@@ -789,6 +845,49 @@
     ]
 }
 
+// Blight Mamba
+{
+    "name": "Blight Mamba",
+    "manaCost": "{1}{G}",
+    "typeLine": "Creature — Phyrexian Snake",
+    "oracleText": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\n{1}{G}: Regenerate this creature.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "INFECT"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Blight Mamba:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}{G}"
+                    }
+                },
+                "effect": {
+                    "type": "Regenerate",
+                    "target": "Self"
+                },
+                "descriptionOverride": "{1}{G}: Regenerate this creature."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "112",
+        "artist": "Drew Baker",
+        "flavorText": "Its venom drips with Phyrexia's hate.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/f/cf9b3335-565c-406d-bd94-f36974602552.jpg?1783941720"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Blistergrub
 {
     "name": "Blistergrub",
@@ -956,6 +1055,46 @@
     ]
 }
 
+// Carrion Call
+{
+    "name": "Carrion Call",
+    "manaCost": "{3}{G}",
+    "typeLine": "Instant",
+    "oracleText": "Create two 1/1 green Phyrexian Insect creature tokens with infect. (They deal damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)",
+    "script": {
+        "spellEffect": {
+            "type": "CreateToken",
+            "count": {
+                "type": "Fixed",
+                "amount": 2
+            },
+            "power": 1,
+            "toughness": 1,
+            "colors": [
+                "GREEN"
+            ],
+            "creatureTypes": [
+                "Phyrexian",
+                "Insect"
+            ],
+            "keywords": [
+                "INFECT"
+            ],
+            "imageUri": "https://cards.scryfall.io/normal/front/8/5/85f9e977-f718-41b2-b30b-77a9a17e9733.jpg?1783941681"
+        }
+    },
+    "metadata": {
+        "collectorNumber": "115",
+        "rarity": "UNCOMMON",
+        "artist": "Adrian Smith",
+        "flavorText": "The natural order is out of order.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/c/bc3c1a8e-3bdb-42cf-9442-5de7e4670d66.jpg?1783941719"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Chrome Steed
 {
     "name": "Chrome Steed",
@@ -1096,6 +1235,74 @@
     "colorIdentityOverride": []
 }
 
+// Contagious Nim
+{
+    "name": "Contagious Nim",
+    "manaCost": "{2}{B}",
+    "typeLine": "Creature — Phyrexian Zombie",
+    "oracleText": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "INFECT"
+    ],
+    "metadata": {
+        "collectorNumber": "58",
+        "artist": "Efrem Palacios",
+        "flavorText": "\"This species has grown to be my preferred receptacle for our divine message.\"\n—Sheoldred, Whispering One",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/8/e83a9dea-2aa1-48cd-afe2-f98057b95f6e.jpg?1783941733"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Copperhorn Scout
+{
+    "name": "Copperhorn Scout",
+    "manaCost": "{G}",
+    "typeLine": "Creature — Elf Scout",
+    "oracleText": "Whenever this creature attacks, untap each other creature you control.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Copperhorn Scout:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you",
+                            "excludeSelf": true
+                        }
+                    },
+                    "body": {
+                        "type": "TapUntap",
+                        "target": "IterationEntity",
+                        "tap": false
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "116",
+        "artist": "Shelly Wan",
+        "flavorText": "Fangren spur may sound louder, but Viridian resurgents claim that the horn of the vorrac creates a truer, more inspiring note.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/e/4ee7f99e-7324-4d16-b163-8f1b2edb7b89.jpg?1783941719"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Copperline Gorge
 {
     "name": "Copperline Gorge",
@@ -1218,6 +1425,30 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Cystbearer
+{
+    "name": "Cystbearer",
+    "manaCost": "{2}{G}",
+    "typeLine": "Creature — Phyrexian Beast",
+    "oracleText": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "keywords": [
+        "INFECT"
+    ],
+    "metadata": {
+        "collectorNumber": "117",
+        "artist": "Kev Walker",
+        "flavorText": "Phyrexia strives to simulate natural life, but it can't resist improving on the design.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/6/b6c10302-f0b3-4076-ae5c-a8c8c09a7d41.jpg?1783941719"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -1692,6 +1923,60 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Ezuri's Archers
+{
+    "name": "Ezuri's Archers",
+    "manaCost": "{G}",
+    "typeLine": "Creature — Elf Archer",
+    "oracleText": "Reach (This creature can block creatures with flying.)\nWhenever this creature blocks a creature with flying, this creature gets +3/+0 until end of turn.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 2
+    },
+    "keywords": [
+        "REACH"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ezuri's Archers:1",
+                "trigger": {
+                    "type": "BlockEvent",
+                    "attackerFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "HasKeyword",
+                                "keyword": "FLYING"
+                            }
+                        ]
+                    }
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 3
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "120",
+        "artist": "Shelly Wan",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/2/32cc93af-d9a0-4ed8-8c22-686d005ea77e.jpg?1783941719"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -3336,6 +3621,106 @@
     }
 }
 
+// Liege of the Tangle
+{
+    "name": "Liege of the Tangle",
+    "manaCost": "{6}{G}{G}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "Trample\nWhenever this creature deals combat damage to a player, you may choose any number of target lands you control and put an awakening counter on each of them. Each of those lands is an 8/8 green Elemental creature for as long as it has an awakening counter on it. They're still lands.",
+    "creatureStats": {
+        "power": 8,
+        "toughness": 8
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Liege of the Tangle:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": "IterationSpace.Targets",
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "AddCounters",
+                                "counterType": "AWAKENING",
+                                "count": 1,
+                                "target": {
+                                    "type": "ContextTarget",
+                                    "index": 0
+                                }
+                            },
+                            {
+                                "type": "BecomeCreature",
+                                "target": {
+                                    "type": "ContextTarget",
+                                    "index": 0
+                                },
+                                "power": {
+                                    "type": "Fixed",
+                                    "amount": 8
+                                },
+                                "toughness": {
+                                    "type": "Fixed",
+                                    "amount": 8
+                                },
+                                "creatureTypes": [
+                                    "Elemental"
+                                ],
+                                "colors": [
+                                    "GREEN"
+                                ],
+                                "duration": {
+                                    "type": "WhileAffectedHasCounter",
+                                    "counterType": "AWAKENING"
+                                }
+                            }
+                        ]
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "unlimited": true,
+                    "filter": {
+                        "baseFilter": "land ctrl:you"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "123",
+        "rarity": "MYTHIC",
+        "artist": "Jason Chan",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/7/f7fc5b67-f521-4ba4-a10f-103e8b6af688.jpg?1783941717",
+        "rulings": [
+            {
+                "date": "2020-08-07",
+                "text": "Whether an affected land remains an 8/8 green Elemental creature depends only on whether it still has an awakening counter on it, not on whether Liege of the Tangle is still on the battlefield."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "If an awakening counter is moved from an affected land to another land, this doesn't cause the recipient to be affected by Liege of the Tangle's ability."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Lifesmith
 {
     "name": "Lifesmith",
@@ -4883,6 +5268,50 @@
     }
 }
 
+// Putrefax
+{
+    "name": "Putrefax",
+    "manaCost": "{3}{G}{G}",
+    "typeLine": "Creature — Phyrexian Horror",
+    "oracleText": "Trample, haste\nInfect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\nAt the beginning of the end step, sacrifice this creature.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 3
+    },
+    "keywords": [
+        "TRAMPLE",
+        "HASTE",
+        "INFECT"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Putrefax:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "SacrificeTarget",
+                    "target": "Self"
+                },
+                "descriptionOverride": "At the beginning of the end step, sacrifice this creature."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "126",
+        "rarity": "RARE",
+        "artist": "Steven Belledin",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/2/b2b2c3f9-a831-4fd2-80e8-b67b0df3e98b.jpg?1783941717"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Ratchet Bomb
 {
     "name": "Ratchet Bomb",
@@ -6291,6 +6720,199 @@
     ]
 }
 
+// Tainted Strike
+{
+    "name": "Tainted Strike",
+    "manaCost": "{B}",
+    "typeLine": "Instant",
+    "oracleText": "Target creature gets +1/+0 and gains infect until end of turn. (It deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "GrantKeyword",
+                    "keyword": "INFECT",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "80",
+        "artist": "James Ryman",
+        "flavorText": "\"Welcome to perfection.\"\n—Sheoldred, Whispering One",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/0/d0f82007-99f6-4c6c-8182-ee631c33531f.jpg?1783941727"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Tangle Angler
+{
+    "name": "Tangle Angler",
+    "manaCost": "{3}{G}",
+    "typeLine": "Creature — Phyrexian Horror",
+    "oracleText": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\n{G}: Target creature blocks this creature this turn if able.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 5
+    },
+    "keywords": [
+        "INFECT"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Tangle Angler:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{G}"
+                    }
+                },
+                "effect": {
+                    "type": "ForceBlock",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{G}: Target creature blocks this creature this turn if able."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "128",
+        "rarity": "UNCOMMON",
+        "artist": "Igor Kieryluk",
+        "flavorText": "A plague on the curious.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/6/b678bd68-e866-4081-95f9-2bd93a84d400.jpg?1783941716"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Tel-Jilad Defiance
+{
+    "name": "Tel-Jilad Defiance",
+    "manaCost": "{1}{G}",
+    "typeLine": "Instant",
+    "oracleText": "Target creature gains protection from artifacts until end of turn.\nDraw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GrantKeyword",
+                    "keyword": "PROTECTION_FROM_CARDTYPE_ARTIFACT",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "129",
+        "artist": "Goran Josic",
+        "flavorText": "The Viridian elves had purged their culture of the trolls' traitorous influence. In times of strife, however, the ancestral memories returned.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/f/ef01d3f6-c172-43fb-bc65-ff12567111da.jpg?1783941715"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Tel-Jilad Fallen
+{
+    "name": "Tel-Jilad Fallen",
+    "manaCost": "{2}{G}{G}",
+    "typeLine": "Creature — Phyrexian Elf Warrior",
+    "oracleText": "Protection from artifacts\nInfect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 1
+    },
+    "keywords": [
+        "INFECT"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Protection",
+            "scope": {
+                "type": "ProtectionScope.CardType",
+                "cardType": "Artifact"
+            }
+        }
+    ],
+    "metadata": {
+        "collectorNumber": "130",
+        "artist": "James Ryman",
+        "flavorText": "\"No longer am I shackled to antiquity. My new masters will etch a glorious future.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/4/643891b6-23d0-4734-81e0-b315d2d58f50.jpg?1783941715"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Tempered Steel
 {
     "name": "Tempered Steel",
@@ -6992,6 +7614,43 @@
     ]
 }
 
+// Untamed Might
+{
+    "name": "Untamed Might",
+    "manaCost": "{X}{G}",
+    "typeLine": "Instant",
+    "oracleText": "Target creature gets +X/+X until end of turn.",
+    "script": {
+        "spellEffect": {
+            "type": "ModifyStats",
+            "powerModifier": "XValue",
+            "toughnessModifier": "XValue",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "131",
+        "artist": "Erica Yang",
+        "flavorText": "\"Beasts kill for their very survival. If you would have their strength, you must know their desperation.\"\n—Konnos, Sylvok sage",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/7/17979f0e-bd39-449f-b4ed-9156c229223b.jpg?1783941715"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Vault Skyward
 {
     "name": "Vault Skyward",
@@ -7334,6 +7993,60 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Wing Puncture
+{
+    "name": "Wing Puncture",
+    "manaCost": "{G}",
+    "typeLine": "Instant",
+    "oracleText": "Target creature you control deals damage equal to its power to target creature with flying.",
+    "script": {
+        "spellEffect": {
+            "type": "DealDamage",
+            "amount": {
+                "type": "EntityProperty",
+                "entity": {
+                    "type": "BoundVariable",
+                    "name": "t0"
+                },
+                "numericProperty": "Power"
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t1"
+            },
+            "damageSource": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature ctrl:you"
+                },
+                "id": "t0"
+            },
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature kw:flying"
+                },
+                "id": "t1"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "133",
+        "artist": "jD",
+        "flavorText": "\"If I were the air, I wouldn't taunt the ground. It has the weight advantage.\"\n—Konnos, Sylvok sage",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/5/05a5188b-9ae3-4ca0-8289-b8a266a9073b.jpg"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
