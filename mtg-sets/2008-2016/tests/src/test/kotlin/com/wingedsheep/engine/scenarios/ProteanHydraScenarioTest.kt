@@ -61,7 +61,7 @@ class ProteanHydraScenarioTest : ScenarioTestBase() {
                 }
             }
 
-            test("damage at least its counter count kills it, with no counters coming back") {
+            test("damage at least its counter count removes every counter and kills it") {
                 val game = scenario()
                     .withPlayers("Player1", "Player2")
                     .withCardInHand(1, "Protean Hydra")

@@ -3176,18 +3176,14 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         override val description: String = buildString {
             val typeLabel = counterType?.let { "${it.printed} " } ?: ""
             val from = describeObjectForEvent(filter)
-            if (perCounter) {
-                append(removedBy?.let { "${it.description} remove${if (it.description == "you" || it.description.startsWith("those ")) "" else "s"} a ${typeLabel}counter from $from" }
-                    ?: "a ${typeLabel}counter is removed from $from")
-                if (byDamagePrevention) append(" this way")
-                return@buildString
-            }
             // "you remove", "those players remove", but "an opponent removes".
             val remover = removedBy?.let {
                 val plural = it.description == "you" || it.description.startsWith("those ")
                 "${it.description} remove${if (plural) "" else "s"}"
             }
             when {
+                remover != null && perCounter -> append("$remover a ${typeLabel}counter from $from")
+                perCounter -> append("a ${typeLabel}counter is removed from $from")
                 remover != null && lastRemoved -> append("$remover the last ${typeLabel}counter from $from")
                 remover != null -> append("$remover one or more ${typeLabel}counters from $from")
                 lastRemoved -> append("the last ${typeLabel}counter is removed from $from")
