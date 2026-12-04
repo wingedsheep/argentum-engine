@@ -206,6 +206,64 @@
     ]
 }
 
+// Arc Trail
+{
+    "name": "Arc Trail",
+    "manaCost": "{1}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Arc Trail deals 2 damage to any target and 1 damage to any other target.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "id": "t0"
+            },
+            {
+                "type": "TargetOther",
+                "baseRequirement": "AnyTarget",
+                "id": "t1"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "81",
+        "rarity": "UNCOMMON",
+        "artist": "Marc Simonetti",
+        "flavorText": "\"Don't try to hit your enemies. Concentrate on the space between them, and fill the air with doom.\"\n—Spear-Tribe teaching",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/4/445e3a0a-29a7-4dc0-80fe-569b9e751db3.jpg?1783941727"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Asceticism
 {
     "name": "Asceticism",
@@ -647,6 +705,31 @@
     ]
 }
 
+// Blackcleave Goblin
+{
+    "name": "Blackcleave Goblin",
+    "manaCost": "{3}{B}",
+    "typeLine": "Creature — Phyrexian Goblin Zombie",
+    "oracleText": "Haste\nInfect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "HASTE",
+        "INFECT"
+    ],
+    "metadata": {
+        "collectorNumber": "54",
+        "artist": "Nils Hamm",
+        "flavorText": "\"Bitten? Save time, amputate now.\"\n—Lephar, loxodon surgeon",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/5/95986875-59f5-414f-867f-94f30cefa5d6.jpg?1783941734"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Blade-Tribe Berserkers
 {
     "name": "Blade-Tribe Berserkers",
@@ -1055,6 +1138,83 @@
     ]
 }
 
+// Carnifex Demon
+{
+    "name": "Carnifex Demon",
+    "manaCost": "{4}{B}{B}",
+    "typeLine": "Creature — Phyrexian Demon",
+    "oracleText": "Flying\nThis creature enters with two -1/-1 counters on it.\n{B}, Remove a -1/-1 counter from this creature: Put a -1/-1 counter on each other creature.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 6
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Carnifex Demon:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{B}"
+                            }
+                        },
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomRemoveCounters",
+                                "counterType": "MINUS_ONE_MINUS_ONE",
+                                "self": true
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature",
+                            "excludeSelf": true
+                        }
+                    },
+                    "body": {
+                        "type": "AddCounters",
+                        "counterType": "MINUS_ONE_MINUS_ONE",
+                        "count": 1,
+                        "target": "IterationEntity"
+                    }
+                },
+                "descriptionOverride": "{B}, Remove a -1/-1 counter from this creature: Put a -1/-1 counter on each other creature."
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithCounters",
+                "counterType": "MINUS_ONE_MINUS_ONE",
+                "count": 2,
+                "selfOnly": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "57",
+        "rarity": "RARE",
+        "artist": "Aleksi Briclot",
+        "flavorText": "Every contagion has a host.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/1/c191dba2-659d-40e7-a558-c99ece872197.jpg?1783941734"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Carrion Call
 {
     "name": "Carrion Call",
@@ -1092,6 +1252,145 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Cerebral Eruption
+{
+    "name": "Cerebral Eruption",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Target opponent reveals the top card of their library. Cerebral Eruption deals damage equal to the revealed card's mana value to that player and each creature that player controls. If a land card is revealed this way, return Cerebral Eruption to its owner's hand.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "TopOfLibrary",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "RevealCollection",
+                    "from": "gathered0"
+                },
+                {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "StoredCardManaValue",
+                        "collectionName": "gathered0"
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "controllerPredicate": {
+                                    "type": "ControlledByReferencedPlayer",
+                                    "target": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "body": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "StoredCardManaValue",
+                            "collectionName": "gathered0"
+                        },
+                        "target": "IterationEntity"
+                    }
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "CollectionContainsMatch",
+                            "collection": "gathered0",
+                            "filter": "land"
+                        }
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "Entity",
+                                    "entity": "Self"
+                                },
+                                "storeAs": "gathered4"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "gathered4",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Hand",
+                                    "player": {
+                                        "type": "OwnerOf",
+                                        "targetDescription": "this",
+                                        "entity": "Self"
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetOpponent",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "86",
+        "rarity": "RARE",
+        "artist": "Kev Walker",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/7/77161159-ee2c-485d-8674-d8590ccc62e1.jpg?1783941726",
+        "rulings": [
+            {
+                "date": "2011-01-01",
+                "text": "Once the card is revealed, it's too late for players to respond. The targeted opponent can't, for example, see how much damage will be dealt, then cast a damage prevention spell or activate a regeneration ability."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "If the mana cost of the revealed card includes {X}, X is considered to be 0."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "If a land card is revealed this way, Cerebral Eruption is returned to its owner's hand from the stack. It finishes resolving, but it isn't put into the graveyard."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -2488,6 +2787,72 @@
     ]
 }
 
+// Galvanic Blast
+{
+    "name": "Galvanic Blast",
+    "manaCost": "{R}",
+    "typeLine": "Instant",
+    "oracleText": "Galvanic Blast deals 2 damage to any target.\nMetalcraft — Galvanic Blast deals 4 damage instead if you control three or more artifacts.",
+    "script": {
+        "spellEffect": {
+            "type": "Gated",
+            "gate": {
+                "type": "Gate.WhenCondition",
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "artifact"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 3
+                    }
+                }
+            },
+            "then": {
+                "type": "DealDamage",
+                "amount": {
+                    "type": "Fixed",
+                    "amount": 4
+                },
+                "target": {
+                    "type": "BoundVariable",
+                    "name": "t0"
+                }
+            },
+            "otherwise": {
+                "type": "DealDamage",
+                "amount": {
+                    "type": "Fixed",
+                    "amount": 2
+                },
+                "target": {
+                    "type": "BoundVariable",
+                    "name": "t0"
+                }
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "91",
+        "artist": "Marc Simonetti",
+        "flavorText": "Mirrodin has little weather, but it certainly has lightning.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/5/f5881bbc-8600-464d-9dcd-5a7780918d1d.jpg?1792506474"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Genesis Wave
 {
     "name": "Genesis Wave",
@@ -2582,6 +2947,127 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Geth, Lord of the Vault
+{
+    "name": "Geth, Lord of the Vault",
+    "manaCost": "{4}{B}{B}",
+    "typeLine": "Legendary Creature — Phyrexian Zombie",
+    "oracleText": "Intimidate (This creature can't be blocked except by artifact creatures and/or creatures that share a color with it.)\n{X}{B}: Put target artifact or creature card with mana value X from an opponent's graveyard onto the battlefield tapped under your control. Then that player mills X cards.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "INTIMIDATE"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Geth, Lord of the Vault:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{X}{B}"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "destination": "Battlefield",
+                            "placement": "Tapped",
+                            "controllerOverride": "Controller"
+                        },
+                        {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherCards",
+                                    "source": {
+                                        "type": "TopOfLibrary",
+                                        "count": "XValue",
+                                        "player": {
+                                            "type": "OwnerOf",
+                                            "targetDescription": "target card"
+                                        },
+                                        "isMill": true
+                                    },
+                                    "storeAs": "milled"
+                                },
+                                {
+                                    "type": "MoveCollection",
+                                    "from": "milled",
+                                    "destination": {
+                                        "type": "ToZone",
+                                        "zone": "Graveyard",
+                                        "player": {
+                                            "type": "OwnerOf",
+                                            "targetDescription": "target card"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    {
+                                        "type": "Or",
+                                        "predicates": [
+                                            "IsCreature",
+                                            "IsArtifact"
+                                        ]
+                                    },
+                                    {
+                                        "type": "CompareNumericProperty",
+                                        "property": "MANA_VALUE",
+                                        "operator": "EQ",
+                                        "amount": "XValue"
+                                    }
+                                ],
+                                "controllerPredicate": "OwnedByOpponent"
+                            },
+                            "zone": "Graveyard"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{X}{B}: Put target artifact or creature card with mana value X from an opponent's graveyard onto the battlefield tapped under your control. Then that player mills X cards."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "64",
+        "rarity": "MYTHIC",
+        "artist": "Whit Brachna",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/e/fed31f2f-370d-4bbe-aa57-82249ed1b4d4.jpg?1783941732",
+        "rulings": [
+            {
+                "date": "2020-08-07",
+                "text": "If a card in a player's graveyard has {X} in its mana cost, X is considered to be 0."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "The target card must have mana value exactly X. You can't overpay to have the player mill more cards."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -2717,6 +3203,63 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Goblin Gaveleer
+{
+    "name": "Goblin Gaveleer",
+    "manaCost": "{R}",
+    "typeLine": "Creature — Goblin Warrior",
+    "oracleText": "Trample\nThis creature gets +2/+0 for each Equipment attached to it.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantDynamicStats",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "Self"
+                },
+                "powerBonus": {
+                    "type": "Multiply",
+                    "amount": {
+                        "type": "EntityProperty",
+                        "entity": "Self",
+                        "numericProperty": {
+                            "type": "AttachmentCount",
+                            "kind": "EQUIPMENT"
+                        }
+                    },
+                    "multiplier": 2
+                },
+                "toughnessBonus": {
+                    "type": "Fixed",
+                    "amount": 0
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "92",
+        "artist": "Svetlin Velinov",
+        "flavorText": "\"When everything looks like a nail, you really need to get yourself a hammer.\"\n—Krol, goblin furnace-priest",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/f/6f65af25-8007-415d-a3fa-7736f6118284.jpg?1783941725",
+        "rulings": [
+            {
+                "date": "2020-08-07",
+                "text": "Goblin Gaveleer's bonus is in addition to whatever bonus the Equipment gives it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -3135,6 +3678,75 @@
     "colorIdentityOverride": []
 }
 
+// Hand of the Praetors
+{
+    "name": "Hand of the Praetors",
+    "manaCost": "{3}{B}",
+    "typeLine": "Creature — Phyrexian Zombie",
+    "oracleText": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\nOther creatures you control with infect get +1/+1.\nWhenever you cast a creature spell with infect, target player gets a poison counter.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "keywords": [
+        "INFECT"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Hand of the Praetors:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "HasKeyword",
+                                "keyword": "INFECT"
+                            }
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "POISON",
+                    "count": 1,
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetPlayer",
+                    "id": "t0"
+                },
+                "descriptionOverride": "Whenever you cast a creature spell with infect, target player gets a poison counter."
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 1,
+                "toughnessBonus": 1,
+                "filter": {
+                    "baseFilter": "creature kw:infect ctrl:you",
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "66",
+        "rarity": "RARE",
+        "artist": "Izzy",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/4/94ca493e-f09b-4b11-bb47-0562dfc203ca.jpg?1783941730"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Heavy Arbalest
 {
     "name": "Heavy Arbalest",
@@ -3469,6 +4081,55 @@
             }
         ]
     }
+}
+
+// Instill Infection
+{
+    "name": "Instill Infection",
+    "manaCost": "{3}{B}",
+    "typeLine": "Instant",
+    "oracleText": "Put a -1/-1 counter on target creature.\nDraw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "AddCounters",
+                    "counterType": "MINUS_ONE_MINUS_ONE",
+                    "count": 1,
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "68",
+        "artist": "Chris Rahn",
+        "flavorText": "\"The results of our ninth inoculation were the same. The specimen was, of course, euthanized before the contagion could spread.\"\n—Vedalken research notes",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/2/82ef2567-f798-4447-9735-c7c0d88aba85.jpg?1783941730"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
 }
 
 // Kuldotha Forgemaster
@@ -4001,6 +4662,101 @@
         "imageUri": "https://cards.scryfall.io/normal/front/4/6/469cc4e0-49c0-4009-97ea-28e44addec69.jpg?1783941703"
     },
     "colorIdentityOverride": []
+}
+
+// Memoricide
+{
+    "name": "Memoricide",
+    "manaCost": "{3}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Choose a nonland card name. Search target player's graveyard, hand, and library for any number of cards with that name and exile them. Then that player shuffles.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ChooseOption",
+                    "optionType": "CARD_NAME",
+                    "storeAs": "cardName0",
+                    "cardNamePool": "NONLAND"
+                },
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromMultipleZones",
+                        "zones": [
+                            "Graveyard",
+                            "Hand",
+                            "Library"
+                        ],
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "filter": {
+                            "cardPredicates": [
+                                {
+                                    "type": "NameEqualsChosen",
+                                    "variableName": "cardName0"
+                                }
+                            ]
+                        }
+                    },
+                    "storeAs": "gathered1",
+                    "search": true
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "gathered1",
+                    "selection": "ChooseAnyNumber",
+                    "storeSelected": "selected2",
+                    "prompt": "Choose any number of cards with that name to exile",
+                    "selectedLabel": "Exile"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "selected2",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Exile",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                },
+                {
+                    "type": "ShuffleLibrary",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "69",
+        "rarity": "RARE",
+        "artist": "James Ryman",
+        "flavorText": "\"You claim wisdom, yet I see nothing in here but tawdry wishes.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/c/acc5b944-a9fe-4a64-bf11-51817a26f22b.jpg?1783941730",
+        "rulings": [
+            {
+                "date": "2011-01-01",
+                "text": "Because you're searching for \"any number\" of cards with the chosen name, you can opt to find all of them, none of them, or any number in between. That means you may leave any cards with that name in that target's graveyard, hand, and/or library."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
 }
 
 // Molder Beast
@@ -5038,6 +5794,89 @@
     ]
 }
 
+// Painsmith
+{
+    "name": "Painsmith",
+    "manaCost": "{1}{B}",
+    "typeLine": "Creature — Human Artificer",
+    "oracleText": "Whenever you cast an artifact spell, you may have target creature get +2/+0 and gain deathtouch until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Painsmith:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            "IsArtifact"
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "ModifyStats",
+                                "powerModifier": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                },
+                                "toughnessModifier": {
+                                    "type": "Fixed",
+                                    "amount": 0
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "DEATHTOUCH",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            }
+                        ]
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "74",
+        "rarity": "UNCOMMON",
+        "artist": "Eric Deschamps",
+        "flavorText": "The Moriok see the artificer as a taskmaster, forcing lazy metal into more potent shapes.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/8/b8e531ab-29ed-4e54-ae9c-681a220666ad.jpg?1783941729",
+        "rulings": [
+            {
+                "date": "2020-08-07",
+                "text": "An ability that triggers when a player casts a spell resolves before the spell that caused it to trigger. It resolves even if that spell is countered."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Palladium Myr
 {
     "name": "Palladium Myr",
@@ -5266,6 +6105,118 @@
         "flavorText": "It ignores such insignificant forces as time, entropy, and death.",
         "imageUri": "https://cards.scryfall.io/normal/front/b/7/b7919474-db2b-441a-b368-9e430ddf70ab.jpg?1783941699"
     }
+}
+
+// Psychic Miasma
+{
+    "name": "Psychic Miasma",
+    "manaCost": "{1}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Target player discards a card. If a land card is discarded this way, return Psychic Miasma to its owner's hand.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Hand",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "gathered0",
+                    "selection": {
+                        "type": "ChooseExactly",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "chooser": "TargetPlayer",
+                    "storeSelected": "selected1",
+                    "prompt": "Choose a card to discard"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "selected1",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "moveType": "Discard"
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "CollectionContainsMatch",
+                            "collection": "selected1",
+                            "filter": "land"
+                        }
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "Entity",
+                                    "entity": "Self"
+                                },
+                                "storeAs": "gathered3"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "gathered3",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Hand",
+                                    "player": {
+                                        "type": "OwnerOf",
+                                        "targetDescription": "this",
+                                        "entity": "Self"
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "76",
+        "artist": "Svetlin Velinov",
+        "flavorText": "\"A mind may be steeled against madness, but all battlements fall in time.\"\n—Jin-Gitaxias, Core Augur",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/d/fd9c3267-7988-416c-85a4-0e314e42ddb9.jpg?1783941728",
+        "rulings": [
+            {
+                "date": "2011-01-01",
+                "text": "If a land card is discarded this way, Psychic Miasma is returned to its owner's hand from the stack. It finishes resolving, but it isn't put into the graveyard."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
 }
 
 // Putrefax
@@ -5552,6 +6503,58 @@
     "colorIdentityOverride": [
         "WHITE",
         "GREEN"
+    ]
+}
+
+// Relic Putrescence
+{
+    "name": "Relic Putrescence",
+    "manaCost": "{2}{B}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant artifact\nWhenever enchanted artifact becomes tapped, its controller gets a poison counter.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Relic Putrescence:1",
+                "trigger": "TapEvent",
+                "binding": "ATTACHED",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "POISON",
+                    "count": 1,
+                    "target": "ControllerOfTriggeringEntity"
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "artifact"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "77",
+        "artist": "Allen Williams",
+        "flavorText": "\"Until we shed the curse of sentience, we must endure its grotesque handiwork.\"\n—Vorinclex, Voice of Hunger",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/a/ca940b4e-6f5e-4492-b6e0-dbf619eddadd.jpg?1783941728",
+        "rulings": [
+            {
+                "date": "2011-01-01",
+                "text": "Relic Putrescence may target and may enchant an artifact that's already tapped. It won't do anything until the enchanted artifact changes from being untapped to being tapped."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "The player who gets the poison counter is the player who, at the time the ability resolves, controls the artifact that became tapped. If that artifact is no longer on the battlefield, its last existence on the battlefield is checked to determine its controller. It doesn't matter whether Relic Putrescence is still on the battlefield as the ability resolves, what artifact it's enchanting at that time, who controlled the artifact at the time it became tapped, or who tapped it."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "If the enchanted artifact is tapped as a cost to activate a mana ability, the mana ability resolves immediately, then Relic Putrescence's ability goes on the stack."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 

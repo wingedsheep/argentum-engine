@@ -461,10 +461,16 @@ object CardIntentAnalyzer {
         var gathersLibraryTop = false
         var movesToHand = false
         val wishFilters = mutableListOf<GameObjectFilter>()
+        // "Return Cerebral Eruption to its owner's hand" beside a reveal of the library's top card:
+        // the spell itself going back is a rebuy, not a card selected out of the library.
+        val selfPiles = handLeaves.filterIsInstance<GatherCardsEffect>()
+            .filter { it.source == CardSource.Entity(EffectTarget.Self) }.map { it.storeAs }.toSet()
         for (effect in handLeaves) {
             if (effect is GatherCardsEffect && effect.source is CardSource.TopOfLibrary) gathersLibraryTop = true
             wishFilterOf(effect)?.let { wishFilters += it }
-            if (effect is MoveCollectionEffect && (effect.destination as? CardDestination.ToZone)?.zone == Zone.HAND) {
+            if (effect is MoveCollectionEffect && effect.from !in selfPiles &&
+                (effect.destination as? CardDestination.ToZone)?.zone == Zone.HAND
+            ) {
                 movesToHand = true
             }
         }
@@ -3983,6 +3989,12 @@ object CardIntentAnalyzer {
      * self-grown flash creature [IntentTag.PUMP] would make [AmbushWindow] stop holding it.
      */
     private fun counterTags(type: CounterType, target: EffectTarget): Set<IntentTag> {
+        // "Target player gets a poison counter" (Hand of the Praetors), "its controller gets a
+        // poison counter" (Relic Putrescence's tap trigger): ten of them lose the game, so each one
+        // is the same clock on an opponent as face damage. One on its own controller is a price.
+        if (type == CounterType.POISON) {
+            return if (losesAnOpponent(target)) setOf(IntentTag.DAMAGE_TO_PLAYERS) else emptySet()
+        }
         if (!hitsAnotherPermanent(target)) return emptySet()
         type.ptDelta?.let { (power, toughness) ->
             return when {

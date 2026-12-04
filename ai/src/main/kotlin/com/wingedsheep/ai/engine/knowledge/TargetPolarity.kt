@@ -3572,7 +3572,8 @@ object TargetPolarityAnalyzer {
      * What an attachment's "whenever enchanted land becomes tapped" trigger does to the host's
      * side (`Triggers.attached.becomesTapped`): the tapped host is the triggering entity, so
      * draining or burning its controller is a tax on using it — Psychic Venom, Contaminated Ground.
-     * Milling that player is the same tax (Chronic Flooding's "that land's controller mills three cards").
+     * Milling that player is the same tax (Chronic Flooding's "that land's controller mills three cards"),
+     * and so is a poison counter on them (Relic Putrescence's "its controller gets a poison counter").
      * What it does to the triggering entity itself is done to the host, read as any effect on an
      * object is: "when enchanted permanent becomes tapped, destroy it" (Brink of Disaster) is removal.
      */
@@ -3587,6 +3588,9 @@ object TargetPolarityAnalyzer {
             when (leaf) {
                 is LoseLifeEffect -> TargetPolarity.HARMFUL.takeIf { leaf.target == hostController }
                 is DealDamageEffect -> TargetPolarity.HARMFUL.takeIf { leaf.target == hostController }
+                is AddCountersEffect -> TargetPolarity.HARMFUL.takeIf {
+                    leaf.counterType == CounterType.POISON && leaf.target == hostController
+                }
                 is GatherCardsEffect -> TargetPolarity.HARMFUL.takeIf {
                     val top = leaf.source as? CardSource.TopOfLibrary
                     top != null && top.isMill && top.player == Player.ControllerOfTriggeringEntity
