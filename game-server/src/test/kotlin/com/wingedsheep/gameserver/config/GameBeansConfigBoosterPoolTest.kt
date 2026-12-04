@@ -93,6 +93,37 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         (mythics.toDouble() / packs) shouldBe (0.125 plusOrMinus 0.03)
     }
 
+    test("Scars of Mirrodin draft pack is 10 commons, 3 uncommons and one rare or mythic from its booster pool") {
+        // MTGJSON's SOM draft booster: 10 commons, 3 uncommons, 1 rare or mythic and 1 basic land (the
+        // generator supplies basics at deck building); a foil replacing a common in 9 of 40 packs is
+        // cosmetic and not modelled. The rare sheet prints each rare twice and each mythic once:
+        // 15 / (2 * 53 + 15) ≈ 1 in 8 rare slots is a mythic.
+        val som = boosterGenerator.availableSets["SOM"].shouldNotBeNull()
+        som.fullyImplemented shouldBe true
+        som.boosterStrategy shouldBe StandardBooster(commons = 10)
+        val eligible = som.cards.filter { it.metadata.inBooster && !it.typeLine.isBasicLand }
+        // Scryfall `set:som is:booster -t:basic`.
+        eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.COMMON to 101, Rarity.UNCOMMON to 60, Rarity.RARE to 53, Rarity.MYTHIC to 15,
+        )
+        val eligibleNames = eligible.map { it.name }.toSet()
+        var mythics = 0
+        val packs = 2000
+        repeat(packs) {
+            val pack = boosterGenerator.generateBooster("SOM")
+            pack.size shouldBe 14
+            pack.map { it.name }.toSet().size shouldBe 14
+            withClue("pack ${pack.map { it.name }} holds an off-sheet card") {
+                pack.all { it.name in eligibleNames } shouldBe true
+            }
+            pack.count { it.metadata.rarity == Rarity.COMMON } shouldBe 10
+            pack.count { it.metadata.rarity == Rarity.UNCOMMON } shouldBe 3
+            mythics += pack.count { it.metadata.rarity == Rarity.MYTHIC }
+        }
+        (mythics.toDouble() / packs) shouldBe (0.125 plusOrMinus 0.03)
+        boosterGenerator.getBasicLands("SOM").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+    }
+
     test("Mirrodin Besieged draft pack is 10 commons, 3 uncommons and one rare or mythic from its booster pool") {
         // Booster: 15 cards — 10 commons, 3 uncommons, 1 rare or mythic and 1 basic land (the generator
         // supplies basics at deck building); a premium foil replacing a common is cosmetic and not

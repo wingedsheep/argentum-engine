@@ -553,6 +553,26 @@ class SetArchetypesTest : StringSpec({
         synergies.archetypes.map { it.colors.toSet() }.toSet() shouldBe ALL_COLOR_PAIRS
     }
 
+    "Scars of Mirrodin models all ten colour pairs from its mechanics (no gold signposts)" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("SOM"))
+
+        synergies.setName shouldBe "Scars of Mirrodin"
+        synergies.archetypes.map { it.name } shouldContainExactly listOf(
+            "Metalcraft Flyers",
+            "Infect Control",
+            "Artifact Sacrifice",
+            "Artifact Smash",
+            "Mirran Beatdown",
+            "Equipment Aggro",
+            "Metalcraft Tempo",
+            "Infect Aggro",
+            "Artifact Aggro",
+            "Proliferate",
+        )
+        synergies.archetypes.map { it.colors.toSet() } shouldContainExactly ALL_COLOR_PAIRS.toList()
+        synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
+    }
+
     "Mirrodin Besieged models all ten colour pairs from its mechanics (no gold signposts)" {
         val synergies = requireNotNull(SetArchetypes.getForSet("MBS"))
 
