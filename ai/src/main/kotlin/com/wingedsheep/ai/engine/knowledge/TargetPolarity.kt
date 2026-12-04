@@ -55,6 +55,7 @@ import com.wingedsheep.sdk.scripting.RedirectZoneChange
 import com.wingedsheep.sdk.scripting.RedirectZoneChangeWith
 import com.wingedsheep.sdk.scripting.ReplacementEffect
 import com.wingedsheep.sdk.scripting.TriggeredAbility
+import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.effects.BecomeCreatureEffect
 import com.wingedsheep.sdk.scripting.effects.ChangeTargetEffect
 import com.wingedsheep.sdk.scripting.effects.ChangeTriggeringObjectTargetsEffect
@@ -596,8 +597,16 @@ object TargetPolarityAnalyzer {
         // into the block, not a gift to it. So is untapping it (Mark for Death: "blocks this turn if
         // able. Untap that creature") — a tapped creature can't be made to block.
         val forcedBlockers = targetLeaves(effect).filterIsInstance<MarkMustBlockEffect>().mapTo(HashSet()) { it.target }
+        // "Put an awakening counter on each of them. Each of those lands is an 8/8 … for as long as
+        // it has an awakening counter on it" (Liege of the Tangle): a counter an animation of the
+        // same target lasts as long as ([Duration.WhileAffectedHasCounter]) is that animation's
+        // lease, not a second thing done to the target — the animation alone reads the slot.
+        val leases = targetLeaves(effect).filterIsInstance<BecomeCreatureEffect>().mapNotNullTo(HashSet()) { animate ->
+            (animate.duration as? Duration.WhileAffectedHasCounter)?.let { it.counterType to animate.target }
+        }
         for (leaf in targetLeaves(effect)) {
             if (blinks.any { it === leaf }) continue
+            if (leaf is AddCountersEffect && (leaf.counterType to leaf.target) in leases) continue
             if (leaf is GrantKeywordEffect && leaf.keyword == Keyword.REACH.name && leaf.target in forcedBlockers) continue
             if (leaf is TapUntapEffect && !leaf.tap && leaf.target in forcedBlockers) continue
             if (leaf is DrawCardsEffect && leaf in refunds) continue

@@ -2480,6 +2480,7 @@ const passiveCounterPalette: Record<string, CounterBadgePalette> = {
   HOOFPRINT: { bg: 'rgba(46, 38, 26, 0.95)', border: 'rgba(210, 180, 120, 0.65)', color: '#e2c894', glow: 'rgba(210, 180, 120, 0.5)' },
   INCARNATION: { bg: 'rgba(30, 30, 30, 0.95)', border: 'rgba(230, 230, 230, 0.65)', color: '#f0f0f0', glow: 'rgba(230, 230, 230, 0.5)' },
   MANNEQUIN: { bg: 'rgba(38, 32, 44, 0.95)', border: 'rgba(180, 160, 200, 0.65)', color: '#cfc0dc', glow: 'rgba(180, 160, 200, 0.5)' },
+  AWAKENING: { bg: 'rgba(20, 50, 20, 0.95)', border: 'rgba(110, 200, 90, 0.7)', color: '#a6e08c', glow: 'rgba(110, 200, 90, 0.55)' },
   REV: { bg: 'rgba(60, 30, 15, 0.95)', border: 'rgba(230, 140, 70, 0.7)', color: '#f0b070', glow: 'rgba(230, 140, 70, 0.55)' },
   BLOODSTAIN: { bg: 'rgba(56, 14, 18, 0.95)', border: 'rgba(212, 78, 82, 0.72)', color: '#f0a0a2', glow: 'rgba(212, 78, 82, 0.55)' },
   BLOOD: { bg: 'rgba(70, 10, 14, 0.95)', border: 'rgba(224, 60, 64, 0.75)', color: '#f2908f', glow: 'rgba(224, 60, 64, 0.55)' },
