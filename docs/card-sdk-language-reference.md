@@ -14565,6 +14565,8 @@ riders, matching how the engine already treats e.g. City of Brass's damage durin
     `keywords(FLASH, STORM)` + `auraTarget` + its statics. (Cascade-style granted keywords are instead modelled as a `youCastSpell(...)`-triggered `Effects.Cascade`
     on the granter — see **Quandrix, the Proof** / Wildsear, Scouring Maw — since cascade is a cast trigger, not a
     cost keyword.)
+  - **REBOUND** is read as the spell resolves (`NonPermanentSpellResolver.spellHasRebound`) — **Cast Through Time** =
+    `GrantKeywordToOwnSpells(REBOUND, InstantOrSorcery)`; see the Rebound entry.
   - **Damage keywords on the spell object** (LIFELINK, DEATHTOUCH) — the noncombat-damage path
     (`DamageUtils.dealDamageToTarget`) also consults `GrantedKeywordResolver` for the spell *source's* current
     controller, so "`<type>` spells you control have lifelink" is honored when a matching spell deals damage → its
@@ -15185,7 +15187,11 @@ copy of it (CR 707.10e). The activated-ability analogue of the spell-level `cant
 > — the same free-cast-from-exile pipeline suspend uses. Casting from exile is not "from hand", so it
 > doesn't rebound again. **Ojer Pakpatiq, Deepest Epoch** grants it to instants you cast from hand via
 > `Triggers.you.casts(GameObjectFilter.Instant, requires = setOf(SpellCastPredicate.CastFromZone(Zone.HAND)))`
-> → `GrantKeywordToSpellEffect(Keyword.REBOUND, EffectTarget.TriggeringEntity)`.
+> → `GrantKeywordToSpellEffect(Keyword.REBOUND, EffectTarget.TriggeringEntity)`. A **static** grant
+> works too: **Cast Through Time** ("Instant and sorcery spells you control have rebound") is
+> `GrantKeywordToOwnSpells(REBOUND, GameObjectFilter.InstantOrSorcery)`, which the resolution path reads
+> through `GrantedKeywordResolver` for the spell's controller as the spell resolves — so a spell whose
+> controller lost the granter before then goes to the graveyard as usual.
 
 > **Cipher** (`Keyword.CIPHER`, CR 702.99). "Then you may exile this spell card encoded on a creature
 > you control. Whenever that creature deals combat damage to a player, its controller may cast a copy
