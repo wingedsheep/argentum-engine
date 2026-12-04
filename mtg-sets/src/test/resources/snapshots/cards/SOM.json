@@ -5579,6 +5579,101 @@
     ]
 }
 
+// Ogre Geargrabber
+{
+    "name": "Ogre Geargrabber",
+    "manaCost": "{4}{R}{R}",
+    "typeLine": "Creature — Ogre Warrior",
+    "oracleText": "Whenever this creature attacks, gain control of target Equipment an opponent controls until end of turn. Attach it to this creature. When you lose control of that Equipment, unattach it.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ogre Geargrabber:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GainControl",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "duration": "EndOfTurn"
+                        },
+                        {
+                            "type": "AttachTargetEquipmentToCreature",
+                            "equipmentTarget": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "creatureTarget": "Self"
+                        },
+                        {
+                            "type": "CreateDelayedTrigger",
+                            "effect": {
+                                "type": "UnattachEquipment",
+                                "target": "TriggeringEntity"
+                            },
+                            "trigger": {
+                                "event": {
+                                    "type": "ControlChangeEvent",
+                                    "direction": "LOST"
+                                }
+                            },
+                            "watchedTarget": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "expiry": "DelayedTriggerExpiry.Never",
+                            "fireOnce": true
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "artifact Equipment ctrl:opponent"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "99",
+        "rarity": "UNCOMMON",
+        "artist": "David Rapoza",
+        "flavorText": "Long reach, short attention span.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/0/f0f6e2c3-0e0d-47ff-9d92-afc86a8c8aac.jpg?1783941722",
+        "rulings": [
+            {
+                "date": "2010-10-01",
+                "text": "If the targeted Equipment can't be attached to Ogre Geargrabber for some reason, you'll still gain control of it until end of turn."
+            },
+            {
+                "date": "2010-10-01",
+                "text": "Any ability of the targeted Equipment that triggers \"whenever equipped creature attacks\" won't trigger. That's because Ogre Geargrabber is already attacking at the time that Equipment becomes attached to it."
+            },
+            {
+                "date": "2010-10-01",
+                "text": "The delayed triggered ability (\"When you lose control of that Equipment, unattach it\") triggers the next time you lose control of the Equipment for any reason, not just when Ogre Geargrabber's control-changing effect ends. The Equipment will become unattached from whatever creature it happens to be attached to at that time. It doesn't matter if Ogre Geargrabber is still on the battlefield at this time."
+            },
+            {
+                "date": "2010-10-01",
+                "text": "Ogre Geargrabber's control-changing effect ends during the cleanup step, at the same time that damage marked on permanents is removed. If you still controlled the Equipment at that time, this causes the delayed triggered ability to trigger. It goes on the stack and players can respond (which normally doesn't happen during the cleanup step), then, once that cleanup step ends, another one begins."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Origin Spellbomb
 {
     "name": "Origin Spellbomb",

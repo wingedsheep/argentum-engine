@@ -10337,7 +10337,12 @@ Triggers.you.casts(GameObjectFilter.Noncreature or
   (`CreateDelayedTriggerEffect(trigger = Triggers.self.controlChanges(ControlChangeDirection.LOST), watchedTarget = …)`): "when you
   lose control of [that permanent] this turn …". It fires on any mid-turn control change of the watched
   permanent *away from* the trigger's controller (the old controller was you). Stolen Uniform pairs it
-  with `DelayedTriggerExpiry.EndOfTurn` + `fireOnce`. `EventPattern.ControlChangeEvent(direction,
+  with `DelayedTriggerExpiry.EndOfTurn` + `fireOnce`; Ogre Geargrabber ("when you lose control of that
+  Equipment", no "this turn") uses `DelayedTriggerExpiry.Never` + `fireOnce`. An "until end of turn" steal
+  ending in the cleanup step is a control change too (the cleanup publishes a `ControlChangedEvent` per
+  permanent whose projected controller changed), so such a watcher fires there and the active player gets
+  priority in that cleanup step (CR 514.3a). The engine expires a `DelayedTriggerExpiry.EndOfTurn` watcher
+  in that same cleanup, so it does not fire there. `EventPattern.ControlChangeEvent(direction,
   requireOpponent)` is the underlying primitive: `direction` (`ControlChangeDirection.GAINED` default /
   `LOST`) selects which side of the control change — relative to the ability's controller — the ability
   watches.

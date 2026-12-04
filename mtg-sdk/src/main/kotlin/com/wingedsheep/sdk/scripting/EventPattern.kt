@@ -2924,8 +2924,8 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
      *  - [ControlChangeDirection.LOST]: "when you **lose** control of [the watched permanent]" — the
      *    *old* controller was the ability's controller. Used as the reflexive delayed trigger on
      *    Stolen Uniform ("When you lose control of that Equipment this turn …"). A delayed trigger
-     *    of this shape fires on any mid-turn control change away from you (e.g. another player steals
-     *    the permanent).
+     *    of this shape fires on any control change away from you: another player steals the
+     *    permanent, or your "until end of turn" steal ends in the cleanup step (Ogre Geargrabber).
      *
      * [requireOpponent] (LOST only) additionally requires the *new* controller to be an opponent of
      * the ability's controller, modelling "whenever an **opponent** gains control of a permanent from
