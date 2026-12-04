@@ -17,7 +17,6 @@ object ScarsOfMirrodinSet : MtgSet {
     override val displayName = "Scars of Mirrodin"
     override val releaseDate = "2010-10-01"
     override val block = "Scars of Mirrodin"
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

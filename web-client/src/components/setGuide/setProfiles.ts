@@ -452,6 +452,25 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Clash', inPlay: 'Both players reveal their top card for a bonus, which also lets you send bad draws to the bottom.' },
     ],
   },
+  SOM: {
+    tagline: 'Mirrans and Phyrexians fight over a plane of metal: metalcraft decks pile up artifacts, and infect decks race to ten poison counters.',
+    setting: 'Mirrodin, where the Phyrexian oil is quietly corrupting the metal plane and its people.',
+    gameplay: 'Artifacts fill every colour and every pack, so most decks count them for metalcraft, and artifact removal is always live. Infect creatures deal damage as poison counters and -1/-1 counters, which makes small infect attackers plus pump spells a fast, separate clock that ignores life totals. Proliferate grows every counter you have, poison included, and imprint artifacts turn spare cards into lasting effects. Fast, evasive decks do well, and the format punishes stumbling early.',
+    tips: [
+      'Commit to infect or to damage: a deck that deals some poison and some life damage wins neither race.',
+      'Count your artifacts while drafting — metalcraft needs three on the battlefield, and the colourless commons fill any deck.',
+      'Hold artifact removal for the real threat: equipment, a metalcraft enabler or a lone infect attacker carrying pump.',
+    ],
+    tryIf: 'artifact synergies and poison-counter races',
+    power: 3, speed: 4, complexity: 3,
+    themes: ['artifacts', 'aggro', 'counters'],
+    mechanics: [
+      { name: 'Metalcraft', inPlay: 'Cards get stronger while you control three or more artifacts, so artifact removal and blocking with artifact creatures cost more than they look.' },
+      { name: 'Infect', inPlay: 'Infect creatures deal damage to creatures as -1/-1 counters and to players as poison counters; ten poison wins regardless of life.' },
+      { name: 'Proliferate', inPlay: 'Add one more of each kind of counter already on any permanents and players you choose — more poison on the opponent, more +1/+1 on your creatures.' },
+      { name: 'Imprint', inPlay: 'Exile a card under an artifact to set what it does, turning spare cards into lasting effects.' },
+    ],
+  },
   MBS: {
     tagline: 'A war between two factions: Mirran decks swarm and attack with battle cry, while Phyrexian decks poison with infect and grind with -1/-1 counters.',
     setting: 'Mirrodin in the middle of the Phyrexian invasion, its metal plane split between the defending Mirrans and the spreading Phyrexian oil.',
