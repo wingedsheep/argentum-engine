@@ -9030,7 +9030,7 @@ requireExcess, batch, requires)`, `dealsCombatDamage(to, …)`, `isDealtDamage(b
 spellsOnly, abilitiesOnly, firstTimeEachTurn, includeSpellTargets, players, ofBackupAbility,
 targetsOnlyIt)`,
 `getsCounters(type?, by?, firstTimeEachTurn?, batch?, orPlayer?)`, `losesCounters(type?, lastRemoved?,
-byDamagePrevention?, by?)`, `trains()`, `evolves()`, `champions()`, `crews()`, `saddles()`, `becomesCrewed()`, `becomesSaddled()`,
+byDamagePrevention?, by?, perCounter?)`, `trains()`, `evolves()`, `champions()`, `crews()`, `saddles()`, `becomesCrewed()`, `becomesSaddled()`,
 `becomesRenowned()`, `becomesMonstrous()`, `becomesPlotted()`, `explores(revealed?)`, `connives()`, `becomesAttached(to,
 controller)`, `becomesUnattached(from, controller)`, `controlChanges(direction, toOpponent?)`,
 `isCast()`, `isCycled()`, `isDiscarded()`, `isSacrificed()`, `doorUnlocked()`, and on `attached`
@@ -11114,7 +11114,7 @@ Dominant back faces that "stay" instead self-exile on their final chapter, dodgi
   `firstTimeEachTurn`. Midnight Clock: `Triggers.self.getsCounters(CounterType.HOUR, nth = 12)`.
 - `Triggers.self.getsCounters()` — "whenever you put one or more counters on ~" (any kind, SELF-bound).
   Aragorn, Company Leader.
-- `Triggers.<subject>.losesCounters(type, lastRemoved, byDamagePrevention, by)`
+- `Triggers.<subject>.losesCounters(type, lastRemoved, byDamagePrevention, by, perCounter)`
   (`EventPattern.CountersRemovedEvent`) — the mirror of `Triggers.<subject>.getsCounters(type, by, firstTimeEachTurn, batch)`: fires when counters of
   `counterType` are **removed** from a permanent matching `filter`. `binding = SELF` restricts it to
   the source permanent; the permanent the counters left is `EffectTarget.TriggeringEntity` and how
@@ -11134,6 +11134,12 @@ Dominant back faces that "stay" instead self-exile on their final chapter, dodgi
   a removal no player made (a state-based action, damage to a battle, a shield counter) never matches
   a non-null `by`. Divine Intervention:
   `Triggers.self.losesCounters(CounterType.INTERVENTION, lastRemoved = true, by = Player.You)`.
+  **Per counter.** `perCounter = true` (`CountersRemovedEvent.perCounter`, the mirror of
+  `CountersPlacedEvent.perCounter`) is "whenever **a** [X] counter is removed" — the ability triggers
+  once for *each* counter removed, so a removal of three counters puts three triggers on the stack, each
+  with a counter count of 1. Not combinable with `lastRemoved`. Protean Hydra:
+  `Triggers.self.losesCounters(CounterType.PLUS_ONE_PLUS_ONE, perCounter = true)` +
+  `Effects.CreateDelayedTrigger(step = Step.END, effect = Effects.AddCounters(PLUS_ONE_PLUS_ONE, 2, Self))`.
   **Loyalty.** Every way loyalty counters leave a planeswalker is this event: damage dealt to it
   (CR 120.3c — `removedBy = null`), a [−N]/[−X] loyalty cost (CR 606.4 — `removedBy` = the activator),
   and any effect that removes loyalty counters. Combat damage from several sources to one planeswalker
