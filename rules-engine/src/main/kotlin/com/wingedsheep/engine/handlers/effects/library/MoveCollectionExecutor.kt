@@ -1132,7 +1132,7 @@ class MoveCollectionExecutor(
             state, cards, cardRegistry, predicateEvaluator.conditions
         )
 
-        val preBatchProjection = state.projectedState
+        val preBatchProjection by lazy { state.projectedState }
 
         val movedIds = mutableListOf<EntityId>()
         // Track every library that received at least one card so per-card owner routing
