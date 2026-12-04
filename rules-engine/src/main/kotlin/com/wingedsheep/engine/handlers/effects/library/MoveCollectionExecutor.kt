@@ -1132,6 +1132,8 @@ class MoveCollectionExecutor(
             state, cards, cardRegistry, predicateEvaluator.conditions
         )
 
+        val preBatchProjection = state.projectedState
+
         val movedIds = mutableListOf<EntityId>()
         // Track every library that received at least one card so per-card owner routing
         // (e.g., a permanent owned by another player going to its owner's library) shuffles
@@ -1187,7 +1189,11 @@ class MoveCollectionExecutor(
             if (moveType == MoveType.Destroy) {
                 // Already gone this batch — spent as another permanent's umbra armor Aura.
                 if (cardId !in newState.getBattlefield()) continue
-                if (newState.projectedState.hasKeyword(cardId, Keyword.INDESTRUCTIBLE)) {
+                // "Destroy all" destroys every permanent at once (CR 701.7), so indestructibility
+                // is read off the pre-batch projection: a lord granting indestructible (Knight
+                // Exemplar) still protects the rest even when the same wipe destroys the lord.
+                // Re-projecting the mutated `newState` would let iteration order decide it.
+                if (preBatchProjection.hasKeyword(cardId, Keyword.INDESTRUCTIBLE)) {
                     continue
                 }
                 // CR 122.1c — a shield counter replaces destruction by an effect, one counter per
