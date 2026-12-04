@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-m11',
+    date: '2026-12-04',
+    kind: 'set',
+    setCode: 'M11',
+    title: 'Magic 2011 is complete',
+    body:
+      "The 2011 core set mixes classics like Serra Angel, Lightning Bolt and Fireball with the five Titans, a cycle of Leylines, Mitotic Slime and Jace's Erasure for a mill plan. Drafts are straightforward colour-pair decks: fliers in white-blue, wurm ramp in red-green, mill or graveyard grinding in black, so it plays fast and teaches well.",
+    tryIf: 'classic core-set drafting with clean colour-pair decks',
+  },
+  {
     id: 'set-som',
     date: '2026-12-04',
     kind: 'set',
