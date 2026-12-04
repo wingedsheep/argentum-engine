@@ -3323,6 +3323,7 @@ Chillbringer
 Chillerpillar
 Chilling Grasp
 Chilling Trap
+Chimeric Mass
 Chimil, the Inner Sun
 Chimney Imp
 Chimney Rabble
@@ -3545,6 +3546,7 @@ Cloistered Telepath
 Cloistered Youth
 Clone
 Clone Legion
+Clone Shell
 Close Encounter
 Close Quarters
 Closing Statement
@@ -4229,6 +4231,7 @@ Cuboid Colony
 Cubwarden
 Cudgel Troll
 Culber and Stamets, Star-Crossed
+Culling Dais
 Culling Drone
 Culling Mark
 Culling Ritual
@@ -6323,6 +6326,7 @@ Estwald Shieldbasher
 Etali's Favor
 Etali, Primal Conqueror
 Etali, Primal Storm
+Etched Champion
 Etched Cornfield
 Etched Familiar
 Etched Host Doombringer	polarity: AddCountersEffect; polarity: RemoveCountersEffect
@@ -12597,6 +12601,7 @@ Millikin
 Millstone
 Mimeoplasm, Revered One
 Mimic
+Mimic Vat
 Miming Slime
 Mina and Denn, Wildborn
 Minamo, School at Water's Edge
@@ -12893,6 +12898,7 @@ Molten Sentry
 Molten Tributary
 Molten Vortex
 Molten-Core Maestro
+Molten-Tail Masticore
 Moltensteel Dragon
 Molting Harpy
 Molting Snakeskin
@@ -13546,6 +13552,7 @@ Niko Aris
 Niko Defies Destiny
 Niko, Light of Hope
 Nikya of the Old Ways
+Nim Deathmantle
 Nim Devourer
 Nim Lasher
 Nim Replica
@@ -14903,6 +14910,7 @@ Precise Strike
 Precision Bolt
 Precognition Field	intent: Pipeline(TopOfLibrary→exile)
 Precognitive Perception
+Precursor Golem
 Predation Steward
 Predator Dragon
 Predator Ooze
@@ -15104,6 +15112,7 @@ Proteus Machine	intent: BecomeCreatureTypeEffect
 Proteus Staff
 Protocol Knight
 Protomatter Powder
+Prototype Portal
 Proud Pack-Rhino
 Proud Wildbonder
 Proven Combatant
@@ -19296,6 +19305,7 @@ Strangle
 Strangled Cemetery
 Strangleroot Geist
 Strangling Spores
+Strata Scythe
 Strategic Betrayal
 Strategic Planning
 Stratosoarer
@@ -19697,6 +19707,7 @@ Swooping Lookout
 Swooping Protector
 Swooping Talon	intent: ProvokeEffect; intent: RemoveKeywordEffect; polarity: ProvokeEffect; timing: RemoveKeywordEffect
 Sword Dancer
+Sword of Body and Mind
 Sword of Feast and Famine
 Sword of Forge and Frontier
 Sword of Kaldra
@@ -21947,6 +21958,7 @@ Venomous Hierophant
 Venomous Vines
 Venomsac Lagac
 Venomspout Brackus
+Venser's Journal
 Venser's Sliver
 Venser, Corpse Puppet
 Venser, Shaper Savant
