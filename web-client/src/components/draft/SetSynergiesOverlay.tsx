@@ -3866,6 +3866,54 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  M11: {
+    setCode: 'M11',
+    setName: 'Magic 2011',
+    archetypes: [
+      {
+        name: 'Fliers',
+        colors: ['W', 'U'],
+        keyCard: 'Assault Griffin',
+        description: 'Take to the air with Wild Griffin, Assault Griffin, Cloud Crusader, Azure Drake and Serra Angel, and keep ground attackers out of the way with Pacifism and Sleep. A tempo deck that races in the sky while the ground stays stalled.',
+      },
+      {
+        name: 'Mill Control',
+        colors: ['U', 'B'],
+        keyCard: 'Jace\'s Erasure',
+        description: 'Turn every card you draw into a mill with Jace\'s Erasure, add Tome Scour and Traumatize, and survive with Doom Blade, Assassinate, Mana Leak and Gravedigger. A patient control deck that wins by emptying the opponent\'s library.',
+      },
+      {
+        name: 'Aggro',
+        colors: ['B', 'R'],
+        keyCard: 'Bloodcrazed Goblin',
+        description: 'Attack early with Bloodcrazed Goblin, Goblin Balloon Brigade, Bloodthrone Vampire and Child of Night, and clear blockers with Lightning Bolt, Doom Blade and Assassinate. A fast deck that keeps the opponent on the back foot.',
+      },
+      {
+        name: 'Big Creatures',
+        colors: ['R', 'G'],
+        keyCard: 'Garruk\'s Packleader',
+        description: 'Ramp with Llanowar Elves and Cultivate into Garruk\'s Packleader, Spined Wurm, Duskdale Wurm and Yavimaya Wurm, and burn away blockers with Lightning Bolt and Fireball. A stompy midrange deck that wins on the ground.',
+      },
+      {
+        name: 'Auras Midrange',
+        colors: ['G', 'W'],
+        keyCard: 'Armored Ascension',
+        description: 'Put Armored Ascension on sturdy bodies like Giant Spider and Garruk\'s Packleader, grow Ajani\'s Pridemate with lifegain, and remove a blocker with Pacifism. A midrange deck that bets on one big attacker at a time.',
+      },
+      {
+        name: 'Burn Tempo',
+        colors: ['U', 'R'],
+        keyCard: 'Chandra\'s Spitfire',
+        description: 'Ping with Prodigal Pyromancer and burn with Lightning Bolt and Fireball so Chandra\'s Spitfire swings in the air, and protect the lead with Mana Leak and Sleep. A tempo deck that wins with spells as much as creatures.',
+      },
+      {
+        name: 'Graveyard Value',
+        colors: ['B', 'G'],
+        keyCard: 'Gravedigger',
+        description: 'Trade creatures freely with Giant Spider, Reassembling Skeleton and Acidic Slime, sacrifice them to Viscera Seer, then get them back with Gravedigger. A grindy midrange deck that gets two uses out of every creature.',
+      },
+    ],
+  },
   M12: {
     setCode: 'M12',
     setName: 'Magic 2012',

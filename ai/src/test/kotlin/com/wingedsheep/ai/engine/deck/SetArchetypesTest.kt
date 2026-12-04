@@ -7,6 +7,31 @@ import io.kotest.matchers.shouldBe
 
 class SetArchetypesTest : StringSpec({
 
+    "Magic 2011 models seven colour-pair plans, none tribal" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("m11"))
+
+        synergies.setName shouldBe "Magic 2011"
+        synergies.archetypes.map { it.name } shouldContainExactly listOf(
+            "Fliers",
+            "Mill Control",
+            "Aggro",
+            "Big Creatures",
+            "Auras Midrange",
+            "Burn Tempo",
+            "Graveyard Value",
+        )
+        synergies.archetypes.map { it.colors.toSet() } shouldContainExactly listOf(
+            setOf(Color.WHITE, Color.BLUE),
+            setOf(Color.BLUE, Color.BLACK),
+            setOf(Color.BLACK, Color.RED),
+            setOf(Color.RED, Color.GREEN),
+            setOf(Color.GREEN, Color.WHITE),
+            setOf(Color.BLUE, Color.RED),
+            setOf(Color.BLACK, Color.GREEN),
+        )
+        synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
+    }
+
     "Magic 2012 models seven colour-pair plans, none tribal" {
         val synergies = requireNotNull(SetArchetypes.getForSet("m12"))
 

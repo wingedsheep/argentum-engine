@@ -663,6 +663,23 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Devotion', inPlay: 'Gods and devotion payoffs reward heavy commitment to one or two colours, making splashes costlier.' },
     ],
   },
+  M11: {
+    tagline: 'A classic core set where fliers, wurms and plentiful common removal decide games, Jace\'s Erasure turns card draw into a mill plan, and five Titans loom over the late game.',
+    setting: 'A core set gathered from across the Multiverse, led by Ajani, Chandra, Garruk, Jace and Liliana.',
+    gameplay: 'Games are straightforward and creature-driven, decided by curve, combat tricks and the removal at common. White and blue race in the air with Griffins and Serra Angel, red and green ramp into big wurms, and blue and black can win by milling with Jace\'s Erasure, Tome Scour and Traumatize. The Titans and a cycle of Leylines, which can start the game on the battlefield, give each colour a bomb.',
+    tips: [
+      'Removal like Doom Blade, Pacifism, Lightning Bolt and Assassinate is plentiful at common: pick it early.',
+      'A Leyline in your opening hand starts the game on the battlefield for free; drawn later it costs four mana.',
+      'Mill only wins if you commit to it: Jace\'s Erasure needs a deck that draws extra cards.',
+    ],
+    tryIf: 'classic core-set Limited with clean colour-pair decks',
+    power: 3, speed: 3, complexity: 2,
+    themes: ['flyers', 'bigThings', 'aggro'],
+    mechanics: [
+      { name: 'Leylines', inPlay: 'A Leyline in your opening hand can begin the game on the battlefield, so a hand with one gets a free turn-zero effect.' },
+      { name: 'Mill', inPlay: 'Jace\'s Erasure, Tome Scour and Traumatize can empty a library, giving blue-black a real alternate route to victory.' },
+    ],
+  },
   M12: {
     tagline: 'A classic core set where red and black bloodthirst decks punish a player who cannot block, blue Phantasmal illusions hit hard but vanish when targeted, and five Titans loom over the late game.',
     setting: 'A core set gathered from across the Multiverse, led by Chandra, Garruk, Gideon, Jace and Sorin Markov.',
