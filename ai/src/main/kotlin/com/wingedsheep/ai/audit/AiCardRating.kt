@@ -367,6 +367,7 @@ object AiCardRating {
         IntentTag.COUNTER_LOCK to "Stops counters being put on players or permanents",
         IntentTag.SEARCH_LOCK to "Stops opponents searching libraries",
         IntentTag.LIFEGAIN_LOCK to "Locks out opponents' life gain",
+        IntentTag.PREVENTION_LOCK to "Stops damage being prevented",
         IntentTag.DRAW_LOCK to "Caps opponents' card draw",
         IntentTag.CAST_CAP to "Caps how many spells opponents cast each turn",
         IntentTag.TOKEN_THEFT to "Takes opponents' tokens",

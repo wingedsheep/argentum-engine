@@ -1,0 +1,2 @@
+- #TBD The AI reads a granted "sacrifice this creature" trigger (Necrotic Plague, Instill Furor) as a curse on the creature, so it enchants and returns such Auras onto opponents' creatures
+- #TBD The AI reads "any number of target players each gain/lose life" (Hunters' Feast) by the life change, so it aims the life gain at itself only; and it reads "players can't gain life" (symmetric) as lifegain hate and "damage can't be prevented" as a prevention lock (Leyline of Punishment, Sunspine Lynx, Sulfuric Vortex), valuing them in play

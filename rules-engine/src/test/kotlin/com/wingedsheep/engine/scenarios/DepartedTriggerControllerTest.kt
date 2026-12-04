@@ -118,4 +118,23 @@ class DepartedTriggerControllerTest : FunSpec({
         val dead = depart(depart(stolen, host, d.player1), enchanted, d.player1)
         verify(d, dead, events, enchanted)
     }
+    test("enchanted-creature-dies trigger names the host's last-known controller as its triggering player") {
+        val d = driver()
+        val host = d.putCreatureOnBattlefield(d.player1, "Centaur Courser")
+        val enchanted = d.putPermanentOnBattlefield(d.player1, aura.name)
+        d.addComponent(enchanted, AttachedToComponent(host))
+        val stolen = steal(d, d.state, host)
+        val hostDeath = event(stolen, host, "Centaur Courser", d.player1)
+        hostDeath.lastKnown!!.controllerId shouldBe d.player2
+        val afterHost = depart(stolen, host, d.player1)
+        // The Aura goes in the next state-based-action check, carrying its departed host (CR 608.2h).
+        val auraDeath = event(afterHost, enchanted, aura.name, d.player1).let {
+            it.copy(lastKnown = it.lastKnown!!.copy(attachedTo = host, attachedHost = hostDeath.lastKnown))
+        }
+        val trigger = d.services.triggerDetector
+            .detectTriggers(depart(afterHost, enchanted, d.player1), listOf(auraDeath)).single { it.sourceId == enchanted }
+        trigger.controllerId shouldBe d.player1
+        trigger.triggerContext.triggeringEntityId shouldBe host
+        trigger.triggerContext.triggeringPlayerId shouldBe d.player2
+    }
 })

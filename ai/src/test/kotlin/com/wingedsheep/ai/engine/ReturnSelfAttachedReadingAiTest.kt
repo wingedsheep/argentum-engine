@@ -45,6 +45,18 @@ class ReturnSelfAttachedReadingAiTest : ScenarioTestBase() {
             }
         }
 
+        test("an Aura whose host is granted 'sacrifice this creature' comes back onto a creature to curse") {
+            val plague = card("Necrotic Plague")
+            withClue("'At the beginning of your upkeep, sacrifice this creature' on the host is a curse") {
+                intents.spellTargetPolarities(plague.name) shouldBe listOf(TargetPolarity.HARMFUL)
+            }
+            val dies = plague.script.triggeredAbilities.single { it.targetRequirement != null }
+            withClue("so the creature it returns attached to is a victim, even on a chooser-relative filter") {
+                intents.effectTargetPolarities(dies.effect, listOf(dies.targetRequirement!!), plague.name) shouldBe
+                    listOf(TargetPolarity.HARMFUL)
+            }
+        }
+
         test("returning our own card from the graveyard attached to something reads as recursion") {
             val dies = card("Accursed Witch").script.triggeredAbilities.single { it.targetRequirement != null }
             CardIntentAnalyzer.analyzeEffect(dies.effect, listOf(dies.targetRequirement!!)).tags shouldContain

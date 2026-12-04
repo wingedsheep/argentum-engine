@@ -738,12 +738,14 @@ object CardIntentAnalyzer {
      * [LossShields]), both protection the way a protective static is; a discarded card that becomes
      * our next draw (Library of Leng — [DiscardShields]); and "your opponents can't gain life" /
      * "if an opponent would gain life, that player loses that much life instead" (Archfiend of
-     * Despair, Tainted Remedy — [LifeGainLocks]), whose replacement is read like any effect.
+     * Despair, Tainted Remedy — [LifeGainLocks]), whose replacement is read like any effect; and
+     * "damage can't be prevented" (Leyline of Punishment — [PreventionLocks]).
      */
     private fun standingReplacementTags(replacement: ReplacementEffect): Set<IntentTag> = buildSet {
         if (DamageAmplifiers.reads(replacement)) add(IntentTag.DAMAGE_AMPLIFIER)
         if (DamageShields.reads(replacement) || LossShields.reads(replacement)) add(IntentTag.PROTECTION)
         if (DiscardShields.reads(replacement)) add(IntentTag.DISCARD_SHIELD)
+        if (PreventionLocks.reads(replacement)) add(IntentTag.PREVENTION_LOCK)
         if (LifeGainLocks.reads(replacement)) {
             add(IntentTag.LIFEGAIN_LOCK)
             if (replacement is ReplaceLifeGainWith) EffectWalker.leaves(replacement.replacementEffect).forEach { addAll(tagsOf(it)) }
@@ -5175,6 +5177,7 @@ object CardIntentAnalyzer {
         if (scripts.any { script -> script.activatedAbilities.any { !it.isManaAbility } }) return Speed.ACTIVATED
         if (scripts.any { it.staticAbilities.isNotEmpty() } || IntentTag.ANTHEM in tags || Keyword.EXALTED in card.keywords ||
             IntentTag.DAMAGE_AMPLIFIER in tags || IntentTag.LIFEGAIN_LOCK in tags ||
+            IntentTag.PREVENTION_LOCK in tags ||
             scripts.any { script -> script.replacementEffects.any(DamageShields::reads) }) return Speed.STATIC
         return Speed.SORCERY
     }
