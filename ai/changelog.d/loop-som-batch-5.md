@@ -1,0 +1,1 @@
+- #TBD The AI now values artifacts that animate themselves under a condition (Rusted Relic, Warden of the Wall) as a share of the creature they become while inert, instead of a blank permanent.
