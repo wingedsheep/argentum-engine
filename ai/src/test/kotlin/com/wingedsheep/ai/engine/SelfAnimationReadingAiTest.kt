@@ -39,6 +39,8 @@ class SelfAnimationReadingAiTest : ScenarioTestBase() {
             SelfAnimation.body(card("Rusted Relic")) shouldBe SelfAnimation.Body(5, 5, conditional = true)
             SelfAnimation.body(card("Warden of the Wall")) shouldBe SelfAnimation.Body(2, 3, conditional = true)
             SelfAnimation.body(card("Ornithopter")) shouldBe null
+            // A planeswalker that becomes a creature stays priced as a planeswalker.
+            SelfAnimation.body(card("Gideon Blackblade")) shouldBe null
             AiReadingAudit.read(card("Rusted Relic")).abilities.all { it.body }.shouldBeTrue()
         }
 

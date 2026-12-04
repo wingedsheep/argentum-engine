@@ -1,6 +1,7 @@
 package com.wingedsheep.ai.engine.knowledge
 
 import com.wingedsheep.sdk.model.CardDefinition
+import com.wingedsheep.sdk.scripting.CompositeStaticAbility
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.GrantCardType
 import com.wingedsheep.sdk.scripting.GrantSubtype
@@ -32,14 +33,16 @@ internal object SelfAnimation {
 
     /** The creature [card] makes itself, or null when it has no self-animation with a set base P/T. */
     fun body(card: CardDefinition): Body? {
+        // A planeswalker that becomes a creature (Gideon Blackblade) is priced as a planeswalker.
+        if (card.isPlaneswalker) return null
         val statics = card.script.staticAbilities
-        val inner = statics.map(::unwrap)
+        val inner = statics.flatMap(::unwrap)
         if (inner.none { it is GrantCardType && it.cardType == "CREATURE" && it.filter.scope == Scope.Self }) return null
         val stats = inner.filterIsInstance<SetBasePowerToughnessStatic>().firstOrNull { it.filter.scope == Scope.Self }
             ?: return null
         val power = stats.power ?: card.creatureStats?.basePower ?: return null
         val toughness = stats.toughness ?: card.creatureStats?.baseToughness ?: return null
-        val conditional = statics.any { it is ConditionalStaticAbility && isAnimationPart(it.ability) }
+        val conditional = statics.any { it is ConditionalStaticAbility && unwrap(it.ability).any(::isAnimationPart) }
         return Body(power, toughness, conditional)
     }
 
@@ -55,6 +58,10 @@ internal object SelfAnimation {
         else -> false
     }
 
-    private fun unwrap(static: StaticAbility): StaticAbility =
-        (static as? ConditionalStaticAbility)?.ability ?: static
+    /** The leaf statics under any [ConditionalStaticAbility] / [CompositeStaticAbility] wrapping. */
+    private fun unwrap(static: StaticAbility): List<StaticAbility> = when (static) {
+        is ConditionalStaticAbility -> unwrap(static.ability)
+        is CompositeStaticAbility -> static.abilities.flatMap(::unwrap)
+        else -> listOf(static)
+    }
 }
