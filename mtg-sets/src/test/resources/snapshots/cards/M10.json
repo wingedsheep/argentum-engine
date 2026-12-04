@@ -284,6 +284,32 @@
     ]
 }
 
+// Berserkers of Blood Ridge
+{
+    "name": "Berserkers of Blood Ridge",
+    "manaCost": "{4}{R}",
+    "typeLine": "Creature — Human Berserker",
+    "oracleText": "This creature attacks each combat if able.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "staticAbilities": [
+            "MustAttack"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "126",
+        "artist": "Karl Kopinski",
+        "flavorText": "They take a blood oath to die in battle. So far none have failed to fulfill the promise.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/8/485ebe59-0fdb-463f-a6ad-51881cfde3da.jpg"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Blinding Mage
 {
     "name": "Blinding Mage",

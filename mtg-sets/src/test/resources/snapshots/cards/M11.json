@@ -631,6 +631,44 @@
     "colorIdentityOverride": []
 }
 
+// Call to Mind
+{
+    "name": "Call to Mind",
+    "manaCost": "{2}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "Return target instant or sorcery card from your graveyard to your hand.",
+    "script": {
+        "spellEffect": {
+            "type": "MoveToZone",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "destination": "Hand"
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "instant|sorcery own:you",
+                    "zone": "Graveyard"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "47",
+        "rarity": "UNCOMMON",
+        "artist": "Terese Nielsen",
+        "flavorText": "\"It's hard to say which is more satisfying: the search for that missing piece or fitting that piece into place.\"\n—Evo Ragus",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/7/a7f570b1-e221-468c-a809-a79a56a51ced.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Captivating Vampire
 {
     "name": "Captivating Vampire",
@@ -991,6 +1029,101 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Destructive Force
+{
+    "name": "Destructive Force",
+    "manaCost": "{5}{R}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Each player sacrifices five lands of their choice. Destructive Force deals 5 damage to each creature.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForceSacrifice",
+                    "filter": "land",
+                    "count": 5,
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": "Each"
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature"
+                        }
+                    },
+                    "body": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 5
+                        },
+                        "target": "IterationEntity"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "133",
+        "rarity": "RARE",
+        "artist": "Jung Park",
+        "flavorText": "The end of the world rarely comes quietly.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/a/1abde258-08e0-4762-8142-38e08a960f9d.jpg"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Diminish
+{
+    "name": "Diminish",
+    "manaCost": "{U}",
+    "typeLine": "Instant",
+    "oracleText": "Target creature has base power and toughness 1/1 until end of turn.",
+    "script": {
+        "spellEffect": {
+            "type": "SetBaseStats",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "power": {
+                "type": "Fixed",
+                "amount": 1
+            },
+            "toughness": {
+                "type": "Fixed",
+                "amount": 1
+            },
+            "duration": "EndOfTurn"
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "52",
+        "artist": "Eric Deschamps",
+        "flavorText": "\"'That was a narrow escape!' said Alice, a good deal frightened at the sudden change, but very glad to find herself still in existence.\"\n—Lewis Carroll,\n*Alice's Adventures in Wonderland*",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/9/298a8e4c-2bcf-4302-bef8-f126fe865f08.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 

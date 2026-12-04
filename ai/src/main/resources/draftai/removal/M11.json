@@ -1,0 +1,160 @@
+{
+  "Acidic Slime": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Assassinate": [
+    "removal",
+    "creature-removal"
+  ],
+  "Back to Nature": [
+    "removal",
+    "enchantment-removal"
+  ],
+  "Blinding Mage": [
+    "removal",
+    "creature-removal"
+  ],
+  "Brittle Effigy": [
+    "removal",
+    "creature-removal"
+  ],
+  "Celestial Purge": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Chandra Nalaar": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Chandra's Outrage": [
+    "removal",
+    "creature-removal"
+  ],
+  "Combust": [
+    "removal",
+    "creature-removal"
+  ],
+  "Condemn": [
+    "removal",
+    "creature-removal"
+  ],
+  "Corrupt": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Cyclops Gladiator": [
+    "removal",
+    "creature-removal"
+  ],
+  "Day of Judgment": [
+    "removal",
+    "creature-removal"
+  ],
+  "Deathmark": [
+    "removal",
+    "creature-removal"
+  ],
+  "Demolish": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Doom Blade": [
+    "removal",
+    "creature-removal"
+  ],
+  "Ember Hauler": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Excommunicate": [
+    "removal",
+    "creature-removal"
+  ],
+  "Fireball": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Fling": [
+    "removal",
+    "creature-removal"
+  ],
+  "Hornet Sting": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Ice Cage": [
+    "removal",
+    "creature-removal"
+  ],
+  "Inferno Titan": [
+    "removal",
+    "creature-removal"
+  ],
+  "Lightning Bolt": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Manic Vandal": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Mind Control": [
+    "removal",
+    "creature-removal"
+  ],
+  "Naturalize": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Necrotic Plague": [
+    "removal",
+    "creature-removal"
+  ],
+  "Pacifism": [
+    "removal",
+    "creature-removal"
+  ],
+  "Plummet": [
+    "removal",
+    "creature-removal"
+  ],
+  "Prodigal Pyromancer": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Pyroclasm": [
+    "removal",
+    "creature-removal"
+  ],
+  "Quag Sickness": [
+    "removal",
+    "creature-removal"
+  ],
+  "Royal Assassin": [
+    "removal",
+    "creature-removal"
+  ],
+  "Stabbing Pain": [
+    "removal",
+    "creature-removal"
+  ],
+  "Thunder Strike": [
+    "removal",
+    "creature-removal"
+  ],
+  "Triskelion": [
+    "removal",
+    "creature-removal"
+  ]
+}
