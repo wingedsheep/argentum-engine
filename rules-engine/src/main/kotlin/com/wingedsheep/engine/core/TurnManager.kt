@@ -1146,7 +1146,7 @@ class TurnManager(
         val ended = cleanupPhaseManager.cleanupEndOfTurn(state)
             .copy(priorityPlayerId = null, priorityPassedBy = emptySet())
             .updateEntity(activePlayer) { it.with(CleanupCheckPendingComponent) }
-        return ExecutionResult.success(ended, copyExpiryEvents(state, ended))
+        return ExecutionResult.success(ended, copyExpiryEvents(state, ended) + controlExpiryEvents(state, ended))
     }
 
     /** Start the next player's turn, the current turn's cleanup being over. */
