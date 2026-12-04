@@ -1284,6 +1284,16 @@ object TargetPolarityAnalyzer {
     private fun EffectTarget.isSlot(): Boolean = this is EffectTarget.BoundVariable || this is EffectTarget.ContextTarget
 
     /**
+     * The slot this player reference names, spelled as a slot: itself when it is one, and
+     * `ContextTarget(i)` for `PlayerRef(ContextPlayer(i))` — the player spelling a loop over the
+     * targets uses ("any number of target players each gain 6 life", Hunters' Feast).
+     */
+    private fun EffectTarget.asPlayerSlot(): EffectTarget? = when {
+        isSlot() -> this
+        else -> ((this as? EffectTarget.PlayerRef)?.player as? Player.ContextPlayer)?.let { EffectTarget.ContextTarget(it.index) }
+    }
+
+    /**
      * A body over [IterationSpace.CounterKindsOn] that only adds or removes one counter of the
      * iterated kind — or lets its controller choose between the two. Shared with
      * [CardIntentAnalyzer], which reads it as the counter manipulation it is.
@@ -2536,19 +2546,19 @@ object TargetPolarityAnalyzer {
             // for whoever can survive it, so the slot reads either way and the simulation weighs
             // each player's library. A loop over the targets names each one as
             // `PlayerRef(ContextPlayer(i))`, the player spelling of `ContextTarget(i)`.
-            is DrawCardsEffect -> when {
-                leaf.target.isSlot() || (leaf.target as? EffectTarget.PlayerRef)?.player is Player.ContextPlayer -> {
-                    val slot = (((leaf.target as? EffectTarget.PlayerRef)?.player as? Player.ContextPlayer)
-                        ?.let { EffectTarget.ContextTarget(it.index) }) ?: leaf.target
+            is DrawCardsEffect -> when (val slot = leaf.target.asPlayerSlot()) {
+                null -> ((leaf.count as? DynamicAmount.TurnTracking)?.player as? Player.ContextPlayer)
+                    ?.let { EffectTarget.ContextTarget(it.index) to TargetPolarity.FLEXIBLE }
+                    ?: return emptyList()
+                else -> {
                     val decks = ((leaf.count as? DynamicAmount.Fixed)?.amount ?: 0) >= DECKING_DRAW
                     slot to if (decks) TargetPolarity.FLEXIBLE else TargetPolarity.BENEFICIAL
                 }
-                else -> ((leaf.count as? DynamicAmount.TurnTracking)?.player as? Player.ContextPlayer)
-                    ?.let { EffectTarget.ContextTarget(it.index) to TargetPolarity.FLEXIBLE }
-                    ?: return emptyList()
             }
-            is GainLifeEffect -> if (leaf.target.isSlot()) leaf.target to TargetPolarity.BENEFICIAL else return emptyList()
-            is LoseLifeEffect -> if (leaf.target.isSlot()) leaf.target to TargetPolarity.HARMFUL else return emptyList()
+            // "Any number of target players each gain 6 life" (Hunters' Feast) names each target as
+            // `PlayerRef(ContextPlayer(i))` inside its loop: the same gift (or curse) as a slot.
+            is GainLifeEffect -> leaf.target.asPlayerSlot()?.let { it to TargetPolarity.BENEFICIAL } ?: return emptyList()
+            is LoseLifeEffect -> leaf.target.asPlayerSlot()?.let { it to TargetPolarity.HARMFUL } ?: return emptyList()
             // "Target player loses the game" (Door to Nothingness): only ever aimed at an opponent.
             is LoseGameEffect -> if (leaf.target.isSlot()) leaf.target to TargetPolarity.HARMFUL else return emptyList()
             // "Target player can't cast spells this turn" (Orim's Chant, Xanathar): a ban is only ever
@@ -3276,6 +3286,13 @@ object TargetPolarityAnalyzer {
             // exile is recursion for the creature's side — the same gift an Aura's would be.
             if (returnsItselfFromAGraveyard(leaf)) {
                 readings += TargetPolarity.BENEFICIAL
+                continue
+            }
+            // "At the beginning of your upkeep, sacrifice this creature" (Necrotic Plague, Instill
+            // Furor's "if it didn't attack"): a trigger the holder can't decline that throws the
+            // holder away — removal on a delay, never something its controller wants.
+            if (leaf is SacrificeTargetEffect && leaf.target == EffectTarget.Self) {
+                readings += TargetPolarity.HARMFUL
                 continue
             }
             val classified = classify(leaf)

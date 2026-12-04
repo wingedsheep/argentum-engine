@@ -3431,6 +3431,124 @@
     ]
 }
 
+// Haunting Echoes
+{
+    "name": "Haunting Echoes",
+    "manaCost": "{3}{B}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Exile all cards from target player's graveyard other than basic land cards. For each card exiled this way, search that player's library for all cards with the same name as that card and exile them. Then that player shuffles.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Graveyard",
+                        "player": "TargetPlayer",
+                        "filter": {
+                            "cardPredicates": [
+                                {
+                                    "type": "Not",
+                                    "predicate": "IsBasicLand"
+                                }
+                            ]
+                        }
+                    },
+                    "storeAs": "echoesGraveyard"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "echoesGraveyard",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Exile"
+                    },
+                    "storeMovedAs": "echoesExiled"
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Collection",
+                        "collection": "echoesExiled"
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Library",
+                                    "player": "TargetPlayer",
+                                    "filter": {
+                                        "cardPredicates": [
+                                            {
+                                                "type": "SharesNameWith",
+                                                "entity": "IterationEntity"
+                                            }
+                                        ]
+                                    }
+                                },
+                                "storeAs": "echoesSameName",
+                                "search": true
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "echoesSameName",
+                                "selection": "ChooseAnyNumber",
+                                "storeSelected": "echoesToExile",
+                                "prompt": "Choose any number of cards with that name to exile",
+                                "selectedLabel": "Exile",
+                                "showAllCards": true,
+                                "alwaysPrompt": true
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "echoesToExile",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Exile",
+                                    "player": "TargetPlayer"
+                                }
+                            }
+                        ]
+                    }
+                },
+                {
+                    "type": "ShuffleLibrary",
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": "TargetPlayer"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "142",
+        "rarity": "RARE",
+        "artist": "Arnie Swekel",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/c/aca4c571-48b8-4150-93f8-4cb5c8e797c4.jpg?1783945244",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "While you're searching the player's library, you don't have to find all the cards with the same name as an exiled card if you don't want to. You can leave any number of them in that player's library."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Howling Gale
 {
     "name": "Howling Gale",

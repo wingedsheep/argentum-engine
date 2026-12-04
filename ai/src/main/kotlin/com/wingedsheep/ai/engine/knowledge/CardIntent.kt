@@ -581,11 +581,21 @@ enum class IntentTag {
      * that player loses that much life instead" ([LifeGainLocks]).
      *
      * Like [COUNTER_LOCK], a lock moves nothing — its payoff is life the opponent never gains — so
-     * no board simulation sees it. Only an opponents-only lock reads: one over its controller (Lich)
-     * is a price, and a symmetric one (Sulfuric Vortex) binds us as hard. A sideboard hoser against
-     * a lifegain deck in Limited.
+     * no board simulation sees it. An opponents-only lock and a symmetric one (Sulfuric Vortex,
+     * Leyline of Punishment) both read; one over its controller alone (Lich) is a price. A sideboard
+     * hoser against a lifegain deck in Limited.
      */
     LIFEGAIN_LOCK,
+
+    /**
+     * Stops damage being prevented — Leyline of Punishment's and Sunspine Lynx's "damage can't be
+     * prevented": the opponent's fogs, damage shields and protection no longer blunt our burn and
+     * attacks ([PreventionLocks]).
+     *
+     * Like [LIFEGAIN_LOCK], a lock moves nothing — its payoff is damage that would have been
+     * prevented — so no board simulation sees it. A sideboard hoser against prevention in Limited.
+     */
+    PREVENTION_LOCK,
 
     /**
      * Caps how many cards opponents may draw each turn — Spirit of the Labyrinth's "each player
