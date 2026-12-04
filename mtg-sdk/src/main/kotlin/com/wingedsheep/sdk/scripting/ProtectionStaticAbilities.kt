@@ -181,7 +181,7 @@ data class GrantHexproofFromToGroup(
         fun isSupported(scope: ProtectionScope): Boolean = when (scope) {
             is ProtectionScope.Color, is ProtectionScope.Colors, is ProtectionScope.NonColor,
             ProtectionScope.Monocolored, ProtectionScope.Multicolored, is ProtectionScope.CardType,
-            ProtectionScope.Spells, ProtectionScope.PermanentsCastThisTurn, ProtectionScope.RingBearers,
+            ProtectionScope.Spells, ProtectionScope.ColoredSpells, ProtectionScope.PermanentsCastThisTurn, ProtectionScope.RingBearers,
             ProtectionScope.ActivatedAbilities, ProtectionScope.TriggeredAbilities,
             is ProtectionScope.ManaValueParity -> true
             is ProtectionScope.Subtype, is ProtectionScope.Supertype, is ProtectionScope.ChosenCardType,
@@ -235,7 +235,7 @@ data class GrantProtectionFromToGroup(
             is ProtectionScope.Colors, ProtectionScope.Multicolored,
             is ProtectionScope.Subtype, is ProtectionScope.Supertype,
             ProtectionScope.EachOpponent, is ProtectionScope.ChosenCardType, is ProtectionScope.ChosenSubtype,
-            ProtectionScope.Spells, ProtectionScope.PermanentsCastThisTurn, ProtectionScope.RingBearers,
+            ProtectionScope.Spells, ProtectionScope.ColoredSpells, ProtectionScope.PermanentsCastThisTurn, ProtectionScope.RingBearers,
             ProtectionScope.ActivatedAbilities, ProtectionScope.TriggeredAbilities,
             is ProtectionScope.ManaValueParity, is ProtectionScope.ManaValueOtherThan -> true
             // A plain card type keeps its older spelling; one scoped to opponents has none.
@@ -584,6 +584,7 @@ data class GrantProtectionToController(
             ProtectionScope.Everything -> "everything"
             ProtectionScope.EachOpponent -> "each of your opponents"
             ProtectionScope.Spells -> "spells"
+            ProtectionScope.ColoredSpells -> "colored spells"
             ProtectionScope.PermanentsCastThisTurn -> "permanents that were cast this turn"
             ProtectionScope.RingBearers -> "Ring-bearers"
             ProtectionScope.ActivatedAbilities -> "activated abilities"

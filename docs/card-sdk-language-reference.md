@@ -15802,13 +15802,17 @@ MacCready, Lamplight Mayor (granted).
   Brownie). The client receives `ClientCard.bandsWithOther` / `bandQualities` so declare-attackers mirrors
   the server's band check.
 - **Source-kind scopes** — qualities that are a *kind of source* rather than a characteristic
-  (CR 702.16a): `ProtectionScope.Spells`, `ProtectionScope.PermanentsCastThisTurn`,
+  (CR 702.16a): `ProtectionScope.Spells`, `ProtectionScope.ColoredSpells`, `ProtectionScope.PermanentsCastThisTurn`,
   `ProtectionScope.ActivatedAbilities`, `ProtectionScope.TriggeredAbilities`. Usable in both
   `Protection(...)` and `Hexproof(...)`; one ability per quality, as printed (CR 702.16g / 702.11f):
   - "protection from spells and from permanents that were cast this turn" (Emrakul, the World Anew) —
     `Protection(Spells)` + `Protection(PermanentsCastThisTurn)`;
   - "hexproof from activated and triggered abilities" (Volatile Stormdrake) —
     `Hexproof(ActivatedAbilities)` + `Hexproof(TriggeredAbilities)`.
+  - "protection from spells that are one or more colors" (Emrakul, the Aeons Torn) —
+    `Protection(ColoredSpells)`: the `Spells` quality narrowed to a spell with at least one color,
+    read off the spell as it is cast or on the stack. A colorless spell can target it, and a colored
+    permanent — no longer a spell — can block or enchant it.
 
   A *spell* is anything on the stack as a spell (a copy counts); a *permanent that was cast this turn*
   entered this turn by resolving as a cast spell (not a token, copy, blink or reanimation). An ability

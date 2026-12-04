@@ -1589,6 +1589,7 @@ object CardIntentAnalyzer {
         addAll(symmetricDiscardTags(root))
         addAll(discardPunisherTags(root, eachPlayer = null))
         addAll(regrowthTags(root, ownPile))
+        if (refilledOwnGraveyards(readingLeaves(root)).isNotEmpty()) add(IntentTag.RECURSION)
         addAll(wishTags(root))
         addAll(graveyardExileTags(root))
         addAll(libraryExileTags(root))
@@ -1992,6 +1993,43 @@ object CardIntentAnalyzer {
         }
         return if (returnsThem) setOf(IntentTag.RECURSION) else emptySet()
     }
+
+    /**
+     * "Shuffle your graveyard into your library" (Feldon's Cane), "its owner shuffles their graveyard
+     * into their library" (Emrakul, the Aeons Torn and the other Eldrazi titans, Gaea's Blessing's
+     * trigger): our whole graveyard gathered and shuffled back into our own library. Those are spent
+     * cards to draw again and a deck-out staved off — [IntentTag.RECURSION], as one card of our
+     * graveyard put into our library is (Mortuary Mire), and as [TargetPolarityAnalyzer]'s refill
+     * slots read "target player shuffles their graveyard" aimed at ourselves.
+     *
+     * Only a graveyard that is ours: `You`, the source's controller, or the source's owner (whose
+     * deck the card is). Another player's graveyard shuffled away is graveyard hate
+     * ([graveyardExileTags] reads "each player shuffles their graveyard", Survive), never this.
+     *
+     * Returns the gathered collections so [GraveyardSynergy] can tell the refill apart from a
+     * graveyard put to use.
+     */
+    internal fun refilledOwnGraveyards(leaves: List<Effect>): Set<String> {
+        val graveyardOf = HashMap<String, Player>()
+        for (leaf in leaves) {
+            val source = (leaf as? GatherCardsEffect)?.source as? CardSource.FromZone ?: continue
+            if (source.zone == Zone.GRAVEYARD && source.filter == GameObjectFilter.Any && isOwnPlayer(source.player)) {
+                graveyardOf[leaf.storeAs] = source.player
+            }
+        }
+        if (graveyardOf.isEmpty()) return emptySet()
+        return leaves.mapNotNullTo(HashSet()) { leaf ->
+            val move = leaf as? MoveCollectionEffect ?: return@mapNotNullTo null
+            val player = graveyardOf[move.from] ?: return@mapNotNullTo null
+            val to = move.destination as? CardDestination.ToZone ?: return@mapNotNullTo null
+            move.from.takeIf { to.zone == Zone.LIBRARY && to.player == player }
+        }
+    }
+
+    /** `You`, the source's controller, or the source's owner — a player reference that is us. */
+    private fun isOwnPlayer(player: Player): Boolean =
+        player == Player.You || player == Player.ControllerOfSource ||
+            (player is Player.OwnerOf && player.entity == EffectTarget.Self)
 
     /**
      * "Choose a sorcery card you own from outside the game, reveal that card, and put it into your
