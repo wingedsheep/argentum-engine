@@ -1381,14 +1381,7 @@ object CardIntentAnalyzer {
             is EffectTarget.BoundVariable -> requirements.firstOrNull { it.id == target.name }
             is EffectTarget.ContextTarget -> requirements.getOrNull(target.index)
             else -> null
-        } ?: return when {
-            // An untargeted card named by the trigger, taken out of a graveyard into exile — "whenever
-            // a nontoken creature dies, you may exile that card" (Mimic Vat): whoever's creature died,
-            // it took no permanent off the board, so it is graveyard hate, not removal.
-            move.fromZone == Zone.GRAVEYARD && move.destination == Zone.EXILE &&
-                move.target == EffectTarget.TriggeringEntity -> GraveyardMove.HATE
-            else -> null
-        }
+        } ?: return null
         val filter = (slot as? TargetObject)?.filter
         val fromGraveyard = move.fromZone == Zone.GRAVEYARD || (move.fromZone == null && filter?.zone == Zone.GRAVEYARD)
         if (!fromGraveyard) return null

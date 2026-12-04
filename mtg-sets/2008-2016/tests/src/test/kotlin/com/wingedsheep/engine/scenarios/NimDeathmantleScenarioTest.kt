@@ -114,6 +114,17 @@ class NimDeathmantleScenarioTest : ScenarioTestBase() {
                 game.state.getEntity(nim)?.get<AttachedToComponent>()?.targetId shouldBe bears
             }
 
+            test("an opponent's creature dying does not trigger it — it goes to their graveyard") {
+                val game = board().withCardOnBattlefield(2, "Hill Giant").build()
+
+                game.boltHillGiant()
+
+                withClue("only a creature put into *your* graveyard triggers the Deathmantle") {
+                    game.hasPendingDecision() shouldBe false
+                }
+                game.findCardsInGraveyard(2, "Hill Giant").size shouldBe 1
+            }
+
             test("a token creature dying does not trigger it") {
                 val game = board().withCardOnBattlefield(1, "Hill Giant", isToken = true).build()
 

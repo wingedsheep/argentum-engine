@@ -53,11 +53,12 @@ class GraveyardHateReadingAiTest : ScenarioTestBase() {
             }
         }
 
-        test("a dying creature's card exiled by a trigger is graveyard hate, not removal") {
+        test("a dying creature's card exiled by a trigger to be copied later is recursion, not removal") {
             // Mimic Vat: "whenever a nontoken creature dies, you may exile that card" names the
-            // card through the trigger, with no target slot — it took no permanent off the board.
+            // card through the trigger (fromZone = GRAVEYARD), with no target slot — it took no
+            // permanent off the board; the Vat's tokens of it are the card used again.
             val tags = intent("Mimic Vat").tags
-            tags shouldContain IntentTag.GRAVEYARD_HATE
+            tags shouldContain IntentTag.RECURSION
             tags shouldNotContain IntentTag.REMOVAL
             tags shouldNotContain IntentTag.EXILE_REMOVAL
         }
