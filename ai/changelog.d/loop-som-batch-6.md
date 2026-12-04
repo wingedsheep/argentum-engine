@@ -1,1 +1,1 @@
-- #TBD Mimic Vat-style "whenever a creature dies, exile that card" imprints read as recursion instead of exile removal
+- #5005 Mimic Vat-style "whenever a creature dies, exile that card" imprints read as recursion instead of exile removal
