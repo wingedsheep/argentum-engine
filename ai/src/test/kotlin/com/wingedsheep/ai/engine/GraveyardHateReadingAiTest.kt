@@ -53,6 +53,15 @@ class GraveyardHateReadingAiTest : ScenarioTestBase() {
             }
         }
 
+        test("a dying creature's card exiled by a trigger is graveyard hate, not removal") {
+            // Mimic Vat: "whenever a nontoken creature dies, you may exile that card" names the
+            // card through the trigger, with no target slot — it took no permanent off the board.
+            val tags = intent("Mimic Vat").tags
+            tags shouldContain IntentTag.GRAVEYARD_HATE
+            tags shouldNotContain IntentTag.REMOVAL
+            tags shouldNotContain IntentTag.EXILE_REMOVAL
+        }
+
         test("a graveyard card exiled to be copied or cast is recursion, not hate") {
             listOf("The Scarab God", "Dimir Doppelganger", "Daring Waverider").forEach { name ->
                 withClue(name) {

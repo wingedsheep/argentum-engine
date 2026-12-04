@@ -1,0 +1,1 @@
+- #TBD Mimic Vat-style "whenever a creature dies, exile that card" triggers now read as graveyard hate instead of exile removal
