@@ -79,6 +79,8 @@ import com.wingedsheep.sdk.scripting.effects.LoseAllCreatureTypesEffect
 import com.wingedsheep.sdk.scripting.effects.SetCreatureSubtypesEffect
 import com.wingedsheep.sdk.scripting.effects.AddSubtypeEffect
 import com.wingedsheep.sdk.scripting.effects.AddCardTypeEffect
+import com.wingedsheep.sdk.scripting.effects.ChangeColorEffect
+import com.wingedsheep.sdk.scripting.effects.SwitchPowerToughnessEffect
 import com.wingedsheep.sdk.scripting.effects.LoseGameEffect
 import com.wingedsheep.sdk.scripting.effects.LoseLifeEffect
 import com.wingedsheep.sdk.scripting.effects.PayOrSufferEffect
@@ -968,6 +970,26 @@ object TargetPolarityAnalyzer {
         for (leaf in addsType) {
             val slot = slotOf(leaf.target, requirements) ?: continue
             if (slot in animated) continue
+            if (perSlot[slot].isEmpty()) perSlot[slot] += TargetPolarity.FLEXIBLE
+        }
+        // "Target spell or permanent becomes red" (Chaoslace), "target artifact creature becomes
+        // blue until end of turn" (Grand Architect): a colour fights nothing of its own. What it
+        // slips (a protection from its old colour) or exposes (a colour-hate answer) is a matter of
+        // the board, so neither side is fixed — unless the source itself pays off that colour on
+        // its controller's side: Grand Architect's "other blue creatures you control get +1/+1" and
+        // its "tap an untapped blue creature you control" mana ability want our creature blue.
+        // Only when nothing else reads the slot: beside haste (Crimson Wisps) the haste decides.
+        for (leaf in leaves.filterIsInstance<ChangeColorEffect>()) {
+            val slot = slotOf(leaf.target, requirements) ?: continue
+            if (perSlot[slot].isNotEmpty()) continue
+            perSlot[slot] += if (rewardsColour(source, leaf.colors)) TargetPolarity.BENEFICIAL else TargetPolarity.FLEXIBLE
+        }
+        // "Switch target creature's power and toughness until end of turn" (Twisted Image, Strange
+        // Inversion): a 0/4 wall of ours swings for four, an opposing 3/1 shrinks to a 1/3, and an
+        // opposing 0/3 dies as a 3/0 — both sides can want it, so the simulation picks the creature.
+        // Only when nothing else reads the slot.
+        for (leaf in leaves.filterIsInstance<SwitchPowerToughnessEffect>()) {
+            val slot = slotOf(leaf.target, requirements) ?: continue
             if (perSlot[slot].isEmpty()) perSlot[slot] += TargetPolarity.FLEXIBLE
         }
         for (slot in animateSlots(leaves, requirements)) {
@@ -2611,6 +2633,15 @@ object TargetPolarityAnalyzer {
             .mapNotNullTo(HashSet()) { slotOf(it.target, requirements) }
 
     /**
+     * Whether [source] cashes in its own controller's permanents of one of [colours] — a lord over
+     * them, a cost that taps one ([CardAsks]: the filters a payoff asks its deck for).
+     */
+    private fun rewardsColour(source: CardDefinition?, colours: Set<String>): Boolean =
+        source != null && CardAsks.of(source).any { ask ->
+            ask.filter.cardPredicates.any { it is CardPredicate.HasColor && it.color.name in colours }
+        }
+
+    /**
      * The slots a body-sized "becomes an N/N creature" names (Embodiment of Fury's landfall
      * animate). Animating a land or noncreature artifact hands its controller an attacker or
      * blocker for the duration, so on its own that slot is a gift ([animatesNoncreature]); on a
@@ -3045,7 +3076,17 @@ object TargetPolarityAnalyzer {
             // host is on: branches that don't add up to one side are a choice, not a veto on the
             // other abilities.
             if (choosesOwnBranchSomewhere(effect) && combine(hostReadings) == TargetPolarity.UNKNOWN) continue
-            readings += hostReadings
+            // "When this Aura enters, if enchanted permanent is tapped, untap it. You control
+            // enchanted permanent" (Volition Reins): the steal lands with the Aura, so a gift its
+            // abilities give the host goes to a permanent that is already ours — a bonus on the
+            // theft, as a gift static beside the steal is above, never a gift to its owner.
+            if (steals) {
+                val (gifts, rest) = hostReadings.partition { it == TargetPolarity.BENEFICIAL }
+                consolations += gifts
+                readings += rest
+            } else {
+                readings += hostReadings
+            }
             // "Enchant player … at the beginning of enchanted player's upkeep, that player loses 3
             // life unless they sacrifice a nonland permanent or discard a card" (Torment of Scarabs):
             // the host is the player, named by the leaves that act on them.

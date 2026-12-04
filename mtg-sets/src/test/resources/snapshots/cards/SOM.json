@@ -1766,6 +1766,58 @@
     ]
 }
 
+// Corpse Cur
+{
+    "name": "Corpse Cur",
+    "manaCost": "{4}",
+    "typeLine": "Artifact Creature — Phyrexian Dog",
+    "oracleText": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\nWhen this creature enters, you may return target creature card with infect from your graveyard to your hand.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "INFECT"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Corpse Cur:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "destination": "Hand"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature kw:infect own:you",
+                        "zone": "Graveyard"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "147",
+        "artist": "Pete Venters",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/c/9c6e19a1-b9ea-4724-96d6-63c4b4967257.jpg?1783941711"
+    },
+    "colorIdentityOverride": []
+}
+
 // Corrupted Harvester
 {
     "name": "Corrupted Harvester",
@@ -4072,6 +4124,107 @@
     "colorIdentityOverride": []
 }
 
+// Grand Architect
+{
+    "name": "Grand Architect",
+    "manaCost": "{1}{U}{U}",
+    "typeLine": "Creature — Vedalken Artificer",
+    "oracleText": "Other blue creatures you control get +1/+1.\n{U}: Target artifact creature becomes blue until end of turn.\nTap an untapped blue creature you control: Add {C}{C}. Spend this mana only to cast artifact spells or activate abilities of artifacts.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Grand Architect:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{U}"
+                    }
+                },
+                "effect": {
+                    "type": "ChangeColor",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "colors": [
+                        "BLUE"
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "artifact creature"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{U}: Target artifact creature becomes blue until end of turn."
+            },
+            {
+                "id": "Grand Architect:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomTapPermanents",
+                        "filter": "creature blue"
+                    }
+                },
+                "effect": {
+                    "type": "AddColorlessMana",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "restriction": {
+                        "type": "CardTypeSpellsOrAbilitiesOnly",
+                        "cardType": "ARTIFACT",
+                        "allowAbilities": true
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true,
+                "descriptionOverride": "Tap an untapped blue creature you control: Add {C}{C}. Spend this mana only to cast artifact spells or activate abilities of artifacts."
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 1,
+                "toughnessBonus": 1,
+                "filter": {
+                    "baseFilter": "creature blue ctrl:you",
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "33",
+        "rarity": "RARE",
+        "artist": "Steven Belledin",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/5/c59599de-c781-4c26-a159-cbf0cd72d361.jpg?1783941738",
+        "rulings": [
+            {
+                "date": "2020-08-07",
+                "text": "Grand Architect's second ability causes the affected artifact creature to lose any other colors it has, but it doesn't cause it to stop being an artifact."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "You can tap any untapped blue creature you control, including one you haven't controlled continuously since the beginning of your most recent turn, to pay the cost of Grand Architect's mana ability. This includes Grand Architect itself."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Grasp of Darkness
 {
     "name": "Grasp of Darkness",
@@ -4388,6 +4541,99 @@
         "imageUri": "https://cards.scryfall.io/normal/front/5/7/5737246f-1292-4af6-aecf-8f161f5300cb.jpg?1783941708"
     },
     "colorIdentityOverride": []
+}
+
+// Hoard-Smelter Dragon
+{
+    "name": "Hoard-Smelter Dragon",
+    "manaCost": "{4}{R}{R}",
+    "typeLine": "Creature — Dragon",
+    "oracleText": "Flying\n{3}{R}: Destroy target artifact. This creature gets +X/+0 until end of turn, where X is that artifact's mana value.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Hoard-Smelter Dragon:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{3}{R}"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "destination": "Graveyard",
+                            "byDestruction": true
+                        },
+                        {
+                            "type": "ModifyStats",
+                            "powerModifier": {
+                                "type": "EntityProperty",
+                                "entity": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "numericProperty": "ManaValue"
+                            },
+                            "toughnessModifier": {
+                                "type": "Fixed",
+                                "amount": 0
+                            },
+                            "target": "Self"
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "artifact"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "Destroy target artifact. This creature gets +X/+0 until end of turn, where X is that artifact's mana value."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "93",
+        "rarity": "RARE",
+        "artist": "Eric Deschamps",
+        "flavorText": "He collects the precious metals, and then converts the rest to propellant.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/c/fcdd1d89-719d-4552-aeae-499c09b2ec6e.jpg?1783941725",
+        "rulings": [
+            {
+                "date": "2013-07-01",
+                "text": "If the activated ability resolves but the targeted artifact isn't destroyed (perhaps because it has indestructible or it regenerates), Hoard-Smelter Dragon will still get the bonus."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "If the targeted artifact is an illegal target by the time the activated ability resolves, the ability doesn't resolve. Hoard-Smelter Dragon won't get the bonus."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "If the mana cost of a permanent includes {X}, that X is considered to be 0."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
 }
 
 // Horizon Spellbomb
@@ -4808,6 +5054,156 @@
     ]
 }
 
+// Koth of the Hammer
+{
+    "name": "Koth of the Hammer",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Legendary Planeswalker — Koth",
+    "oracleText": "+1: Untap target Mountain. It becomes a 4/4 red Elemental creature until end of turn. It's still a land.\n−2: Add {R} for each Mountain you control.\n−5: You get an emblem with \"Mountains you control have '{T}: This land deals 1 damage to any target.'\"",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Koth of the Hammer:2",
+                "cost": {
+                    "type": "CostLoyalty",
+                    "change": 1
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "TapUntap",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t1"
+                            },
+                            "tap": false
+                        },
+                        {
+                            "type": "BecomeCreature",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t1"
+                            },
+                            "power": {
+                                "type": "Fixed",
+                                "amount": 4
+                            },
+                            "toughness": {
+                                "type": "Fixed",
+                                "amount": 4
+                            },
+                            "creatureTypes": [
+                                "Elemental"
+                            ],
+                            "colors": [
+                                "RED"
+                            ]
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "land Mountain"
+                        },
+                        "id": "t1"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isPlaneswalkerAbility": true
+            },
+            {
+                "id": "Koth of the Hammer:3",
+                "cost": {
+                    "type": "CostLoyalty",
+                    "change": -2
+                },
+                "effect": {
+                    "type": "AddMana",
+                    "color": "RED",
+                    "amount": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "land Mountain"
+                    }
+                },
+                "timing": "SorcerySpeed",
+                "isPlaneswalkerAbility": true
+            },
+            {
+                "id": "Koth of the Hammer:4",
+                "cost": {
+                    "type": "CostLoyalty",
+                    "change": -5
+                },
+                "effect": {
+                    "type": "CreatePermanentEmblem",
+                    "groupFilter": {
+                        "baseFilter": "land Mountain ctrl:you"
+                    },
+                    "grantedActivatedAbilities": [
+                        {
+                            "id": "Koth of the Hammer:1",
+                            "cost": "CostTap",
+                            "effect": {
+                                "type": "DealDamage",
+                                "amount": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "targetRequirements": [
+                                {
+                                    "type": "AnyTarget",
+                                    "id": "t0"
+                                }
+                            ],
+                            "descriptionOverride": "{T}: This land deals 1 damage to any target."
+                        }
+                    ],
+                    "emblemDescription": "Mountains you control have '{T}: This land deals 1 damage to any target.'"
+                },
+                "timing": "SorcerySpeed",
+                "isPlaneswalkerAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "94",
+        "rarity": "MYTHIC",
+        "artist": "Jason Chan",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/f/af8b9c79-a161-4d7d-944d-82a44a5f2ab9.jpg?1783941724",
+        "rulings": [
+            {
+                "date": "2011-01-01",
+                "text": "Koth's first ability can target any Mountain, including an untapped Mountain and/or a Mountain another player controls."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "If Koth's first ability animates a Mountain that came under your control that turn, it will have \"summoning sickness\" and be unable to attack. It will also be unable to be tapped to activate an ability with the {T} symbol in its cost, such as the Mountain's mana ability or the ability granted to it by Koth's emblem."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "Loyalty abilities can't be mana abilities. Koth's second ability uses the stack and can be countered or otherwise responded to."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "Koth's emblem grants an activated ability to each Mountain you control at any given time for the rest of the game."
+            }
+        ]
+    },
+    "startingLoyalty": 3,
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Kuldotha Forgemaster
 {
     "name": "Kuldotha Forgemaster",
@@ -4886,6 +5282,87 @@
         "imageUri": "https://cards.scryfall.io/normal/front/a/d/ad590bea-b872-4af7-a612-c8e8759d59df.jpg?1783941706"
     },
     "colorIdentityOverride": []
+}
+
+// Kuldotha Phoenix
+{
+    "name": "Kuldotha Phoenix",
+    "manaCost": "{2}{R}{R}{R}",
+    "typeLine": "Creature — Phoenix",
+    "oracleText": "Flying, haste\nMetalcraft — {4}: Return this card from your graveyard to the battlefield. Activate only during your upkeep and only if you control three or more artifacts.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING",
+        "HASTE"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Kuldotha Phoenix:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{4}"
+                    }
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": "Self",
+                    "destination": "Battlefield",
+                    "fromZone": "Graveyard"
+                },
+                "restrictions": [
+                    {
+                        "type": "ActivationAll",
+                        "restrictions": [
+                            "OnlyDuringYourTurn",
+                            {
+                                "type": "DuringStep",
+                                "step": "UPKEEP"
+                            },
+                            {
+                                "type": "ActivationOnlyIfCondition",
+                                "condition": {
+                                    "type": "Compare",
+                                    "left": {
+                                        "type": "AggregateBattlefield",
+                                        "player": "You",
+                                        "filter": "artifact"
+                                    },
+                                    "operator": "GTE",
+                                    "right": {
+                                        "type": "Fixed",
+                                        "amount": 3
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                ],
+                "activateFromZone": "Graveyard",
+                "descriptionOverride": "Return this card from your graveyard to the battlefield. Activate only during your upkeep and only if you control three or more artifacts."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "95",
+        "rarity": "RARE",
+        "artist": "Mike Bierek",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/b/6bb79b56-81f1-417f-b5ad-030ad29f904b.jpg?1783941723",
+        "rulings": [
+            {
+                "date": "2011-01-01",
+                "text": "You can activate Kuldotha Phoenix's ability only if it's in your graveyard."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
 }
 
 // Kuldotha Rebirth
@@ -5319,6 +5796,62 @@
         "imageUri": "https://cards.scryfall.io/normal/front/9/5/95e274ea-e8f6-48ea-a877-c84b77c96d0c.jpg?1783941704"
     },
     "colorIdentityOverride": []
+}
+
+// Melt Terrain
+{
+    "name": "Melt Terrain",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Destroy target land. Melt Terrain deals 2 damage to that land's controller.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": "TargetController"
+                },
+                {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "land"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "97",
+        "artist": "John Avon",
+        "flavorText": "Just as the most finely wrought metal can warp and rust, so too does Mirrodin buckle under pressures from without and within.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/d/1d94a1d1-6d24-46e1-9568-42e1a810ad31.jpg?1783941723",
+        "rulings": [
+            {
+                "date": "2011-01-01",
+                "text": "If the targeted land is an illegal target by the time Melt Terrain resolves, the spell won’t resolve. No damage will be dealt."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
 }
 
 // Memnite
@@ -7034,6 +7567,47 @@
     ]
 }
 
+// Quicksilver Gargantuan
+{
+    "name": "Quicksilver Gargantuan",
+    "manaCost": "{5}{U}{U}",
+    "typeLine": "Creature — Shapeshifter",
+    "oracleText": "You may have this creature enter as a copy of any creature on the battlefield, except it's 7/7.",
+    "creatureStats": {
+        "power": 7,
+        "toughness": 7
+    },
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "EntersAsCopy",
+                "powerOverride": 7,
+                "toughnessOverride": 7
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "39",
+        "rarity": "MYTHIC",
+        "artist": "Steven Belledin",
+        "flavorText": "\"You know you have achieved true power if the sea itself seeks to emulate your greatness.\"\n—Vy Covalt, Neurok agent",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/8/b83f5aea-80f2-4f3d-8508-9619413e0087.jpg?1783941738",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "If the chosen creature has a characteristic-defining ability that sets its power and/or toughness, that ability will not be copied. For example, if Quicksilver Gargantuan copies a Nightmare, it will not gain the ability that sets its power and toughness to the number of Swamps you control. As such, it will remain a 7/7."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "You can choose not to copy anything. In that case, Quicksilver Gargantuan simply enters as a 7/7 creature."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Ratchet Bomb
 {
     "name": "Ratchet Bomb",
@@ -7454,6 +8028,104 @@
     ]
 }
 
+// Rust Tick
+{
+    "name": "Rust Tick",
+    "manaCost": "{3}",
+    "typeLine": "Artifact Creature — Insect",
+    "oracleText": "You may choose not to untap this creature during your untap step.\n{1}, {T}: Tap target artifact. It doesn't untap during its controller's untap step for as long as this creature remains tapped.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 3
+    },
+    "flags": [
+        "MAY_NOT_UNTAP"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Rust Tick:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "TapUntap",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "GrantKeyword",
+                            "keyword": "DOESNT_UNTAP",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "duration": {
+                                "type": "WhileSourceTapped",
+                                "sourceDescription": "Rust Tick"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "artifact"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{1}, {T}: Tap target artifact. It doesn't untap during its controller's untap step for as long as this creature remains tapped."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "198",
+        "rarity": "UNCOMMON",
+        "artist": "Carl Critchlow",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/d/1d638741-1cfe-4496-8d7e-7849a82dcb24.jpg?1783941698",
+        "rulings": [
+            {
+                "date": "2011-01-01",
+                "text": "You may target a tapped artifact with Rust Tick's activated ability."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "If the affected artifact is untapped by some other spell or ability, Rust Tick's effect will not end. If you keep Rust Tick tapped, and that artifact becomes tapped again, Rust Tick will continue to prevent it from being untapped during its controller's untap step."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "Rust Tick doesn't track the artifact's controller. If the affected artifact changes controllers, Rust Tick will prevent it from being untapped during its new controller's untap step."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "If Rust Tick untaps or leaves the battlefield, its effect will end. This has no immediate visible effect on the affected artifact. (It doesn't untap immediately, for example.) The artifact will just untap as normal during its controller's next untap step."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "If you control both Rust Tick and the affected artifact, that artifact won't untap during the untap step in which you choose to untap Rust Tick. (It will untap during your next one.)"
+            }
+        ]
+    },
+    "colorIdentityOverride": []
+}
+
 // Saberclaw Golem
 {
     "name": "Saberclaw Golem",
@@ -7571,6 +8243,39 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Scrapdiver Serpent
+{
+    "name": "Scrapdiver Serpent",
+    "manaCost": "{5}{U}{U}",
+    "typeLine": "Creature — Serpent",
+    "oracleText": "This creature can't be blocked as long as defending player controls an artifact.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "CantBeBlockedIfDefenderControls",
+                "permanentFilter": {
+                    "cardPredicates": [
+                        "IsArtifact"
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "41",
+        "artist": "Adrian Smith",
+        "flavorText": "Smart artificers clean up after themselves.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/c/8c6b5db0-7d2c-4337-b1c4-9e1219f603c7.jpg?1783941738"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -7878,6 +8583,102 @@
         ]
     },
     "colorIdentityOverride": []
+}
+
+// Shape Anew
+{
+    "name": "Shape Anew",
+    "manaCost": "{3}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "The controller of target artifact sacrifices it, then reveals cards from the top of their library until they reveal an artifact card. That player puts that card onto the battlefield, then shuffles all other cards revealed this way into their library.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "SacrificeTarget",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "sacrificedByItsController": true
+                },
+                {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherUntilMatch",
+                            "player": {
+                                "type": "ControllerOf",
+                                "targetDescription": "target artifact"
+                            },
+                            "filter": "artifact",
+                            "storeMatch": "matched0",
+                            "storeRevealed": "revealed0"
+                        },
+                        {
+                            "type": "RevealCollection",
+                            "from": "revealed0",
+                            "fromZone": "Library",
+                            "toZone": "Battlefield"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "matched0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield",
+                                "player": {
+                                    "type": "ControllerOf",
+                                    "targetDescription": "target artifact"
+                                }
+                            }
+                        },
+                        {
+                            "type": "ShuffleLibrary",
+                            "target": "TargetController"
+                        }
+                    ]
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "artifact"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "43",
+        "rarity": "RARE",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/3/b3d5462e-f60c-4550-b29e-4d9f9cd72385.jpg?1783941737",
+        "rulings": [
+            {
+                "date": "2011-01-01",
+                "text": "If the targeted artifact is an illegal target by the time Shape Anew resolves, the spell doesn't resolve. Nothing else happens."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "If the first card the player reveals is an artifact card, they will still have to shuffle their library even though no other cards were revealed this way."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "If there are no artifact cards in the player's library, all the cards in that library are revealed, then the library is shuffled. (The targeted artifact remains sacrificed.)"
+            },
+            {
+                "date": "2011-01-01",
+                "text": "If the targeted artifact's controller can't sacrifice it (due to Tajuru Preserver, perhaps), the other effects of the spell will still happen."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
 }
 
 // Skinrender
@@ -8313,6 +9114,38 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Steady Progress
+{
+    "name": "Steady Progress",
+    "manaCost": "{2}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)\nDraw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                "Proliferate",
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "45",
+        "artist": "Efrem Palacios",
+        "flavorText": "\"More of that strange oil . . . It's probably nothing.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/f/6fe212ed-31cb-4f10-8ba7-e97af1d30d24.jpg?1783941737"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -9532,6 +10365,73 @@
     "colorIdentityOverride": []
 }
 
+// Tunnel Ignus
+{
+    "name": "Tunnel Ignus",
+    "manaCost": "{1}{R}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "Whenever a land enters under an opponent's control, if that player had another land enter the battlefield under their control this turn, this creature deals 3 damage to that player.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Tunnel Ignus:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "land ctrl:opponent",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 3
+                    },
+                    "target": "ControllerOfTriggeringEntity"
+                },
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "TurnTracking",
+                        "player": "ControllerOfTriggeringEntity",
+                        "tracker": "LANDS_ENTERED_UNDER_CONTROL"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 2
+                    }
+                },
+                "descriptionOverride": "Whenever a land enters under an opponent's control, if that player had another land enter the battlefield under their control this turn, this creature deals 3 damage to that player."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "105",
+        "rarity": "RARE",
+        "artist": "Scott Chou",
+        "flavorText": "Fight mischief with mischief.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/3/c3016e6b-32b2-4fa7-91c0-ec8fbe345760.jpg?1783941721",
+        "rulings": [
+            {
+                "date": "2011-01-01",
+                "text": "Whenever a land an opponent controls enters, this ability triggers only if another land had already entered the battlefield under that opponent's control this turn. It doesn't matter if that other land is still on the battlefield, is still under that player's control, or is still a land."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "If multiple lands an opponent controls enter at the same time, Tunnel Ignus's ability triggers that many times, even if no other lands had entered the battlefield under that player's control earlier in the turn. That's because each ability takes into consideration the other land(s) that entered at the same time as the one that caused it to trigger."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Turn Aside
 {
     "name": "Turn Aside",
@@ -9638,6 +10538,68 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Twisted Image
+{
+    "name": "Twisted Image",
+    "manaCost": "{U}",
+    "typeLine": "Instant",
+    "oracleText": "Switch target creature's power and toughness until end of turn.\nDraw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "SwitchPowerToughness",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "50",
+        "rarity": "UNCOMMON",
+        "artist": "Izzy",
+        "flavorText": "\"True strength is in the mind, for the body is too malleable a form.\"\n—Politus, vedalken emisar",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/a/aa18c2c2-f1a1-469d-acd8-9d6e0605bcf9.jpg?1783941734",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Effects that switch a creature's power and toughness apply after all other effects, regardless of when those effects began to apply. For instance, if you target a 1/2 creature then give it +2/+0 later in the turn, it's a 2/3 creature, not a 4/1 creature."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Because damage remains marked on a creature until the damage is removed as the turn ends, nonlethal damage dealt to a creature may become lethal if you switch its power and toughness during that turn."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Switching a creature's power and toughness twice (or any even number of times) effectively returns the creature to the power and toughness it had before any switches."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -9791,6 +10753,155 @@
     ]
 }
 
+// Venser, the Sojourner
+{
+    "name": "Venser, the Sojourner",
+    "manaCost": "{3}{W}{U}",
+    "typeLine": "Legendary Planeswalker — Venser",
+    "oracleText": "+2: Exile target permanent you own. Return it to the battlefield under your control at the beginning of the next end step.\n−1: Creatures can't be blocked this turn.\n−8: You get an emblem with \"Whenever you cast a spell, exile target permanent.\"",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Venser, the Sojourner:1",
+                "cost": {
+                    "type": "CostLoyalty",
+                    "change": 2
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "destination": "Exile"
+                        },
+                        {
+                            "type": "CreateDelayedTrigger",
+                            "step": "END",
+                            "effect": {
+                                "type": "MoveToZone",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "destination": "Battlefield",
+                                "controllerOverride": "Controller"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "permanent own:you"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isPlaneswalkerAbility": true,
+                "descriptionOverride": "Exile target permanent you own. Return it to the battlefield under your control at the beginning of the next end step."
+            },
+            {
+                "id": "Venser, the Sojourner:2",
+                "cost": {
+                    "type": "CostLoyalty",
+                    "change": -1
+                },
+                "effect": {
+                    "type": "CantBeBlockedGroup",
+                    "filter": {
+                        "baseFilter": "creature"
+                    }
+                },
+                "timing": "SorcerySpeed",
+                "isPlaneswalkerAbility": true
+            },
+            {
+                "id": "Venser, the Sojourner:4",
+                "cost": {
+                    "type": "CostLoyalty",
+                    "change": -8
+                },
+                "effect": {
+                    "type": "CreateGlobalTriggeredAbility",
+                    "ability": {
+                        "id": "Venser, the Sojourner:3",
+                        "trigger": "SpellCastEvent",
+                        "binding": "ANY",
+                        "effect": {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t1"
+                            },
+                            "destination": "Exile"
+                        },
+                        "targetRequirement": {
+                            "type": "TargetObject",
+                            "filter": {
+                                "baseFilter": "permanent"
+                            },
+                            "id": "t1"
+                        },
+                        "descriptionOverride": "Whenever you cast a spell, exile target permanent."
+                    },
+                    "descriptionOverride": "Whenever you cast a spell, exile target permanent.",
+                    "emblem": true
+                },
+                "timing": "SorcerySpeed",
+                "isPlaneswalkerAbility": true,
+                "descriptionOverride": "You get an emblem with \"Whenever you cast a spell, exile target permanent.\""
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "135",
+        "rarity": "MYTHIC",
+        "artist": "Eric Deschamps",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/d/3d48d62e-5c1f-464c-aa81-8a5d2690f48e.jpg?1783941714",
+        "rulings": [
+            {
+                "date": "2011-01-01",
+                "text": "The first ability can target any permanent you own, including those another player controls."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "If the first ability exiles a token, that token will cease to exist. It won't return to the battlefield."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "A permanent exiled by the first ability will return to the battlefield under your control at the beginning of the next end step even if you no longer control Venser at that time."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "Venser's second ability doesn't lock in what it applies to. That's because the effect states a true thing about creatures, but doesn't actually change the characteristics of those creatures. As a result, all creatures can't be blocked that turn, including creatures you don't control, creatures that weren't on the battlefield at the time the ability resolved, and creatures that have lost all abilities."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "Venser's last ability creates an emblem with a triggered ability. The emblem is the source of the triggered ability. Because emblems are colorless, you can target permanents with protection from white or from blue, for example, with the triggered ability."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "Whenever you cast a spell, the emblem's ability triggers and goes on the stack on top of it. It will resolve before the spell does."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "If you control more than one such emblem, each one's ability will trigger separately whenever you cast a spell."
+            }
+        ]
+    },
+    "startingLoyalty": 3,
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
+    ]
+}
+
 // Vigil for the Lost
 {
     "name": "Vigil for the Lost",
@@ -9878,6 +10989,68 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Volition Reins
+{
+    "name": "Volition Reins",
+    "manaCost": "{3}{U}{U}{U}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant permanent\nWhen this Aura enters, if enchanted permanent is tapped, untap it.\nYou control enchanted permanent.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Volition Reins:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "TapUntap",
+                    "target": "EnchantedPermanent",
+                    "tap": false
+                },
+                "interveningIf": {
+                    "type": "EntityMatches",
+                    "entity": "EnchantedPermanent",
+                    "filter": "tapped"
+                }
+            }
+        ],
+        "staticAbilities": [
+            "ControlEnchantedPermanent"
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "permanent"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "53",
+        "rarity": "UNCOMMON",
+        "artist": "Svetlin Velinov",
+        "flavorText": "\"Glorifying the will is a mistake. It is simply one more force to be mastered.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/a/aa8fa025-56e6-4d24-a615-a51b6be937e9.jpg?1783941734",
+        "rulings": [
+            {
+                "date": "2011-01-01",
+                "text": "Volition Reins may target and may enchant an untapped permanent."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "If the enchanted permanent is untapped as Volition Reins enters, the triggered ability won't trigger at all."
+            },
+            {
+                "date": "2011-01-01",
+                "text": "Gaining control of a permanent doesn't cause you to gain control of any Auras or Equipment attached to it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 

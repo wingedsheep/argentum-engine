@@ -45,6 +45,7 @@ import com.wingedsheep.sdk.scripting.CantBeBlockedByFewerThan
 import com.wingedsheep.sdk.scripting.CantBeBlockedByMoreThan
 import com.wingedsheep.sdk.scripting.CantBeBlockedUnlessAllDefendersBlock
 import com.wingedsheep.sdk.scripting.CantBeBlockedExceptBy
+import com.wingedsheep.sdk.scripting.CantBeBlockedIfDefenderControls
 import com.wingedsheep.sdk.scripting.AttackTax
 import com.wingedsheep.sdk.scripting.CantAttack
 import com.wingedsheep.sdk.scripting.CantAttackOrBlockUnlessPay
@@ -530,6 +531,10 @@ object CardIntentAnalyzer {
         // unless it is the setup for removal (a fight beside it), whose timing the removal owns.
         val setToughness = if (IntentTag.REMOVAL in tags) null else leaves.mapNotNull(::expiringBaseToughnessOf).maxOrNull()
         if (IntentTag.REMOVAL !in tags && leaves.any(::isExpiringBaseStats)) expiringPump = true
+        // "Switch target creature's power and toughness until end of turn" (Twisted Image, Strange
+        // Inversion): the same body reshaped for this turn — a 0/4 wall swinging for four, a blocker
+        // shrunk mid-fight, an X/0 killed — spent in a fight or a response, or wasted at cleanup.
+        if (IntentTag.REMOVAL !in tags && leaves.any(::isExpiringSwitch)) expiringPump = true
 
         var anthemBonus = 0
         for (script in scripts) for (static in script.staticAbilities) {
@@ -4361,6 +4366,10 @@ object CardIntentAnalyzer {
         else -> false
     }
 
+    /** A [SwitchPowerToughnessEffect] on a chosen creature that ends this turn (see [isExpiringBaseStats]). */
+    private fun isExpiringSwitch(effect: Effect): Boolean =
+        effect is SwitchPowerToughnessEffect && effect.duration == Duration.EndOfTurn && hitsAnotherPermanent(effect.target)
+
     /** The fixed toughness an [isExpiringBaseStats] effect sets, or null when it sets none or not a number. */
     private fun expiringBaseToughnessOf(effect: Effect): Int? = when {
         !isExpiringBaseStats(effect) -> null
@@ -4636,6 +4645,10 @@ object CardIntentAnalyzer {
         // "Can't be blocked except by creatures with flying or reach" (Orchard Spirit, Elven Riders):
         // the inverse spelling of [CantBeBlockedBy] — every creature outside the filter is shut out.
         is CantBeBlockedExceptBy -> setOf(IntentTag.EVASION_GRANT)
+        // "Can't be blocked as long as defending player controls an artifact" (Scrapdiver Serpent,
+        // Neurok Spy): landwalk spelled over any permanent kind — unblockable against the boards
+        // that hold one, which the combat simulation checks per defender.
+        is CantBeBlockedIfDefenderControls -> setOf(IntentTag.EVASION_GRANT)
         is ModifyStats -> when {
             // A creature's own printed penalty ("this creature gets -2/-2 as long as …", the Djinn
             // of Invasion) is its drawback, never a pump or an answer.
