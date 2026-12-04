@@ -321,7 +321,8 @@ class DeathAndLeaveTriggerDetector(
         // The player tied to "enchanted creature dies" is the host's last-known controller (CR
         // 608.2h) — the same player an Equipment's dies trigger reads off the host's own zone
         // change — so Player.TriggeringPlayer / TargetChooser.TriggeringPlayer name a player, not
-        // the dead creature. Falls back to the host's owner when it left alongside the Aura.
+        // the dead creature. When the host's snapshot is missing (it left alongside the Aura) this
+        // falls back to the host's owner — an approximation that is wrong only for a stolen host.
         val hostControllerId = event.lastKnown.attachedHost?.controllerId
             ?: state.getEntity(attachedEntityId)?.get<CardComponent>()?.ownerId
 
