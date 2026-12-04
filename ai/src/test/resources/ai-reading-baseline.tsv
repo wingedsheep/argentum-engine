@@ -605,6 +605,7 @@ Ancient Den
 Ancient Gold Dragon
 Ancient Greenwarden
 Ancient Grudge
+Ancient Hellkite
 Ancient Imperiosaur
 Ancient Kavu
 Ancient Lumberknot
@@ -1319,6 +1320,7 @@ Awaken the Sleeper
 Awaken the Woods
 Awakened Amalgam
 Awakened Awareness	polarity: Aura>AddDynamicCountersEffect; polarity: Aura>ConditionalStaticAbility
+Awakener Druid
 Awakening Zone
 Awakening of Vitu-Ghazi
 Awe Strike
@@ -2080,6 +2082,7 @@ Bloodbraid Elf
 Bloodbriar
 Bloodchief Ascension
 Bloodchief's Thirst
+Bloodcrazed Goblin
 Bloodcrazed Hoplite
 Bloodcrazed Neonate
 Bloodcrazed Paladin
@@ -4346,6 +4349,7 @@ Cyclopean Mummy
 Cyclopean Snare
 Cyclopean Tomb	intent: ForEach>RecordSourceObjectsEffect; intent: Pipeline(ChosenTargets→?); intent: Pipeline(SourceLinkedBattlefield→?); intent: RecordSourceObjectsEffect; intent: SetLandTypeEffect; polarity: SetLandTypeEffect
 Cyclops Electromancer
+Cyclops Gladiator
 Cyclops Superconductor
 Cyclops Tyrant
 Cyclops of Eternal Fury
@@ -7008,6 +7012,7 @@ Fire Nation Warship
 Fire Navy Trebuchet
 Fire Prophecy
 Fire Sages
+Fire Servant
 Fire Shrine Keeper
 Fire Snake
 Fire Sprites
@@ -9069,6 +9074,7 @@ Haunted Plate Mail
 Haunted Ridge
 Haunted Screen
 Haunter of Nightveil
+Haunting Echoes
 Haunting Figment
 Haunting Voyage
 Haunting Wind
@@ -9688,6 +9694,7 @@ Hunter's Insight
 Hunter's Mark
 Hunter's Prowess
 Hunter's Talent
+Hunters' Feast
 Hunting Cheetah
 Hunting Drake
 Hunting Kavu
@@ -9937,6 +9944,7 @@ Incinerate
 Incinerating Blast
 Incinerator of the Guilty
 Incisor Glider
+Incite
 Incite Hysteria
 Incite War
 Incorrigible Youths
@@ -10111,7 +10119,7 @@ Inspirited Vanguard
 Instant Ramen
 Instigator Gang
 Instill Energy	intent: TapUntapEffect
-Instill Furor	polarity: Aura>GrantTriggeredAbility
+Instill Furor
 Instill Infection
 Instrument of the Bards
 Instruments of War
@@ -11460,9 +11468,11 @@ Leyline of Anticipation
 Leyline of Combustion
 Leyline of Hope
 Leyline of Mutation
+Leyline of Punishment
 Leyline of Resonance
 Leyline of Sanctity
 Leyline of Transformation
+Leyline of Vitality
 Leyline of the Guildpact
 Leyline of the Void
 Lhurgoyf
@@ -12830,6 +12840,7 @@ Misty Rainforest
 Mite Overseer
 Mithril Coat
 Mitotic Manipulation
+Mitotic Slime
 Mizzium Meddler
 Mizzium Mortars
 Mizzium Skin
@@ -13385,6 +13396,7 @@ Necrosquito
 Necrosynthesis
 Necrotic Fumes
 Necrotic Ooze
+Necrotic Plague
 Necrotic Sliver
 Necrotic Wound
 Nectar Faerie
@@ -14219,6 +14231,7 @@ Overwhelming Forces	polarity: DrawCardsEffect; polarity: Pipeline(BattlefieldMat
 Overwhelming Instinct
 Overwhelming Remorse
 Overwhelming Splendor
+Overwhelming Stampede
 Overwhelming Surge
 Overwrite the Multiverse
 Overzealous Muscle
@@ -14992,6 +15005,7 @@ Primal Adversary
 Primal Amulet
 Primal Boost
 Primal Clay
+Primal Cocoon
 Primal Command
 Primal Druid
 Primal Empathy
@@ -15911,6 +15925,7 @@ Relentless Drednok
 Relentless Hunter
 Relentless Pursuit
 Relentless Raptor
+Relentless Rats
 Relentless Rohirrim
 Relentless Skaabs
 Relentless X-ATM092
