@@ -340,7 +340,7 @@ Airlift Chaplain
 Airship Crash
 Airship Engine Room
 Airtight Alibi
-Aisling Leprechaun	intent: ChangeColorEffect
+Aisling Leprechaun
 Ajani Fells the Godsire
 Ajani Goldmane
 Ajani Resolute
@@ -606,7 +606,7 @@ Ancient Gold Dragon
 Ancient Greenwarden
 Ancient Grudge
 Ancient Imperiosaur
-Ancient Kavu	intent: ChangeColorEffect
+Ancient Kavu
 Ancient Lumberknot
 Ancient Ooze
 Ancient Silver Dragon
@@ -3240,7 +3240,7 @@ Chaos Orb	intent: FlipOntoBattlefieldEffect; intent: Pipeline(?→graveyard)
 Chaos Spewer
 Chaos Wand
 Chaos Warp
-Chaoslace	intent: ChangeColorEffect; polarity: ChangeColorEffect
+Chaoslace
 Chaotic Strike
 Chaotic Transformation
 Chapel Geist
@@ -3911,6 +3911,7 @@ Corpse Appraiser	polarity: Pipeline(ChosenTargets|TopOfLibrary→exile|graveyard
 Corpse Blockade
 Corpse Churn
 Corpse Cobble
+Corpse Cur
 Corpse Explosion
 Corpse Harvester
 Corpse Hauler
@@ -4653,7 +4654,7 @@ Deathgaze Cockatrice
 Deathgorge Scavenger
 Deathgrip
 Deathknell Berserker
-Deathlace	intent: ChangeColorEffect; polarity: ChangeColorEffect
+Deathlace
 Deathless Ancient
 Deathless Angel
 Deathless Behemoth
@@ -5689,7 +5690,7 @@ Dwarven Reinforcements
 Dwarven Ruins
 Dwarven Shortsword
 Dwarven Soldier
-Dwarven Song	intent: ForEach>ChangeColorEffect; polarity: ForEachEffect
+Dwarven Song
 Dwarven Strike Force
 Dwarven Trader
 Dwarven Warriors
@@ -5841,7 +5842,7 @@ Eiganjo Castle
 Eiganjo Exemplar
 Eiganjo Uprising
 Eiganjo, Seat of the Empire
-Eight-and-a-Half-Tails	intent: ChangeColorEffect; polarity: ChangeColorEffect
+Eight-and-a-Half-Tails
 Eightfold Maze
 Eirdu, Carrier of Dawn
 Eject
@@ -7573,7 +7574,7 @@ Future Sight
 Futurist Forge
 Futurist Operative
 Futurist Sentinel
-Fylamarid	intent: ChangeColorEffect; polarity: ChangeColorEffect
+Fylamarid
 Fyndhorn Bow
 Fyndhorn Brownie
 Fyndhorn Elder
@@ -8486,6 +8487,7 @@ Grakmaw, Skyclave Ravager
 Gran Pulse Ochu
 Gran-Gran
 Grand Abolisher
+Grand Architect
 Grand Ball Guest
 Grand Coliseum
 Grand Crescendo
@@ -9139,7 +9141,7 @@ Heat Shimmer
 Heated Argument
 Heated Debate
 Heaven // Earth
-Heaven's Gate	intent: ForEach>ChangeColorEffect; polarity: ForEachEffect
+Heaven's Gate
 Heavy Arbalest
 Heavy Fog
 Heavy Infantry
@@ -9395,6 +9397,7 @@ Hixus, Prison Warden
 Hoar Shade
 Hoard Hauler
 Hoard Robber
+Hoard-Smelter Dragon
 Hoarder's Greed
 Hoarder's Overflow
 Hoarding Broodlord
@@ -10190,7 +10193,7 @@ Inventor's Axe
 Inventor's Goggles
 Inventors' Fair
 Inventory Management	intent: ForEach>AttachToChosenHostEffect
-Invert // Invent	polarity: ForEachEffect; timing: ForEach>SwitchPowerToughnessEffect
+Invert // Invent	timing: ForEach>SwitchPowerToughnessEffect
 Invert Polarity
 Inverted Iceberg
 Inverter of Truth
@@ -11059,6 +11062,7 @@ Korozda Guildmage
 Korozda Monitor
 Korvold and the Noble Thief
 Korvold, Fae-Cursed King
+Koth of the Hammer
 Koth of the Homestead
 Koth's Courier
 Koth, Fire of Resistance
@@ -11151,6 +11155,7 @@ Kujar Seedsculptor
 Kuldotha Cackler
 Kuldotha Flamefiend
 Kuldotha Forgemaster
+Kuldotha Phoenix
 Kuldotha Rebirth
 Kuldotha Ringleader
 Kulrath Mystic
@@ -11478,7 +11483,7 @@ Lifecrafter's Bestiary
 Lifecrafter's Gift
 Lifecreed Duo
 Lifeforce
-Lifelace	intent: ChangeColorEffect; polarity: ChangeColorEffect
+Lifelace
 Lifelink
 Lifesmith
 Lifespark Spellbomb	polarity: AnimateLandEffect; timing: AnimateLandEffect
@@ -12377,6 +12382,7 @@ Melira, Sylvok Outcast
 Melira, the Living Cure	polarity: CreateDelayedTriggerEffect
 Melkotian Adjudicator
 Meloku the Clouded Mirror
+Melt Terrain
 Meltdown
 Meltstrider Eulogist
 Meltstrider's Gear
@@ -12498,7 +12504,7 @@ Metamorphosis
 Metastatic Evangel
 Metathran Aerostat
 Metathran Soldier
-Metathran Transport	intent: ChangeColorEffect; polarity: ChangeColorEffect
+Metathran Transport
 Metathran Zombie
 Meteor Golem
 Meteor Storm
@@ -15167,7 +15173,7 @@ Puppet Crafting
 Puppet Master	intent: Pipeline(Entity→hand); polarity: Aura>ConditionalOnCollectionEffect; polarity: Aura>GatherCardsEffect; polarity: Aura>MoveCollectionEffect
 Pure Energy
 Pure Reflection
-Purelace	intent: ChangeColorEffect; polarity: ChangeColorEffect
+Purelace
 Puresteel Paladin
 Purge
 Purge the Profane
@@ -15304,6 +15310,7 @@ Quicksilver Dragon	intent: ChangeSpellTargetEffect; polarity: ChangeSpellTargetE
 Quicksilver Elemental	intent: GainAllActivatedAbilitiesOfEffect; polarity: GainAllActivatedAbilitiesOfEffect; timing: GainAllActivatedAbilitiesOfEffect
 Quicksilver Fisher
 Quicksilver Fountain	intent: AddCountersEffect; intent: ForEach>RemoveAllCountersOfTypeEffect; polarity: AddCountersEffect
+Quicksilver Gargantuan
 Quicksilver Geyser
 Quicksilver, Brash Blur
 Quicksmith Genius
@@ -16620,6 +16627,7 @@ Rust Goliath
 Rust Harvester
 Rust Monster
 Rust Scarab
+Rust Tick
 Rust-Shield Rampager
 Rusted Sentinel
 Rusted Slasher
@@ -17088,6 +17096,7 @@ Scrap
 Scrap Compactor
 Scrap Trawler
 Scrap Welder
+Scrapdiver Serpent
 Scrapheap Scrounger
 Scrapper Champion
 Scrappy Bruiser
@@ -17169,7 +17178,7 @@ Sea Gate Stormcaller
 Sea Gate Wreckage
 Sea God's Revenge
 Sea God's Scorn
-Sea Kings' Blessing	intent: ForEach>ChangeColorEffect; polarity: ForEachEffect
+Sea Kings' Blessing
 Sea Legs
 Sea Monster
 Sea Scryer
@@ -17562,6 +17571,7 @@ Shanna, Purifying Blade
 Shanna, Sisay's Legacy
 Shanodin Dryads
 Shantotto, Tactician Magician
+Shape Anew
 Shape the Sands
 Shaper Apprentice
 Shaper Guildmage
@@ -19047,6 +19057,7 @@ Steadfast Sentry
 Steadfast Unicorn
 Steadfastness
 Steady Aim
+Steady Progress
 Steal Artifact
 Steal the Show
 Stealer of Secrets
@@ -19269,7 +19280,7 @@ Strafe
 Strands of Undeath
 Strandwalker
 Strange Augmentation
-Strange Inversion	polarity: SwitchPowerToughnessEffect; timing: SwitchPowerToughnessEffect
+Strange Inversion
 Strangle
 Strangled Cemetery
 Strangleroot Geist
@@ -19564,7 +19575,7 @@ Supreme Will
 Sure Strike
 Sure-Footed Infiltrator
 Sureshot Sower
-Surge Engine	intent: ChangeColorEffect
+Surge Engine
 Surge Mare
 Surge Node
 Surge of Righteousness
@@ -19708,7 +19719,7 @@ Sylvan Library
 Sylvan Messenger
 Sylvan Might
 Sylvan Offering
-Sylvan Paradise	intent: ForEach>ChangeColorEffect; polarity: ForEachEffect
+Sylvan Paradise
 Sylvan Primordial
 Sylvan Ranger
 Sylvan Safekeeper
@@ -19859,7 +19870,7 @@ Talrand's Invocation
 Talrand, Sky Summoner
 Talruum Minotaur
 Tam's Resistance
-Tam, Mindful First-Year	intent: ChangeColorEffect; polarity: ChangeColorEffect
+Tam, Mindful First-Year
 Tam, Observant Sequencer
 Tam, the Possibility
 Tameshi, Reality Architect
@@ -20574,7 +20585,7 @@ Thoughtbound Phantasm
 Thoughtbound Primoc	intent: GainControlByRankEffect
 Thoughtcast
 Thoughtflare
-Thoughtlace	intent: ChangeColorEffect; polarity: ChangeColorEffect
+Thoughtlace
 Thoughtpicker Witch
 Thoughtrender Lamia
 Thoughtseize
@@ -20968,7 +20979,7 @@ Totem Speaker
 Totem-Guide Hartebeest
 Totentanz, Swarm Piper
 Touch of Brilliance
-Touch of Darkness	intent: ForEach>ChangeColorEffect; polarity: ForEachEffect
+Touch of Darkness
 Touch of Invisibility
 Touch of Moonglove
 Touch of the Eternal
@@ -21073,7 +21084,7 @@ Transmogrant Altar
 Transmogrant's Crown
 Transmogrify
 Transmogrifying Wand
-Transmutation	polarity: SwitchPowerToughnessEffect; timing: SwitchPowerToughnessEffect
+Transmutation
 Transmutation Font
 Transmute Artifact
 Transplant Theorist
@@ -21278,6 +21289,7 @@ Tundra Wolves
 Tune Up
 Tune the Narrative
 Tunnel
+Tunnel Ignus
 Tunnel Rats
 Tunnel Surveyor
 Tunnel Tipster
@@ -21347,6 +21359,7 @@ Twisted Embrace
 Twisted Experiment
 Twisted Fates
 Twisted Fealty
+Twisted Image
 Twisted Justice
 Twisted Landscape
 Twisted Riddlekeeper
@@ -21923,6 +21936,7 @@ Venomspout Brackus
 Venser's Sliver
 Venser, Corpse Puppet
 Venser, Shaper Savant
+Venser, the Sojourner
 Venus, Torn Between Worlds
 Verazol, the Split Current
 Verdant Automaton
@@ -22255,6 +22269,7 @@ Voldaren Estate
 Voldaren Pariah
 Voldaren Stinger
 Voldaren Thrillseeker
+Volition Reins
 Volley Veteran
 Volo, Guide to Monsters
 Volshe Tideturner
