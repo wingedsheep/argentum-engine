@@ -94,7 +94,7 @@ object TargetSelection {
             // priced a creature card there below a land. It is worth what it would be once it
             // lands: [BoardPresence.spellValue]'s printed-stats reading, a land a flat little. It is
             // nobody's permanent, so it keeps the sign of one of ours.
-            -(BoardPresence.spellValue(projected, card, playerId, intents) ?: if (card.isLand) OFF_BATTLEFIELD_LAND else 0.0)
+            -(BoardPresence.spellValue(state, projected, card, playerId, intents) ?: if (card.isLand) OFF_BATTLEFIELD_LAND else 0.0)
         } else if (card != null && intents.isEnabled) {
             // Phase 6. This branch used to be a flat `0.0`, which meant an opponent's Oblivion
             // Ring ranked exactly as high as an untapped Forest and *equally* as high as nothing —

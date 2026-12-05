@@ -92,7 +92,7 @@ object CounterPatience {
         val projected = state.projectedState
         // Null is "not a question this can answer" — an instant, a sorcery, or a permanent this
         // agent cannot read. See [BoardPresence.spellValue].
-        val worth = BoardPresence.spellValue(projected, card, casterId, intents) ?: return 0.0
+        val worth = BoardPresence.spellValue(state, projected, card, casterId, intents) ?: return 0.0
 
         // Patience is a bet that something better is coming, and an empty hand is the one case where
         // we can *see* that nothing is. Hand size is public information (CR 400.2), unlike its

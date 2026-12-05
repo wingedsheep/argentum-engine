@@ -1,6 +1,7 @@
 package com.wingedsheep.ai.engine.knowledge
 
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
 /**
  * What a card is *for*, derived structurally from its [com.wingedsheep.sdk.model.CardScript].
@@ -65,6 +66,13 @@ data class CardIntent(
      * lord behind five creatures — and `BoardPresence` already has the creature count in hand.
      */
     val anthemBonus: Int,
+    /**
+     * Which creatures [anthemBonus] reaches — the anthem's own [GroupFilter] ("each creature you
+     * control with a level counter on it", Time of Heroes; "other Merfolk you control"), or null
+     * when the card is no anthem. `BoardPresence` counts only the creatures it matches, so a tribal
+     * lord behind an off-tribe board is not priced as if it pumped every creature there.
+     */
+    val anthemFilter: GroupFilter? = null,
     /**
      * Toughness a single resolution of an *expiring* pump grants one creature — Giant Growth is 3.
      * Zero for everything else, including an Aura or a +1/+1 counter, whose bonus does not expire
