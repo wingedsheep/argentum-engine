@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-roe',
+    date: '2026-12-05',
+    kind: 'set',
+    setCode: 'ROE',
+    title: 'Rise of the Eldrazi is complete',
+    body:
+      "The Eldrazi titans wake on Zendikar: ramp with Eldrazi Spawn toward colourless giants whose annihilator eats the opponent's board, grow level-up creatures with spare mana, and keep your best creature alive with totem-armor umbras. Games are slow and defensive, decided by whoever lands the biggest monster first.",
+    tryIf: 'ramping into enormous monsters and long, grindy games',
+  },
+  {
     id: 'set-m11',
     date: '2026-12-04',
     kind: 'set',

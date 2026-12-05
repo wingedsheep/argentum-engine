@@ -452,6 +452,26 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Clash', inPlay: 'Both players reveal their top card for a bonus, which also lets you send bad draws to the bottom.' },
     ],
   },
+  ROE: {
+    tagline: 'The Eldrazi rise: games are slow and defensive, with levelers, Spawn tokens and walls buying time until someone casts an enormous colourless monster.',
+    setting: 'Zendikar as the Eldrazi titans break free from their prison and devour the plane.',
+    gameplay: 'Rise of the Eldrazi is one of the slowest Limited formats ever printed. Boards fill with defenders, Eldrazi Spawn and level-up creatures, and decks ramp with Spawn tokens toward 7- to 15-mana Eldrazi whose annihilator strips the opponent\'s board every attack. Removal is precious, totem armor Auras keep creatures alive through combat, and levelers turn spare mana into ever-stronger creatures over the long game.',
+    tips: [
+      'Value Eldrazi Spawn and ramp highly: a deck that casts its 8-drop on turn six usually wins the game.',
+      'Draft defensive creatures and removal; aggressive decks run out of steam against walls and big blockers.',
+      'Levelers are mana sinks: level them on turns with spare mana rather than casting weak spells.',
+    ],
+    tryIf: 'ramping into enormous monsters and long, grindy games',
+    power: 3, speed: 1, complexity: 4,
+    themes: ['bigThings', 'tokens', 'counters'],
+    mechanics: [
+      { name: 'Annihilator', inPlay: 'Whenever the Eldrazi attacks, the defending player sacrifices that many permanents, so one unanswered titan ends the game within a few turns.' },
+      { name: 'Level up', inPlay: 'Pay mana at sorcery speed to add level counters; at each threshold the creature gets bigger and gains abilities, so spare mana is never wasted.' },
+      { name: 'Eldrazi Spawn', inPlay: '0/1 tokens that chump-block or sacrifice for {C}, ramping you toward your biggest spells.' },
+      { name: 'Totem armor', inPlay: 'Umbra Auras are destroyed instead of the enchanted creature, so a creature wearing one survives removal or a losing block once.' },
+      { name: 'Rebound', inPlay: 'Cast from hand, the spell is exiled and cast again for free at your next upkeep — two effects for one card.' },
+    ],
+  },
   SOM: {
     tagline: 'Mirrans and Phyrexians fight over a plane of metal: metalcraft decks pile up artifacts, and infect decks race to ten poison counters.',
     setting: 'Mirrodin, where the Phyrexian oil is quietly corrupting the metal plane and its people.',
