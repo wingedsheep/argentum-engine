@@ -1,0 +1,1 @@
+- #5032 The AI now reads "for each creature you control" amounts (Pennon Blade) as payoffs for a creature-heavy board, so deck building counts them fed beside creatures and unfed in creatureless piles; a creature-token count pays off token makers
