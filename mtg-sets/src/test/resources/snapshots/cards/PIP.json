@@ -3584,9 +3584,9 @@
                         "condition": {
                             "type": "Compare",
                             "left": {
-                                "type": "CardTypeEnteredUnderControlThisTurn",
+                                "type": "PermanentsEnteredUnderControlThisTurn",
                                 "player": "You",
-                                "cardType": "CREATURE"
+                                "filter": "creature"
                             },
                             "operator": "GTE",
                             "right": {

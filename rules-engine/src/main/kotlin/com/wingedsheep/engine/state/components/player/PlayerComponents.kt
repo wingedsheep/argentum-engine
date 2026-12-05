@@ -2279,9 +2279,32 @@ data class EnteredPermanentRecord(
      * whether the permanent now on the battlefield under [entityId] is the object that made this
      * entry or a later one (CR 400.7). Null on records from saved games that predate it.
      */
-    val entryTimestamp: Long? = null
+    val entryTimestamp: Long? = null,
+    /**
+     * The entering permanent's characteristics as it entered (projected types, colours, P/T, mana
+     * value, name, token status), so a filter can ask about the object long after it has left or
+     * changed — "an opponent had a green creature enter the battlefield under their control this
+     * turn" (Permafrost Trap) is matched against this. Null on records from saved games that
+     * predate it; [asSnapshot] rebuilds the type-and-token part from the other fields then.
+     */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val snapshot: com.wingedsheep.engine.state.components.stack.EntitySnapshot? = null
 ) {
     val isLand: Boolean get() = com.wingedsheep.sdk.core.CardType.LAND in cardTypes
+
+    /** The entry as an [com.wingedsheep.engine.state.components.stack.EntitySnapshot] a filter can match. */
+    fun asSnapshot(): com.wingedsheep.engine.state.components.stack.EntitySnapshot =
+        snapshot ?: com.wingedsheep.engine.state.components.stack.EntitySnapshot(
+            entityId = entityId,
+            subtypes = subtypes,
+            typeLine = com.wingedsheep.sdk.core.TypeLine(
+                cardTypes = cardTypes,
+                subtypes = subtypes.map { com.wingedsheep.sdk.core.Subtype(it) }.toSet()
+            ),
+            wasToken = isToken,
+            battlefieldEntryTimestamp = entryTimestamp,
+        )
 }
 
 /**
@@ -2301,8 +2324,9 @@ data class EnteredPermanentRecord(
  *    battlefield under your control this turn", Bioengineered Future) and the
  *    `PermanentTypeEnteredBattlefieldThisTurn` condition (Mechan Shieldmate's "as long as an
  *    artifact entered the battlefield under your control this turn").
- *  - [countOfType] → `DynamicAmount.CardTypeEnteredUnderControlThisTurn` ("if three or more
- *    artifacts entered the battlefield under your control this turn", Malcator, Purity Overseer).
+ *  - [entries] matched by filter → `DynamicAmount.PermanentsEnteredUnderControlThisTurn` ("if three
+ *    or more artifacts entered the battlefield under your control this turn", Malcator, Purity
+ *    Overseer; "if an opponent had a green creature enter …", Permafrost Trap).
  *  - [countTokens] → `TurnTracker.TOKENS_CREATED` ("activate only if you created a token this
  *    turn", Idol of Oblivion; "the number of tokens you created this turn", Thalisse, Reverent
  *    Medium) — a created token's entry is its creation (CR 111.2); a resolved permanent-spell copy

@@ -276,6 +276,12 @@ object SynergyAxes {
                     script.activatedAbilities.any { ability -> ability.restrictions.any(::spellsCastGate) }
                 }
             ) add(SynergyAxis.SPELLS)
+            // "Activate only if two or more creatures entered the battlefield under your control this
+            // turn" (Diamond City): the ability is dead until the deck's creatures arrive.
+            if (scripts.any { script ->
+                    script.activatedAbilities.any { ability -> ability.restrictions.any(::creaturesEnteredGate) }
+                }
+            ) add(SynergyAxis.CREATURES_ENTER)
             if (Keyword.PROWESS in card.keywords) add(SynergyAxis.SPELLS)
             // "Instant and sorcery spells cost {2} less to cast" (Arcane Melee), "instant and
             // sorcery spells you cast cost {1} less" (Goblin Electromancer): a discount that reaches
@@ -560,8 +566,8 @@ object SynergyAxes {
     private fun readsCreaturesEntered(condition: Condition?): Boolean = when (condition) {
         is Compare -> (condition.operator == ComparisonOperator.GTE || condition.operator == ComparisonOperator.GT) &&
             when (val left = condition.left) {
-                is DynamicAmount.CardTypeEnteredUnderControlThisTurn ->
-                    left.player == Player.You && left.cardType == CardType.CREATURE
+                is DynamicAmount.PermanentsEnteredUnderControlThisTurn ->
+                    left.player == Player.You && CardPredicate.IsCreature in left.filter.cardPredicates
                 is DynamicAmount.CardTypeEnteredUnderControlLastTurn ->
                     left.player == Player.You && left.cardType == CardType.CREATURE
                 else -> false
@@ -573,6 +579,12 @@ object SynergyAxes {
     private fun spellsCastGate(restriction: ActivationRestriction): Boolean = when (restriction) {
         is ActivationRestriction.OnlyIfCondition -> readsSpellsCastThisTurn(restriction.condition)
         is ActivationRestriction.All -> restriction.restrictions.any(::spellsCastGate)
+        else -> false
+    }
+
+    private fun creaturesEnteredGate(restriction: ActivationRestriction): Boolean = when (restriction) {
+        is ActivationRestriction.OnlyIfCondition -> readsCreaturesEntered(restriction.condition)
+        is ActivationRestriction.All -> restriction.restrictions.any(::creaturesEnteredGate)
         else -> false
     }
 

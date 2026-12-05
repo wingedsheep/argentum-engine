@@ -20167,15 +20167,22 @@ GTE, 1)` as an `interveningIf`.
 two single-subtype amounts would double-count a permanent carrying both. The singular facade is the
 ordinary one-tribe case.
 
-`CardTypeEnteredUnderControlThisTurn(player, cardType)` /
-`DynamicAmounts.cardTypeEnteredUnderControlThisTurn(cardType, player = Player.You)` — "the number of
-[card type]s that entered the battlefield under [player]'s control this turn", the card-type sibling of
-`SubtypeEnteredUnderControlThisTurn` over the same entry log. An entry counts if the permanent had the
-type in projected state as it entered (tokens included); it stays counted after the permanent leaves or
-loses the type, and a re-entry counts again (CR 400.7). Feed it to `Conditions.CompareAmounts` for a
-threshold — Malcator, Purity Overseer's "if three or more artifacts entered the battlefield under your
-control this turn" is `CompareAmounts(cardTypeEnteredUnderControlThisTurn(ARTIFACT), GTE, 3)` as an
-`interveningIf`. For "one or more" prefer `Conditions.PermanentTypeEnteredBattlefieldThisTurn`.
+`PermanentsEnteredUnderControlThisTurn(player, filter)` /
+`DynamicAmounts.permanentsEnteredUnderControlThisTurn(filter, player = Player.You)` — "the number of
+[filter] permanents that entered the battlefield under [player]'s control this turn", the filter-shaped
+sibling of `SubtypeEnteredUnderControlThisTurn` over the same entry log. Each entry freezes the
+permanent's characteristics as it entered (projected types, subtypes, colours, P/T, mana value, name,
+token status), and `filter` is matched against that snapshot — so an entry stays counted after the
+permanent leaves, changes controller or stops matching, and a re-entry counts again (CR 400.7).
+`player` names whose log is read (`Player.EachOpponent` sums every opponent's); a controller
+predicate in the filter is redundant. Feed it to `Conditions.CompareAmounts` for a threshold —
+Malcator, Purity Overseer's "if three or more artifacts entered the battlefield under your control
+this turn" is `CompareAmounts(permanentsEnteredUnderControlThisTurn(Artifact), GTE, 3)` as an
+`interveningIf`; Permafrost Trap's "if an opponent had a green creature enter the battlefield under
+their control this turn" is `CompareAmounts(permanentsEnteredUnderControlThisTurn(
+Creature.withColor(Color.GREEN), Player.EachOpponent), GTE, 1)` as a `SelfAlternativeCost` condition.
+For "one or more" of a bare card type under your control, `Conditions.PermanentTypeEnteredBattlefieldThisTurn`
+reads the same log.
 
 `CardTypeEnteredUnderControlLastTurn(player, cardType, excludeSource = false)` /
 `DynamicAmounts.cardTypeEnteredUnderControlLastTurn(cardType, player = Player.You, excludeSource = false)` —

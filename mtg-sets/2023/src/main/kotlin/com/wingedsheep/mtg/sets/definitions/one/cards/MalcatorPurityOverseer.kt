@@ -1,6 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.one.cards
 
-import com.wingedsheep.sdk.core.CardType
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.DynamicAmounts
@@ -47,7 +47,7 @@ val MalcatorPurityOverseer = card("Malcator, Purity Overseer") {
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.END)
         interveningIf = Conditions.CompareAmounts(
-            DynamicAmounts.cardTypeEnteredUnderControlThisTurn(CardType.ARTIFACT),
+            DynamicAmounts.permanentsEnteredUnderControlThisTurn(GameObjectFilter.Artifact),
             ComparisonOperator.GTE,
             3
         )

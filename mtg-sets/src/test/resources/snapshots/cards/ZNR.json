@@ -3103,9 +3103,9 @@
                 "interveningIf": {
                     "type": "Compare",
                     "left": {
-                        "type": "CardTypeEnteredUnderControlThisTurn",
+                        "type": "PermanentsEnteredUnderControlThisTurn",
                         "player": "ControllerOfTriggeringEntity",
-                        "cardType": "LAND"
+                        "filter": "land"
                     },
                     "operator": "GTE",
                     "right": {

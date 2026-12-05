@@ -1,6 +1,5 @@
 package com.wingedsheep.mtg.sets.definitions.znr.cards
 
-import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
@@ -42,7 +41,7 @@ val ConfoundingConundrum = card("Confounding Conundrum") {
     triggeredAbility {
         trigger = Triggers.a(GameObjectFilter.Land.opponentControls()).enters()
         interveningIf = Conditions.CompareAmounts(
-            DynamicAmounts.cardTypeEnteredUnderControlThisTurn(CardType.LAND, Player.ControllerOfTriggeringEntity),
+            DynamicAmounts.permanentsEnteredUnderControlThisTurn(GameObjectFilter.Land, Player.ControllerOfTriggeringEntity),
             ComparisonOperator.GTE,
             2
         )

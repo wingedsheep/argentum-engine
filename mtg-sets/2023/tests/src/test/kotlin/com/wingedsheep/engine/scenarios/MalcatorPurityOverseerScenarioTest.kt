@@ -13,7 +13,7 @@ import io.kotest.matchers.shouldBe
  * entered the battlefield under your control this turn, create a 3/3 colorless Phyrexian Golem
  * artifact creature token."
  *
- * Exercises `DynamicAmount.CardTypeEnteredUnderControlThisTurn(You, ARTIFACT)`: the ETB Golem token
+ * Exercises `DynamicAmount.PermanentsEnteredUnderControlThisTurn(You, Artifact)`: the ETB Golem token
  * itself is one of the three artifacts, and an artifact that has already left still counts.
  */
 class MalcatorPurityOverseerScenarioTest : ScenarioTestBase() {
