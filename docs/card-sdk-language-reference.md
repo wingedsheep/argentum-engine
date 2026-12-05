@@ -18637,7 +18637,7 @@ forbids `DynamicAmount.X` in card definitions.
   `manaSpentOnTriggeringSpell()`, `modesChosenOnTriggeringSpell()`, `lastKnownPlusOneCounters()`,
   `lastKnownCounterCount()`, `linkedExileCardCount()`, `linkedExileDistinctCardTypeCount()`,
   `targetCount()`, `additionalCostExiledCount()`, `permanentsTappedAsCost()`, `discardedAsCostTotalManaValue()`, `colorsSpentOnTriggeringSpell()`,
-  `xValueOfTriggeringSpell()`, `diedBatchTotalPower()`, `preventedDamage()`, `wouldBeDamage()`.
+  `xValueOfTriggeringSpell()`, `timesTriggeringSpellWasKicked()`, `diedBatchTotalPower()`, `preventedDamage()`, `wouldBeDamage()`.
 
 ### Math
 
@@ -19550,6 +19550,13 @@ Army just amassed by a sibling/action effect, or any cost-chosen entity. The plu
     mana value, where {X} counts as 0). Populated from `SpellCastEvent.xValue`; `0` for non-cast /
     no-{X} triggers. Pair with `SpellCastPredicate.HasXInCost`. Facade:
     `DynamicAmounts.xValueOfTriggeringSpell()`.
+  - `TIMES_TRIGGERING_SPELL_WAS_KICKED` — how many times the spell that fired the trigger was
+    kicked (Rumbling Aftershocks — "deal damage … equal to the number of times that spell was
+    kicked"): its multikicker count (CR 702.33c), the number of kicker costs paid for "kicker [A]
+    and/or [B]" (CR 702.33d), 1 for a single kicker. Populated from `SpellCastEvent.timesKicked`
+    and frozen as the trigger fires, so a spell countered in response still reads its count; `0`
+    for unkicked / non-cast triggers. Pair with `SpellCastPredicate.WasKicked`. Facade:
+    `DynamicAmounts.timesTriggeringSpellWasKicked()`.
   - `TRIGGER_SCRY_COUNT` — cards looked at by the scry **or surveil** that fired the trigger
     (Celeborn the Wise, Elrond Master of Healing). Equals the scry/surveil N parameter unless the
     library held fewer cards.

@@ -923,6 +923,12 @@ data class SpellCastEvent(
      * [ChoiceSlot.KICKED] only, so a bargained spell doesn't satisfy it).
      */
     val declaredCostSlot: ChoiceSlot? = null,
+    /**
+     * How many times this cast was kicked: the multikicker count (CR 702.33c), the number of
+     * kicker costs paid for "kicker [A] and/or [B]" (CR 702.33d), 1 for a single kicker, 0 when
+     * unkicked. Feeds `ContextPropertyKey.TIMES_TRIGGERING_SPELL_WAS_KICKED` (Rumbling Aftershocks).
+     */
+    val timesKicked: Int = 0,
     /** Total mana spent to cast this spell (for Expend trigger detection) */
     val totalManaSpent: Int = 0,
     /**

@@ -814,6 +814,14 @@ object DynamicAmounts {
     // =========================================================================
 
     /**
+     * The number of times the spell that fired this trigger was kicked (multikicker count, or the
+     * number of kicker costs paid) — Rumbling Aftershocks' "equal to the number of times that spell
+     * was kicked". Frozen as the trigger fires.
+     */
+    fun timesTriggeringSpellWasKicked(): DynamicAmount =
+        DynamicAmount.ContextProperty(ContextPropertyKey.TIMES_TRIGGERING_SPELL_WAS_KICKED)
+
+    /**
      * "X" — the value chosen for `{X}` on the spell that fired a spell-cast trigger (CR 601.2b).
      * Read inside the payoff of a `youCastSpell(requires = setOf(SpellCastPredicate.HasXInCost))`
      * trigger; e.g. Geometer's Arthropod "look at the top X cards of your library." `0` outside a
