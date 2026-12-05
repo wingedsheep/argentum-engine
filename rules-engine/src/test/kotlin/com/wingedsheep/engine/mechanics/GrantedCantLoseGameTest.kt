@@ -13,7 +13,7 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantCantLoseGame
-import com.wingedsheep.sdk.scripting.GrantOpponentsCantWinGame
+import com.wingedsheep.sdk.scripting.GrantCantWinGame
 import com.wingedsheep.sdk.scripting.GrantStaticAbility
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -35,8 +35,8 @@ class GrantedCantLoseGameTest : FunSpec({
         manaCost = "{0}"
         typeLine = "Enchantment — Aura"
         auraTarget = TargetObject(filter = TargetFilter.Creature)
-        staticAbility { ability = GrantStaticAbility(GrantCantLoseGame, filter = Filters.EnchantedCreature) }
-        staticAbility { ability = GrantStaticAbility(GrantOpponentsCantWinGame, filter = Filters.EnchantedCreature) }
+        staticAbility { ability = GrantStaticAbility(GrantCantLoseGame(), filter = Filters.EnchantedCreature) }
+        staticAbility { ability = GrantStaticAbility(GrantCantWinGame(), filter = Filters.EnchantedCreature) }
     }
 
     val host = card("Lockward Host") {
@@ -74,8 +74,8 @@ class GrantedCantLoseGameTest : FunSpec({
         typeLine = "Instant"
         spell {
             val t = target(TargetFilter.Creature)
-            effect = Effects.GrantStaticAbility(GrantCantLoseGame, t, Duration.Permanent) then
-                Effects.GrantStaticAbility(GrantOpponentsCantWinGame, t, Duration.Permanent)
+            effect = Effects.GrantStaticAbility(GrantCantLoseGame(), t, Duration.Permanent) then
+                Effects.GrantStaticAbility(GrantCantWinGame(), t, Duration.Permanent)
         }
     }
 

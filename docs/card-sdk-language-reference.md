@@ -3720,7 +3720,7 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   - `ownedActivatedAbilities` are abilities the emblem **itself** has, as opposed to `grantedActivatedAbilities`, which it hands to each permanent in `groupFilter`. Karn, Living Legacy's −7 — "Tap an untapped artifact you control: This emblem deals 1 damage to any target." — is `ownedActivatedAbilities = listOf(grantedActivatedAbility { cost = Costs.TapPermanents(1, GameObjectFilter.Artifact); … Effects.DealDamage(1, anyTarget) })`. The emblem's controller activates it at instant speed from the command zone (CR 114.4), the emblem is the ability's source (so "this emblem deals damage" names it), and since an emblem is not a permanent (CR 114.5) nothing that stops a *permanent's* abilities reaches it — only a player-wide prohibition does. The engine gives such an emblem a characteristic-less `CardComponent` (CR 114.3) so the activation pipeline treats it like any source; the client activates it from the emblem's badge.
   - A battlefield-scope `GrantWard` in `ownedStaticAbilities` is a ward grant from the emblem — "Knights you control get +1/+0 and have ward {1}" (Teferi Akosa of Zhalfir's −2) is `groupFilter = <Knights you control>, powerBonus = 1, ownedStaticAbilities = listOf(GrantWard(WardCost.Mana("{1}"), <Knights you control>))`. The ward trigger reads it exactly as a grant printed on a permanent the emblem's controller controls (`BattlefieldStaticsIndex` collects it alongside the battlefield walk), and the emblem projects the WARD keyword onto the group itself — don't also list `WARD` in `grantedKeywords`.
   - A `PlayersCantCastSpells` in `ownedStaticAbilities` is a cast prohibition the emblem has — Narset Transcendent's −9 "Your opponents can't cast noncreature spells" is `ownedStaticAbilities = listOf(PlayersCantCastSpells(affected = Player.EachOpponent, spellFilter = GameObjectFilter.Noncreature))`. The cast-legality chokepoint (`CastPermissionUtils.castProhibition`, behind every cast enumerator and `CastValidator`) walks `GameState.emblemStaticHolders` beside the battlefield, with the emblem as the restriction's source and its controller as "you", so `affected`, `fromZones`, `condition` and a source-relative `spellFilter` all read as they do on a permanent.
-  - `GrantCantLoseGame` and `GrantOpponentsCantWinGame` in `ownedStaticAbilities` — bare or behind a `ConditionalStaticAbility` gate — are honoured by every loss and win check (`playerCantLoseGame` / `playerCantWinGame` read emblems through `ControllerGrants.anyEmblemGranting`). The gate is re-evaluated on each check with the emblem as source and its controller as "you": Gideon of the Trials' 0 is `ownedStaticAbilities = listOf(ConditionalStaticAbility(GrantCantLoseGame, gideon), ConditionalStaticAbility(GrantOpponentsCantWinGame, gideon))` with `gideon = Conditions.YouControl(GameObjectFilter.Planeswalker.withSubtype("Gideon"))`.
+  - `GrantCantLoseGame` and `GrantCantWinGame` in `ownedStaticAbilities` — bare or behind a `ConditionalStaticAbility` gate — are honoured by every loss and win check (`playerCantLoseGame` / `playerCantWinGame` read emblems through `ControllerGrants.anyEmblemGranting`). The gate is re-evaluated on each check with the emblem as source and its controller as "you": Gideon of the Trials' 0 is `ownedStaticAbilities = listOf(ConditionalStaticAbility(GrantCantLoseGame(), gideon), ConditionalStaticAbility(GrantCantWinGame(), gideon))` with `gideon = Conditions.YouControl(GameObjectFilter.Planeswalker.withSubtype("Gideon"))`.
   - `ownedReplacementEffects` are replacement effects the emblem **itself** has, read beside the battlefield by the life-total replacements — the damage→life-loss scans (`LifeLossFloor`, `ModifyLifeLoss`) and the read sites that go through `ActiveReplacements` (`ReplaceLifeReductionToZero`, token-creation replacements, `LoyaltyDamageFloor`). Other replacement families (`ReplacementEffectProcessor`'s draw/zone-change domain, damage prevention/amplification, enters-tapped, life payment) still walk only the battlefield, so an emblem holding one of those would do nothing until its scan learns emblems; the emblem's controller is "you". Serra the Benevolent's −6 — "If you control a creature, damage that would reduce your life total to less than 1 reduces it to 1 instead." — is `ownedReplacementEffects = listOf(LifeLossFloor(1, restrictions = listOf(Conditions.YouControl(GameObjectFilter.Creature)), appliesTo = LifeLossEvent(Player.You)))`, Worship's replacement held by an emblem.
 
 ### Ability granting
@@ -11717,7 +11717,7 @@ staticAbility {
   the opponent's hand. `ability` is typed `ProjectedStaticAbility` — the sealed marker for kinds whose engine
   read consults the holder's projected statics (`ProjectedState.getStaticAbilities`): every implementor of
   `ProjectedStaticAbility` in `docs/sdk-index.md` — among them `NoMaximumHandSize`, `Enlist`, `GrantCantLoseGame`,
-  `GrantOpponentsCantWinGame`, `GrantAdditionalLandDrop`, `MayPlayLandsFromGraveyard` and `ModifySpellCost` (Cloudsteel Kirin: "Equipped
+  `GrantCantWinGame`, `GrantAdditionalLandDrop`, `MayPlayLandsFromGraveyard` and `ModifySpellCost` (Cloudsteel Kirin: "Equipped
   creature has 'You can't lose the game and your opponents can't win the game'" is one `GrantStaticAbility` per
   clause over `Filters.EquippedCreature`). A granted `ModifySpellCost` is one modifier per holder, read relative to
   that holder — Jubilant Skybonder's "Creatures you control with flying have 'Spells your opponents cast that target
@@ -12100,7 +12100,7 @@ staticAbility {
   granted mana ability switches on/off continuously with the host's type.
   The same holds for the **player-level controller grants** — `GrantShroudToController`,
   `GrantHexproofToController`, `GrantProtectionToController`, `OpponentsCantCauseYouTo`,
-  `GrantCantLoseGame`, `GrantOpponentsCantWinGame`, `GrantCantLoseGameFromLife`, `DamageToYouAsThoughInfect`,
+  `GrantCantLoseGame`, `GrantCantWinGame`, `GrantCantLoseGameFromLife`, `DamageToYouAsThoughInfect`,
   `StationUsingToughness`,
   `CantBeTargetedByOpponentAbilities`. Those are stamped as marker components once, as the permanent
   enters, rather than projected each pass, so the gate travels on the marker and every reader
@@ -13680,21 +13680,28 @@ staticAbility {
   `CleanupPhaseManager` (via `RoomFaceStatics` for the printed case, plus granted instances), not a
   Rule 613 projection. Only the cleanup removal is suppressed — regeneration and "remove all damage"
   effects still clear the damage. Add with `staticAbility { ability = DamagePersistsThroughCleanup }`.
-- `GrantCantLoseGame` — controller "can't lose the game" while this permanent is on the battlefield
-  (Lich's Mastery, Platinum Angel). Suppresses *all* loss conditions for that player (0-or-less life,
-  poison, empty-library draw, effect losses); opponents can still win via "you win the game" effects.
-  Projected to `GrantsCantLoseGameComponent`, read by every player-loss SBA via `playerCantLoseGame`.
-  Also a `ProjectedStaticAbility`: granted to a creature by the `GrantStaticAbility` static (Cloudsteel Kirin's
-  equipped creature), it protects the *holder's* controller, read off projection
-  (`ControllerGrants.anyHoldingProjected`), and ends with the grant. A one-shot `Effects.GrantStaticAbility` of it
-  lowers the same way (The Book of Exalted Deeds: target Angel gains it with `Duration.Permanent`), so the lock
+- `GrantCantLoseGame(affected = Player.You)` — "[affected] can't lose the game" while this permanent is on the
+  battlefield, relative to its controller. `Player.You` (the default): Lich's Mastery, Platinum Angel.
+  `Player.EachOpponent`: Abyssal Persecutor's "your opponents can't lose the game" — an opponent at 0 or less life
+  stays in until it leaves, then loses to the state-based action. Suppresses *all* loss conditions for an affected
+  player (0-or-less life, poison, empty-library draw, effect losses), never a concession; winning is the separate
+  `GrantCantWinGame`. CR 810.8a: where players win and lose as a team, an affected player's whole team can't lose.
+  Projected to `GrantsCantLoseGameComponent` (which carries `affected`), read by every player-loss SBA via
+  `playerCantLoseGame`. Also a `ProjectedStaticAbility`: granted to a creature by the `GrantStaticAbility` static
+  (Cloudsteel Kirin's equipped creature), it reaches from the *holder's* controller, read off projection
+  (`ControllerGrants.anyHoldingProjectedWhere`), and ends with the grant. A one-shot `Effects.GrantStaticAbility` of
+  it lowers the same way (The Book of Exalted Deeds: target Angel gains it with `Duration.Permanent`), so the lock
   lasts until that creature leaves the battlefield.
-- `GrantOpponentsCantWinGame` — the complementary half: an effect that would make an *opponent* of this
-  permanent's controller win the game does nothing at all (Herald of Eternal Dawn, "You can't lose the
-  game and your opponents can't win the game" — pair it with `GrantCantLoseGame` for the full lock).
-  The win fizzles outright, so it also doesn't collaterally eliminate that opponent's other opponents.
-  Projected to `GrantsOpponentsCantWinGameComponent`, read by `WinGameExecutor` via `playerCantWinGame`
-  (team-aware: a teammate's permanent never restricts you). Grantable like `GrantCantLoseGame`.
+- `GrantCantWinGame(affected = Player.EachOpponent)` — "[affected] can't win the game", relative to this
+  permanent's controller: an effect that would make an affected player win does nothing at all.
+  `Player.EachOpponent` (the default): Herald of Eternal Dawn, Platinum Angel ("You can't lose the game and your
+  opponents can't win the game" — pair it with `GrantCantLoseGame()` for the full lock). `Player.You`: Abyssal
+  Persecutor ("You can't win the game and your opponents can't lose the game" =
+  `GrantCantWinGame(Player.You)` + `GrantCantLoseGame(Player.EachOpponent)`). The win fizzles outright, so it also
+  doesn't collaterally eliminate the would-be winner's other opponents; the last player standing still wins
+  (CR 104.2a). Projected to `GrantsCantWinGameComponent`, read by `WinGameExecutor` via `playerCantWinGame`
+  (team-aware: a teammate's permanent is never an opponent's; a "you" grant reaches the whole team where players win
+  and lose as a team). Grantable like `GrantCantLoseGame`.
 - `GrantCantLoseGameFromLife` — the narrow sibling: controller "doesn't lose the game for having 0 or
   less life" (CR 704.5a) only. Poison, empty-library, and effect-based losses still apply — including a
   card's own `Effects.LoseGame`. Marina Vendrell's Grimoire ("…and don't lose the game for having 0 or
@@ -21955,7 +21962,7 @@ are their printed spellings (`CounterType.printed`). Text converts back only thr
 - `vitality` (`CounterType.VITALITY`): LEA — Living Artifact. Passive spendable store with no inherent rule: its `Triggers.you.isDealtDamage()` trigger adds `DynamicAmounts.triggerDamageAmount()` of them, and its upkeep trigger may remove one to gain 1 life. The passive-counter badge displays its count.
 - `void` (`CounterType.VOID`): AFR — Sphere of Annihilation. Passive tally with no inherent rule: `EntersWithDynamicCounters(VOID, xValue())` sets it, and the upkeep trigger snapshots it with `storeNumber(countersOnSelf(VOID))` before exiling everything whose mana value is at most that number (`CardPredicate.ManaValueAtMostDynamic(slot.amount)`). The passive-counter badge displays its count.
 - `harmony` (`CounterType.HARMONY`): AFR — Instrument of the Bards. Passive tally with no inherent rule: its optional upkeep trigger adds one, and its search ability finds a creature card with `CardPredicate.ManaValueEqualsDynamic(DynamicAmounts.countersOnSelf(HARMONY))`. The passive-counter badge displays its count.
-- `enlightened` (`CounterType.ENLIGHTENED`): AFR — The Book of Exalted Deeds. A pure marker nothing reads: the Book's sorcery-speed ability puts one on target Angel alongside two permanent `Effects.GrantStaticAbility` grants (`GrantCantLoseGame`, `GrantOpponentsCantWinGame`). The passive-counter badge displays its count.
+- `enlightened` (`CounterType.ENLIGHTENED`): AFR — The Book of Exalted Deeds. A pure marker nothing reads: the Book's sorcery-speed ability puts one on target Angel alongside two permanent `Effects.GrantStaticAbility` grants (`GrantCantLoseGame`, `GrantCantWinGame`). The passive-counter badge displays its count.
 - `petrification` (`CounterType.PETRIFICATION`): M13 — Xathrid Gorgon. A pure marker nothing reads: the Gorgon's tap ability puts one on target creature alongside four permanent grants (`Effects.GrantKeyword(DEFENDER)`, `Effects.AddCardType("ARTIFACT")`, `Effects.ChangeColor(emptySet())` and `Effects.GrantStaticAbility(PreventActivatedAbilities(Permanent.sourceItself()))`, all `Duration.Permanent`), so removing the counter undoes nothing. The passive-counter badge displays its count.
 - `pressure` (`CounterType.PRESSURE`): M13 — Hellion Crucible. Passive tally with no inherent rule: `{1}{R}, {T}` adds one with `Effects.AddCounters(PRESSURE, 1, EffectTarget.Self)`, and the token ability pays `Costs.Composite(Costs.Mana("{1}{R}"), Costs.Tap, Costs.RemoveCounterFromSelf(PRESSURE, 2), Costs.SacrificeSelf)`. The passive-counter badge displays its count.
 - `phyresis` (`CounterType.PHYRESIS`): DMU — Weatherlight Compleated. Passive tally with no inherent rule; `Conditions.SourceCounterCountAtLeast(PHYRESIS, 4)` gates its conditional Phyrexian-creature type change and `…AtLeast(PHYRESIS, 7)` its draw-or-scry branch. The passive-counter badge displays its count.

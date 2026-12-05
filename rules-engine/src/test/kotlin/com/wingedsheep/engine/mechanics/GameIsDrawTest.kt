@@ -13,7 +13,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GrantCantLoseGame
-import com.wingedsheep.sdk.scripting.GrantOpponentsCantWinGame
+import com.wingedsheep.sdk.scripting.GrantCantWinGame
 import com.wingedsheep.sdk.scripting.GrantStaticAbility
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -49,8 +49,8 @@ class GameIsDrawTest : FunSpec({
         manaCost = "{0}"
         typeLine = "Enchantment — Aura"
         auraTarget = TargetObject(filter = TargetFilter.Creature)
-        staticAbility { ability = GrantStaticAbility(GrantCantLoseGame, filter = Filters.EnchantedCreature) }
-        staticAbility { ability = GrantStaticAbility(GrantOpponentsCantWinGame, filter = Filters.EnchantedCreature) }
+        staticAbility { ability = GrantStaticAbility(GrantCantLoseGame(), filter = Filters.EnchantedCreature) }
+        staticAbility { ability = GrantStaticAbility(GrantCantWinGame(), filter = Filters.EnchantedCreature) }
     }
 
     val host = card("Draw Lockward Host") {

@@ -373,6 +373,7 @@ object AiCardRating {
         IntentTag.TOKEN_THEFT to "Takes opponents' tokens",
         IntentTag.DISCARD_SHIELD to "Keeps cards an effect discards",
         IntentTag.GAME_WIN to "Wins the game outright",
+        IntentTag.GAME_END_DENIAL to "Can't win / opponents can't lose while out",
         IntentTag.EXTRA_TURN to "Takes an extra turn",
         IntentTag.EXTRA_COMBAT to "Gets an extra combat",
         IntentTag.TURN_CONTROL to "Controls an opponent's next turn",

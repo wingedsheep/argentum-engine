@@ -4,7 +4,7 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GrantCantLoseGame
-import com.wingedsheep.sdk.scripting.GrantOpponentsCantWinGame
+import com.wingedsheep.sdk.scripting.GrantCantWinGame
 
 /**
  * Herald of Eternal Dawn
@@ -18,7 +18,7 @@ import com.wingedsheep.sdk.scripting.GrantOpponentsCantWinGame
  *
  * The two clauses are modeled as separate static abilities: [GrantCantLoseGame] protects the
  * controller from losing (life 0, poison, empty draw, and card effects) and
- * [GrantOpponentsCantWinGame] fizzles any effect that would make an opponent win outright.
+ * [GrantCantWinGame] fizzles any effect that would make an opponent win outright.
  */
 val HeraldOfEternalDawn = card("Herald of Eternal Dawn") {
     manaCost = "{4}{W}{W}{W}"
@@ -33,10 +33,10 @@ val HeraldOfEternalDawn = card("Herald of Eternal Dawn") {
     keywords(Keyword.FLASH, Keyword.FLYING)
 
     staticAbility {
-        ability = GrantCantLoseGame
+        ability = GrantCantLoseGame()
     }
     staticAbility {
-        ability = GrantOpponentsCantWinGame
+        ability = GrantCantWinGame()
     }
 
     metadata {

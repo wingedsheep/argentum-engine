@@ -842,13 +842,16 @@ data class CardsInZonesCantBeTargeted(
 }
 
 /**
- * You can't lose the game.
- * Grants the "can't lose the game" effect to the permanent's controller.
- * Used for Lich's Mastery, Platinum Angel, etc.
+ * "[affected] can't lose the game", relative to the holder's controller.
  *
- * When active, prevents all game loss conditions: life at 0 or less,
- * 10+ poison counters, drawing from empty library, and card effects.
- * Note: opponents can still WIN the game via effects that say so.
+ * - `Player.You` (the default) — "You can't lose the game": Platinum Angel, Lich's Mastery.
+ * - `Player.EachOpponent` — "Your opponents can't lose the game": Abyssal Persecutor, whose
+ *   drawback keeps an opponent at 0 or less life in the game until it leaves.
+ *
+ * When active, every loss of an affected player is suppressed: life at 0 or less, 10+ poison
+ * counters, drawing from an empty library, and "loses the game" effects. Winning is a separate
+ * axis — see [GrantCantWinGame]. CR 810.8a: where players win and lose as a team, an affected
+ * player's whole team can't lose.
  *
  * A [ProjectedStaticAbility], so an Equipment or Aura can grant it to the creature it's attached
  * to through [GrantStaticAbility] ("Equipped creature has 'You can't lose the game …'", Cloudsteel
@@ -856,26 +859,49 @@ data class CardsInZonesCantBeTargeted(
  */
 @SerialName("GrantCantLoseGame")
 @Serializable
-data object GrantCantLoseGame : ProjectedStaticAbility {
-    override val description: String = "You can't lose the game"
+data class GrantCantLoseGame(
+    val affected: Player = Player.You
+) : ProjectedStaticAbility {
+    init {
+        require(affected is Player.You || affected is Player.EachOpponent) {
+            "GrantCantLoseGame supports Player.You and Player.EachOpponent, not $affected"
+        }
+    }
+
+    override val description: String = when (affected) {
+        is Player.You -> "You can't lose the game"
+        else -> "Your opponents can't lose the game"
+    }
 }
 
 /**
- * Your opponents can't win the game.
- * Grants the "opponents can't win the game" effect from the permanent's controller.
- * Used for Herald of Eternal Dawn, etc.
+ * "[affected] can't win the game", relative to the holder's controller.
  *
- * When active, any effect that would cause an opponent of the controller to win the game
- * (e.g. an alternate "you win the game" win condition) does nothing at all — so it also
- * doesn't collaterally eliminate the winner's *other* opponents. This is distinct from, and
- * complementary to, [GrantCantLoseGame] on the same permanent: can't-lose protects the
- * controller from being made to lose, while this clause fizzles the opponent's win outright.
- * Grantable through [GrantStaticAbility] like [GrantCantLoseGame].
+ * - `Player.EachOpponent` (the default) — "Your opponents can't win the game": Platinum Angel,
+ *   Herald of Eternal Dawn.
+ * - `Player.You` — "You can't win the game": Abyssal Persecutor.
+ *
+ * When active, an effect that would make an affected player win the game does nothing at all — so
+ * it also doesn't collaterally eliminate the would-be winner's other opponents. It never stops the
+ * last player standing from winning (CR 104.2a overrides it). Complementary to [GrantCantLoseGame]
+ * on the same permanent. CR 810.8a: where players win and lose as a team, an affected player's
+ * whole team can't win. Grantable through [GrantStaticAbility] like [GrantCantLoseGame].
  */
-@SerialName("GrantOpponentsCantWinGame")
+@SerialName("GrantCantWinGame")
 @Serializable
-data object GrantOpponentsCantWinGame : ProjectedStaticAbility {
-    override val description: String = "Your opponents can't win the game"
+data class GrantCantWinGame(
+    val affected: Player = Player.EachOpponent
+) : ProjectedStaticAbility {
+    init {
+        require(affected is Player.You || affected is Player.EachOpponent) {
+            "GrantCantWinGame supports Player.You and Player.EachOpponent, not $affected"
+        }
+    }
+
+    override val description: String = when (affected) {
+        is Player.You -> "You can't win the game"
+        else -> "Your opponents can't win the game"
+    }
 }
 
 /**

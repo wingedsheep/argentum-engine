@@ -9,13 +9,14 @@ import com.wingedsheep.engine.mechanics.sba.StateBasedActionCheck
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.GrantsCantLoseGameComponent
 import com.wingedsheep.engine.state.components.battlefield.GrantsCantLoseGameFromLifeComponent
-import com.wingedsheep.engine.state.components.battlefield.GrantsOpponentsCantWinGameComponent
+import com.wingedsheep.engine.state.components.battlefield.GrantsCantWinGameComponent
 import com.wingedsheep.engine.state.components.identity.LifeTotalComponent
 import com.wingedsheep.engine.state.components.player.LossReason
 import com.wingedsheep.engine.state.components.player.PlayerLostComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GrantCantLoseGame
-import com.wingedsheep.sdk.scripting.GrantOpponentsCantWinGame
+import com.wingedsheep.sdk.scripting.GrantCantWinGame
+import com.wingedsheep.sdk.scripting.references.Player
 
 /**
  * 704.5a - A player with 0 or less life loses the game.
@@ -55,15 +56,36 @@ class PlayerLifeLossCheck(
 }
 
 internal fun playerCantLoseGame(state: GameState, playerId: EntityId, predicateEvaluator: PredicateEvaluator): Boolean {
-    // CR 810.8a — "if an effect says a player can't lose the game, that player's team can't lose":
-    // a can't-lose grant controlled by any teammate protects the whole team. This team-wide reach
-    // only applies when players win/lose as a team (2HG); in Team vs. Team (CR 808) and non-team
-    // games the grant protects only its own controller.
-    val team = (if (state.format.playersWinLoseAsTeam) state.teamOf(playerId) else listOf(playerId))
-        .toHashSet()
-    return ControllerGrants.anyGranting<GrantsCantLoseGameComponent>(state, predicateEvaluator = predicateEvaluator) { it in team } ||
-        ControllerGrants.anyHoldingProjected<GrantCantLoseGame>(state) { it in team } ||
-        ControllerGrants.anyEmblemGranting<GrantCantLoseGame>(state, predicateEvaluator = predicateEvaluator) { it in team }
+    val reach = GameOutcomeReach(state, playerId)
+    return ControllerGrants.anyGrantingWhere<GrantsCantLoseGameComponent>(state, predicateEvaluator = predicateEvaluator) { marker, controller ->
+        reach.covers(marker.affected, controller)
+    } ||
+        ControllerGrants.anyHoldingProjectedWhere<GrantCantLoseGame>(state) { ability, controller -> reach.covers(ability.affected, controller) } ||
+        ControllerGrants.anyEmblemGrantingWhere<GrantCantLoseGame>(state, predicateEvaluator = predicateEvaluator) { ability, controller ->
+            reach.covers(ability.affected, controller)
+        }
+}
+
+/**
+ * Who a "[affected] can't lose / can't win the game" grant controlled by `controller` reaches, seen
+ * from [playerId]: `Player.You` reaches the controller, `Player.EachOpponent` the controller's
+ * opponents.
+ *
+ * CR 810.8a — "if an effect says that a player can't lose [win] the game, that player's team can't
+ * lose [win]": where players win and lose as a team (2HG), a "you" grant controlled by any teammate
+ * reaches the whole team. In Team vs. Team (CR 808) and non-team games it reaches its controller
+ * only. [GameState.getOpponents] is team-aware, so a teammate's permanent never counts as an
+ * opponent's.
+ */
+private class GameOutcomeReach(state: GameState, playerId: EntityId) {
+    private val team = (if (state.format.playersWinLoseAsTeam) state.teamOf(playerId) else listOf(playerId)).toHashSet()
+    private val opponents = state.getOpponents(playerId).toHashSet()
+
+    fun covers(affected: Player, controller: EntityId): Boolean = when (affected) {
+        is Player.You -> controller in team
+        is Player.EachOpponent -> controller in opponents
+        else -> false
+    }
 }
 
 /**
@@ -84,14 +106,18 @@ internal fun playerCantLoseGameFromLife(state: GameState, playerId: EntityId, pr
 }
 
 /**
- * True when [playerId] can't win the game because one of its opponents controls a permanent
- * granting "your opponents can't win the game" (Herald of Eternal Dawn). Consulted by the win
- * path so an effect that would make [playerId] win does nothing. [GameState.getOpponents] is
- * team-aware, so a teammate of [playerId] never counts as the source of this restriction.
+ * True when [playerId] can't win the game: a permanent or emblem grants "your opponents can't win
+ * the game" from one of its opponents (Platinum Angel, Herald of Eternal Dawn), or "you can't win
+ * the game" from [playerId] or — where players win and lose as a team — a teammate (Abyssal
+ * Persecutor). Consulted by the win path so an effect that would make [playerId] win does nothing.
  */
 internal fun playerCantWinGame(state: GameState, playerId: EntityId, predicateEvaluator: PredicateEvaluator): Boolean {
-    val opponents = state.getOpponents(playerId).toHashSet()
-    return ControllerGrants.anyGranting<GrantsOpponentsCantWinGameComponent>(state, predicateEvaluator = predicateEvaluator) { it in opponents } ||
-        ControllerGrants.anyHoldingProjected<GrantOpponentsCantWinGame>(state) { it in opponents } ||
-        ControllerGrants.anyEmblemGranting<GrantOpponentsCantWinGame>(state, predicateEvaluator = predicateEvaluator) { it in opponents }
+    val reach = GameOutcomeReach(state, playerId)
+    return ControllerGrants.anyGrantingWhere<GrantsCantWinGameComponent>(state, predicateEvaluator = predicateEvaluator) { marker, controller ->
+        reach.covers(marker.affected, controller)
+    } ||
+        ControllerGrants.anyHoldingProjectedWhere<GrantCantWinGame>(state) { ability, controller -> reach.covers(ability.affected, controller) } ||
+        ControllerGrants.anyEmblemGrantingWhere<GrantCantWinGame>(state, predicateEvaluator = predicateEvaluator) { ability, controller ->
+            reach.covers(ability.affected, controller)
+        }
 }

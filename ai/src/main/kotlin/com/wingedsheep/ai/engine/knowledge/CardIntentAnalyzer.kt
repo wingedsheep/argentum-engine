@@ -36,7 +36,7 @@ import com.wingedsheep.sdk.scripting.ReplacementEffect
 import com.wingedsheep.sdk.scripting.SpellCostTarget
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.ControlEnchantedPermanent
-import com.wingedsheep.sdk.scripting.GrantOpponentsCantWinGame
+import com.wingedsheep.sdk.scripting.GrantCantWinGame
 import com.wingedsheep.sdk.scripting.GrantCantLoseGame
 import com.wingedsheep.sdk.scripting.CantBeBlocked
 import com.wingedsheep.sdk.scripting.CantBeBlockedBy
@@ -4718,8 +4718,12 @@ object CardIntentAnalyzer {
         is ConditionalStaticAbility -> tagsOf(static.ability)
         // "You can't lose the game and your opponents can't win the game" (Platinum Angel, Gideon of
         // the Trials' emblem): a shield over its controller rather than any permanent — the game
-        // can't be taken from them while it holds.
-        is GrantCantLoseGame, is GrantOpponentsCantWinGame -> setOf(IntentTag.PROTECTION)
+        // can't be taken from them while it holds. Pointed the other way — Abyssal Persecutor's "you
+        // can't win the game and your opponents can't lose the game" — it is the body's price.
+        is GrantCantLoseGame ->
+            setOf(if (static.affected == Player.You) IntentTag.PROTECTION else IntentTag.GAME_END_DENIAL)
+        is GrantCantWinGame ->
+            setOf(if (static.affected == Player.EachOpponent) IntentTag.PROTECTION else IntentTag.GAME_END_DENIAL)
         // "You don't lose the game for having 0 or less life" (Phyrexian Unlife, Lich, Marina
         // Vendrell's Grimoire): the narrower shield — damage and drain can't finish its controller
         // off. Phyrexian Unlife's "damage is dealt to you as though its source had infect" beside it

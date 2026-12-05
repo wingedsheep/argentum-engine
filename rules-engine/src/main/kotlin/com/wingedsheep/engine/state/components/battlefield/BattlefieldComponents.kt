@@ -12,6 +12,7 @@ import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.events.DamageType
 import com.wingedsheep.sdk.scripting.predicates.DamageRecipientKind
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
+import com.wingedsheep.sdk.scripting.references.Player
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -1343,8 +1344,9 @@ data class GrantsDiscardImmunityComponent(
 ) : Component, ControllerGrantMarker
 
 /**
- * Marks a permanent as granting "can't lose the game" to its controller.
- * Used for Lich's Mastery: "You can't lose the game."
+ * Marks a permanent as granting "[affected] can't lose the game", relative to its controller —
+ * `Player.You` for Lich's Mastery's "You can't lose the game", `Player.EachOpponent` for Abyssal
+ * Persecutor's "your opponents can't lose the game".
  * When the permanent leaves the battlefield, the component goes with it — no cleanup needed.
  *
  * See [ControllerGrantMarker] for why [condition] travels on the marker; read through
@@ -1352,22 +1354,25 @@ data class GrantsDiscardImmunityComponent(
  */
 @Serializable
 data class GrantsCantLoseGameComponent(
-    override val condition: Condition? = null
+    override val condition: Condition? = null,
+    val affected: Player = Player.You,
 ) : Component, ControllerGrantMarker
 
 /**
- * Marks a permanent as granting "your opponents can't win the game" from its controller.
- * Used for Herald of Eternal Dawn: "your opponents can't win the game."
+ * Marks a permanent as granting "[affected] can't win the game", relative to its controller —
+ * `Player.EachOpponent` for Herald of Eternal Dawn's "your opponents can't win the game",
+ * `Player.You` for Abyssal Persecutor's "you can't win the game".
  * Read by the win path ([com.wingedsheep.engine.handlers.effects.player.WinGameExecutor] via
  * [com.wingedsheep.engine.mechanics.sba.player.playerCantWinGame]): an effect that would make an
- * opponent of this permanent's controller win the game does nothing.
+ * affected player win the game does nothing.
  * When the permanent leaves the battlefield, the component goes with it — no cleanup needed.
  *
  * See [ControllerGrantMarker] for why [condition] travels on the marker.
  */
 @Serializable
-data class GrantsOpponentsCantWinGameComponent(
-    override val condition: Condition? = null
+data class GrantsCantWinGameComponent(
+    override val condition: Condition? = null,
+    val affected: Player = Player.EachOpponent,
 ) : Component, ControllerGrantMarker
 
 /**

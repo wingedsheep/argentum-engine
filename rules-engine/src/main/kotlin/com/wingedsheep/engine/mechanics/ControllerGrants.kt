@@ -76,11 +76,23 @@ object ControllerGrants {
         predicateEvaluator: PredicateEvaluator,
         crossinline controllerMatches: (EntityId) -> Boolean
     ): Boolean where M : Component, M : ControllerGrantMarker =
+        anyGrantingWhere<M>(state, predicateEvaluator = predicateEvaluator) { _, controllerId -> controllerMatches(controllerId) }
+
+    /**
+     * [anyGranting] for markers that carry their own scope (who the grant reaches): [matches] sees
+     * the marker beside its controller. "Your opponents can't lose the game" (Abyssal Persecutor)
+     * reaches different players than "you can't lose the game" on the same marker type.
+     */
+    inline fun <reified M> anyGrantingWhere(
+        state: GameState,
+        predicateEvaluator: PredicateEvaluator,
+        crossinline matches: (marker: M, controllerId: EntityId) -> Boolean
+    ): Boolean where M : Component, M : ControllerGrantMarker =
         state.getBattlefield().any { entityId ->
             val container = state.getEntity(entityId) ?: return@any false
             val marker = container.get<M>() ?: return@any false
             val controllerId = granterController(state, entityId) ?: return@any false
-            controllerMatches(controllerId) && isGrantingNow(state, entityId, marker, predicateEvaluator = predicateEvaluator)
+            matches(marker, controllerId) && isGrantingNow(state, entityId, marker, predicateEvaluator = predicateEvaluator)
         }
 
     /**
@@ -98,11 +110,19 @@ object ControllerGrants {
     inline fun <reified A : ProjectedStaticAbility> anyHoldingProjected(
         state: GameState,
         crossinline controllerMatches: (EntityId) -> Boolean
+    ): Boolean = anyHoldingProjectedWhere<A>(state) { _, controllerId -> controllerMatches(controllerId) }
+
+    /** [anyHoldingProjected] for abilities that carry their own scope — see [anyGrantingWhere]. */
+    inline fun <reified A : ProjectedStaticAbility> anyHoldingProjectedWhere(
+        state: GameState,
+        crossinline matches: (ability: A, controllerId: EntityId) -> Boolean
     ): Boolean {
         val projected = state.projectedState
         return state.getBattlefield().any { entityId ->
-            projected.getStaticAbilities(entityId).any { it is A } &&
-                granterController(state, entityId)?.let { controllerMatches(it) } == true
+            val held = projected.getStaticAbilities(entityId).filterIsInstance<A>()
+            if (held.isEmpty()) return@any false
+            val controllerId = granterController(state, entityId) ?: return@any false
+            held.any { matches(it, controllerId) }
         }
     }
 
@@ -121,16 +141,25 @@ object ControllerGrants {
         state: GameState,
         predicateEvaluator: PredicateEvaluator,
         crossinline controllerMatches: (EntityId) -> Boolean
+    ): Boolean = anyEmblemGrantingWhere<A>(state, predicateEvaluator = predicateEvaluator) { _, controllerId ->
+        controllerMatches(controllerId)
+    }
+
+    /** [anyEmblemGranting] for abilities that carry their own scope — see [anyGrantingWhere]. */
+    inline fun <reified A : StaticAbility> anyEmblemGrantingWhere(
+        state: GameState,
+        predicateEvaluator: PredicateEvaluator,
+        crossinline matches: (ability: A, controllerId: EntityId) -> Boolean
     ): Boolean = state.emblemStaticHolders.any { emblemId ->
         val container = state.getEntity(emblemId) ?: return@any false
         val controllerId = container.get<ControllerComponent>()?.playerId ?: return@any false
-        if (!controllerMatches(controllerId)) return@any false
         val statics = container.get<EmblemStaticAbilityComponent>()?.abilities ?: return@any false
         statics.any { ability ->
             when {
-                ability is A -> true
+                ability is A -> matches(ability, controllerId)
                 ability is ConditionalStaticAbility && ability.ability is A ->
-                    isActive(state, emblemId, ability.condition, predicateEvaluator = predicateEvaluator)
+                    matches(ability.ability as A, controllerId) &&
+                        isActive(state, emblemId, ability.condition, predicateEvaluator = predicateEvaluator)
                 else -> false
             }
         }

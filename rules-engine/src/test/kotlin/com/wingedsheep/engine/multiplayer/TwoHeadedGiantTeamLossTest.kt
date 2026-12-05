@@ -19,6 +19,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.GrantsCantLoseGameComponent
+import com.wingedsheep.engine.state.components.battlefield.GrantsCantWinGameComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.player.LossReason
 import com.wingedsheep.engine.state.components.player.PlayerLostComponent
@@ -29,6 +30,7 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.WinGameEffect
+import com.wingedsheep.sdk.scripting.references.Player
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
@@ -178,6 +180,49 @@ class TwoHeadedGiantTeamLossTest : FunSpec({
         // CR 810.8a: "If that player's team's life total is 0 or less, that team doesn't lose."
         lost(s, p[0]) shouldBe false
         lost(s, p[1]) shouldBe false
+        s.gameOver shouldBe false
+    }
+
+    test("'your opponents can't lose the game' on an opposing head protects the whole opposing team (CR 810.8a)") {
+        val (state, p) = boot()
+        // Abyssal Persecutor-style grant under p2's control (team 1): team 0 are its opponents.
+        val (permId, withId) = state.newEntity()
+        val granted = withId
+            .withEntity(
+                permId,
+                ComponentContainer.of(ControllerComponent(p[2]), GrantsCantLoseGameComponent(affected = Player.EachOpponent))
+            )
+            .addToZone(ZoneKey(p[2], Zone.BATTLEFIELD), permId)
+        val zeroed = DamageUtils.loseLife(granted, p[0], 30, LifeChangeReason.LIFE_LOSS, predicateEvaluator = PredicateEvaluator(cardRegistry = null)).first
+
+        val s = checker().checkAndApply(zeroed).newState
+        lost(s, p[0]) shouldBe false
+        lost(s, p[1]) shouldBe false
+        s.gameOver shouldBe false
+
+        // It never shields its own controller's team.
+        val selfZeroed = DamageUtils.loseLife(granted, p[2], 30, LifeChangeReason.LIFE_LOSS, predicateEvaluator = PredicateEvaluator(cardRegistry = null)).first
+        val s2 = checker().checkAndApply(selfZeroed).newState
+        lost(s2, p[2]) shouldBe true
+        lost(s2, p[3]) shouldBe true
+    }
+
+    test("'you can't win the game' on either head stops the whole team winning (CR 810.8a)") {
+        val (state, p) = boot()
+        // Abyssal Persecutor-style grant under p1's control (teammate of p0).
+        val (permId, withId) = state.newEntity()
+        val granted = withId
+            .withEntity(
+                permId,
+                ComponentContainer.of(ControllerComponent(p[1]), GrantsCantWinGameComponent(affected = Player.You))
+            )
+            .addToZone(ZoneKey(p[1], Zone.BATTLEFIELD), permId)
+        val result = WinGameExecutor(predicateEvaluator = PredicateEvaluator(cardRegistry = null)).execute(
+            granted, WinGameEffect(), EffectContext(sourceId = null, controllerId = p[0])
+        )
+        val s = checker().checkAndApply(result.state).newState
+
+        listOf(p[0], p[1], p[2], p[3]).forEach { lost(s, it) shouldBe false }
         s.gameOver shouldBe false
     }
 
