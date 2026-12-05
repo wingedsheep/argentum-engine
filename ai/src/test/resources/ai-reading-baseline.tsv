@@ -2612,6 +2612,7 @@ Broodmate Dragon
 Broodrage Mycoid
 Broodspinner
 Broodstar
+Broodwarden
 Brotherhood Outcast
 Brotherhood Scribe
 Brotherhood Vertibird
@@ -7823,6 +7824,7 @@ Geistflame Reservoir
 Geistlight Snare
 Geistwave
 Gelatinous Cube	polarity: MoveToZoneEffect
+Gelatinous Genesis
 Gelectrode
 Gem of Becoming
 Gemhide Sliver
@@ -8623,6 +8625,7 @@ Gravitational Shift
 Gravitic Punch
 Gravity Negator
 Gravity Sphere
+Gravity Well
 Gravkill
 Gravpack Monoist
 Graxiplon
@@ -8791,6 +8794,7 @@ Growing Ranks
 Growing Rites of Itlimoc
 Growth Curve
 Growth Cycle
+Growth Spasm
 Growth Spiral
 Growth-Chamber Guardian
 Grozoth	intent: RemoveKeywordEffect
@@ -9143,6 +9147,7 @@ Hazard of the Dunes
 Hazardous Blast
 Hazardous Conditions
 Hazardroot Herbalist
+Haze Frog
 Haze of Pollen
 Hazel of the Rootbloom
 Hazel's Brewmaster
@@ -10356,6 +10361,7 @@ Ironwill Forger
 Ironwright's Cleansing
 Irradiate
 Irregular Cohort
+Irresistible Prey
 Irreverent Gremlin
 Irreverent Revelers
 Irrigated Farmland
@@ -10455,6 +10461,7 @@ Jackhammer
 Jacob Hauken, Inspector
 Jacques le Vert
 Jadar, Ghoulcaller of Nephalia
+Jaddi Lifestrider
 Jaddi Offshoot
 Jade Avenger
 Jade Bearer
@@ -10911,6 +10918,7 @@ Khabál Ghoul
 Khalni Ambush
 Khalni Garden
 Khalni Heart Expedition
+Khalni Hydra
 Khan, Despot by Design
 Khan, Vengeful Heart
 Khenra Charioteer
@@ -11161,6 +11169,7 @@ Koya, Death from Above
 Kozilek's Channeler
 Kozilek's Command
 Kozilek's Pathfinder
+Kozilek's Predator
 Kozilek's Return
 Kozilek's Sentinel
 Kozilek's Shrieker
@@ -11711,6 +11720,7 @@ Living Artifact	polarity: Aura>AddDynamicCountersEffect; polarity: Aura>GainLife
 Living Brain, Mechanical Marvel
 Living Conundrum
 Living Death
+Living Destiny
 Living History
 Living Hive
 Living Lands
@@ -12999,6 +13009,7 @@ Moment of Truth
 Moment of Valor
 Moment's Peace
 Momentary Blink
+Momentous Fall
 Momentum Breaker
 Momentum Rumbler
 Momo, Friendly Flier
@@ -13197,6 +13208,7 @@ Mugato
 Mugging
 Mukotai Ambusher
 Mukotai Soulripper
+Mul Daya Channelers
 Mulch
 Muldrotha, the Gravetide
 Mulldrifter
@@ -13515,6 +13527,7 @@ Nessian Game Warden
 Nessian Hornbeetle
 Nessian Wanderer
 Nessian Wilds Ravager
+Nest Invader
 Nest Robber
 Nest of Scarabs
 Nested Ghoul
@@ -21904,6 +21917,7 @@ Vaevictis Asmadi, the Dire
 Vagrant Plowbeasts
 Valakut Awakening
 Valakut Exploration
+Valakut Fireboar
 Valakut Invoker
 Valakut Predator
 Valduk, Keeper of the Flame
@@ -22097,6 +22111,7 @@ Venser's Sliver
 Venser, Corpse Puppet
 Venser, Shaper Savant
 Venser, the Sojourner
+Vent Sentinel
 Venus, Torn Between Worlds
 Verazol, the Split Current
 Verdant Automaton
