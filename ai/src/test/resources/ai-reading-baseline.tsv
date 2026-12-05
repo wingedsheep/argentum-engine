@@ -1199,10 +1199,12 @@ Auntie's Hovel
 Auntie's Sentence
 Aura Blast
 Aura Extraction
+Aura Finesse
 Aura Fracture
+Aura Gnarlid
 Aura Mutation
 Aura Shards
-Aura of Dominion	intent: TapUntapEffect
+Aura of Dominion
 Auramancer
 Auratog
 Auratouched Mage
@@ -1645,6 +1647,7 @@ Beanstalk Giant
 Beanstalk Wurm
 Bear Cub
 Bear Trap
+Bear Umbra
 Bear's Companion
 Bearded Axe
 Bearer of Glory
@@ -2181,6 +2184,7 @@ Blur of Blades
 Blurred Mongoose
 Blustersquall
 Boa Constrictor
+Boar Umbra
 Boar-q-pine
 Board the Weatherlight
 Boarded Window
@@ -4025,6 +4029,7 @@ Covetous Urge
 Cowabunga!
 Cower in Fear
 Cowl Prowler
+Crab Umbra
 Crabomination
 Crack Open
 Crackdown Construct
@@ -5434,6 +5439,7 @@ Drake Familiar
 Drake Hatcher
 Drake Hatchling
 Drake Haven
+Drake Umbra
 Drake-Skull Cameo
 Drakewing Krasis
 Drakuseth, Maw of Flames
@@ -5846,6 +5852,7 @@ Edgewall Inn
 Edgewall Innkeeper
 Edgewall Pack
 Edifice of Authority
+Eel Umbra
 Eerie Gravestone
 Eerie Interference
 Eerie Interlude
@@ -5883,6 +5890,7 @@ Elaborate Firecannon
 Eladamri's Call
 Eladamri, Korvecdal
 Eladamri, Lord of Leaves
+Eland Umbra
 Elanor Gardner
 Elas il-Kor, Sadistic Pilgrim
 Elbrus, the Binding Blade
@@ -9619,7 +9627,7 @@ Hoverstone Pilgrim
 How to Start a Riot	timing: GrantKeywordEffect
 Howl from Beyond
 Howl of the Horde
-Howl of the Hunt	intent: TapUntapEffect
+Howl of the Hunt
 Howl of the Night Pack
 Howler's Heavy
 Howlgeist
@@ -9751,6 +9759,7 @@ Hydroid Krasis
 Hydrolash
 Hydrosurge
 Hyena Pack
+Hyena Umbra
 Hylda of the Icy Crown
 Hylda's Crown of Winter
 Hylderblade
@@ -10139,7 +10148,7 @@ Inspirit
 Inspirited Vanguard
 Instant Ramen
 Instigator Gang
-Instill Energy	intent: TapUntapEffect
+Instill Energy
 Instill Furor
 Instill Infection
 Instrument of the Bards
@@ -11110,6 +11119,7 @@ Kor Halberd
 Kor Line-Slinger
 Kor Scythemaster
 Kor Sky Climber
+Kor Spiritdancer
 Korlessa, Scale Singer
 Kormus Bell
 Korozda Gorgon
@@ -12118,6 +12128,7 @@ Malignus
 Mammoth Bellow
 Mammoth Growth
 Mammoth Spider
+Mammoth Umbra
 Man-o'-War
 Mana Bloom
 Mana Clash
@@ -13334,6 +13345,7 @@ Nantuko Vigilante
 Naomi, Pillar of Order
 Narci, Fable Singer
 Narcissism
+Narcolepsy
 Narcomoeba
 Narfi, Betrayer King
 Narnam Cobra
@@ -14199,6 +14211,7 @@ Otter-Penguin
 Otterball Antics
 Oubliette	intent: PhaseInLinkedToSourceEffect; polarity: PhaseOutUntilLeavesEffect
 Ouroboroid
+Oust
 Out Cold
 Out of Air
 Out of the Way
@@ -16739,7 +16752,7 @@ Ryusei, the Falling Star
 S.H.I.E.L.D. Deployment Drone
 S.H.I.E.L.D. Flying Car
 S.H.I.E.L.D. Helicarrier
-S.H.I.E.L.D. Spy Kit	intent: TapUntapEffect
+S.H.I.E.L.D. Spy Kit
 SP//dr, Piloted by Peni
 Saavik, Stoic Student
 Sab-Sunen, Luxa Embodied
@@ -17988,7 +18001,7 @@ Silicate Surveyor
 Silk Net
 Silk, Web Weaver
 Silkbind Faerie
-Silken Strength	intent: TapUntapEffect
+Silken Strength
 Silklash Spider
 Silkweaver Elite
 Silkwrap
@@ -18427,6 +18440,7 @@ Smothering Tithe	intent: PayOrSufferEffect
 Smuggler's Copter
 Smuggler's Surprise
 Sméagol, Helpful Guide
+Snake Umbra
 Snake of the Golden Grove
 Snakeskin Veil
 Snap
@@ -18785,6 +18799,7 @@ Spicy Oatmeal Pizza
 Spider Food
 Spider Manifestation
 Spider Spawning
+Spider Umbra
 Spider-Bot
 Spider-Byte, Web Warden
 Spider-Girl, Legacy Hero
@@ -19206,7 +19221,7 @@ Stillness in Motion
 Stiltzkin, Moogle Merchant	polarity: DrawCardsEffect
 Stimulus Package
 Sting, Bilbo's Sword	polarity: AddDynamicCountersEffect; polarity: AttachEquipmentEffect
-Sting, the Glinting Dagger	intent: TapUntapEffect
+Sting, the Glinting Dagger
 Sting-Slinger
 Stingblade Assassin
 Stingcaster Mage
@@ -21279,7 +21294,7 @@ Tricks of the Trade
 Trickster's Elk
 Trickster's Stratagem
 Trickster's Talisman
-Triclopean Sight	intent: TapUntapEffect
+Triclopean Sight
 Tricorder
 Trigon of Corruption
 Trigon of Infestation
