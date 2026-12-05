@@ -3081,7 +3081,7 @@ Cavern-Hoard Dragon
 Cavernous Maw
 Caverns of Despair
 Caves of Koilos
-Cease // Desist	polarity: DrawCardsEffect; polarity: GainLifeEffect; polarity: Pipeline(ChosenTargets→exile)
+Cease // Desist
 Ceaseless Searblades
 Cecil, Dark Knight
 Celeborn the Wise
@@ -3933,7 +3933,7 @@ Cori-Steel Cutter
 Cormela, Glamour Thief
 Cornered Crook
 Cornered by Black Mages
-Corpse Appraiser	polarity: Pipeline(ChosenTargets|TopOfLibrary→exile|graveyard|hand)
+Corpse Appraiser
 Corpse Blockade
 Corpse Churn
 Corpse Cobble
@@ -5104,7 +5104,7 @@ Diregraf Escort
 Diregraf Ghoul
 Diregraf Horde
 Diregraf Rebirth
-Diregraf Scavenger	polarity: GainLifeEffect; polarity: LoseLifeEffect; polarity: Pipeline(ChosenTargets→exile)
+Diregraf Scavenger
 Diresight
 Dirge Bat
 Dirge of Dread
@@ -7520,7 +7520,7 @@ Frodo, Determined Hero
 Frodo, Sauron's Bane
 Frog Butler
 Frog Tongue
-Froghemoth	polarity: AddDynamicCountersEffect; polarity: GainLifeEffect; polarity: Pipeline(ChosenTargets→exile)
+Froghemoth
 Frogify
 Frogmite
 Frogmyr Enforcer
@@ -8612,7 +8612,7 @@ Gravewaker
 Graveyard Marshal
 Graveyard Shift
 Graveyard Shovel
-Graveyard Trespasser	polarity: GainLifeEffect; polarity: LoseLifeEffect; polarity: Pipeline(ChosenTargets→exile)
+Graveyard Trespasser
 Gravitational Shift
 Gravitic Punch
 Gravity Negator
@@ -9855,7 +9855,7 @@ Ifnir Deadlands
 Igneous Cur
 Igneous Golem
 Igneous Inspiration
-Ignis Scientia	polarity: CreatePredefinedTokenEffect; polarity: Pipeline(ChosenTargets→exile)
+Ignis Scientia
 Ignite Disorder
 Ignite the Beacon
 Ignite the Future
@@ -10806,7 +10806,7 @@ Kaya's Wrath
 Kaya, Bane of the Dead
 Kaya, Geist Hunter	intent: GrantReplacementEffectEffect
 Kaya, Intangible Slayer
-Kaya, Orzhov Usurper	polarity: GainLifeEffect; polarity: Pipeline(ChosenTargets→exile)
+Kaya, Orzhov Usurper
 Kaya, Spirits' Justice
 Kayla's Command
 Kayla's Reconstruction
@@ -18658,7 +18658,7 @@ Soul's Might
 Soul-Guide Gryff
 Soul-Guide Lantern	intent: ExileOpponentsGraveyardsEffect
 Soul-Scar Mage
-Soul-Shackled Zombie	polarity: GainLifeEffect; polarity: LoseLifeEffect; polarity: Pipeline(ChosenTargets→exile)
+Soul-Shackled Zombie
 Soulblade Djinn
 Soulblast
 Soulbound Guardians
@@ -18795,7 +18795,7 @@ Spellskite
 Spellstutter Sprite
 Spelltwine
 Spellweaver Eternal
-Spellweaver Helix	intent: Pipeline(ChosenTargets→exile); polarity: Pipeline(ChosenTargets→exile)
+Spellweaver Helix
 Spelunking
 Sphere of Annihilation
 Sphere of Purity
@@ -19522,6 +19522,7 @@ Sudden Spinnerets
 Sudden Storm
 Sudden Strength
 Sudden Strike
+Suffer the Past
 Suffocating Fumes
 Sugar Coat
 Sugar Rush
@@ -20398,7 +20399,7 @@ The Battle of Bywater
 The Bears of Littjara
 The Belligerent
 The Biblioplex
-The Binding of the Titans	polarity: GainLifeEffect; polarity: Pipeline(ChosenTargets→exile)
+The Binding of the Titans
 The Birth of Meletis
 The Black Arrow
 The Black Breath
@@ -21512,7 +21513,7 @@ Two-Headed Zombie
 Ty Lee, Artful Acrobat
 Ty Lee, Chi Blocker
 Tymaret Calls the Dead
-Tymaret, Chosen from Death	polarity: GainLifeEffect; polarity: Pipeline(ChosenTargets→exile)
+Tymaret, Chosen from Death
 Tymaret, the Murder King
 Type-2 Phaser
 Typhoid Rats
