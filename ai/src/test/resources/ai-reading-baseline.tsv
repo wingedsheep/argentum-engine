@@ -465,6 +465,7 @@ Alisaie Leveilleur	polarity: ForEachEffect
 Alive // Well
 All Good Things...
 All Hallow's Eve	intent: Pipeline(graveyard→battlefield)
+All Is Dust
 All That Glitters
 All Will Be One
 All-Fates Scroll
@@ -651,6 +652,7 @@ Angel's Tomb
 Angelfire Crusader
 Angelfire Ignition
 Angelheart Protector
+Angelheart Vial
 Angelic Accord
 Angelic Arbiter
 Angelic Armaments
@@ -5921,6 +5923,7 @@ Elderfang Venom
 Elderleaf Mentor
 Elderscale Wurm
 Eldrazi Aggressor
+Eldrazi Conscription
 Eldrazi Devastator
 Eldrazi Displacer
 Eldrazi Linebreaker
@@ -5929,6 +5932,7 @@ Eldrazi Obligator
 Eldrazi Ravager
 Eldrazi Repurposer
 Eldrazi Skyspawner
+Eldrazi Temple
 Eldritch Evolution
 Electric Eel
 Electric Revelation
@@ -9009,6 +9013,7 @@ Hanabi Blast
 Hancock, Ghoulish Mayor
 Hand That Feeds
 Hand of Death
+Hand of Emrakul
 Hand of Justice
 Hand of Silumgar
 Hand of Vecna
@@ -9233,6 +9238,7 @@ Hedron Archive
 Hedron Blade
 Hedron Crab
 Hedron Crawler
+Hedron Matrix
 Hedron Scrabbler
 Hedron-Field Purists
 Heedless One
@@ -10387,6 +10393,7 @@ Isperia, Supreme Judge
 Isshin, Two Heavens as One
 Isu the Abominable	intent: PayManaCostEffect
 It Doesn't Add Up
+It That Betrays
 It That Heralds the End
 It of the Horrid Swarm
 It'll Quench Ya!
@@ -10845,6 +10852,7 @@ Keen-Eyed Curator
 Keeneye Aven
 Keening Apparition
 Keening Banshee
+Keening Stone
 Keensight Mentor
 Keep Out
 Keep Safe
@@ -13780,6 +13788,7 @@ Norwood Warrior
 Nosy Goblin
 Not Dead After All	polarity: GrantTriggeredAbilityEffect
 Not Forgotten
+Not of This World
 Not on My Watch
 Notion Rain
 Notion Thief
@@ -14287,6 +14296,7 @@ Overflowing Basin
 Overflowing Insight
 Overgrown Arch
 Overgrown Armasaur
+Overgrown Battlement
 Overgrown Estate
 Overgrown Farmland
 Overgrown Pest
@@ -14534,6 +14544,7 @@ Pemmin's Aura	intent: TapUntapEffect
 Pendelhaven
 Pendrell Drake
 Pendulum of Patterns
+Pennon Blade
 Penregon Strongbull
 Pensive Minotaur
 Pensive Professor
@@ -15839,6 +15850,7 @@ Realm-Cloaked Giant
 Realm-Scorcher Hellkite
 Realmbreaker's Grasp
 Realmbreaker, the Invasion Tree
+Realms Uncharted
 Realmwalker
 Realmwright
 Reanimate
@@ -18232,6 +18244,7 @@ Skitter Eel
 Skitterbeam Battalion
 Skittering Heartstopper
 Skittering Horror
+Skittering Invasion
 Skittering Precursor
 Skittering Skirge
 Skittering Surveyor
@@ -19975,6 +19988,7 @@ Tajuru Beastmaster
 Tajuru Blightblade
 Tajuru Paragon
 Tajuru Pathwarden
+Tajuru Preserver
 Tajuru Snarecaster
 Tajuru Stalwart
 Tajuru Warcaller
@@ -22094,6 +22108,7 @@ Vengeful Tracker
 Vengeful Vampire
 Vengeful Villagers
 Vengeful Warchief
+Vengevine
 Venom	polarity: Aura>CreateDelayedTriggerEffect
 Venom Connoisseur
 Venom Sliver
