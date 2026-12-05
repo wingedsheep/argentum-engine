@@ -2,6 +2,7 @@ package com.wingedsheep.ai.engine
 
 import com.wingedsheep.ai.engine.evaluation.BoardPresence
 import com.wingedsheep.ai.engine.knowledge.IntentCatalog
+import com.wingedsheep.ai.engine.knowledge.IntentTag
 import com.wingedsheep.ai.engine.knowledge.TargetPolarity
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
@@ -31,8 +32,11 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
+import com.wingedsheep.engine.state.components.identity.LifeTotalComponent
 import com.wingedsheep.engine.state.components.identity.PlayerComponent
+import com.wingedsheep.engine.state.components.player.PlayerLostComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
+import com.wingedsheep.sdk.core.Format
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AdditionalCostPayment
@@ -214,6 +218,34 @@ object TargetSelection {
     private const val RIGHT_SIDE = 1_000.0
 
     /**
+     * Whether [entityId] is a permanent on our side whose "you can't win the game / your opponents
+     * can't lose the game" (Abyssal Persecutor — [IntentTag.GAME_END_DENIAL]) is all that keeps an
+     * opponent already at 0 or less life, or at the poison threshold, in the game. Destroying,
+     * bouncing or exiling it is then no harm to us: the state-based action that follows its leaving
+     * can end the game in our favour.
+     *
+     * Only [aimsOnlyAtTheWrongSide] reads it: such a harmful slot is no longer vetoed, and the
+     * simulation judges what the effect does to the permanent — a Murder that wins the game beats
+     * a Shock that only dents our own 6/6, and a second denier (their Platinum Angel) shows up as
+     * no win at all. The opponent check runs first, so no intents are read while every opponent is
+     * alive.
+     */
+    fun holdsOffOurWin(state: GameState, entityId: EntityId, playerId: EntityId, intents: IntentCatalog): Boolean {
+        if (!intents.isEnabled) return false
+        val poisonThreshold = (state.format as? Format.TwoHeadedGiant)?.poisonThreshold ?: 10
+        val opponentIsOut = state.getOpponents(playerId).any { opponent ->
+            val player = state.getEntity(opponent) ?: return@any false
+            !player.has<PlayerLostComponent>() &&
+                ((player.get<LifeTotalComponent>() != null && state.lifeTotal(opponent) <= 0) ||
+                    state.teamPoison(opponent) >= poisonThreshold)
+        }
+        if (!opponentIsOut || entityId !in state.getBattlefield() || sideOf(state, entityId, playerId) != Side.OURS) return false
+        val container = state.getEntity(entityId) ?: return false
+        val name = container.get<CardComponent>()?.name ?: return false
+        return intents.forPermanent(container, name, entrySpent = true).any { IntentTag.GAME_END_DENIAL in it.tags }
+    }
+
+    /**
      * The ranking for one slot of a multi-slot action. [ranker] reads one polarity per action, so
      * a slot whose own reading is [TargetPolarity.BENEFICIAL] beside a harmful one ("target creature
      * you control deals damage equal to its power to target creature you don't control") would
@@ -308,7 +340,7 @@ object TargetSelection {
             val info = targetInfosFor(action)?.singleOrNull() ?: return false
             return info.minTargets > 0 && info.validTargets.isNotEmpty() && info.validTargets.all { id ->
                 when (polarityOf(id)) {
-                    TargetPolarity.HARMFUL -> sideOf(state, id, playerId) == Side.OURS
+                    TargetPolarity.HARMFUL -> sideOf(state, id, playerId) == Side.OURS && !holdsOffOurWin(state, id, playerId, intents)
                     TargetPolarity.BENEFICIAL -> sideOf(state, id, playerId) == Side.THEIRS
                     TargetPolarity.FLEXIBLE, TargetPolarity.UNKNOWN -> false
                 }
@@ -321,7 +353,9 @@ object TargetSelection {
         return infos.zip(polarities).withIndex().any { (index, slot) ->
             val (info, polarity) = slot
             info.minTargets > 0 && info.validTargets.isNotEmpty() && when (polarity) {
-                TargetPolarity.HARMFUL -> info.validTargets.all { sideOf(state, it, playerId) == Side.OURS }
+                TargetPolarity.HARMFUL -> info.validTargets.all {
+                    sideOf(state, it, playerId) == Side.OURS && !holdsOffOurWin(state, it, playerId, intents)
+                }
                 TargetPolarity.BENEFICIAL -> info.validTargets.all { sideOf(state, it, playerId, index in taken) == Side.THEIRS }
                 TargetPolarity.FLEXIBLE, TargetPolarity.UNKNOWN -> false
             }
