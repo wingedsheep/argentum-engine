@@ -65,6 +65,17 @@ object Targets {
     fun AnyUpTo(max: DynamicAmount): TargetRequirement = AnyTarget(optional = true, dynamicMaxCount = max)
 
     /**
+     * Exactly [count] distinct targets, [count] resolved as targets are chosen — "choose any
+     * target, then choose another target for each time this spell was kicked" (Comet Storm) is
+     * `AnyExactly(DynamicAmounts.castChoice(ChoiceSlot.KICKED) + 1)`. A count reading the cast's
+     * own declaration (multikicker, replicate) or its announced X is bound by the announcement
+     * (CR 601.2b, before targets in 601.2c). Read the targets with `Effects.ForEachTarget(…)`.
+     * [description] overrides the derived prompt when the amount's own reads poorly.
+     */
+    fun AnyExactly(count: DynamicAmount, description: String? = null): TargetRequirement =
+        AnyTarget(dynamicMaxCount = count, dynamicMinCount = count, descriptionOverride = description)
+
+    /**
      * "Any target of an opponent's choice" — a real target of your spell/ability that an
      * opponent selects (Cuombajj Witches). Announced and resolved like any target, with
      * legality (hexproof/protection) measured relative to you, the controller. List it after

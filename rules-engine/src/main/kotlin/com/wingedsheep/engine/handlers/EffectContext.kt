@@ -161,6 +161,15 @@ data class EffectContext(
      * reduction is priced against the branch being enumerated.
      */
     val declaredCostSlot: ChoiceSlot? = null,
+    /**
+     * How many times [declaredCostSlot] was announced as paid — the multikicker / replicate count
+     * (CR 601.2b). Only meaningful alongside [declaredCostSlot]. It is how `CastChoice(slot)` reads
+     * the announced count *before the spell exists* — a cast-time count such as "choose another
+     * target for each time this spell was kicked" (Comet Storm), offered by the enumerator and
+     * checked by the validator while the card is still in hand. Once the spell is on the stack the
+     * count is read off its own record instead.
+     */
+    val declaredCostTimes: Int = 1,
     /** True if the spell's optional Blight additional cost was paid (BlightOrPay path chosen). */
     val wasBlightPaid: Boolean = false,
     /**

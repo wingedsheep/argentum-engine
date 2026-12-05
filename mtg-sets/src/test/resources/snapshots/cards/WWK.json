@@ -680,6 +680,88 @@
     ]
 }
 
+// Comet Storm
+{
+    "name": "Comet Storm",
+    "manaCost": "{X}{R}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Multikicker {1} (You may pay an additional {1} any number of times as you cast this spell.)\nChoose any target, then choose another target for each time this spell was kicked. Comet Storm deals X damage to each of them.",
+    "keywordAbilities": [
+        {
+            "type": "Kicker",
+            "manaCost": "{1}",
+            "multi": true,
+            "displayPrefix": "Multikicker"
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": "IterationSpace.Targets",
+            "body": {
+                "type": "DealDamage",
+                "amount": "XValue",
+                "target": {
+                    "type": "ContextTarget",
+                    "index": 0
+                }
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "id": "t0",
+                "descriptionOverride": "any target, plus another target for each time this spell was kicked",
+                "dynamicMaxCount": {
+                    "type": "Add",
+                    "left": {
+                        "type": "CastChoice",
+                        "slot": "KICKED"
+                    },
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "dynamicMinCount": {
+                    "type": "Add",
+                    "left": {
+                        "type": "CastChoice",
+                        "slot": "KICKED"
+                    },
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "76",
+        "rarity": "MYTHIC",
+        "artist": "Jung Park",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/8/58d8b2c8-7afe-4299-b59b-8cd2cdc8d4cb.jpg?1783942051",
+        "rulings": [
+            {
+                "date": "2010-03-01",
+                "text": "The number of targets you choose for Comet Storm is one more than the number of times it's kicked. First you declare how many times you're going to kick the spell (at the same time you declare the value of X), then you choose the targets accordingly, then you pay the costs."
+            },
+            {
+                "date": "2010-03-01",
+                "text": "Each target you choose must be different."
+            },
+            {
+                "date": "2010-03-01",
+                "text": "As long as any of its targets are legal at the time Comet Storm resolves, Comet Storm will deal X damage to each of those legal targets."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Cunning Sparkmage
 {
     "name": "Cunning Sparkmage",

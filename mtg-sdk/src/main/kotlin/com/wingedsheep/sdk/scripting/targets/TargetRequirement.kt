@@ -263,18 +263,30 @@ data class AnyTarget(
      * "Each of up to X targets" (Crackle with Power) — see [TargetRequirement.dynamicMaxCount].
      * Author it with `optional = true` so fewer (or none) may be chosen.
      */
-    override val dynamicMaxCount: DynamicAmount? = null
+    override val dynamicMaxCount: DynamicAmount? = null,
+    /**
+     * The dynamic floor, exactly as on [TargetObject.dynamicMinCount]: set to the same amount as
+     * [dynamicMaxCount] for an exact count — "choose any target, then another target for each time
+     * this spell was kicked" (Comet Storm) is exactly 1 + the kick count. Author it through
+     * `Targets.AnyExactly(count)`.
+     */
+    override val dynamicMinCount: DynamicAmount? = null,
 ) : TargetRequirement {
     override fun applyTextReplacement(replacer: TextReplacer): TargetRequirement {
         val replaced = filter.applyTextReplacement(replacer)
         return if (replaced !== filter) copy(filter = replaced) else this
     }
 
+    /** A [dynamicMinCount] is unknown until read and may resolve to 0, so the static floor is 0. */
+    override val effectiveMinCount: Int
+        get() = if (optional || unlimited || dynamicMinCount != null) 0 else minCount
+
     override val description: String = descriptionOverride
         ?: buildString {
             append(
                 when {
                     unlimited -> "any number of targets"
+                    dynamicMaxCount != null && dynamicMinCount == dynamicMaxCount -> "${dynamicMaxCount.description} targets"
                     dynamicMaxCount != null -> "up to ${dynamicMaxCount.description} targets"
                     count == 1 -> "any target"
                     minCount < count -> "${countRange(maxOf(minCount, 1), count)} targets"
@@ -287,7 +299,8 @@ data class AnyTarget(
         }
 
     init {
-        require(chooser != TargetChooser.Random || isSingleMandatoryTarget(count, minCount, optional, unlimited, dynamicMaxCount)) {
+        require(chooser != TargetChooser.Random ||
+            (isSingleMandatoryTarget(count, minCount, optional, unlimited, dynamicMaxCount) && dynamicMinCount == null)) {
             RANDOM_CHOOSER_SHAPE
         }
     }

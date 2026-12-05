@@ -1332,7 +1332,7 @@ class CastSpellEnumerator(
                                 validTargets = firstReqInfo.validTargets,
                                 requiresTargets = true,
                                 targetCount = firstReqInfo.maxTargets,
-                                minTargets = firstReq.effectiveMinCount,
+                                minTargets = firstReqInfo.minTargets,
                                 targetDescription = firstReq.description,
                                 targetRequirements = targetReqInfos.surfacedRequirements(),
                                 xConstrainsTargetManaValue = firstReqInfo.xConstrainsManaValue,
@@ -1366,7 +1366,7 @@ class CastSpellEnumerator(
                                 validTargets = firstReqInfo.validTargets,
                                 requiresTargets = true,
                                 targetCount = firstReqInfo.maxTargets,
-                                minTargets = firstReq.effectiveMinCount,
+                                minTargets = firstReqInfo.minTargets,
                                 targetDescription = firstReq.description,
                                 targetRequirements = targetReqInfos.surfacedRequirements(),
                                 xConstrainsTargetManaValue = firstReqInfo.xConstrainsManaValue,
@@ -1393,7 +1393,7 @@ class CastSpellEnumerator(
                                 validTargets = firstReqInfo.validTargets,
                                 requiresTargets = true,
                                 targetCount = firstReqInfo.maxTargets,
-                                minTargets = firstReq.effectiveMinCount,
+                                minTargets = firstReqInfo.minTargets,
                                 targetDescription = firstReq.description,
                                 targetRequirements = targetReqInfos.surfacedRequirements(),
                                 xConstrainsTargetManaValue = firstReqInfo.xConstrainsManaValue,
@@ -1420,7 +1420,7 @@ class CastSpellEnumerator(
                                 validTargets = firstReqInfo.validTargets,
                                 requiresTargets = true,
                                 targetCount = firstReqInfo.maxTargets,
-                                minTargets = firstReq.effectiveMinCount,
+                                minTargets = firstReqInfo.minTargets,
                                 targetDescription = firstReq.description,
                                 targetRequirements = targetReqInfos.surfacedRequirements(),
                                 xConstrainsTargetManaValue = firstReqInfo.xConstrainsManaValue,
@@ -1442,7 +1442,7 @@ class CastSpellEnumerator(
                                 validTargets = firstReqInfo.validTargets,
                                 requiresTargets = true,
                                 targetCount = firstReqInfo.maxTargets,
-                                minTargets = firstReq.effectiveMinCount,
+                                minTargets = firstReqInfo.minTargets,
                                 targetDescription = firstReq.description,
                                 targetRequirements = targetReqInfos.surfacedRequirements(),
                                 xConstrainsTargetManaValue = firstReqInfo.xConstrainsManaValue,
@@ -1463,7 +1463,7 @@ class CastSpellEnumerator(
                                 validTargets = firstReqInfo.validTargets,
                                 requiresTargets = true,
                                 targetCount = firstReqInfo.maxTargets,
-                                minTargets = firstReq.effectiveMinCount,
+                                minTargets = firstReqInfo.minTargets,
                                 targetDescription = firstReq.description,
                                 targetRequirements = targetReqInfos.surfacedRequirements(),
                                 xConstrainsTargetManaValue = firstReqInfo.xConstrainsManaValue,
@@ -1489,7 +1489,7 @@ class CastSpellEnumerator(
                                 validTargets = firstReqInfo.validTargets,
                                 requiresTargets = true,
                                 targetCount = firstReqInfo.maxTargets,
-                                minTargets = firstReq.effectiveMinCount,
+                                minTargets = firstReqInfo.minTargets,
                                 targetDescription = firstReq.description,
                                 targetRequirements = targetReqInfos.surfacedRequirements(),
                                 xConstrainsTargetManaValue = firstReqInfo.xConstrainsManaValue,
@@ -2605,7 +2605,12 @@ class CastSpellEnumerator(
                     }
 
                     if (targetReqs.isNotEmpty()) {
-                        val targetReqInfos = context.targetUtils.buildSpellTargetInfos(state, playerId, targetReqs, cardId)
+                        // The declaration — and its count — is announced before targets (CR 601.2b,
+                        // 601.2c), so a count reading it ("another target for each time this spell
+                        // was kicked") is offered for *this* variant's count.
+                        val targetReqInfos = context.targetUtils.buildSpellTargetInfos(
+                            state, playerId, targetReqs, cardId, declaredCostSlot = declaredSlot, declaredCostTimes = times
+                        )
                         val allRequirementsSatisfied = context.targetUtils.allRequirementsSatisfied(targetReqInfos)
                         if (allRequirementsSatisfied) {
                             val firstReq = targetReqs.first()
@@ -2640,7 +2645,7 @@ class CastSpellEnumerator(
                                     validTargets = firstReqInfo.validTargets,
                                     requiresTargets = true,
                                     targetCount = firstReqInfo.maxTargets,
-                                    minTargets = firstReq.effectiveMinCount,
+                                    minTargets = firstReqInfo.minTargets,
                                     targetDescription = firstReq.description,
                                     targetRequirements = targetReqInfos.surfacedRequirements(),
                                     affordable = canAffordKickedX,

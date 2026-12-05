@@ -373,8 +373,13 @@ class DynamicAmountEvaluator(
                     // generically off the durable cast-choices bag as a NumberChoice — or, once an
                     // ability's source has left the battlefield, off its last-known snapshot
                     // (CR 113.7a), never off a new object that has since returned.
+                    // Last of all, the count announced for this very cast (CR 601.2b) when the
+                    // spell doesn't exist yet: the enumerator offering and the validator checking
+                    // "another target for each time this spell was kicked" (Comet Storm).
                     else -> context.lastKnownSourceSnapshot?.let { it.numberChoices[amount.slot] ?: 0 }
-                        ?: source?.numberChoice(amount.slot) ?: 0
+                        ?: source?.numberChoice(amount.slot)
+                        ?: context.declaredCostTimes.takeIf { context.declaredCostSlot == amount.slot }
+                        ?: 0
                 }
             }
 

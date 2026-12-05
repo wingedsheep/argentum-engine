@@ -3384,7 +3384,8 @@ class CastFromZoneEnumerator(
                     val kickerMinDamagePerTarget = if (kickerDividedDamage != null) 1 else null
 
                     if (targetReqs.isNotEmpty()) {
-                        val targetReqInfos = context.targetUtils.buildTargetInfos(state, playerId, targetReqs, sourceId = cardId, targetingSourceType = TargetingSourceType.SPELL)
+                        val targetReqInfos = context.targetUtils.buildTargetInfos(state, playerId, targetReqs, sourceId = cardId, targetingSourceType = TargetingSourceType.SPELL,
+                            declaredCostSlot = declaredSlot, declaredCostTimes = times)
                         val allRequirementsSatisfied = context.targetUtils.allRequirementsSatisfied(targetReqInfos)
                         if (allRequirementsSatisfied) {
                             val firstReq = targetReqs.first()
@@ -3421,7 +3422,7 @@ class CastFromZoneEnumerator(
                                     validTargets = firstReqInfo.validTargets,
                                     requiresTargets = true,
                                     targetCount = firstReqInfo.maxTargets,
-                                    minTargets = firstReq.effectiveMinCount,
+                                    minTargets = firstReqInfo.minTargets,
                                     targetDescription = firstReq.description,
                                     targetRequirements = targetReqInfos.surfacedRequirements(),
                                     affordable = canAffordKicked && (!kickedHasXCost || (kickedMaxAffordableX ?: 0) >= kickedMinX),
