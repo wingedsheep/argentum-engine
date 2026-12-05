@@ -1368,6 +1368,40 @@
     ]
 }
 
+// Broodwarden
+{
+    "name": "Broodwarden",
+    "manaCost": "{3}{G}{G}",
+    "typeLine": "Creature — Eldrazi Drone",
+    "oracleText": "Eldrazi Spawn creatures you control get +2/+1.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 2,
+                "toughnessBonus": 1,
+                "filter": {
+                    "baseFilter": "creature Eldrazi Spawn ctrl:you"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "181",
+        "rarity": "UNCOMMON",
+        "artist": "Izzy",
+        "flavorText": "\"The least of gods shall tower over the mightiest of mortals, and death shall reign over all.\"\n—Crypt of Agadeem inscription",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/3/d3a1ca42-0fb1-4962-8663-39fc07443aef.jpg?1783941966"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Cadaver Imp
 {
     "name": "Cadaver Imp",
@@ -4470,6 +4504,47 @@
     ]
 }
 
+// Gelatinous Genesis
+{
+    "name": "Gelatinous Genesis",
+    "manaCost": "{X}{X}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Create X X/X green Ooze creature tokens.",
+    "script": {
+        "spellEffect": {
+            "type": "CreateToken",
+            "count": "XValue",
+            "power": 0,
+            "toughness": 0,
+            "colors": [
+                "GREEN"
+            ],
+            "creatureTypes": [
+                "Ooze"
+            ],
+            "imageUri": "https://cards.scryfall.io/normal/front/d/4/d49e91df-0647-4c9f-9c3e-fb8c77c4886c.jpg?1783941946",
+            "dynamicPower": "XValue",
+            "dynamicToughness": "XValue"
+        }
+    },
+    "metadata": {
+        "collectorNumber": "183",
+        "rarity": "RARE",
+        "artist": "Daniel Ljunggren",
+        "flavorText": "Even as the world was left cracked and gory by the marauding Eldrazi, new life began to drip from its wounds.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/e/1ea40dc5-de1b-4d2b-ae0e-df8e52876647.jpg?1783941966",
+        "rulings": [
+            {
+                "date": "2020-08-07",
+                "text": "For example, if you choose for X to be 1, you pay {2}{G} and create one 1/1 Ooze. If X is 2, you pay {4}{G} and create two 2/2 Oozes. If X is 3, {6}{G} gets you three 3/3 Oozes, and so on."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Gideon Jura
 {
     "name": "Gideon Jura",
@@ -4850,6 +4925,52 @@
     ]
 }
 
+// Gravity Well
+{
+    "name": "Gravity Well",
+    "manaCost": "{1}{G}{G}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever a creature with flying attacks, it loses flying until end of turn.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Gravity Well:1",
+                "trigger": {
+                    "type": "AttackEvent",
+                    "filter": "creature kw:flying"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "RemoveKeyword",
+                    "keyword": "FLYING",
+                    "target": "TriggeringEntity"
+                },
+                "descriptionOverride": "Whenever a creature with flying attacks, it loses flying until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "185",
+        "rarity": "UNCOMMON",
+        "artist": "Rob Alexander",
+        "flavorText": "Storms spread throughout Oran-Rief, ripping the skies with wind and rain. Airborne creatures sought shelter where they could.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/f/1feb13d0-1a62-4acd-9267-3b2df4b6a199.jpg?1783941966",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "This ability triggers and resolves during the declare attackers step. The creature will no longer have flying by the time blockers are declared."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "After attackers are declared and any Gravity Well abilities have resolved, a spell or ability that grants flying to a creature will work normally. This includes other abilities that trigger “whenever [a creature] attacks” (such as the one Order of the Golden Cricket has)."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Grotag Siege-Runner
 {
     "name": "Grotag Siege-Runner",
@@ -4926,6 +5047,68 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Growth Spasm
+{
+    "name": "Growth Spasm",
+    "manaCost": "{2}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Create a 0/1 colorless Eldrazi Spawn creature token. It has \"Sacrifice this token: Add {C}.\"",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Library",
+                        "filter": "basicland"
+                    },
+                    "storeAs": "searchable",
+                    "search": true
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "searchable",
+                    "selection": {
+                        "type": "ChooseUpTo",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "storeSelected": "found",
+                    "prompt": "Search your library for a basic land card to put onto the battlefield tapped",
+                    "selectedLabel": "Put onto the battlefield tapped"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "found",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Battlefield",
+                        "placement": "Tapped"
+                    }
+                },
+                "ShuffleLibrary",
+                "EmitLibrarySearchedEvent",
+                {
+                    "type": "CreatePredefinedToken",
+                    "tokenType": "Eldrazi Spawn"
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "186",
+        "artist": "Dan Murayama Scott",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/1/61d6a649-ae48-4cf1-b0e3-ba627b4ac1e1.jpg?1783941965"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -5678,6 +5861,71 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Haze Frog
+{
+    "name": "Haze Frog",
+    "manaCost": "{3}{G}{G}",
+    "typeLine": "Creature — Frog",
+    "oracleText": "Flash (You may cast this spell any time you could cast an instant.)\nWhen this creature enters, prevent all combat damage that other creatures would deal this turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLASH"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Haze Frog:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "PreventDamageShield",
+                    "scope": "CombatOnly",
+                    "direction": "FromTarget",
+                    "sourceFilter": {
+                        "type": "PreventFromMatching",
+                        "filter": {
+                            "cardPredicates": [
+                                "IsCreature"
+                            ],
+                            "statePredicates": [
+                                {
+                                    "type": "StateNot",
+                                    "predicate": "IsSource"
+                                }
+                            ]
+                        }
+                    }
+                },
+                "descriptionOverride": "When this creature enters, prevent all combat damage that other creatures would deal this turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "187",
+        "artist": "Jesper Ejsing",
+        "flavorText": "Its breath leaves its prey too drowsy to struggle.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/2/72d8e000-5b4c-4340-ab85-7522107ab589.jpg?1783941965",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "Combat damage dealt by Haze Frog itself during the turn it enters isn't prevented. Combat damage that would be dealt by all other creatures is prevented, including creatures that weren't on the battlefield at the time the ability resolved."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "If two Haze Frogs enter during the same turn, each one's ability will prevent the other one's combat damage."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -6480,6 +6728,149 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Irresistible Prey
+{
+    "name": "Irresistible Prey",
+    "manaCost": "{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Target creature must be blocked this turn if able.\nDraw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "MustBeBlocked",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "allCreatures": false
+                },
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "188",
+        "rarity": "UNCOMMON",
+        "artist": "Jesper Ejsing",
+        "flavorText": "The baloth's instincts boiled, its muscles pulled taut, and its razor-spines bristled, as it turned to face—a runt meepling.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/1/d1511d4d-3e70-4688-ab88-37e26cb1a46f.jpg?1783941964",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "You can target a creature you don't control or that otherwise couldn't attack that turn."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "If the targeted creature is an illegal target by the time Irresistible Prey resolves, the spell doesn't resolve. You won't draw a card."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "The creature affected by Irresistible Prey doesn't have to attack that turn."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "If the affected creature attacks, the defending player must assign at least one blocker to it during the declare blockers step, unless that player controls no creatures that could block it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Jaddi Lifestrider
+{
+    "name": "Jaddi Lifestrider",
+    "manaCost": "{4}{G}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "When this creature enters, you may tap any number of untapped creatures you control. You gain 2 life for each creature tapped this way.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 8
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Jaddi Lifestrider:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "ControlledPermanents",
+                                "filter": "creature untapped"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": "ChooseAnyNumber",
+                            "storeSelected": "selected1",
+                            "prompt": "You may tap any number of untapped creatures you control (gain 2 life for each)",
+                            "useTargetingUI": true
+                        },
+                        {
+                            "type": "TapUntapCollection",
+                            "collectionName": "selected1"
+                        },
+                        {
+                            "type": "GainLife",
+                            "amount": {
+                                "type": "Multiply",
+                                "amount": {
+                                    "type": "VariableReference",
+                                    "variableName": "selected1_count"
+                                },
+                                "multiplier": 2
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "When this creature enters, you may tap any number of untapped creatures you control. You gain 2 life for each creature tapped this way."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "189",
+        "rarity": "UNCOMMON",
+        "artist": "Vincent Proce",
+        "flavorText": "Nature's arms encircle all who are willing to draw close.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/2/22144b6f-e8a8-4fcb-ac2b-83693481ffba.jpg?1783941965",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "You don't choose which creatures to tap until the ability resolves. You may tap Jaddi Lifestrider itself this way, assuming it's still on the battlefield untapped by this time."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -7463,6 +7854,61 @@
     ]
 }
 
+// Khalni Hydra
+{
+    "name": "Khalni Hydra",
+    "manaCost": "{G}{G}{G}{G}{G}{G}{G}{G}",
+    "typeLine": "Creature — Hydra",
+    "oracleText": "This spell costs {G} less to cast for each green creature you control.\nTrample",
+    "creatureStats": {
+        "power": 8,
+        "toughness": 8
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifySpellCost",
+                "target": "SelfCast",
+                "modification": {
+                    "type": "ReduceColoredPerUnit",
+                    "symbols": "{G}",
+                    "countSource": {
+                        "type": "PermanentsYouControlMatching",
+                        "filter": "creature green"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "192",
+        "rarity": "MYTHIC",
+        "artist": "Todd Lockwood",
+        "flavorText": "\"In ages past, bargains were struck and promises were made. Now we must collect on our debt. Begin the hymns.\"\n—Moruul, Khalni druid",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/d/7d27a00e-4402-4410-bab7-ccb34a0de72f.jpg?1783941964",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "For the purpose of determining the cost reduction, the number of green creatures you control is checked as you cast Khalni Hydra, before your last chance to activate mana abilities to pay for it. For example, if you control Wild Cantor (a red and green creature with the ability \"Sacrifice Wild Cantor: Add one mana of any color.\") as you cast Khalni Hydra, first the cost to cast Khalni Hydra is reduced by {G}, then you could sacrifice Wild Cantor for mana to help pay for it."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "Khalni Hydra's cost reduction effect doesn't change its mana cost or mana value."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "If an effect (such as the one from Lodestone Golem) imposes an additional generic mana cost to casting Khalni Hydra, the Hydra's ability will reduce it too. It'll reduce the amount of green mana you need to spend first, though."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Kiln Fiend
 {
     "name": "Kiln Fiend",
@@ -7884,6 +8330,43 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Kozilek's Predator
+{
+    "name": "Kozilek's Predator",
+    "manaCost": "{3}{G}",
+    "typeLine": "Creature — Eldrazi Drone",
+    "oracleText": "When this creature enters, create two 0/1 colorless Eldrazi Spawn creature tokens. They have \"Sacrifice this token: Add {C}.\"",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Kozilek's Predator:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "CreatePredefinedToken",
+                    "tokenType": "Eldrazi Spawn",
+                    "count": 2
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "193",
+        "artist": "Steve Argyle",
+        "flavorText": "It's difficult to outwit something that doesn't speak, strategize, or even think.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/a/4ab37d0e-5542-4ae0-a48e-d0a4e6bf48e7.jpg?1783941963"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -8495,6 +8978,42 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Living Destiny
+{
+    "name": "Living Destiny",
+    "manaCost": "{3}{G}",
+    "typeLine": "Instant",
+    "oracleText": "As an additional cost to cast this spell, reveal a creature card from your hand.\nYou gain life equal to the revealed card's mana value.",
+    "script": {
+        "spellEffect": {
+            "type": "GainLife",
+            "amount": {
+                "type": "EntityProperty",
+                "entity": "RevealedAsCost",
+                "numericProperty": "ManaValue"
+            }
+        },
+        "additionalCosts": [
+            {
+                "type": "AdditionalAtom",
+                "atom": {
+                    "type": "AtomRevealFromHand",
+                    "filter": "creature"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "195",
+        "artist": "James Ryman",
+        "flavorText": "\"That our enemies are great only brings us greater hope.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/6/361399a4-04f3-4eef-8090-2caec7d1bb66.jpg?1783941962"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -9202,6 +9721,70 @@
     ]
 }
 
+// Momentous Fall
+{
+    "name": "Momentous Fall",
+    "manaCost": "{2}{G}{G}",
+    "typeLine": "Instant",
+    "oracleText": "As an additional cost to cast this spell, sacrifice a creature.\nYou draw cards equal to the sacrificed creature's power, then you gain life equal to its toughness.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "EntityProperty",
+                        "entity": "SacrificedAsCost",
+                        "numericProperty": "Power"
+                    }
+                },
+                {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "EntityProperty",
+                        "entity": "SacrificedAsCost",
+                        "numericProperty": "Toughness"
+                    }
+                }
+            ]
+        },
+        "additionalCosts": [
+            {
+                "type": "AdditionalAtom",
+                "atom": {
+                    "type": "AtomSacrifice",
+                    "filter": "creature"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "197",
+        "rarity": "RARE",
+        "artist": "Tomasz Jedruszek",
+        "flavorText": "It wasn't long until the elves had developed a use for every part of the Eldrazi.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/2/0271550a-0610-4e21-849a-f29547a77bdc.jpg?1783941962",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "The sacrificed creature's last known existence on the battlefield is checked to determine its power and its toughness."
+            },
+            {
+                "date": "2013-04-15",
+                "text": "You must sacrifice exactly one creature to cast this spell; you cannot cast it without sacrificing a creature, and you cannot sacrifice additional creatures."
+            },
+            {
+                "date": "2013-04-15",
+                "text": "Players can only respond once this spell has been cast and all its costs have been paid. No one can try to destroy the creature you sacrificed to prevent you from casting this spell."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Mortician Beetle
 {
     "name": "Mortician Beetle",
@@ -9257,6 +9840,95 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Mul Daya Channelers
+{
+    "name": "Mul Daya Channelers",
+    "manaCost": "{1}{G}{G}",
+    "typeLine": "Creature — Elf Druid Shaman",
+    "oracleText": "Play with the top card of your library revealed.\nAs long as the top card of your library is a creature card, this creature gets +3/+3.\nAs long as the top card of your library is a land card, this creature has \"{T}: Add two mana of any one color.\"",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            "RevealTopOfLibrary",
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 3,
+                    "toughnessBonus": 3,
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "LibraryTop",
+                    "filter": "creature"
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantActivatedAbility",
+                    "ability": {
+                        "id": "Mul Daya Channelers:1",
+                        "cost": "CostTap",
+                        "effect": {
+                            "type": "AddManaOfChoice",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 2
+                            }
+                        },
+                        "timing": "ManaAbility",
+                        "isManaAbility": true
+                    },
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "LibraryTop",
+                    "filter": "land"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "198",
+        "rarity": "RARE",
+        "artist": "Jason Chan",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/d/5d362c3b-f9e1-476b-b5fd-d1292bbc257c.jpg?1783941961",
+        "rulings": [
+            {
+                "date": "2013-04-15",
+                "text": "The top card of your library isn't in your hand, so you can't suspend it, cycle it, discard it, or activate any of its activated abilities."
+            },
+            {
+                "date": "2013-04-15",
+                "text": "If the top card of your library changes while you're casting a spell, playing a land, or activating an ability, the new top card won't be revealed until you finish doing so."
+            },
+            {
+                "date": "2013-04-15",
+                "text": "When playing with the top card of your library revealed, if an effect tells you to draw several cards, reveal each one before you draw it."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "If the top card of your library is both a creature card and a land card (as Dryad Arbor is), Mul Daya Channelers gets both bonuses."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -9367,6 +10039,42 @@
         "artist": "Wayne Reynolds",
         "flavorText": "In one gargantuan bite, it will swallow not only you but also the riverbank you were standing on.",
         "imageUri": "https://cards.scryfall.io/normal/front/a/4/a477e081-949f-4cf0-b0d2-b9bdff6c760d.jpg?1783941961"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Nest Invader
+{
+    "name": "Nest Invader",
+    "manaCost": "{1}{G}",
+    "typeLine": "Creature — Eldrazi Drone",
+    "oracleText": "When this creature enters, create a 0/1 colorless Eldrazi Spawn creature token. It has \"Sacrifice this token: Add {C}.\"",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Nest Invader:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "CreatePredefinedToken",
+                    "tokenType": "Eldrazi Spawn"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "201",
+        "artist": "Trevor Claxton",
+        "flavorText": "It nurtures its masters' glorious future.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/4/24517d9c-6cde-41e8-9e82-ee73f069379a.jpg?1783941961"
     },
     "colorIdentityOverride": [
         "GREEN"
@@ -13619,6 +14327,55 @@
     ]
 }
 
+// Valakut Fireboar
+{
+    "name": "Valakut Fireboar",
+    "manaCost": "{4}{R}",
+    "typeLine": "Creature — Elemental Boar",
+    "oracleText": "Whenever this creature attacks, switch its power and toughness until end of turn.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 7
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Valakut Fireboar:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "SwitchPowerToughness",
+                    "target": "Self"
+                },
+                "descriptionOverride": "Whenever this creature attacks, switch its power and toughness until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "170",
+        "rarity": "UNCOMMON",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "flavorText": "\"Just move very slowly, and for the love of Ula, do not get it mad.\"\n—Chadir the Navigator",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/7/5718b282-d3e9-4c68-8623-9ea8a3c937d0.jpg?1783941970",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Effects that switch a creature's power and toughness apply after all other effects, regardless of when those effects began to apply. For instance, if you target a 1/2 creature then give it +2/+0 later in the turn, it's a 2/3 creature, not a 4/1 creature."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Because damage remains marked on a creature until the damage is removed as the turn ends, nonlethal damage dealt to a creature may become lethal if you switch its power and toughness during that turn."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Switching a creature's power and toughness twice (or any even number of times) effectively returns the creature to the power and toughness it had before any switches."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Venerated Teacher
 {
     "name": "Venerated Teacher",
@@ -13663,6 +14420,69 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Vent Sentinel
+{
+    "name": "Vent Sentinel",
+    "manaCost": "{3}{R}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "Defender\n{1}{R}, {T}: This creature deals damage to target player or planeswalker equal to the number of creatures you control with defender.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 4
+    },
+    "keywords": [
+        "DEFENDER"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Vent Sentinel:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}{R}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "creature kw:defender"
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayerOrPlaneswalker",
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{1}{R}, {T}: This creature deals damage to target player or planeswalker equal to the number of creatures you control with defender."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "171",
+        "artist": "Chris Rahn",
+        "flavorText": "\"Zendikar fortifies itself against the Great Threat, making sentries of sky, sea, and stone.\"\n—The War Diaries",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/7/07989612-d3c4-44f7-b1ee-1ddf2d93a7da.jpg?1783941969"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
