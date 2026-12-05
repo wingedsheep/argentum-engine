@@ -4417,7 +4417,7 @@
     "script": {
         "staticAbilities": [
             "GrantCantLoseGame",
-            "GrantCantWinGame"
+            "GrantOpponentsCantWinGame"
         ]
     },
     "metadata": {

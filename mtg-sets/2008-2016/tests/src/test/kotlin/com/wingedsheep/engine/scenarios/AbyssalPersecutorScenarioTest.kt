@@ -6,11 +6,14 @@ import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.wwk.cards.AbyssalPersecutor
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Filters
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.LoseAllAbilities
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.targets.TargetObject
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -53,8 +56,22 @@ class AbyssalPersecutorScenarioTest : FunSpec({
         spell { effect = Effects.Destroy(target(TargetFilter.Creature)) }
     }
 
+    val theft = card("Persecution Theft") {
+        manaCost = "{0}"
+        typeLine = "Instant"
+        spell { effect = Effects.GainControl(target(TargetFilter.Creature)) }
+    }
+
+    // Turn to Frog's lasting half: the enchanted creature loses all abilities.
+    val frog = card("Persecution Frog") {
+        manaCost = "{0}"
+        typeLine = "Enchantment — Aura"
+        auraTarget = TargetObject(filter = TargetFilter.Creature)
+        staticAbility { ability = LoseAllAbilities(Filters.EnchantedCreature) }
+    }
+
     fun driver(): GameTestDriver = GameTestDriver().apply {
-        registerCards(TestCards.all + listOf(AbyssalPersecutor, drain, forfeit, triumph, slay))
+        registerCards(TestCards.all + listOf(AbyssalPersecutor, drain, forfeit, triumph, slay, theft, frog))
         initMirrorMatch(deck = Deck.of("Swamp" to 40))
         passPriorityUntil(Step.PRECOMBAT_MAIN)
     }
@@ -109,5 +126,30 @@ class AbyssalPersecutorScenarioTest : FunSpec({
         d2.cast(d2.player2, "Persecution Triumph")
         d2.state.gameOver.shouldBeTrue()
         d2.state.winnerId shouldBe d2.player2
+    }
+
+    test("stripped of its abilities, it no longer keeps an opponent at 0 life in the game") {
+        val d = driver()
+        val persecutor = d.putCreatureOnBattlefield(d.player1, "Abyssal Persecutor")
+        d.cast(d.player2, "Persecution Drain")
+        d.state.gameOver.shouldBeFalse()
+
+        d.cast(d.player1, "Persecution Frog", listOf(persecutor))
+        d.state.gameOver.shouldBeTrue()
+        d.state.winnerId shouldBe d.player1
+    }
+
+    test("both halves follow its current controller") {
+        val d = driver()
+        val persecutor = d.putCreatureOnBattlefield(d.player1, "Abyssal Persecutor")
+        d.cast(d.player2, "Persecution Theft", listOf(persecutor))
+
+        // Now player1 is the opponent who can't lose, and player2 the controller who can't win.
+        d.cast(d.player1, "Persecution Drain")
+        d.getLifeTotal(d.player1) shouldBe -10
+        d.state.gameOver.shouldBeFalse()
+
+        d.cast(d.player2, "Persecution Triumph")
+        d.state.gameOver.shouldBeFalse()
     }
 })

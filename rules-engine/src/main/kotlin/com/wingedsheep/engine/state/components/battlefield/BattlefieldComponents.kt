@@ -1370,6 +1370,9 @@ data class GrantsCantLoseGameComponent(
  * See [ControllerGrantMarker] for why [condition] travels on the marker.
  */
 @Serializable
+// Keeps the serial name of GrantsOpponentsCantWinGameComponent it was renamed from, so a game saved
+// before the rename still loads.
+@SerialName("com.wingedsheep.engine.state.components.battlefield.GrantsOpponentsCantWinGameComponent")
 data class GrantsCantWinGameComponent(
     override val condition: Condition? = null,
     val affected: Player = Player.EachOpponent,

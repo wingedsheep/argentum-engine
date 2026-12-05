@@ -5709,7 +5709,7 @@
                         },
                         {
                             "type": "ConditionalStaticAbility",
-                            "ability": "GrantCantWinGame",
+                            "ability": "GrantOpponentsCantWinGame",
                             "condition": {
                                 "type": "Exists",
                                 "player": "You",

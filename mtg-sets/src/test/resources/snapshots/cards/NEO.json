@@ -3475,7 +3475,7 @@
             },
             {
                 "type": "GrantStaticAbility",
-                "ability": "GrantCantWinGame"
+                "ability": "GrantOpponentsCantWinGame"
             }
         ]
     },

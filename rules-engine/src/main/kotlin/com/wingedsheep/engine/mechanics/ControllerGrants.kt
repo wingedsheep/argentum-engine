@@ -49,9 +49,15 @@ object ControllerGrants {
         )
     }
 
-    /** Whether [marker], carried by [entityId], is granting right now. */
+    /**
+     * Whether [marker], carried by [entityId], is granting right now: its gate holds, and the
+     * permanent still has its abilities. The marker is stamped once at entry, so a permanent that
+     * later loses all abilities (Humility, Turn to Frog on Abyssal Persecutor) must be filtered here
+     * — the projected and emblem routes already see the loss.
+     */
     fun isGrantingNow(state: GameState, entityId: EntityId, marker: ControllerGrantMarker, predicateEvaluator: PredicateEvaluator): Boolean =
-        isActive(state, entityId, marker.condition, predicateEvaluator = predicateEvaluator)
+        !state.projectedState.hasLostAllAbilities(entityId) &&
+            isActive(state, entityId, marker.condition, predicateEvaluator = predicateEvaluator)
 
     /**
      * Who [entityId] currently grants to — its projected controller, since control change is a

@@ -17428,7 +17428,7 @@
                         },
                         {
                             "type": "GrantStaticAbility",
-                            "ability": "GrantCantWinGame",
+                            "ability": "GrantOpponentsCantWinGame",
                             "target": {
                                 "type": "BoundVariable",
                                 "name": "t0"

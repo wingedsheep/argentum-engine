@@ -886,8 +886,11 @@ data class GrantCantLoseGame(
  * last player standing from winning (CR 104.2a overrides it). Complementary to [GrantCantLoseGame]
  * on the same permanent. CR 810.8a: where players win and lose as a team, an affected player's
  * whole team can't win. Grantable through [GrantStaticAbility] like [GrantCantLoseGame].
+ *
+ * Keeps the serial name of `GrantOpponentsCantWinGame`, the opponents-only type it was renamed from,
+ * so saved games and card JSON written before the rename still load.
  */
-@SerialName("GrantCantWinGame")
+@SerialName("GrantOpponentsCantWinGame")
 @Serializable
 data class GrantCantWinGame(
     val affected: Player = Player.EachOpponent
