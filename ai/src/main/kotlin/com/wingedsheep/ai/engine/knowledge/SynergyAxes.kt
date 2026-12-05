@@ -81,6 +81,7 @@ import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.scripting.values.TurnTracker
+import com.wingedsheep.sdk.scripting.values.Aggregation
 import com.wingedsheep.sdk.scripting.ReplacementEffect
 import com.wingedsheep.sdk.scripting.EntersWithExileCounters
 import com.wingedsheep.sdk.scripting.EntersWithCounters
@@ -104,7 +105,11 @@ enum class SynergyAxis {
     /** Tokens entering or being created. Fed by token makers. */
     TOKENS,
 
-    /** Creatures entering under your control. Fed by creatures and creature-token makers. */
+    /**
+     * Creatures entering under your control — and the wide board they leave behind. Fed by creatures
+     * and creature-token makers; rewarded by "whenever a creature you control enters" and by any
+     * amount counting the creatures you control ("+1/+1 for each creature you control", Pennon Blade).
+     */
     CREATURES_ENTER,
 
     /** You gaining life. Fed by life gain and lifelink. */
@@ -289,6 +294,11 @@ object SynergyAxes {
             // of Loss), "for each Zubera that died this turn": an amount read off the turn's death
             // history scales with the deaths the axis feeds — a sac outlet, a chump block, a token.
             if (scripts.any { DeathHistoryWalk().visit(it) }) add(SynergyAxis.DEATH)
+            // "+1/+1 for each creature you control" (Pennon Blade), "draw a card for each creature
+            // you control": the count is the wide board the deck's creatures and creature tokens
+            // build, so it cashes in what the creatures-enter axis feeds. A count of only creature
+            // tokens cashes in the token makers.
+            scripts.forEach { addAll(OwnCreatureCountWalk().visit(it)) }
             // The processor cost spends an opponent's exiled card: with none there, the ability
             // can't be activated and the spell can't be cast.
             // So does an as-enters processor (Ulamog's Despoiler): with nothing to put back, it
@@ -452,6 +462,57 @@ object SynergyAxes {
             }
         }
     }
+
+    /**
+     * A reflective walk for an amount counting the creatures we control — `creaturesYouControl()`,
+     * or a battlefield count over plain creatures (or creature tokens) we control. A count narrowed
+     * further (a creature type — [CreatureTypeSynergy]'s reading — power, tapped, an "other") asks
+     * for something the plain axis doesn't feed, and a count compared downward ("if you control no
+     * creatures", "fewer creatures than") rewards a *narrow* board, so both stay out.
+     */
+    private class OwnCreatureCountWalk {
+        private val seen = java.util.IdentityHashMap<Any, Unit>()
+
+        fun visit(node: Any?): Set<SynergyAxis> {
+            if (node == null || node is String || node is Number || node is Boolean || node is Char || node is Enum<*>) return emptySet()
+            if (seen.put(node, Unit) != null) return emptySet()
+            if (node is Compare && node.operator in DOWNWARD) return emptySet()
+            when (node) {
+                is DynamicAmount.AggregateBattlefield ->
+                    if (node.aggregation == Aggregation.COUNT && !node.excludeSelf &&
+                        !node.excludeTriggeringEntity && node.counterType == null &&
+                        ownedBy(node.player, node.filter)
+                    ) return countAxis(node.filter)
+                is DynamicAmount.Count ->
+                    if (node.zone == Zone.BATTLEFIELD && ownedBy(node.player, node.filter)) return countAxis(node.filter)
+            }
+            return when (node) {
+                is Collection<*> -> node.flatMapTo(HashSet(), ::visit)
+                is Map<*, *> -> node.values.flatMapTo(HashSet(), ::visit)
+                is Array<*> -> node.flatMapTo(HashSet(), ::visit)
+                else -> if (node.javaClass.name.startsWith(GraveyardSynergy.SDK_PACKAGE)) {
+                    GraveyardSynergy.fieldsOf(node.javaClass).flatMapTo(HashSet()) { visit(runCatching { it.get(node) }.getOrNull()) }
+                } else emptySet()
+            }
+        }
+
+        private fun ownedBy(player: Player, filter: GameObjectFilter): Boolean = when (player) {
+            Player.You -> filter.controllerPredicate == null || filter.controllerPredicate == ControllerPredicate.ControlledByYou
+            Player.Each -> filter.controllerPredicate == ControllerPredicate.ControlledByYou
+            else -> false
+        }
+
+        private fun countAxis(filter: GameObjectFilter): Set<SynergyAxis> {
+            if (filter.statePredicates.isNotEmpty() || filter.anyOf.isNotEmpty()) return emptySet()
+            return when (filter.cardPredicates.toSet()) {
+                setOf(CardPredicate.IsCreature) -> setOf(SynergyAxis.CREATURES_ENTER)
+                setOf(CardPredicate.IsCreature, CardPredicate.IsToken) -> setOf(SynergyAxis.TOKENS)
+                else -> emptySet()
+            }
+        }
+    }
+
+    private val DOWNWARD = setOf(ComparisonOperator.LT, ComparisonOperator.LTE, ComparisonOperator.EQ)
 
     private val DEATH_TRACKERS = setOf(
         TurnTracker.CREATURES_DIED,
