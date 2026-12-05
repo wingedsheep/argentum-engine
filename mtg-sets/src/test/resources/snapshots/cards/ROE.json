@@ -12871,6 +12871,174 @@
     "colorIdentityOverride": []
 }
 
+// Sarkhan the Mad
+{
+    "name": "Sarkhan the Mad",
+    "manaCost": "{3}{B}{R}",
+    "typeLine": "Legendary Planeswalker — Sarkhan",
+    "oracleText": "0: Reveal the top card of your library and put it into your hand. Sarkhan deals damage to himself equal to that card's mana value.\n−2: Target creature's controller sacrifices it, then that player creates a 5/5 red Dragon creature token with flying.\n−4: Each Dragon creature you control deals damage equal to its power to target player or planeswalker.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Sarkhan the Mad:1",
+                "cost": {
+                    "type": "CostLoyalty",
+                    "change": 0
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            },
+                            "revealed": true
+                        },
+                        {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "StoredCardManaValue",
+                                "collectionName": "gathered0"
+                            },
+                            "target": "Self",
+                            "damageSource": "Self"
+                        }
+                    ]
+                },
+                "timing": "SorcerySpeed",
+                "isPlaneswalkerAbility": true
+            },
+            {
+                "id": "Sarkhan the Mad:2",
+                "cost": {
+                    "type": "CostLoyalty",
+                    "change": -2
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "SacrificeTarget",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "sacrificedByItsController": true
+                        },
+                        {
+                            "type": "CreateToken",
+                            "power": 5,
+                            "toughness": 5,
+                            "colors": [
+                                "RED"
+                            ],
+                            "creatureTypes": [
+                                "Dragon"
+                            ],
+                            "keywords": [
+                                "FLYING"
+                            ],
+                            "imageUri": "https://cards.scryfall.io/normal/front/a/5/a5d4dd3b-0a5f-4d2c-aa6b-3c47e71e8c39.jpg?1783908588",
+                            "controller": "TargetController"
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isPlaneswalkerAbility": true
+            },
+            {
+                "id": "Sarkhan the Mad:3",
+                "cost": {
+                    "type": "CostLoyalty",
+                    "change": -4
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature Dragon ctrl:you"
+                        }
+                    },
+                    "body": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "EntityProperty",
+                            "entity": "IterationEntity",
+                            "numericProperty": "Power"
+                        },
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t1"
+                        },
+                        "damageSource": "IterationEntity"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayerOrPlaneswalker",
+                        "id": "t1"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isPlaneswalkerAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "214",
+        "rarity": "MYTHIC",
+        "artist": "Chippy",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/6/26c1ba92-556e-4da9-8e3a-a4a82612cb29.jpg?1783941958",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "The first ability causes Sarkhan the Mad to deal damage directly to himself, resulting in that many loyalty counters being removed from him. The damage would never have been dealt to you, so prevention effects that would prevent damage from being dealt to you won't affect it."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "If the targeted creature is an illegal target by the time the second ability resolves, the ability doesn't resolve. The player won't get a Dragon token."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "If the targeted creature is a legal target by the time the second ability resolves but its controller can't sacrifice it (due to Tajuru Preserver, perhaps), the ability continues to resolve. That player gets a Dragon token."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "You choose a single target as you activate the third ability. All your Dragons deal damage to that player."
+            }
+        ]
+    },
+    "startingLoyalty": 7,
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
+    ]
+}
+
 // Sea Gate Oracle
 {
     "name": "Sea Gate Oracle",
@@ -13626,6 +13794,93 @@
     "colorIdentityOverride": [
         "BLUE"
     ]
+}
+
+// Sphinx-Bone Wand
+{
+    "name": "Sphinx-Bone Wand",
+    "manaCost": "{7}",
+    "typeLine": "Artifact",
+    "oracleText": "Whenever you cast an instant or sorcery spell, you may put a charge counter on this artifact. If you do, this artifact deals damage equal to the number of charge counters on it to any target.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Sphinx-Bone Wand:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "Or",
+                                "predicates": [
+                                    "IsInstant",
+                                    "IsSorcery"
+                                ]
+                            }
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayDecide",
+                        "prompt": "Put a charge counter on Sphinx-Bone Wand? If you do, it deals damage equal to the number of charge counters on it to the target."
+                    },
+                    "then": {
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.DoAction",
+                            "action": {
+                                "type": "AddCounters",
+                                "counterType": "CHARGE",
+                                "count": 1,
+                                "target": "Self"
+                            },
+                            "successCriterion": "SuccessCriterion.CountersAdded"
+                        },
+                        "then": {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "EntityProperty",
+                                "entity": "Self",
+                                "numericProperty": {
+                                    "type": "CounterCount",
+                                    "counterType": "CHARGE"
+                                }
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "AnyTarget",
+                    "id": "t0"
+                },
+                "descriptionOverride": "Whenever you cast an instant or sorcery spell, you may put a charge counter on this artifact. If you do, this artifact deals damage equal to the number of charge counters on it to any target."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "225",
+        "rarity": "RARE",
+        "artist": "Franz Vohwinkel",
+        "flavorText": "Its host's final curse lies captured within.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/7/b7da189e-f692-4b91-a452-3c628c3c2b1c.jpg?1783941954",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "If the targeted permanent or player is an illegal target by the time the ability resolves, the ability doesn't resolve. You won't put a charge counter on Sphinx-Bone Wand and it won't deal damage."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "If Sphinx-Bone Wand leaves the battlefield before its ability resolves, you won't be able to put a charge counter on it. As a result, it won't deal damage."
+            }
+        ]
+    }
 }
 
 // Spider Umbra
@@ -15683,6 +15938,79 @@
     "colorIdentityOverride": [
         "WHITE"
     ]
+}
+
+// Warmonger's Chariot
+{
+    "name": "Warmonger's Chariot",
+    "manaCost": "{2}",
+    "typeLine": "Artifact — Equipment",
+    "oracleText": "Equipped creature gets +2/+2.\nAs long as equipped creature has defender, it can attack as though it didn't have defender.\nEquip {3}",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Warmonger's Chariot:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{3}"
+                    }
+                },
+                "effect": {
+                    "type": "AttachEquipment",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "creature you control"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        },
+                        "id": "creature you control"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isEquipAbility": true
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 2,
+                "toughnessBonus": 2
+            },
+            {
+                "type": "CanAttackDespiteDefender",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "HasKeyword",
+                                "keyword": "DEFENDER"
+                            }
+                        ],
+                        "statePredicates": [
+                            "IsAttachedToBySource"
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "equipCost": "{3}",
+    "metadata": {
+        "collectorNumber": "226",
+        "rarity": "UNCOMMON",
+        "artist": "Warren Mahy",
+        "flavorText": "The best defense is a good offense.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/4/44da7915-98bd-4f4e-9bcc-801eb10c8a18.jpg?1783941954"
+    },
+    "colorIdentityOverride": []
 }
 
 // Wildheart Invoker
