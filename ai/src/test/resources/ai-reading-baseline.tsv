@@ -3071,7 +3071,7 @@ Cave of Temptation
 Cave of the Frost Dragon
 Cavern Crawler
 Cavern Lampad
-Cavern Stomper	intent: GrantStaticAbilityEffect; timing: GrantStaticAbilityEffect
+Cavern Stomper	timing: GrantStaticAbilityEffect
 Cavern Thoctar
 Cavern Whisperer
 Cavern of Souls
@@ -5189,6 +5189,7 @@ Distended Mindbender
 Distinguished Conjurer
 Distorted Curiosity
 Distorting Wake	intent: Pipeline(ChosenTargets→hand)
+Distortion Strike
 Distracting Geist
 Distress
 District Guide
@@ -7739,7 +7740,7 @@ Garruk, Caller of Beasts
 Garruk, Curse Breaker
 Garruk, Cursed Huntsman
 Garruk, Primal Hunter
-Garruk, Savage Herald	intent: ForEach>GrantStaticAbilityEffect
+Garruk, Savage Herald
 Garruk, Unleashed
 Garruk, Veiled Butcher
 Gary Clone
@@ -7899,7 +7900,7 @@ Ghazbán Ogre	intent: GainControlByRankEffect
 Ghen, Arcanum Weaver
 Ghirapur Aether Grid
 Ghirapur Gearcrafter
-Ghirapur Guide	intent: GrantStaticAbilityEffect; polarity: GrantStaticAbilityEffect; timing: GrantStaticAbilityEffect
+Ghirapur Guide	polarity: GrantStaticAbilityEffect; timing: GrantStaticAbilityEffect
 Ghirapur Orrery
 Ghirapur Osprey
 Ghired, Mirror of the Wilds
@@ -9081,7 +9082,7 @@ Harvester of Souls
 Harvestguard Alseids
 Harvestrite Host
 Harvesttide Infiltrator
-Harvesttide Sentry	intent: GrantStaticAbilityEffect
+Harvesttide Sentry
 Hashaton, Scarab's Fist
 Hashep Oasis
 Hasran Ogress
@@ -20387,7 +20388,7 @@ The Binding of the Titans	polarity: GainLifeEffect; polarity: Pipeline(ChosenTar
 The Birth of Meletis
 The Black Arrow
 The Black Breath
-The Black Gate	intent: GrantStaticAbilityEffect; intent: SelectTargetEffect; polarity: GrantStaticAbilityEffect; timing: GrantStaticAbilityEffect
+The Black Gate	polarity: GrantStaticAbilityEffect; timing: GrantStaticAbilityEffect
 The Blackstaff of Waterdeep
 The Bloodsky Massacre
 The Book of Exalted Deeds	intent: AddCountersEffect; intent: GrantStaticAbilityEffect; polarity: AddCountersEffect; polarity: GrantStaticAbilityEffect
@@ -21119,7 +21120,7 @@ Tower Geist
 Tower Worker
 Tower of Calamities
 Tower of Champions
-Tower of Coireall	intent: GrantStaticAbilityEffect; polarity: GrantStaticAbilityEffect; timing: GrantStaticAbilityEffect
+Tower of Coireall	polarity: GrantStaticAbilityEffect; timing: GrantStaticAbilityEffect
 Tower of Eons
 Tower of Fortunes
 Tower of Murmurs
@@ -22075,7 +22076,7 @@ Verdant Force
 Verdant Haven
 Verdant Kraken
 Verdant Mastery
-Verdant Outrider	intent: GrantStaticAbilityEffect; timing: GrantStaticAbilityEffect
+Verdant Outrider	timing: GrantStaticAbilityEffect
 Verdant Rebirth
 Verdant Sun's Avatar
 Verdeloth the Ancient
