@@ -1,3 +1,3 @@
-- #TBD Reads an Aura whose granted trigger untaps its controller's own permanents (Bear Umbra) as a gift, so it enchants its own creature
-- #TBD Reads "untap enchanted/equipped creature" on a gift Aura or Equipment (Crab Umbra) as an untap of its own creature
-- #TBD Reads "attach target Aura you control" (Aura Finesse) as moving an Aura, asking the deck for Auras instead of Equipment
+- #5023 Reads an Aura whose granted trigger untaps its controller's own permanents (Bear Umbra) as a gift, so it enchants its own creature
+- #5023 Reads "untap enchanted/equipped creature" on a gift Aura or Equipment (Crab Umbra) as an untap of its own creature
+- #5023 Reads "attach target Aura you control" (Aura Finesse) as moving an Aura, asking the deck for Auras instead of Equipment
