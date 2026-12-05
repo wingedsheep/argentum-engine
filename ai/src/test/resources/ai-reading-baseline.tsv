@@ -2360,7 +2360,7 @@ Boros Swiftblade
 Borough Backup
 Borrowed Grace
 Borrowed Hostility
-Borrowed Knowledge	polarity: DrawCardsEffect; polarity: Pipeline(hand→graveyard)
+Borrowed Knowledge
 Borrowed Malevolence
 Borrowed Time
 Borrowing 100,000 Arrows	polarity: DrawCardsEffect
@@ -2628,7 +2628,7 @@ Brushland
 Brushstrider
 Brushwagg
 Brutal Cathar
-Brutal Deceiver	intent: Pipeline(TopOfLibrary→?)
+Brutal Deceiver
 Brutal Expulsion
 Brutal Hordechief
 Brutal Nightstalker
@@ -2823,7 +2823,7 @@ Callaphe, Beloved of the Sea
 Caller of Gales
 Caller of the Claw
 Callous Bloodmage
-Callous Deceiver	intent: Pipeline(TopOfLibrary→?)
+Callous Deceiver
 Callous Dismissal
 Callous Giant
 Callous Inspector
@@ -4167,7 +4167,7 @@ Cruel Alliance
 Cruel Bargain
 Cruel Calculations	polarity: DrawCardsEffect
 Cruel Celebrant
-Cruel Deceiver	intent: GrantTriggeredAbilityEffect; intent: Pipeline(TopOfLibrary→?); timing: GrantTriggeredAbilityEffect
+Cruel Deceiver	timing: GrantTriggeredAbilityEffect
 Cruel Edict
 Cruel Fate	intent: Pipeline(TopOfLibrary→graveyard|library)
 Cruel Feeding
@@ -4566,6 +4566,7 @@ Dawnbringer Charioteers
 Dawnbringer Cleric
 Dawnfeather Eagle
 Dawnfluke
+Dawnglare Invoker
 Dawnhand Dissident
 Dawnhand Eulogist
 Dawnhart Disciple
@@ -4830,7 +4831,7 @@ Delney, Streetwise Lookout
 Delta Bloodflies
 Deluge
 Deluge Virtuoso
-Delver of Secrets	intent: Pipeline(TopOfLibrary→?)
+Delver of Secrets
 Delver's Torch
 Demand Answers
 Demanding Dragon
@@ -5307,6 +5308,7 @@ Doppelgang
 Doran, Besieged by Time
 Doran, the Siege Tower
 Dori, Bearer of Friends
+Dormant Gomazoa
 Dormant Grove
 Dorothea, Vengeful Victim
 Dosan the Falling Leaf
@@ -6876,7 +6878,7 @@ Fencing Ace
 Feral Abomination
 Feral Animist
 Feral Deathgorger
-Feral Deceiver	intent: Pipeline(TopOfLibrary→?)
+Feral Deceiver
 Feral Encounter
 Feral Ghoul
 Feral Hydra
@@ -7752,7 +7754,7 @@ Gate Colossus
 Gate Hound
 Gate Smasher
 Gate to Phyrexia
-Gate to the Aether	intent: MoveToZoneEffect; intent: Pipeline(TopOfLibrary→?)
+Gate to the Aether
 Gate to the Afterlife
 Gatebreaker Ram
 Gatecreeper Vine
@@ -8813,6 +8815,7 @@ Guadosalam, Farplane Gateway
 Guan Yu's 1,000-Li March
 Guan Yu, Sainted Warrior
 Guard Duty
+Guard Gomazoa
 Guarded Heir
 Guardian Angel	timing: GrantPlayerActionEffect
 Guardian Automaton
@@ -9061,7 +9064,7 @@ Harrier Strix
 Harrow
 Harrowing Journey
 Harsh Annotation
-Harsh Deceiver	intent: Pipeline(TopOfLibrary→?)
+Harsh Deceiver
 Harsh Judgment
 Harsh Justice
 Harsh Mentor
@@ -11379,6 +11382,7 @@ Law-Rune Enforcer
 Lawbringer
 Lawless Broker
 Lawmage's Binding
+Lay Bare
 Lay Bare the Heart
 Lay Claim
 Lay Down Arms
@@ -11573,6 +11577,7 @@ Lightfoot Technique
 Lightform
 Lighthouse Chronologist
 Lightless Evangel
+Lightmine Field
 Lightning Angel
 Lightning Axe
 Lightning Berserker
@@ -11919,6 +11924,7 @@ Luminous Angel
 Luminous Bonds
 Luminous Broodmoth
 Luminous Rebuke
+Luminous Wake
 Lumra, Bellow of the Woods
 Lunar Convocation
 Lunar Force
@@ -12430,7 +12436,7 @@ Meditate
 Meditation Pools
 Meditation Puzzle
 Medomai the Ageless
-Medomai's Prophecy	intent: ChooseOptionEffect; intent: Pipeline(TopOfLibrary→?)
+Medomai's Prophecy	intent: ChooseOptionEffect
 Meek Attack
 Meekstone
 Meeting of Minds
@@ -12524,6 +12530,7 @@ Merfolk Falconer
 Merfolk Looter
 Merfolk Mesmerist
 Merfolk Mistbinder
+Merfolk Observer
 Merfolk Pupil
 Merfolk Seastalkers
 Merfolk Secretkeeper
@@ -12817,7 +12824,7 @@ Misery Charm
 Misery's Shadow
 Misfortune's Gain
 Misguided Rage
-Mishra's Bauble	polarity: Pipeline(TopOfLibrary→?)
+Mishra's Bauble
 Mishra's Command
 Mishra's Domination	polarity: Aura>ConditionalStaticAbility
 Mishra's Factory
@@ -13397,6 +13404,7 @@ Naya Battlemage
 Naya Charm
 Nazar, the Velvet Fang
 Nazgûl
+Near-Death Experience
 Nearheath Chaplain
 Nearheath Pilgrim
 Nearheath Stalker
@@ -14115,7 +14123,7 @@ Orcish Mechanics
 Orcish Medicine
 Orcish Oriflamme
 Orcish Siegemaster
-Orcish Spy	intent: Pipeline(TopOfLibrary→?); polarity: Pipeline(TopOfLibrary→?)
+Orcish Spy
 Orcish Vandal
 Orcish Veteran
 Orcrist, Goblin-cleaver
@@ -14578,6 +14586,7 @@ Phalanx Formation
 Phalanx Leader
 Phalanx Tactics
 Phalanx Vanguard
+Phantasmal Abomination
 Phantasmal Bear
 Phantasmal Dragon
 Phantasmal Forces
@@ -15786,6 +15795,7 @@ Reality Heist
 Reality Hemorrhage
 Reality Shift
 Reality Smasher
+Reality Spasm
 Realm Seekers
 Realm of Koh
 Realm-Cloaked Giant
@@ -15874,6 +15884,7 @@ Recruiter of the Guard
 Recruitment Officer
 Recumbent Bliss
 Recuperate
+Recurring Insight
 Recursive Recruitment
 Red Alert!
 Red Cliffs Armada
@@ -16694,7 +16705,7 @@ Runic Armasaur
 Runic Repetition
 Runic Shot
 Runner's Bane
-Runo Stromkirk	intent: Pipeline(TopOfLibrary→?)
+Runo Stromkirk
 Rupture Spire
 Rural Recruit
 Ruric Thar, Biomagus
@@ -16821,7 +16832,7 @@ Sahagin
 Saheeli Rai
 Saheeli's Artistry
 Saheeli's Lattice
-Saheeli's Silverwing	intent: Pipeline(TopOfLibrary→?); polarity: Pipeline(TopOfLibrary→?)
+Saheeli's Silverwing
 Saheeli, Consul of Oversight
 Saheeli, Filigree Master
 Saheeli, Jewel of Avishkar
@@ -17227,7 +17238,7 @@ Scroll Rack
 Scroll Thief
 Scroll of Avacyn
 Scroll of Griselbrand
-Scroll of Isildur	polarity: DrawCardsEffect
+Scroll of Isildur
 Scroll of the Masters
 Scrollshift
 Scrounge for Eternity
@@ -17369,6 +17380,7 @@ Sedge Scorpion
 Sedge Troll
 Sedgemoor Witch
 Sedraxis Alchemist
+See Beyond
 See Double
 See Red
 See the Truth
@@ -19696,6 +19708,7 @@ Surrak and Goreclaw
 Surrak, Elusive Hunter
 Surrak, the Hunt Caller
 Surrakar Marauder
+Surrakar Spellblade
 Surrounded by Orcs
 Surtland Elementalist
 Surtland Flinger
@@ -19706,6 +19719,7 @@ Surveillance Room
 Surveilling Sprite
 Survey Mechan
 Survey the Wreckage
+Survival Cache
 Survive the Night
 Survivor of Korlis
 Survivor's Med Kit	polarity: RemoveAllCountersOfTypeEffect
@@ -19988,7 +20002,7 @@ Tamiyo, Collector of Tales
 Tamiyo, Compleated Sage
 Tamiyo, Field Researcher
 Tamiyo, Inquisitive Student
-Tamiyo, the Moon Sage	polarity: DrawCardsEffect
+Tamiyo, the Moon Sage
 Tanazir Quandrix
 Tandem Lookout
 Tandem Tactics
@@ -21689,6 +21703,7 @@ Unholy Strength
 Unidentified Hovership
 Unified Front
 Unified Strike
+Unified Will
 Uninvited Geist
 Union of the Third Path
 United Battlefront
@@ -22253,7 +22268,7 @@ Vision Skeins
 Vision of Love
 Visionary Augmenter
 Visionary's Dance
-Visions	intent: Pipeline(TopOfLibrary→?); polarity: Pipeline(TopOfLibrary→?)
+Visions
 Visions of Beyond
 Visions of Brutality
 Visions of Phyrexia
