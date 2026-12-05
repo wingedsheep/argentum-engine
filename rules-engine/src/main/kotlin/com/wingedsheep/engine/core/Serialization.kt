@@ -818,6 +818,8 @@ val engineSerializersModule = SerializersModule {
         subclass(InAdditionalBeginningPhaseComponent::class)
         subclass(InsertedPhasesResumeComponent::class)
         subclass(CombatPhaseEndedThisTurnComponent::class)
+        subclass(AnchoredAdditionalPhasesComponent::class)
+        subclass(MainPhasesEndedThisTurnComponent::class)
         subclass(AdditionalEndStepsComponent::class)
         subclass(InAdditionalEndStepComponent::class)
         subclass(CantCastSpellsComponent::class)

@@ -38,6 +38,8 @@ import com.wingedsheep.engine.state.components.player.UpkeepStepEndedThisTurnCom
 import com.wingedsheep.engine.state.components.player.InAdditionalBeginningPhaseComponent
 import com.wingedsheep.engine.state.components.player.InsertedPhasesResumeComponent
 import com.wingedsheep.engine.state.components.player.CombatPhaseEndedThisTurnComponent
+import com.wingedsheep.engine.state.components.player.AnchoredAdditionalPhasesComponent
+import com.wingedsheep.engine.state.components.player.MainPhasesEndedThisTurnComponent
 import com.wingedsheep.engine.state.components.player.AdditionalEndStepsComponent
 import com.wingedsheep.engine.state.components.player.InAdditionalEndStepComponent
 import com.wingedsheep.engine.state.components.player.BendsThisTurnComponent
@@ -560,7 +562,36 @@ class TurnManager(
         // end-of-turn cleanup performs — applying the Upwelling / Ozai / Last Agni Kai statics.
         // Firebending (END_OF_COMBAT) mana is preserved and handled by CombatManager.endCombat;
         // KEPT_UNTIL_END_OF_TURN mana is preserved until end-of-turn cleanup.
-        advanceStepFromEndedStep(cleanupPhaseManager.emptyManaPools(state))
+        advanceStepFromEndedStep(endMainPhase(cleanupPhaseManager.emptyManaPools(state)))
+
+    /**
+     * A main phase that actually happened is ending (CR 505.1a — precombat or postcombat, natural or
+     * inserted): count it, and release the extra phases held for "after the Nth main phase this
+     * turn" (World at War) into the [AdditionalPhasesComponent] queue so the drain below inserts them
+     * directly after this phase (CR 500.8). Released and freshly queued entries merge most recently
+     * created first; one creation keeps its own order. Only [advanceStep] calls this — a resume
+     * re-entering an anchor step is not a main phase ending again.
+     */
+    private fun endMainPhase(state: GameState): GameState {
+        if (state.step != Step.PRECOMBAT_MAIN && state.step != Step.POSTCOMBAT_MAIN) return state
+        val activePlayer = state.activePlayerId ?: return state
+        if (skipsTurnPart(state, state.step, activePlayer)) return state
+        val player = state.getEntity(activePlayer) ?: return state
+        val ended = (player.get<MainPhasesEndedThisTurnComponent>()?.count ?: 0) + 1
+        val held = player.get<AnchoredAdditionalPhasesComponent>()?.entries.orEmpty()
+        val (released, kept) = held.partition { it.mainPhaseOrdinal == ended }
+        return state.updateEntity(activePlayer) { container ->
+            var c = container.with(MainPhasesEndedThisTurnComponent(ended))
+            c = if (kept.isEmpty()) c.without<AnchoredAdditionalPhasesComponent>()
+                else c.with(AnchoredAdditionalPhasesComponent(kept))
+            if (released.isNotEmpty()) {
+                val queued = c.get<AdditionalPhasesComponent>()?.phases.orEmpty()
+                val merged = (queued + released.map { it.phase }).sortedByDescending { it.createdAt }
+                c = c.with(AdditionalPhasesComponent(merged))
+            }
+            c
+        }
+    }
 
     /**
      * True when [step] belongs to a part of the turn [playerId] is skipping every instance of this

@@ -4823,6 +4823,21 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   anchor had just ended, so an inserted combat or beginning phase never grants an unwanted main
   phase. Queue order follows CR 500.8 — the most recently created phase happens first — while phases
   one effect creates together (the combat-then-main composition) keep that effect's order.
+- `Effects.AddCombatPhaseAfter(after: ExtraPhaseAnchor, atBeginningOfThatCombat: Effect? = null)` /
+  `Effects.AddMainPhaseAfter(after: ExtraPhaseAnchor)` — the same two atoms with their `after` axis
+  set (CR 500.8 adds phases directly after the *specified* phase; the plain atoms default to
+  `ExtraPhaseAnchor.ThisPhase`, "after this phase"). `ExtraPhaseAnchor.MainPhaseOfTurn(ordinal)` is
+  "after the Nth main phase this turn" — World at War: "After the second main phase this turn,
+  there's an additional combat phase followed by an additional main phase. At the beginning of that
+  combat, untap all creatures that attacked this turn" ⇒
+  `AddCombatPhaseAfter(MainPhaseOfTurn(2), ForEachInGroup(GroupFilter(Creature.attackedThisTurn()), Untap(IterationEntity))) then AddMainPhaseAfter(MainPhaseOfTurn(2))`.
+  The phases are held on the active player (`AnchoredAdditionalPhasesComponent`) until that main
+  phase of the turn ends — counted by `MainPhasesEndedThisTurnComponent`, precombat or postcombat,
+  natural or inserted (CR 505.1a), a skipped one not counted — and then join the queue, most recently
+  created first. So cast precombat (or rebounded in upkeep) they come after the postcombat main
+  phase; a Relentless Assault cast precombat makes its inserted main phase the second one; resolved
+  after the anchor has ended, the effect adds nothing; an anchor the turn never reaches is swept at
+  cleanup.
 - `Effects.AddBeginningPhase` — the third atomic extra-phase effect: "there is an additional beginning
   phase after this phase" (Shadow of the Second Sun). Queues one `BEGINNING` phase: a real untap step
   (permanents phase and untap; "doesn't untap during its controller's next untap step" is satisfied by

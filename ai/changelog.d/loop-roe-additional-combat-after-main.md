@@ -1,0 +1,1 @@
+- #5019 The AI now reads an additional combat phase (Relentless Assault, Aggravated Assault, World at War) as an extra attack and rates it in draft, instead of treating the spell as having no purpose

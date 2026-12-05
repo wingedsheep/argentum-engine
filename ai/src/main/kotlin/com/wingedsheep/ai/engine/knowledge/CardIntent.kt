@@ -662,6 +662,15 @@ enum class IntentTag {
     EXTRA_TURN,
 
     /**
+     * Its controller gets an additional combat phase this turn — Relentless Assault, Aggravated
+     * Assault, World at War, Aurelia's "after this phase, there is an additional combat phase". Its
+     * payoff is another attack, which the board simulation doesn't see when the effect resolves, so
+     * without the tag the ability read as "no intent". A trailing extra main phase is part of the
+     * same plan and needs no tag of its own.
+     */
+    EXTRA_COMBAT,
+
+    /**
      * Its controller controls another player during that player's next turn — Mindslaver, Worst
      * Fears, Emrakul, the Promised End, Secret of Bloodbending (CR 722). Its payoff is a turn of the
      * opponent's decisions played against them: their attacks, blocks and spells, none of which the

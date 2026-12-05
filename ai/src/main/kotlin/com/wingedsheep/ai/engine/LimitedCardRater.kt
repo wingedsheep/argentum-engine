@@ -1102,6 +1102,9 @@ object LimitedCardRater {
         // A whole extra turn — another untap, draw and attack — is a Limited bomb's effect on a
         // sorcery, though usually a pricey or conditional one: a little over a counterspell.
         IntentTag.EXTRA_TURN to 1.0,
+        // An extra combat is the attack half of an extra turn — no untap of lands, no draw — and only
+        // pays with creatures already on board: half an extra turn.
+        IntentTag.EXTRA_COMBAT to 0.5,
         // Playing an opponent's turn for them — wasting their mana, attacking into our blockers,
         // making their worst blocks — on a pricey sorcery or artifact: strong, but it moves no
         // card for good, so a little under an extra turn.
