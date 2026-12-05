@@ -144,6 +144,14 @@ enum class SynergyAxis {
      * damage plan deals half a kill to each.
      */
     POISON,
+
+    /**
+     * Spells cast with kicker (CR 702.33). Fed by cards with a kicker or multikicker ability (not
+     * Offspring, Bargain or a flash-timing unlock riding the same optional-cost rail); cashed in by
+     * "whenever you cast a kicked spell" (Coralhelm Chronicler, Hallar, Rumbling Aftershocks) and
+     * "whenever a player kicks a spell" (Saproling Infestation) — dead with no kicker card to cast.
+     */
+    KICKER,
 }
 
 /**
@@ -397,6 +405,8 @@ object SynergyAxes {
             scripts.forEach { addAll(feedsOf(it, card.typeLine.isCreature)) }
             if (card.typeLine.isCreature) add(SynergyAxis.CREATURES_ENTER)
             if (card.typeLine.isInstant || card.typeLine.isSorcery) add(SynergyAxis.SPELLS)
+            // A kicker or multikicker card is a kicked spell whenever its controller pays the kicker.
+            if (card.hasKicker) add(SynergyAxis.KICKER)
             if (Keyword.LIFELINK in card.keywords) add(SynergyAxis.LIFEGAIN)
             // Ingest exiles the damaged player's top card on every hit; exile removal leaves the
             // opponent's permanent in exile. Both stock what a processor spends.
@@ -623,11 +633,17 @@ object SynergyAxes {
         // "Whenever you cast a spell that targets …" (Frontline Heroism, Vesuvan Duplimancy, Legolas)
         // watches spells that target — in practice instants, sorceries and Auras, the noncreature
         // spells this axis is fed by — so it rewards it like an instant-or-sorcery trigger does.
-        is EventPattern.SpellCastEvent ->
+        is EventPattern.SpellCastEvent -> buildSet {
             if (pattern.player == Player.You &&
                 (rewardsSpells(pattern.spellFilter) || pattern.requires.any(::requiresTargeting))
-            ) setOf(SynergyAxis.SPELLS)
-            else emptySet()
+            ) add(SynergyAxis.SPELLS)
+            // "Whenever you cast a kicked spell" (Coralhelm Chronicler, Rumbling Aftershocks), and
+            // "whenever a player kicks a spell" (Saproling Infestation), which our own kicks fire too:
+            // it waits on the deck's kicker cards.
+            if ((pattern.player == Player.You || pattern.player == Player.Each) &&
+                pattern.requires.any(::requiresKick)
+            ) add(SynergyAxis.KICKER)
+        }
         // "Whenever an instant or sorcery spell you control deals damage" (Blaze Commando, Satyr
         // Firedancer, Bloodfeather Phoenix) is paid off by the deck's burn spells.
         is EventPattern.DealsDamageEvent ->
@@ -1238,6 +1254,13 @@ object SynergyAxes {
         IntentTag.REMOVAL, IntentTag.EXILE_REMOVAL, IntentTag.SWEEPER, IntentTag.NEUTRALIZE, IntentTag.FIGHT,
         IntentTag.COUNTERSPELL,
     )
+
+    /** The cast predicate holds only for a kicked spell — [SpellCastPredicate.WasKicked], alone or in every [SpellCastPredicate.AnyOf] branch. */
+    private fun requiresKick(predicate: SpellCastPredicate): Boolean = when (predicate) {
+        SpellCastPredicate.WasKicked -> true
+        is SpellCastPredicate.AnyOf -> predicate.options.all(::requiresKick)
+        else -> false
+    }
 
     /**
      * The cast-trigger requirement holds only for a spell that targets something — only a
