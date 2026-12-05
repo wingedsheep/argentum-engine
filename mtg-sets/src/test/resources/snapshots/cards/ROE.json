@@ -185,6 +185,58 @@
     ]
 }
 
+// Arrogant Bloodlord
+{
+    "name": "Arrogant Bloodlord",
+    "manaCost": "{1}{B}{B}",
+    "typeLine": "Creature — Vampire Knight",
+    "oracleText": "Whenever this creature blocks or becomes blocked by a creature with power 1 or less, destroy this creature at end of combat.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Arrogant Bloodlord:1",
+                "trigger": {
+                    "type": "BlocksOrBecomesBlockedByEvent",
+                    "partnerFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "PowerAtMost",
+                                "max": 1
+                            }
+                        ]
+                    }
+                },
+                "effect": {
+                    "type": "CreateDelayedTrigger",
+                    "step": "END_COMBAT",
+                    "effect": {
+                        "type": "MoveToZone",
+                        "target": "Self",
+                        "destination": "Graveyard",
+                        "byDestruction": true
+                    }
+                },
+                "descriptionOverride": "Whenever this creature blocks or becomes blocked by a creature with power 1 or less, destroy this creature at end of combat."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "94",
+        "rarity": "UNCOMMON",
+        "artist": "Mike Bierek",
+        "flavorText": "\"I would rather take my own head than be thwarted by a presumptuous wretch with a shield and a dream.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/e/5ed08a7f-6682-46a4-89df-b9b418df3f1a.jpg?1783941989"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Artisan of Kozilek
 {
     "name": "Artisan of Kozilek",
@@ -480,6 +532,75 @@
         "artist": "Daarken",
         "flavorText": "Fast and lethal, with a penchant for the weak and infirm.",
         "imageUri": "https://cards.scryfall.io/normal/front/4/a/4acb66bd-6abd-46dd-a272-09bea66e2917.jpg?1783941989"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Baneful Omen
+{
+    "name": "Baneful Omen",
+    "manaCost": "{4}{B}{B}{B}",
+    "typeLine": "Enchantment",
+    "oracleText": "At the beginning of your end step, you may reveal the top card of your library. If you do, each opponent loses life equal to that card's mana value.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Baneful Omen:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayDecide",
+                        "prompt": "Reveal the top card of your library?"
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "TopOfLibrary",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "RevealCollection",
+                                "from": "gathered0"
+                            },
+                            {
+                                "type": "LoseLife",
+                                "amount": {
+                                    "type": "StoredCardManaValue",
+                                    "collectionName": "gathered0"
+                                },
+                                "target": {
+                                    "type": "PlayerRef",
+                                    "player": "EachOpponent"
+                                }
+                            }
+                        ]
+                    }
+                },
+                "descriptionOverride": "At the beginning of your end step, you may reveal the top card of your library. If you do, each opponent loses life equal to that card's mana value."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "96",
+        "rarity": "RARE",
+        "artist": "Karl Kopinski",
+        "flavorText": "\"Ah, again it does not bode well for you.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/b/2bff6e03-b6af-4f54-b365-9a6db2dbb595.jpg?1783941989"
     },
     "colorIdentityOverride": [
         "BLACK"
@@ -1981,6 +2102,66 @@
     ]
 }
 
+// Curse of Wizardry
+{
+    "name": "Curse of Wizardry",
+    "manaCost": "{2}{B}{B}",
+    "typeLine": "Enchantment",
+    "oracleText": "As this enchantment enters, choose a color.\nWhenever a player casts a spell of the chosen color, that player loses 1 life.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Curse of Wizardry:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            "SharesChosenColorWithSource"
+                        ]
+                    },
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "LoseLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": "TriggeringPlayer"
+                    }
+                },
+                "descriptionOverride": "Whenever a player casts a spell of the chosen color, that player loses 1 life."
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithChoice",
+                "choiceType": "COLOR"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "104",
+        "rarity": "UNCOMMON",
+        "artist": "Kekai Kotaki",
+        "flavorText": "\"We must all push through the pain to heal our world.\"\n—Ayli, Kamsa cleric",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/6/162535ea-87be-4ea7-a006-b63ae981f453.jpg?1783941987",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "Curse of Wizardry affects all players, including you."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "If a player casts a spell of the chosen color, Curse of Wizardry's second ability triggers and goes on the stack on top of it. The ability will resolve before the spell does."
+            }
+        ]
+    }
+}
+
 // Daggerback Basilisk
 {
     "name": "Daggerback Basilisk",
@@ -2496,6 +2677,99 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Drana, Kalastria Bloodchief
+{
+    "name": "Drana, Kalastria Bloodchief",
+    "manaCost": "{3}{B}{B}",
+    "typeLine": "Legendary Creature — Vampire Shaman",
+    "oracleText": "Flying\n{X}{B}{B}: Target creature gets -0/-X until end of turn and Drana gets +X/+0 until end of turn.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Drana, Kalastria Bloodchief:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{X}{B}{B}"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ModifyStats",
+                            "powerModifier": {
+                                "type": "Fixed",
+                                "amount": 0
+                            },
+                            "toughnessModifier": {
+                                "type": "Multiply",
+                                "amount": "XValue",
+                                "multiplier": -1
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "ModifyStats",
+                            "powerModifier": "XValue",
+                            "toughnessModifier": {
+                                "type": "Fixed",
+                                "amount": 0
+                            },
+                            "target": "Self"
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{X}{B}{B}: Target creature gets -0/-X until end of turn and Drana gets +X/+0 until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "107",
+        "rarity": "RARE",
+        "artist": "Mike Bierek",
+        "flavorText": "\"If our former masters would have us kneel again, they shall feel our defiance slashed across their membranes.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/c/aca8d295-e8e9-4213-bc9b-f1acf57fb520.jpg?1783941986",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "The value of X may exceed the targeted creature's toughness. Drana's bonus is based on the value of X, regardless of what the targeted creature's toughness was."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "If the targeted creature is an illegal target by the time the ability resolves, the ability doesn't resolve. Drana won't get the bonus."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "You may target Drana itself with its ability. For example, if you do and X is 3, Drana will become 7/1 until end of turn."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -3407,6 +3681,55 @@
     ]
 }
 
+// Escaped Null
+{
+    "name": "Escaped Null",
+    "manaCost": "{3}{B}",
+    "typeLine": "Creature — Zombie Berserker",
+    "oracleText": "Lifelink\nWhenever this creature blocks or becomes blocked, it gets +5/+0 until end of turn.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 2
+    },
+    "keywords": [
+        "LIFELINK"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Escaped Null:1",
+                "trigger": {
+                    "type": "BlocksOrBecomesBlockedByEvent",
+                    "oncePerCombat": true
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 5
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "target": "Self"
+                },
+                "descriptionOverride": "Whenever this creature blocks or becomes blocked, it gets +5/+0 until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "109",
+        "rarity": "UNCOMMON",
+        "artist": "Ryan Pancoast",
+        "flavorText": "Left masterless by Kozilek, it wandered the wilds, raving in its ceaseless hunger.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/3/7364dbe9-ee9a-4dcc-b058-4e669c75f060.jpg?1783941986"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Essence Feed
 {
     "name": "Essence Feed",
@@ -3702,6 +4025,44 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Forked Bolt
+{
+    "name": "Forked Bolt",
+    "manaCost": "{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Forked Bolt deals 2 damage divided as you choose among one or two targets.",
+    "script": {
+        "spellEffect": {
+            "type": "DividedDamage",
+            "totalDamage": 2,
+            "maxTargets": 2
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "count": 2,
+                "minCount": 1
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "146",
+        "rarity": "UNCOMMON",
+        "artist": "Tomasz Jedruszek",
+        "flavorText": "\"Play no favorites. Everybody dies.\"\n—Sparkmage saying",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/6/06127297-fdaa-45bf-a82e-4fc61315e0e2.jpg?1783941975",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "You divide the damage as you cast Forked Bolt, not as it resolves. Each target must be assigned at least 1 damage. (In other words, as you cast Forked Bolt, you choose whether to have it deal 2 damage to a single target, or deal 1 damage to each of two targets.)"
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -5114,6 +5475,147 @@
     ]
 }
 
+// Hellcarver Demon
+{
+    "name": "Hellcarver Demon",
+    "manaCost": "{3}{B}{B}{B}",
+    "typeLine": "Creature — Demon",
+    "oracleText": "Flying\nWhenever this creature deals combat damage to a player, sacrifice all other permanents you control and discard your hand. Exile the top six cards of your library. You may cast any number of spells from among cards exiled this way without paying their mana costs.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 6
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Hellcarver Demon:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "filter": "permanent ctrl:you",
+                                "excludeSelf": true,
+                                "excludeTriggering": true
+                            },
+                            "storeAs": "sacrificeAll_gathered"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "sacrificeAll_gathered",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Sacrifice"
+                        },
+                        {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherCards",
+                                    "source": {
+                                        "type": "FromZone",
+                                        "zone": "Hand"
+                                    },
+                                    "storeAs": "discardedHand"
+                                },
+                                {
+                                    "type": "MoveCollection",
+                                    "from": "discardedHand",
+                                    "destination": {
+                                        "type": "ToZone",
+                                        "zone": "Graveyard"
+                                    },
+                                    "moveType": "Discard"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherCards",
+                                    "source": {
+                                        "type": "TopOfLibrary",
+                                        "count": {
+                                            "type": "Fixed",
+                                            "amount": 6
+                                        }
+                                    },
+                                    "storeAs": "gathered0"
+                                },
+                                {
+                                    "type": "MoveCollection",
+                                    "from": "gathered0",
+                                    "destination": {
+                                        "type": "ToZone",
+                                        "zone": "Exile"
+                                    }
+                                },
+                                {
+                                    "type": "FilterCollection",
+                                    "from": "gathered0",
+                                    "filter": "nonland",
+                                    "storeMatching": "matching2"
+                                },
+                                {
+                                    "type": "CastAnyNumberFromCollectionWithoutPayingCost",
+                                    "from": "matching2"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "113",
+        "rarity": "MYTHIC",
+        "artist": "Greg Staples",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/8/984a037b-63c0-497d-b3b1-15726ef11a60.jpg?1783941983",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "The triggered ability is mandatory. All the permanents you control, including all lands, will be sacrificed."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "You cast nonland cards from exile as part of the resolution of Hellcarver Demon's ability. You may cast those cards in any order. Timing restrictions based on the card's type (such as creature or sorcery) are ignored. Other restrictions are not (such as \"Cast [this card] only before the combat damage step\"). You cast all of the cards you like, putting them onto the stack, then Hellcarver Demon's ability finishes resolving. The spells you cast this way will then resolve as normal, one at a time, in the opposite order that they were put on the stack."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "If you cast a card \"without paying its mana cost,\" you can't pay any alternative costs. On the other hand, if the card has optional additional costs (such as kicker or multikicker), you may pay those when you cast the card. If the card has mandatory additional costs (such as Momentous Fall does), you must pay those when you cast the card."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "Any cards you can't cast (because they're lands or they have no legal targets, perhaps) or choose not to cast simply remain exiled."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "If you control two Hellcarver Demons that deal combat damage to a player at the same time, each Demon's ability triggers. When the first one resolves, you'll sacrifice all permanents except that Hellcarver Demon (meaning you'll sacrifice the other one). Then you'll exile six cards from your library and may cast nonland cards exiled that way. After those spells resolve, the other Demon's ability resolves. You'll sacrifice all permanents you now control (including the first Demon and any permanents put on the battlefield as a result of the spells you just cast), exile six more cards from your library, and cast any number of them."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Hyena Umbra
 {
     "name": "Hyena Umbra",
@@ -5348,6 +5850,68 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Induce Despair
+{
+    "name": "Induce Despair",
+    "manaCost": "{2}{B}",
+    "typeLine": "Instant",
+    "oracleText": "As an additional cost to cast this spell, reveal a creature card from your hand.\nTarget creature gets -X/-X until end of turn, where X is the revealed card's mana value.",
+    "script": {
+        "spellEffect": {
+            "type": "ModifyStats",
+            "powerModifier": {
+                "type": "Multiply",
+                "amount": {
+                    "type": "EntityProperty",
+                    "entity": "RevealedAsCost",
+                    "numericProperty": "ManaValue"
+                },
+                "multiplier": -1
+            },
+            "toughnessModifier": {
+                "type": "Multiply",
+                "amount": {
+                    "type": "EntityProperty",
+                    "entity": "RevealedAsCost",
+                    "numericProperty": "ManaValue"
+                },
+                "multiplier": -1
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ],
+        "additionalCosts": [
+            {
+                "type": "AdditionalAtom",
+                "atom": {
+                    "type": "AtomRevealFromHand",
+                    "filter": "creature"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "114",
+        "artist": "Igor Kieryluk",
+        "flavorText": "All the angel saw was her doom.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/b/1b0c6980-a371-4cb5-b684-3ebddd4890f8.jpg?1783941984"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -8090,6 +8654,64 @@
     ]
 }
 
+// Mortician Beetle
+{
+    "name": "Mortician Beetle",
+    "manaCost": "{B}",
+    "typeLine": "Creature — Insect",
+    "oracleText": "Whenever a player sacrifices a creature, you may put a +1/+1 counter on this creature.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Mortician Beetle:1",
+                "trigger": {
+                    "type": "PermanentsSacrificedEvent",
+                    "filter": "creature",
+                    "sacrificedBy": "Each",
+                    "perPermanent": true
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AddCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "count": 1,
+                        "target": "Self"
+                    },
+                    "descriptionOverride": "Whenever a player sacrifices a creature, you may put a +1/+1 counter on this creature."
+                },
+                "descriptionOverride": "Whenever a player sacrifices a creature, you may put a +1/+1 counter on this creature."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "117",
+        "rarity": "RARE",
+        "artist": "Lars Grant-West",
+        "flavorText": "To the soldier, war is famine; to the scavenger, a feast.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/1/a19ee3e4-5f76-4c28-bee6-f1c063ec0cb3.jpg?1783941983",
+        "rulings": [
+            {
+                "date": "2017-03-14",
+                "text": "Mortician Beetle's ability triggers whenever any player, including you, sacrifices a creature because some other spell, ability, or cost instructed the player to do so. Mortician Beetle itself doesn't allow you to sacrifice any creatures."
+            },
+            {
+                "date": "2017-03-14",
+                "text": "If a creature is sacrificed as a cost to cast a spell or activate an ability, Mortician Beetle's ability resolves before that spell or ability."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Narcolepsy
 {
     "name": "Narcolepsy",
@@ -8200,6 +8822,60 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Nighthaze
+{
+    "name": "Nighthaze",
+    "manaCost": "{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Target creature gains swampwalk until end of turn. (It can't be blocked as long as defending player controls a Swamp.)\nDraw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GrantKeyword",
+                    "keyword": "SWAMPWALK",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "118",
+        "artist": "Tomasz Jedruszek",
+        "flavorText": "\"To evade the brood lineages, one must be made dark to all the senses.\"\n—Traga, Zulaport runner",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/9/290b215b-13cb-493a-83f9-f89edfa6b314.jpg?1783941984",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "If the targeted creature is an illegal target by the time the ability resolves, the ability doesn't resolve. You won't draw a card."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -8424,6 +9100,61 @@
         "rarity": "UNCOMMON",
         "artist": "Erica Yang",
         "imageUri": "https://cards.scryfall.io/normal/front/3/4/341f4ea1-8101-4e2e-b824-4b0e88ea71f1.jpg?1783941983"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Nirkana Revenant
+{
+    "name": "Nirkana Revenant",
+    "manaCost": "{4}{B}{B}",
+    "typeLine": "Creature — Vampire Shade",
+    "oracleText": "Whenever you tap a Swamp for mana, add an additional {B}.\n{B}: This creature gets +1/+1 until end of turn.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Nirkana Revenant:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{B}"
+                    }
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": "Self"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "AdditionalManaOnSourceTap",
+                "sourceFilter": "land Swamp ctrl:you",
+                "color": "BLACK"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "120",
+        "rarity": "MYTHIC",
+        "artist": "Igor Kieryluk",
+        "flavorText": "Hate is an everlasting wellspring from which it is eternally sustained.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/a/aa7c53cf-d314-4f60-bb5b-cf5068ed9915.jpg?1783941983"
     },
     "colorIdentityOverride": [
         "BLACK"
@@ -9050,6 +9781,85 @@
     ]
 }
 
+// Perish the Thought
+{
+    "name": "Perish the Thought",
+    "manaCost": "{2}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Target opponent reveals their hand. You choose a card from it. That player shuffles that card into their library.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Hand",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "storeAs": "gathered0",
+                    "revealed": true
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "gathered0",
+                    "selection": {
+                        "type": "ChooseExactly",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "storeSelected": "selected1",
+                    "prompt": "Choose a card for that player to shuffle into their library"
+                },
+                {
+                    "type": "ConditionalOnCollection",
+                    "collection": "selected1",
+                    "ifNotEmpty": {
+                        "type": "MoveCollection",
+                        "from": "selected1",
+                        "destination": {
+                            "type": "ToZone",
+                            "zone": "Library",
+                            "player": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "placement": "Shuffled"
+                        }
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetOpponent",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "123",
+        "artist": "Austin Hsu",
+        "flavorText": "It removed only one idea from her mind: defiance.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/e/4e1dd413-6e5a-4e36-b1b0-eca39e132e38.jpg?1783941982",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "If the targeted player's hand is empty, you can't choose a card for that player to shuffle into their library. No shuffle occurs."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Pestilence Demon
 {
     "name": "Pestilence Demon",
@@ -9517,6 +10327,122 @@
         "imageUri": "https://cards.scryfall.io/normal/front/4/3/437a91e7-f98e-4ed8-9ab7-f4db62979f5b.jpg?1783941955"
     },
     "colorIdentityOverride": []
+}
+
+// Renegade Doppelganger
+{
+    "name": "Renegade Doppelganger",
+    "manaCost": "{1}{U}",
+    "typeLine": "Creature — Shapeshifter",
+    "oracleText": "Whenever another creature you control enters, you may have this creature become a copy of that creature until end of turn. (If it does, it loses this ability for the rest of the turn.)",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Renegade Doppelganger:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "OTHER",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayDecide",
+                        "sourceRequiredZone": "Battlefield"
+                    },
+                    "then": {
+                        "type": "EachPermanentBecomesCopyOfTarget",
+                        "target": "TriggeringEntity",
+                        "duration": "EndOfTurn",
+                        "affected": "Self"
+                    },
+                    "descriptionOverride": "Have Renegade Doppelganger become a copy of that creature until end of turn?"
+                },
+                "descriptionOverride": "Whenever another creature you control enters, you may have this creature become a copy of that creature until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "84",
+        "rarity": "RARE",
+        "artist": "James Ryman",
+        "flavorText": "To truly know a creature, slither a mile in its tentacles.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/6/f6453040-38a3-4d3a-8e4b-51b72aa80186.jpg?1783941992",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "If Renegade Doppelganger becomes a copy of another creature, that doesn't count as having a creature enter. If it gains any \"enters\" triggered abilities, they won't do anything."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "During the cleanup step, Renegade Doppelganger's copy effect wears off, at the same time damage marked on it is removed. It goes back to being a 0/1 Renegade Doppelganger with its ability."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "If multiple creatures enter under your control at the same time, the ability triggers once for each of them. The last ability that resolves that you choose to use determines what it ends up a copy of."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "Renegade Doppelganger can become a copy of the creature that entered even if that creature has left the battlefield by the time the ability resolves; its last existence on the battlefield is checked."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "Renegade Doppelganger's ability isn't targeted. It can copy a creature with shroud or protection."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Repay in Kind
+{
+    "name": "Repay in Kind",
+    "manaCost": "{5}{B}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Each player's life total becomes the lowest life total among all players.",
+    "script": {
+        "spellEffect": {
+            "type": "SetLifeTotal",
+            "amount": {
+                "type": "LeastAmongPlayers",
+                "inner": {
+                    "type": "LifeTotal",
+                    "player": "You"
+                }
+            },
+            "target": {
+                "type": "PlayerRef",
+                "player": "Each"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "125",
+        "rarity": "RARE",
+        "artist": "Vance Kovacs",
+        "flavorText": "Sorin has gathered grudges for centuries, patiently awaiting the day he can exact the perfect vengeance.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/0/90d1db4c-1e79-410a-92ab-c9d58c5e58a6.jpg?1783941981",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "For a player's life total to become a certain number that's lower than their current life total, what actually happens is that the player loses the appropriate amount of life. For example, if the lowest life total in the game is 5 and another player has 12 life, Repay in Kind will cause that player to lose 7 life. Abilities that interact with life loss will interact with this effect accordingly."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "In a Two-Headed Giant game, anything that cares about a player's life total checks the life total of that player's team. In addition, if an effect would cause the life total of each member of a team to become a certain number, that team chooses one of its members. On that team, only that player is affected, then the life total change is applied to the entire team. For example, if one team has 13 life and another team has 21 life, the team with the higher life total chooses one of its members and Repay in Kind causes that player to lose 8 life, thus causing that team's life total to also be 13."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
 }
 
 // Repel the Darkness
@@ -10842,6 +11768,111 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Thought Gorger
+{
+    "name": "Thought Gorger",
+    "manaCost": "{2}{B}{B}",
+    "typeLine": "Creature — Horror",
+    "oracleText": "Trample\nWhen this creature enters, put a +1/+1 counter on it for each card in your hand. If you do, discard your hand.\nWhen this creature leaves the battlefield, draw a card for each +1/+1 counter on it.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Thought Gorger:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.DoAction",
+                        "action": {
+                            "type": "AddDynamicCounters",
+                            "counterType": "PLUS_ONE_PLUS_ONE",
+                            "amount": {
+                                "type": "Count",
+                                "player": "You",
+                                "zone": "Hand"
+                            },
+                            "target": "Self"
+                        },
+                        "successCriterion": "SuccessCriterion.CountersAdded"
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Hand"
+                                },
+                                "storeAs": "discardedHand"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "discardedHand",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Graveyard"
+                                },
+                                "moveType": "Discard"
+                            }
+                        ]
+                    },
+                    "descriptionOverride": "Put a +1/+1 counter on this creature for each card in your hand. If you do, discard your hand."
+                },
+                "descriptionOverride": "When this creature enters, put a +1/+1 counter on it for each card in your hand. If you do, discard your hand."
+            },
+            {
+                "id": "Thought Gorger:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield"
+                },
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "LastKnownSourceCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE"
+                    }
+                },
+                "descriptionOverride": "When this creature leaves the battlefield, draw a card for each +1/+1 counter on it."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "129",
+        "rarity": "RARE",
+        "artist": "Jason Felix",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/9/f9b6b512-6252-4899-bb9c-5c304f37d10a.jpg?1783941980",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "As Thought Gorger's first ability resolves, putting a +1/+1 counter on it for each card in your hand is mandatory. The effect says \"if you do\" because performing that action might be impossible. If Thought Gorger has left the battlefield by the time the ability resolves, you can't put any +1/+1 counters on it, so you won't discard your hand."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "When Thought Gorger's second ability resolves, its last existence on the battlefield is checked to see how many +1/+1 counters it had on it. All of them are counted, not just the ones put on it by its \"enters\" ability."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "Once an ability starts to resolve, it's too late to respond to it. For example, you can't count a card in your hand while determining how many +1/+1 counters Thought Gorger gets and then cast it in response. If a card is counted, it'll be discarded."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
