@@ -5564,8 +5564,9 @@ one-off pipeline belongs inline in the card file via `Effects.Pipeline { }` (§5
   Pair with `spell { selfExile() }` for the cards (Burning/Cunning/Living Wish) that exile
   themselves on resolution instead of going to the graveyard (CR 608.2g). The sideboard is private
   to its owner — masked from opponents and spectators by `ClientStateTransformer` (like the library
-  and hand) — and, consistent with CR 400.11c, no effect other than an "outside the game" one (a wish, Spawnsire of Ulamog) should ever gather from
-  it. Sideboards are populated at deck-build: an explicit ≤15-card list in constructed (CR 100.4a),
+  and hand) — and, consistent with CR 400.11c, no effect other than an "outside the game"
+  one (a wish, Spawnsire of Ulamog) should ever gather from it. Sideboards are populated at
+  deck-build: an explicit ≤15-card list in constructed (CR 100.4a),
   `pool − maindeck` in Limited (CR 100.4b). Example — **Burning Wish**:
   `spell { selfExile(); effect = Patterns.Sideboard.wish(Filters.Sorcery) }`.
   A wish whose pick is split between players is composed inline rather than through the recipe —
