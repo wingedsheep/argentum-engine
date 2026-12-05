@@ -1,1 +1,1 @@
-- #TBD The AI now reads an Aura that grants its host "{T}: create a token copy of this creature" (Splinter Twin) as a gift and a token maker, and enchants its own creature with it
+- #5029 The AI now reads an Aura that grants its host "{T}: create a token copy of this creature" (Splinter Twin) as a gift and a token maker, and enchants its own creature with it
