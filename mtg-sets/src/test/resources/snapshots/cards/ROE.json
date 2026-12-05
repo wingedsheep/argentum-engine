@@ -1319,6 +1319,55 @@
     ]
 }
 
+// Brood Birthing
+{
+    "name": "Brood Birthing",
+    "manaCost": "{1}{R}",
+    "typeLine": "Instant",
+    "oracleText": "If you control an Eldrazi Spawn, create three 0/1 colorless Eldrazi Spawn creature tokens. They have \"Sacrifice this token: Add {C}.\" Otherwise, create one of those tokens.",
+    "script": {
+        "spellEffect": {
+            "type": "Gated",
+            "gate": {
+                "type": "Gate.WhenCondition",
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Battlefield",
+                    "filter": "permanent Eldrazi Spawn"
+                }
+            },
+            "then": {
+                "type": "CreatePredefinedToken",
+                "tokenType": "Eldrazi Spawn",
+                "count": 3
+            },
+            "otherwise": {
+                "type": "CreatePredefinedToken",
+                "tokenType": "Eldrazi Spawn"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "138",
+        "artist": "Anthony Francisco",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/e/0e44f7ff-1cfa-4bc4-a0f7-9d71ba48a97a.jpg?1783941978",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "Whether you control an Eldrazi Spawn is checked as Brood Birthing resolves."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "If you put a single token onto the battlefield this way, it's exactly like the ones specified earlier: it's a 0/1 colorless Eldrazi Spawn creature token that has \"Sacrifice this creature: Add {C}.\""
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Cadaver Imp
 {
     "name": "Cadaver Imp",
@@ -1614,6 +1663,78 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Conquering Manticore
+{
+    "name": "Conquering Manticore",
+    "manaCost": "{4}{R}{R}",
+    "typeLine": "Creature — Manticore",
+    "oracleText": "Flying\nWhen this creature enters, gain control of target creature an opponent controls until end of turn. Untap that creature. It gains haste until end of turn.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Conquering Manticore:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GainControl",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "duration": "EndOfTurn"
+                        },
+                        {
+                            "type": "TapUntap",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "tap": false
+                        },
+                        {
+                            "type": "GrantKeyword",
+                            "keyword": "HASTE",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature ctrl:opponent"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "139",
+        "rarity": "RARE",
+        "artist": "Chris Rahn",
+        "flavorText": "It speaks no commands but is always obeyed.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/f/bf1dc898-bf60-406f-922a-aa50cbffe5b0.jpg?1783941978"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -2453,6 +2574,110 @@
     ]
 }
 
+// Devastating Summons
+{
+    "name": "Devastating Summons",
+    "manaCost": "{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "As an additional cost to cast this spell, sacrifice X lands.\nCreate two X/X red Elemental creature tokens.",
+    "script": {
+        "spellEffect": {
+            "type": "CreateToken",
+            "count": {
+                "type": "Fixed",
+                "amount": 2
+            },
+            "power": 0,
+            "toughness": 0,
+            "colors": [
+                "RED"
+            ],
+            "creatureTypes": [
+                "Elemental"
+            ],
+            "imageUri": "https://cards.scryfall.io/normal/front/f/d/fd0c9fb3-5f4c-47f9-a9b3-369d4936de60.jpg?1783941946",
+            "dynamicPower": "XValue",
+            "dynamicToughness": "XValue"
+        },
+        "additionalCosts": [
+            {
+                "type": "AdditionalAtom",
+                "atom": {
+                    "type": "AtomVariablePermanents",
+                    "filter": "land",
+                    "minCount": 0,
+                    "excludeSelf": false,
+                    "action": "SACRIFICE",
+                    "xMeasure": "COUNT",
+                    "exactly": "XValue"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "140",
+        "rarity": "RARE",
+        "artist": "Jung Park",
+        "flavorText": "Things born in magma are always angry.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/5/15b09784-8e89-4013-975d-57e4d26cc926.jpg?1783941977",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "You may sacrifice zero lands as you cast Devastating Summons. If you do, you'll put two 0/0 creature tokens onto the battlefield as the spell resolves. Unless some effect (such as the one from Glorious Anthem) is boosting their toughness, they'll be put into the graveyard as a state-based action. Abilities that trigger when a creature enters will trigger, as will those that trigger when a creature leaves the battlefield."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Disaster Radius
+{
+    "name": "Disaster Radius",
+    "manaCost": "{5}{R}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "As an additional cost to cast this spell, reveal a creature card from your hand.\nDisaster Radius deals X damage to each creature your opponents control, where X is the revealed card's mana value.",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": {
+                "type": "IterationSpace.Group",
+                "filter": {
+                    "baseFilter": "creature ctrl:opponent"
+                }
+            },
+            "body": {
+                "type": "DealDamage",
+                "amount": {
+                    "type": "EntityProperty",
+                    "entity": "RevealedAsCost",
+                    "numericProperty": "ManaValue"
+                },
+                "target": "IterationEntity"
+            }
+        },
+        "additionalCosts": [
+            {
+                "type": "AdditionalAtom",
+                "atom": {
+                    "type": "AtomRevealFromHand",
+                    "filter": "creature"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "141",
+        "rarity": "RARE",
+        "artist": "James Paick",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/3/9318ae4a-1084-49d9-b5de-dbe4d80836cb.jpg?1783941976"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Distortion Strike
 {
     "name": "Distortion Strike",
@@ -3260,6 +3485,44 @@
     ]
 }
 
+// Emrakul's Hatcher
+{
+    "name": "Emrakul's Hatcher",
+    "manaCost": "{4}{R}",
+    "typeLine": "Creature — Eldrazi Drone",
+    "oracleText": "When this creature enters, create three 0/1 colorless Eldrazi Spawn creature tokens. They have \"Sacrifice this token: Add {C}.\"",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Emrakul's Hatcher:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "CreatePredefinedToken",
+                    "tokenType": "Eldrazi Spawn",
+                    "count": 3
+                },
+                "descriptionOverride": "When this creature enters, create three 0/1 colorless Eldrazi Spawn creature tokens. They have \"Sacrifice this token: Add {C}.\""
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "142",
+        "artist": "Jaime Jones",
+        "flavorText": "Wordlessly it leads its abhorrent brood.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/a/1a901c3f-313d-495e-96a0-29f1a33b8225.jpg?1786135383"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Emrakul, the Aeons Torn
 {
     "name": "Emrakul, the Aeons Torn",
@@ -3850,6 +4113,96 @@
         "imageUri": "https://cards.scryfall.io/normal/front/b/c/bc7e0407-fea1-43ef-8580-82271e440bb3.jpg?1562708057"
     },
     "colorIdentityOverride": []
+}
+
+// Explosive Revelation
+{
+    "name": "Explosive Revelation",
+    "manaCost": "{3}{R}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Choose any target. Reveal cards from the top of your library until you reveal a nonland card. Explosive Revelation deals damage equal to that card's mana value to that permanent or player. Put the nonland card into your hand and the rest on the bottom of your library in any order.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherUntilMatch",
+                    "filter": "nonland",
+                    "storeMatch": "matched0",
+                    "storeRevealed": "revealed0"
+                },
+                {
+                    "type": "RevealCollection",
+                    "from": "revealed0"
+                },
+                {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "StoredCardManaValue",
+                        "collectionName": "matched0"
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "FilterCollection",
+                    "from": "revealed0",
+                    "filter": "nonland",
+                    "storeMatching": "matching3",
+                    "storeNonMatching": "rest3"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "matching3",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Hand"
+                    }
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "rest3",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Library",
+                        "placement": "Bottom"
+                    },
+                    "order": "ControllerChooses"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "143",
+        "rarity": "UNCOMMON",
+        "artist": "Justin Sweet",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/7/d7a38cd0-2cd3-436d-bb44-79778d5808ad.jpg?1783941976",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "If the targeted permanent or player is an illegal target by the time Explosive Revelation resolves, the spell doesn't resolve. You won't reveal any cards from your library."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "Once you start revealing cards from your library, it's too late for players to respond. If you target a creature, for example, its controller can't wait to see how much damage will be dealt to it before casting a damage prevention spell, activating a regeneration ability, sacrificing it for some benefit, or anything else. Any such actions must be done before Explosive Revelation starts to resolve."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "If all the cards in your library are land cards, you'll reveal all of them, then arrange them in your library in whatever order you like. No damage is dealt."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
 }
 
 // Fissure Vent
@@ -4495,6 +4848,85 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Grotag Siege-Runner
+{
+    "name": "Grotag Siege-Runner",
+    "manaCost": "{1}{R}",
+    "typeLine": "Creature — Goblin Rogue",
+    "oracleText": "{R}, Sacrifice this creature: Destroy target creature with defender. This creature deals 2 damage to that creature's controller.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Grotag Siege-Runner:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{R}"
+                            }
+                        },
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "destination": "Graveyard",
+                            "byDestruction": true
+                        },
+                        {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 2
+                            },
+                            "target": "TargetController"
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature kw:defender"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "Destroy target creature with defender. Grotag Siege-Runner deals 2 damage to that creature's controller."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "149",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "flavorText": "\"I don't think he's bringing in the mail . . . .\"\n—Nundari, Sea Gate militia captain",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/1/01c1a241-38ad-453e-b6c2-a79006031e2d.jpg?1783941974",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "If the targeted creature is an illegal target by the time the ability resolves, the ability doesn't resolve. Its controller won't be dealt damage."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -5613,6 +6045,64 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Hellion Eruption
+{
+    "name": "Hellion Eruption",
+    "manaCost": "{5}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Sacrifice all creatures you control, then create that many 4/4 red Hellion creature tokens.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "BattlefieldMatching",
+                        "filter": "creature",
+                        "player": "You"
+                    },
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "gathered0",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard"
+                    },
+                    "moveType": "Sacrifice"
+                },
+                {
+                    "type": "CreateToken",
+                    "count": {
+                        "type": "VariableReference",
+                        "variableName": "gathered0_count"
+                    },
+                    "power": 4,
+                    "toughness": 4,
+                    "colors": [
+                        "RED"
+                    ],
+                    "creatureTypes": [
+                        "Hellion"
+                    ]
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "151",
+        "rarity": "RARE",
+        "artist": "Anthony Francisco",
+        "flavorText": "Just when you thought you'd be safe, in the middle of an open field with no Eldrazi around for miles.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/5/6529c92e-c79b-4953-8bd0-50ceae2ce261.jpg?1783941974"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -8303,6 +8793,65 @@
     ]
 }
 
+// Lust for War
+{
+    "name": "Lust for War",
+    "manaCost": "{2}{R}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nWhenever enchanted creature becomes tapped, this Aura deals 3 damage to that creature's controller.\nEnchanted creature attacks each combat if able.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Lust for War:1",
+                "trigger": "TapEvent",
+                "binding": "ATTACHED",
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 3
+                    },
+                    "target": "ControllerOfTriggeringEntity"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "MustAttack",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "AttachedTo"
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "157",
+        "rarity": "UNCOMMON",
+        "artist": "Raymond Swanland",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/c/9c8fa150-383d-448c-8e14-f24f65e13770.jpg?1783941972",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "Lust for War's triggered ability triggers when the enchanted creature becomes tapped for any reason, not just when it attacks."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "If, during its controller's declare attackers step, the enchanted creature is tapped, is affected by a spell or ability that says it can't attack, or is affected by \"summoning sickness,\" then that creature doesn't attack. If there's a cost associated with having that creature attack, its controller isn't forced to pay that cost, so the creature doesn't have to attack in that case either."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Magmaw
 {
     "name": "Magmaw",
@@ -10133,6 +10682,68 @@
     ]
 }
 
+// Rage Nimbus
+{
+    "name": "Rage Nimbus",
+    "manaCost": "{2}{R}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "Defender, flying\n{1}{R}: Target creature attacks this turn if able.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 3
+    },
+    "keywords": [
+        "DEFENDER",
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Rage Nimbus:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}{R}"
+                    }
+                },
+                "effect": {
+                    "type": "MarkMustAttack",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "160",
+        "rarity": "RARE",
+        "artist": "Vincent Proce",
+        "flavorText": "The settlement knew there was something strange about the cloud when the old priest Mandli suddenly grabbed an axe and ran screaming into the hills.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/c/7c213b45-d86b-4ced-9ab9-44cd84ad94a4.jpg?1783941971",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "If, during its controller's declare attackers step, a creature affected by Rage Nimbus's activated ability is tapped, is affected by a spell or ability that says it can't attack, or is affected by \"summoning sickness,\" then that creature doesn't attack. If there's a cost associated with having that creature attack, its controller isn't forced to pay that cost, so the creature doesn't have to attack in that case either."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Raid Bombardment
 {
     "name": "Raid Bombardment",
@@ -10164,6 +10775,54 @@
         "artist": "Matt Cavotta",
         "flavorText": "Goblins in the first wave of a fire raid always bemoan the aim of everyone else.",
         "imageUri": "https://cards.scryfall.io/normal/front/9/c/9c2d1a48-efde-4134-95f0-b23f6cf85259.jpg?1783941971"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Rapacious One
+{
+    "name": "Rapacious One",
+    "manaCost": "{5}{R}",
+    "typeLine": "Creature — Eldrazi Drone",
+    "oracleText": "Trample\nWhenever this creature deals combat damage to a player, create that many 0/1 colorless Eldrazi Spawn creature tokens. They have \"Sacrifice this token: Add {C}.\"",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 4
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Rapacious One:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "CreatePredefinedToken",
+                    "tokenType": "Eldrazi Spawn",
+                    "dynamicCount": {
+                        "type": "ContextProperty",
+                        "key": "TRIGGER_DAMAGE_AMOUNT"
+                    }
+                },
+                "descriptionOverride": "Whenever this creature deals combat damage to a player, create that many 0/1 colorless Eldrazi Spawn creature tokens. They have \"Sacrifice this token: Add {C}.\""
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "162",
+        "rarity": "UNCOMMON",
+        "artist": "Jason A. Engle",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/3/e3befaa0-55a3-4e34-8051-1ab19eabd7d2.jpg?1783941971"
     },
     "colorIdentityOverride": [
         "RED"
@@ -11195,6 +11854,50 @@
     ]
 }
 
+// Spawning Breath
+{
+    "name": "Spawning Breath",
+    "manaCost": "{1}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Spawning Breath deals 1 damage to any target. Create a 0/1 colorless Eldrazi Spawn creature token. It has \"Sacrifice this token: Add {C}.\"",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "CreatePredefinedToken",
+                    "tokenType": "Eldrazi Spawn"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "164",
+        "artist": "Trevor Claxton",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/0/90ec1540-e8cb-4edc-a3b3-f71423cb46fc.jpg?1783941970"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Sphinx of Magosi
 {
     "name": "Sphinx of Magosi",
@@ -11287,6 +11990,100 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Splinter Twin
+{
+    "name": "Splinter Twin",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature has \"{T}: Create a token that's a copy of this creature, except it has haste. Exile that token at the beginning of the next end step.\"",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantActivatedAbility",
+                "ability": {
+                    "id": "Splinter Twin:1",
+                    "cost": "CostTap",
+                    "effect": {
+                        "type": "CreateTokenCopyOfSource",
+                        "exileAtStep": "END",
+                        "exceptions": {
+                            "addedKeywords": [
+                                "HASTE"
+                            ]
+                        }
+                    }
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "165",
+        "rarity": "RARE",
+        "artist": "Goran Josic",
+        "flavorText": "\"I know just the person for that job.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/f/2f8f22fb-7291-4517-9b15-e98501f2856b.jpg?1783941970",
+        "rulings": [
+            {
+                "date": "2013-07-01",
+                "text": "If the enchanted creature is legendary, you will have to put either the original creature or the token into the graveyard as a state-based action."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "The token that's put onto the battlefield copies exactly what's printed on the enchanted creature (unless that creature is copying something else or it's a token; see below), plus it has haste. It doesn't copy whether the enchanted creature is tapped or untapped, whether it has any counters on it or Auras attached to it, or whether it's been affected by any noncopy effects that changed its power, toughness, types, color, or so on. In particular, it doesn't copy the ability granted to the enchanted creature by Splinter Twin."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "If the enchanted creature is copying something else when the ability resolves (for example, if it's a Renegade Doppelganger), then the token enters as a copy of whatever the enchanted creature is copying, plus it has haste."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "If the enchanted creature is a token, the new token copies the characteristics of the original token as stated by the effect that put it onto the battlefield, plus it has haste."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "If the enchanted creature has {X} in its mana cost (such as Protean Hydra), X is considered to be zero."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "Any \"enters\" abilities of the enchanted creature will trigger when the token is put onto the battlefield. Any \"as [this creature] enters\" or \"[this creature] enters with\" abilities of the enchanted creature will also work."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "Splinter Twin grants an activated ability to the enchanted creature. That creature's controller (who is not necessarily the Aura's controller) can activate it. The creature's controller is the player who gets the token."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "If you activate the ability and the enchanted creature leaves the battlefield before the ability resolves, you still get a token. The enchanted creature's last existence on the battlefield is checked to see what it was (specifically, if it was itself or if it was copying something else)."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "The token is exiled at the beginning of the next end step regardless of who controls it at that time, or whether Splinter Twin or the enchanted creature is still on the battlefield at that time."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "If the ability is activated during a turn's end step, the token will be exiled at the beginning of the following turn's end step."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "If the token isn't exiled when the delayed triggered ability resolves (due to Stifle, perhaps), it remains on the battlefield indefinitely. It continues to have haste."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "The token will not be kicked, even if the creature it's copying was."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -11793,6 +12590,62 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Surreal Memoir
+{
+    "name": "Surreal Memoir",
+    "manaCost": "{3}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Return an instant card at random from your graveyard to your hand.\nRebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.)",
+    "keywords": [
+        "REBOUND"
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Graveyard",
+                        "filter": "instant"
+                    },
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "gathered0",
+                    "selection": {
+                        "type": "Random",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "storeSelected": "selected1"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "selected1",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Hand"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "167",
+        "rarity": "UNCOMMON",
+        "artist": "Jaime Jones",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/e/3e9108d6-d103-47f5-98ed-0d0d7564d328.jpg?1783941970"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -12436,6 +13289,63 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Tuktuk the Explorer
+{
+    "name": "Tuktuk the Explorer",
+    "manaCost": "{2}{R}",
+    "typeLine": "Legendary Creature — Goblin",
+    "oracleText": "Haste\nWhen Tuktuk the Explorer dies, create Tuktuk the Returned, a legendary 5/5 colorless Goblin Golem artifact creature token.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "HASTE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Tuktuk the Explorer:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 5,
+                    "toughness": 5,
+                    "colors": [],
+                    "creatureTypes": [
+                        "Goblin",
+                        "Golem"
+                    ],
+                    "name": "Tuktuk the Returned",
+                    "imageUri": "https://cards.scryfall.io/normal/front/1/1/11f55fa2-bb6f-4609-85ec-72703638fbd9.jpg?1783941946",
+                    "legendary": true,
+                    "artifactToken": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "169",
+        "rarity": "RARE",
+        "artist": "Volkan Baǵa",
+        "flavorText": "Remade by Eldrazi magic, Tuktuk inspired an entire clan of misguided goblins.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/d/cd23ab54-1eec-4bb4-81ce-b5cbe83fa940.jpg?1783941970",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "Both Tuktuk the Explorer and Tuktuk the Returned are legendary creatures. However, since they have different names, one of each may coexist without being affected by the \"legend rule.\""
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
