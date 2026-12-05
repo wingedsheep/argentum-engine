@@ -4,6 +4,7 @@ import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ChoiceSlot
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -14,11 +15,11 @@ import io.kotest.matchers.shouldNotBe
  * kicked."
  *
  * Everflowing Chalice (multikicker {2}) is the multikicked spell; Murasa Sproutling (kicker {1}{G})
- * the singly kicked one.
+ * the singly kicked one; Wastescape Battlemage (kicker {G} and/or {1}{U}) is kicked twice by paying both.
  */
 class RumblingAftershocksScenarioTest : ScenarioTestBase() {
 
-    private fun TestGame.acceptTriggerAt(target: com.wingedsheep.sdk.model.EntityId) {
+    private fun TestGame.acceptTriggerAt(target: EntityId) {
         selectTargets(listOf(target)).error shouldBe null
         resolveStack()
         hasPendingDecision() shouldBe true
@@ -64,6 +65,28 @@ class RumblingAftershocksScenarioTest : ScenarioTestBase() {
             game.resolveStack()
 
             game.getLifeTotal(2) shouldBe 19
+        }
+
+        test("a spell with both of its two kicker costs paid deals 2") {
+            val game = scenario()
+                .withPlayers("Player1", "Player2")
+                .withCardOnBattlefield(1, "Rumbling Aftershocks")
+                .withCardInHand(1, "Wastescape Battlemage")
+                .withLandsOnBattlefield(1, "Snow-Covered Wastes", 1)
+                .withLandsOnBattlefield(1, "Forest", 3)
+                .withLandsOnBattlefield(1, "Island", 1)
+                .withActivePlayer(1)
+                .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                .build()
+
+            // The opponent has no permanents, so the Battlemage's own kicker triggers have no targets.
+            val bothKickers = game.getLegalActions(1)
+                .single { it.description == "Cast Wastescape Battlemage (Kicked {G} + {1}{U})" }
+            game.execute(bothKickers.action).error shouldBe null
+            game.acceptTriggerAt(game.player2Id)
+            game.resolveStack()
+
+            game.getLifeTotal(2) shouldBe 18
         }
 
         test("an unkicked spell doesn't trigger it") {
