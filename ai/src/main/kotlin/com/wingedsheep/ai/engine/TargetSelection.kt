@@ -82,10 +82,6 @@ object TargetSelection {
 
         val card = state.getEntity(entityId)?.get<CardComponent>()
 
-        // Our own Abyssal Persecutor with an opponent already out of the game is the one thing left
-        // between us and the win: whatever leaves it off the battlefield ends the game.
-        if (!isPlayer && holdsOffOurWin(state, entityId, playerId, intents)) return RELEASES_OUR_WIN
-
         return if (isPlayer) {
             // Player target — prefer opponent
             if (isOpponent) 5.0 else -5.0
@@ -221,16 +217,18 @@ object TargetSelection {
     /** Puts every right-side candidate of a [hostSplitPolarity] slot ahead of every wrong-side one. */
     private const val RIGHT_SIDE = 1_000.0
 
-    /** [rank] of a [holdsOffOurWin] permanent: ahead of every other candidate, [RIGHT_SIDE] included. */
-    private const val RELEASES_OUR_WIN = 100_000.0
-
     /**
      * Whether [entityId] is a permanent on our side whose "you can't win the game / your opponents
      * can't lose the game" (Abyssal Persecutor — [IntentTag.GAME_END_DENIAL]) is all that keeps an
      * opponent already at 0 or less life, or at the poison threshold, in the game. Destroying,
      * bouncing or exiling it is then no harm to us: the state-based action that follows its leaving
-     * ends the game in our favour. The opponent check runs first, so the ranking hot path reads no
-     * intents while every opponent is alive.
+     * can end the game in our favour.
+     *
+     * Only [aimsOnlyAtTheWrongSide] reads it: such a harmful slot is no longer vetoed, and the
+     * simulation judges what the effect does to the permanent — a Murder that wins the game beats
+     * a Shock that only dents our own 6/6, and a second denier (their Platinum Angel) shows up as
+     * no win at all. The opponent check runs first, so no intents are read while every opponent is
+     * alive.
      */
     fun holdsOffOurWin(state: GameState, entityId: EntityId, playerId: EntityId, intents: IntentCatalog): Boolean {
         if (!intents.isEnabled) return false

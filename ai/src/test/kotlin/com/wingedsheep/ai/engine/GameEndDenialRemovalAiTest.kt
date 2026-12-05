@@ -31,6 +31,7 @@ class GameEndDenialRemovalAiTest : ScenarioTestBase() {
             .withLifeTotal(2, opponentLife)
             .withLandsOnBattlefield(1, "Swamp", 3)
             .withLandsOnBattlefield(1, "Island", 1)
+            .withLandsOnBattlefield(1, "Mountain", 1)
             .withCardInHand(1, removal)
             .withCardOnBattlefield(1, "Abyssal Persecutor")
         theirCreatures.forEach { builder = builder.withCardOnBattlefield(2, it) }
@@ -77,14 +78,21 @@ class GameEndDenialRemovalAiTest : ScenarioTestBase() {
         test("with the opponent still alive the Persecutor is a 6/6 worth keeping") {
             val (game, cast) = chosen("Murder", opponentLife = 10)
             withClue("chose $cast") {
-                if (cast != null) nameOf(game, cast.targets.singleOrNull()?.permanentId()) shouldNotBe "Abyssal Persecutor"
+                nameOf(game, cast?.targets?.singleOrNull()?.permanentId()) shouldNotBe "Abyssal Persecutor"
             }
         }
 
         test("with the opponent alive and nothing else to aim at, Murder stays in hand") {
             val (game, cast) = chosen("Murder", opponentLife = 10, theirCreatures = emptyList())
-            withClue("chose $cast") {
-                if (cast != null) nameOf(game, cast.targets.singleOrNull()?.permanentId()) shouldNotBe "Abyssal Persecutor"
+            withClue("chose $cast") { nameOf(game, cast?.cardId) shouldNotBe "Murder" }
+        }
+
+        test("a Shock that cannot remove the Persecutor is not aimed at it") {
+            for (theirs in listOf(listOf("Grizzly Bears"), emptyList())) {
+                val (game, cast) = chosen("Shock", opponentLife = 0, theirCreatures = theirs)
+                withClue("opposing $theirs; chose $cast") {
+                    nameOf(game, cast?.targets?.singleOrNull()?.permanentId()) shouldNotBe "Abyssal Persecutor"
+                }
             }
         }
     }
