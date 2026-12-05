@@ -17,6 +17,7 @@ import com.wingedsheep.ai.engine.sidesFor
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.battlefield.chosenSubtype
 import com.wingedsheep.engine.state.permissions.MayPlayPermission
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.DamageComponent
@@ -816,8 +817,9 @@ object BoardPresence : BoardFeature {
      * "other Merfolk you control"), not simply every creature they have. [sourceId] is the anthem
      * itself, or null while it is still a spell — an "other" lord does not pump itself either way.
      *
-     * Falls back to every creature [controller] has when there is no filter to read or no
-     * predicate evaluator to read it with (a catalog without a registry).
+     * Falls back to every creature [controller] has when there is no filter to read, no
+     * predicate evaluator to read it with (a catalog without a registry), or a chosen-type filter
+     * on a spell that has not chosen its type yet.
      */
     private fun anthemReach(
         state: GameState,
@@ -830,9 +832,20 @@ object BoardPresence : BoardFeature {
         val creatures = projected.getBattlefieldControlledBy(controller).filter { projected.isCreature(it) }
         val group = intent.anthemFilter ?: return creatures.size
         val predicates = intents.predicates ?: return creatures.size
+        // A chosen-type lord (Vanquisher's Banner) names its tribe on entry, so the filter alone
+        // matches every creature. On the battlefield the choice is read off the source, as the
+        // engine's layer resolver does — no choice yet pumps nothing. A spell has not chosen yet,
+        // so it keeps the every-creature reading.
+        val chosenType = if (group.chosenSubtypeKey != null) {
+            sourceId ?: return creatures.size
+            state.getEntity(sourceId)?.chosenSubtype() ?: return 0
+        } else {
+            null
+        }
         val context = PredicateContext(controllerId = controller, sourceId = sourceId)
         return creatures.count { id ->
             !(group.excludeSelf && id == sourceId) &&
+                (chosenType == null || projected.getSubtypes(id).any { it.equals(chosenType, ignoreCase = true) }) &&
                 predicates.matches(state, projected, id, group.baseFilter, context)
         }
     }
