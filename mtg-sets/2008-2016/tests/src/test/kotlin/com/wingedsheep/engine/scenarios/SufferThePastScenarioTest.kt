@@ -3,6 +3,7 @@ package com.wingedsheep.engine.scenarios
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
+import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
@@ -66,6 +67,27 @@ class SufferThePastScenarioTest : ScenarioTestBase() {
             game.state.getExile(game.player2Id).toSet() shouldBe setOf(ornithopter.cardId, millstone.cardId)
             game.getLifeTotal(2) shouldBe 18
             game.getLifeTotal(1) shouldBe 22
+        }
+
+        test("a target that left the graveyard isn't exiled this way, and isn't counted") {
+            val game = board()
+            val (ornithopter, millstone) = game.graveyardCards(game.player2Id).take(2)
+            val cast = game.execute(CastSpell(
+                game.player1Id, game.spell(), xValue = 2,
+                targets = listOf(ChosenTarget.Player(game.player2Id), ornithopter, millstone),
+            ))
+            withClue("cast: ${cast.error}") { cast.error shouldBe null }
+            // Millstone leaves the graveyard while the spell is on the stack: an illegal target.
+            game.state = game.state.moveToZone(
+                millstone.cardId,
+                ZoneKey(game.player2Id, Zone.GRAVEYARD),
+                ZoneKey(game.player2Id, Zone.LIBRARY),
+            )
+            game.resolveStack()
+
+            game.state.getExile(game.player2Id) shouldBe listOf(ornithopter.cardId)
+            game.getLifeTotal(2) shouldBe 19
+            game.getLifeTotal(1) shouldBe 21
         }
 
         test("the number of card targets must equal X") {

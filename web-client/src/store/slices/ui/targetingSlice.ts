@@ -165,7 +165,9 @@ export const createTargetingSlice: SliceCreator<TargetingSlice> = (set, get) => 
               filteredValidTargets, targetingState.targetRequirements, nextIndex, alreadySelected, chosenX,
             ),
             selectedTargets: [],
-            minTargets: xMax != null && nextReq.xConstrainsCountExactly ? xMax : nextReq.minTargets,
+            minTargets: xMax == null
+              ? nextReq.minTargets
+              : nextReq.xConstrainsCountExactly ? xMax : Math.min(nextReq.minTargets, xMax),
             maxTargets: xMax ?? nextReq.maxTargets,
             selectionGroups: nextReq.selectionGroups ?? null,
             exclusiveGroups: nextReq.exclusiveGroups ?? null,

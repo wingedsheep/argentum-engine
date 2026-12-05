@@ -1425,8 +1425,7 @@ object CardIntentAnalyzer {
         if (move.from !in TargetPolarityAnalyzer.allChosenTargets(effect)) return null
         if (TargetPolarityAnalyzer.permanentSlots(requirements).isNotEmpty()) return null
         return requirements.indices.singleOrNull { slot ->
-            (((requirements[slot] as? TargetOther)?.baseRequirement ?: requirements[slot]) as? TargetObject)
-                ?.filter?.zone == Zone.GRAVEYARD
+            TargetPolarityAnalyzer.objectFilter(requirements[slot])?.zone == Zone.GRAVEYARD
         }
     }
 

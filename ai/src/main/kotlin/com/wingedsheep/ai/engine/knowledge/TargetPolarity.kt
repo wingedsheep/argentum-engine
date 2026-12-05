@@ -477,7 +477,7 @@ object TargetPolarityAnalyzer {
         if (card.cardFaces.isNotEmpty()) emptySet()
         else takenSlots(card.script.spellEffect, card.script.targetRequirements)
 
-    private fun objectFilter(requirement: TargetRequirement) =
+    internal fun objectFilter(requirement: TargetRequirement) =
         (((requirement as? TargetOther)?.baseRequirement ?: requirement) as? TargetObject)?.filter
 
     /**
@@ -2019,13 +2019,13 @@ object TargetPolarityAnalyzer {
         }
     }
 
-    /** The slots of [requirements] that choose a permanent: no player, and no card in another zone. */
     /** The graveyard-card slots of [requirements] not confined to our own graveyard. */
     private fun hateGraveyardSlots(requirements: List<TargetRequirement>): List<Int> = requirements.indices.filter { slot ->
-        val filter = (((requirements[slot] as? TargetOther)?.baseRequirement ?: requirements[slot]) as? TargetObject)?.filter
+        val filter = objectFilter(requirements[slot])
         filter?.zone == Zone.GRAVEYARD && !ownGraveyardOnly(filter)
     }
 
+    /** The slots of [requirements] that choose a permanent: no player, and no card in another zone. */
     internal fun permanentSlots(requirements: List<TargetRequirement>): List<Int> = requirements.indices.filter { slot ->
         val requirement = (requirements[slot] as? TargetOther)?.baseRequirement ?: requirements[slot]
         when (requirement) {

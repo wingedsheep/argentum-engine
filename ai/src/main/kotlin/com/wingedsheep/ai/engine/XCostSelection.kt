@@ -170,7 +170,9 @@ object XCostSelection {
      * reads an earlier one offers one list per earlier choice ([TargetInfo.validTargetsByPrefix]).
      * Keep only the lists that hold X picks, and only the earlier choices that still lead to one —
      * a player whose graveyard holds fewer than X cards is no target for this X. Null when no choice
-     * reaches X, so this X can't be cast.
+     * reaches X, so this X can't be cast. Only the earlier slots' flat lists are narrowed, not an
+     * intermediate dependent slot's own table: today's shapes put the X-sized slot right after a
+     * single player slot.
      */
     private fun narrowDependentToX(requirements: List<TargetInfo>, x: Int): List<TargetInfo>? {
         if (x <= 0) return requirements
