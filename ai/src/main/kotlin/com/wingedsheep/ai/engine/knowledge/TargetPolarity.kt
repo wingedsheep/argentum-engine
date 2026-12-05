@@ -97,6 +97,7 @@ import com.wingedsheep.sdk.scripting.effects.AttachEquipmentEffect
 import com.wingedsheep.sdk.scripting.effects.ReturnSelfToBattlefieldAttachedEffect
 import com.wingedsheep.sdk.scripting.effects.AttachTargetEquipmentToCreatureEffect
 import com.wingedsheep.sdk.scripting.effects.BecomePreparedEffect
+import com.wingedsheep.sdk.scripting.effects.TakeExtraTurnEffect
 import com.wingedsheep.sdk.scripting.effects.UnattachEquipmentEffect
 import com.wingedsheep.sdk.scripting.effects.UnprepareEffect
 import com.wingedsheep.sdk.scripting.effects.CantBeRegeneratedEffect
@@ -3398,6 +3399,10 @@ object TargetPolarityAnalyzer {
             is ScryEffect, is SurveilEffect -> TargetPolarity.BENEFICIAL
             is GainLifeEffect -> if (isController(leaf.target)) TargetPolarity.BENEFICIAL else null
             is LoseLifeEffect -> if (isController(leaf.target)) TargetPolarity.HARMFUL else null
+            // "At the beginning of each end step, if it's not your turn, take an extra turn after
+            // this one" (Lighthouse Chronologist's LEVEL 7+ grant): an extra turn for the holder's
+            // controller is theirs to want.
+            is TakeExtraTurnEffect -> if (isController(leaf.target)) TargetPolarity.BENEFICIAL else null
             // A token with no other controller named is the ability controller's (Ceremonial
             // Knife's Blood, Infantry Shield's mobilized Warriors).
             is CreateTokenEffect -> if (leaf.controller.let { it == null || isController(it) }) TargetPolarity.BENEFICIAL else null

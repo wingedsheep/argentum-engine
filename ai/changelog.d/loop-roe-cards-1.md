@@ -1,0 +1,1 @@
+- #TBD Reads the abilities a leveler grants itself at a level (Echo Mage's spell copy, Enclave Cryptologist's loot, Lighthouse Chronologist's extra turns) as its own, and drafts level-counter payoffs (Time of Heroes, Champion's Drake) around the deck's levelers

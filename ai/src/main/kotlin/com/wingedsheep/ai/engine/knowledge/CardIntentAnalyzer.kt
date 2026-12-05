@@ -4832,8 +4832,12 @@ object CardIntentAnalyzer {
         // creature'" (Sunbond): "this creature" in a trigger handed to the host is the host, so a
         // stat counter it puts there grows the creature the Aura sits on — the Aura's lasting
         // [IntentTag.PUMP], which the printed reading (a counter on itself) leaves untagged.
+        // A trigger the permanent grants itself ("LEVEL 7+ … 'At the beginning of each end step, if
+        // it's not your turn, take an extra turn after this one'", Lighthouse Chronologist; a
+        // leveler's striation, a condition-gated self-grant) is its own ability, read as if printed.
         is GrantTriggeredAbility ->
-            if ((static.filter.scope == Scope.AttachedTo || grantsOnlyToOwnGroup(static.filter)) &&
+            if ((static.filter.scope == Scope.AttachedTo || static.filter.scope == Scope.Self ||
+                    grantsOnlyToOwnGroup(static.filter)) &&
                 TargetPolarityAnalyzer.grantedTriggerPolarity(static.ability) == TargetPolarity.BENEFICIAL
             ) analyzeEffect(static.ability.effect, static.ability.allTargetRequirements).tags.let { tags ->
                 if (static.filter.scope == Scope.AttachedTo && growsItsHolder(static.ability.effect)) tags + IntentTag.PUMP
@@ -4880,7 +4884,11 @@ object CardIntentAnalyzer {
             // has '{R}: This creature gets +1/+0 until end of turn'" (Stonewright, Stern Mentor,
             // Galvanic Alchemist): soulbond hands the ability to both halves of our own pair, so it
             // reads as the Aura's grant to our host does — as if printed on each of them.
-            static.filter.scope != Scope.AttachedTo && static.filter.scope != Scope.SoulbondPair -> emptySet()
+            // A non-mana ability the permanent grants itself — a leveler's striation ("LEVEL 2-3 …
+            // '{U}{U}, {T}: Copy target instant or sorcery spell'", Echo Mage; Enclave Cryptologist's
+            // loot) or any condition-gated self-grant — is its own ability, read as if printed.
+            static.filter.scope != Scope.AttachedTo && static.filter.scope != Scope.SoulbondPair &&
+                static.filter.scope != Scope.Self -> emptySet()
             static.ability.isManaAbility -> setOf(IntentTag.RAMP)
             untapsItself(static.ability) -> setOf(IntentTag.COMBAT_ENHANCEMENT)
             TargetPolarityAnalyzer.grantedActivatedPolarity(static.ability) == TargetPolarity.BENEFICIAL ->
