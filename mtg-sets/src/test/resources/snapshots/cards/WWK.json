@@ -93,6 +93,56 @@
     "colorIdentityOverride": []
 }
 
+// Anowon, the Ruin Sage
+{
+    "name": "Anowon, the Ruin Sage",
+    "manaCost": "{3}{B}{B}",
+    "typeLine": "Legendary Creature — Vampire Shaman",
+    "oracleText": "At the beginning of your upkeep, each player sacrifices a non-Vampire creature of their choice.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Anowon, the Ruin Sage:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ForceSacrifice",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "NotSubtype",
+                                "subtype": "Vampire"
+                            }
+                        ]
+                    },
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": "Each"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "49",
+        "rarity": "RARE",
+        "artist": "Dan Murayama Scott",
+        "flavorText": "\"So many have died in search of that map. And now it appears in the hands of the arrogant child Chandra Nalaar.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/b/7b247681-1cf6-42a0-ad44-76261c690596.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Arbor Elf
 {
     "name": "Arbor Elf",
@@ -275,6 +325,30 @@
     "colorIdentityOverride": []
 }
 
+// Battle Hurda
+{
+    "name": "Battle Hurda",
+    "manaCost": "{4}{W}",
+    "typeLine": "Creature — Giant",
+    "oracleText": "First strike",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "FIRST_STRIKE"
+    ],
+    "metadata": {
+        "collectorNumber": "4",
+        "artist": "Christopher Moeller",
+        "flavorText": "\"Murasan hurdas were too aggressive to tolerate a harness, so we put them on guard duty. Now the bandits can't get within spitting distance of us.\"\n—Bruse Tarl, Goma Fada nomad",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/f/2f540b83-67fd-4630-a461-69bc84b88ed3.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Bojuka Bog
 {
     "name": "Bojuka Bog",
@@ -350,6 +424,53 @@
     ]
 }
 
+// Bojuka Brigand
+{
+    "name": "Bojuka Brigand",
+    "manaCost": "{1}{B}",
+    "typeLine": "Creature — Human Warrior Ally",
+    "oracleText": "This creature can't block.\nWhenever this creature or another Ally you control enters, you may put a +1/+1 counter on this creature.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Bojuka Brigand:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "permanent Ally ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AddCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "count": 1,
+                        "target": "Self"
+                    }
+                }
+            }
+        ],
+        "staticAbilities": [
+            "CantBlock"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "51",
+        "artist": "Johann Bodin",
+        "flavorText": "\"I don't do tactics. I don't do guard duty. I do damage. Take it or leave it.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/3/33e0aa67-0ea9-4c50-8297-369ab486fd0f.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Brink of Disaster
 {
     "name": "Brink of Disaster",
@@ -399,6 +520,49 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Bull Rush
+{
+    "name": "Bull Rush",
+    "manaCost": "{R}",
+    "typeLine": "Instant",
+    "oracleText": "Target creature gets +2/+0 until end of turn.",
+    "script": {
+        "spellEffect": {
+            "type": "ModifyStats",
+            "powerModifier": {
+                "type": "Fixed",
+                "amount": 2
+            },
+            "toughnessModifier": {
+                "type": "Fixed",
+                "amount": 0
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "73",
+        "artist": "Christopher Moeller",
+        "flavorText": "\"It's gone mad! Loose the chains and save what you can!\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/e/9ed55a4d-d99c-44ae-a5b9-fd9d1b8477f9.jpg"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -452,6 +616,117 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Caustic Crawler
+{
+    "name": "Caustic Crawler",
+    "manaCost": "{3}{B}{B}",
+    "typeLine": "Creature — Insect",
+    "oracleText": "Landfall — Whenever a land you control enters, you may have target creature get -1/-1 until end of turn.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Caustic Crawler:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "land ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "ModifyStats",
+                        "powerModifier": {
+                            "type": "Fixed",
+                            "amount": -1
+                        },
+                        "toughnessModifier": {
+                            "type": "Fixed",
+                            "amount": -1
+                        },
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "54",
+        "rarity": "UNCOMMON",
+        "artist": "Raymond Swanland",
+        "flavorText": "Novice explorers can mistake the acid-carved stone lairs for ancient ruins. They rarely survive to learn better.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/0/80076580-23f1-4008-ab91-9dad8c806cfa.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Cunning Sparkmage
+{
+    "name": "Cunning Sparkmage",
+    "manaCost": "{2}{R}",
+    "typeLine": "Creature — Human Shaman",
+    "oracleText": "Haste\n{T}: This creature deals 1 damage to any target.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 1
+    },
+    "keywords": [
+        "HASTE"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Cunning Sparkmage:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "AnyTarget",
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "79",
+        "rarity": "UNCOMMON",
+        "artist": "Wayne Reynolds",
+        "flavorText": "\"I see the weaknesses you hide even from yourself.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/9/699842c1-6507-48ee-b98b-3774d1f07c76.jpg"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -611,6 +886,45 @@
     "colorIdentityOverride": []
 }
 
+// Fledgling Griffin
+{
+    "name": "Fledgling Griffin",
+    "manaCost": "{1}{W}",
+    "typeLine": "Creature — Griffin",
+    "oracleText": "Landfall — Whenever a land you control enters, this creature gains flying until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Fledgling Griffin:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "land ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "GrantKeyword",
+                    "keyword": "FLYING",
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "5",
+        "artist": "Christopher Moeller",
+        "flavorText": "\"We're making progress, but its desire to explore still far exceeds its ability.\"\n—Amadi, Halimar griffin-master",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/7/1739550d-3bd8-421b-b2a9-95dd3bff2ce2.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Goblin Roughrider
 {
     "name": "Goblin Roughrider",
@@ -625,6 +939,145 @@
         "artist": "Jesper Ejsing",
         "flavorText": "Astride the bucking creature, Gribble hurtled down the mountainside while his Grotag brethren cheered. It was at that moment that legend of the Skrill Tamer was born.",
         "imageUri": "https://cards.scryfall.io/normal/front/e/7/e79787dd-6d2f-4773-aefe-16a4eb93d3cc.jpg?1783942050"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Goliath Sphinx
+{
+    "name": "Goliath Sphinx",
+    "manaCost": "{5}{U}{U}",
+    "typeLine": "Creature — Sphinx",
+    "oracleText": "Flying",
+    "creatureStats": {
+        "power": 8,
+        "toughness": 7
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "metadata": {
+        "collectorNumber": "28",
+        "rarity": "RARE",
+        "artist": "Greg Staples",
+        "flavorText": "He makes his home on the tallest mountain in Sejiri, where the vista is as endless as his patience.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/6/864a792b-ad04-4892-92d9-0f6abe3759e8.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Grappler Spider
+{
+    "name": "Grappler Spider",
+    "manaCost": "{1}{G}",
+    "typeLine": "Creature — Spider",
+    "oracleText": "Reach (This creature can block creatures with flying.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "REACH"
+    ],
+    "metadata": {
+        "collectorNumber": "102",
+        "artist": "Austin Hsu",
+        "flavorText": "Creatures of the air wisely avoid the darkest regions of Guul Draz—which is why grappler spiders inhabit the few places touched by the sun's rays.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/2/e2324d0b-ac63-45e5-ba27-a643c61538c7.jpg"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Graypelt Hunter
+{
+    "name": "Graypelt Hunter",
+    "manaCost": "{3}{G}",
+    "typeLine": "Creature — Human Warrior Ally",
+    "oracleText": "Trample\nWhenever this creature or another Ally you control enters, you may put a +1/+1 counter on this creature.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Graypelt Hunter:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "permanent Ally ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AddCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "count": 1,
+                        "target": "Self"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "103",
+        "artist": "Svetlin Velinov",
+        "flavorText": "He'll cleave wood and bone alike to carve a path for his allies.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/d/ed04a5a7-f7d0-4dd8-9c23-6a767814316a.jpg"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Grotag Thrasher
+{
+    "name": "Grotag Thrasher",
+    "manaCost": "{4}{R}",
+    "typeLine": "Creature — Lizard",
+    "oracleText": "Whenever this creature attacks, target creature can't block this turn.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Grotag Thrasher:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "CantBlockTargetCreatures",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "83",
+        "artist": "Jesper Ejsing",
+        "flavorText": "The goblin fancied himself a rider. The lizard was happy with its new flail.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/2/9275cb0a-e777-40f8-934a-a3f6e6071ec6.jpg"
     },
     "colorIdentityOverride": [
         "RED"
@@ -722,6 +1175,119 @@
     ]
 }
 
+// Hada Freeblade
+{
+    "name": "Hada Freeblade",
+    "manaCost": "{W}",
+    "typeLine": "Creature — Human Soldier Ally",
+    "oracleText": "Whenever this creature or another Ally you control enters, you may put a +1/+1 counter on this creature.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Hada Freeblade:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "permanent Ally ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AddCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "count": 1,
+                        "target": "Self"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "7",
+        "rarity": "UNCOMMON",
+        "artist": "Cyril Van Der Haegen",
+        "flavorText": "\"I toiled in Kazuul's mines when I was eight. I think I'm tough enough for a little hiking.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/2/22700453-e1aa-43d1-9b51-cda8a37fc00d.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Halimar Depths
+{
+    "name": "Halimar Depths",
+    "manaCost": "",
+    "typeLine": "Land",
+    "oracleText": "This land enters tapped.\nWhen this land enters, look at the top three cards of your library, then put them back in any order.\n{T}: Add {U}.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Halimar Depths:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                }
+                            },
+                            "storeAs": "looked"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "looked",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Library",
+                                "placement": "Top"
+                            },
+                            "order": "ControllerChooses"
+                        }
+                    ]
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Halimar Depths:2",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddMana",
+                    "color": "BLUE"
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ],
+        "replacementEffects": [
+            "EntersTapped"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "137",
+        "artist": "Volkan Baǵa",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/5/c5651e5e-2314-4e3d-a2c8-2579239314e1.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Hammer of Ruin
 {
     "name": "Hammer of Ruin",
@@ -810,6 +1376,160 @@
         "imageUri": "https://cards.scryfall.io/normal/front/3/0/308c6bc5-701d-4ae8-bb52-c2e2c6956946.jpg?1783942040"
     },
     "colorIdentityOverride": []
+}
+
+// Harabaz Druid
+{
+    "name": "Harabaz Druid",
+    "manaCost": "{1}{G}",
+    "typeLine": "Creature — Human Druid Ally",
+    "oracleText": "{T}: Add X mana of any one color, where X is the number of Allies you control.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Harabaz Druid:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddManaOfChoice",
+                    "amount": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "permanent Ally"
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "105",
+        "rarity": "RARE",
+        "artist": "Wayne Reynolds",
+        "flavorText": "\"I care nothing for treasure. The land beckons me, and I cannot rest until my feet have touched every inch of it.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/8/78a538cf-2291-49aa-8429-17d97d454479.jpg"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Hedron Rover
+{
+    "name": "Hedron Rover",
+    "manaCost": "{4}",
+    "typeLine": "Artifact Creature — Construct",
+    "oracleText": "Landfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Hedron Rover:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "land ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "125",
+        "artist": "Jason Felix",
+        "flavorText": "\"Now that it has woken up and wandered off, we should go see what it was guarding.\"\n—Gotzen, Bulwark explorer",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/0/c0a36448-ca96-4c10-baf9-89c248c3510b.jpg"
+    },
+    "colorIdentityOverride": []
+}
+
+// Horizon Drake
+{
+    "name": "Horizon Drake",
+    "manaCost": "{1}{U}{U}",
+    "typeLine": "Creature — Drake",
+    "oracleText": "Flying, protection from lands",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Protection",
+            "scope": {
+                "type": "ProtectionScope.CardType",
+                "cardType": "Land"
+            }
+        }
+    ],
+    "metadata": {
+        "collectorNumber": "30",
+        "rarity": "UNCOMMON",
+        "artist": "Adi Granov",
+        "flavorText": "Using thermal updrafts and gravity currents, drakes eat and sleep in the air. Some never touch the ground from birth until death.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/2/022f07c5-c644-41cd-9434-a57068f73ab2.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Iona's Judgment
+{
+    "name": "Iona's Judgment",
+    "manaCost": "{4}{W}",
+    "typeLine": "Sorcery",
+    "oracleText": "Exile target creature or enchantment.",
+    "script": {
+        "spellEffect": {
+            "type": "MoveToZone",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "destination": "Exile"
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature|enchantment"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "8",
+        "artist": "Mike Bierek",
+        "flavorText": "Beneath the gaze of angels, only the righteous may stand without fear.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/c/6c2c308c-e681-4eba-8b62-bcc95f1e8548.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
 }
 
 // Jace, the Mind Sculptor
@@ -1059,6 +1779,65 @@
     ]
 }
 
+// Jagwasp Swarm
+{
+    "name": "Jagwasp Swarm",
+    "manaCost": "{3}{B}",
+    "typeLine": "Creature — Insect",
+    "oracleText": "Flying",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "metadata": {
+        "collectorNumber": "58",
+        "artist": "Austin Hsu",
+        "flavorText": "\"You know how to tell a sapling explorer from an old hardhead? See which one mistakes a swarm of jagwasps for the setting sun.\"\n—Chadir the Navigator",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/d/bd4e933b-de65-4089-877f-c598004b8e7e.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Join the Ranks
+{
+    "name": "Join the Ranks",
+    "manaCost": "{3}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Create two 1/1 white Soldier Ally creature tokens.",
+    "script": {
+        "spellEffect": {
+            "type": "CreateToken",
+            "count": {
+                "type": "Fixed",
+                "amount": 2
+            },
+            "power": 1,
+            "toughness": 1,
+            "colors": [
+                "WHITE"
+            ],
+            "creatureTypes": [
+                "Soldier",
+                "Ally"
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "9",
+        "artist": "Kekai Kotaki",
+        "flavorText": "Expeditionary houses are notorious for their rivalries. But when adventurers meet in the wilderness, the instinct for mutual survival outweighs petty grudges.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/2/e27e2eb4-d48b-43c3-bd19-e1748f310c54.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Kalastria Highborn
 {
     "name": "Kalastria Highborn",
@@ -1244,6 +2023,68 @@
     "colorIdentityOverride": []
 }
 
+// Kor Firewalker
+{
+    "name": "Kor Firewalker",
+    "manaCost": "{W}{W}",
+    "typeLine": "Creature — Kor Soldier",
+    "oracleText": "Protection from red\nWhenever a player casts a red spell, you may gain 1 life.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywordAbilities": [
+        {
+            "type": "Protection",
+            "scope": {
+                "type": "ProtectionScope.Color",
+                "color": "RED"
+            }
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Kor Firewalker:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "HasColor",
+                                "color": "RED"
+                            }
+                        ]
+                    },
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "GainLife",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "11",
+        "rarity": "UNCOMMON",
+        "artist": "Matt Stewart",
+        "flavorText": "\"A river of lava is just another river to cross.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/c/bc3b88ad-9d65-4873-8527-8f420570aad3.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Leatherback Baloth
 {
     "name": "Leatherback Baloth",
@@ -1262,6 +2103,74 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Loam Lion
+{
+    "name": "Loam Lion",
+    "manaCost": "{W}",
+    "typeLine": "Creature — Cat",
+    "oracleText": "This creature gets +1/+2 as long as you control a Forest.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 1,
+                    "toughnessBonus": 2,
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Battlefield",
+                    "filter": "land Forest"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "13",
+        "rarity": "UNCOMMON",
+        "artist": "Daniel Ljunggren",
+        "flavorText": "In Zendikar, today's grassland could be tomorrow's jungle, and hunting grounds change as quickly as the weather.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/e/4edfbb5f-6cb4-4971-b159-ee5f875ba260.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Marsh Threader
+{
+    "name": "Marsh Threader",
+    "manaCost": "{1}{W}",
+    "typeLine": "Creature — Kor Scout",
+    "oracleText": "Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "SWAMPWALK"
+    ],
+    "metadata": {
+        "collectorNumber": "14",
+        "artist": "David Palumbo",
+        "flavorText": "\"Give me a sturdy rope over the advice of any so-called expert. I can thread the dark wilds better than anyone.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/b/0b0c439a-25e4-4ff7-8080-b3be59d5dbe6.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -1681,6 +2590,313 @@
     "colorIdentityOverride": []
 }
 
+// Sejiri Merfolk
+{
+    "name": "Sejiri Merfolk",
+    "manaCost": "{1}{U}",
+    "typeLine": "Creature — Merfolk Soldier",
+    "oracleText": "As long as you control a Plains, this creature has first strike and lifelink. (Damage dealt by a creature with lifelink also causes its controller to gain that much life.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantKeyword",
+                    "keyword": "FIRST_STRIKE",
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Battlefield",
+                    "filter": "land Plains"
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantKeyword",
+                    "keyword": "LIFELINK",
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Battlefield",
+                    "filter": "land Plains"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "36",
+        "rarity": "UNCOMMON",
+        "artist": "Anthony Francisco",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/a/6ae04d82-56f5-4c72-b1c1-40c7d9640b7c.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Sejiri Steppe
+{
+    "name": "Sejiri Steppe",
+    "manaCost": "",
+    "typeLine": "Land",
+    "oracleText": "This land enters tapped.\nWhen this land enters, target creature you control gains protection from the color of your choice until end of turn.\n{T}: Add {W}.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Sejiri Steppe:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "ChooseColorThen",
+                    "then": {
+                        "type": "GrantProtectionFromChosenColor",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature ctrl:you"
+                    },
+                    "id": "t0"
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Sejiri Steppe:2",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddMana",
+                    "color": "WHITE"
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ],
+        "replacementEffects": [
+            "EntersTapped"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "142",
+        "artist": "Anthony Francisco",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/6/668f5732-da88-4d42-9186-70cfef81f689.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Smoldering Spires
+{
+    "name": "Smoldering Spires",
+    "manaCost": "",
+    "typeLine": "Land",
+    "oracleText": "This land enters tapped.\nWhen this land enters, target creature can't block this turn.\n{T}: Add {R}.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Smoldering Spires:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "CantBlockTargetCreatures",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Smoldering Spires:2",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddMana",
+                    "color": "RED"
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ],
+        "replacementEffects": [
+            "EntersTapped"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "143",
+        "artist": "Rob Alexander",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/d/ad1b05db-4475-49cd-99a3-5e5640c6da9b.jpg"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Snapping Creeper
+{
+    "name": "Snapping Creeper",
+    "manaCost": "{2}{G}",
+    "typeLine": "Creature — Plant",
+    "oracleText": "Landfall — Whenever a land you control enters, this creature gains vigilance until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Snapping Creeper:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "land ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "GrantKeyword",
+                    "keyword": "VIGILANCE",
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "112",
+        "artist": "Cyril Van Der Haegen",
+        "flavorText": "Its vast network of roots and vines keeps it aware of distant dangers.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/8/8860c3d5-8b93-4c52-b374-8814fb8546bd.jpg"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Summit Apes
+{
+    "name": "Summit Apes",
+    "manaCost": "{3}{G}",
+    "typeLine": "Creature — Ape",
+    "oracleText": "As long as you control a Mountain, this creature has menace. (It can't be blocked except by two or more creatures.)",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantKeyword",
+                    "keyword": "MENACE",
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Battlefield",
+                    "filter": "land Mountain"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "114",
+        "rarity": "UNCOMMON",
+        "artist": "Véronique Meignaud",
+        "flavorText": "\"If you climb Skyfang Peak, avoid the pass. Generations of apes made that trail, and they don't tolerate trespassers.\"\n—Sachir, Akoum Expeditionary House",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/6/367e7821-44f1-4064-a9a3-d9852c7c235c.jpg"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Surrakar Banisher
+{
+    "name": "Surrakar Banisher",
+    "manaCost": "{4}{U}",
+    "typeLine": "Creature — Surrakar",
+    "oracleText": "When this creature enters, you may return target tapped creature to its owner's hand.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Surrakar Banisher:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "destination": "Hand"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature tapped"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "39",
+        "artist": "Matt Cavotta",
+        "flavorText": "Surrakar grab things they *don't* want.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/8/88ec4dc0-09ae-437d-a7d6-cb27c2cb7590.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Terra Eternal
 {
     "name": "Terra Eternal",
@@ -1713,6 +2929,109 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Tideforce Elemental
+{
+    "name": "Tideforce Elemental",
+    "manaCost": "{2}{U}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "{U}, {T}: You may tap or untap another target creature.\nLandfall — Whenever a land you control enters, you may untap this creature.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Tideforce Elemental:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "land ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "TapUntap",
+                        "target": "Self",
+                        "tap": false
+                    }
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Tideforce Elemental:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{U}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Modal",
+                        "modes": [
+                            {
+                                "effect": {
+                                    "type": "TapUntap",
+                                    "target": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    }
+                                },
+                                "description": "Tap target"
+                            },
+                            {
+                                "effect": {
+                                    "type": "TapUntap",
+                                    "target": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    },
+                                    "tap": false
+                                },
+                                "description": "Untap target"
+                            }
+                        ],
+                        "countsAsModalSpell": false
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature",
+                            "excludeSelf": true
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "41",
+        "rarity": "UNCOMMON",
+        "artist": "Donato Giancola",
+        "flavorText": "Ebb and flow, high tide and low, quick as sand and just as slow.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/2/f23e758d-c9a4-4f8e-b366-634f8c451b61.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -1800,5 +3119,61 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Veteran's Reflexes
+{
+    "name": "Veteran's Reflexes",
+    "manaCost": "{W}",
+    "typeLine": "Instant",
+    "oracleText": "Target creature gets +1/+1 until end of turn. Untap that creature.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "TapUntap",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "tap": false
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "23",
+        "artist": "Scott Chou",
+        "flavorText": "\"Assume everything wants to kill you. At the very least, assume everything wants what's in your pack.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/8/783f220b-f860-4ebb-a424-22598bdd6fae.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
