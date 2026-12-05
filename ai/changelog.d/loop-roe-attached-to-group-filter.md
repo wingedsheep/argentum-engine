@@ -1,0 +1,1 @@
+- #5024 The AI reads a granted umbra armor (Umbra Mystic) as a death shield for its enchanted permanents instead of an unrecognised static

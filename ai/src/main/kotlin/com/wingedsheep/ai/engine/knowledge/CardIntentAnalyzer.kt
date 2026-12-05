@@ -5764,6 +5764,9 @@ object CardIntentAnalyzer {
         // "Another target creature you control gains persist until end of turn" (Rhys, the
         // Evermore): the creature comes back when it dies — a death shield, as regeneration is.
         Keyword.PERSIST, Keyword.UNDYING,
+        // "Auras attached to permanents you control have umbra armor" (Umbra Mystic): each enchanted
+        // permanent survives a destruction by spending an Aura instead — a death shield too.
+        Keyword.UMBRA_ARMOR,
     )
 
     /** The prefix of a scoped protection grant's keyword string — see [keywordTags]. */

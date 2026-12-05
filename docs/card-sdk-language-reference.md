@@ -8822,8 +8822,13 @@ work for abilities-on-stack (which carry no `CardComponent`).
   `GameObjectFilter`, evaluated against **projected** battlefield state, so the host's control (`a
   creature you control`), card type, keywords, P/T, etc. all compose. The "you" of any controller
   predicate in the nested filter resolves to the controller supplied in the evaluation context (the
-  ability's controller). False if not attached to anything; in group-static projection (which has no
-  ability controller) it never matches — it is only meaningful in target/condition contexts. Used by
+  ability's controller). False if not attached to anything. It also works as a **group-static**
+  filter: during layer projection the nested filter is read against the host over the projection built
+  so far, with "you" = the static's controller, and a group that nests one is re-resolved once control
+  (and any creature-status, subtype or keyword change the nested filter reads) has settled — **Umbra
+  Mystic**'s "Auras attached to permanents you control have umbra armor" is
+  `GrantKeyword(UMBRA_ARMOR, GroupFilter(Enchantment.withSubtype("Aura").attachedTo(Permanent.youControl())))`,
+  so an Aura on a creature you stole gains it and one on a creature stolen from you loses it. Used by
   Stolen Uniform's "if it's attached to a creature you control" guard
   (`Conditions.EntityMatches(EffectTarget.TriggeringEntity, GameObjectFilter.Any.attachedTo(GameObjectFilter.Creature.youControl()))`).
   Safe to nest inside an `Exists(...)` condition that gates a `ConditionalStaticAbility`, even for
@@ -8842,8 +8847,8 @@ work for abilities-on-stack (which carry no `CardComponent`).
   attached to a creature, destroy that creature") is `interveningIf =
   Conditions.AnyPlayerControls(Creature.hasAttached(Any.attachedToBySource()))` +
   `Effects.DestroyAll(` the same filter `)`. Controller predicates in the nested filter read the
-  evaluation context's controller. Like `AttachedTo`, it never matches in group-static projection — use
-  it in target, condition and group-effect contexts.
+  evaluation context's controller (in group-static projection, the static's controller), and like
+  `AttachedTo` it works in target, condition, group-effect and group-static contexts.
 - `ExiledWithSource` (filter builder `exiledWithSource()`) — source-relative: the candidate card is
   one the effect's source permanent exiled, i.e. its id is recorded in the source's
   `LinkedExileComponent` (the same linkage set by `RedirectZoneChange(linkToSource = true)`,

@@ -848,6 +848,57 @@ class AffectsFilterResolverStatePredicateTest : FunSpec({
         resolver.resolveAffectedEntities(state, host, filterWith(StatePredicate.IsAttachedToSource)) shouldContainExactlyInAnyOrder setOf(ownEquipment)
     }
 
+    test("AttachedTo evaluates its nested host filter with the static's controller as you") {
+        val source = EntityId.generate()
+        val ownHost = EntityId.generate()
+        val theirHost = EntityId.generate()
+        val auraOnOwn = EntityId.generate()
+        val theirAuraOnOwn = EntityId.generate()
+        val auraOnTheirs = EntityId.generate()
+        val state = battlefield(
+            listOf(
+                source to container(playerA, creature(playerA, name = "Source")),
+                ownHost to container(playerA, creature(playerA), AttachmentsComponent(listOf(auraOnOwn, theirAuraOnOwn))),
+                theirHost to container(playerB, creature(playerB), AttachmentsComponent(listOf(auraOnTheirs))),
+                auraOnOwn to container(playerA, auraCard(playerA), AttachedToComponent(ownHost)),
+                theirAuraOnOwn to container(playerB, auraCard(playerB), AttachedToComponent(ownHost)),
+                auraOnTheirs to container(playerA, auraCard(playerA), AttachedToComponent(theirHost))
+            )
+        )
+        val filter = filterWith(StatePredicate.AttachedTo(GameObjectFilter.Permanent.youControl()))
+        resolver.resolveAffectedEntities(state, source, filter) shouldContainExactlyInAnyOrder
+            setOf(auraOnOwn, theirAuraOnOwn)
+        withClue("seen from the other player's static, the sides swap") {
+            resolver.resolveAffectedEntities(state, source, filter, youId = playerB) shouldContainExactlyInAnyOrder
+                setOf(auraOnTheirs)
+        }
+        withClue("a nested controller predicate makes the group controller-dependent (re-resolved after layer 2)") {
+            resolver.isControllerDependentFilter(filter) shouldBe true
+            resolver.isControllerDependentFilter(filterWith(StatePredicate.AttachedTo(GameObjectFilter.Permanent))) shouldBe false
+        }
+    }
+
+    test("HasAttached evaluates its nested attachment filter with the static's controller as you") {
+        val source = EntityId.generate()
+        val enchantedByMine = EntityId.generate()
+        val enchantedByTheirs = EntityId.generate()
+        val bare = EntityId.generate()
+        val myAura = EntityId.generate()
+        val theirAura = EntityId.generate()
+        val state = battlefield(
+            listOf(
+                source to container(playerA, creature(playerA, name = "Source")),
+                enchantedByMine to container(playerB, creature(playerB), AttachmentsComponent(listOf(myAura))),
+                enchantedByTheirs to container(playerA, creature(playerA), AttachmentsComponent(listOf(theirAura))),
+                bare to container(playerA, creature(playerA)),
+                myAura to container(playerA, auraCard(playerA), AttachedToComponent(enchantedByMine)),
+                theirAura to container(playerB, auraCard(playerB), AttachedToComponent(enchantedByTheirs))
+            )
+        )
+        val filter = filterWith(StatePredicate.HasAttached(GameObjectFilter.Enchantment.youControl()))
+        resolver.resolveAffectedEntities(state, source, filter) shouldContainExactlyInAnyOrder setOf(enchantedByMine)
+    }
+
     test("Or matches entities that satisfy any sub-predicate") {
         val tapped = EntityId.generate()
         val attacking = EntityId.generate()
