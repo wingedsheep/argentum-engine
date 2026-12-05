@@ -2597,6 +2597,7 @@ Bronze Walrus
 Bronzebeak Moa
 Bronzehide Lion	intent: PutOntoBattlefieldAsAuraEffect
 Bronzeplate Boar
+Brood Birthing
 Brood Butcher
 Brood Keeper
 Brood Monitor
@@ -3814,6 +3815,7 @@ Conjured Currency
 Conjurer's Closet
 Connecting the Dots
 Connive // Concoct
+Conquering Manticore
 Conqueror's Galleon
 Conquest Mission
 Conscripted Infantry
@@ -4977,6 +4979,7 @@ Detonate
 Devastate
 Devastating Mastery
 Devastating Onslaught
+Devastating Summons
 Devastation
 Devastation Tide
 Deviant Glee
@@ -5114,6 +5117,7 @@ Dirtwater Wraith
 Disallow
 Disappearing Act
 Disarm	intent: ForEach>UnattachEquipmentEffect; intent: Pipeline(AttachedTo→?)
+Disaster Radius
 Discerning Financier
 Discerning Peddler
 Disciple of Bolas
@@ -6143,6 +6147,7 @@ Empyreal Voyager
 Empyrean Eagle
 Empyrial Plate
 Emrakul's Evangel
+Emrakul's Hatcher
 Emrakul's Influence
 Emrakul's Messenger
 Emrakul, the Aeons Torn
@@ -6526,6 +6531,7 @@ Explosive Getaway
 Explosive Growth
 Explosive Impact
 Explosive Prodigy
+Explosive Revelation
 Explosive Singularity
 Explosive Vegetation
 Explosive Welcome
@@ -8760,6 +8766,7 @@ Grond, the Gatebreaker
 Groom's Finery
 Grotag Bug-Catcher
 Grotag Night-Runner
+Grotag Siege-Runner
 Grotesque Demise
 Grotesque Mutation
 Grothama, All-Devouring	intent: EachPlayerDrawsForDamageDealtToSourceEffect
@@ -9260,6 +9267,7 @@ Hellfire
 Hellfire Mongrel
 Hellhole Flailer
 Hellion Crucible
+Hellion Eruption
 Hellish Sideswipe
 Hellkite Courser
 Hellkite Igniter
@@ -11960,6 +11968,7 @@ Lurking Roper
 Lurrus of the Dream-Den
 Lush Oasis
 Lush Portico
+Lust for War
 Lutri, the Spellchaser
 Lux Cannon
 Luxa River Shrine
@@ -15504,6 +15513,7 @@ Rag Man
 Ragamuffin Raptor
 Ragavan, Nimble Pilferer
 Rage Extractor
+Rage Nimbus
 Rage Reflection
 Rage Thrower
 Rage Weaver
@@ -15685,6 +15695,7 @@ Ransack	intent: Pipeline(TopOfLibrary→library); polarity: Pipeline(TopOfLibrar
 Ransack the Lab
 Rapacious Dragon
 Rapacious Guest
+Rapacious One
 Raph & Leo, Sibling Rivals
 Raph & Mikey, Troublemakers
 Raphael's Technique
@@ -18730,6 +18741,7 @@ Spawn-Gang Commander
 Spawnbinder Mage
 Spawnbroker
 Spawning Bed
+Spawning Breath
 Spawning Pit
 Speakeasy Server
 Speaker of the Heavens
@@ -18959,6 +18971,7 @@ Splatter Thug
 Splendid Agony
 Splendid Reclamation
 Splendor Mare
+Splinter Twin
 Splinter's Technique
 Splinter, Hamato Yoshi
 Splinter, Radical Rat
@@ -19725,6 +19738,7 @@ Surrak, Elusive Hunter
 Surrak, the Hunt Caller
 Surrakar Marauder
 Surrakar Spellblade
+Surreal Memoir
 Surrounded by Orcs
 Surtland Elementalist
 Surtland Flinger
@@ -21418,6 +21432,7 @@ Tukatongue Thallid
 Tuknir Deathlock
 Tuktuk Grunts
 Tuktuk Rubblefort
+Tuktuk the Explorer
 Tumble Magnet
 Tumbleweed Rising
 Tundra
