@@ -1436,7 +1436,7 @@ Baloth Pup
 Baloth Woodcrasher
 Balshan Collaborator
 Balshan Griffin
-Balthier and Fran	intent: AddCombatPhaseEffect
+Balthier and Fran
 Balthor the Defiled	intent: Pipeline(graveyard→battlefield)
 Balustrade Spy
 Balustrade Wurm
@@ -2611,7 +2611,7 @@ Brothers Yamazaki
 Brothers of Fire
 Brought Back
 Brown Ouphe
-Bruce Banner	intent: AddCombatPhaseEffect
+Bruce Banner
 Bruenor Battlehammer
 Bruna, Light of Alabaster
 Bruna, the Fading Light
@@ -4906,7 +4906,7 @@ Desert Drake
 Desert Nomads
 Desert Sandstorm
 Desert Twister
-Desert Were-Worm	intent: AddCombatPhaseEffect; intent: ForEach>TapUntapEffect
+Desert Were-Worm
 Desert of the Fervent
 Desert of the Glorified
 Desert of the Indomitable
@@ -6777,7 +6777,7 @@ Fear of Impostors
 Fear of Infinity
 Fear of Isolation
 Fear of Lost Teeth
-Fear of Missing Out	intent: AddCombatPhaseEffect
+Fear of Missing Out
 Fear of Surveillance
 Fear of the Dark
 Fear, Fire, Foes!
@@ -7550,7 +7550,7 @@ Fulgent Distraction
 Full Bore
 Full Moon's Rise
 Full Steam Ahead
-Full Throttle	intent: AddCombatPhaseEffect; intent: ForEach>TapUntapEffect
+Full Throttle
 Fully Grown
 Fulminator Mage
 Fulminous Forte
@@ -7825,7 +7825,7 @@ Genesis Hydra
 Genesis Ultimatum
 Genesis Wave
 Genghis Frog
-Genji Glove	intent: AddCombatPhaseEffect; intent: TapUntapEffect
+Genji Glove
 Genku, Future Shaper
 Geological Appraiser
 Geology Enthusiast
@@ -8381,7 +8381,7 @@ God-Pharaoh's Statue
 Goddric, Cloaked Reveler
 Godhunter Octopus
 Godless Shrine
-Godo, Bandit Warlord	intent: AddCombatPhaseEffect
+Godo, Bandit Warlord
 Gods Willing
 Gods' Hall Guardian
 Godsend
@@ -13018,7 +13018,7 @@ Moorland Drifter
 Moorland Haunt
 Moorland Inquisitor
 Morale
-Moraug, Fury of Akoum	intent: AddCombatPhaseEffect
+Moraug, Fury of Akoum
 Morbid Curiosity
 Morbid Hunger
 Morbid Opportunist
@@ -15500,7 +15500,7 @@ Raise the Alarm
 Raise the Draugr
 Raise the Past
 Raised by Wolves
-Raiyuu, Storm's Edge	intent: AddCombatPhaseEffect; intent: TapUntapEffect
+Raiyuu, Storm's Edge
 Rakalite
 Rakdos Cackler
 Rakdos Carnarium
@@ -15624,7 +15624,7 @@ Ransack	intent: Pipeline(TopOfLibrary→library); polarity: Pipeline(TopOfLibrar
 Ransack the Lab
 Rapacious Dragon
 Rapacious Guest
-Raph & Leo, Sibling Rivals	intent: AddCombatPhaseEffect
+Raph & Leo, Sibling Rivals
 Raph & Mikey, Troublemakers
 Raphael's Technique
 Raphael, Most Attitude	intent: GrantMayPlayFromExileEffect; intent: Pipeline(TopOfLibrary→exile)
@@ -15923,7 +15923,7 @@ Release the Dogs
 Release the Gremlins
 Release to the Wind
 Relentless Advance
-Relentless Assault	intent: AddCombatPhaseEffect; intent: AddMainPhaseEffect; intent: ForEach>TapUntapEffect
+Relentless Assault
 Relentless Dead
 Relentless Drednok
 Relentless Hunter
@@ -17133,7 +17133,7 @@ Scourge of Geier Reach
 Scourge of Skola Vale
 Scourge of Valkas
 Scourge of the Skyclaves
-Scourge of the Throne	intent: AddCombatPhaseEffect; intent: ForEach>TapUntapEffect
+Scourge of the Throne
 Scourge of the Undercity
 Scourgemark
 Scouring Sands
@@ -23209,6 +23209,7 @@ World Breaker
 World Map
 World Shaper
 World War Hulk	intent: GrantFreeCastThisTurnEffect
+World at War
 World-Weary
 Worldfire
 Worldly Counsel
@@ -23414,7 +23415,7 @@ Zap
 Zar Ojanen, Scion of Efrava
 Zareth San, the Trickster	intent: Pipeline(Entity→battlefield)
 Zarichi Tiger
-Zariel, Archduke of Avernus	intent: CreateGlobalTriggeredAbilityEffect
+Zariel, Archduke of Avernus
 Zask, Skittering Swarmlord
 Zealot of the God-Pharaoh
 Zealot's Conviction
