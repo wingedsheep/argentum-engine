@@ -409,7 +409,10 @@ class StateProjector {
             // settled who still has which ability (CR 613.11), so a lose-all-abilities effect
             // strips a static's restriction whatever the two timestamps are. Zilortha's "lethal
             // damage … is determined by their power" is the same kind of rules effect.
+            // "Can't be blocked" set by a resolved spell (Distortion Strike) is one too: it lands
+            // after Layer 6, so a "loses all abilities" effect of any timestamp leaves it in place.
             if (effect.modification is Modification.SetCantBlock ||
+                effect.modification is Modification.SetCantBeBlocked ||
                 effect.modification is Modification.SetLethalDamageByPower) {
                 deferredCantBlock += effect to startedBeforeAbility
                 continue
