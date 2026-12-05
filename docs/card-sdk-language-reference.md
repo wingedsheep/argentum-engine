@@ -18909,10 +18909,13 @@ both spellings, and the ability its bare-noun line grants says "Regenerate this 
 ### Player & game
 
 - `LifeTotal(player)` — current life total.
-- `UnspentMana(player)` — total unspent mana in that player's mana pool (all colours + colorless +
-  restricted entries, i.e. the pool's `total`). Powers "as long as you have six or more unspent mana"
-  (Ozai, the Phoenix King) via `Conditions.YouHaveUnspentManaAtLeast(n)` /
-  `CompareAmounts(UnspentMana(You), GTE, Fixed(n))`.
+- `UnspentMana(player, color = null)` — unspent mana in that player's mana pool. With no `color` it is
+  the whole pool (all colours + colorless + restricted entries, i.e. the pool's `total`): "as long as
+  you have six or more unspent mana" (Ozai, the Phoenix King) via
+  `Conditions.YouHaveUnspentManaAtLeast(n)` / `CompareAmounts(UnspentMana(You), GTE, Fixed(n))`. With a
+  `color` it counts only that colour's mana, restricted entries of that colour included: "Omnath gets
+  +1/+1 for each unspent green mana you have" is `GrantDynamicStats(GroupFilter.source(),
+  DynamicAmounts.unspentMana(Player.You, Color.GREEN), …)` (Omnath, Locus of Mana).
 - `HandSize(player)` — cards in hand.
 - `Speed(player)` — that player's speed, 0–4 (Aetherdrift, CR 702.179; facade
   `DynamicAmounts.speed(player)`). Powers "where X is your speed" (Point the Way, The Speed Demon,

@@ -167,8 +167,8 @@ object DynamicAmounts {
     /** The amount of mana from snow sources ("{S}") spent to cast this (CR 107.4h). */
     fun snowManaSpent(): DynamicAmount = DynamicAmount.SnowManaSpent
 
-    /** The amount of unspent mana in [player]'s pool. */
-    fun unspentMana(player: Player): DynamicAmount = DynamicAmount.UnspentMana(player)
+    /** The amount of unspent mana in [player]'s pool — only mana of [color] when one is given. */
+    fun unspentMana(player: Player, color: Color? = null): DynamicAmount = DynamicAmount.UnspentMana(player, color)
 
     /** The greatest number of creatures [player] controls that share a creature type. */
     fun largestSharedCreatureTypeCount(player: Player = Player.You): DynamicAmount =

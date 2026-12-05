@@ -2422,6 +2422,53 @@
     ]
 }
 
+// Omnath, Locus of Mana
+{
+    "name": "Omnath, Locus of Mana",
+    "manaCost": "{2}{G}",
+    "typeLine": "Legendary Creature — Elemental",
+    "oracleText": "You don't lose unspent green mana as steps and phases end.\nOmnath gets +1/+1 for each unspent green mana you have.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "RetainUnspentColoredMana",
+                "color": "GREEN"
+            },
+            {
+                "type": "GrantDynamicStats",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "Self"
+                },
+                "powerBonus": {
+                    "type": "UnspentMana",
+                    "player": "You",
+                    "color": "GREEN"
+                },
+                "toughnessBonus": {
+                    "type": "UnspentMana",
+                    "player": "You",
+                    "color": "GREEN"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "109",
+        "rarity": "MYTHIC",
+        "artist": "Mike Bierek",
+        "flavorText": "It gathers against the coming storm.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/9/694579c6-f739-45df-8adf-b0c540a904a1.jpg?1783942043"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Permafrost Trap
 {
     "name": "Permafrost Trap",

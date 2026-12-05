@@ -878,14 +878,18 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
     }
 
     /**
-     * The total amount of unspent mana currently in a player's mana pool (all colours plus
-     * colorless plus any restricted-mana entries — the pool's `total`). Used for
-     * "as long as you have six or more unspent mana" (Ozai, the Phoenix King).
+     * The amount of unspent mana currently in a player's mana pool. With [color] null it is the
+     * whole pool (all colours plus colorless plus any restricted-mana entries — the pool's
+     * `total`): "as long as you have six or more unspent mana" (Ozai, the Phoenix King). With a
+     * [color] it counts only that colour's mana, restricted entries of that colour included:
+     * "gets +1/+1 for each unspent green mana you have" (Omnath, Locus of Mana).
      */
     @SerialName("UnspentMana")
     @Serializable
-    data class UnspentMana(val player: Player) : DynamicAmount {
-        override val description: String = "${player.possessive} unspent mana"
+    data class UnspentMana(val player: Player, val color: Color? = null) : DynamicAmount {
+        override val description: String =
+            if (color == null) "${player.possessive} unspent mana"
+            else "${player.possessive} unspent ${color.displayName.lowercase()} mana"
     }
 
     /**
