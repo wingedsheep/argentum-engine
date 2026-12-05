@@ -1,1 +1,1 @@
-- #PR Aims its own removal or bounce at its own Abyssal Persecutor when an opponent is already at 0 life (or poisoned out), ending the game instead of never targeting its own side
+- #5043 Aims its own removal or bounce at its own Abyssal Persecutor when an opponent is already at 0 life (or poisoned out), ending the game instead of never targeting its own side
