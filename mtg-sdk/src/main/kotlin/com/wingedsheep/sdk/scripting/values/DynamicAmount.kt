@@ -615,6 +615,15 @@ enum class ContextPropertyKey(val description: String) {
      */
     MODES_CHOSEN_ON_TRIGGERING_SPELL("the number of times you chose a mode for that spell"),
     /**
+     * The number of times the spell that fired this trigger was kicked — "equal to the number of
+     * times that spell was kicked" (Rumbling Aftershocks): its multikicker count (CR 702.33c), the
+     * number of kicker costs paid for "kicker [A] and/or [B]" (CR 702.33d), 1 for a spell kicked
+     * once. Frozen from the cast as the trigger fires, so it still reads the count if the spell has
+     * left the stack by the time the trigger resolves. `0` for an unkicked spell or a trigger not
+     * driven by a spell cast.
+     */
+    TIMES_TRIGGERING_SPELL_WAS_KICKED("the number of times that spell was kicked"),
+    /**
      * Total mana spent to cast the spell that fired this trigger. Distinct from
      * [DynamicAmount.TotalManaSpent], which reads the *current resolving object's* own cast —
      * this reads the **triggering** spell's cast (a "Whenever you cast an instant or sorcery

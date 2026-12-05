@@ -214,6 +214,12 @@ data class TriggerContext(
      */
     val manaValueOfTriggeringSpell: Int? = null,
     /**
+     * For SpellCastEvent triggers — how many times the triggering spell was kicked, frozen at
+     * cast. `null` when unkicked or not driven by a spell cast. Read by
+     * `ContextPropertyKey.TIMES_TRIGGERING_SPELL_WAS_KICKED` (Rumbling Aftershocks).
+     */
+    val timesTriggeringSpellWasKicked: Int? = null,
+    /**
      * For SpellCastEvent triggers — the value chosen for `{X}` on the triggering spell (CR 601.2b).
      * `null` when the trigger was not driven by a spell cast or the spell had no {X}. Read by
      * `ContextPropertyKey.X_VALUE_OF_TRIGGERING_SPELL` so abilities like Geometer's Arthropod can
@@ -490,6 +496,7 @@ data class TriggerContext(
                     modesChosenCount = event.chosenModesCount.takeIf { it > 0 },
                     manaSpentOnTriggeringSpell = event.totalManaSpent.takeIf { it > 0 },
                     colorsSpentOnTriggeringSpell = event.distinctColorsSpent.takeIf { it > 0 },
+                    timesTriggeringSpellWasKicked = event.timesKicked.takeIf { it > 0 },
                     manaValueOfTriggeringSpell = event.manaValue.takeIf { it > 0 },
                     xValueOfTriggeringSpell = event.xValue
                 )

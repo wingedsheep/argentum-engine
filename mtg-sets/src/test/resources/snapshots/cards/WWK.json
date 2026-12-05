@@ -2608,6 +2608,58 @@
     ]
 }
 
+// Rumbling Aftershocks
+{
+    "name": "Rumbling Aftershocks",
+    "manaCost": "{4}{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever you cast a kicked spell, you may have this enchantment deal damage to any target equal to the number of times that spell was kicked.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Rumbling Aftershocks:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "requires": [
+                        "SpellWasKicked"
+                    ]
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "ContextProperty",
+                            "key": "TIMES_TRIGGERING_SPELL_WAS_KICKED"
+                        },
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "descriptionOverride": "have this enchantment deal damage to any target equal to the number of times that spell was kicked"
+                },
+                "targetRequirement": {
+                    "type": "AnyTarget",
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "89",
+        "rarity": "UNCOMMON",
+        "artist": "Tomasz Jedruszek",
+        "flavorText": "\"I like it here. You always get a little more for your mana.\"\n—Chandra Nalaar",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/1/01fd58c6-5bca-4160-bc1e-63b9cb3996ab.jpg?1783942047"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Seer's Sundial
 {
     "name": "Seer's Sundial",
