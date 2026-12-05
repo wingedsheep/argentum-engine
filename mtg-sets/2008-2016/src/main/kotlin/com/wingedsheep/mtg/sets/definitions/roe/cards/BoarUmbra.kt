@@ -35,6 +35,7 @@ val BoarUmbra = card("Boar Umbra") {
         rarity = Rarity.UNCOMMON
         collectorNumber = "179"
         artist = "Christopher Moeller"
+        flavorText = "\"From in here, everything looks like dinner.\""
         imageUri = "https://cards.scryfall.io/normal/front/8/d/8dfdec4f-e66a-48f8-ba6d-13459e80b52c.jpg"
     }
 }

@@ -36,6 +36,7 @@ val AuraFinesse = card("Aura Finesse") {
         rarity = Rarity.COMMON
         collectorNumber = "54"
         artist = "Howard Lyon"
+        flavorText = "\"Although armor and auras can be similar, the brains required to use them are worlds apart.\"\n—Zilan, Makindi auramancer"
         imageUri = "https://cards.scryfall.io/normal/front/0/e/0e398a02-1456-4fae-be75-4231c968bf47.jpg?1783942000"
         ruling(
             "2010-06-15",
