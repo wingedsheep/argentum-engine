@@ -1058,7 +1058,18 @@ object CardIntentAnalyzer {
                             ),
                             requirements,
                         )
-                    } else listOf(leaf)
+                    } else chosenGraveyardExileSlot(leaf, effect, requirements)?.let { graveyardSlot ->
+                        // "Exile X target cards from target player's graveyard. For each card exiled
+                        // this way, …" (Suffer the Past): the single-card graveyard exile it is.
+                        readingLeaves(
+                            MoveToZoneEffect(
+                                target = EffectTarget.ContextTarget(graveyardSlot),
+                                destination = Zone.EXILE,
+                                fromZone = Zone.GRAVEYARD,
+                            ),
+                            requirements,
+                        )
+                    } ?: listOf(leaf)
                 }
                 // "You may pay any amount of {E}. The creature gets -1/-1 until end of turn for each
                 // {E} paid this way" (Die Young): the stats read through the number the pipeline
@@ -1399,6 +1410,24 @@ object CardIntentAnalyzer {
         return exiles && usesTheExiledCard(leaves.flatMap { leaf ->
             if (leaf is ForEachEffect) EffectWalker.payoffLeaves(leaf.body) else listOf(leaf)
         })
+    }
+
+    /**
+     * The one graveyard-card slot whose chosen targets [move] exiles, when [effect] gathers its
+     * chosen targets to move them itself and names no permanent slot — null otherwise.
+     */
+    private fun chosenGraveyardExileSlot(
+        move: MoveCollectionEffect,
+        effect: Effect,
+        requirements: List<TargetRequirement>,
+    ): Int? {
+        if ((move.destination as? CardDestination.ToZone)?.zone != Zone.EXILE) return null
+        if (move.from !in TargetPolarityAnalyzer.allChosenTargets(effect)) return null
+        if (TargetPolarityAnalyzer.permanentSlots(requirements).isNotEmpty()) return null
+        return requirements.indices.singleOrNull { slot ->
+            (((requirements[slot] as? TargetOther)?.baseRequirement ?: requirements[slot]) as? TargetObject)
+                ?.filter?.zone == Zone.GRAVEYARD
+        }
     }
 
     /** The requirement slot a `ForEachTargetOf` loop visits, or -1 for any other loop. */

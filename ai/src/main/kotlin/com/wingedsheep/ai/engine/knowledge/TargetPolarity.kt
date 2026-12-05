@@ -861,6 +861,17 @@ object TargetPolarityAnalyzer {
             if (leaf is MoveCollectionEffect && removesChosenTargets(leaf, effect)) {
                 for (slot in permanentSlots(requirements)) perSlot[slot] += TargetPolarity.HARMFUL
             }
+            // "Exile X target cards from target player's graveyard. For each card exiled this way …"
+            // (Suffer the Past) gathers its chosen graveyard cards and exiles them, to count what
+            // left: the single-card graveyard hate above ([CardIntentAnalyzer.graveyardMoveOf]) on
+            // every graveyard slot that may hold an opponent's card — unless the exiled cards are
+            // then put to use, which makes them the best cards on either side instead.
+            if (leaf is MoveCollectionEffect && leaf.from in allChosenTargets(effect) &&
+                (leaf.destination as? CardDestination.ToZone)?.zone == Zone.EXILE &&
+                !CardIntentAnalyzer.usesTheExiledCard(EffectWalker.payoffLeaves(effect))
+            ) {
+                for (slot in hateGraveyardSlots(requirements)) perSlot[slot] += TargetPolarity.HARMFUL
+            }
             // "Return any number of target nonland, nontoken permanents you control to their owners'
             // hands. Draw a card for each card returned to your hand this way" (Paradoxical Outcome)
             // gathers its chosen targets and bounces the lot, to count what reached a hand: the
@@ -2009,6 +2020,12 @@ object TargetPolarityAnalyzer {
     }
 
     /** The slots of [requirements] that choose a permanent: no player, and no card in another zone. */
+    /** The graveyard-card slots of [requirements] not confined to our own graveyard. */
+    private fun hateGraveyardSlots(requirements: List<TargetRequirement>): List<Int> = requirements.indices.filter { slot ->
+        val filter = (((requirements[slot] as? TargetOther)?.baseRequirement ?: requirements[slot]) as? TargetObject)?.filter
+        filter?.zone == Zone.GRAVEYARD && !ownGraveyardOnly(filter)
+    }
+
     internal fun permanentSlots(requirements: List<TargetRequirement>): List<Int> = requirements.indices.filter { slot ->
         val requirement = (requirements[slot] as? TargetOther)?.baseRequirement ?: requirements[slot]
         when (requirement) {

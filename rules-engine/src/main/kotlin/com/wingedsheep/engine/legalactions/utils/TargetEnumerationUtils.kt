@@ -489,6 +489,11 @@ class TargetEnumerationUtils(
                 targetZone = getTargetZone(req),
                 selectionGroups = groups,
                 validTargetsByPrefix = if (index == 0) null else tables[index],
+                // "Exile X target cards from target player's graveyard" (Suffer the Past): the
+                // last slot's count is the announced X, read by the client and the X cap like the
+                // independent path's.
+                xConstrainsCount = requirementXConstrainsCount(req),
+                xConstrainsCountExactly = requirementXConstrainsCountExactly(req),
             )
         }
     }

@@ -12,6 +12,7 @@ import type {
 } from '../types'
 import { compatibleSelectionPool } from '@/utils/selectionGroups'
 import { costInfoForPhase } from './pipelinePhases'
+import { announcedX, describeWithX, reachableUnderX } from './xTargetCount'
 
 export interface TargetingSliceState {
   targetingState: TargetingState | null
@@ -154,12 +155,18 @@ export const createTargetingSlice: SliceCreator<TargetingSlice> = (set, get) => 
           const filteredValidTargets = nextReq.mustDifferFromEarlier
             ? choices.filter((t) => !alreadySelected.includes(t))
             : [...choices]
+          // "Exile X target cards from target player's graveyard": a later slot's count is the
+          // announced X too, not the server's static placeholder.
+          const chosenX = announcedX(pipelineState.accumulatedAction)
+          const xMax = nextReq.xConstrainsCount && chosenX != null ? chosenX : null
           startTargeting({
             action: pipelineState.accumulatedAction,
-            validTargets: filteredValidTargets,
+            validTargets: reachableUnderX(
+              filteredValidTargets, targetingState.targetRequirements, nextIndex, alreadySelected, chosenX,
+            ),
             selectedTargets: [],
-            minTargets: nextReq.minTargets,
-            maxTargets: nextReq.maxTargets,
+            minTargets: xMax != null && nextReq.xConstrainsCountExactly ? xMax : nextReq.minTargets,
+            maxTargets: xMax ?? nextReq.maxTargets,
             selectionGroups: nextReq.selectionGroups ?? null,
             exclusiveGroups: nextReq.exclusiveGroups ?? null,
             distinctCategories: nextReq.distinctCategories ?? null,
@@ -167,7 +174,7 @@ export const createTargetingSlice: SliceCreator<TargetingSlice> = (set, get) => 
             allSelectedTargets: allSelected,
             targetRequirements: targetingState.targetRequirements,
             ...(nextReq.targetZone ? { targetZone: nextReq.targetZone } : {}),
-            targetDescription: nextReq.description,
+            targetDescription: describeWithX(nextReq.description, nextReq.xConstrainsCount, chosenX),
             ...(targetingState.totalRequirements != null
               ? { totalRequirements: targetingState.totalRequirements }
               : {}),

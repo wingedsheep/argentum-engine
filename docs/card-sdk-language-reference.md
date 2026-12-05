@@ -7532,7 +7532,11 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
   graveyard into their library" is `val player = target(Targets.Player)` then
   `targets(TargetFilter(GameObjectFilter.Any.ownedByTargetPlayer(), zone = Zone.GRAVEYARD), count = 3,
   optional = true)` and `ForEachTargetOf(cards, Move(IterationEntity, LIBRARY)) then ShuffleLibrary(player)`
-  — Gaea's Blessing, and Quandrix Command as a mode.
+  — Gaea's Blessing, and Quandrix Command as a mode. The dependent slot may be X-sized: "Exile X
+  target cards from target player's graveyard" is `targets(…ownedByTargetPlayer()…, exactly =
+  DynamicAmounts.xValue())` (Suffer the Past). Its offer carries the exactly-X flags, X is capped at
+  the largest graveyard any one player choice offers, and once X is announced the client narrows the
+  player slot to graveyards holding at least X cards.
 - `.ownedByTriggeringPlayer()` (`ControllerPredicate.OwnedByTriggeringPlayer`, FQL
   `own:triggering-player`) — owned by the trigger's associated player: the damaged player for a
   combat/damage trigger, the event's player otherwise. The *non-targeted* "that player" sibling of
