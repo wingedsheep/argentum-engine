@@ -1,6 +1,7 @@
 package com.wingedsheep.ai.engine.knowledge
 
 import com.wingedsheep.sdk.core.CardType
+import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
@@ -178,9 +179,10 @@ internal object CardAsks {
 
     /**
      * The kind of card that makes a permanent match [filter] when the filter asks for an attachment
-     * rather than a printed trait: an enchanted creature needs an Aura on it, an equipped one an
-     * Equipment. Hateful Eidolon's "whenever an enchanted creature dies" reads every creature as
-     * printed-equal — a deck with no Aura never triggers it — so the ask is for the Auras.
+     * or a counter rather than a printed trait: an enchanted creature needs an Aura on it, an
+     * equipped one an Equipment, a levelled one level up. Hateful Eidolon's "whenever an enchanted
+     * creature dies" reads every creature as printed-equal — a deck with no Aura never triggers it —
+     * so the ask is for the Auras.
      *
      * [SynergyAxes] reads the same scope to keep such a trigger off the generic death axis.
      */
@@ -192,7 +194,12 @@ internal object CardAsks {
         val states = (filter.statePredicates + filter.anyOf.flatMap { it.statePredicates }).flatMap(::flatten)
         val enchanted = states.any { it == StatePredicate.IsEnchanted || it is StatePredicate.IsEnchantedByAura }
         val equipped = states.any { it == StatePredicate.IsEquipped }
+        // "Each creature you control with a level counter on it" (Time of Heroes), "if you control a
+        // creature with three or more level counters on it" (Champion's Drake): level counters are
+        // put there by level up, so the deck's levelers are what such a filter is fed by.
+        val levelled = states.any { it is StatePredicate.HasCounter && it.counterType == CounterType.LEVEL }
         return when {
+            levelled -> LEVELERS
             enchanted && equipped -> AURAS or EQUIPMENT
             enchanted -> AURAS
             equipped -> EQUIPMENT
@@ -281,6 +288,7 @@ internal object CardAsks {
     private val EQUIPMENT: GameObjectFilter = GameObjectFilter.Artifact.withSubtype("Equipment")
     private val CYCLING: GameObjectFilter = GameObjectFilter.Any.withCycling()
     private val CASCADE: GameObjectFilter = GameObjectFilter.Any.withKeyword(Keyword.CASCADE)
+    private val LEVELERS: GameObjectFilter = GameObjectFilter.Creature.withKeyword(Keyword.LEVEL_UP)
 
     private fun scripts(card: CardDefinition): List<CardScript> = listOf(card.script) + card.cardFaces.map { it.script }
 
