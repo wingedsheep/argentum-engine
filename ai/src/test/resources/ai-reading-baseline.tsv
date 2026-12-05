@@ -2915,6 +2915,7 @@ Capture of Jingzhou
 Captured by the Consulate
 Caradora, Heart of Alacria
 Carapace Forger
+Caravan Escort
 Caravan Hurda
 Caravan Vigil
 Carbonize
@@ -3180,6 +3181,7 @@ Champion of the Parish
 Champion of the Path
 Champion of the Perished
 Champion of the Weird
+Champion's Drake
 Champion's Helm
 Champion's Victory
 Champions of the Perfect
@@ -3912,6 +3914,7 @@ Coral Helm
 Coral Merfolk
 Coral Sword
 Coralhelm Chronicler
+Coralhelm Commander
 Coralhelm Guide
 Cordial Vampire
 Core Prowler
@@ -5801,6 +5804,7 @@ Eccentric Apprentice	polarity: SetCreatureSubtypesEffect
 Eccentric Farmer
 Echo Circlet
 Echo Inspector
+Echo Mage
 Echo Tracer
 Echo of Dusk
 Echo of Eons
@@ -6135,6 +6139,7 @@ Enchanted River's Grasp
 Enchantment Alteration	intent: AttachToChosenHostEffect; polarity: AttachToChosenHostEffect
 Enchantress's Presence
 Encircling Fissure
+Enclave Cryptologist
 Encounter the Unknown
 Encouraging Aviator
 Encroaching Dragonstorm
@@ -8901,6 +8906,7 @@ Haazda Officer
 Haazda Snare Squad
 Haazda Vigilante
 Hackrobat
+Hada Spy Patrol
 Hadana's Climb
 Hagi Mob
 Hagra Constrictor
@@ -8920,6 +8926,7 @@ Halcyon Glaze
 Half-Elf Monk
 Halfdane	polarity: SetBaseStatsEffect
 Halimar Tidecaller
+Halimar Wavewatch
 Haliya, Ascendant Cadet
 Haliya, Guided by Light
 Hall Monitor
@@ -9190,6 +9197,7 @@ Hedron Blade
 Hedron Crab
 Hedron Crawler
 Hedron Scrabbler
+Hedron-Field Purists
 Heedless One
 Hei Bai, Forest Guardian
 Hei Bai, Spirit of Balance
@@ -9826,6 +9834,7 @@ Ignite the Beacon
 Ignite the Future
 Ignoble Hierarch
 Iguana Parrot
+Ikiral Outrider
 Il Mheg Pixie
 Ilharg, the Raze-Boar
 Ill-Gotten Inheritance
@@ -10636,6 +10645,7 @@ Kaalia, Zenith Seeker
 Kabira Crossroads
 Kabira Outrider
 Kabira Takedown
+Kabira Vindicator
 Kaboom!
 Kabuto Moth
 Kaervek the Merciless
@@ -10997,6 +11007,7 @@ Knight Exemplar
 Knight Luminary
 Knight Watch
 Knight of Autumn
+Knight of Cliffhaven
 Knight of Dawn's Light
 Knight of Doves
 Knight of Dusk's Shadow
@@ -11539,6 +11550,7 @@ Lightbringer
 Lightfoot Rogue
 Lightfoot Technique
 Lightform
+Lighthouse Chronologist
 Lightless Evangel
 Lightning Angel
 Lightning Axe
@@ -18257,6 +18269,7 @@ Skyswimmer Koi
 Skyswirl Harrier
 Skyward Spider
 Skywarp Skaab
+Skywatcher Adept
 Skyway Sniper
 Skywhaler's Shot
 Skywinder Drake
@@ -20867,6 +20880,7 @@ Time Vault
 Time Walk
 Time Warp	polarity: TakeExtraTurnEffect
 Time Wipe
+Time of Heroes
 Time of Ice
 Time of Need
 Time to Feed
@@ -21135,6 +21149,7 @@ Tranquil Thicket
 Tranquility
 Transcendent Archaic
 Transcendent Envoy
+Transcendent Master
 Transcendent Message
 Transdimensional Bovine
 Transformative Commons
