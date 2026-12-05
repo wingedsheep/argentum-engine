@@ -336,7 +336,13 @@ sealed interface ExtraPhaseAnchor {
 
 private fun ordinalWord(n: Int): String = when (n) {
     1 -> "first"; 2 -> "second"; 3 -> "third"; 4 -> "fourth"
-    else -> "${n}th"
+    else -> "$n" + when {
+        n % 100 in 11..13 -> "th"
+        n % 10 == 1 -> "st"
+        n % 10 == 2 -> "nd"
+        n % 10 == 3 -> "rd"
+        else -> "th"
+    }
 }
 
 /**
