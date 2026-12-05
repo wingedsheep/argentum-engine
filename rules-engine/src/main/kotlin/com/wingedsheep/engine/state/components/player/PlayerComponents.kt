@@ -623,6 +623,35 @@ data class AdditionalPhasesComponent(
 data class InsertedPhasesResumeComponent(val anchor: Step) : Component
 
 /**
+ * Extra phases added after a main phase of the turn that hasn't ended yet (World at War: "After the
+ * second main phase this turn, there's an additional combat phase followed by an additional main
+ * phase" — [com.wingedsheep.sdk.scripting.effects.ExtraPhaseAnchor.MainPhaseOfTurn]). Each entry
+ * waits here, keyed by the main phase it follows, until the TurnManager ends that main phase
+ * ([MainPhasesEndedThisTurnComponent]) and moves it into [AdditionalPhasesComponent], so it lands
+ * directly after that phase (CR 500.8). Entries are kept most recently created first, like the
+ * queue they join. Swept at end-of-turn cleanup — a turn that never reaches the main phase adds none.
+ *
+ * @param entries The held phases, head first.
+ */
+@Serializable
+data class AnchoredAdditionalPhasesComponent(
+    val entries: List<AnchoredPhase> = emptyList()
+) : Component
+
+/** One held extra phase: [phase] goes into the queue as the [mainPhaseOrdinal]th main phase of the turn ends. */
+@Serializable
+data class AnchoredPhase(val mainPhaseOrdinal: Int, val phase: QueuedPhase)
+
+/**
+ * How many main phases (precombat or postcombat, natural or inserted — CR 505.1a) have ended on the
+ * active player's turn; a skipped one doesn't count. Read to place
+ * [AnchoredAdditionalPhasesComponent] entries ("after the second main phase this turn") and to tell
+ * an effect that resolves too late that its anchor has passed. Swept at end-of-turn cleanup.
+ */
+@Serializable
+data class MainPhasesEndedThisTurnComponent(val count: Int) : Component
+
+/**
  * Marker placed on the active player once a combat phase has ended this turn (natural or inserted).
  * The board-free answer to "is this the first combat phase of the turn" and "have attackers been
  * declared this turn yet": an inserted combat phase that comes *before* the natural one (Grim

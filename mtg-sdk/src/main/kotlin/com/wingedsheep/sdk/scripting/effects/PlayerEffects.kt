@@ -259,10 +259,11 @@ data class PlayAdditionalLandsEffect(
 @Serializable
 data class AddCombatPhaseEffect(
     val attackerRestriction: GameObjectFilter? = null,
-    val atBeginningOfThatCombat: Effect? = null
+    val atBeginningOfThatCombat: Effect? = null,
+    val after: ExtraPhaseAnchor = ExtraPhaseAnchor.ThisPhase
 ) : Effect {
     override val description: String = buildString {
-        append("After this phase, there is an additional combat phase")
+        append("${after.description.replaceFirstChar { it.uppercase() }}, there is an additional combat phase")
         if (attackerRestriction != null) {
             append(". Only ${attackerRestriction.description} can attack during that combat phase")
         }
@@ -291,9 +292,51 @@ data class AddCombatPhaseEffect(
  */
 @SerialName("AddMainPhase")
 @Serializable
-data object AddMainPhaseEffect : Effect {
+data class AddMainPhaseEffect(
+    val after: ExtraPhaseAnchor = ExtraPhaseAnchor.ThisPhase
+) : Effect {
     override val description: String =
-        "There is an additional main phase after this phase"
+        "There is an additional main phase ${after.description}"
+}
+
+/**
+ * The point in the turn an extra phase is added after (CR 500.8: "Some effects can add phases to a
+ * turn. They do this by adding the phases directly after the specified phase."). The `after` axis of
+ * [AddCombatPhaseEffect] and [AddMainPhaseEffect].
+ */
+@Serializable
+sealed interface ExtraPhaseAnchor {
+    val description: String
+
+    /**
+     * "After this phase" — directly after the phase in progress when the effect resolves (Relentless
+     * Assault, Aurelia, Aggravated Assault). The default.
+     */
+    @SerialName("ThisPhase")
+    @Serializable
+    data object ThisPhase : ExtraPhaseAnchor {
+        override val description: String get() = "after this phase"
+    }
+
+    /**
+     * "After the [ordinal]th main phase this turn" — World at War: "After the second main phase this
+     * turn, there's an additional combat phase followed by an additional main phase." The phases are
+     * held until that main phase of the turn ends (precombat or postcombat, natural or inserted —
+     * CR 505.1a counts every main phase after the first as postcombat), then inserted directly after
+     * it. If that main phase has already ended when the effect resolves, no phase is added; a turn
+     * that never reaches it adds none either.
+     */
+    @SerialName("MainPhaseOfTurn")
+    @Serializable
+    data class MainPhaseOfTurn(val ordinal: Int) : ExtraPhaseAnchor {
+        init { require(ordinal >= 1) { "ordinal must be at least 1, was $ordinal" } }
+        override val description: String get() = "after the ${ordinalWord(ordinal)} main phase this turn"
+    }
+}
+
+private fun ordinalWord(n: Int): String = when (n) {
+    1 -> "first"; 2 -> "second"; 3 -> "third"; 4 -> "fourth"
+    else -> "${n}th"
 }
 
 /**

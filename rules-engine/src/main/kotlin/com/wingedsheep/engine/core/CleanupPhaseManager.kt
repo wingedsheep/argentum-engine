@@ -55,6 +55,8 @@ import com.wingedsheep.engine.state.components.player.InAdditionalCombatPhaseCom
 import com.wingedsheep.engine.state.components.player.InAdditionalBeginningPhaseComponent
 import com.wingedsheep.engine.state.components.player.InsertedPhasesResumeComponent
 import com.wingedsheep.engine.state.components.player.CombatPhaseEndedThisTurnComponent
+import com.wingedsheep.engine.state.components.player.AnchoredAdditionalPhasesComponent
+import com.wingedsheep.engine.state.components.player.MainPhasesEndedThisTurnComponent
 import com.wingedsheep.engine.state.components.player.AdditionalEndStepsComponent
 import com.wingedsheep.engine.state.components.player.AdditionalUpkeepStepsAfterStepComponent
 import com.wingedsheep.engine.state.components.player.UpkeepStepEndedThisTurnComponent
@@ -861,6 +863,8 @@ class CleanupPhaseManager(
                 result = result
                     .without<InsertedPhasesResumeComponent>()
                     .without<CombatPhaseEndedThisTurnComponent>()
+                    .without<MainPhasesEndedThisTurnComponent>()
+                    .without<AnchoredAdditionalPhasesComponent>()
                 // Clear any leftover additional-end-step state. The count is normally drained by the
                 // TurnManager, but a turn could end with the marker still set (it persists across the
                 // extra end steps so IsFirstEndStepOfTurn keeps reading false); reset both so the next
