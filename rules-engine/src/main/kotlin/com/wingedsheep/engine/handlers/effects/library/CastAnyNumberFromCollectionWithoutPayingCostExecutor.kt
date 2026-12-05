@@ -27,7 +27,7 @@ import kotlin.reflect.KClass
  * Drives the "cast any number of spells from among them for free" loop **during resolution**.
  * One invocation = one loop iteration: it presents the controller a 0..1 [SelectCardsDecision]
  * over the cards in the collection that are still castable from where they were gathered — their
- * owner's exile, hand or graveyard — then pauses. The actual cast and
+ * owner's exile, hand, graveyard or sideboard ("outside the game") — then pauses. The actual cast and
  * the next iteration are run by `resumeCastAnyNumberFromCollection`
  * ([com.wingedsheep.engine.handlers.continuations.LibraryAndZoneContinuationResumer]), which
  * re-enters this effect over the remaining cards.
@@ -175,7 +175,12 @@ class CastAnyNumberFromCollectionWithoutPayingCostExecutor(
     }
 
     companion object {
-        private val CASTABLE_ZONES = listOf(Zone.EXILE, Zone.HAND, Zone.GRAVEYARD)
+        /**
+         * Where a synthesized cast can take a card from. [Zone.SIDEBOARD] is the owner's "outside
+         * the game" (CR 400.11a): Spawnsire of Ulamog casts "from among cards you own outside the
+         * game", and the cast path already reaches the sideboard under the loop's one-shot grant.
+         */
+        private val CASTABLE_ZONES = listOf(Zone.EXILE, Zone.HAND, Zone.GRAVEYARD, Zone.SIDEBOARD)
 
         /** A card's mana value off the stack — X counts as 0, which a free cast also forces (CR 107.3b). */
         fun manaValueOf(state: GameState, id: EntityId): Int =
@@ -192,7 +197,7 @@ class CastAnyNumberFromCollectionWithoutPayingCostExecutor(
     }
 
     /**
-     * Cards from the collection that are still in their owner's exile, hand or graveyard — the
+     * Cards from the collection that are still in their owner's exile, hand, graveyard or sideboard — the
      * zones a synthesized cast takes a card from. A card cast earlier in the loop (now on the stack)
      * or moved anywhere else since it was gathered drops out.
      */
