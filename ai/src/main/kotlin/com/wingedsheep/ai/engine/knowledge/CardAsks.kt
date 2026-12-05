@@ -13,6 +13,7 @@ import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.conditions.Exists
 import com.wingedsheep.sdk.scripting.conditions.PermanentTypeEnteredBattlefieldThisTurn
+import com.wingedsheep.sdk.scripting.CanAttackDespiteDefender
 import com.wingedsheep.sdk.scripting.CantBeBlocked
 import com.wingedsheep.sdk.scripting.CostModification
 import com.wingedsheep.sdk.scripting.EventPattern
@@ -36,11 +37,14 @@ import com.wingedsheep.sdk.scripting.TriggerBinding
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.costs.TapCostDirection
 import com.wingedsheep.sdk.scripting.effects.AttachTargetEquipmentToCreatureEffect
+import com.wingedsheep.sdk.scripting.effects.CanAttackDespiteDefenderThisTurnEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.ForEachEffect
 import com.wingedsheep.sdk.scripting.effects.GainControlEffect
 import com.wingedsheep.sdk.scripting.effects.ReflexiveTriggerEffect
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.targets.TargetObject
+import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
@@ -119,7 +123,13 @@ internal object CardAsks {
             // switched on only by the deck's own permanents of that kind, like an intervening "if".
             script.staticAbilities.flatMap(::conditionsOf).forEach { controlCheck(it)?.let(::addPayers) }
             for (static in script.staticAbilities.flatMap(::unwrap)) {
-                groupFilter(static)?.let { add(it, DeckSynergy.TRIBE_MEMBERS_WANTED, spells = false) }
+                // A group static reaching only the permanent its source is attached to
+                // (Warmonger's Chariot's "equipped creature with defender") pays off one host at a
+                // time, so it is fed like a trigger rather than like a lord.
+                groupFilter(static)?.let {
+                    val hostOnly = StatePredicate.IsAttachedToBySource in it.statePredicates
+                    add(it, if (hostOnly) DeckSynergy.FEEDERS_WANTED else DeckSynergy.TRIBE_MEMBERS_WANTED, spells = false)
+                }
                 spellFilter(static)?.let { add(it, DeckSynergy.FEEDERS_WANTED, spells = true) }
                 // "Nonartifact spells you cast have improvise" (Inspiring Statuary) is paid for by
                 // the artifacts you tap: those are what it asks for, not the spells.
@@ -146,6 +156,13 @@ internal object CardAsks {
             for (slot in EffectWalker.slots(script).filter { relocatesOwnEquipment(it.effect) }) {
                 val fuel = if (CardIntentAnalyzer.attachesOnlyAuras(slot.effect, slot.targets)) AURAS else EQUIPMENT
                 asks.merge(fuel, DeckSynergy.FEEDERS_WANTED, ::minOf)
+            }
+            // "Target creature with defender can attack this turn as though it didn't have defender"
+            // (Assault Formation): the lift is worth something only on the deck's own defenders.
+            for (slot in EffectWalker.slots(script)) {
+                deepLeaves(slot.effect).filterIsInstance<CanAttackDespiteDefenderThisTurnEffect>().forEach { leaf ->
+                    (targetRequirement(leaf.target, slot.targets) as? TargetObject)?.let { addPayers(it.filter.baseFilter) }
+                }
             }
             // An ability paid for by sacrificing a narrow kind of permanent — Auratog's
             // enchantment, Atog's artifact — is fuelled only by the deck's cards of that kind. A
@@ -317,6 +334,14 @@ internal object CardAsks {
         else -> emptyList()
     }
 
+    /** The requirement a slot reference ([EffectTarget.ContextTarget] or the DSL's bound target) names. */
+    private fun targetRequirement(target: EffectTarget, requirements: List<TargetRequirement>): TargetRequirement? =
+        when (target) {
+            is EffectTarget.ContextTarget -> requirements.getOrNull(target.index)
+            is EffectTarget.BoundVariable -> requirements.firstOrNull { it.id == target.name.substringBefore('[') }
+            else -> null
+        }
+
     /** Whether [effect] attaches Equipment to a creature without first taking control of it. */
     private fun relocatesOwnEquipment(effect: Effect): Boolean {
         val leaves = deepLeaves(effect)
@@ -374,6 +399,10 @@ internal object CardAsks {
             is GrantWard -> ability.filter
             is GrantProtection -> ability.filter
             is CantBeBlocked -> ability.filter
+            // "Creatures with defender you control can attack as though they didn't have defender",
+            // "as long as equipped creature has defender, it can attack …" (Warmonger's Chariot):
+            // turned on only by the deck's own defenders.
+            is CanAttackDespiteDefender -> ability.filter
             else -> null
         } ?: return null
         return group.baseFilter.takeIf { group.scope is Scope.Battlefield && group.chosenSubtypeKey == null }
