@@ -1015,6 +1015,7 @@ Aron, Benalia's Ruin
 Arrest
 Arrester's Admonition
 Arrester's Zeal
+Arrogant Bloodlord
 Arrogant Outlaw
 Arrogant Poet
 Arrogant Vampire
@@ -1454,6 +1455,7 @@ Bane of Progress
 Bane of the Living
 Baneblade Scoundrel
 Banefire
+Baneful Omen
 Banehound
 Baneslayer Angel
 Banewhip Punisher
@@ -4317,6 +4319,7 @@ Curse of Silence	polarity: Aura>GatedEffect; polarity: Aura>ModifySpellCost
 Curse of Stalked Prey
 Curse of Surveillance	polarity: Aura>ForEachEffect
 Curse of Thirst
+Curse of Wizardry
 Curse of the Bloody Tome
 Curse of the Nightly Hunt
 Curse of the Pierced Heart
@@ -5455,6 +5458,7 @@ Drana and Linvala
 Drana's Chosen
 Drana's Emissary
 Drana's Silencer
+Drana, Kalastria Bloodchief
 Drana, Liberator of Malakir
 Drana, the Last Bloodchief
 Drannith Healer
@@ -6325,6 +6329,7 @@ Escape Velocity
 Escape from Orthanc
 Escape to the Wilds
 Escaped Experiment
+Escaped Null
 Esgaroth Garrison
 Eshki Dragonclaw
 Esika's Chariot
@@ -7391,6 +7396,7 @@ Forgotten Monument
 Forgotten Sentinel
 Fork
 Fork in the Road
+Forked Bolt
 Forked Lightning
 Forlorn Flats
 Forlorn Pseudamma
@@ -9247,6 +9253,7 @@ Hell Swarm
 Hell to Pay
 Hell's Caretaker
 Hell's Kitchen
+Hellcarver Demon
 Hellcat, Undying Vigilante
 Helldozer
 Hellfire
@@ -10008,6 +10015,7 @@ Indomitable Archangel
 Indomitable Creativity
 Indomitable Will
 Indrik Stomphowler
+Induce Despair
 Induce Paranoia
 Induced Amnesia
 Indulgent Aristocrat
@@ -13099,6 +13107,7 @@ Mortal's Ardor
 Mortal's Resolve
 Mortality Spear
 Mortarpod
+Mortician Beetle
 Mortify
 Mortipede
 Mortiphobia
@@ -13594,6 +13603,7 @@ Nightdrinker Moroii
 Nightfire Giant
 Nightguard Patrol
 Nighthawk Scavenger
+Nighthaze
 Nighthowl Pursuer
 Nighthowler
 Nightkin Ambusher	polarity: AddCountersEffect
@@ -13664,6 +13674,7 @@ Ninja's Kunai
 Ninth Bridge Patrol
 Nirkana Assassin
 Nirkana Cutthroat
+Nirkana Revenant
 Nishoba Brawler
 Nissa of Shadowed Boughs	intent: AddCountersToCollectionEffect; intent: Pipeline(FromMultipleZones→battlefield)
 Nissa's Defeat
@@ -14537,6 +14548,7 @@ Perimeter Enforcer
 Perimeter Patrol
 Perimeter Sergeant
 Perish
+Perish the Thought
 Permeating Mass
 Pernicious Deed
 Perpetual Timepiece
@@ -16026,6 +16038,7 @@ Render Speechless
 Rending Flame
 Rending Volley
 Renegade Demon
+Renegade Doppelganger
 Renegade Firebrand
 Renegade Freighter
 Renegade Krasis
@@ -16047,6 +16060,7 @@ Renowned Weaponsmith
 Renowned Weaver
 Rent Is Due
 Repair and Recharge
+Repay in Kind
 Repeal
 Repeat Offender	intent: SuspectEffect
 Repeated Reverberation
@@ -20691,6 +20705,7 @@ Thought Collapse
 Thought Courier
 Thought Distortion
 Thought Erasure
+Thought Gorger
 Thought Harvester
 Thought Monitor
 Thought Prison
