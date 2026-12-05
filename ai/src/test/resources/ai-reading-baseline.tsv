@@ -732,6 +732,7 @@ Anointer of Champions
 Anointer of Valor
 Another Chance
 Another Round	intent: Pipeline(BattlefieldMatching|FromLinkedExile→battlefield|exile)
+Anowon, the Ruin Sage
 Ant Queen
 Ant-Man's Army
 Ant-Man, Colony Commander
@@ -1593,6 +1594,7 @@ Battery Bearer
 Battle Angels of Tyr
 Battle Brawler
 Battle Cry Goblin
+Battle Hurda
 Battle Hymn
 Battle Mammoth
 Battle Mastery
@@ -2241,6 +2243,7 @@ Boiling Rock Prison
 Boiling Rock Rioter	intent: CastFromCollectionWithoutPayingCostEffect
 Boiling Seas
 Bojuka Bog
+Bojuka Brigand
 Bola Slinger
 Bolas's Citadel
 Bold Biochemist
@@ -2659,6 +2662,7 @@ Bulette
 Bulk Up
 Bull Cerodon
 Bull Hippo
+Bull Rush
 Bull's Strength
 Bullseye, Death Dealer
 Bulwark Giant
@@ -3058,6 +3062,7 @@ Cauldron of Essence
 Cauldron's Gift
 Caustic Bronco
 Caustic Caterpillar
+Caustic Crawler
 Caustic Exhale
 Caustic Hound
 Caustic Tar
@@ -4289,6 +4294,7 @@ Cunning Giant
 Cunning Lethemancer
 Cunning Maneuver
 Cunning Nightbonder
+Cunning Sparkmage
 Cunning Strike
 Cunning Survivor
 Cuombajj Witches
@@ -7192,6 +7198,7 @@ Flayer Husk
 Flayer of the Hatebound
 Flaying Tendrils
 Fledgling Dragon
+Fledgling Griffin
 Fledgling Imp
 Fledgling Mawcor
 Fleecemane Lion
@@ -8491,6 +8498,7 @@ Golgothian Sylex
 Goliath Beetle
 Goliath Daydreamer
 Goliath Hatchery
+Goliath Sphinx
 Goliath Spider
 Gollum the Abandoned
 Gollum's Bite
@@ -8572,6 +8580,7 @@ Grapeshot
 Grapeshot Catapult
 Grapple with Death
 Grapple with the Past
+Grappler Spider
 Grappling Kraken
 Grappling Sundew
 Grasp of Darkness
@@ -8636,6 +8645,7 @@ Graxiplon
 Gray Merchant of Asphodel
 Gray Ogre
 Gray and Adira, Forever Joined
+Graypelt Hunter
 Graypelt Refuge
 Grayscaled Gharial
 Grazilaxx, Illithid Scholar
@@ -8774,6 +8784,7 @@ Groom's Finery
 Grotag Bug-Catcher
 Grotag Night-Runner
 Grotag Siege-Runner
+Grotag Thrasher
 Grotesque Demise
 Grotesque Mutation
 Grothama, All-Devouring	intent: EachPlayerDrawsForDamageDealtToSourceEffect
@@ -8946,6 +8957,7 @@ Haazda Officer
 Haazda Snare Squad
 Haazda Vigilante
 Hackrobat
+Hada Freeblade
 Hada Spy Patrol
 Hadana's Climb
 Hagi Mob
@@ -8965,6 +8977,7 @@ Halberdier
 Halcyon Glaze
 Half-Elf Monk
 Halfdane	polarity: SetBaseStatsEffect
+Halimar Depths
 Halimar Tidecaller
 Halimar Wavewatch
 Haliya, Ascendant Cadet
@@ -9039,6 +9052,7 @@ Haphazard Bombardment	intent: AddCountersToCollectionEffect; intent: Pipeline(Ba
 Hapless Researcher
 Happily Ever After
 Happy Hogan, Dauntless Driver
+Harabaz Druid
 Haradrim Spearmaster
 Harald Unites the Elves
 Harald, King of Skemfar
@@ -9239,6 +9253,7 @@ Hedron Blade
 Hedron Crab
 Hedron Crawler
 Hedron Matrix
+Hedron Rover
 Hedron Scrabbler
 Hedron-Field Purists
 Heedless One
@@ -9584,6 +9599,7 @@ Horde of Notions	intent: GrantFreeCastTargetFromExileEffect; polarity: GrantFree
 Hordeling Outburst
 Hordewing Skaab
 Horizon Chimera
+Horizon Drake
 Horizon Explorer
 Horizon Scholar
 Horizon Seed
@@ -10306,6 +10322,7 @@ Invoke the Winds
 Involuntary Cooldown
 Involuntary Employment
 Iona's Blessing
+Iona's Judgment
 Ionize
 Ioreth of the Healing House
 Ipnu Rivulet
@@ -10492,6 +10509,7 @@ Jadzia Dax, Living Legacy
 Jagged Barrens
 Jagged Lightning
 Jagged-Scar Archers
+Jagwasp Swarm
 Jaheira, Friend of the Forest
 Jailbreak Scheme
 Jake Sisko, War Correspondent
@@ -10600,6 +10618,7 @@ Join Shields
 Join the Dance
 Join the Dead
 Join the Maestros
+Join the Ranks
 Joined Researchers
 Joiner Adept
 Joint Assault
@@ -11151,6 +11170,7 @@ Kor Cartographer
 Kor Castigator
 Kor Celebrant
 Kor Entanglers
+Kor Firewalker
 Kor Halberd
 Kor Line-Slinger
 Kor Scythemaster
@@ -11767,6 +11787,7 @@ Loading Zone
 Loafing Giant
 Loam Dryad
 Loam Larva
+Loam Lion
 Loamdragger Giant
 Loaming Shaman
 Loan Shark
@@ -12319,6 +12340,7 @@ Marsh Gas
 Marsh Goblins
 Marsh Hulk
 Marsh Lurker
+Marsh Threader
 Marsh Viper
 Marshal of Zhalfir
 Marshal of the Lost
@@ -17488,8 +17510,10 @@ Seize the Secrets
 Seize the Spoils
 Seize the Storm
 Seized from Slumber
+Sejiri Merfolk
 Sejiri Refuge
 Sejiri Shelter
+Sejiri Steppe
 Sela, Tal Shiar Paradox
 Select for Inspection
 Selective Snare
@@ -18497,6 +18521,7 @@ Smoldering Crater
 Smoldering Efreet
 Smoldering Egg
 Smoldering Marsh
+Smoldering Spires
 Smoldering Tar
 Smoldering Werewolf
 Smother
@@ -18511,6 +18536,7 @@ Snakeskin Veil
 Snap
 Snapcaster Mage
 Snapdax, Apex of the Hunt
+Snapping Creeper
 Snapping Drake
 Snapping Gnarlid
 Snapping Sailback
@@ -19594,6 +19620,7 @@ Sumala Woodshaper
 Summary Dismissal
 Summary Judgment
 Summer Bloom
+Summit Apes
 Summit Intimidator
 Summit Prowler
 Summit Sentinel
@@ -19765,6 +19792,7 @@ Surrak Dragonclaw
 Surrak and Goreclaw
 Surrak, Elusive Hunter
 Surrak, the Hunt Caller
+Surrakar Banisher
 Surrakar Marauder
 Surrakar Spellblade
 Surreal Memoir
@@ -20944,6 +20972,7 @@ Tide Skimmer
 Tide of War
 Tidebinder Mage
 Tidecaller Mentor
+Tideforce Elemental
 Tidehollow Strix
 Tidepool Turtle
 Tideshaper Mystic	intent: ChooseOptionEffect; intent: SetLandTypeEffect; polarity: SetLandTypeEffect
@@ -22181,6 +22210,7 @@ Veteran Survivor
 Veteran Warleader
 Veteran of the Depths
 Veteran's Powerblade
+Veteran's Reflexes
 Veteran's Sidearm
 Vexing Bauble
 Vexing Beetle
