@@ -109,6 +109,7 @@ import com.wingedsheep.sdk.scripting.effects.CopyTargetSpellOrAbilityEffect
 import com.wingedsheep.sdk.scripting.effects.CopyTargetTriggeredAbilityEffect
 import com.wingedsheep.sdk.scripting.effects.CounterEffect
 import com.wingedsheep.sdk.scripting.effects.CreatePredefinedTokenEffect
+import com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfSourceEffect
 import com.wingedsheep.sdk.scripting.effects.CreateTokenEffect
 import com.wingedsheep.sdk.scripting.effects.InvestigateEffect
 import com.wingedsheep.sdk.scripting.effects.CreateDelayedTriggerEffect
@@ -3458,6 +3459,10 @@ object TargetPolarityAnalyzer {
             // Knife's Blood, Infantry Shield's mobilized Warriors).
             is CreateTokenEffect -> if (leaf.controller.let { it == null || isController(it) }) TargetPolarity.BENEFICIAL else null
             is CreatePredefinedTokenEffect -> if (leaf.controller.let { it == null || isController(it) }) TargetPolarity.BENEFICIAL else null
+            // "Enchanted creature has '{T}: Create a token that's a copy of this creature, except it
+            // has haste'" (Splinter Twin): the copy of the holder is made under the holder's
+            // controller — another body of theirs, worth handing to a creature of our own.
+            is CreateTokenCopyOfSourceEffect -> TargetPolarity.BENEFICIAL
             else -> null
         }
     }
