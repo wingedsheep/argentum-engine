@@ -13739,6 +13739,112 @@
     ]
 }
 
+// Spawnsire of Ulamog
+{
+    "name": "Spawnsire of Ulamog",
+    "manaCost": "{10}",
+    "typeLine": "Creature — Eldrazi",
+    "oracleText": "Annihilator 1 (Whenever this creature attacks, defending player sacrifices a permanent of their choice.)\n{4}: Create two 0/1 colorless Eldrazi Spawn creature tokens. They have \"Sacrifice this token: Add {C}.\"\n{20}: Cast any number of Eldrazi spells from among cards you own outside the game without paying their mana costs.",
+    "creatureStats": {
+        "power": 7,
+        "toughness": 11
+    },
+    "keywords": [
+        "ANNIHILATOR"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Numeric",
+            "keyword": "ANNIHILATOR",
+            "n": 1
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Spawnsire of Ulamog:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "ForceSacrifice",
+                    "filter": "permanent",
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": "DefendingPlayer"
+                    }
+                },
+                "descriptionOverride": "Annihilator 1"
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Spawnsire of Ulamog:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{4}"
+                    }
+                },
+                "effect": {
+                    "type": "CreatePredefinedToken",
+                    "tokenType": "Eldrazi Spawn",
+                    "count": 2
+                }
+            },
+            {
+                "id": "Spawnsire of Ulamog:3",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{20}"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Sideboard",
+                                "filter": "Eldrazi"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "CastAnyNumberFromCollectionWithoutPayingCost",
+                            "from": "gathered0"
+                        }
+                    ]
+                },
+                "descriptionOverride": "Cast any number of Eldrazi spells from among cards you own outside the game without paying their mana costs."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "11",
+        "rarity": "RARE",
+        "artist": "Izzy",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/f/9ff46819-bfb3-4448-ab4f-f22ff9e2b2b4.jpg?1783942012",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "You cast Eldrazi cards from outside the game as part of the resolution of Spawnsire of Ulamog's last ability. You may cast those cards in any order. Timing restrictions based on the card's type (such as creature or sorcery) are ignored. Other restrictions are not (such as the one from Rule of Law). You cast all of the cards you like, putting them onto the stack, then the ability finishes resolving. The spells you cast this way will then resolve as normal, one at a time, in the opposite order that they were put on the stack. They'll remain in the game for the remainder of that game."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "If you cast a card \"without paying its mana cost,\" you can't pay any alternative costs. On the other hand, if the card has additional costs, you may pay those."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "In a casual game, the cards you cast from outside the game come from your personal collection. In a sanctioned event, those cards must come from your sideboard. Note that you can't cast cards from exile this way; exile is a zone in the game."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
+}
+
 // Sphinx of Magosi
 {
     "name": "Sphinx of Magosi",
