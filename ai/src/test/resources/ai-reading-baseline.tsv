@@ -1659,6 +1659,7 @@ Beast of Burden
 Beast, Erudite Aerialist
 Beast-Kin Ranger
 Beastbond Outcaster
+Beastbreaker of Bala Ged
 Beastcaller Savant
 Beastie Beatdown
 Beastmaster Ascension
@@ -2536,6 +2537,7 @@ Brilliant Restoration
 Brilliant Spectrum
 Brimaz, King of Oreskos
 Brimstone Dragon
+Brimstone Mage
 Brimstone Roundup
 Brimstone Trebuchet
 Brimstone Vandal
@@ -3838,6 +3840,7 @@ Consulate Turret
 Consult the Necrosages
 Consult the Star Charts
 Consume Spirit
+Consume the Meek
 Consumed by Greed
 Consuming Aberration
 Consuming Aetherborn
@@ -3936,6 +3939,7 @@ Corpse Knight
 Corpse Lunge
 Corpse Traders
 Corpseberry Cultivator
+Corpsehatch
 Corpsejack Menace
 Corpses of the Lost
 Corpseweft
@@ -5456,6 +5460,7 @@ Drawn from Dreams
 Dread
 Dread Charge	intent: GrantCantBeBlockedExceptByColorEffect
 Dread Defiler
+Dread Drone
 Dread Fugue
 Dread Presence
 Dread Reaper
@@ -6329,6 +6334,7 @@ Essence Channeler
 Essence Depleter
 Essence Drain
 Essence Extraction
+Essence Feed
 Essence Flux
 Essence Fracture
 Essence Harvest
@@ -8880,6 +8886,7 @@ Gutter Skulker
 Gutterbones
 Guttersnipe
 Gutwrencher Oni
+Guul Draz Assassin
 Guul Draz Mucklord
 Guul Draz Overseer
 Guy in the Chair
@@ -10083,6 +10090,7 @@ Innocuous Rat
 Innovative Commons
 Inordinate Rage
 Inquisition
+Inquisition of Kozilek
 Inquisitive Glimmer
 Inquisitive Puppet
 Inquisitor Exarch
@@ -10564,6 +10572,7 @@ Jor Kadeen, First Goldwarden
 Jor Kadeen, the Prevailer
 Joraga Auxiliary
 Joraga Invocation
+Joraga Treespeaker
 Joraga Visionary
 Jori En, Ruin Diver
 Jorn, God of Winter
@@ -10712,6 +10721,7 @@ Kardur's Vicious Return
 Kardur, Doomscourge
 Karfell Harbinger
 Karfell Kennel-Master
+Kargan Dragonlord
 Kargan Dragonrider
 Kargan Intimidator
 Kargan Warleader
@@ -10785,6 +10795,7 @@ Kazandu Mammoth
 Kazandu Nectarpot
 Kazandu Refuge
 Kazandu Stomper
+Kazandu Tuskcaller
 Kazarov, Sengir Pureblood
 Kazuul's Fury
 Kazuul's Toll Collector
@@ -11776,6 +11787,7 @@ Lord Skitter's Butcher
 Lord Skitter, Sewer King
 Lord Xander, the Collector
 Lord of Atlantis
+Lord of Shatterskull Pass
 Lord of the Accursed
 Lord of the Forsaken
 Lord of the Nazgûl
@@ -13630,6 +13642,7 @@ Ninja's Blades
 Ninja's Kunai
 Ninth Bridge Patrol
 Nirkana Assassin
+Nirkana Cutthroat
 Nishoba Brawler
 Nissa of Shadowed Boughs	intent: AddCountersToCollectionEffect; intent: Pipeline(FromMultipleZones→battlefield)
 Nissa's Defeat
@@ -13744,6 +13757,7 @@ Nuisance Engine
 Nuka-Cola Vending Machine
 Nuka-Nuke Launcher
 Null Caller
+Null Champion
 Null Elemental Blast
 Null Group Biological Assets
 Null Summoner
@@ -23538,6 +23552,7 @@ Zul Ashur, Lich Lord
 Zulaport Chainmage
 Zulaport Cutthroat
 Zulaport Duelist
+Zulaport Enforcer
 Zuo Ci, the Mocking Sage
 Zur the Enchanter
 Zur, Eternal Schemer
