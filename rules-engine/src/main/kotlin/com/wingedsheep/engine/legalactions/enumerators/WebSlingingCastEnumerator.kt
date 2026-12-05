@@ -121,7 +121,7 @@ class WebSlingingCastEnumerator : ActionEnumerator {
                     validTargets = firstReqInfo?.validTargets,
                     requiresTargets = firstReq != null,
                     targetCount = firstReqInfo?.maxTargets ?: 1,
-                    minTargets = firstReq?.effectiveMinCount ?: (firstReq?.count ?: 1),
+                    minTargets = firstReqInfo?.minTargets ?: firstReq?.effectiveMinCount ?: 1,
                     targetDescription = firstReq?.description,
                     targetRequirements = targetReqInfos.surfacedRequirements(),
                     manaCostString = webSlingMana.toString(),

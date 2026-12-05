@@ -1401,7 +1401,9 @@ class CastSpellHandler(
         requirement: TargetRequirement,
         casterId: EntityId,
         cardId: EntityId,
-        xValue: Int?
+        xValue: Int?,
+        declaredCostSlot: com.wingedsheep.sdk.scripting.ChoiceSlot?,
+        declaredCostTimes: Int,
     ): DynamicTargetCount.Bounds {
         val unboundedFallback = if (requirement.unlimited) Int.MAX_VALUE else requirement.count
         val distributed = if (DynamicTargetCount.objectOf(requirement)?.ownerDistribution != null) {
@@ -1412,7 +1414,8 @@ class CastSpellHandler(
         } else null
         val bounds = distributed ?: DynamicTargetCount.bounds(requirement, xValue) { amount ->
             conditionEvaluator.amounts.evaluate(
-                state, amount, EffectContext(sourceId = cardId, controllerId = casterId, xValue = xValue)
+                state, amount, EffectContext(sourceId = cardId, controllerId = casterId, xValue = xValue,
+                    declaredCostSlot = declaredCostSlot, declaredCostTimes = declaredCostTimes)
             )
         }
         return bounds.copy(max = bounds.max ?: unboundedFallback)
@@ -1473,7 +1476,8 @@ class CastSpellHandler(
                     )
             }
             val modeCounts = modeTargetReqs.map { req ->
-                resolveModeTargetCounts(state, req, casterId, cardId, baseCastAction.xValue)
+                resolveModeTargetCounts(state, req, casterId, cardId, baseCastAction.xValue,
+                    baseCastAction.declaredCostSlot, baseCastAction.declaredCostTimes)
             }
             // A requirement needing more distinct objects than are legal can't be satisfied (CR
             // 601.2c, 115.3) — "X target creatures" at X = 3 with two creatures on the battlefield.

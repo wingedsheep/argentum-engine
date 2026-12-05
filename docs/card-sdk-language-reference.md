@@ -6777,6 +6777,11 @@ non-object shapes are the `Targets.*` presets.
 - `Targets.AnyUpTo(max)` — "each of up to X targets" (Crackle with Power): `AnyTarget(optional = true,
   dynamicMaxCount = max)`, zero to `max` targets, `max` resolved when targets are chosen (the announced X,
   or a board amount snapshotted as a trigger goes on the stack). Read them with `Effects.ForEachTarget(…)`.
+- `Targets.AnyExactly(count, description?)` — exactly `count` distinct targets (players included),
+  `count` resolved when targets are chosen: `AnyTarget(dynamicMaxCount = count, dynamicMinCount =
+  count)`. "Choose any target, then choose another target for each time this spell was kicked"
+  (Comet Storm) is `AnyExactly(DynamicAmounts.castChoice(ChoiceSlot.KICKED) + 1)` — see "A count
+  read off the cast's own declaration" under the dynamic target counts.
 - `Targets.AnyChosenByOpponent` — "any target **of an opponent's choice**" (Cuombajj Witches). A real
   target of *your* spell/ability that an **opponent** selects: announced at the same time as your own
   targets, equally respondable, and with legality (hexproof/protection/shroud) measured relative to
@@ -6998,7 +7003,7 @@ spell {
   unlimited = true, minCount = 1)` (**Touch of Darkness**) — still uncapped, but the spell can't be
   cast without a legal target and an empty target list is rejected (CR 601.2c).
 - **Any other shape** — players, "any target", the mixed "X or Y" shapes — is `target(Targets.X)`:
-  `Targets.Player`, `Targets.Opponent`, `Targets.Any`, `Targets.Any(filter)`, `Targets.AnyNumber`, `Targets.AnyUpTo(max)`, `Targets.AnyChosenByOpponent`,
+  `Targets.Player`, `Targets.Opponent`, `Targets.Any`, `Targets.Any(filter)`, `Targets.AnyNumber`, `Targets.AnyUpTo(max)`, `Targets.AnyExactly(count)`, `Targets.AnyChosenByOpponent`,
   `Targets.AnyOtherThanEnchantedCreature`, `Targets.CreatureOrPlayer`, `Targets.PermanentOrPlayer`,
   `Targets.CreatureOrPlaneswalker`, `Targets.PlayerOrPlaneswalker`, `Targets.OpponentOrPlaneswalker`,
   `Targets.PlayerOrBattle` (`TargetPermanentOrPlayer(permanentFilter = TargetFilter.Battle)` — Onakke
@@ -7094,8 +7099,9 @@ Every `TargetRequirement` carries count semantics (defaults shown):
   - "**up to** X target creatures" — `targets(filter, optional = true, dynamicMaxCount = X)`
     (Crashing Wave, Prismabasher, Red Sun's Twilight): zero to X.
   - "each of **up to X targets**" (players included) — `Targets.AnyUpTo(X)`, i.e.
-    `AnyTarget(optional = true, dynamicMaxCount = X)` (Crackle with Power). `AnyTarget` takes only
-    the cap, not `dynamicMinCount`.
+    `AnyTarget(optional = true, dynamicMaxCount = X)` (Crackle with Power).
+  - "exactly N targets" (players included) — `Targets.AnyExactly(N)`, `AnyTarget`'s exact shape
+    (Comet Storm).
   - "**X** target creatures" — `targets(filter, exactly = X)` (Icy Blast, Builder's Bane, Doppelgang,
     Foggy Swamp Visions, Lost in the Maze): exactly X. `exactly` sets `dynamicMinCount` and
     `dynamicMaxCount` to the same amount; it can't be combined with `dynamicMaxCount`, `optional` or
@@ -7104,8 +7110,8 @@ Every `TargetRequirement` carries count semantics (defaults shown):
     (Chandra, Flameshaper's divided damage).
 
   `dynamicMaxCount: DynamicAmount?` is the cap, `dynamicMinCount: DynamicAmount?` the floor — both
-  declared on `TargetRequirement` (default null), carried by `TargetObject` (and the cap by
-  `AnyTarget`), and passed through by a `TargetOther` wrapper. Both are
+  declared on `TargetRequirement` (default null), carried by `TargetObject` and
+  `AnyTarget`, and passed through by a `TargetOther` wrapper. Both are
   resolved where X is known (CR 601.2b announces X before 601.2c chooses targets): cast and activation
   validation with the announced X — from mana, from a waterbend {X} additional cost, or from board
   state — and a trigger's snapshot as it goes on the stack (CR 603.3d), which turns an exact dynamic
@@ -7118,6 +7124,17 @@ Every `TargetRequirement` carries count semantics (defaults shown):
   the chosen X picks. `CardLinter` rejects a `dynamicMaxCount` that is neither exact, `optional` nor
   `unlimited` ("one to X targets" — printed nowhere), and a `dynamicMinCount` without a cap or beside
   `optional`/`unlimited`.
+
+  **A count read off the cast's own declaration.** A multikicker / replicate count (or any other
+  `ChoiceSlot` an optional cost stamps) is announced with X, before targets (CR 601.2b, then 601.2c),
+  so `DynamicAmount.CastChoice(slot)` may drive a spell's own target count: Comet Storm's "choose any
+  target, then choose another target for each time this spell was kicked" is
+  `Targets.AnyExactly(DynamicAmounts.castChoice(ChoiceSlot.KICKED) + 1)`. While the card is still in
+  hand `CastChoice(slot)` reads the declaration off the evaluation context
+  (`EffectContext.declaredCostSlot` / `declaredCostTimes`), so each cast variant the enumerator offers
+  ("Kicked ×2") carries its own target bounds, and cast validation binds the targets against the
+  declared count — the wrong number for the declaration is rejected. Once the spell is on the stack the
+  count is read off its own record.
 - **Distinctness (CR 601.2c) is automatic and needs no flag.** A single requirement that picks more
   than one target ("two / up to two / X target creatures") is one instance of the word "target", so the
   chosen objects/players must all be **different** — enforced both at cast time (`TargetValidator`) and on
@@ -16081,8 +16098,9 @@ MacCready, Lamplight Mayor (granted).
   offers one cast variant per affordable count ("Cast X (Replicate ×2)"), capped at 10. Examples:
   Consign to Memory (`replicate("{1}")`), Reiterating Bolt
   (`replicate(Costs.additional.PayPlayerCounters(CounterType.ENERGY, 3))`). Declaring a count above 1
-  on a once-only optional cost (kicker, bargain) is rejected. Multikicker shares the count plumbing
-  but its effect-side "for each time it was kicked" read is not yet wired.
+  on a once-only optional cost (kicker, bargain) is rejected. Multikicker shares the count plumbing;
+  its "for each time it was kicked" count is `DynamicAmounts.castChoice(ChoiceSlot.KICKED)` — on an
+  enters trigger (Marshal's Anthem) or as the spell's own target count (Comet Storm).
 - `Miracle(cost)` (`KeywordAbility.miracle(cost)`) — Miracle {cost} (CR 702.94a): "You may reveal
   this card from your hand as you draw it if it's the first card you've drawn this turn. When you
   reveal this card this way, you may cast it by paying [cost] rather than its mana cost." Modeled as

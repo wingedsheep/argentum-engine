@@ -263,18 +263,30 @@ data class AnyTarget(
      * "Each of up to X targets" (Crackle with Power) — see [TargetRequirement.dynamicMaxCount].
      * Author it with `optional = true` so fewer (or none) may be chosen.
      */
-    override val dynamicMaxCount: DynamicAmount? = null
+    override val dynamicMaxCount: DynamicAmount? = null,
+    /**
+     * The dynamic floor, exactly as on [TargetObject.dynamicMinCount]: set to the same amount as
+     * [dynamicMaxCount] for an exact count — "choose any target, then another target for each time
+     * this spell was kicked" (Comet Storm) is exactly 1 + the kick count. Author it through
+     * `Targets.AnyExactly(count)`.
+     */
+    override val dynamicMinCount: DynamicAmount? = null,
 ) : TargetRequirement {
     override fun applyTextReplacement(replacer: TextReplacer): TargetRequirement {
         val replaced = filter.applyTextReplacement(replacer)
         return if (replaced !== filter) copy(filter = replaced) else this
     }
 
+    /** A [dynamicMinCount] is unknown until read and may resolve to 0, so the static floor is 0. */
+    override val effectiveMinCount: Int
+        get() = if (optional || unlimited || dynamicMinCount != null) 0 else minCount
+
     override val description: String = descriptionOverride
         ?: buildString {
             append(
                 when {
                     unlimited -> "any number of targets"
+                    dynamicMaxCount != null && dynamicMinCount == dynamicMaxCount -> "${dynamicMaxCount.description} targets"
                     dynamicMaxCount != null -> "up to ${dynamicMaxCount.description} targets"
                     count == 1 -> "any target"
                     minCount < count -> "${countRange(maxOf(minCount, 1), count)} targets"
@@ -287,7 +299,8 @@ data class AnyTarget(
         }
 
     init {
-        require(chooser != TargetChooser.Random || isSingleMandatoryTarget(count, minCount, optional, unlimited, dynamicMaxCount)) {
+        require(chooser != TargetChooser.Random ||
+            (isSingleMandatoryTarget(count, minCount, optional, unlimited, dynamicMaxCount) && dynamicMinCount == null)) {
             RANDOM_CHOOSER_SHAPE
         }
     }
@@ -808,21 +821,22 @@ data class TargetOther(
  * walks aligned.
  */
 fun TargetRequirement.withCount(newCount: Int): TargetRequirement {
-    if (newCount == count && !(this is TargetObject && dynamicMinCount != null)) return this
+    if (newCount == count && dynamicMinCount == null) return this
     val clampedMin = minOf(minCount, newCount)
+    // A dynamic minimum is settled once the number of targets is (CR 601.2c): the bound
+    // requirement takes exactly the targets chosen, and becomes the static shape.
     return when (this) {
         is TargetPlayer -> copy(count = newCount)
         is TargetOpponent -> copy(count = newCount)
-        is AnyTarget -> copy(count = newCount, minCount = clampedMin)
+        is AnyTarget -> if (dynamicMinCount != null) {
+            copy(count = newCount, minCount = newCount, dynamicMinCount = null, dynamicMaxCount = null)
+        } else copy(count = newCount, minCount = clampedMin)
         is TargetCreatureOrPlayer -> copy(count = newCount)
         is TargetPermanentOrPlayer -> copy(count = newCount)
         is TargetOpponentOrPlaneswalker -> copy(count = newCount)
         is TargetPlayerOrPlaneswalker -> copy(count = newCount)
         is TargetCreatureOrPlaneswalker -> copy(count = newCount)
         is TargetSpellOrPermanent -> copy(count = newCount)
-        // A dynamic minimum is settled once the number of targets is (CR 601.2c: "Once the number
-        // of targets the spell has is determined, that number doesn't change"): the bound
-        // requirement takes exactly the targets chosen, and becomes the static shape.
         is TargetObject -> if (dynamicMinCount != null) {
             copy(count = newCount, minCount = newCount, dynamicMinCount = null, dynamicMaxCount = null)
         } else copy(count = newCount, minCount = clampedMin)

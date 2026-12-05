@@ -141,7 +141,7 @@ internal object SplitFaceCastOffers {
                 validTargets = firstInfo.validTargets,
                 requiresTargets = true,
                 targetCount = firstInfo.maxTargets,
-                minTargets = firstReq.effectiveMinCount,
+                minTargets = firstInfo.minTargets,
                 targetDescription = firstReq.description,
                 targetRequirements = targetInfos.surfacedRequirements(),
                 manaCostString = manaCostString,
