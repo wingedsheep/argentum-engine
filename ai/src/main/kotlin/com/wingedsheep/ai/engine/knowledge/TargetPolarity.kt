@@ -3349,7 +3349,7 @@ object TargetPolarityAnalyzer {
                         else -> TargetPolarity.UNKNOWN
                     }
                 }
-                else -> listOf(controllerPolarity(leaf) ?: TargetPolarity.UNKNOWN)
+                else -> listOf(controllerPolarity(leaf) ?: opponentHarmPolarity(leaf) ?: TargetPolarity.UNKNOWN)
             }
             readings += reading
         }
@@ -3439,6 +3439,27 @@ object TargetPolarityAnalyzer {
             filter.baseFilter.controllerPredicate == ControllerPredicate.ControlledByYou
         return if (ownSideOnly) TargetPolarity.HARMFUL else TargetPolarity.BENEFICIAL
     }
+
+    /**
+     * "Whenever this creature attacks, defending player sacrifices two permanents" (annihilator
+     * granted by Eldrazi Conscription): a sacrifice or life loss the holder's trigger forces on the
+     * player it is attacking, or on every opponent, hurts only the other side of the table — a gift
+     * to the holder's controller, who controls the trigger. Null for any other leaf or player.
+     */
+    private fun opponentHarmPolarity(leaf: Effect): TargetPolarity? {
+        val player = when (leaf) {
+            is ForceSacrificeEffect -> leaf.target
+            is LoseLifeEffect -> leaf.target
+            else -> return null
+        }
+        return TargetPolarity.BENEFICIAL.takeIf { player in OPPONENT_PLAYERS }
+    }
+
+    private val OPPONENT_PLAYERS: Set<EffectTarget> = setOf(
+        EffectTarget.PlayerRef(Player.DefendingPlayer),
+        EffectTarget.PlayerRef(Player.EachDefendingPlayer),
+        EffectTarget.PlayerRef(Player.EachOpponent),
+    )
 
     /** A player-facing leaf's polarity for the ability's controller, when it is aimed at them. */
     private fun controllerPolarity(leaf: Effect): TargetPolarity? {

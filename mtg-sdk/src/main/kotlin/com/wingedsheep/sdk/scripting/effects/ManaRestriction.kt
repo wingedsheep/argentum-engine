@@ -91,8 +91,8 @@ sealed interface ManaRestriction {
      *   - [allowAbilities] — an activated ability whose source is colorless, read off the source's
      *     projected colors at payment time (so a permanent made colorless by Mycosynth Lattice counts);
      *   - [permanentSourcesOnly] — narrows the abilities half to sources on the battlefield
-     *     ("an ability of a colorless permanent", Cultivator Drone), where the default also admits a
-     *     colorless card's ability from another zone ("abilities of colorless Eldrazi", Eldrazi Temple).
+     *     ("an ability of a colorless permanent", Cultivator Drone; Eldrazi Temple too, per its
+     *     2016-04-08 ruling), where the default also admits a colorless card's ability from another zone.
      *
      * `ColorlessSpellsOrAbilitiesOnly()` is the plain "cast colorless spells" (Sage of the
      * Unknowable composes it with [AbilityActivationOnly] for "or to activate an ability"). It is

@@ -4735,6 +4735,11 @@ object CardIntentAnalyzer {
         // them gets through. The player-level form of the hexproof [keywordTags] reads on a creature.
         com.wingedsheep.sdk.scripting.GrantHexproofToController,
         com.wingedsheep.sdk.scripting.GrantShroudToController -> setOf(IntentTag.PROTECTION)
+        // "Spells and abilities your opponents control can't cause you to sacrifice permanents"
+        // (Tajuru Preserver, Sigarda, Host of Herons) and "…discard cards" (Tamiyo, Collector of
+        // Tales): edicts, annihilator and discard aimed at its controller come to nothing — a
+        // shield over its controller's permanents and hand, as player hexproof is over them.
+        is com.wingedsheep.sdk.scripting.OpponentsCantCauseYouTo -> setOf(IntentTag.PROTECTION)
         is CanBlockAdditionalForCreatureGroup ->
             if (static.count > 0 || static.dynamicCount != null) setOf(IntentTag.EXTRA_BLOCKING) else emptySet()
         // "This creature can block Dragons as though it had reach" (Dragon Hunter): attackers it

@@ -167,7 +167,12 @@ internal object CreatureTypeSynergy {
                     // "As long as enchanted creature is a Pirate" (Sea Legs, Gift of Fangs) wants the
                     // Aura on one of that tribe; its "otherwise" half sits under the `Not` above.
                     "HasSubtype", "EnchantedCreatureHasSubtype" -> element.string("subtype")?.let(out::add)
-                    "HasAnyOfSubtypes" -> (element["subtypes"] as? JsonArray)
+                    // "Spend this mana only to cast colorless Eldrazi spells or activate abilities of
+                    // colorless Eldrazi" (Eldrazi Temple), "…only to cast Myr spells" (Myr Reservoir),
+                    // "…a Dragon spell" (Crucible of the Spirit Dragon): mana only the tribe can spend
+                    // asks the deck for that tribe, as a cost reducer for its spells does.
+                    "SubtypeSpellsOrAbilitiesOnly" -> element.string("subtype")?.let(out::add)
+                    "HasAnyOfSubtypes", "SubtypeSpellsOnly" -> (element["subtypes"] as? JsonArray)
                         ?.mapNotNullTo(out) { (it as? JsonPrimitive)?.contentOrNull }
                     // Not a creature type, so [rewarded] drops it; [asksForASharedType] reads it.
                     "SharesCreatureTypeWith" -> out += SHARED_TYPE
