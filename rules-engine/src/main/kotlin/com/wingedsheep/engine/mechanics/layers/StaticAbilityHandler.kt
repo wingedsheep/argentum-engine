@@ -13,7 +13,7 @@ import com.wingedsheep.engine.mechanics.targeting.UntargetableByRules
 import com.wingedsheep.engine.state.components.battlefield.CantBeTargetedByOpponentAbilitiesComponent
 import com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent
 import com.wingedsheep.engine.state.components.battlefield.GrantsCantLoseGameComponent
-import com.wingedsheep.engine.state.components.battlefield.GrantsOpponentsCantWinGameComponent
+import com.wingedsheep.engine.state.components.battlefield.GrantsCantWinGameComponent
 import com.wingedsheep.engine.state.components.battlefield.GrantsCantLoseGameFromLifeComponent
 import com.wingedsheep.engine.state.components.battlefield.GrantsControllerHexproofComponent
 import com.wingedsheep.engine.state.components.battlefield.GrantsDiscardImmunityComponent
@@ -91,7 +91,7 @@ import com.wingedsheep.sdk.scripting.CantBeSacrificed
 import com.wingedsheep.sdk.scripting.CantReceiveCounters
 import com.wingedsheep.sdk.scripting.GrantCantLoseGameFromLife
 import com.wingedsheep.sdk.scripting.GrantHexproofToController
-import com.wingedsheep.sdk.scripting.GrantOpponentsCantWinGame
+import com.wingedsheep.sdk.scripting.GrantCantWinGame
 import com.wingedsheep.sdk.scripting.GrantProtectionToController
 import com.wingedsheep.sdk.scripting.GrantShroudToController
 import com.wingedsheep.sdk.scripting.CompelledAction
@@ -367,11 +367,13 @@ class StaticAbilityHandler(
         }
         compelledGate(CompelledAction.SACRIFICE)?.let { result = result.with(GrantsSacrificeImmunityComponent(it.condition)) }
         compelledGate(CompelledAction.DISCARD)?.let { result = result.with(GrantsDiscardImmunityComponent(it.condition)) }
-        allStaticAbilities.controllerGrant<GrantCantLoseGame>()?.let {
-            result = result.with(GrantsCantLoseGameComponent(it.condition))
+        // One marker per scope-bearing grant: a bare instance wins over a gated one, as in
+        // controllerGrant; the marker keeps the instance's scope ("you" / "your opponents").
+        allStaticAbilities.controllerGrants<GrantCantLoseGame>().preferBare()?.let { (ability, condition) ->
+            result = result.with(GrantsCantLoseGameComponent(condition, ability.affected))
         }
-        allStaticAbilities.controllerGrant<GrantOpponentsCantWinGame>()?.let {
-            result = result.with(GrantsOpponentsCantWinGameComponent(it.condition))
+        allStaticAbilities.controllerGrants<GrantCantWinGame>().preferBare()?.let { (ability, condition) ->
+            result = result.with(GrantsCantWinGameComponent(condition, ability.affected))
         }
         allStaticAbilities.controllerGrant<GrantCantLoseGameFromLife>()?.let {
             result = result.with(GrantsCantLoseGameFromLifeComponent(it.condition))
@@ -560,6 +562,10 @@ class StaticAbilityHandler(
                 .firstOrNull { it.ability is A }
                 ?.let { ControllerGrant(it.condition) }
         }
+
+    /** The bare grant if there is one, else the first gated one — [controllerGrant]'s precedence. */
+    private fun <A> List<Pair<A, Condition?>>.preferBare(): Pair<A, Condition?>? =
+        firstOrNull { it.second == null } ?: firstOrNull()
 
     /**
      * Every static ability of type [A] the permanent carries, each paired with the gate it sits
@@ -839,7 +845,7 @@ class StaticAbilityHandler(
                 modification = Modification.GrantStaticAbility(ability),
                 affectsFilter = AffectsFilter.Self,
             )
-            is com.wingedsheep.sdk.scripting.GrantOpponentsCantWinGame -> ContinuousEffectData(
+            is com.wingedsheep.sdk.scripting.GrantCantWinGame -> ContinuousEffectData(
                 modification = Modification.GrantStaticAbility(ability),
                 affectsFilter = AffectsFilter.Self,
             )

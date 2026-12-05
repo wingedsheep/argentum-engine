@@ -4,7 +4,7 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GrantCantLoseGame
-import com.wingedsheep.sdk.scripting.GrantOpponentsCantWinGame
+import com.wingedsheep.sdk.scripting.GrantCantWinGame
 
 /**
  * Platinum Angel — Mirrodin #228
@@ -16,7 +16,7 @@ import com.wingedsheep.sdk.scripting.GrantOpponentsCantWinGame
  * The printed sentence is two independent restrictions, so it is two static abilities — the same
  * pair Herald of Eternal Dawn (FDN) and Lich's Mastery (DOM) use. [GrantCantLoseGame] suppresses
  * every loss condition for the controller (0-or-less life, poison, drawing from an empty library,
- * and "you lose the game" effects), while [GrantOpponentsCantWinGame] makes any effect that would
+ * and "you lose the game" effects), while [GrantCantWinGame] makes any effect that would
  * hand an opponent the win do nothing at all.
  *
  * Both are anchored to the permanent, so the lock ends the instant the Angel leaves the battlefield
@@ -34,10 +34,10 @@ val PlatinumAngel = card("Platinum Angel") {
     keywords(Keyword.FLYING)
 
     staticAbility {
-        ability = GrantCantLoseGame
+        ability = GrantCantLoseGame()
     }
     staticAbility {
-        ability = GrantOpponentsCantWinGame
+        ability = GrantCantWinGame()
     }
 
     metadata {

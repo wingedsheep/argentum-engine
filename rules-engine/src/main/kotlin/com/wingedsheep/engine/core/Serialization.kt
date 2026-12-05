@@ -694,7 +694,7 @@ val engineSerializersModule = SerializersModule {
         subclass(ForbidsLifeLossComponent::class)
         subclass(com.wingedsheep.engine.state.components.battlefield.ControlsOpponentsLibrarySearchesComponent::class)
         subclass(com.wingedsheep.engine.state.components.battlefield.IncreasesDevotionComponent::class)
-        subclass(GrantsOpponentsCantWinGameComponent::class)
+        subclass(GrantsCantWinGameComponent::class)
         subclass(GrantsCantLoseGameFromLifeComponent::class)
         subclass(GrantsDamageToYouAsThoughInfectComponent::class)
         subclass(GrantsControllerHexproofComponent::class)

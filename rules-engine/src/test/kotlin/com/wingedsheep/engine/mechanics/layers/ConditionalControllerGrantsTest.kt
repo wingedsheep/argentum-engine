@@ -16,7 +16,7 @@ import com.wingedsheep.engine.state.components.battlefield.GrantsCantLoseGameFro
 import com.wingedsheep.engine.state.components.battlefield.GrantsControllerHexproofComponent
 import com.wingedsheep.engine.state.components.battlefield.GrantsControllerProtectionComponent
 import com.wingedsheep.engine.state.components.battlefield.GrantsControllerShroudComponent
-import com.wingedsheep.engine.state.components.battlefield.GrantsOpponentsCantWinGameComponent
+import com.wingedsheep.engine.state.components.battlefield.GrantsCantWinGameComponent
 import com.wingedsheep.engine.state.components.battlefield.GrantsDiscardImmunityComponent
 import com.wingedsheep.engine.state.components.battlefield.GrantsSacrificeImmunityComponent
 import com.wingedsheep.engine.state.components.battlefield.GrantsStationUsingToughnessComponent
@@ -38,7 +38,7 @@ import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.GrantCantLoseGame
 import com.wingedsheep.sdk.scripting.GrantCantLoseGameFromLife
 import com.wingedsheep.sdk.scripting.GrantHexproofToController
-import com.wingedsheep.sdk.scripting.GrantOpponentsCantWinGame
+import com.wingedsheep.sdk.scripting.GrantCantWinGame
 import com.wingedsheep.sdk.scripting.GrantProtectionToController
 import com.wingedsheep.sdk.scripting.GrantShroudToController
 import com.wingedsheep.sdk.scripting.CompelledAction
@@ -120,16 +120,16 @@ class ConditionalControllerGrantsTest : FunSpec({
             { it.get<GrantsDiscardImmunityComponent>()?.condition },
         ),
         GrantCase(
-            "GrantCantLoseGame", GrantCantLoseGame,
+            "GrantCantLoseGame", GrantCantLoseGame(),
             GrantsCantLoseGameComponent::class.java,
             { it.get<GrantsCantLoseGameComponent>() != null },
             { it.get<GrantsCantLoseGameComponent>()?.condition },
         ),
         GrantCase(
-            "GrantOpponentsCantWinGame", GrantOpponentsCantWinGame,
-            GrantsOpponentsCantWinGameComponent::class.java,
-            { it.get<GrantsOpponentsCantWinGameComponent>() != null },
-            { it.get<GrantsOpponentsCantWinGameComponent>()?.condition },
+            "GrantCantWinGame", GrantCantWinGame(),
+            GrantsCantWinGameComponent::class.java,
+            { it.get<GrantsCantWinGameComponent>() != null },
+            { it.get<GrantsCantWinGameComponent>()?.condition },
         ),
         GrantCase(
             "GrantCantLoseGameFromLife", GrantCantLoseGameFromLife,
@@ -326,7 +326,7 @@ class ConditionalControllerGrantsTest : FunSpec({
             GrantsSacrificeImmunityComponent::class.java,
             GrantsDiscardImmunityComponent::class.java,
             GrantsCantLoseGameComponent::class.java,
-            GrantsOpponentsCantWinGameComponent::class.java,
+            GrantsCantWinGameComponent::class.java,
             GrantsCantLoseGameFromLifeComponent::class.java,
             com.wingedsheep.engine.state.components.battlefield.GrantsDamageToYouAsThoughInfectComponent::class.java,
             GrantsStationUsingToughnessComponent::class.java,

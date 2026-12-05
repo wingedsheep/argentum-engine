@@ -662,6 +662,17 @@ enum class IntentTag {
     GAME_WIN,
 
     /**
+     * Keeps the game from ending in its controller's favour while it is out — Abyssal Persecutor's
+     * "you can't win the game and your opponents can't lose the game". The body's price: an opponent
+     * at 0 life stays in until its controller removes it themselves.
+     *
+     * Tagged so the card reads as more than its bare body (the static was "abilities not
+     * recognised"); [com.wingedsheep.ai.engine.LimitedCardRater] prices it as a drawback. Pointed the
+     * other way ("you can't lose", "your opponents can't win") it is [PROTECTION] instead.
+     */
+    GAME_END_DENIAL,
+
+    /**
      * Its controller takes an extra turn — Time Walk, Timestream Navigator's "take an extra turn
      * after this one". Its payoff is a whole turn: an untap, a draw and another attack, none of which
      * the board simulation sees when the effect resolves, so without the tag the ability read as

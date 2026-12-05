@@ -565,6 +565,13 @@ object LimitedCardRater {
             // into bad blocks, a milder cost since a block is usually wanted anyway.
             is MustAttack -> if (static.filter.scope == Scope.Self) return -0.2
             is MustBlock -> if (static.filter.scope == Scope.Self) return -0.1
+            // "You can't win the game and your opponents can't lose the game" (Abyssal Persecutor):
+            // the game can't close until its controller removes it themselves — a real price on a
+            // bomb body, about "can't block" per half.
+            is com.wingedsheep.sdk.scripting.GrantCantLoseGame ->
+                if (static.affected != com.wingedsheep.sdk.scripting.references.Player.You) return -0.3
+            is com.wingedsheep.sdk.scripting.GrantCantWinGame ->
+                if (static.affected == com.wingedsheep.sdk.scripting.references.Player.You) return -0.3
             // "Creature spells you cast cost {1} more" (Geist-Fueled Scarecrow): every matching
             // spell costs one more mana, often a turn late — the price of its body, a little under "can't block".
             is ModifySpellCost -> if (CardIntentAnalyzer.ownSpellsOnly(static.target) &&

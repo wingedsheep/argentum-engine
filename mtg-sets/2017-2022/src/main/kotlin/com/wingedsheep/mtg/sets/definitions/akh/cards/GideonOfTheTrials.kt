@@ -10,7 +10,7 @@ import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantCantLoseGame
-import com.wingedsheep.sdk.scripting.GrantOpponentsCantWinGame
+import com.wingedsheep.sdk.scripting.GrantCantWinGame
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -67,8 +67,8 @@ val GideonOfTheTrials = card("Gideon of the Trials") {
         val controlGideon = Conditions.YouControl(GameObjectFilter.Planeswalker.withSubtype("Gideon"))
         effect = Effects.CreatePermanentEmblem(
             ownedStaticAbilities = listOf(
-                ConditionalStaticAbility(GrantCantLoseGame, controlGideon),
-                ConditionalStaticAbility(GrantOpponentsCantWinGame, controlGideon),
+                ConditionalStaticAbility(GrantCantLoseGame(), controlGideon),
+                ConditionalStaticAbility(GrantCantWinGame(), controlGideon),
             ),
             emblemDescription = "As long as you control a Gideon planeswalker, you can't lose the game " +
                 "and your opponents can't win the game."

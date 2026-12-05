@@ -1,3 +1,41 @@
+// Abyssal Persecutor
+{
+    "name": "Abyssal Persecutor",
+    "manaCost": "{2}{B}{B}",
+    "typeLine": "Creature — Demon",
+    "oracleText": "Flying, trample\nYou can't win the game and your opponents can't lose the game.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 6
+    },
+    "keywords": [
+        "FLYING",
+        "TRAMPLE"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantOpponentsCantWinGame",
+                "affected": "You"
+            },
+            {
+                "type": "GrantCantLoseGame",
+                "affected": "EachOpponent"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "47",
+        "rarity": "MYTHIC",
+        "artist": "Chippy",
+        "flavorText": "His slaves crave death more than they desire freedom. He denies them both.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/e/aee68b52-6377-419b-b772-2af1e57cbe5d.jpg?1783942058"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Aether Tradewinds
 {
     "name": "Aether Tradewinds",

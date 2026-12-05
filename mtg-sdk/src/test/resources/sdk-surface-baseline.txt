@@ -1474,7 +1474,6 @@ GrantLandwalkOfChosenType — StaticAbility
 GrantMadnessToOwnedCards — StaticAbility
 GrantMayCastFromLinkedExile — StaticAbility
 GrantMiracleToCardsInHand — StaticAbility
-GrantOpponentsCantWinGame — StaticAbility
 GrantProtection — StaticAbility
 GrantProtectionFromCardType — StaticAbility
 GrantProtectionFromChosenColorToGroup — StaticAbility
@@ -1714,6 +1713,7 @@ GainKeywordsOfCards — StaticAbility — Cairn Wanderer — GrantKeyword, Grant
 GainLifeInsteadOfLosingLife — ReplacementEffect — Strong, the Brutish Thespian — ModifyLifeLoss, ReplaceLifeGainWith — ModifyLifeLoss scales a loss that still happens (clamped at 0) and can't emit a gain; ReplaceLifeGainWith replaces gains, not losses; the loss→gain swap is its own replacement keyed by LifeLossOrigin
 GameIsDrawEffect — Effect — Divine Intervention — WinGameEffect, LoseGameEffect — both name a player and act through losses that can't-lose / can't-win grants intercept; a draw (CR 104.4c) names nobody and marks no loss
 Goaded — StaticAbility — Martial Impetus — MustAttack, CantAttackYou — goad is a designation with a goader (CR 701.15b-c): the creature must attack and must attack a player other than each goader if able, stacking per goader; MustAttack lowers to a projected flag that can't carry who goads it or the second requirement, and CantAttackYou is an absolute restriction, not an if-able requirement that yields when the goader is the only player to attack
+GrantCantWinGame — StaticAbility — Abyssal Persecutor — GrantOpponentsCantWinGame (renamed into this), GrantCantLoseGame — renames the opponents-only leaf and widens it with an affected Player axis (EachOpponent by default, You for "you can't win the game"), no net new leaf; GrantCantLoseGame gains the same axis but guards the loss path (every SBA and loss effect), while this one fizzles a win effect, so one type would fork every reader on which half it is
 GrantCyclingToCardsInHand — StaticAbility — Rhet-Tomb Mystic — GrantMiracleToCardsInHand, GrantWarpToCardsInHand — both grant an alternative cast from hand read by the cast pipeline; cycling is an activated ability of the card in hand (pay, discard, draw) read by the cycle enumerator and CycleCardHandler, coexisting with printed cycling as a second, separately chosen ability — a keyword axis on either would fork every cast-path read into a non-cast one
 GrantEscapeEffect — Effect — Desdemona, Freedom's Edge — GrantFlashbackEffect, GrantHarmonizeEffect — the single-card runtime grant of escape, the per-entity twin of GraveyardCardsHaveEscape; escape carries a non-mana half (exile N other cards) neither has, and it doesn't exile on resolution (both do), so a keyword axis on either would fork every engine read
 GrantForetellToCardsInHand — StaticAbility — Dream Devourer — GrantWarpToCardsInHand, GrantMiracleToCardsInHand — the whole-hand grant of foretell; warp and miracle grant an alternative cast from hand with a fixed cost, while foretell is a special action whose granted cost derives from each card's own mana cost (minus a generic reduction), is fixed as the card is exiled and outlives the grant, so a keyword axis on either would fork every engine read

@@ -1016,6 +1016,7 @@ object AiReadingAudit {
         IntentTag.TOKEN_THEFT -> "takes the tokens opponents would create"
         IntentTag.DISCARD_SHIELD -> "puts cards an effect makes its controller discard back on their library"
         IntentTag.GAME_WIN -> "makes an opponent lose the game outright"
+        IntentTag.GAME_END_DENIAL -> "stops its controller winning, or its opponents losing, while it is out"
         IntentTag.EXTRA_TURN -> "takes an extra turn"
         IntentTag.EXTRA_COMBAT -> "gets an additional combat phase"
         IntentTag.TURN_CONTROL -> "controls an opponent during their next turn"

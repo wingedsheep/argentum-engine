@@ -34,7 +34,7 @@ val LichsMastery = card("Lich's Mastery") {
 
     // You can't lose the game
     staticAbility {
-        ability = GrantCantLoseGame
+        ability = GrantCantLoseGame()
     }
 
     // Whenever you gain life, draw that many cards

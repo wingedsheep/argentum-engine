@@ -12,7 +12,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GrantCantLoseGame
-import com.wingedsheep.sdk.scripting.GrantOpponentsCantWinGame
+import com.wingedsheep.sdk.scripting.GrantCantWinGame
 import com.wingedsheep.sdk.scripting.TimingRule
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
@@ -28,7 +28,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  *
  * The gained ability is the Angel's own and has no duration, so it lasts until that Angel leaves
  * the battlefield; its "you" is the Angel's controller. Like Platinum Angel's printed text, the
- * quoted sentence is two statics: [GrantCantLoseGame] and [GrantOpponentsCantWinGame]. The
+ * quoted sentence is two statics: [GrantCantLoseGame] and [GrantCantWinGame]. The
  * enlightened counter is a marker nothing reads.
  */
 val TheBookOfExaltedDeeds = card("The Book of Exalted Deeds") {
@@ -59,8 +59,8 @@ val TheBookOfExaltedDeeds = card("The Book of Exalted Deeds") {
         timing = TimingRule.SorcerySpeed
         val angel = target(TargetFilter.Permanent.withSubtype("Angel"))
         effect = Effects.AddCounters(CounterType.ENLIGHTENED, 1, angel) then
-            Effects.GrantStaticAbility(GrantCantLoseGame, angel, Duration.Permanent) then
-            Effects.GrantStaticAbility(GrantOpponentsCantWinGame, angel, Duration.Permanent)
+            Effects.GrantStaticAbility(GrantCantLoseGame(), angel, Duration.Permanent) then
+            Effects.GrantStaticAbility(GrantCantWinGame(), angel, Duration.Permanent)
         description = "{W}{W}{W}, {T}, Exile The Book of Exalted Deeds: Put an enlightened counter on target " +
             "Angel. It gains \"You can't lose the game and your opponents can't win the game.\" Activate only " +
             "as a sorcery."
