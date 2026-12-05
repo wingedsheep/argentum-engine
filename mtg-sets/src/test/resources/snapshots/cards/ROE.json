@@ -1323,7 +1323,7 @@
 {
     "name": "Brood Birthing",
     "manaCost": "{1}{R}",
-    "typeLine": "Instant",
+    "typeLine": "Sorcery",
     "oracleText": "If you control an Eldrazi Spawn, create three 0/1 colorless Eldrazi Spawn creature tokens. They have \"Sacrifice this token: Add {C}.\" Otherwise, create one of those tokens.",
     "script": {
         "spellEffect": {
@@ -3507,8 +3507,7 @@
                     "type": "CreatePredefinedToken",
                     "tokenType": "Eldrazi Spawn",
                     "count": 3
-                },
-                "descriptionOverride": "When this creature enters, create three 0/1 colorless Eldrazi Spawn creature tokens. They have \"Sacrifice this token: Add {C}.\""
+                }
             }
         ]
     },
@@ -10813,8 +10812,7 @@
                         "type": "ContextProperty",
                         "key": "TRIGGER_DAMAGE_AMOUNT"
                     }
-                },
-                "descriptionOverride": "Whenever this creature deals combat damage to a player, create that many 0/1 colorless Eldrazi Spawn creature tokens. They have \"Sacrifice this token: Add {C}.\""
+                }
             }
         ]
     },

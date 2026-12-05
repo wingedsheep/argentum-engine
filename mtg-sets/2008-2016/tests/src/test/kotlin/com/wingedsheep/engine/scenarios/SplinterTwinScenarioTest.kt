@@ -59,6 +59,26 @@ class SplinterTwinScenarioTest : ScenarioTestBase() {
                 }
             }
 
+            test("on an opponent's creature, the copy is that creature's controller's") {
+                val game = scenario()
+                    .withPlayers("Player1", "Player2")
+                    .withCardOnBattlefield(2, "Grizzly Bears")
+                    .withCardAttachedTo(1, "Splinter Twin", "Grizzly Bears")
+                    .withActivePlayer(2)
+                    .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                    .build()
+
+                val bears = game.findPermanent("Grizzly Bears")!!
+                val activation = game.execute(ActivateAbility(game.player2Id, bears, grantedAbilityId))
+                withClue("the creature's controller activates the granted ability: ${activation.error}") {
+                    activation.error shouldBe null
+                }
+                game.resolveStack()
+
+                val token = game.findPermanents("Grizzly Bears").single { it != bears }
+                game.state.projectedState.getController(token) shouldBe game.player2Id
+            }
+
             test("the Aura itself has no ability of its own to activate") {
                 val game = scenario()
                     .withPlayers("Player1", "Player2")

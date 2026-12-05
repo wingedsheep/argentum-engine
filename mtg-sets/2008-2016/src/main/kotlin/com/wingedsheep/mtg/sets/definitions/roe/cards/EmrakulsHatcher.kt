@@ -25,8 +25,6 @@ val EmrakulsHatcher = card("Emrakul's Hatcher") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         effect = Effects.CreateEldraziSpawn(3)
-        description = "When this creature enters, create three 0/1 colorless Eldrazi Spawn creature tokens. " +
-            "They have \"Sacrifice this token: Add {C}.\""
     }
 
     metadata {

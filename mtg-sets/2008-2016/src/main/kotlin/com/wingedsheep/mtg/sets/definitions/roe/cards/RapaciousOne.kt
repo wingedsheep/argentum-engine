@@ -31,8 +31,6 @@ val RapaciousOne = card("Rapacious One") {
     triggeredAbility {
         trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer)
         effect = Effects.CreateEldraziSpawn(DynamicAmounts.triggerDamageAmount())
-        description = "Whenever this creature deals combat damage to a player, create that many 0/1 colorless " +
-            "Eldrazi Spawn creature tokens. They have \"Sacrifice this token: Add {C}.\""
     }
 
     metadata {

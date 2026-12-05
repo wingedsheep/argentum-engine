@@ -8,7 +8,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 
 /**
  * Brood Birthing — Rise of the Eldrazi #138
- * {1}{R} · Instant
+ * {1}{R} · Sorcery
  *
  * If you control an Eldrazi Spawn, create three 0/1 colorless Eldrazi Spawn creature tokens. They
  * have "Sacrifice this token: Add {C}." Otherwise, create one of those tokens.
@@ -19,7 +19,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 val BroodBirthing = card("Brood Birthing") {
     manaCost = "{1}{R}"
     colorIdentity = "R"
-    typeLine = "Instant"
+    typeLine = "Sorcery"
     oracleText = "If you control an Eldrazi Spawn, create three 0/1 colorless Eldrazi Spawn creature tokens. " +
         "They have \"Sacrifice this token: Add {C}.\" Otherwise, create one of those tokens."
 
