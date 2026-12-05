@@ -111,6 +111,21 @@ internal object RetiredSdkTypeLift {
                 ?: throw UnsupportedGameStateFormatException("Unsupported GameState format: TriggeringEntityHadCardType($cardType)")
             condition(TriggeringEntityWas(filter))
         },
+        // DynamicAmount — the card-type entry count, now the filter-shaped one over the same log
+        "CardTypeEnteredUnderControlThisTurn" to { old ->
+            val cardType = old.string("cardType")
+            val filter = cardTypeFilters[cardType.uppercase()]
+                ?: throw UnsupportedGameStateFormatException(
+                    "Unsupported GameState format: CardTypeEnteredUnderControlThisTurn($cardType)"
+                )
+            JsonObject(
+                buildMap {
+                    put("type", JsonPrimitive("PermanentsEnteredUnderControlThisTurn"))
+                    old["player"]?.let { put("player", it) }
+                    put("filter", encode(GameObjectFilter.serializer(), filter))
+                }
+            )
+        },
         // Condition — the cast-time flag reader, now a comparison over the numeric capture
         "CastTimeFlagSet" to { old -> condition(Conditions.CapturedAtCast(old.string("flag"))) },
         // Player — the role-specific owners, now OwnerOf over the entity it names

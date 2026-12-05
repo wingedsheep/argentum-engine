@@ -2355,7 +2355,8 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
      * on the entry record), not as it is now: an entry stays counted after the permanent leaves,
      * changes controller or loses the matching characteristic, and a permanent that leaves and
      * re-enters counts twice (CR 400.7). Controller predicates in [filter] are redundant — [player]
-     * already names whose log is read.
+     * already names whose log is read. Keywords and counters aren't frozen at entry, so a keyword or
+     * counter predicate never matches.
      *
      * Backed by `PermanentsEnteredUnderControlThisTurnComponent`.
      */
