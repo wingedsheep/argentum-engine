@@ -1255,10 +1255,6 @@ object SynergyAxes {
         IntentTag.COUNTERSPELL,
     )
 
-    /**
-     * The cast-trigger requirement holds only for a spell that targets something — only a
-     * noncreature spell, in practice. An `AnyOf` qualifies when every option does.
-     */
     /** The cast predicate holds only for a kicked spell — [SpellCastPredicate.WasKicked], alone or in every [SpellCastPredicate.AnyOf] branch. */
     private fun requiresKick(predicate: SpellCastPredicate): Boolean = when (predicate) {
         SpellCastPredicate.WasKicked -> true
@@ -1266,6 +1262,10 @@ object SynergyAxes {
         else -> false
     }
 
+    /**
+     * The cast-trigger requirement holds only for a spell that targets something — only a
+     * noncreature spell, in practice. An `AnyOf` qualifies when every option does.
+     */
     private fun requiresTargeting(predicate: SpellCastPredicate): Boolean = when (predicate) {
         SpellCastPredicate.TargetsSource, SpellCastPredicate.TargetsOnlySource,
         SpellCastPredicate.TargetsOpponent, is SpellCastPredicate.TargetsMatching,
