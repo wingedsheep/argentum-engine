@@ -246,7 +246,7 @@ class DynamicAmountEvaluator(
         DynamicAmount.StationCharge,
         is DynamicAmount.StoredCardManaValue,
         is DynamicAmount.SubtypeEnteredUnderControlThisTurn,
-        is DynamicAmount.CardTypeEnteredUnderControlThisTurn,
+        is DynamicAmount.PermanentsEnteredUnderControlThisTurn,
         is DynamicAmount.CardTypeEnteredUnderControlLastTurn,
         is DynamicAmount.CreaturesDiedThisTurnMatching,
         DynamicAmount.TotalManaSpent,
@@ -1260,12 +1260,17 @@ class DynamicAmountEvaluator(
                 }
             }
 
-            is DynamicAmount.CardTypeEnteredUnderControlThisTurn ->
+            // Matched against each entry's frozen characteristics, not the permanent as it is now.
+            is DynamicAmount.PermanentsEnteredUnderControlThisTurn -> {
+                val predicateContext = PredicateContext.fromEffectContext(context)
                 resolveUnifiedPlayerIds(state, amount.player, context, projectedState).sumOf { playerId ->
                     state.getEntity(playerId)
                         ?.get<com.wingedsheep.engine.state.components.player.PermanentsEnteredUnderControlThisTurnComponent>()
-                        ?.countOfType(amount.cardType) ?: 0
+                        ?.entries
+                        ?.count { predicateEvaluator.matchesSnapshot(state, it.asSnapshot(), amount.filter, predicateContext) }
+                        ?: 0
                 }
+            }
 
             is DynamicAmount.CardTypeEnteredUnderControlLastTurn -> {
                 val sourceId = if (amount.excludeSource) context.sourceId else null

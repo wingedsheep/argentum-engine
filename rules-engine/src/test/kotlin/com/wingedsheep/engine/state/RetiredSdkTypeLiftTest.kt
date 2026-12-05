@@ -100,6 +100,14 @@ class RetiredSdkTypeLiftTest : FunSpec({
             TriggeringEntityWas(GameObjectFilter.Creature)
     }
 
+    test("the card-type entry count becomes the filter-shaped one, keeping its player") {
+        val you = json.encodeToJsonElement(Player.serializer(), Player.You)
+        lifted(
+            DynamicAmount.serializer(),
+            old("CardTypeEnteredUnderControlThisTurn", "player" to you, "cardType" to JsonPrimitive("ARTIFACT"))
+        ) shouldBe DynamicAmount.PermanentsEnteredUnderControlThisTurn(Player.You, GameObjectFilter.Artifact)
+    }
+
     test("the skip effects keep their target and gain a duration") {
         val triggering = target(EffectTarget.PlayerRef(Player.TriggeringPlayer))
         lifted(Effect.serializer(), old("SkipNextDrawStep", "target" to target(EffectTarget.Controller))) shouldBe

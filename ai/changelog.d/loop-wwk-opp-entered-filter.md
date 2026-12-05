@@ -1,0 +1,1 @@
+- #5041 The AI reads "activate only if two or more creatures entered the battlefield under your control this turn" (Diamond City) as a creatures-enter payoff, so it values and builds it beside the creatures that switch it on.

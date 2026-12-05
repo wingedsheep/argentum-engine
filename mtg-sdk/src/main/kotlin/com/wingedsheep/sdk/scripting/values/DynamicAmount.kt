@@ -2343,30 +2343,42 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
     }
 
     /**
-     * The number of [cardType] permanents that entered the battlefield under [player]'s control this
-     * turn — the card-type sibling of [SubtypeEnteredUnderControlThisTurn] over the same per-player
-     * entry log (Malcator, Purity Overseer — "if three or more artifacts entered the battlefield
-     * under your control this turn"). An entry counts if the permanent had [cardType] (in projected
-     * state) at the moment it entered; it stays counted after the permanent leaves, changes
-     * controller or loses the type, and a permanent that leaves and re-enters counts twice (CR 400.7).
+     * The number of permanents matching [filter] that entered the battlefield under [player]'s
+     * control this turn — the filter-shaped sibling of [SubtypeEnteredUnderControlThisTurn] over the
+     * same per-player entry log. "If three or more artifacts entered the battlefield under your
+     * control this turn" (Malcator, Purity Overseer) is `Artifact` with [Player.You]; "if an opponent
+     * had a green creature enter the battlefield under their control this turn" (Permafrost Trap) is
+     * `Creature.withColor(GREEN)` with [Player.EachOpponent], compared `>= 1`.
+     *
+     * [filter] is matched against the permanent's characteristics **as it entered** (projected
+     * types, subtypes, colours, P/T, mana value, name, token status — last-known information frozen
+     * on the entry record), not as it is now: an entry stays counted after the permanent leaves,
+     * changes controller or loses the matching characteristic, and a permanent that leaves and
+     * re-enters counts twice (CR 400.7). Controller predicates in [filter] are redundant — [player]
+     * already names whose log is read. Keywords and counters aren't frozen at entry, so a keyword or
+     * counter predicate never matches.
      *
      * Backed by `PermanentsEnteredUnderControlThisTurnComponent`.
      */
-    @SerialName("CardTypeEnteredUnderControlThisTurn")
+    @SerialName("PermanentsEnteredUnderControlThisTurn")
     @Serializable
-    data class CardTypeEnteredUnderControlThisTurn(
+    data class PermanentsEnteredUnderControlThisTurn(
         val player: Player,
-        val cardType: com.wingedsheep.sdk.core.CardType
+        val filter: GameObjectFilter
     ) : DynamicAmount {
+        override fun applyTextReplacement(replacer: TextReplacer): DynamicAmount {
+            val new = filter.applyTextReplacement(replacer)
+            return if (new === filter) this else copy(filter = new)
+        }
         override val description: String =
-            "the number of ${cardType.name.lowercase()}s that entered the battlefield under " +
+            "the number of ${filter.description} permanents that entered the battlefield under " +
                 "${player.possessive} control this turn"
     }
 
     /**
      * The number of [cardType] permanents that entered the battlefield under [player]'s control
      * **last turn** — the immediately preceding turn, whoever's it was — the last-turn sibling of
-     * [CardTypeEnteredUnderControlThisTurn] over the same entry log, with the same counting rules:
+     * [PermanentsEnteredUnderControlThisTurn] over the same entry log, with the same counting rules:
      * the type is judged as the permanent entered (a bestow Aura that later becomes a creature never
      * counts), and what has happened to it since doesn't matter. [excludeSource] drops the source's
      * own current object — "another creature" (Ephara, God of the Polis: "if you had another

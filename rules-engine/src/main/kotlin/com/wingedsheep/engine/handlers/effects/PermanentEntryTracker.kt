@@ -11,6 +11,7 @@ import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.engine.state.components.player.EnteredPermanentRecord
 import com.wingedsheep.engine.state.components.player.NontokenPermanentsPutOntoBattlefieldThisTurnComponent
 import com.wingedsheep.engine.state.components.player.PermanentsEnteredUnderControlThisTurnComponent
+import com.wingedsheep.engine.state.components.stack.captureEntitySnapshots
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
@@ -101,6 +102,11 @@ object PermanentEntryTracker {
         val cardTypes = projectedCardTypes(stamped, entityId)
         if (cardTypes.isEmpty()) return stamped
         val subtypes = stamped.projectedState.getSubtypes(entityId)
+        val isToken = stamped.getEntity(entityId)?.has<TokenComponent>() == true
+        // Characteristics as it entered, for filter readers of the log (CR 608.2h-style frozen
+        // information: the permanent may be gone or changed by the time the log is read).
+        val entrySnapshot = captureEntitySnapshots(listOf(entityId), stamped.projectedState, stamped)
+            .first().copy(wasToken = isToken, battlefieldEntryTimestamp = state.timestamp)
         return stamped.updateEntity(controllerId) { container ->
             val existing = container.get<PermanentsEnteredUnderControlThisTurnComponent>()
                 ?: PermanentsEnteredUnderControlThisTurnComponent()
@@ -110,9 +116,10 @@ object PermanentEntryTracker {
                         entityId,
                         cardTypes,
                         subtypes,
-                        isToken = stamped.getEntity(entityId)?.has<TokenComponent>() == true,
+                        isToken = isToken,
                         isSpellCopy = spellCopy,
                         entryTimestamp = state.timestamp,
+                        snapshot = entrySnapshot,
                     )
                 )
             )

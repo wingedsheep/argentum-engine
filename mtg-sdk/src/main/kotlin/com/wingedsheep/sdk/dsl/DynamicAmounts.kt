@@ -1069,14 +1069,17 @@ object DynamicAmounts {
         DynamicAmount.SubtypeEnteredUnderControlThisTurn(player, setOf(subtype), excludeTriggeringEntity, excludeSource)
 
     /**
-     * "The number of [cardType]s that entered the battlefield under [player]'s control this turn"
-     * (Malcator, Purity Overseer — "three or more artifacts entered … this turn", as a `Compare`).
-     * Counts entries even after the permanent has left or stopped having the type.
+     * "The number of [filter] permanents that entered the battlefield under [player]'s control this
+     * turn", matched as each entered (Malcator, Purity Overseer — "three or more artifacts entered …
+     * this turn" is `Artifact`, as a `Compare`; Permafrost Trap — "an opponent had a green creature
+     * enter the battlefield under their control this turn" is `Creature.withColor(GREEN)` over
+     * [Player.EachOpponent], `>= 1`). Counts entries even after the permanent has left or stopped
+     * matching. See [DynamicAmount.PermanentsEnteredUnderControlThisTurn].
      */
-    fun cardTypeEnteredUnderControlThisTurn(
-        cardType: com.wingedsheep.sdk.core.CardType,
+    fun permanentsEnteredUnderControlThisTurn(
+        filter: GameObjectFilter,
         player: Player = Player.You
-    ): DynamicAmount = DynamicAmount.CardTypeEnteredUnderControlThisTurn(player, cardType)
+    ): DynamicAmount = DynamicAmount.PermanentsEnteredUnderControlThisTurn(player, filter)
 
     /**
      * "The number of [cardType]s that entered the battlefield under [player]'s control last turn" —
