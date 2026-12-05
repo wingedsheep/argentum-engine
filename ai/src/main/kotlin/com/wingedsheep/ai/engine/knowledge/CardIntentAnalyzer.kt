@@ -5194,7 +5194,10 @@ object CardIntentAnalyzer {
      */
     private fun onlyOurCreatures(filter: GroupFilter): Boolean = when (filter.scope) {
         Scope.Self, Scope.AttachedTo -> true
-        Scope.Battlefield -> filter.baseFilter.controllerPredicate == ControllerPredicate.ControlledByYou
+        // "The creature this is attached to" (Warmonger's Chariot, Animate Wall) is the host, read
+        // as [Scope.AttachedTo] is.
+        Scope.Battlefield -> filter.baseFilter.controllerPredicate == ControllerPredicate.ControlledByYou ||
+            StatePredicate.IsAttachedToBySource in filter.baseFilter.statePredicates
         else -> false
     }
 

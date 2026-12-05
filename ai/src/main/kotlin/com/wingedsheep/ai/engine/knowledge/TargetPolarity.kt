@@ -15,6 +15,7 @@ import com.wingedsheep.sdk.scripting.AbilityCost
 import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.AdditionalManaOnTap
 import com.wingedsheep.sdk.scripting.AdditionalSourceTriggers
+import com.wingedsheep.sdk.scripting.CanAttackDespiteDefender
 import com.wingedsheep.sdk.scripting.CantBeBlocked
 import com.wingedsheep.sdk.scripting.CompositeStaticAbility
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
@@ -4000,6 +4001,10 @@ object TargetPolarityAnalyzer {
         is GrantProtectionFromChosenColorToGroup -> if (static.filter.scope != Scope.AttachedTo) null else TargetPolarity.BENEFICIAL
         is GrantProtectionFromControlledColors -> if (static.filter.scope != Scope.AttachedTo) null else TargetPolarity.BENEFICIAL
         is CantBeBlocked -> if (static.filter.scope != Scope.AttachedTo) null else TargetPolarity.BENEFICIAL
+        // "Enchanted Wall can attack as though it didn't have defender" (Animate Wall): lifts a
+        // restriction off the host and takes nothing from it — the static form of the one-turn
+        // [CanAttackDespiteDefenderThisTurnEffect], read the same way.
+        is CanAttackDespiteDefender -> if (!reachesHost(static.filter)) null else TargetPolarity.BENEFICIAL
         is GrantDynamicStats -> if (static.filter.scope != Scope.AttachedTo) null
             else statsPolarity(static.powerBonus, static.toughnessBonus)
         // An ability only the enchanted permanent's controller can activate, and only when they

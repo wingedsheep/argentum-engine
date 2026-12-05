@@ -1,0 +1,1 @@
+- #5035 Defender enablers read as asking for defenders: Warmonger's Chariot and "creatures with defender can attack" statics, and targeted lifts like Assault Formation, now count the deck's own defender creatures as fuel; Animate Wall reads as helping the Wall it enchants
