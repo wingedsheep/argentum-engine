@@ -3904,7 +3904,7 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
         name: 'Spells Tempo',
         colors: ['U', 'R'],
         keyCard: 'Kiln Fiend',
-        description: 'Chain instants and sorceries to pump Kiln Fiend and Surrakar Spellblade, with Staggershock and other rebound spells doing double duty. A tempo deck that clears blockers and swings for big chunks of damage.',
+        description: 'Chain instants and sorceries to pump Kiln Fiend and charge up Surrakar Spellblade, with Staggershock and other rebound spells doing double duty. A tempo deck that clears blockers and swings for big chunks of damage.',
       },
       {
         name: 'Spawn Ramp',

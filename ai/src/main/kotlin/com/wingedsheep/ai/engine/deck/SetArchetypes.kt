@@ -1632,7 +1632,7 @@ object SetArchetypes {
                 Archetype("Totem Armor Auras", listOf(Color.GREEN, Color.WHITE),
                     "Suit up a creature with umbras like Snake Umbra and Hyena Umbra so it shrugs off removal, and draw cards with Kor Spiritdancer. A midrange deck built around one hard-to-kill attacker."),
                 Archetype("Spells Tempo", listOf(Color.BLUE, Color.RED),
-                    "Chain instants and sorceries to pump Kiln Fiend and Surrakar Spellblade, with Staggershock and other rebound spells doing double duty. A tempo deck that clears blockers and swings for big chunks of damage."),
+                    "Chain instants and sorceries to pump Kiln Fiend and charge up Surrakar Spellblade, with Staggershock and other rebound spells doing double duty. A tempo deck that clears blockers and swings for big chunks of damage."),
                 Archetype("Spawn Ramp", listOf(Color.BLACK, Color.GREEN),
                     "Trade creatures early and turn each death into Eldrazi Spawn with Pawn of Ulamog, add more with Corpsehatch, and use the extra mana to reach big Eldrazi. A grindy midrange deck that wins the long game."),
             )
