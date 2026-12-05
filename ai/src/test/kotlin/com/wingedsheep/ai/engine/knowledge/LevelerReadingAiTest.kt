@@ -36,6 +36,17 @@ class LevelerReadingAiTest : ScenarioTestBase() {
             }
         }
 
+        test("a trigger a leveler grants itself reads as if printed, whatever its polarity") {
+            // Lord of Shatterskull Pass's LEVEL 6+ attack trigger sweeps the defending player's
+            // creatures — the same trigger Swathcutter Giant prints, so it reads the same tags.
+            val printed = intents.forName("Swathcutter Giant")!!.tags
+            printed.shouldNotBeEmpty()
+            val granted = intents.forName("Lord of Shatterskull Pass")!!.tags
+            printed.forEach { tag ->
+                withClue("Lord of Shatterskull Pass's striation trigger reads $tag") { granted shouldContain tag }
+            }
+        }
+
         test("a level-counter payoff asks for levelers") {
             val leveler = cardRegistry.requireCard("Student of Warfare")
             val vanilla = cardRegistry.requireCard("Glory Seeker")

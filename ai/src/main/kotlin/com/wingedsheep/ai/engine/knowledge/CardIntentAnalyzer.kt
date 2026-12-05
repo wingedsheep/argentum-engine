@@ -4840,10 +4840,14 @@ object CardIntentAnalyzer {
         // [IntentTag.PUMP], which the printed reading (a counter on itself) leaves untagged.
         // A trigger the permanent grants itself ("LEVEL 7+ … 'At the beginning of each end step, if
         // it's not your turn, take an extra turn after this one'", Lighthouse Chronologist; a
-        // leveler's striation, a condition-gated self-grant) is its own ability, read as if printed.
+        // leveler's striation, a condition-gated self-grant) is its own ability, read as if printed —
+        // whatever its polarity, as a printed trigger's is never asked: Lord of Shatterskull Pass's
+        // "LEVEL 6+ … whenever this creature attacks, it deals 6 damage to each creature defending
+        // player controls" is the sweeper the same trigger printed on Swathcutter Giant reads as.
         is GrantTriggeredAbility ->
-            if ((static.filter.scope == Scope.AttachedTo || static.filter.scope == Scope.Self ||
-                    grantsOnlyToOwnGroup(static.filter)) &&
+            if (static.filter.scope == Scope.Self)
+                analyzeEffect(static.ability.effect, static.ability.allTargetRequirements).tags
+            else if ((static.filter.scope == Scope.AttachedTo || grantsOnlyToOwnGroup(static.filter)) &&
                 TargetPolarityAnalyzer.grantedTriggerPolarity(static.ability) == TargetPolarity.BENEFICIAL
             ) analyzeEffect(static.ability.effect, static.ability.allTargetRequirements).tags.let { tags ->
                 if (static.filter.scope == Scope.AttachedTo && growsItsHolder(static.ability.effect)) tags + IntentTag.PUMP
