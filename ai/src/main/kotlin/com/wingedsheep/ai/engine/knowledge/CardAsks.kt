@@ -180,8 +180,9 @@ internal object CardAsks {
     /**
      * The kind of card that makes a permanent match [filter] when the filter asks for an attachment
      * or a counter rather than a printed trait: an enchanted creature needs an Aura on it, an
-     * equipped one an Equipment, a levelled one level up. Hateful Eidolon's "whenever an enchanted creature dies" reads every creature as
-     * printed-equal — a deck with no Aura never triggers it — so the ask is for the Auras.
+     * equipped one an Equipment, a levelled one level up. Hateful Eidolon's "whenever an enchanted
+     * creature dies" reads every creature as printed-equal — a deck with no Aura never triggers it —
+     * so the ask is for the Auras.
      *
      * [SynergyAxes] reads the same scope to keep such a trigger off the generic death axis.
      */
