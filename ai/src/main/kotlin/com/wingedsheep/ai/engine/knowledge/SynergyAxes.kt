@@ -465,10 +465,11 @@ object SynergyAxes {
 
     /**
      * A reflective walk for an amount counting the creatures we control — `creaturesYouControl()`,
-     * or a battlefield count over plain creatures (or creature tokens) we control. A count narrowed
-     * further (a creature type — [CreatureTypeSynergy]'s reading — power, tapped, an "other") asks
-     * for something the plain axis doesn't feed, and a count compared downward ("if you control no
-     * creatures", "fewer creatures than") rewards a *narrow* board, so both stay out.
+     * or a battlefield count over plain creatures (or creature tokens) we control, "other" ones
+     * included. A count narrowed further (a creature type — [CreatureTypeSynergy]'s reading — power,
+     * tapped) asks for something the plain axis doesn't feed, and a count on the small side of a
+     * comparison ("if you control no creatures", "if an opponent controls more creatures than you")
+     * rewards a *narrow* board, so both stay out.
      */
     private class OwnCreatureCountWalk {
         private val seen = java.util.IdentityHashMap<Any, Unit>()
@@ -476,11 +477,20 @@ object SynergyAxes {
         fun visit(node: Any?): Set<SynergyAxis> {
             if (node == null || node is String || node is Number || node is Boolean || node is Char || node is Enum<*>) return emptySet()
             if (seen.put(node, Unit) != null) return emptySet()
-            if (node is Compare && node.operator in DOWNWARD) return emptySet()
             when (node) {
+                // Only the side that must be *large* rewards a wide board: "if you control three or
+                // more creatures" reads its left, "if an opponent controls more creatures than you"
+                // (Timely Reinforcements) has our count on the small side and rewards a narrow one.
+                is Compare -> return when (node.operator) {
+                    ComparisonOperator.GT, ComparisonOperator.GTE -> visit(node.left)
+                    ComparisonOperator.LT, ComparisonOperator.LTE -> visit(node.right)
+                    ComparisonOperator.EQ, ComparisonOperator.NEQ -> emptySet()
+                }
+                // Per-player folds rebind Player.You to each player they range over.
+                is DynamicAmount.GreatestAmongPlayers -> if (node.players != Player.You) return emptySet()
+                is DynamicAmount.LeastAmongPlayers -> if (node.players != Player.You) return emptySet()
                 is DynamicAmount.AggregateBattlefield ->
-                    if (node.aggregation == Aggregation.COUNT && !node.excludeSelf &&
-                        !node.excludeTriggeringEntity && node.counterType == null &&
+                    if (node.aggregation == Aggregation.COUNT && node.counterType == null &&
                         ownedBy(node.player, node.filter)
                     ) return countAxis(node.filter)
                 is DynamicAmount.Count ->
@@ -511,8 +521,6 @@ object SynergyAxes {
             }
         }
     }
-
-    private val DOWNWARD = setOf(ComparisonOperator.LT, ComparisonOperator.LTE, ComparisonOperator.EQ)
 
     private val DEATH_TRACKERS = setOf(
         TurnTracker.CREATURES_DIED,

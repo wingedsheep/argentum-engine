@@ -23,8 +23,9 @@ import io.kotest.matchers.shouldBe
  * An amount counting the creatures we control — Pennon Blade's "+1/+1 for each creature you
  * control" — grows with the wide board the deck's creatures and creature tokens build, so the card
  * pays off the creatures-enter axis: fed beside creatures, a dead Equipment in a creatureless pile.
- * A creature-token count pays off the token makers; a narrowed count (a creature type, "other") or
- * one compared downward ("if you control no creatures") pays off neither.
+ * A creature-token count pays off the token makers; a narrowed count (a creature type) or one on
+ * the small side of a comparison ("if you control no creatures", "if an opponent controls more
+ * creatures than you") pays off neither.
  */
 class CreatureCountSynergyAxesTest : FunSpec({
 
@@ -59,6 +60,13 @@ class CreatureCountSynergyAxesTest : FunSpec({
         ).rewards shouldContain SynergyAxis.CREATURES_ENTER
     }
 
+    test("an \"other creatures you control\" count still reads the wide board") {
+        val other = drawPer(
+            DynamicAmounts.battlefield(Player.You, GameObjectFilter.Creature, excludeSelf = true).count(), "Test Others"
+        )
+        SynergyAxes.of(other).rewards shouldContain SynergyAxis.CREATURES_ENTER
+    }
+
     test("a creature-token count rewards the token makers instead") {
         val profile = SynergyAxes.of(
             drawPer(DynamicAmounts.battlefield(Player.You, GameObjectFilter.Creature.token()).count(), "Test Muster")
@@ -71,9 +79,6 @@ class CreatureCountSynergyAxesTest : FunSpec({
         val tribal = drawPer(
             DynamicAmounts.battlefield(Player.You, GameObjectFilter.Creature.withSubtype("Elf")).count(), "Test Elf Count"
         )
-        val other = drawPer(
-            DynamicAmounts.battlefield(Player.You, GameObjectFilter.Creature, excludeSelf = true).count(), "Test Others"
-        )
         val theirs = drawPer(
             DynamicAmounts.battlefield(Player.EachOpponent, GameObjectFilter.Creature).count(), "Test Their Board"
         )
@@ -85,7 +90,15 @@ class CreatureCountSynergyAxesTest : FunSpec({
                 condition = Conditions.CompareAmounts(DynamicAmounts.creaturesYouControl(), ComparisonOperator.EQ, 0)
             }
         }
-        listOf(tribal, other, theirs, lonely).forEach {
+        val outnumbered = card("Test Outnumbered") {
+            manaCost = "{4}{W}"
+            typeLine = "Sorcery"
+            spell {
+                effect = Effects.DrawCards(2)
+                condition = Conditions.OpponentControlsMoreCreatures
+            }
+        }
+        listOf(tribal, theirs, lonely, outnumbered).forEach {
             SynergyAxes.of(it).rewards shouldNotContain SynergyAxis.CREATURES_ENTER
         }
     }
