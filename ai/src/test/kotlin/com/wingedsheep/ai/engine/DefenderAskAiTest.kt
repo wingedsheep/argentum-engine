@@ -9,6 +9,7 @@ import com.wingedsheep.ai.engine.knowledge.SynergyAxes
 import com.wingedsheep.ai.engine.knowledge.TargetPolarity
 import com.wingedsheep.ai.engine.knowledge.TargetPolarityAnalyzer
 import com.wingedsheep.engine.support.ScenarioTestBase
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
@@ -46,6 +47,13 @@ class DefenderAskAiTest : ScenarioTestBase() {
 
         test("Animate Wall helps the Wall it enchants") {
             TargetPolarityAnalyzer.forSpell(card("Animate Wall")) shouldBe listOf(TargetPolarity.BENEFICIAL)
+            CardIntentAnalyzer.analyze(card("Animate Wall")).tags shouldContain IntentTag.COMBAT_ENHANCEMENT
+        }
+
+        test("a defender that lifts its own defender doesn't ask for defenders") {
+            // Spire Serpent still asks for the artifacts its metalcraft counts — just not for walls.
+            CardAsks.of(card("Spire Serpent")).filter { PrintedFilter.matches(card("Wall of Omens"), it.filter) == true }
+                .shouldBeEmpty()
         }
     }
 }
