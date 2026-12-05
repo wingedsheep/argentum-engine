@@ -3870,8 +3870,8 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   add `onBattlefield()` when the source leaving should switch it off.
 - `Effects.CantBeBlockedGroup(filter, duration = EndOfTurn)` (`CantBeBlockedGroupEffect`) — "[filter]
   can't be blocked this turn" (Jace, Arcane Strategist's −7: `CantBeBlockedGroup(GroupFilter.AllCreaturesYouControl)`).
-  A floating `CANT_BE_BLOCKED` grant whose group is re-resolved on every projection, like the two
-  above: "can't be blocked" changes no characteristic, so CR 611.2c lets it cover creatures that
+  A floating `SetCantBeBlocked` rules effect (projected as `CANT_BE_BLOCKED`) whose group is
+  re-resolved on every projection, like the two above: "can't be blocked" changes no characteristic, so CR 611.2c lets it cover creatures that
   come under your control after it resolves (a haste creature cast later, a stolen one). Don't
   spell this sentence `ForEachInGroup` + `GrantKeyword(CANT_BE_BLOCKED)` — that snapshots the
   group. For all three group effects, "you" in the filter is the controller of the resolved
@@ -12478,7 +12478,15 @@ in the declare-blockers step, even before the turn-based block action has comple
   - a **conditional** "…can't be blocked if/as long as X" is this static inside a
     `ConditionalStaticAbility` (Nimble Brigand, Cephalid Inkmage) — a flag cannot be gated;
   - the **durational** "target creature can't be blocked this turn" is
-    `Effects.GrantKeyword(AbilityFlag.CANT_BE_BLOCKED, target, duration)`.
+    `Effects.GrantKeyword(AbilityFlag.CANT_BE_BLOCKED, target, duration)`. Unlike every other
+    one-shot keyword grant, the engine lowers this one to a `SetCantBeBlocked` **rules effect**
+    rather than a gained ability: it is applied after Layer 6 settles, so the creature stays
+    unblockable even if it loses all abilities, whichever effect is newer (Distortion Strike's
+    ruling), and no "can't have or gain" prohibition stops it. A creature's *own* printed flag is
+    still an ability that "loses all abilities" removes;
+  - a **quoted** grant — "gains \"This creature can't be blocked.\"" (Surge Engine) — hands the
+    creature an *ability*, so it is `Effects.GrantStaticAbility(CantBeBlocked(), target, duration)`,
+    which losing all abilities does take away. Don't spell it `GrantKeyword(CANT_BE_BLOCKED)`.
 
   Note also that **every ability in `BlockingStaticAbilities.kt` defaults `filter` to
   `GroupFilter.source()`**, where `ModifyStats` and `GrantKeyword` default to `attachedCreature()`.

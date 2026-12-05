@@ -15656,8 +15656,8 @@
                             "duration": "Permanent"
                         },
                         {
-                            "type": "GrantKeyword",
-                            "keyword": "CANT_BE_BLOCKED",
+                            "type": "GrantStaticAbility",
+                            "ability": "CantBeBlocked",
                             "target": "Self",
                             "duration": "Permanent"
                         }

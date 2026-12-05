@@ -1,6 +1,5 @@
 package com.wingedsheep.mtg.sets.definitions.bro.cards
 
-import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Conditions
@@ -9,6 +8,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.ActivationRestriction
+import com.wingedsheep.sdk.scripting.CantBeBlocked
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -48,7 +48,7 @@ val SurgeEngine = card("Surge Engine") {
     activatedAbility {
         cost = Costs.Mana("{U}")
         effect = Effects.RemoveKeyword(Keyword.DEFENDER, EffectTarget.Self, Duration.Permanent) then
-            Effects.GrantKeyword(AbilityFlag.CANT_BE_BLOCKED, EffectTarget.Self, Duration.Permanent)
+            Effects.GrantStaticAbility(CantBeBlocked(), EffectTarget.Self, Duration.Permanent)
     }
 
     activatedAbility {

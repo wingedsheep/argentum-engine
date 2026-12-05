@@ -1,0 +1,1 @@
+- #5026 Reads an evasion static handed out by an effect (Surge Engine's gained "can't be blocked", Chomping Kavu) as an evasion grant

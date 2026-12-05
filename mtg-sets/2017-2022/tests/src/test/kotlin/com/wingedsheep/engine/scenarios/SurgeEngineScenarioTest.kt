@@ -20,7 +20,9 @@ import io.kotest.matchers.shouldNotBe
  *   {4}{U}{U}: Draw three cards. Activate only if it is blue and only once.
  *
  * The gates read the source's projected keywords and colour, and the permanent-duration changes
- * from the earlier abilities are what open them.
+ * from the earlier abilities are what open them. The quoted "This creature can't be blocked." is a
+ * granted *ability* — unlike a spell's "can't be blocked this turn" rules effect, losing all
+ * abilities takes it away.
  */
 class SurgeEngineScenarioTest : ScenarioTestBase() {
 
@@ -76,6 +78,26 @@ class SurgeEngineScenarioTest : ScenarioTestBase() {
                 withClue("only once") {
                     game.activate(drawThree).error shouldNotBe null
                 }
+            }
+
+            test("the gained \"can't be blocked\" is an ability, so losing all abilities removes it") {
+                val game = scenario()
+                    .withPlayers("Player1", "Player2")
+                    .withCardOnBattlefield(1, "Surge Engine")
+                    .withCardInHand(1, "Turn to Frog")
+                    .withLandsOnBattlefield(1, "Island", 3)
+                    .withActivePlayer(1)
+                    .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                    .build()
+                val engine = game.findPermanent("Surge Engine")!!
+
+                game.activate(loseDefender).error shouldBe null
+                game.resolveStack()
+                game.state.projectedState.hasKeyword(engine, AbilityFlag.CANT_BE_BLOCKED) shouldBe true
+
+                game.castSpell(1, "Turn to Frog", engine).error shouldBe null
+                game.resolveStack()
+                game.state.projectedState.hasKeyword(engine, AbilityFlag.CANT_BE_BLOCKED) shouldBe false
             }
         }
     }
