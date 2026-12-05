@@ -2005,6 +2005,74 @@
     ]
 }
 
+// Dawnglare Invoker
+{
+    "name": "Dawnglare Invoker",
+    "manaCost": "{2}{W}",
+    "typeLine": "Creature — Kor Wizard",
+    "oracleText": "Flying\n{8}: Tap all creatures target player controls.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Dawnglare Invoker:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{8}"
+                    }
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "controllerPredicate": {
+                                    "type": "ControlledByReferencedPlayer",
+                                    "target": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "body": {
+                        "type": "TapUntap",
+                        "target": "IterationEntity"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "16",
+        "artist": "Steve Argyle",
+        "flavorText": "\"What we knew as Emeria, Ula, and Cosi were not divine beings at all, but a cruel trick, and a grave error.\"\n—*The Invokers' Tales*",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/2/e255235f-9e0c-44c0-b903-47af24d87d1f.jpg?1783942010"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Death Cultist
 {
     "name": "Death Cultist",
@@ -2271,6 +2339,67 @@
     "colorIdentityOverride": [
         "BLUE"
     ]
+}
+
+// Dormant Gomazoa
+{
+    "name": "Dormant Gomazoa",
+    "manaCost": "{1}{U}{U}",
+    "typeLine": "Creature — Jellyfish",
+    "oracleText": "Flying\nThis creature enters tapped.\nThis creature doesn't untap during your untap step.\nWhenever you become the target of a spell, you may untap this creature.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "flags": [
+        "DOESNT_UNTAP"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Dormant Gomazoa:1",
+                "trigger": {
+                    "type": "BecomesTargetEvent",
+                    "spellsOnly": true,
+                    "playerTargets": "You",
+                    "includeObjectTargets": false
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "TapUntap",
+                        "target": "Self",
+                        "tap": false
+                    }
+                },
+                "descriptionOverride": "Whenever you become the target of a spell, you may untap this creature."
+            }
+        ],
+        "replacementEffects": [
+            "EntersTapped"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "62",
+        "rarity": "RARE",
+        "artist": "Chris Rahn",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/3/131d2925-d87c-415f-aa84-97f14030624e.jpg?1783941998",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "Dormant Gomazoa's last ability triggers when you become the target of any spell, including one you control. It doesn't matter who else or what else the spell targets."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "Dormant Gomazoa's last ability won't trigger when you become the target of an ability."
+            }
+        ]
+    }
 }
 
 // Drake Umbra
@@ -3978,6 +4107,51 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Guard Gomazoa
+{
+    "name": "Guard Gomazoa",
+    "manaCost": "{2}{U}",
+    "typeLine": "Creature — Jellyfish",
+    "oracleText": "Defender, flying\nPrevent all combat damage that would be dealt to this creature.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 3
+    },
+    "keywords": [
+        "DEFENDER",
+        "FLYING"
+    ],
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "PreventDamage",
+                "appliesTo": {
+                    "type": "DamageEvent",
+                    "recipient": {
+                        "type": "RecipientObject",
+                        "filter": {
+                            "statePredicates": [
+                                "IsSource"
+                            ]
+                        }
+                    },
+                    "damageType": "DamageCombat"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "70",
+        "rarity": "UNCOMMON",
+        "artist": "Rob Alexander",
+        "flavorText": "It lingers near the outposts of the Makindi Trenches, inadvertently granting another layer of defense.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/5/0523e59a-91f7-4893-a4fe-8814a745b422.jpg?1783941996"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -6845,6 +7019,45 @@
     ]
 }
 
+// Lay Bare
+{
+    "name": "Lay Bare",
+    "manaCost": "{2}{U}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Counter target spell. Look at its controller's hand.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "LookAtTargetHand",
+                    "target": "TargetController"
+                },
+                "Counter"
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {},
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "74",
+        "artist": "Chippy",
+        "flavorText": "\"It's good to learn from your failures, but I prefer to learn from the failures of others.\"\n—Jace Beleren",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/4/0454c2a8-b17d-4cdf-8562-9a28bc6cf0be.jpg?1783941995"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Leaf Arrow
 {
     "name": "Leaf Arrow",
@@ -7058,6 +7271,76 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Lightmine Field
+{
+    "name": "Lightmine Field",
+    "manaCost": "{2}{W}{W}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever one or more creatures attack, this enchantment deals damage to each of those creatures equal to the number of attacking creatures.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Lightmine Field:1",
+                "trigger": {
+                    "type": "YouAttackEvent",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    "AttackedThisCombat"
+                                ]
+                            }
+                        }
+                    },
+                    "body": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "AggregateBattlefield",
+                            "player": "Each",
+                            "filter": "creature attacking"
+                        },
+                        "target": "IterationEntity"
+                    }
+                },
+                "descriptionOverride": "Whenever one or more creatures attack, this enchantment deals damage to each of those creatures equal to the number of attacking creatures."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "32",
+        "rarity": "RARE",
+        "artist": "Eric Deschamps",
+        "flavorText": "If you want to kill a lot of goblins, just make sure your defenses look like fun.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/6/5602b52a-5904-4780-9192-72990d07c975.jpg?1783942007",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "Lightmine Field's ability triggers when any creatures attack, including your own."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "Which creatures are dealt damage is based on which creatures were declared as attackers during the declare attackers step."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "How much damage each of those creatures is dealt is based how many creatures are attacking at the time the ability resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -7341,6 +7624,63 @@
     ]
 }
 
+// Luminous Wake
+{
+    "name": "Luminous Wake",
+    "manaCost": "{2}{W}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nWhenever enchanted creature attacks or blocks, you gain 4 life.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Luminous Wake:1",
+                "trigger": {
+                    "type": "AnyOfEvents",
+                    "events": [
+                        "AttackEvent",
+                        "BlockEvent"
+                    ]
+                },
+                "binding": "ATTACHED",
+                "effect": {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 4
+                    }
+                },
+                "descriptionOverride": "Whenever enchanted creature attacks or blocks, you gain 4 life."
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "35",
+        "rarity": "UNCOMMON",
+        "artist": "Mike Bierek",
+        "flavorText": "\"If destiny's champions have arisen to fight the Ancient Ones, then let me, too, do my part.\"\n—Ravuel of Graypelt",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/f/4f8d5a36-cc29-47fc-bdf7-b753f3bc5197.jpg?1783942005",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "When the enchanted creature blocks, Luminous Wake's ability triggers just once, even if that creature somehow blocked multiple attacking creatures."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "The controller of Luminous Wake (who is not necessarily the controller of the enchanted creature) controls the triggered ability and gains life when it resolves. In other words, if you enchant your opponent's creature with Luminous Wake, you — not your opponent — gain life whenever that creature attacks or blocks."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Magmaw
 {
     "name": "Magmaw",
@@ -7466,6 +7806,62 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Merfolk Observer
+{
+    "name": "Merfolk Observer",
+    "manaCost": "{1}{U}",
+    "typeLine": "Creature — Merfolk Rogue",
+    "oracleText": "When this creature enters, look at the top card of target player's library.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Merfolk Observer:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetPlayer",
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "76",
+        "artist": "Anthony Francisco",
+        "flavorText": "\"The structure gets bigger every hour, with hedrons coalescing even deep under the surface. If I could only get inside . . . .\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/6/16fa8c72-320b-4a7e-9181-bad7ec0c865c.jpg?1783941994"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -7679,6 +8075,53 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Near-Death Experience
+{
+    "name": "Near-Death Experience",
+    "manaCost": "{2}{W}{W}{W}",
+    "typeLine": "Enchantment",
+    "oracleText": "At the beginning of your upkeep, if you have exactly 1 life, you win the game.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Near-Death Experience:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": "WinGame",
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": "YourLifeTotal",
+                    "operator": "EQ",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "descriptionOverride": "At the beginning of your upkeep, if you have exactly 1 life, you win the game."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "38",
+        "rarity": "RARE",
+        "artist": "Dan Murayama Scott",
+        "flavorText": "Lands ravaged, cities in ruins, so many lives sacrificed, and yet there was no other word for it but victory.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/7/77d61706-f9c1-4590-8057-7aa7fa199e6d.jpg?1783942004",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "This ability has an \"intervening 'if' clause.\" That means (1) the ability triggers only if you have exactly 1 life as your upkeep begins, and (2) the ability does nothing if your life total is anything other than 1 by the time it resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -8625,6 +9068,49 @@
     ]
 }
 
+// Phantasmal Abomination
+{
+    "name": "Phantasmal Abomination",
+    "manaCost": "{1}{U}{U}",
+    "typeLine": "Creature — Illusion",
+    "oracleText": "Defender\nWhen this creature becomes the target of a spell or ability, sacrifice it.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "DEFENDER"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Phantasmal Abomination:1",
+                "trigger": "BecomesTargetEvent",
+                "effect": {
+                    "type": "SacrificeTarget",
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "80",
+        "rarity": "UNCOMMON",
+        "artist": "Goran Josic",
+        "flavorText": "Create an illusion so strong that it becomes another's reality, and you can become the master of all.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/0/40d9c83f-ddd2-4929-887f-9df6155c4b82.jpg?1783941993",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "If Phantasmal Abomination becomes the target of a spell or ability, Phantasmal Abomination’s ability triggers and goes on the stack on top of that spell or ability. Phantasmal Abomination’s ability will resolve (causing it to be sacrificed) first. Unless the spell or ability has another target, it will then be countered when it tries to resolve for having no legal targets."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Prey's Vengeance
 {
     "name": "Prey's Vengeance",
@@ -8813,6 +9299,128 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Reality Spasm
+{
+    "name": "Reality Spasm",
+    "manaCost": "{X}{U}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Choose one —\n• Tap X target permanents.\n• Untap X target permanents.",
+    "script": {
+        "spellEffect": {
+            "type": "Modal",
+            "modes": [
+                {
+                    "effect": {
+                        "type": "ForEach",
+                        "space": "IterationSpace.Targets",
+                        "body": {
+                            "type": "TapUntap",
+                            "target": {
+                                "type": "ContextTarget",
+                                "index": 0
+                            }
+                        }
+                    },
+                    "targetRequirements": [
+                        {
+                            "type": "TargetObject",
+                            "filter": {
+                                "baseFilter": "permanent"
+                            },
+                            "id": "t0",
+                            "dynamicMaxCount": "XValue",
+                            "dynamicMinCount": "XValue"
+                        }
+                    ],
+                    "description": "Tap X target permanents"
+                },
+                {
+                    "effect": {
+                        "type": "ForEach",
+                        "space": "IterationSpace.Targets",
+                        "body": {
+                            "type": "TapUntap",
+                            "target": {
+                                "type": "ContextTarget",
+                                "index": 0
+                            },
+                            "tap": false
+                        }
+                    },
+                    "targetRequirements": [
+                        {
+                            "type": "TargetObject",
+                            "filter": {
+                                "baseFilter": "permanent"
+                            },
+                            "id": "t1",
+                            "dynamicMaxCount": "XValue",
+                            "dynamicMinCount": "XValue"
+                        }
+                    ],
+                    "description": "Untap X target permanents"
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "81",
+        "rarity": "UNCOMMON",
+        "artist": "Jason Felix",
+        "flavorText": "From the moment the first Eldrazi spawn squirmed free, everything on Zendikar took on an adjusted meaning, a new slant toward or away from the waking giants.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/c/ec85a97d-4f02-4d0d-ab9a-e172e327da0e.jpg?1783941993",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "You choose Reality Spasm’s mode as you cast it."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "You may target any permanents with Reality Spasm, regardless of whether they’re tapped or untapped."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Recurring Insight
+{
+    "name": "Recurring Insight",
+    "manaCost": "{4}{U}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "Draw cards equal to the number of cards in target opponent's hand.\nRebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.)",
+    "keywords": [
+        "REBOUND"
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "DrawCards",
+            "count": {
+                "type": "Count",
+                "player": "TargetOpponent",
+                "zone": "Hand"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetOpponent",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "82",
+        "rarity": "RARE",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/b/db92d00c-e5eb-4e69-9ebc-fec6d9c0f71e.jpg?1783941992"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -9045,6 +9653,82 @@
         "artist": "Daniel Ljunggren",
         "flavorText": "\"The secret entrance should be near.\"",
         "imageUri": "https://cards.scryfall.io/normal/front/f/d/fd056c91-5026-41ea-bc9e-68078d78ca82.jpg?1783941992"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// See Beyond
+{
+    "name": "See Beyond",
+    "manaCost": "{1}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "Draw two cards, then shuffle a card from your hand into your library.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 2
+                    }
+                },
+                {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected1",
+                            "prompt": "Shuffle a card from your hand into your library"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Library",
+                                "placement": "Shuffled"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "86",
+        "artist": "Andrew Robinson",
+        "flavorText": "Ancient lore locked in a mind driven mad is just as safe as when it was locked deep underground.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/7/a7242e6e-b2e6-42f5-b611-3e8e0dfc0b6b.jpg?1783941991",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "The card you shuffle into your library may be any card from your hand. It doesn't have to be one of the cards you drew with the spell."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "You have to shuffle a card from your hand into your library even if you don't draw any cards (due to replacement effects or Maralen of the Mornsong's ability, for example). If your hand is empty, you don't shuffle your library."
+            }
+        ]
     },
     "colorIdentityOverride": [
         "BLUE"
@@ -9945,6 +10629,164 @@
     ]
 }
 
+// Surrakar Spellblade
+{
+    "name": "Surrakar Spellblade",
+    "manaCost": "{1}{U}{U}",
+    "typeLine": "Creature — Surrakar",
+    "oracleText": "Whenever you cast an instant or sorcery spell, you may put a charge counter on this creature.\nWhenever this creature deals combat damage to a player, you may draw X cards, where X is the number of charge counters on it.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Surrakar Spellblade:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "Or",
+                                "predicates": [
+                                    "IsInstant",
+                                    "IsSorcery"
+                                ]
+                            }
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AddCounters",
+                        "counterType": "CHARGE",
+                        "count": 1,
+                        "target": "Self"
+                    }
+                }
+            },
+            {
+                "id": "Surrakar Spellblade:2",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "EntityProperty",
+                            "entity": "Self",
+                            "numericProperty": {
+                                "type": "CounterCount",
+                                "counterType": "CHARGE"
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "90",
+        "rarity": "RARE",
+        "artist": "Dave Kendall",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/a/9a4199be-e1ec-4f0e-a31f-29a7007128a5.jpg?1783941990",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "When Surrakar Spellblade's second ability resolves, you either draw a card for each charge counter on it or you draw no cards at all."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "If Surrakar Spellblade leaves the battlefield after its second ability triggers but before it resolves, its last existence on the battlefield is checked to determine how many charge counters were on it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Survival Cache
+{
+    "name": "Survival Cache",
+    "manaCost": "{2}{W}",
+    "typeLine": "Sorcery",
+    "oracleText": "You gain 2 life. Then if you have more life than an opponent, draw a card.\nRebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.)",
+    "keywords": [
+        "REBOUND"
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    }
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "LifeTotal",
+                                "player": "You"
+                            },
+                            "operator": "GT",
+                            "right": {
+                                "type": "LeastAmongPlayers",
+                                "players": "EachOpponent",
+                                "inner": {
+                                    "type": "LifeTotal",
+                                    "player": "You"
+                                }
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "48",
+        "rarity": "UNCOMMON",
+        "artist": "Scott Chou",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/3/4333f864-6b1c-4720-b2d6-490d5c7b31a1.jpg?1783942002",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "In a Two-Headed Giant game, anything that cares about your life total checks the life total of your team. If your team has 10 life and the opposing team has 11 when you cast Survival Cache, you gain 2 life (your team goes to 12), and since 12 is greater than an opponent's 11, you draw a card."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Time of Heroes
 {
     "name": "Time of Heroes",
@@ -10629,6 +11471,60 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Unified Will
+{
+    "name": "Unified Will",
+    "manaCost": "{1}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Counter target spell if you control more creatures than that spell's controller.",
+    "script": {
+        "spellEffect": {
+            "type": "Gated",
+            "gate": {
+                "type": "Gate.WhenCondition",
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "creature"
+                    },
+                    "operator": "GT",
+                    "right": {
+                        "type": "AggregateBattlefield",
+                        "player": {
+                            "type": "ControllerOf",
+                            "targetDescription": "target spell"
+                        },
+                        "filter": "creature"
+                    }
+                }
+            },
+            "then": "Counter"
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {},
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "92",
+        "rarity": "UNCOMMON",
+        "artist": "Matt Cavotta",
+        "flavorText": "\"We're glad to be of service—to be an audience to your failure.\"\n—Maizah Shere, Tazeem lullmage",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/c/6cb50db7-f1d4-4f9d-ac60-564398af79ea.jpg?1783941990"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 

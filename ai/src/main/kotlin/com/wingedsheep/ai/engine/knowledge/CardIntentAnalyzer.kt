@@ -1615,6 +1615,7 @@ object CardIntentAnalyzer {
         addAll(manifestTags(root))
         addAll(ownBoardCounterTags(root))
         if (revealsAnotherHand(readingLeaves(root))) add(IntentTag.HIDDEN_INFO)
+        if (looksAtLibraryTop(readingLeaves(root))) add(IntentTag.HIDDEN_INFO)
         if (selectsOwnLibraryTop(readingLeaves(root))) add(IntentTag.CARD_SELECTION)
         if (EffectWalker.blinkMoves(root).isNotEmpty()) add(IntentTag.PROTECTION)
         if (reshufflesItselfIntoPlay(root)) add(IntentTag.PROTECTION)
@@ -1844,6 +1845,20 @@ object CardIntentAnalyzer {
         if (hand.isEmpty()) return false
         if (leaves.any { it is MoveCollectionEffect && it.from in hand }) return false
         return leaves.any { it is RevealCollectionEffect && it.from in hand }
+    }
+
+    /**
+     * "Look at the top card of target player's library" (Merfolk Observer, Mishra's Bauble): cards
+     * gathered off a library top — no mill, scry or surveil — and moved nowhere. Nothing changes
+     * zones; the payoff is knowing the next draw, the better-informed play [IntentTag.HIDDEN_INFO]
+     * reads. A pipeline that moves those cards on is a dig, a mill or card selection, read elsewhere.
+     */
+    private fun looksAtLibraryTop(leaves: List<Effect>): Boolean {
+        val top = closedCollections(leaves) {
+            (it as? CardSource.TopOfLibrary)?.let { s -> !s.isMill && !s.isScry && !s.isSurveil } == true
+        }
+        if (top.isEmpty()) return false
+        return leaves.none { it is MoveCollectionEffect && it.from in top }
     }
 
     /** Whether every payoff step of [effect] is its holder sacrificing itself ("sacrifice it"). */
