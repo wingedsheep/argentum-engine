@@ -711,7 +711,7 @@ Families:
 - `DynamicAmount.TotalPowerSacrificedThisWay` — Total power of the permanents sacrificed by the current resolving effect ("their total power").
 - `DynamicAmount.TurnTracking(player: Player, tracker: TurnTracker)` — Reads a per-player turn-tracking counter.
 - `DynamicAmount.UnlockedDoors(player: Player, distinctNames: Boolean)` — The number of unlocked doors among Rooms controlled by player (CR 709.5).
-- `DynamicAmount.UnspentMana(player: Player)` — The total amount of unspent mana currently in a player's mana pool (all colours plus colorless plus any restricted-mana entries — the pool's `total`).
+- `DynamicAmount.UnspentMana(player: Player, color: Color?)` — The amount of unspent mana currently in a player's mana pool.
 - `DynamicAmount.VariableReference(variableName: String)` — Reference to a stored variable by name.
 - `DynamicAmount.XValue` — The X value of the spell (from mana cost).
 - `DynamicAmount.YourLifeTotal` — Your current life total.
