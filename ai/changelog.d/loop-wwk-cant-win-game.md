@@ -1,1 +1,1 @@
-- #TBD The AI reads "you can't win the game / your opponents can't lose the game" (Abyssal Persecutor) as a drawback rather than protection, and prices it below the bare body in draft
+- #5042 The AI reads "you can't win the game / your opponents can't lose the game" (Abyssal Persecutor) as a drawback rather than protection, and prices it below the bare body in draft
