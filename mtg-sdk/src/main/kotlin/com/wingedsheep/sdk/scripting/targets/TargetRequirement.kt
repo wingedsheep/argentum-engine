@@ -821,21 +821,22 @@ data class TargetOther(
  * walks aligned.
  */
 fun TargetRequirement.withCount(newCount: Int): TargetRequirement {
-    if (newCount == count && !(this is TargetObject && dynamicMinCount != null)) return this
+    if (newCount == count && dynamicMinCount == null) return this
     val clampedMin = minOf(minCount, newCount)
+    // A dynamic minimum is settled once the number of targets is (CR 601.2c): the bound
+    // requirement takes exactly the targets chosen, and becomes the static shape.
     return when (this) {
         is TargetPlayer -> copy(count = newCount)
         is TargetOpponent -> copy(count = newCount)
-        is AnyTarget -> copy(count = newCount, minCount = clampedMin)
+        is AnyTarget -> if (dynamicMinCount != null) {
+            copy(count = newCount, minCount = newCount, dynamicMinCount = null, dynamicMaxCount = null)
+        } else copy(count = newCount, minCount = clampedMin)
         is TargetCreatureOrPlayer -> copy(count = newCount)
         is TargetPermanentOrPlayer -> copy(count = newCount)
         is TargetOpponentOrPlaneswalker -> copy(count = newCount)
         is TargetPlayerOrPlaneswalker -> copy(count = newCount)
         is TargetCreatureOrPlaneswalker -> copy(count = newCount)
         is TargetSpellOrPermanent -> copy(count = newCount)
-        // A dynamic minimum is settled once the number of targets is (CR 601.2c: "Once the number
-        // of targets the spell has is determined, that number doesn't change"): the bound
-        // requirement takes exactly the targets chosen, and becomes the static shape.
         is TargetObject -> if (dynamicMinCount != null) {
             copy(count = newCount, minCount = newCount, dynamicMinCount = null, dynamicMaxCount = null)
         } else copy(count = newCount, minCount = clampedMin)

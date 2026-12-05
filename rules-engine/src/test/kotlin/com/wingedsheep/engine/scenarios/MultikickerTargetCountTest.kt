@@ -64,6 +64,24 @@ class MultikickerTargetCountTest : FunSpec({
         boundsFor(2) shouldBe (3 to 3)
     }
 
+    test("a kick count needing more targets than the board holds is not offered") {
+        val d = setup()
+        val player = d.activePlayer!!
+        // Mana for four kicks, so only the target count can rule the variant out.
+        repeat(6) { d.putLandOnBattlefield(player, "Mountain") }
+        val opponent = d.getOpponent(player)
+        repeat(2) { d.putCreatureOnBattlefield(opponent, "Grizzly Bears") }
+        val spell = d.putCardInHand(player, storm.name)
+
+        // Two creatures and two players: four legal targets in all.
+        val kickCounts = d.legalActions(player)
+            .mapNotNull { it.action as? CastSpell }
+            .filter { it.cardId == spell && it.declaredCostSlot == ChoiceSlot.KICKED }
+            .map { it.declaredCostTimes }
+        (3 in kickCounts) shouldBe true
+        (4 in kickCounts) shouldBe false
+    }
+
     test("kicked twice: three distinct targets are accepted and each is dealt damage") {
         val d = setup()
         val player = d.activePlayer!!
@@ -97,6 +115,14 @@ class MultikickerTargetCountTest : FunSpec({
         // Kicked twice needs three targets, not two.
         d.submitExpectFailure(
             CastSpell(player, spell, targets = two, declaredCostSlot = ChoiceSlot.KICKED, declaredCostTimes = 2)
+        ).outcome shouldNotBe Outcome.Done
+        // Kicked twice needs three targets, not four.
+        d.submitExpectFailure(
+            CastSpell(
+                player, spell,
+                targets = two + ChosenTarget.Player(opponent) + ChosenTarget.Player(player),
+                declaredCostSlot = ChoiceSlot.KICKED, declaredCostTimes = 2,
+            )
         ).outcome shouldNotBe Outcome.Done
         // Unkicked takes exactly one.
         d.submitExpectFailure(CastSpell(player, spell, targets = two)).outcome shouldNotBe Outcome.Done
