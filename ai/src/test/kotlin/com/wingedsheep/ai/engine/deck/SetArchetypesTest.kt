@@ -7,6 +7,31 @@ import io.kotest.matchers.shouldBe
 
 class SetArchetypesTest : StringSpec({
 
+    "Rise of the Eldrazi models seven colour-pair plans from its mechanics, none tribal" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("roe"))
+
+        synergies.setName shouldBe "Rise of the Eldrazi"
+        synergies.archetypes.map { it.name } shouldContainExactly listOf(
+            "Level Up Fliers",
+            "Rebound Control",
+            "Spawn Sacrifice",
+            "Eldrazi Ramp",
+            "Totem Armor Auras",
+            "Spells Tempo",
+            "Spawn Ramp",
+        )
+        synergies.archetypes.map { it.colors.toSet() } shouldContainExactly listOf(
+            setOf(Color.WHITE, Color.BLUE),
+            setOf(Color.BLUE, Color.BLACK),
+            setOf(Color.BLACK, Color.RED),
+            setOf(Color.RED, Color.GREEN),
+            setOf(Color.GREEN, Color.WHITE),
+            setOf(Color.BLUE, Color.RED),
+            setOf(Color.BLACK, Color.GREEN),
+        )
+        synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
+    }
+
     "Magic 2011 models seven colour-pair plans, none tribal" {
         val synergies = requireNotNull(SetArchetypes.getForSet("m11"))
 
