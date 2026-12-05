@@ -538,6 +538,7 @@ object CardIntentAnalyzer {
         if (IntentTag.REMOVAL !in tags && leaves.any(::isExpiringSwitch)) expiringPump = true
 
         var anthemBonus = 0
+        var anthemFilter: GroupFilter? = null
         for (script in scripts) for (static in script.staticAbilities) {
             // A curse Aura's granted ability is the opponent's consolation, not our payoff.
             if (static is GrantActivatedAbility && TargetPolarityAnalyzer.cursesHost(script.staticAbilities)) continue
@@ -549,7 +550,11 @@ object CardIntentAnalyzer {
                 continue
             }
             tags += tagsOf(static)
-            anthemBonus = maxOf(anthemBonus, anthemBonusOf(static))
+            val bonus = anthemBonusOf(static)
+            if (bonus > anthemBonus) {
+                anthemBonus = bonus
+                anthemFilter = (static as ModifyStats).filter
+            }
         }
 
         for (script in scripts) for (replacement in script.replacementEffects) {
@@ -612,6 +617,7 @@ object CardIntentAnalyzer {
             repeatable = repeatable,
             staticPriorValue = CardIntent.UNKNOWN.staticPriorValue,
             anthemBonus = anthemBonus,
+            anthemFilter = anthemFilter,
             pumpToughness = pumpToughness,
             setToughness = setToughness,
             entersTapped = scripts.any(::alwaysEntersTapped),

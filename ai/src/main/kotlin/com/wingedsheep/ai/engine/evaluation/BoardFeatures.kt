@@ -15,6 +15,7 @@ import com.wingedsheep.ai.engine.knowledge.SelfAnimation
 import com.wingedsheep.ai.engine.lifePoolsOf
 import com.wingedsheep.ai.engine.sidesFor
 import com.wingedsheep.engine.state.ComponentContainer
+import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.permissions.MayPlayPermission
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
@@ -608,7 +609,7 @@ object BoardPresence : BoardFeature {
         // max keeps both, and guarantees no permanent is ever valued lower than it was before
         // Phase 6 — so a position the AI played correctly on the old numbers still scores at least
         // as well.
-        val prior = priorValue(projected, entityId, container, card, intents, creatureValuation.entryTriggersAreSpent)
+        val prior = priorValue(state, projected, entityId, container, card, intents, creatureValuation.entryTriggersAreSpent)
 
         // Planeswalkers: the flat 4.0 priced a fresh Jace and a Jace at 1 loyalty identically.
         // Loyalty is both the walker's life total and its remaining activations, so it is the one
@@ -772,6 +773,7 @@ object BoardPresence : BoardFeature {
      * make it outrank every other unreadable permanent for no reason at all.
      */
     private fun priorValue(
+        state: GameState,
         projected: ProjectedState,
         entityId: EntityId,
         container: ComponentContainer,
@@ -783,7 +785,7 @@ object BoardPresence : BoardFeature {
         if (inForce.isEmpty()) return 0.0
         val unreadable = CardIntent.UNKNOWN.staticPriorValue
         return unreadable + inForce.sumOf {
-            (intentValue(projected, entityId, it) - unreadable).coerceAtLeast(0.0)
+            (intentValue(state, projected, entityId, it, intents) - unreadable).coerceAtLeast(0.0)
         }
     }
 
@@ -797,14 +799,42 @@ object BoardPresence : BoardFeature {
      * which is a little over half the rate [creatureValue] itself pays for toughness.
      */
     private fun intentValue(
+        state: GameState,
         projected: ProjectedState,
         entityId: EntityId,
         intent: CardIntent,
+        intents: IntentCatalog,
     ): Double {
         if (intent.anthemBonus <= 0) return intent.staticPriorValue
         val controller = projected.getController(entityId) ?: return intent.staticPriorValue
-        val pumped = projected.getBattlefieldControlledBy(controller).count { projected.isCreature(it) }
-        return intentValue(intent, pumped)
+        return intentValue(intent, anthemReach(state, projected, controller, entityId, intent, intents))
+    }
+
+    /**
+     * How many creatures [intent]'s anthem pumps for [controller]: those its
+     * [CardIntent.anthemFilter] matches ("each creature you control with a level counter on it",
+     * "other Merfolk you control"), not simply every creature they have. [sourceId] is the anthem
+     * itself, or null while it is still a spell — an "other" lord does not pump itself either way.
+     *
+     * Falls back to every creature [controller] has when there is no filter to read or no
+     * predicate evaluator to read it with (a catalog without a registry).
+     */
+    private fun anthemReach(
+        state: GameState,
+        projected: ProjectedState,
+        controller: EntityId,
+        sourceId: EntityId?,
+        intent: CardIntent,
+        intents: IntentCatalog,
+    ): Int {
+        val creatures = projected.getBattlefieldControlledBy(controller).filter { projected.isCreature(it) }
+        val group = intent.anthemFilter ?: return creatures.size
+        val predicates = intents.predicates ?: return creatures.size
+        val context = PredicateContext(controllerId = controller, sourceId = sourceId)
+        return creatures.count { id ->
+            !(group.excludeSelf && id == sourceId) &&
+                predicates.matches(state, projected, id, group.baseFilter, context)
+        }
     }
 
     /**
@@ -838,6 +868,7 @@ object BoardPresence : BoardFeature {
      * @param casterId whose board the spell would join — the anthem term's creature count.
      */
     internal fun spellValue(
+        state: GameState,
         projected: ProjectedState,
         card: CardComponent,
         casterId: EntityId,
@@ -855,7 +886,7 @@ object BoardPresence : BoardFeature {
         }
 
         val intent = intents.forName(card.name) ?: return null
-        val pumped = projected.getBattlefieldControlledBy(casterId).count { projected.isCreature(it) }
+        val pumped = if (intent.anthemBonus > 0) anthemReach(state, projected, casterId, null, intent, intents) else 0
         // One card, one reading — [priorValue]'s "baseline plus what each reading adds over it"
         // collapses to a max when there is a single intent, and a Room is not castable as one spell.
         val prior = maxOf(CardIntent.UNKNOWN.staticPriorValue, intentValue(intent, pumped))

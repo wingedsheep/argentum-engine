@@ -1,0 +1,1 @@
+- #TBD Prices a filtered anthem (Time of Heroes, tribal lords) by the creatures it actually pumps, not every creature its controller has

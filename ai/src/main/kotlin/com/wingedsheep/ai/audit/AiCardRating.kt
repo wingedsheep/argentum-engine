@@ -311,7 +311,7 @@ object AiCardRating {
             else if (intent.removalReach != null) add("Its damage answers toughness ${intent.removalReach} or less")
             intent.cardsDrawn?.let { add("Draws $it card${if (it == 1) "" else "s"} at a time") }
             if (intent.repeatableTags.isNotEmpty()) add("Can pay off more than once")
-            if (intent.anthemBonus > 0) add("Gives each of your creatures +${intent.anthemBonus} total P/T")
+            if (intent.anthemBonus > 0) add("Gives each creature it covers +${intent.anthemBonus} total P/T")
             if (intent.pumpToughness > 0) add("A trick that adds ${intent.pumpToughness} toughness until end of turn")
             intent.counterTax?.let { add("A soft counter: the caster can pay {$it}") }
             if (intent.entersTapped) add("Always enters tapped")

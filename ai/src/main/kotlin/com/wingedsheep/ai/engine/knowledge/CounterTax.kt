@@ -87,7 +87,7 @@ internal object CounterTax {
         val card = spell.get<CardComponent>() ?: return Reading.Silent
         // An instant or sorcery has no board value to read; its mana value at the fair-trade rate is
         // "a spell that size", the same stand-in [Patience] gives the removal bar.
-        val worth = BoardPresence.spellValue(state.projectedState, card, casterId, intents)
+        val worth = BoardPresence.spellValue(state, state.projectedState, card, casterId, intents)
             ?: (Patience.FAIR_TRADE_VALUE_PER_MANA * card.manaCost.cmc)
         return Reading.FirstOfAStack(worth)
     }
