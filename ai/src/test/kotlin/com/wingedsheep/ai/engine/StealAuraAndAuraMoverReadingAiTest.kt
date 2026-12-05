@@ -28,7 +28,8 @@ import io.kotest.matchers.shouldBe
  *   polarity reader already aimed it, but the intent read nothing.
  * - "Attach to it any number of Auras on the battlefield" (Bruna, Light of Alabaster) runs through
  *   the free-equip attach leaf, but it moves Auras: no Equipment-mover read, and it asks the deck
- *   for Auras, not Equipment.
+ *   for Auras, not Equipment — as does "attach target Aura you control to target creature" (Aura
+ *   Finesse), whose target filter names the kind it moves.
  */
 class StealAuraAndAuraMoverReadingAiTest : ScenarioTestBase() {
     private val runner by lazy { PuzzleRunner(cardRegistry) { scenario() } }
@@ -81,6 +82,19 @@ class StealAuraAndAuraMoverReadingAiTest : ScenarioTestBase() {
             val bruna = cardRegistry.getCard("Bruna, Light of Alabaster")!!
             CardIntentAnalyzer.analyze(bruna).tags shouldNotContain IntentTag.EQUIPMENT_RELOCATION
             val asks = SynergyAxes.of(bruna).asks.map { it.filter }
+            asks shouldContain GameObjectFilter.Enchantment.withSubtype(Subtype.AURA.value)
+            asks shouldNotContain GameObjectFilter.Artifact.withSubtype("Equipment")
+            // A real free equip keeps its read.
+            CardIntentAnalyzer.analyze(cardRegistry.getCard("Beatrix, Loyal General")!!).tags shouldContain
+                IntentTag.EQUIPMENT_RELOCATION
+        }
+
+        test("Aura Finesse moves a target Aura, not Equipment, and asks the deck for Auras") {
+            // "Attach target Aura you control to target creature": the kind moved is the target
+            // filter's, though the attach leaf is the one free equips use.
+            val finesse = cardRegistry.getCard("Aura Finesse")!!
+            CardIntentAnalyzer.analyze(finesse).tags shouldNotContain IntentTag.EQUIPMENT_RELOCATION
+            val asks = SynergyAxes.of(finesse).asks.map { it.filter }
             asks shouldContain GameObjectFilter.Enchantment.withSubtype(Subtype.AURA.value)
             asks shouldNotContain GameObjectFilter.Artifact.withSubtype("Equipment")
             // A real free equip keeps its read.

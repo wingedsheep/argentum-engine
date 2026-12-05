@@ -41,6 +41,12 @@ class TargetedUntapReadingTest : ScenarioTestBase() {
             unread("Dauntless Aven") shouldBe emptyList()
         }
 
+        test("untapping the host of a gift Aura needs no intent") {
+            // "{2}{U}: Untap enchanted creature" (Crab Umbra): the Aura reads as a gift, so its host
+            // is ours — the untap is vigilance on demand, as untapping our own target creature is.
+            unread("Crab Umbra") shouldBe emptyList()
+        }
+
         test("an untap that sets up another step on the land is not read as ramp") {
             // Wakeroot Elemental: "Untap target land you control. It becomes a 5/5 Elemental creature
             // with haste." The untap readies the land to attack, so the ability is the animation —

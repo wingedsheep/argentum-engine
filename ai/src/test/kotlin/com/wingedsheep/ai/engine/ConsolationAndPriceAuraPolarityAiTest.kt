@@ -24,6 +24,9 @@ import io.kotest.matchers.shouldBe
  *   of your upkeep, put a -1/-1 counter on this creature") is a pump that fades: the trigger is its
  *   price. It goes on our creature.
  *
+ * - A gift whose granted trigger untaps its controller's own permanents (Bear Umbra's "+2/+2" and
+ *   "whenever this creature attacks, untap all lands you control") is all gift. It goes on our creature.
+ *
  * Alongside, "target creature an opponent controls doesn't untap during its controller's next untap
  * step" (Kefnet's Monument) reads as a tapper, and an untap of "another target creature/permanent"
  * (Samut, Voice of Dissent; Vizier of Tumbling Sands) as an untap of our own.
@@ -106,6 +109,23 @@ class ConsolationAndPriceAuraPolarityAiTest : ScenarioTestBase() {
                     .build()
             }) {
                 shouldCast("Consuming Fervor")
+                shouldTarget("Grizzly Bears")
+            }
+        }
+
+        test("Bear Umbra's granted untap trigger is a gift, so it goes on our creature") {
+            val umbra = cardRegistry.getCard("Bear Umbra")!!
+            TargetPolarityAnalyzer.forSpell(umbra) shouldBe listOf(TargetPolarity.BENEFICIAL)
+            withClue(AiReadingAudit.read(umbra).toString()) { AiReadingAudit.read(umbra).readFully shouldBe true }
+            decide({ s ->
+                s.withPlayers()
+                    .withLandsOnBattlefield(1, "Forest", 4)
+                    .withCardInHand(1, "Bear Umbra")
+                    .withCardOnBattlefield(1, "Grizzly Bears")
+                    .withCardOnBattlefield(2, "Hill Giant")
+                    .build()
+            }) {
+                shouldCast("Bear Umbra")
                 shouldTarget("Grizzly Bears")
             }
         }

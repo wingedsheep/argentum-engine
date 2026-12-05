@@ -141,9 +141,10 @@ internal object CardAsks {
             // free equip is fuelled only by the deck's own Equipment. One that attaches what it just
             // stole (Stolen Uniform, Thieving Skydiver) cashes in the opponent's instead.
             // "Attach to it any number of Auras on the battlefield" (Bruna, Light of Alabaster) runs
-            // through the same attach leaf, but its fuel is the deck's Auras.
+            // through the same attach leaf, but its fuel is the deck's Auras — as is "attach target
+            // Aura you control to target creature" (Aura Finesse), whose target filter names the kind.
             for (slot in EffectWalker.slots(script).filter { relocatesOwnEquipment(it.effect) }) {
-                val fuel = if (CardIntentAnalyzer.attachesOnlyAuras(slot.effect)) AURAS else EQUIPMENT
+                val fuel = if (CardIntentAnalyzer.attachesOnlyAuras(slot.effect, slot.targets)) AURAS else EQUIPMENT
                 asks.merge(fuel, DeckSynergy.FEEDERS_WANTED, ::minOf)
             }
             // An ability paid for by sacrificing a narrow kind of permanent — Auratog's
