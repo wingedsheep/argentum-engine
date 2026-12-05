@@ -7401,20 +7401,6 @@
                 },
                 "timing": "SorcerySpeed",
                 "descriptionOverride": "Level up {3}"
-            },
-            {
-                "id": "Null Champion:1",
-                "cost": {
-                    "type": "CostAtomWrapper",
-                    "atom": {
-                        "type": "AtomMana",
-                        "cost": "{B}"
-                    }
-                },
-                "effect": {
-                    "type": "Regenerate",
-                    "target": "Self"
-                }
             }
         ],
         "staticAbilities": [
@@ -7473,6 +7459,46 @@
                     "type": "SetBasePowerToughnessStatic",
                     "power": 7,
                     "toughness": 3,
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "EntityProperty",
+                        "entity": "Self",
+                        "numericProperty": {
+                            "type": "CounterCount",
+                            "counterType": "LEVEL"
+                        }
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 4
+                    }
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantActivatedAbility",
+                    "ability": {
+                        "id": "Null Champion:1",
+                        "cost": {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{B}"
+                            }
+                        },
+                        "effect": {
+                            "type": "Regenerate",
+                            "target": "Self"
+                        }
+                    },
                     "filter": {
                         "baseFilter": "permanent",
                         "scope": "Self"

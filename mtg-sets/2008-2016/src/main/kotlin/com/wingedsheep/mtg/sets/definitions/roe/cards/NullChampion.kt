@@ -16,8 +16,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *
  * Level up {3} ({3}: Put a level counter on this. Level up only as a sorcery.)
  * LEVEL 1-3 — 4/2
- * LEVEL 4+ — 7/3
- * {B}: Regenerate this creature.
+ * LEVEL 4+ — 7/3, {B}: Regenerate this creature.
  */
 val NullChampion = card("Null Champion") {
     manaCost = "{1}{B}"
@@ -30,11 +29,11 @@ val NullChampion = card("Null Champion") {
 
     levelUp("{3}")
     levelStriation(1, 3, power = 4, toughness = 2)
-    levelStriation(4, power = 7, toughness = 3)
-
-    activatedAbility {
-        cost = Costs.Mana("{B}")
-        effect = Effects.Regenerate(EffectTarget.Self)
+    levelStriation(4, power = 7, toughness = 3) {
+        activatedAbility {
+            cost = Costs.Mana("{B}")
+            effect = Effects.Regenerate(EffectTarget.Self)
+        }
     }
 
     metadata {
