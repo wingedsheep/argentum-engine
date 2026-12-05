@@ -477,7 +477,7 @@ object TargetPolarityAnalyzer {
         if (card.cardFaces.isNotEmpty()) emptySet()
         else takenSlots(card.script.spellEffect, card.script.targetRequirements)
 
-    private fun objectFilter(requirement: TargetRequirement) =
+    internal fun objectFilter(requirement: TargetRequirement) =
         (((requirement as? TargetOther)?.baseRequirement ?: requirement) as? TargetObject)?.filter
 
     /**
@@ -860,6 +860,17 @@ object TargetPolarityAnalyzer {
             // exile it is, on every permanent slot. A blink that brings them back is not this.
             if (leaf is MoveCollectionEffect && removesChosenTargets(leaf, effect)) {
                 for (slot in permanentSlots(requirements)) perSlot[slot] += TargetPolarity.HARMFUL
+            }
+            // "Exile X target cards from target player's graveyard. For each card exiled this way …"
+            // (Suffer the Past) gathers its chosen graveyard cards and exiles them, to count what
+            // left: the single-card graveyard hate above ([CardIntentAnalyzer.graveyardMoveOf]) on
+            // every graveyard slot that may hold an opponent's card — unless the exiled cards are
+            // then put to use, which makes them the best cards on either side instead.
+            if (leaf is MoveCollectionEffect && leaf.from in allChosenTargets(effect) &&
+                (leaf.destination as? CardDestination.ToZone)?.zone == Zone.EXILE &&
+                !CardIntentAnalyzer.usesTheExiledCard(EffectWalker.payoffLeaves(effect))
+            ) {
+                for (slot in hateGraveyardSlots(requirements)) perSlot[slot] += TargetPolarity.HARMFUL
             }
             // "Return any number of target nonland, nontoken permanents you control to their owners'
             // hands. Draw a card for each card returned to your hand this way" (Paradoxical Outcome)
@@ -2006,6 +2017,12 @@ object TargetPolarityAnalyzer {
                 (it.destination as? CardDestination.ToZone)?.zone == Zone.BATTLEFIELD &&
                 !(stolen && !it.underOwnersControl && (it.destination as CardDestination.ToZone).player == Player.You)
         }
+    }
+
+    /** The graveyard-card slots of [requirements] not confined to our own graveyard. */
+    private fun hateGraveyardSlots(requirements: List<TargetRequirement>): List<Int> = requirements.indices.filter { slot ->
+        val filter = objectFilter(requirements[slot])
+        filter?.zone == Zone.GRAVEYARD && !ownGraveyardOnly(filter)
     }
 
     /** The slots of [requirements] that choose a permanent: no player, and no card in another zone. */

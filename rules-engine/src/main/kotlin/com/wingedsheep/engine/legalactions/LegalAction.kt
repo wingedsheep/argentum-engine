@@ -412,6 +412,14 @@ data class TargetInfo(
      */
     fun distinctPickCount(candidates: List<EntityId> = validTargets): Int =
         exclusiveGroups?.count { group -> group.any { it in candidates } } ?: candidates.size
+
+    /**
+     * The most targets this requirement can take under any one choice of the earlier slots: a
+     * dependent slot ([validTargetsByPrefix], "X target cards from target player's graveyard")
+     * offers only one prefix's list at a time, so its union of [validTargets] over-counts.
+     */
+    fun mostPicksUnderAnyPrefix(): Int =
+        validTargetsByPrefix?.values?.maxOfOrNull { distinctPickCount(it) } ?: distinctPickCount()
 }
 
 /**

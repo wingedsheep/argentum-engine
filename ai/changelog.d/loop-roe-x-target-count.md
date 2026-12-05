@@ -1,0 +1,1 @@
+- #5028 Reads "exile X target cards from target player's graveyard" (Suffer the Past) as graveyard hate on the opponent, and only announces an X the chosen player's graveyard can fill.
