@@ -1617,6 +1617,26 @@ object SetArchetypes {
                     "Pair Galvanic Alchemist, Elgaud Shieldmate and Wingcrafter with green beef like Wolfir Silverheart and Pathbreaker Wurm, stop fliers with Geist Trappers, and tap blockers with Crippling Chill. A value deck whose pairs are bigger than anything the opponent plays."),
             )
         ),
+        "ROE" to SetSynergies(
+            setCode = "ROE",
+            setName = "Rise of the Eldrazi",
+            archetypes = listOf(
+                Archetype("Level Up Fliers", listOf(Color.WHITE, Color.BLUE),
+                    "Invest spare mana into levelers like Student of Warfare and Lighthouse Chronologist, and let Venerated Teacher jump them ahead while fliers carry the damage. A tempo deck whose cheap creatures grow into the best threats on the board."),
+                Archetype("Rebound Control", listOf(Color.BLUE, Color.BLACK),
+                    "Cast rebound spells like Recurring Insight, Virulent Swipe and Distortion Strike for two uses each, and trade removal for the opponent's threats until a big flier or Eldrazi takes over. A patient control deck that wins on card advantage."),
+                Archetype("Spawn Sacrifice", listOf(Color.BLACK, Color.RED),
+                    "Make Eldrazi Spawn with Emrakul's Hatcher and Brood Birthing, then sacrifice them to Bloodthrone Vampire and other payoffs. An aggressive attrition deck that turns every Spawn into damage or mana."),
+                Archetype("Eldrazi Ramp", listOf(Color.RED, Color.GREEN),
+                    "Make Eldrazi Spawn and grow your mana with Kozilek's Predator, Nest Invader and Growth Spasm, then slam annihilator Eldrazi ahead of schedule. Red removal buys the turns the ramp needs."),
+                Archetype("Totem Armor Auras", listOf(Color.GREEN, Color.WHITE),
+                    "Suit up a creature with umbras like Snake Umbra and Hyena Umbra so it shrugs off removal, and draw cards with Kor Spiritdancer. A midrange deck built around one hard-to-kill attacker."),
+                Archetype("Spells Tempo", listOf(Color.BLUE, Color.RED),
+                    "Chain instants and sorceries to pump Kiln Fiend and charge up Surrakar Spellblade, with Staggershock and other rebound spells doing double duty. A tempo deck that clears blockers and swings for big chunks of damage."),
+                Archetype("Spawn Ramp", listOf(Color.BLACK, Color.GREEN),
+                    "Trade creatures early and turn each death into Eldrazi Spawn with Pawn of Ulamog, add more with Corpsehatch, and use the extra mana to reach big Eldrazi. A grindy midrange deck that wins the long game."),
+            )
+        ),
         "M11" to SetSynergies(
             setCode = "M11",
             setName = "Magic 2011",

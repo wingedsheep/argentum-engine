@@ -3866,6 +3866,54 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  ROE: {
+    setCode: 'ROE',
+    setName: 'Rise of the Eldrazi',
+    archetypes: [
+      {
+        name: 'Level Up Fliers',
+        colors: ['W', 'U'],
+        keyCard: 'Venerated Teacher',
+        description: 'Invest spare mana into levelers like Student of Warfare and Lighthouse Chronologist, and let Venerated Teacher jump them ahead while fliers carry the damage. A tempo deck whose cheap creatures grow into the best threats on the board.',
+      },
+      {
+        name: 'Rebound Control',
+        colors: ['U', 'B'],
+        keyCard: 'Recurring Insight',
+        description: "Cast rebound spells like Recurring Insight, Virulent Swipe and Distortion Strike for two uses each, and trade removal for the opponent's threats until a big flier or Eldrazi takes over. A patient control deck that wins on card advantage.",
+      },
+      {
+        name: 'Spawn Sacrifice',
+        colors: ['B', 'R'],
+        keyCard: 'Bloodthrone Vampire',
+        description: "Make Eldrazi Spawn with Emrakul's Hatcher and Brood Birthing, then sacrifice them to Bloodthrone Vampire and other payoffs. An aggressive attrition deck that turns every Spawn into damage or mana.",
+      },
+      {
+        name: 'Eldrazi Ramp',
+        colors: ['R', 'G'],
+        keyCard: "Kozilek's Predator",
+        description: "Make Eldrazi Spawn and grow your mana with Kozilek's Predator, Nest Invader and Growth Spasm, then slam annihilator Eldrazi ahead of schedule. Red removal buys the turns the ramp needs.",
+      },
+      {
+        name: 'Totem Armor Auras',
+        colors: ['G', 'W'],
+        keyCard: 'Kor Spiritdancer',
+        description: 'Suit up a creature with umbras like Snake Umbra and Hyena Umbra so it shrugs off removal, and draw cards with Kor Spiritdancer. A midrange deck built around one hard-to-kill attacker.',
+      },
+      {
+        name: 'Spells Tempo',
+        colors: ['U', 'R'],
+        keyCard: 'Kiln Fiend',
+        description: 'Chain instants and sorceries to pump Kiln Fiend and charge up Surrakar Spellblade, with Staggershock and other rebound spells doing double duty. A tempo deck that clears blockers and swings for big chunks of damage.',
+      },
+      {
+        name: 'Spawn Ramp',
+        colors: ['B', 'G'],
+        keyCard: 'Pawn of Ulamog',
+        description: 'Trade creatures early and turn each death into Eldrazi Spawn with Pawn of Ulamog, add more with Corpsehatch, and use the extra mana to reach big Eldrazi. A grindy midrange deck that wins the long game.',
+      },
+    ],
+  },
   M11: {
     setCode: 'M11',
     setName: 'Magic 2011',
