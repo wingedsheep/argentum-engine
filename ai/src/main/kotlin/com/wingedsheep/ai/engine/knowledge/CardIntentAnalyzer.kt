@@ -3395,7 +3395,7 @@ object CardIntentAnalyzer {
         // a keyword handed to one of our spells on the stack, read for what it does to the spell.
         // "This creature can block an additional creature this turn" (Coastline Chimera, Act of
         // Heroism's grant): a static handed out for a while reads as the static itself would — but
-        // only its extra-blocking half is taken here; every other granted static is its own shape
+        // only its extra-blocking and evasion halves are taken here; every other granted static is its own shape
         // (a forced attack, an activation lock, a cast permission) and stays unread until read.
         //
         // "Its activated abilities can't be activated" handed to another permanent for a while —
@@ -3415,7 +3415,10 @@ object CardIntentAnalyzer {
             else if (ability is PreventActivatedAbilities && StatePredicate.IsSource in ability.filter.statePredicates &&
                 hitsAnotherPermanent(effect.target)
             ) setOf(IntentTag.TAPPER)
-            else tagsOf(ability).filterTo(mutableSetOf()) { it == IntentTag.EXTRA_BLOCKING }
+            // An evasion static handed out — "gains \"This creature can't be blocked.\"" (Surge
+            // Engine), "can't be blocked by creatures with power 2 or less this turn" (Chomping
+            // Kavu) — is the evasion the printed static is.
+            else tagsOf(ability).filterTo(mutableSetOf()) { it == IntentTag.EXTRA_BLOCKING || it == IntentTag.EVASION_GRANT }
         }
         is GrantKeywordToSpellEffect ->
             runCatching { Keyword.valueOf(effect.keyword) }.getOrNull()?.let(::ownSpellKeywordTags) ?: emptySet()

@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.scripting.RemoveKeywordStatic
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import io.kotest.assertions.withClue
@@ -53,6 +54,15 @@ class CantBeBlockedRuleEffectTest : ScenarioTestBase() {
         }
     }
 
+    private val grounding = card("Test Grounding Field") {
+        manaCost = "{2}{W}"
+        typeLine = "Enchantment"
+        oracleText = "Creatures lose \"can't be blocked\" and can't have or gain it."
+        staticAbility {
+            ability = RemoveKeywordStatic(AbilityFlag.CANT_BE_BLOCKED.name, GroupFilter.AllCreatures, cantHaveOrGain = true)
+        }
+    }
+
     private val bruiser = card("Test Bruiser") {
         manaCost = "{1}{G}"
         typeLine = "Creature — Bear"
@@ -77,7 +87,7 @@ class CantBeBlockedRuleEffectTest : ScenarioTestBase() {
     }
 
     init {
-        cardRegistry.register(listOf(slip, massSlip, blank, bruiser, phantom, guard))
+        cardRegistry.register(listOf(slip, massSlip, blank, grounding, bruiser, phantom, guard))
 
         fun board(attacker: String = "Test Bruiser") = scenario()
             .withPlayers("Player", "Opponent")
@@ -122,6 +132,23 @@ class CantBeBlockedRuleEffectTest : ScenarioTestBase() {
             game.cast("Test Blank", "Test Bruiser")
             game.cast("Test Slip Through", "Test Bruiser")
             game.unblockable("Test Bruiser") shouldBe true
+            game.guardCantBlock("Test Bruiser")
+        }
+
+        test("a \"can't have or gain\" prohibition doesn't stop it — it grants no ability") {
+            val game = scenario()
+                .withPlayers("Player", "Opponent")
+                .withCardInHand(1, "Test Slip Through")
+                .withLandsOnBattlefield(1, "Island", 1)
+                .withCardOnBattlefield(1, "Test Bruiser", summoningSickness = false)
+                .withCardOnBattlefield(2, "Test Grounding Field")
+                .withCardOnBattlefield(2, "Test Guard")
+                .withActivePlayer(1)
+                .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                .build()
+            game.cast("Test Slip Through", "Test Bruiser")
+            game.unblockable("Test Bruiser") shouldBe true
+            game.guardCantBlock("Test Bruiser")
         }
 
         test("group: losing all abilities afterwards doesn't make a covered creature blockable") {

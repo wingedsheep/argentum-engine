@@ -12483,7 +12483,10 @@ in the declare-blockers step, even before the turn-based block action has comple
     rather than a gained ability: it is applied after Layer 6 settles, so the creature stays
     unblockable even if it loses all abilities, whichever effect is newer (Distortion Strike's
     ruling), and no "can't have or gain" prohibition stops it. A creature's *own* printed flag is
-    still an ability that "loses all abilities" removes.
+    still an ability that "loses all abilities" removes;
+  - a **quoted** grant — "gains \"This creature can't be blocked.\"" (Surge Engine) — hands the
+    creature an *ability*, so it is `Effects.GrantStaticAbility(CantBeBlocked(), target, duration)`,
+    which losing all abilities does take away. Don't spell it `GrantKeyword(CANT_BE_BLOCKED)`.
 
   Note also that **every ability in `BlockingStaticAbilities.kt` defaults `filter` to
   `GroupFilter.source()`**, where `ModifyStats` and `GrantKeyword` default to `attachedCreature()`.

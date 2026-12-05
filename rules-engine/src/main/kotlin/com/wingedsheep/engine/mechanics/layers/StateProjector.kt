@@ -382,7 +382,7 @@ class StateProjector {
             return effect.copy(affectedEntities = lockAffected(effect,
                 filterResolver.resolveAffectedEntities(state, effect.sourceId, filter, projectedValues, effect.controllerId)))
         }
-        val deferredCantBlock = mutableListOf<Pair<ContinuousEffect, Boolean>>()
+        val deferredRulesEffects = mutableListOf<Pair<ContinuousEffect, Boolean>>()
         val deferredCantAttack = mutableListOf<Pair<ContinuousEffect, Boolean>>()
         for (sortedEffect in postTypeEffects) {
             val effect = withKeywordSetResolved(sortedEffect)
@@ -411,10 +411,12 @@ class StateProjector {
             // damage … is determined by their power" is the same kind of rules effect.
             // "Can't be blocked" set by a resolved spell (Distortion Strike) is one too: it lands
             // after Layer 6, so a "loses all abilities" effect of any timestamp leaves it in place.
+            // Its CANT_BE_BLOCKED flag is therefore only visible after the P/T layers too — a
+            // keyword-reading filter or condition inside Layers 6–7 doesn't see it.
             if (effect.modification is Modification.SetCantBlock ||
                 effect.modification is Modification.SetCantBeBlocked ||
                 effect.modification is Modification.SetLethalDamageByPower) {
-                deferredCantBlock += effect to startedBeforeAbility
+                deferredRulesEffects += effect to startedBeforeAbility
                 continue
             }
             // "Can't attack" is a rules effect too (CR 613.11): applied once Layer 6 is settled, so
@@ -543,7 +545,7 @@ class StateProjector {
             return effect.copy(affectedEntities = lockAffected(effect,
                 filterResolver.resolveAffectedEntities(state, effect.sourceId, filter, projectedValues, effect.controllerId)))
         }
-        for ((effect, startedBeforeAbility) in deferredCantBlock) {
+        for ((effect, startedBeforeAbility) in deferredRulesEffects) {
             if (effect.fromStaticAbility && !startedBeforeAbility &&
                 effect.sourceId !in staticRemoveAllAbilitiesSources && !gainedAfterRemoval(effect) &&
                 projectedValues[effect.sourceId]?.lostAllAbilities == true) continue
