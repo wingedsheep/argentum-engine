@@ -738,6 +738,7 @@ object AiReadingAudit {
                 // again buys, which the simulation sees on the board.
                 (leaf is TapUntapEffect && !leaf.tap && leaf.target == EffectTarget.EnchantedPermanent &&
                     CardIntentAnalyzer.stealsItsHost(source, root)) ||
+                untapsFriendlyHost(leaf, source) ||
                 // A card exiled from our own graveyard is the price or fuel of what follows
                 // (Patchwork Crawler, Trove Warden), not an answer.
                 (leaf is MoveToZoneEffect &&
@@ -1385,6 +1386,24 @@ object AiReadingAudit {
      */
     private fun untapsOwnTarget(leaf: Effect, reqs: List<TargetRequirement>): Boolean =
         leaf is TapUntapEffect && !leaf.tap && TargetPolarityAnalyzer.ownSideCanFill(leaf.target, reqs)
+
+    /**
+     * "{2}{U}: Untap enchanted creature" (Crab Umbra), "untap equipped creature": [untapsOwnTarget]
+     * spelled through the attachment, when the host is ours — an Equipment's always is, an Aura's
+     * is when the AI reads the Aura as a gift (it then only ever enchants its own creature). The
+     * untap is vigilance on demand, worth what tapping the host again buys, which the simulation
+     * sees on the board. An untap through a curse (the host is theirs) stays flagged.
+     */
+    private fun untapsFriendlyHost(leaf: Effect, source: CardDefinition?): Boolean {
+        if (leaf !is TapUntapEffect || leaf.tap || source == null) return false
+        return when (leaf.target) {
+            EffectTarget.EquippedCreature -> source.isEquipment
+            EffectTarget.EnchantedCreature, EffectTarget.EnchantedPermanent ->
+                source.script.auraTarget != null &&
+                    TargetPolarityAnalyzer.forSpell(source).singleOrNull() == TargetPolarity.BENEFICIAL
+            else -> false
+        }
+    }
 
     /** A counter placed on a bound target slot that only a player can fill (see [needsNoIntent]'s player counters). */
     private fun countsOnAPlayerSlot(leaf: Effect, playerSlots: Set<String>): Boolean {

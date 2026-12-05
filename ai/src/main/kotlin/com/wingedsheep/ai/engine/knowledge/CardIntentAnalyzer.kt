@@ -525,8 +525,12 @@ object CardIntentAnalyzer {
         // Moving Auras onto a creature (Bruna) is no free equip: drop the Equipment-mover read
         // unless another ability really moves Equipment.
         if (IntentTag.EQUIPMENT_RELOCATION in tags) {
+            // Each root with the targets declared beside it, so a targeted Aura (Aura Finesse) is seen.
+            val slotTargets = slots.values.flatten().associate { it.effect to it.targets }
             val movers = roots.filter { attachesOthers(leavesWithForEach(it)) }
-            if (movers.isNotEmpty() && movers.all(::attachesOnlyAuras)) tags -= IntentTag.EQUIPMENT_RELOCATION
+            if (movers.isNotEmpty() && movers.all { attachesOnlyAuras(it, slotTargets[it].orEmpty()) }) {
+                tags -= IntentTag.EQUIPMENT_RELOCATION
+            }
         }
         // A replacing base P/T until end of turn is a body for this turn's fight, like a copy —
         // unless it is the setup for removal (a fight beside it), whose timing the removal owns.
@@ -725,10 +729,17 @@ object CardIntentAnalyzer {
      * is an Aura — Bruna, Light of Alabaster's "attach to it any number of Auras on the
      * battlefield". The attach leaf is the one free equips use, so without this the card would read
      * as an Equipment mover asking for the deck's Equipment; its fuel is Auras.
+     *
+     * So does one whose every moved object is a declared target only an Aura can fill — Aura
+     * Finesse's "attach target Aura you control to target creature": the kind moved is the target
+     * filter's, read off [targets], not the leaf's name.
      */
-    internal fun attachesOnlyAuras(effect: Effect): Boolean {
+    internal fun attachesOnlyAuras(effect: Effect, targets: List<TargetRequirement> = emptyList()): Boolean {
         val leaves = leavesWithForEach(effect)
         if (!attachesOthers(leaves)) return false
+        val moved = leaves.filterIsInstance<AttachTargetEquipmentToCreatureEffect>()
+            .filter { it.equipmentTarget != EffectTarget.Self }
+        if (moved.all { slotOf(it.equipmentTarget, targets)?.let(::namesOnlyAuras) == true }) return true
         val gathered = leaves.filterIsInstance<GatherCardsEffect>()
             .mapNotNull { (it.source as? CardSource.BattlefieldMatching)?.filter }
         return gathered.isNotEmpty() && gathered.all { filter ->
@@ -4205,6 +4216,13 @@ object CardIntentAnalyzer {
         target is EffectTarget.PipelineTarget ||
             TargetPolarityAnalyzer.targetsOwnSide(target, requirements) ||
             payoff.any { it is GainControlEffect && it.target == target }
+
+    /** Whether only an Aura can fill [requirement] ("target Aura you control"). */
+    private fun namesOnlyAuras(requirement: TargetRequirement): Boolean {
+        val filter = ((requirement as? TargetOther)?.baseRequirement ?: requirement) as? TargetObject ?: return false
+        if (filter.filter.alternatives.isNotEmpty()) return false
+        return filter.filter.baseFilter.cardPredicates.any { it is CardPredicate.HasSubtype && it.subtype == Subtype.AURA }
+    }
 
     /** The requirement [target] is bound to, or null when it names no declared slot. */
     private fun slotOf(target: EffectTarget, requirements: List<TargetRequirement>): TargetRequirement? = when (target) {

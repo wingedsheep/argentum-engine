@@ -3296,6 +3296,13 @@ object TargetPolarityAnalyzer {
                 readings += TargetPolarity.HARMFUL
                 continue
             }
+            // "Whenever this creature attacks, untap all lands you control" (Bear Umbra's grant):
+            // untapping a group of the trigger controller's own permanents is theirs to use again
+            // — mana after attacking, blockers after combat — never a cost to the holder.
+            if (untapsOwnGroup(leaf)) {
+                readings += TargetPolarity.BENEFICIAL
+                continue
+            }
             val classified = classify(leaf)
             val reading = when {
                 classified.isNotEmpty() -> classified.map { (target, polarity) ->
@@ -3359,6 +3366,14 @@ object TargetPolarityAnalyzer {
         }
         if (touchesWatched) return null
         return slotOf(watched, requirements)?.takeIf { it in objectSlots(requirements) }
+    }
+
+    /** A loop over a group of its controller's own permanents whose body only untaps each one. */
+    private fun untapsOwnGroup(leaf: Effect): Boolean {
+        val group = ((leaf as? ForEachEffect)?.space as? IterationSpace.Group)?.filter ?: return false
+        if (group.baseFilter.anyOf.isNotEmpty() || group.baseFilter.controllerPredicate != ControllerPredicate.ControlledByYou) return false
+        val body = EffectWalker.payoffLeaves(leaf.body)
+        return body.isNotEmpty() && body.all { it is TapUntapEffect && !it.tap && it.target == EffectTarget.IterationEntity }
     }
 
     private fun returnsItselfFromAGraveyard(leaf: Effect): Boolean =
