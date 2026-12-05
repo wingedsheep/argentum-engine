@@ -753,7 +753,13 @@ object TargetPolarityAnalyzer {
                 val top = leaf.source as? CardSource.TopOfLibrary
                 if (top != null) {
                     val slot = playerSlotOf(top.player, requirements)
-                    val reading = if (top.isMill) TargetPolarity.HARMFUL else libraryTopPolarity(setOf(leaf.storeAs), effect)
+                    // "Look at the top card of target player's library" (Merfolk Observer, Mishra's
+                    // Bauble) moves nothing: information, read like a look at their hand — only
+                    // worth having about someone else.
+                    val reading = if (top.isMill) TargetPolarity.HARMFUL else libraryTopPolarity(
+                        setOf(leaf.storeAs), effect,
+                        unmoved = TargetPolarity.HARMFUL.takeIf { !top.isScry && !top.isSurveil },
+                    )
                     if (reading != null) slot?.let { perSlot[it] += reading }
                 }
             }
@@ -1371,12 +1377,16 @@ object TargetPolarityAnalyzer {
      * The tokens are the controller's; the targeted players are only counted, not acted on, as a
      * draw sized by a target opponent's damage is (Knollspine Dragon). So each slot reads
      * [TargetPolarity.FLEXIBLE]: understood, and the simulation weighs who has the most to count.
-     * A token handed *to* a target player is [tokenGiftSlot]'s, not this.
+     * A token handed *to* a target player is [tokenGiftSlot]'s, not this. A draw for the controller
+     * sized by a target player's zone count reads the same way.
      */
     private fun measuredPlayerSlots(leaf: Effect, requirements: List<TargetRequirement>): List<Int> {
         val (controller, count) = when (leaf) {
             is CreateTokenEffect -> leaf.controller to leaf.count
             is InvestigateEffect -> leaf.controller to leaf.count
+            // "Draw cards equal to the number of cards in target opponent's hand" (Recurring
+            // Insight): the controller draws, sized by the player it counts.
+            is DrawCardsEffect -> leaf.target to leaf.count
             else -> return emptyList()
         }
         if (controller?.isSlot() == true) return emptyList()
@@ -1823,11 +1833,18 @@ object TargetPolarityAnalyzer {
      * opponent's library" (Maralen, Fae Ascendant). Cards that only leave for a graveyard, exile or
      * our hand are their loss, [TargetPolarity.HARMFUL]; some of them handed back to their own hand
      * makes it [TargetPolarity.FLEXIBLE] — which library it is worth digging depends on the cards.
-     * Null when nothing moves them out (a look, a reorder). The moves are read through gates
+     * Null when nothing moves them out (a reorder). Cards moved nowhere at all — "look at the top
+     * card of target player's library" (Merfolk Observer, Mishra's Bauble) — read as [unmoved]:
+     * the caller passes [TargetPolarity.HARMFUL] for a plain look, information only worth having
+     * about someone else, as a look at their hand ([LookAtTargetHandEffect]) is. The moves are read through gates
      * ([EffectWalker.payoffLeaves]): Tunnel Vision bins the pile only "if a card with the chosen
      * name is revealed this way".
      */
-    private fun libraryTopPolarity(collections: Set<String>, effect: Effect): TargetPolarity? {
+    private fun libraryTopPolarity(
+        collections: Set<String>,
+        effect: Effect,
+        unmoved: TargetPolarity? = null,
+    ): TargetPolarity? {
         val leaves = EffectWalker.payoffLeaves(effect)
         val names = HashSet(collections)
         do {
@@ -1836,8 +1853,10 @@ object TargetPolarityAnalyzer {
         } while (names.size != before)
         var taken = false
         var handedBack = false
-        for (move in leaves.filterIsInstance<MoveCollectionEffect>()) {
-            if (move.from !in names) continue
+        val moves = leaves.filterIsInstance<MoveCollectionEffect>().filter { it.from in names }
+        // Gathered and moved nowhere: only looked at. [unmoved] is the caller's reading of that.
+        if (moves.isEmpty()) return unmoved
+        for (move in moves) {
             val to = move.destination as? CardDestination.ToZone ?: continue
             when {
                 to.zone == Zone.GRAVEYARD || to.zone == Zone.EXILE -> taken = true
@@ -3830,11 +3849,20 @@ object TargetPolarityAnalyzer {
      * the Woods) does: every payoff is a gift to the attachment's own controller, collected each
      * time the host blocks. Its controller chooses its blocks, so on our creature we cash it in at
      * will, while an opponent's creature only blocks when that suits them — the slot belongs on one
-     * of ours, as a gain off the host's damage does ([hostDamageTriggerReadings]).
+     * of ours, as a gain off the host's damage does ([hostDamageTriggerReadings]). Attacking is the
+     * host controller's choice too, so "whenever enchanted creature attacks or blocks, you gain 4
+     * life" (Luminous Wake, an [EventPattern.AnyOf] of the two) reads the same way.
      */
     private fun hostBlockPayoffReadings(ability: TriggeredAbility): List<TargetPolarity> {
-        if (ability.binding != TriggerBinding.ATTACHED || ability.trigger !is EventPattern.BlockEvent) return emptyList()
+        if (ability.binding != TriggerBinding.ATTACHED || !hostChosenCombatEvent(ability.trigger)) return emptyList()
         return if (servesController(ability.effect)) listOf(TargetPolarity.BENEFICIAL) else emptyList()
+    }
+
+    /** An attack or block — or any mix of the two — whose host's controller decides whether it happens. */
+    private fun hostChosenCombatEvent(trigger: EventPattern): Boolean = when (trigger) {
+        is EventPattern.BlockEvent, is EventPattern.AttackEvent -> true
+        is EventPattern.AnyOf -> trigger.events.isNotEmpty() && trigger.events.all(::hostChosenCombatEvent)
+        else -> false
     }
 
     /**
