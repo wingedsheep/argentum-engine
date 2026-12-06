@@ -145,12 +145,12 @@ class AiReadingByAbilityTest : FunSpec({
         AiReadingAudit.audit(card("Dizzy Spell")).map { it.key }.filter { "ModifyStatsEffect" in it } shouldBe emptyList()
     }
 
-    test("an upkeep cost its controller pays or sacrifices for needs no intent, but an opponent's tax on our draw stays flagged") {
+    test("an upkeep cost its controller pays or sacrifices for needs no intent, and an opponent's tax on our draw reads as the draw") {
         val djinn = AiReadingAudit.read(card("Drifting Djinn"))
         djinn.readFully shouldBe true
         djinn.abilities.single { it.ability.kind == AbilityKind.TRIGGERED }
             .findings.single { it.check == Check.INTENT }.reason shouldContain "needs no intent"
-        AiReadingAudit.audit(card("Rhystic Study")).map { it.key } shouldBe listOf("intent: PayOrSufferEffect")
+        AiReadingAudit.audit(card("Rhystic Study")).map { it.key } shouldBe emptyList()
     }
 
     test("setting a player's life total needs no intent, like the gain or loss it is") {

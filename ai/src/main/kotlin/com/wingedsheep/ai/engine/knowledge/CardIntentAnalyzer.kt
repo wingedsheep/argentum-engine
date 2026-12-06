@@ -1134,9 +1134,13 @@ object CardIntentAnalyzer {
      * sacrifice they pay is the edict ([ForceSacrificeEffect]) it amounts to, life they pay is the
      * life they lose, and a suffer aimed at the payer reads as aimed at an opponent.
      *
+     * A mana payment is a tax, not a branch: whether the payer spends the mana (tempo they lose)
+     * or takes the suffer, the card is for the suffer — Rhystic Study is card draw, Smothering Tithe
+     * ramp, Kazuul a token maker, Isolation Cell a drain. The tax only discounts how often the payoff
+     * lands, which the simulation prices when the trigger resolves.
+     *
      * Null — the clause stays an unread leaf — when it is paid by our controller (an upkeep cost),
-     * and when the suffer or any cost reads as nothing for us: a mana tax (Rhystic Study) the payer
-     * can always buy their way out of.
+     * and when the suffer or any non-mana cost reads as nothing for us.
      */
     private fun opponentPunisherLeaves(punisher: PayOrSufferEffect, requirements: List<TargetRequirement>): List<Effect>? {
         if (!paidByAnOpponent(punisher.player, null)) return null
@@ -1148,16 +1152,10 @@ object CardIntentAnalyzer {
                 else -> leaf
             }
         }
-        // A mana payment is a leaf we can't read — except when the suffer only hurts the payer
-        // ("that player loses 2 life unless they pay {2}", Isolation Cell): then either way out
-        // costs them, and the card is for the suffer. Off a payoff of ours (Rhystic Study's draw)
-        // the payer buys it away, so the clause stays unread.
-        val sufferHitsPayer = suffer.isNotEmpty() && suffer.all { leaf ->
-            (leaf is LoseLifeEffect && leaf.target == opponent) || (leaf is DealDamageEffect && leaf.target == opponent)
-        }
+        // A mana payment is the tax on the suffer, not a branch of its own (see above): it drops out.
         val payments = paymentOptions(punisher.cost).mapNotNull { option ->
             paymentLeaf(option, opponent)
-                ?: if (sufferHitsPayer && option is PayCost.Atom && option.atom is CostAtom.Mana) null else return null
+                ?: if (option is PayCost.Atom && option.atom is CostAtom.Mana) null else return null
         }
         val branches = listOf(suffer) + payments.map(::listOf)
         return if (branches.all { leaves -> leaves.any { tagsOf(it).isNotEmpty() } }) branches.flatten() else null
@@ -2418,8 +2416,11 @@ object CardIntentAnalyzer {
     private fun paidByAnOpponent(payer: EffectTarget, eachPlayer: Player?): Boolean = when (payer) {
         is EffectTarget.ContextTarget, is EffectTarget.BoundVariable -> true
         is EffectTarget.PlayerRef -> payer.player in OPPONENT_PLAYERS || payer.player == Player.EnchantedPlayer ||
-            payer.player == Player.TriggeringPlayer ||
+            payer.player == Player.TriggeringPlayer || payer.player == Player.ControllerOfTriggeringEntity ||
             (payer.player == Player.You && eachPlayer != null && !includesYou(eachPlayer))
+        // "Unless that creature's controller pays {3}" (Kazuul): the controller of whatever triggered
+        // it, an opponent's attacker or damage source — like [Player.TriggeringPlayer].
+        EffectTarget.ControllerOfTriggeringEntity -> true
         EffectTarget.Controller -> eachPlayer != null && !includesYou(eachPlayer)
         else -> false
     }

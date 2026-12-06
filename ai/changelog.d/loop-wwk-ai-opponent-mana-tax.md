@@ -1,0 +1,1 @@
+- The AI reads an opponent's mana tax on its payoff ("… unless that player pays {N}": Rhystic Study, Mystic Remora, Smothering Tithe, Kazuul, Scarwood Bandits) as that payoff — card draw, tokens, a steal aimed at the opponent's artifact — instead of an unread ability.
