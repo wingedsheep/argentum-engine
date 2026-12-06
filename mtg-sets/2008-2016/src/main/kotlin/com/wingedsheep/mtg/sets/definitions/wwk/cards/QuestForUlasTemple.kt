@@ -42,12 +42,14 @@ val QuestForUlasTemple = card("Quest for Ula's Temple") {
         optional = true
         effect = Effects.Pipeline {
             val looked = gather(CardSource.TopOfLibrary(1))
-            val creatures = filter(looked, GameObjectFilter.Creature)
+            // showAllCards: you see the top card even when it isn't a creature (nothing selectable).
             val revealed = chooseUpTo(
                 1,
-                from = creatures,
+                from = looked,
+                filter = GameObjectFilter.Creature,
                 selectedLabel = "Reveal it and put a quest counter",
-                remainderLabel = "Keep it hidden"
+                remainderLabel = "Keep it hidden",
+                showAllCards = true
             )
             reveal(revealed, revealToSelf = false)
             ifNotEmpty(revealed) {

@@ -1,2 +1,1 @@
-- #TBD Reads a search of an opponent's library whose find we may play this turn from a combat-damage trigger (Thada Adel, Acquisitor) as a tutor
-- #TBD Casts land-animating Auras (the Zendikons) on its own lands, reading them as a creature gained, and reads a dies trigger that returns the dead card to hand as recursion instead of removal
+- #TBD Reads a stolen-library search it may play from (Thada Adel) as a tutor, and casts land-animating Auras (the Zendikons) on its own lands instead of reading them as removal

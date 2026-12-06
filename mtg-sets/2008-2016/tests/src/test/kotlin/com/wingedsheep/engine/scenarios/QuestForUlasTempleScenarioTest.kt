@@ -19,7 +19,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
  * Quest for Ula's Temple (WWK #35).
  *
  * Proves the upkeep look: a creature card on top may be revealed for a quest counter and stays on
- * top either way, a non-creature offers nothing; and the end-step intervening "if" (three quest
+ * top either way, a non-creature is shown but can't be revealed; and the end-step intervening "if" (three quest
  * counters) gating a Kraken/Leviathan/Octopus/Serpent put from hand.
  */
 class QuestForUlasTempleScenarioTest : ScenarioTestBase() {
@@ -87,14 +87,21 @@ class QuestForUlasTempleScenarioTest : ScenarioTestBase() {
                 topOfLibrary(game) shouldBe serpent
             }
 
-            test("a non-creature card on top offers no reveal and adds no counter") {
+            test("a non-creature card on top is shown but can't be revealed, and adds no counter") {
                 val game = upkeepGame("Island")
                 val quest = game.findPermanent("Quest for Ula's Temple").shouldNotBeNull()
 
                 game.answerYesNo(true).error shouldBe null
                 game.resolveStack()
 
-                (game.state.pendingDecision is SelectCardsDecision) shouldBe false
+                val look = game.state.pendingDecision
+                look.shouldBeInstanceOf<SelectCardsDecision>()
+                withClue("the looked-at Island is shown but nothing is selectable") {
+                    look.options.size shouldBe 0
+                }
+                game.selectCards(emptyList()).error shouldBe null
+                game.resolveStack()
+
                 questCounters(game, quest) shouldBe 0
             }
 

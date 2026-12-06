@@ -3686,14 +3686,8 @@
                                 "storeAs": "gathered0"
                             },
                             {
-                                "type": "FilterCollection",
-                                "from": "gathered0",
-                                "filter": "creature",
-                                "storeMatching": "matching1"
-                            },
-                            {
                                 "type": "SelectFromCollection",
-                                "from": "matching1",
+                                "from": "gathered0",
                                 "selection": {
                                     "type": "ChooseUpTo",
                                     "count": {
@@ -3701,18 +3695,20 @@
                                         "amount": 1
                                     }
                                 },
-                                "storeSelected": "selected2",
+                                "filter": "creature",
+                                "storeSelected": "selected1",
                                 "selectedLabel": "Reveal it and put a quest counter",
-                                "remainderLabel": "Keep it hidden"
+                                "remainderLabel": "Keep it hidden",
+                                "showAllCards": true
                             },
                             {
                                 "type": "RevealCollection",
-                                "from": "selected2",
+                                "from": "selected1",
                                 "revealToSelf": false
                             },
                             {
                                 "type": "ConditionalOnCollection",
-                                "collection": "selected2",
+                                "collection": "selected1",
                                 "ifNotEmpty": {
                                     "type": "AddCounters",
                                     "counterType": "QUEST",
