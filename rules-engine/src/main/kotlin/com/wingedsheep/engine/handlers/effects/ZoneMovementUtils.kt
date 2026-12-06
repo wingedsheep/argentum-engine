@@ -120,7 +120,12 @@ data class ZoneChangeRedirectResult(
             when (placement) {
                 com.wingedsheep.sdk.scripting.effects.ZonePlacement.Bottom -> LibraryPlacement.Bottom
                 com.wingedsheep.sdk.scripting.effects.ZonePlacement.Shuffled -> LibraryPlacement.Shuffled
-                else -> null
+                com.wingedsheep.sdk.scripting.effects.ZonePlacement.Default -> null
+                // Rejected by RedirectZoneChange's init; listed so a new value can't silently mean "top".
+                com.wingedsheep.sdk.scripting.effects.ZonePlacement.Top,
+                com.wingedsheep.sdk.scripting.effects.ZonePlacement.Tapped,
+                com.wingedsheep.sdk.scripting.effects.ZonePlacement.TappedAndAttacking ->
+                    error("RedirectZoneChange cannot place a card $placement")
             }
     }
 }
