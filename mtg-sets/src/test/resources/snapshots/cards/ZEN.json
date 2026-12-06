@@ -357,6 +357,135 @@
     "colorIdentityOverride": []
 }
 
+// Armament Master
+{
+    "name": "Armament Master",
+    "manaCost": "{W}{W}",
+    "typeLine": "Creature — Kor Soldier",
+    "oracleText": "Other Kor creatures you control get +2/+2 for each Equipment attached to this creature.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantDynamicStats",
+                "filter": {
+                    "baseFilter": "creature Kor ctrl:you",
+                    "excludeSelf": true
+                },
+                "powerBonus": {
+                    "type": "Multiply",
+                    "amount": {
+                        "type": "EntityProperty",
+                        "entity": "Self",
+                        "numericProperty": {
+                            "type": "AttachmentCount",
+                            "kind": "EQUIPMENT"
+                        }
+                    },
+                    "multiplier": 2
+                },
+                "toughnessBonus": {
+                    "type": "Multiply",
+                    "amount": {
+                        "type": "EntityProperty",
+                        "entity": "Self",
+                        "numericProperty": {
+                            "type": "AttachmentCount",
+                            "kind": "EQUIPMENT"
+                        }
+                    },
+                    "multiplier": 2
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "1",
+        "rarity": "RARE",
+        "artist": "Steven Belledin",
+        "flavorText": "\"We prepare for the known with daggers, rations, rope, and pitons. But we also prepare for the unknown with billycat tails, pikku roots, hedron chips . . .\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/7/975f7752-e981-4046-ae9b-90b20db6b23a.jpg?1783942176"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Arrow Volley Trap
+{
+    "name": "Arrow Volley Trap",
+    "manaCost": "{3}{W}{W}",
+    "typeLine": "Instant — Trap",
+    "oracleText": "If four or more creatures are attacking, you may pay {1}{W} rather than pay this spell's mana cost.\nArrow Volley Trap deals 5 damage divided as you choose among any number of target attacking creatures.",
+    "script": {
+        "spellEffect": {
+            "type": "DividedDamage",
+            "totalDamage": 5,
+            "maxTargets": 5
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "unlimited": true,
+                "filter": {
+                    "baseFilter": "creature attacking"
+                },
+                "id": "t0",
+                "dynamicMaxCount": {
+                    "type": "Fixed",
+                    "amount": 5
+                }
+            }
+        ],
+        "selfAlternativeCost": {
+            "manaCost": "{1}{W}",
+            "condition": {
+                "type": "Compare",
+                "left": {
+                    "type": "AggregateBattlefield",
+                    "player": "Each",
+                    "filter": "creature attacking"
+                },
+                "operator": "GTE",
+                "right": {
+                    "type": "Fixed",
+                    "amount": 4
+                }
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "2",
+        "rarity": "UNCOMMON",
+        "artist": "Steve Argyle",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/9/d94d5ae2-4d37-4c5f-b490-e578297d87c2.jpg?1783942176",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "You may ignore a Trap's alternative cost condition and simply cast it for its normal mana cost. This is true even if its alternative cost condition has been met."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "Casting a Trap by paying its alternative cost doesn't change its mana cost or mana value. The only difference is the cost you actually pay."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "Effects that increase or reduce the cost to cast a Trap will apply to whichever cost you chose to pay."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "You divide the damage as you cast Arrow Volley Trap, not as it resolves. Each target must be assigned at least 1 damage."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Baloth Woodcrasher
 {
     "name": "Baloth Woodcrasher",
@@ -1070,6 +1199,98 @@
     ]
 }
 
+// Bold Defense
+{
+    "name": "Bold Defense",
+    "manaCost": "{2}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Kicker {3}{W} (You may pay an additional {3}{W} as you cast this spell.)\nCreatures you control get +1/+1 until end of turn. If this spell was kicked, instead creatures you control get +2/+2 and gain first strike until end of turn.",
+    "keywordAbilities": [
+        {
+            "type": "Kicker",
+            "manaCost": "{3}{W}"
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "Gated",
+            "gate": {
+                "type": "Gate.WhenCondition",
+                "condition": "WasKicked"
+            },
+            "then": {
+                "type": "Composite",
+                "effects": [
+                    {
+                        "type": "ForEach",
+                        "space": {
+                            "type": "IterationSpace.Group",
+                            "filter": {
+                                "baseFilter": "creature ctrl:you"
+                            }
+                        },
+                        "body": {
+                            "type": "ModifyStats",
+                            "powerModifier": {
+                                "type": "Fixed",
+                                "amount": 2
+                            },
+                            "toughnessModifier": {
+                                "type": "Fixed",
+                                "amount": 2
+                            },
+                            "target": "IterationEntity"
+                        }
+                    },
+                    {
+                        "type": "ForEach",
+                        "space": {
+                            "type": "IterationSpace.Group",
+                            "filter": {
+                                "baseFilter": "creature ctrl:you"
+                            }
+                        },
+                        "body": {
+                            "type": "GrantKeyword",
+                            "keyword": "FIRST_STRIKE",
+                            "target": "IterationEntity"
+                        }
+                    }
+                ]
+            },
+            "otherwise": {
+                "type": "ForEach",
+                "space": {
+                    "type": "IterationSpace.Group",
+                    "filter": {
+                        "baseFilter": "creature ctrl:you"
+                    }
+                },
+                "body": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": "IterationEntity"
+                }
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "3",
+        "artist": "Scott Chou",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/f/5f657723-dd5d-4786-9d9b-ac7ed279615a.jpg?1783942176"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Brave the Elements
 {
     "name": "Brave the Elements",
@@ -1296,6 +1517,99 @@
     "colorIdentityOverride": []
 }
 
+// Celestial Mantle
+{
+    "name": "Celestial Mantle",
+    "manaCost": "{3}{W}{W}{W}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature gets +3/+3.\nWhenever enchanted creature deals combat damage to a player, double its controller's life total.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Celestial Mantle:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "binding": "ATTACHED",
+                "effect": {
+                    "type": "SetLifeTotal",
+                    "amount": {
+                        "type": "Multiply",
+                        "amount": {
+                            "type": "LifeTotal",
+                            "player": {
+                                "type": "ControllerOf",
+                                "targetDescription": "enchanted creature",
+                                "entity": "DamageSource"
+                            }
+                        },
+                        "multiplier": 2
+                    },
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": {
+                            "type": "ControllerOf",
+                            "targetDescription": "enchanted creature",
+                            "entity": "DamageSource"
+                        }
+                    }
+                },
+                "descriptionOverride": "Whenever enchanted creature deals combat damage to a player, double its controller's life total."
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 3,
+                "toughnessBonus": 3
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "6",
+        "rarity": "RARE",
+        "artist": "Steve Argyle",
+        "flavorText": "Upon such armor, even a mountain would break.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/5/4599c159-386e-4b13-a386-185924333fc5.jpg?1783942176",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "In a Two-Headed Giant game, Celestial Mantle's essentially doubles the team's life total. Specifically, the triggered ability will affect one player's life total, and then the team's life total is adjusted by the amount of life the player gains as a result of this ability. Suppose a creature enchanted by Celestial Mantle deals combat damage to an opponent, and that creature's controller's team has 11 life. That player then has 11 life, so it's doubled to 22, for a net gain of 11 life. The team's life total becomes 22 (11 + 11)."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "At the time the ability triggers, determine which creature Celestial Mantle is enchanting. As the ability resolves, determine who currently controls that creature (or, if it's no longer on the battlefield, determine who controlled it when it left). That's the player whose life total is doubled. It doesn't matter who controls Celestial Mantle, who controlled the creature at the time the ability triggered, or what creature Celestial Mantle enchants at the time the ability resolves."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If a creature dealing combat damage at the same time as the enchanted creature has lifelink, the life gained due to lifelink happens before Celestial Mantle's triggered ability resolves."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If the enchanted creature's controller has a life total below 0 (which is possible if that player controls Platinum Angel, for example), Celestial Mantle's triggered ability multiplies that number by two. For example, if the player had -4 life, that player's life total becomes -8."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If a player's life total is doubled, that player actually gains or loses the necessary amount of life. For example, if the life total of the enchanted creature's controller is 14 when Celestial Mantle's triggered ability resolves, the ability causes that player to gain 14 life. Other cards that interact with life gain or life loss will interact with this effect accordingly."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Cliff Threader
 {
     "name": "Cliff Threader",
@@ -1377,6 +1691,56 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Conqueror's Pledge
+{
+    "name": "Conqueror's Pledge",
+    "manaCost": "{2}{W}{W}{W}",
+    "typeLine": "Sorcery",
+    "oracleText": "Kicker {6} (You may pay an additional {6} as you cast this spell.)\nCreate six 1/1 white Kor Soldier creature tokens. If this spell was kicked, create twelve of those tokens instead.",
+    "keywordAbilities": [
+        {
+            "type": "Kicker",
+            "manaCost": "{6}"
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "CreateToken",
+            "count": {
+                "type": "Conditional",
+                "condition": "WasKicked",
+                "ifTrue": {
+                    "type": "Fixed",
+                    "amount": 12
+                },
+                "ifFalse": {
+                    "type": "Fixed",
+                    "amount": 6
+                }
+            },
+            "power": 1,
+            "toughness": 1,
+            "colors": [
+                "WHITE"
+            ],
+            "creatureTypes": [
+                "Kor",
+                "Soldier"
+            ],
+            "imageUri": "https://cards.scryfall.io/normal/front/d/9/d9623e74-3b94-4842-903f-ed52931bdf6a.jpg?1783942179"
+        }
+    },
+    "metadata": {
+        "collectorNumber": "8",
+        "rarity": "RARE",
+        "artist": "Kev Walker",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/a/1af1844a-601a-48c1-bf96-921d2d2e2aa1.jpg?1783942175"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -3972,6 +4336,56 @@
     ]
 }
 
+// Iona, Shield of Emeria
+{
+    "name": "Iona, Shield of Emeria",
+    "manaCost": "{6}{W}{W}{W}",
+    "typeLine": "Legendary Creature — Angel",
+    "oracleText": "Flying\nAs Iona enters, choose a color.\nYour opponents can't cast spells of the chosen color.",
+    "creatureStats": {
+        "power": 7,
+        "toughness": 7
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "PlayersCantCastSpells",
+                "spellFilter": {
+                    "cardPredicates": [
+                        "SharesChosenColorWithSource"
+                    ]
+                }
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithChoice",
+                "choiceType": "COLOR"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "13",
+        "rarity": "MYTHIC",
+        "artist": "Jason Chan",
+        "flavorText": "No more shall the righteous cower before evil.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/2/62458cfe-7231-4e09-b398-9c4d9330d08e.jpg?1783942173",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "Iona's third ability includes permanent spells (artifacts, creatures, enchantments, and planeswalkers), not just instant and sorcery spells. It does not include lands or abilities (such as cycling or unearth)."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "Once the color is chosen, it's too late for opponents to respond by casting spells of that color. Iona is not yet in the battlefield at the time the color is chosen, so, for example, there's no way for an opponent to destroy it by casting Doom Blade if the chosen color is black."
+            }
+        ]
+    }
+}
+
 // Ior Ruin Expedition
 {
     "name": "Ior Ruin Expedition",
@@ -4048,6 +4462,79 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Journey to Nowhere
+{
+    "name": "Journey to Nowhere",
+    "manaCost": "{1}{W}",
+    "typeLine": "Enchantment",
+    "oracleText": "When this enchantment enters, exile target creature.\nWhen this enchantment leaves the battlefield, return the exiled card to the battlefield under its owner's control.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Journey to Nowhere:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "ExileUntilLeaves",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            },
+            {
+                "id": "Journey to Nowhere:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": "FromLinkedExile",
+                            "storeAs": "linked_return"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "linked_return",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            },
+                            "underOwnersControl": true
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "14",
+        "artist": "Warren Mahy",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/9/09cfe585-8a55-4b27-89e0-dfb6946fe1f3.jpg?1783942173",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "If Journey to Nowhere leaves the battlefield before its first ability has resolved, its second ability will trigger and do nothing. Then its first ability will resolve and exile the targeted creature forever."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -4155,6 +4642,60 @@
         "collectorNumber": "216",
         "artist": "James Paick",
         "imageUri": "https://cards.scryfall.io/normal/front/a/7/a776decb-cdb5-4f41-8a3a-c0cece18eb35.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Kabira Evangel
+{
+    "name": "Kabira Evangel",
+    "manaCost": "{2}{W}",
+    "typeLine": "Creature — Human Cleric Ally",
+    "oracleText": "Whenever this creature or another Ally you control enters, you may choose a color. If you do, Allies you control gain protection from the chosen color until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Kabira Evangel:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "permanent Ally ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "ChooseColorThen",
+                        "then": {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Group",
+                                "filter": {
+                                    "baseFilter": "permanent Ally ctrl:you"
+                                }
+                            },
+                            "body": {
+                                "type": "GrantProtectionFromChosenColor",
+                                "target": "IterationEntity"
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "15",
+        "rarity": "RARE",
+        "artist": "Eric Deschamps",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/7/57f05d96-42d5-4e1d-a9c6-229a3f42dda9.jpg?1783942172"
     },
     "colorIdentityOverride": [
         "WHITE"
@@ -4716,6 +5257,52 @@
     ]
 }
 
+// Kor Duelist
+{
+    "name": "Kor Duelist",
+    "manaCost": "{W}",
+    "typeLine": "Creature — Kor Soldier",
+    "oracleText": "As long as this creature is equipped, it has double strike. (It deals both first-strike and regular combat damage.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantKeyword",
+                    "keyword": "DOUBLE_STRIKE",
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": {
+                        "statePredicates": [
+                            "IsEquipped"
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "19",
+        "rarity": "UNCOMMON",
+        "artist": "Izzy",
+        "flavorText": "\"Swords cannot reach far enough. Chains cannot strike hard enough. An eternal dilemma, but a simple one.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/f/4fd1af74-ba3b-4528-9490-99edd54e9fe1.jpg?1783942172"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Kor Hookmaster
 {
     "name": "Kor Hookmaster",
@@ -4770,6 +5357,69 @@
         "artist": "Wayne Reynolds",
         "flavorText": "\"For us, a rope represents the ties that bind the kor. For you, it's more literal.\"",
         "imageUri": "https://cards.scryfall.io/normal/front/6/8/68ad3199-c202-4b71-8a36-53547e70c39b.jpg?1783942172"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Kor Outfitter
+{
+    "name": "Kor Outfitter",
+    "manaCost": "{W}{W}",
+    "typeLine": "Creature — Kor Soldier",
+    "oracleText": "When this creature enters, you may attach target Equipment you control to target creature you control.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Kor Outfitter:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AttachTargetEquipmentToCreature",
+                        "equipmentTarget": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "creatureTarget": {
+                            "type": "BoundVariable",
+                            "name": "t1"
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "artifact Equipment ctrl:you"
+                    },
+                    "id": "t0"
+                },
+                "additionalTargetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        },
+                        "id": "t1"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "21",
+        "artist": "Kieran Yanner",
+        "flavorText": "\"We take only what we need to survive. Believe me, you will need this.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/0/00006596-1166-4a79-8443-ca9f82e6db4e.jpg?1783942171"
     },
     "colorIdentityOverride": [
         "WHITE"
@@ -6334,6 +6984,55 @@
     }
 }
 
+// Noble Vestige
+{
+    "name": "Noble Vestige",
+    "manaCost": "{2}{W}",
+    "typeLine": "Creature — Spirit",
+    "oracleText": "Flying\n{T}: Prevent the next 1 damage that would be dealt to target player or planeswalker this turn.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Noble Vestige:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "PreventDamageShield",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayerOrPlaneswalker",
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "29",
+        "artist": "Jason Chan",
+        "flavorText": "Most spirits are chained to this world by their despair, but he remains tethered by his hope for better days.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/a/dae1e55c-bdf2-4327-9f97-032c2c3c7d0c.jpg?1783942170"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Ob Nixilis, the Fallen
 {
     "name": "Ob Nixilis, the Fallen",
@@ -6887,6 +7586,84 @@
     ]
 }
 
+// Pitfall Trap
+{
+    "name": "Pitfall Trap",
+    "manaCost": "{2}{W}",
+    "typeLine": "Instant — Trap",
+    "oracleText": "If exactly one creature is attacking, you may pay {W} rather than pay this spell's mana cost.\nDestroy target attacking creature without flying.",
+    "script": {
+        "spellEffect": {
+            "type": "MoveToZone",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "destination": "Graveyard",
+            "byDestruction": true
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "NotKeyword",
+                                "keyword": "FLYING"
+                            }
+                        ],
+                        "statePredicates": [
+                            "IsAttacking"
+                        ]
+                    }
+                },
+                "id": "t0"
+            }
+        ],
+        "selfAlternativeCost": {
+            "manaCost": "{W}",
+            "condition": {
+                "type": "Compare",
+                "left": {
+                    "type": "AggregateBattlefield",
+                    "player": "Each",
+                    "filter": "creature attacking"
+                },
+                "operator": "EQ",
+                "right": {
+                    "type": "Fixed",
+                    "amount": 1
+                }
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "32",
+        "rarity": "UNCOMMON",
+        "artist": "Franz Vohwinkel",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/8/2823d9a5-dd2f-4e6a-8e3d-554c4204aa32.jpg?1783942168",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "You may ignore a Trap's alternative cost condition and simply cast it for its normal mana cost. This is true even if its alternative cost condition has been met."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "Casting a Trap by paying its alternative cost doesn't change its mana cost or mana value. The only difference is the cost you actually pay."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "Effects that increase or reduce the cost to cast a Trap will apply to whichever cost you chose to pay."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Plated Geopede
 {
     "name": "Plated Geopede",
@@ -7326,6 +8103,143 @@
     ]
 }
 
+// Quest for the Holy Relic
+{
+    "name": "Quest for the Holy Relic",
+    "manaCost": "{W}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever you cast a creature spell, you may put a quest counter on this enchantment.\nRemove five quest counters from this enchantment and sacrifice it: Search your library for an Equipment card, put it onto the battlefield, attach it to a creature you control, then shuffle.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Quest for the Holy Relic:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AddCounters",
+                        "counterType": "QUEST",
+                        "count": 1,
+                        "target": "Self"
+                    }
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Quest for the Holy Relic:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomRemoveCounters",
+                                "counterType": "QUEST",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 5
+                                },
+                                "self": true
+                            }
+                        },
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Library",
+                                "filter": "Equipment"
+                            },
+                            "storeAs": "gathered0",
+                            "search": true
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected1",
+                            "prompt": "Search your library for an Equipment card to put onto the battlefield"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            },
+                            "storeMovedAs": "moved2"
+                        },
+                        {
+                            "type": "ConditionalOnCollection",
+                            "collection": "moved2",
+                            "ifNotEmpty": {
+                                "type": "AttachToChosenHost",
+                                "attachment": {
+                                    "type": "PipelineTarget",
+                                    "collectionName": "moved2"
+                                },
+                                "hostFilter": {
+                                    "cardPredicates": [
+                                        "IsCreature"
+                                    ],
+                                    "controllerPredicate": "ControlledByYou"
+                                }
+                            }
+                        },
+                        "ShuffleLibrary",
+                        "EmitLibrarySearchedEvent"
+                    ]
+                },
+                "descriptionOverride": "Remove five quest counters from this enchantment and sacrifice it: Search your library for an Equipment card, put it onto the battlefield, attach it to a creature you control, then shuffle."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "33",
+        "rarity": "UNCOMMON",
+        "artist": "Greg Staples",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/0/00d6b8bb-ec11-4ded-a7fc-fa4ea0bb96cc.jpg?1783942168",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "If you cast a creature spell, Quest for the Holy Relic's triggered ability triggers and goes on the stack on top of it. The triggered ability will resolve before the spell does."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "The activated ability doesn't target the creature the Equipment will be attached to. It may be attached to a creature with shroud, for example. You don't choose which creature it will be attached to until you actually attach it. Once you choose which creature to attach it to, it's too late for players to respond."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "You may activate Quest for the Holy Relic's activated ability even if you control no creatures, or you control no creatures that can be equipped. In that case, you'll simply put the Equipment card you find onto the battlefield without attaching it to anything."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Rampaging Baloths
 {
     "name": "Rampaging Baloths",
@@ -7372,6 +8286,86 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Ravenous Trap
+{
+    "name": "Ravenous Trap",
+    "manaCost": "{2}{B}{B}",
+    "typeLine": "Instant — Trap",
+    "oracleText": "If an opponent had three or more cards put into their graveyard from anywhere this turn, you may pay {0} rather than pay this spell's mana cost.\nExile target player's graveyard.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Graveyard",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "gathered0",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Exile",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ],
+        "selfAlternativeCost": {
+            "manaCost": "{0}",
+            "condition": {
+                "type": "Compare",
+                "left": {
+                    "type": "GreatestAmongPlayers",
+                    "players": "EachOpponent",
+                    "inner": {
+                        "type": "TurnTracking",
+                        "player": "You",
+                        "tracker": "CARDS_PUT_INTO_GRAVEYARD"
+                    }
+                },
+                "operator": "GTE",
+                "right": {
+                    "type": "Fixed",
+                    "amount": 3
+                }
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "109",
+        "rarity": "UNCOMMON",
+        "artist": "Cyril Van Der Haegen",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/4/f4540013-11f9-4a8b-ad54-61f467f04756.jpg?1783942149",
+        "rulings": [
+            {
+                "date": "2020-08-07",
+                "text": "To determine the total cost of a spell, start with the mana cost or alternative cost you're paying (such as Ravenous Trap's alternative cost), add any cost increases, then apply any cost reductions. The mana value of the spell remains unchanged, no matter what the total cost to cast it was."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -9084,6 +10078,89 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Sunspring Expedition
+{
+    "name": "Sunspring Expedition",
+    "manaCost": "{W}",
+    "typeLine": "Enchantment",
+    "oracleText": "Landfall — Whenever a land you control enters, you may put a quest counter on this enchantment.\nRemove three quest counters from this enchantment and sacrifice it: You gain 8 life.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Sunspring Expedition:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "land ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AddCounters",
+                        "counterType": "QUEST",
+                        "count": 1,
+                        "target": "Self"
+                    }
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Sunspring Expedition:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomRemoveCounters",
+                                "counterType": "QUEST",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                },
+                                "self": true
+                            }
+                        },
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 8
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "37",
+        "artist": "Chris J. Anderson",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/0/b0811c4c-9e91-4785-b3d2-e4221c5d92d8.jpg?1783942168",
+        "rulings": [
+            {
+                "date": "2024-11-08",
+                "text": "A landfall ability triggers whenever a land you control enters for any reason. It triggers whenever you play a land, as well as whenever a spell or ability puts a land onto the battlefield under your control."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "A landfall ability doesn't trigger if a permanent already on the battlefield becomes a land."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "Whenever a land you control enters, each landfall ability of the permanents you control will trigger. You can put them on the stack in any order. The last ability you put on the stack will be the first one to resolve (As a result, you can have those abilities resolve in the order of your choosing.)."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
