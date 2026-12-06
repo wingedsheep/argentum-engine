@@ -275,9 +275,12 @@
 }
 
 /* Touch screens have no hover, so a tile's corner actions (Edit / Delete / Customize) would never
-   appear. Show them on the selected tile — tap to select, then edit — rather than on every tile. */
-@media (hover: none) {
-  .tileSelected .actions { opacity: 1; }
+   appear. Show them on the selected tile — tap to select, then edit — rather than on every tile;
+   grids where a tap opens the deck instead (`touchActions="always"`) show them on every tile.
+   `pointer: coarse` too: some Android phones report `hover: hover` despite having no hover. */
+@media (hover: none), (pointer: coarse) {
+  .tileSelected .actions,
+  .tileTouchActions .actions { opacity: 1; }
   .tile:hover { transform: none; }
 }
 

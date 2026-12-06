@@ -1081,6 +1081,8 @@ export function DeckbuilderPage() {
     try {
       await upsertDeckByName(shared)
       if (overrideName) setDeckName(overrideName)
+      // A first save creates the account deck; refresh so Delete and the browser know it.
+      reloadUnifiedDecks()
       flashSave('Saved to account')
     } catch {
       flashSave('Save failed')
@@ -1138,10 +1140,35 @@ export function DeckbuilderPage() {
     navigate(`/deckbuilder/${id}${searchSuffix()}`, { replace: true })
   }
 
-  const handleDelete = () => {
-    if (!activeDeckId) return
-    if (!window.confirm(`Delete "${deckName}"?`)) return
-    deleteDeck(activeDeckId)
+  // Signed in, Save upserts the account deck sharing the working name, so that deck is the one being
+  // edited — whether it was loaded from the account (no local id: `activeDeckId` stays null) or from a
+  // browser-local copy of the same name (which the unified library hides behind the account deck).
+  // Delete removes that same deck.
+  const activeCloudDeck = useMemo(() => {
+    if (!isLoggedIn) return null
+    const name = deckName.trim().toLowerCase()
+    if (!name) return null
+    return browserDecks.find((d) => d.online && d.name.toLowerCase() === name) ?? null
+  }, [isLoggedIn, deckName, browserDecks])
+  const canDeleteDeck = !!activeDeckId || activeCloudDeck !== null
+
+  const handleDelete = async () => {
+    if (!activeCloudDeck) {
+      if (!activeDeckId) return
+      if (!window.confirm(`Delete "${deckName}"?`)) return
+      deleteDeck(activeDeckId)
+      handleNew()
+      return
+    }
+    if (!window.confirm(`Delete "${activeCloudDeck.name}" from your account?`)) return
+    try {
+      await removeUnifiedDeck(activeCloudDeck)
+    } catch {
+      flashSave('Delete failed')
+      return
+    }
+    // The same-named local copy would otherwise resurface in the library once the account deck is gone.
+    if (activeDeckId) deleteDeck(activeDeckId)
     handleNew()
   }
 
@@ -1295,7 +1322,7 @@ export function DeckbuilderPage() {
   const handleDeleteSaved = (deck: UnifiedDeck) => {
     if (!window.confirm(`Delete "${deck.name}"?`)) return
     void removeUnifiedDeck(deck)
-    if (deck.id === activeDeckId) handleNew()
+    if (deck.id === activeDeckId || deck.id === activeCloudDeck?.id) handleNew()
   }
 
   const handleImport = (
@@ -1711,8 +1738,8 @@ export function DeckbuilderPage() {
             </div>
 
             <DeckActionRow
-              saveLabel={saveFlash ?? (activeDeckId ? 'Save' : 'Save deck')}
-              canDelete={!!activeDeckId}
+              saveLabel={saveFlash ?? (canDeleteDeck ? 'Save' : 'Save deck')}
+              canDelete={canDeleteDeck}
               isEmpty={Object.keys(deckCards).length === 0}
               onSave={handleSave}
               onSaveAs={handleSaveAs}
@@ -1784,8 +1811,8 @@ export function DeckbuilderPage() {
             validation={validation}
             totalCards={totalCards}
             stats={stats}
-            saveLabel={saveFlash ?? (activeDeckId ? 'Save' : 'Save deck')}
-            canDelete={!!activeDeckId}
+            saveLabel={saveFlash ?? (canDeleteDeck ? 'Save' : 'Save deck')}
+            canDelete={canDeleteDeck}
             isEmpty={Object.keys(deckCards).length === 0}
             onSave={handleSave}
             onSaveAs={handleSaveAs}
@@ -1826,7 +1853,7 @@ export function DeckbuilderPage() {
         <SavedDecksBrowser
           decks={browserDecks}
           catalog={catalogIndex}
-          activeDeckId={activeDeckId}
+          activeDeckId={activeCloudDeck?.id ?? activeDeckId}
           onClose={() => setDecksBrowserOpen(false)}
           onLoad={handleLoadSaved}
           onRename={handleRenameSaved}
@@ -2955,6 +2982,8 @@ function DeckCard({
       storage={deck.online ? 'cloud' : 'local'}
       title={`Load ${deck.name}`}
       onClick={() => onLoad(deck)}
+      // A tap loads the deck and closes the browser, so no tile stays selected to reveal ✎ / ✕.
+      touchActions="always"
       actions={
         <>
           <DeckTileActionButton
