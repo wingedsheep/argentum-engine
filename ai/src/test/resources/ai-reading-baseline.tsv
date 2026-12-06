@@ -217,6 +217,7 @@ Aether Burst
 Aether Channeler
 Aether Charge
 Aether Chaser
+Aether Figment
 Aether Gust
 Aether Helix
 Aether Herder
@@ -7578,6 +7579,7 @@ From Under the Floorboards
 Frondland Felidar
 Front Porch Sentries
 Frontier Bivouac
+Frontier Guide
 Frontier Mastodon
 Frontier Seeker
 Frontier Siege
@@ -8338,6 +8340,7 @@ Goblin Boom Keg
 Goblin Brigand
 Goblin Bully
 Goblin Burrows
+Goblin Bushwhacker
 Goblin Cannon
 Goblin Cavaliers
 Goblin Caves	polarity: Aura>ConditionalStaticAbility
@@ -8412,6 +8415,7 @@ Goblin Researcher	intent: GrantMayPlayFromExileEffect; intent: Pipeline(TopOfLib
 Goblin Ringleader
 Goblin Rock Sled
 Goblin Roughrider
+Goblin Ruinblaster
 Goblin Settler
 Goblin Sharpshooter
 Goblin Shortcutter
@@ -9448,6 +9452,7 @@ Hidden Strings
 Hidden Volcano
 Hide in Plain Sight
 Hide on the Ceiling
+Hideous End
 Hideous Laughter
 Hideous Visage
 Hidetsugu Consumes All
@@ -10896,6 +10901,7 @@ Kazandu Refuge
 Kazandu Stomper
 Kazandu Tuskcaller
 Kazarov, Sengir Pureblood
+Kazuul Warlord
 Kazuul's Fury
 Kazuul's Toll Collector
 Kazuul, Tyrant of the Cliffs
@@ -11203,6 +11209,7 @@ Konstrari Annex
 Konstrari Charm
 Konstrari Improviser
 Kopala, Warden of Waves
+Kor Aeronaut
 Kor Blademaster
 Kor Bladewhirl
 Kor Cartographer
@@ -11211,9 +11218,12 @@ Kor Celebrant
 Kor Entanglers
 Kor Firewalker
 Kor Halberd
+Kor Hookmaster
 Kor Line-Slinger
+Kor Sanctifiers
 Kor Scythemaster
 Kor Sky Climber
+Kor Skyfisher
 Kor Spiritdancer
 Korlessa, Scale Singer
 Kormus Bell
@@ -13037,6 +13047,7 @@ Mogis, God of Slaughter
 Moira Brown, Guide Author	intent: AddCountersEffect; polarity: AddCountersEffect
 Mold Adder
 Mold Demon
+Mold Shambler
 Molder Beast
 Molder Slug
 Molderhulk
@@ -14152,6 +14163,7 @@ Onakke Ogre
 Once Upon a Time
 Once and Future
 Ondu Champion
+Ondu Cleric
 Ondu Giant
 Ondu Greathorn
 Ondu Inversion
@@ -14216,6 +14228,7 @@ Orah, Skyclave Hierophant
 Oran-Rief Hydra
 Oran-Rief Invoker
 Oran-Rief Ooze
+Oran-Rief Recluse
 Oran-Rief Survivalist
 Oran-Rief, the Vastwood
 Orator of Ojutai
@@ -17168,6 +17181,7 @@ Savage Lands
 Savage Mansion
 Savage Offensive
 Savage Punch
+Savage Silhouette
 Savage Smash
 Savage Stomp
 Savage Summoning
@@ -20330,6 +20344,7 @@ Tempest Efreet	intent: PayOrSufferEffect; polarity: PayOrSufferEffect
 Tempest Hart
 Tempest Harvester
 Tempest Hawk
+Tempest Owl
 Tempest of Light
 Temple Acolyte
 Temple Altisaur
@@ -21238,6 +21253,7 @@ Torch Breath
 Torch Courier
 Torch Fiend
 Torch Gauntlet
+Torch Slinger
 Torch the Tower
 Torch the Witness
 Torens, Fist of the Angels
@@ -21388,6 +21404,7 @@ Transpose
 Trap Digger	intent: AddCountersEffect; polarity: AddCountersEffect
 Trap Essence	polarity: AddCountersEffect; polarity: CounterEffect
 Trapjaw Tyrant
+Trapmaker's Snare
 Trapped in the Screen
 Trapped in the Tower
 Trash for Treasure
