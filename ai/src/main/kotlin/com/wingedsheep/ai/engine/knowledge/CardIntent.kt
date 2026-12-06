@@ -511,7 +511,10 @@ enum class IntentTag {
      * [CAST_BAN]: nothing is stopped, every matching spell is a turn slower, so the tag carries no
      * timing ([HoldPolicy] reads only the ban). Like the ban, its payoff is spells that come late or
      * never, which no board simulation sees. A tax on spells aimed at our permanents is the
-     * ward-like [PROTECTION] instead; a symmetric tax (Sphere of Resistance) earns no tag.
+     * ward-like [PROTECTION] instead. A symmetric tax that spares a class of spells (Lodestone Golem's
+     * "nonartifact spells", Thalia, Guardian of Thraben's "noncreature spells") is a hoser its
+     * controller builds around, so it earns the tag too; an unfiltered one (Sphere of Resistance)
+     * slows both sides alike and earns none.
      */
     SPELL_TAX,
 
