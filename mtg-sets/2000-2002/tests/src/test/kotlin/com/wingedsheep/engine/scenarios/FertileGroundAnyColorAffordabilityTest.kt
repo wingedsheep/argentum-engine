@@ -34,7 +34,7 @@ import io.kotest.matchers.shouldBe
  * is tapped — was invisible to the colored pass. A player whose only red came from a Fertile Ground
  * forest was told they could not afford `{1}{R}`, so the engine never paused to offer the trick.
  *
- * Reported via: attacking with a 2/1 (Goblin Guide) into a 1/1 (Savannah Lions) block, holding
+ * Reported via: attacking with a 2/1 (Test Goblin Scout) into a 1/1 (Savannah Lions) block, holding
  * Chaotic Strike ({1}{R}) with only forests in play — one enchanted with Fertile Ground. The engine
  * skipped the declare-blockers priority window because it judged Chaotic Strike unaffordable.
  */
@@ -116,7 +116,7 @@ class FertileGroundAnyColorAffordabilityTest : FunSpec({
         val defender = if (attacker == driver.player1) driver.player2 else driver.player1
 
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
-        val goblin = driver.putCreatureOnBattlefield(attacker, "Goblin Guide")     // 2/1
+        val goblin = driver.putCreatureOnBattlefield(attacker, "Test Goblin Scout")     // 2/1
         val lions = driver.putCreatureOnBattlefield(defender, "Savannah Lions")    // 1/1
         driver.removeSummoningSickness(goblin)
 

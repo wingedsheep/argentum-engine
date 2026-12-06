@@ -57,14 +57,14 @@ class TheQueenOfDaleScenarioTest : ScenarioTestBase() {
                     .withCardOnBattlefield(1, "The Queen of Dale")
                     .withCardInHand(1, "Grizzly Bears")
                     .withCardInLibrary(1, "Forest")
-                    .withCardInHand(2, "Goblin Guide")
+                    .withCardInHand(2, "Test Goblin Scout")
                     .withCardInHand(2, "Lightning Bolt")
                     .withLandsOnBattlefield(2, "Mountain", 6)
                     .withActivePlayer(2)
                     .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                     .build()
 
-                game.castSpell(2, "Goblin Guide").error shouldBe null
+                game.castSpell(2, "Test Goblin Scout").error shouldBe null
                 game.resolveStack()
 
                 withClue("a creature spell is outside the filter, so nothing triggers") {

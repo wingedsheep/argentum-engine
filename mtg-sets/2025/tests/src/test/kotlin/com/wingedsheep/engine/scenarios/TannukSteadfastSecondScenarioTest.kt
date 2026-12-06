@@ -33,14 +33,14 @@ class TannukSteadfastSecondScenarioTest : ScenarioTestBase() {
                 val game = scenario()
                     .withPlayers("Player", "Opponent")
                     .withCardOnBattlefield(1, "Tannuk, Steadfast Second", summoningSickness = false)
-                    .withCardOnBattlefield(1, "Goblin Guide", summoningSickness = true)
+                    .withCardOnBattlefield(1, "Test Goblin Scout", summoningSickness = true)
                     .withCardOnBattlefield(1, "Grizzly Bears", summoningSickness = true)
                     .withActivePlayer(1)
                     .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                     .build()
 
                 val tannuk = game.findPermanent("Tannuk, Steadfast Second")!!
-                val goblin = game.findPermanent("Goblin Guide")!!
+                val goblin = game.findPermanent("Test Goblin Scout")!!
                 val bears = game.findPermanent("Grizzly Bears")!!
                 val projected = game.state.projectedState
 
@@ -57,13 +57,13 @@ class TannukSteadfastSecondScenarioTest : ScenarioTestBase() {
                 val game = scenario()
                     .withPlayers("Player", "Opponent")
                     .withCardOnBattlefield(1, "Tannuk, Steadfast Second", summoningSickness = false)
-                    .withCardOnBattlefield(2, "Goblin Guide", summoningSickness = true)
+                    .withCardOnBattlefield(2, "Test Goblin Scout", summoningSickness = true)
                     .withActivePlayer(1)
                     .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                     .build()
 
                 val opponentGoblin = game.state.getBattlefield(game.player2Id).first { id ->
-                    game.state.getEntity(id)?.get<CardComponent>()?.name == "Goblin Guide"
+                    game.state.getEntity(id)?.get<CardComponent>()?.name == "Test Goblin Scout"
                 }
                 game.state.projectedState.hasKeyword(opponentGoblin, Keyword.HASTE) shouldBe false
             }
@@ -75,7 +75,7 @@ class TannukSteadfastSecondScenarioTest : ScenarioTestBase() {
                 var builder = scenario()
                     .withPlayers("Player", "Opponent")
                     .withCardOnBattlefield(1, "Tannuk, Steadfast Second", summoningSickness = false)
-                    .withCardInHand(1, "Goblin Guide")
+                    .withCardInHand(1, "Test Goblin Scout")
                     .withLandsOnBattlefield(1, "Mountain", 3) // enough for {2}{R} warp
                     .withActivePlayer(1)
                     .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
@@ -85,10 +85,10 @@ class TannukSteadfastSecondScenarioTest : ScenarioTestBase() {
                 val warpAction = game.getLegalActions(1).firstOrNull { info ->
                     info.actionType == "CastWithWarp" &&
                         (info.action as? CastSpell)?.let { cast ->
-                            game.state.getEntity(cast.cardId)?.get<CardComponent>()?.name == "Goblin Guide"
+                            game.state.getEntity(cast.cardId)?.get<CardComponent>()?.name == "Test Goblin Scout"
                         } == true
                 }
-                withClue("Goblin Guide picks up warp from Tannuk and surfaces a CastWithWarp action") {
+                withClue("Test Goblin Scout picks up warp from Tannuk and surfaces a CastWithWarp action") {
                     warpAction shouldNotBe null
                 }
             }
@@ -141,7 +141,7 @@ class TannukSteadfastSecondScenarioTest : ScenarioTestBase() {
                 var builder = scenario()
                     .withPlayers("Player", "Opponent")
                     .withCardOnBattlefield(1, "Tannuk, Steadfast Second", summoningSickness = false)
-                    .withCardInHand(1, "Goblin Guide")
+                    .withCardInHand(1, "Test Goblin Scout")
                     .withLandsOnBattlefield(1, "Mountain", 3) // warp cost is {2}{R}
                     .withActivePlayer(1)
                     .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
@@ -149,11 +149,11 @@ class TannukSteadfastSecondScenarioTest : ScenarioTestBase() {
                 repeat(5) { builder = builder.withCardInLibrary(2, "Mountain") }
                 val game = builder.build()
 
-                val castResult = game.castSpellWithAlternativeCost(1, "Goblin Guide")
+                val castResult = game.castSpellWithAlternativeCost(1, "Test Goblin Scout")
                 castResult.error shouldBe null
                 game.resolveStack()
 
-                val goblin = game.findPermanent("Goblin Guide")
+                val goblin = game.findPermanent("Test Goblin Scout")
                 withClue("Granted-warp cast resolves into a real permanent") {
                     goblin shouldNotBe null
                 }
@@ -169,17 +169,17 @@ class TannukSteadfastSecondScenarioTest : ScenarioTestBase() {
                 game.resolveStack()
 
                 withClue("Warped permanent is exiled at the next end step (CR 702.185b)") {
-                    game.findPermanent("Goblin Guide") shouldBe null
+                    game.findPermanent("Test Goblin Scout") shouldBe null
                 }
                 val exiled = game.state.getExile(game.player1Id).firstOrNull { id ->
-                    game.state.getEntity(id)?.get<CardComponent>()?.name == "Goblin Guide"
+                    game.state.getEntity(id)?.get<CardComponent>()?.name == "Test Goblin Scout"
                 }
                 withClue("Exiled warped card carries WarpExiledComponent for the recast-from-exile permission") {
                     exiled shouldNotBe null
                     game.state.getEntity(exiled!!)?.has<WarpExiledComponent>() shouldBe true
                 }
                 withClue(
-                    "A granted-warp card with no printed warp (Goblin Guide) still gets a " +
+                    "A granted-warp card with no printed warp (Test Goblin Scout) still gets a " +
                         "MayPlayPermission for the recast-from-exile path — CR 702.185a says the " +
                         "recast pays the regular mana cost, so the printed warp's absence on the " +
                         "card definition does not block re-casting."
@@ -194,18 +194,18 @@ class TannukSteadfastSecondScenarioTest : ScenarioTestBase() {
                 var builder = scenario()
                     .withPlayers("Player", "Opponent")
                     .withCardOnBattlefield(1, "Tannuk, Steadfast Second", summoningSickness = false)
-                    .withCardInHand(1, "Goblin Guide")
+                    .withCardInHand(1, "Test Goblin Scout")
                     .withLandsOnBattlefield(1, "Mountain", 3)
                     .withActivePlayer(1)
                     .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                 repeat(5) { builder = builder.withCardInLibrary(2, "Mountain") }
                 val game = builder.build()
 
-                // Sanity: Goblin Guide gets the granted warp action while Tannuk is on the field.
+                // Sanity: Test Goblin Scout gets the granted warp action while Tannuk is on the field.
                 val before = game.getLegalActions(1).firstOrNull { info ->
                     info.actionType == "CastWithWarp" &&
                         (info.action as? CastSpell)?.let { cast ->
-                            game.state.getEntity(cast.cardId)?.get<CardComponent>()?.name == "Goblin Guide"
+                            game.state.getEntity(cast.cardId)?.get<CardComponent>()?.name == "Test Goblin Scout"
                         } == true
                 }
                 before shouldNotBe null
@@ -222,7 +222,7 @@ class TannukSteadfastSecondScenarioTest : ScenarioTestBase() {
                 val after = game.getLegalActions(1).firstOrNull { info ->
                     info.actionType == "CastWithWarp" &&
                         (info.action as? CastSpell)?.let { cast ->
-                            game.state.getEntity(cast.cardId)?.get<CardComponent>()?.name == "Goblin Guide"
+                            game.state.getEntity(cast.cardId)?.get<CardComponent>()?.name == "Test Goblin Scout"
                         } == true
                 }
                 withClue("Granted warp must be off as soon as Tannuk leaves the battlefield") {

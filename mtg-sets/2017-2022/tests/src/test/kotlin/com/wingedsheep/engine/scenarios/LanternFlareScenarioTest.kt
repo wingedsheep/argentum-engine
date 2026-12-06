@@ -35,7 +35,7 @@ class LanternFlareScenarioTest : ScenarioTestBase() {
                     .withLandsOnBattlefield(1, "Plains", 2) // {1}{W}
                     // Three creatures I control → printed X = 3.
                     .withCardOnBattlefield(1, "Savannah Lions", summoningSickness = false)
-                    .withCardOnBattlefield(1, "Goblin Guide", summoningSickness = false)
+                    .withCardOnBattlefield(1, "Test Goblin Scout", summoningSickness = false)
                     .withCardOnBattlefield(1, "Llanowar Elves", summoningSickness = false)
                     // Opponent's 3/3 target: dies to exactly 3, survives 2 — pins X = 3.
                     .withCardOnBattlefield(2, "Centaur Courser", summoningSickness = false)

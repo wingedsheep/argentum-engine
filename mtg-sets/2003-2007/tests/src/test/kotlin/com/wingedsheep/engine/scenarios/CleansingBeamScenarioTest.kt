@@ -54,7 +54,7 @@ class CleansingBeamScenarioTest : FunSpec({
         d.putCreatureOnBattlefield(opp, "Black Creature")                        // {1}{B} 2/2 — dies
         val courser = d.putCreatureOnBattlefield(me, "Centaur Courser")          // {2}{G} 3/3 — mine, still hit
         val lions = d.putCreatureOnBattlefield(opp, "Savannah Lions")            // {W} 2/1 — spared
-        val guide = d.putCreatureOnBattlefield(me, "Goblin Guide")               // {R} — spared
+        val guide = d.putCreatureOnBattlefield(me, "Test Goblin Scout")               // {R} — spared
         val golem = d.putCreatureOnBattlefield(opp, "Artifact Creature")         // colorless — spared
 
         d.beam(me, trampler)

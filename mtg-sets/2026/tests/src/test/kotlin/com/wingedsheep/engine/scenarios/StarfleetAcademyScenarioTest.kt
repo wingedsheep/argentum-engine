@@ -37,7 +37,7 @@ class StarfleetAcademyScenarioTest : FunSpec({
     test("adds mana of the chosen color equal to creature types among non-Borg creatures") {
         val (d, you, academy) = setup()
         d.putCreatureOnBattlefield(you, "Centaur Courser") // Centaur Warrior
-        d.putCreatureOnBattlefield(you, "Goblin Guide") // Goblin Scout
+        d.putCreatureOnBattlefield(you, "Test Goblin Scout") // Goblin Scout
         d.putCreatureOnBattlefield(you, "Assault Drone") // Borg — not counted
         d.submit(ActivateAbility(you, academy, federation, manaColorChoice = Color.BLUE)).error shouldBe null
         d.pool(you).blue shouldBe 4

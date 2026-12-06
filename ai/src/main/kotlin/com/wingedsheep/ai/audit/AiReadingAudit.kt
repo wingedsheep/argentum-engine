@@ -80,6 +80,7 @@ import com.wingedsheep.sdk.scripting.effects.ExploreEffect
 import com.wingedsheep.sdk.scripting.effects.LoseGameEffect
 import com.wingedsheep.sdk.scripting.effects.FightEffect
 import com.wingedsheep.sdk.scripting.effects.ForEachEffect
+import com.wingedsheep.sdk.scripting.effects.ForceSacrificeEffect
 import com.wingedsheep.sdk.scripting.effects.GrantActivatedAbilityEffect
 import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
 import com.wingedsheep.sdk.scripting.effects.AddCountersToCollectionEffect
@@ -1194,6 +1195,9 @@ object AiReadingAudit {
         // resolution: no target, nothing to time, and what is lost is the board the simulation sees.
         // An edict aimed at another player is a ForceSacrificeEffect and reads as removal.
         if (leaf is SacrificeEffect) return true
+        // The same price spelled as a ForceSacrificeEffect aimed at its controller ("sacrifice a
+        // land" — Ruinous Minotaur): CardIntentAnalyzer reads it as no edict.
+        if (leaf is ForceSacrificeEffect && CardIntentAnalyzer.sacrificesOwnPermanents(leaf)) return true
         // "Sacrifice it" aimed at the permanent this card is attached to (Thirsting Axe, Breath of
         // Fury, Stitcher's Graft) is its controller sacrificing their own host — the card's drawback
         // or price, read by CardIntentAnalyzer as no answer: no target to aim, and whether to keep
@@ -1617,6 +1621,9 @@ object AiReadingAudit {
         // A look at our own library top that only puts cards back or into our graveyard (Sage Owl,
         // Lluwen) reads as card selection: skipped like a scry leaf, so a sibling leaf is still asked about.
         if (label.startsWith("Pipeline(TopOfLibrary→") && CardIntentAnalyzer.selectsOwnLibraryTop(stages)) return true
+        // An opponent's top card put into that opponent's hand (Goblin Guide's attack trigger) is the
+        // card's drawback: no target, nothing to time, and the card given is on the board the simulation sees.
+        if (label.startsWith("Pipeline(TopOfLibrary→") && CardIntentAnalyzer.handsOpponentTheirOwnTop(stages)) return true
         // Cards exiled out of our own graveyard — forage's three, delve-like fuel (Specter of
         // Mortality) — are the price or fuel of what follows, as the single-card move is (see
         // [intent]'s OWN_EXILE). Playing them afterwards is a grant leaf, read and flagged on its own.

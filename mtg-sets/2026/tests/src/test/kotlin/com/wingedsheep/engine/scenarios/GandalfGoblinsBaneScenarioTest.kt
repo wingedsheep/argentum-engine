@@ -62,7 +62,7 @@ class GandalfGoblinsBaneScenarioTest : FunSpec({
         val victim = driver.putCreatureOnBattlefield(opponent, "Centaur Courser")
 
         // Control: a creature spell must not trigger the ability.
-        val creature = driver.putCardInHand(me, "Goblin Guide")
+        val creature = driver.putCardInHand(me, "Test Goblin Scout")
         driver.giveMana(me, Color.RED, 1)
         driver.submitSuccess(
             CastSpell(playerId = me, cardId = creature, paymentStrategy = PaymentStrategy.FromPool)
@@ -100,7 +100,7 @@ class GandalfGoblinsBaneScenarioTest : FunSpec({
         val driver = createDriver()
         val me = driver.player1
 
-        val second = driver.putCardOnTopOfLibrary(me, "Goblin Guide")
+        val second = driver.putCardOnTopOfLibrary(me, "Test Goblin Scout")
         val first = driver.putCardOnTopOfLibrary(me, "Lightning Bolt")
 
         val card = driver.putCardInHand(me, "Gandalf, Goblins' Bane")

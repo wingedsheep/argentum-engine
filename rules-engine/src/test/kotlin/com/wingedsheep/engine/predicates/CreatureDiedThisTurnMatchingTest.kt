@@ -80,7 +80,7 @@ class CreatureDiedThisTurnMatchingTest : FunSpec({
 
     test("your Goblin and an opponent's non-Goblin died — no single death satisfies the scoped form") {
         val d = driver()
-        d.kill(d.putPermanentOnBattlefield(d.player1, "Goblin Guide"))
+        d.kill(d.putPermanentOnBattlefield(d.player1, "Test Goblin Scout"))
         d.kill(d.putPermanentOnBattlefield(d.player2, "Savannah Lions"))
         d.holds(nonGoblinMine) shouldBe false
         d.holds(goblinMine) shouldBe true
@@ -102,20 +102,20 @@ class CreatureDiedThisTurnMatchingTest : FunSpec({
     test("not-named form — any differently named death satisfies it, under any controller") {
         val d = driver()
         d.kill(d.putPermanentOnBattlefield(d.player1, "Savannah Lions"))
-        d.kill(d.putPermanentOnBattlefield(d.player2, "Goblin Guide"))
+        d.kill(d.putPermanentOnBattlefield(d.player2, "Test Goblin Scout"))
         d.holds(notLions) shouldBe true
         d.holds(notLionsMine) shouldBe false
-        d.holds(Conditions.CreatureNotNamedDiedThisTurn("Goblin Guide", player = Player.You)) shouldBe true
+        d.holds(Conditions.CreatureNotNamedDiedThisTurn("Test Goblin Scout", player = Player.You)) shouldBe true
     }
 
     test("subtype and name tests combine on a single death") {
         val d = driver()
-        d.kill(d.putPermanentOnBattlefield(d.player1, "Goblin Guide"))
+        d.kill(d.putPermanentOnBattlefield(d.player1, "Test Goblin Scout"))
         d.kill(d.putPermanentOnBattlefield(d.player1, "Savannah Lions"))
         val goblin = GameObjectFilter.Creature.withSubtype(Subtype.GOBLIN)
-        d.holds(CreatureDiedThisTurnMatching(goblin.notNamed("Goblin Guide"))) shouldBe false
-        d.holds(CreatureDiedThisTurnMatching(goblin.named("Goblin Guide"))) shouldBe true
-        d.holds(CreatureDiedThisTurnMatching(GameObjectFilter.Creature.notSubtype(Subtype.GOBLIN).notNamed("Goblin Guide"))) shouldBe true
+        d.holds(CreatureDiedThisTurnMatching(goblin.notNamed("Test Goblin Scout"))) shouldBe false
+        d.holds(CreatureDiedThisTurnMatching(goblin.named("Test Goblin Scout"))) shouldBe true
+        d.holds(CreatureDiedThisTurnMatching(GameObjectFilter.Creature.notSubtype(Subtype.GOBLIN).notNamed("Test Goblin Scout"))) shouldBe true
     }
 
     test("a face-down creature dies nameless and with no subtypes (CR 708.2a)") {

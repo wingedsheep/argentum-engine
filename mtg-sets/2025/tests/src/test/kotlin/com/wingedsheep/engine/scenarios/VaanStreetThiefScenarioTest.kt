@@ -58,13 +58,13 @@ class VaanStreetThiefScenarioTest : FunSpec({
         val opp = driver.getOpponent(me)
 
         // The damaged player's (opponent's) top card — a castable {R} creature.
-        driver.putCardOnTopOfLibrary(opp, "Goblin Guide")
+        driver.putCardOnTopOfLibrary(opp, "Test Goblin Scout")
 
         val vaan = setupAndSwing(driver, me, opp)
 
         driver.isPaused shouldBe true
         // Card was exiled from the opponent's library (proves Player.TriggeringPlayer = damaged player).
-        driver.getExileCardNames(opp).contains("Goblin Guide") shouldBe true
+        driver.getExileCardNames(opp).contains("Test Goblin Scout") shouldBe true
 
         // Choose to cast it (paying {R} from the Mountain via auto-pay).
         driver.submitYesNo(me, true)
@@ -73,7 +73,7 @@ class VaanStreetThiefScenarioTest : FunSpec({
         repeat(4) { driver.bothPass() }
 
         // The opponent-owned card is now a permanent under my control.
-        driver.findPermanent(me, "Goblin Guide") shouldNotBe null
+        driver.findPermanent(me, "Test Goblin Scout") shouldNotBe null
         // No Treasure was made (we cast it).
         driver.findPermanent(me, "Treasure") shouldBe null
         // "Cast a spell you don't own" put a +1/+1 counter on Vaan (a Scout I control).
@@ -86,12 +86,12 @@ class VaanStreetThiefScenarioTest : FunSpec({
         val me = driver.activePlayer!!
         val opp = driver.getOpponent(me)
 
-        driver.putCardOnTopOfLibrary(opp, "Goblin Guide")
+        driver.putCardOnTopOfLibrary(opp, "Test Goblin Scout")
 
         val vaan = setupAndSwing(driver, me, opp)
 
         driver.isPaused shouldBe true
-        driver.getExileCardNames(opp).contains("Goblin Guide") shouldBe true
+        driver.getExileCardNames(opp).contains("Test Goblin Scout") shouldBe true
 
         // Decline the cast.
         driver.submitYesNo(me, false)
@@ -101,8 +101,8 @@ class VaanStreetThiefScenarioTest : FunSpec({
 
         // A Treasure was created, the card stays in the opponent's exile, and nothing was cast.
         driver.findPermanent(me, "Treasure") shouldNotBe null
-        driver.getExileCardNames(opp).contains("Goblin Guide") shouldBe true
-        driver.findPermanent(me, "Goblin Guide") shouldBe null
+        driver.getExileCardNames(opp).contains("Test Goblin Scout") shouldBe true
+        driver.findPermanent(me, "Test Goblin Scout") shouldBe null
         val counters = driver.state.getEntity(vaan)?.get<CountersComponent>()?.counters ?: emptyMap()
         (counters[CounterType.PLUS_ONE_PLUS_ONE] ?: 0) shouldBe 0
     }

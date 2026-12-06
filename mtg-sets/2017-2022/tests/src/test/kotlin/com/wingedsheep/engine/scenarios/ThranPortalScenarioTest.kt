@@ -104,11 +104,11 @@ class ThranPortalScenarioTest : FunSpec({
         val p1 = driver.activePlayer!!
         driver.playPortalChoosing(p1, "Mountain")
 
-        val guide = driver.putCardInHand(p1, "Goblin Guide")
+        val guide = driver.putCardInHand(p1, "Test Goblin Scout")
         driver.castSpell(p1, guide).error shouldBe null
 
         driver.getLifeTotal(p1) shouldBe 19
-        driver.getStackSpellNames() shouldContain "Goblin Guide"
+        driver.getStackSpellNames() shouldContain "Test Goblin Scout"
     }
 
     test("auto-pay prefers an untaxed source of the same color") {
@@ -117,7 +117,7 @@ class ThranPortalScenarioTest : FunSpec({
         val mountain = driver.putLandOnBattlefield(p1, "Mountain")
         val portal = driver.playPortalChoosing(p1, "Mountain")
 
-        val guide = driver.putCardInHand(p1, "Goblin Guide")
+        val guide = driver.putCardInHand(p1, "Test Goblin Scout")
         driver.castSpell(p1, guide).error shouldBe null
 
         driver.getLifeTotal(p1) shouldBe 20

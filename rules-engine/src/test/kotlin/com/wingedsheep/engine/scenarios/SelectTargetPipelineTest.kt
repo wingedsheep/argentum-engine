@@ -301,7 +301,7 @@ class SelectTargetPipelineTest : FunSpec({
         val (caster, opponent) = setupForCast(driver)
         val bear = driver.putCreatureOnBattlefield(opponent, "Grizzly Bears")
         val elves = driver.putCreatureOnBattlefield(opponent, "Llanowar Elves")
-        val goblin = driver.putCreatureOnBattlefield(opponent, "Goblin Guide")
+        val goblin = driver.putCreatureOnBattlefield(opponent, "Test Goblin Scout")
 
         driver.castSpell(caster, driver.putCardInHand(caster, "Twin Pipeline Bolt"))
         driver.bothPass()

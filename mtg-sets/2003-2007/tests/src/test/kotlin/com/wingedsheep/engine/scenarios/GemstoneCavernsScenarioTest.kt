@@ -75,7 +75,7 @@ class GemstoneCavernsScenarioTest : FunSpec({
         d.passPriorityUntil(Step.END)
         d.passPriorityUntil(Step.PRECOMBAT_MAIN)
         d.activePlayer shouldBe d.player2
-        val goblin = d.putCardInHand(d.player2, "Goblin Guide")
+        val goblin = d.putCardInHand(d.player2, "Test Goblin Scout")
         d.castSpell(d.player2, goblin).error shouldBe null
     }
 
@@ -86,7 +86,7 @@ class GemstoneCavernsScenarioTest : FunSpec({
         d.passPriorityUntil(Step.PRECOMBAT_MAIN)
         d.putPermanentOnBattlefield(player, "Gemstone Caverns")
 
-        val goblin = d.putCardInHand(player, "Goblin Guide")
+        val goblin = d.putCardInHand(player, "Test Goblin Scout")
         withClue("{C} can't pay {R}") {
             d.castSpell(player, goblin).error shouldNotBe null
         }

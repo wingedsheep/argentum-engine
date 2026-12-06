@@ -59,7 +59,7 @@ class EntDraughtBasinScenarioTest : FunSpec({
         val basin = driver.putPermanentOnBattlefield(activePlayer, "Ent-Draught Basin")
         driver.removeSummoningSickness(basin)
 
-        val power2 = driver.putCreatureOnBattlefield(activePlayer, "Goblin Guide")       // 2/1
+        val power2 = driver.putCreatureOnBattlefield(activePlayer, "Test Goblin Scout")       // 2/1
         val power3 = driver.putCreatureOnBattlefield(activePlayer, "Centaur Courser")    // 3/3
         val power4 = driver.putCreatureOnBattlefield(activePlayer, "Centaur Courser")    // 3/3 -> 4/4
         addCounters(driver, power4, 1)

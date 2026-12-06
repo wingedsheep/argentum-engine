@@ -52,7 +52,7 @@ class VengefulBloodwitchScenarioTest : FunSpec({
         val oppLifeBefore = driver.getLifeTotal(opponent)
 
         driver.putCreatureOnBattlefield(you, "Vengeful Bloodwitch")
-        val frail = driver.putCreatureOnBattlefield(you, "Goblin Guide") // 2/1
+        val frail = driver.putCreatureOnBattlefield(you, "Test Goblin Scout") // 2/1
 
         driver.giveMana(opponent, Color.RED, 1)
         val bolt = driver.putCardInHand(opponent, "Lightning Bolt")

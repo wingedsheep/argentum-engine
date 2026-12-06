@@ -17,7 +17,7 @@ class TrollOfKhazadDumScenarioTest : ScenarioTestBase() {
         .withCardOnBattlefield(1, "Troll of Khazad-dûm")
         .withCardOnBattlefield(2, "Savannah Lions")
         .withCardOnBattlefield(2, "Grizzly Bears")
-        .withCardOnBattlefield(2, "Goblin Guide")
+        .withCardOnBattlefield(2, "Test Goblin Scout")
         .withCardInLibrary(1, "Swamp")
         .withCardInLibrary(2, "Forest")
         .inPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
@@ -42,7 +42,7 @@ class TrollOfKhazadDumScenarioTest : ScenarioTestBase() {
                 mapOf(
                     "Savannah Lions" to listOf("Troll of Khazad-dûm"),
                     "Grizzly Bears" to listOf("Troll of Khazad-dûm"),
-                    "Goblin Guide" to listOf("Troll of Khazad-dûm"),
+                    "Test Goblin Scout" to listOf("Troll of Khazad-dûm"),
                 )
             ).error shouldBe null
         }

@@ -39,7 +39,7 @@ class SilverflameRitualScenarioTest : FunSpec({
         val opp = driver.getOpponent(p)
         val lions = driver.putCreatureOnBattlefield(p, "Savannah Lions")
         val courser = driver.putCreatureOnBattlefield(p, "Centaur Courser")
-        val theirs = driver.putCreatureOnBattlefield(opp, "Goblin Guide")
+        val theirs = driver.putCreatureOnBattlefield(opp, "Test Goblin Scout")
         val spell = driver.putCardInHand(p, "Silverflame Ritual")
         driver.giveMana(p, Color.WHITE, 3)
         driver.giveColorlessMana(p, 1)

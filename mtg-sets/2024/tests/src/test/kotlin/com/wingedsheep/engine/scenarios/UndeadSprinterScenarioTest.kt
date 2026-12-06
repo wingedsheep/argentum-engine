@@ -124,19 +124,19 @@ class UndeadSprinterScenarioTest : FunSpec({
         val you = d.player1
 
         val sprinter = d.putCardInGraveyard(you, "Undead Sprinter")
-        // A real Goblin (Goblin Guide) on the battlefield, killed by Doom Blade → graveyard.
-        val goblin = d.putPermanentOnBattlefield(you, "Goblin Guide")
+        // A real Goblin (Test Goblin Scout) on the battlefield, killed by Doom Blade → graveyard.
+        val goblin = d.putPermanentOnBattlefield(you, "Test Goblin Scout")
         canCastFromGraveyard(d, you, sprinter) shouldBe false // nothing dead yet
 
         val doomBlade = d.putCardInHand(you, "Doom Blade")
         d.giveMana(you, Color.BLACK, 2) // {1}{B}
         d.castSpell(you, doomBlade, targets = listOf(goblin))
-        d.bothPass() // resolve — Goblin Guide is destroyed
+        d.bothPass() // resolve — Test Goblin Scout is destroyed
 
         // ZoneTransitionService recorded the dying creature's last-known subtypes.
         val recorded = d.state.getEntity(you)
             ?.get<CreatureDeathsThisTurnComponent>()?.deaths.orEmpty()
-        recorded.map { it.name to it.subtypes } shouldBe listOf("Goblin Guide" to setOf("Goblin", "Scout"))
+        recorded.map { it.name to it.subtypes } shouldBe listOf("Test Goblin Scout" to setOf("Goblin", "Scout"))
 
         // A non-Zombie (Goblin) died, so the graveyard cast is now legal.
         canCastFromGraveyard(d, you, sprinter) shouldBe true

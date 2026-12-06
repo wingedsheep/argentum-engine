@@ -126,7 +126,7 @@ class ModalCastTimeCancelTest : FunSpec({
         // a creature you control + an opponent creature. Set up legal targets so
         // the cast reaches target selection before we cancel it.
         d.putCreatureOnBattlefield(p1, "Centaur Courser")
-        d.putCreatureOnBattlefield(p2, "Goblin Guide")
+        d.putCreatureOnBattlefield(p2, "Test Goblin Scout")
 
         d.giveMana(p1, Color.WHITE, 1)
         d.giveMana(p1, Color.GREEN, 1)

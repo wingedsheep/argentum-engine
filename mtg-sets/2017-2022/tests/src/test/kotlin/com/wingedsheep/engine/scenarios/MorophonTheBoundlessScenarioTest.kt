@@ -136,7 +136,7 @@ class MorophonTheBoundlessScenarioTest : FunSpec({
         val you = d.player1
         val morophon = d.castMorophonChoosing(you, "Elf")
         val elves = d.putCreatureOnBattlefield(you, "Llanowar Elves")
-        val goblin = d.putCreatureOnBattlefield(you, "Goblin Guide")
+        val goblin = d.putCreatureOnBattlefield(you, "Test Goblin Scout")
         val opposingElves = d.putCreatureOnBattlefield(d.getOpponent(you), "Llanowar Elves")
 
         val projected = d.state.projectedState

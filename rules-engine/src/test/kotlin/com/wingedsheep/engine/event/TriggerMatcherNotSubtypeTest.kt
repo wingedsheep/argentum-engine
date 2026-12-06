@@ -64,11 +64,11 @@ class TriggerMatcherNotSubtypeTest : FunSpec({
 
     test("non-Zombie creature dying fires the non-Zombie death trigger") {
         val driver = createDriver()
-        // Goblin Guide is a Goblin/Scout — a non-Zombie creature.
-        val dead = driver.putCardInGraveyard(driver.player1, "Goblin Guide")
+        // Test Goblin Scout is a Goblin/Scout — a non-Zombie creature.
+        val dead = driver.putCardInGraveyard(driver.player1, "Test Goblin Scout")
         val event = ZoneChangeEvent(
             entityId = dead,
-            entityName = "Goblin Guide",
+            entityName = "Test Goblin Scout",
             fromZone = Zone.BATTLEFIELD,
             toZone = Zone.GRAVEYARD,
             ownerId = driver.player1,

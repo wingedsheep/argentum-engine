@@ -99,7 +99,7 @@ class SorcererClassScenarioTest : ScenarioTestBase() {
                 .withPlayers("Player1", "Player2")
                 .withCardOnBattlefield(1, "Sorcerer Class", classLevel = 2)
                 .withCardOnBattlefield(1, "Grizzly Bears")
-                .withCardInHand(1, "Goblin Guide")
+                .withCardInHand(1, "Test Goblin Scout")
                 .withCardInHand(1, "Lightning Bolt")
                 .withActivePlayer(1)
                 .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
@@ -107,7 +107,7 @@ class SorcererClassScenarioTest : ScenarioTestBase() {
 
             game.tapForMana(game.findPermanent("Grizzly Bears")!!, Color.RED).error shouldBe null
             // No lands: only the restricted {R} could pay either spell.
-            game.castSpell(1, "Goblin Guide").error shouldNotBe null
+            game.castSpell(1, "Test Goblin Scout").error shouldNotBe null
             val bolt = game.state.getHand(game.player1Id).first { game.state.getEntity(it)?.get<CardComponent>()?.name == "Lightning Bolt" }
             game.execute(CastSpell(game.player1Id, bolt, listOf(ChosenTarget.Player(game.player2Id)))).error shouldBe null
             game.restrictedManaCount() shouldBe 0

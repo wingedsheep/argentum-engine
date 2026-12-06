@@ -67,7 +67,7 @@ class LittjaraKinseekersScenarioTest : FunSpec({
         val driver = createDriver()
         val me = driver.activePlayer!!
         driver.putPermanentOnBattlefield(me, "Savannah Lions") // Cat
-        driver.putPermanentOnBattlefield(me, "Goblin Guide") // Goblin Scout
+        driver.putPermanentOnBattlefield(me, "Test Goblin Scout") // Goblin Scout
 
         driver.castKinseekers(me)
         driver.state.stack.size shouldBe 0

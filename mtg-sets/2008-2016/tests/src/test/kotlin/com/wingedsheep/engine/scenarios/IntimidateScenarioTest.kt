@@ -44,7 +44,7 @@ class IntimidateScenarioTest : FunSpec({
         val attacker = driver.putCreatureOnBattlefield(me, "Krenko's Enforcer")
         driver.removeSummoningSickness(attacker)
         val greenBlocker = driver.putCreatureOnBattlefield(opponent, "Centaur Courser")
-        val redBlocker = driver.putCreatureOnBattlefield(opponent, "Goblin Guide")
+        val redBlocker = driver.putCreatureOnBattlefield(opponent, "Test Goblin Scout")
 
         driver.passPriorityUntil(Step.DECLARE_ATTACKERS)
         driver.declareAttackers(me, listOf(attacker), opponent).outcome shouldBe Outcome.Done
@@ -53,7 +53,7 @@ class IntimidateScenarioTest : FunSpec({
         withClue("Centaur Courser is green and not an artifact, so it shares no color with the red Enforcer") {
             driver.declareBlockers(opponent, mapOf(greenBlocker to listOf(attacker))).outcome shouldNotBe Outcome.Done
         }
-        withClue("Goblin Guide is red, so it shares a color and the block is legal") {
+        withClue("Test Goblin Scout is red, so it shares a color and the block is legal") {
             driver.declareBlockers(opponent, mapOf(redBlocker to listOf(attacker))).outcome shouldBe Outcome.Done
         }
     }
@@ -89,7 +89,7 @@ class IntimidateScenarioTest : FunSpec({
 
         val attacker = driver.putCreatureOnBattlefield(me, "Accursed Spirit")
         driver.removeSummoningSickness(attacker)
-        val redBlocker = driver.putCreatureOnBattlefield(opponent, "Goblin Guide")
+        val redBlocker = driver.putCreatureOnBattlefield(opponent, "Test Goblin Scout")
         val blackBlocker = driver.putCreatureOnBattlefield(opponent, "Black Creature")
 
         driver.passPriorityUntil(Step.DECLARE_ATTACKERS)
@@ -112,7 +112,7 @@ class IntimidateScenarioTest : FunSpec({
         val opponent = driver.getOpponent(me)
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
 
-        val attacker = driver.putCreatureOnBattlefield(me, "Goblin Guide")
+        val attacker = driver.putCreatureOnBattlefield(me, "Test Goblin Scout")
         driver.removeSummoningSickness(attacker)
         val greenBlocker = driver.putCreatureOnBattlefield(opponent, "Centaur Courser")
 

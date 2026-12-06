@@ -87,7 +87,7 @@ class ModalCopyPreservationTest : FunSpec({
         d.passPriorityUntil(Step.PRECOMBAT_MAIN)
 
         d.putCreatureOnBattlefield(p1, "Centaur Courser")
-        d.putCreatureOnBattlefield(p2, "Goblin Guide")
+        d.putCreatureOnBattlefield(p2, "Test Goblin Scout")
 
         // P1: cast Brigid's Command ({1}{G}{W}) with pre-chosen modes [2, 3] targeting P1's centaur.
         d.giveMana(p1, Color.WHITE, 1)
@@ -95,7 +95,7 @@ class ModalCopyPreservationTest : FunSpec({
         d.giveColorlessMana(p1, 1)
         val command = d.putCardInHand(p1, "Brigid's Command")
         val centaur = d.getCreatures(p1).first { nameOf(d, it) == "Centaur Courser" }
-        val goblin = d.getCreatures(p2).first { nameOf(d, it) == "Goblin Guide" }
+        val goblin = d.getCreatures(p2).first { nameOf(d, it) == "Test Goblin Scout" }
 
         d.submit(
             CastSpell(
@@ -135,14 +135,14 @@ class ModalCopyPreservationTest : FunSpec({
 
         // Per 707.10c, resolution pauses asking the copy's controller (P2) to pick new
         // targets for each targeted mode. First prompt: mode index 2 ("target creature
-        // you control +3/+3") — P2's only creature is Goblin Guide.
+        // you control +3/+3") — P2's only creature is Test Goblin Scout.
         val firstDecision = d.pendingDecision
         firstDecision.shouldBeInstanceOf<ChooseTargetsDecision>()
         firstDecision.playerId shouldBe p2
         d.submitTargetSelection(p2, listOf(goblin))
 
         // Second prompt: mode index 3 ("target creature you control fights target creature
-        // an opponent controls") — req 0 = P2's Goblin Guide, req 1 = P1's Centaur Courser.
+        // an opponent controls") — req 0 = P2's Test Goblin Scout, req 1 = P1's Centaur Courser.
         val secondDecision = d.pendingDecision
         secondDecision.shouldBeInstanceOf<ChooseTargetsDecision>()
         secondDecision.playerId shouldBe p2

@@ -62,9 +62,9 @@ class FeedThePackScenarioTest : FunSpec({
 
         driver.putPermanentOnBattlefield(you, "Feed the Pack")
         val courser = driver.putCreatureOnBattlefield(you, "Centaur Courser") // 3/3
-        val guide = driver.putCreatureOnBattlefield(you, "Goblin Guide") // 2/1
+        val guide = driver.putCreatureOnBattlefield(you, "Test Goblin Scout") // 2/1
 
-        // Giant Growth the Goblin Guide: 5/4 until end of turn, still in force at the end step.
+        // Giant Growth the Test Goblin Scout: 5/4 until end of turn, still in force at the end step.
         val growth = driver.putCardInHand(you, "Giant Growth")
         driver.giveMana(you, Color.GREEN, 1)
         driver.castSpell(you, growth, listOf(guide)).error shouldBe null
@@ -73,8 +73,8 @@ class FeedThePackScenarioTest : FunSpec({
         driver.passPriorityUntil(Step.END)
         resolveTrigger(driver, you, pay = true, sacrifice = guide)
 
-        withClue("Goblin Guide was sacrificed, Centaur Courser stays") {
-            driver.findPermanent(you, "Goblin Guide") shouldBe null
+        withClue("Test Goblin Scout was sacrificed, Centaur Courser stays") {
+            driver.findPermanent(you, "Test Goblin Scout") shouldBe null
             driver.getCreatures(you).contains(courser) shouldBe true
         }
         withClue("X is the pumped toughness 4, not the printed 1 or the power 5") {

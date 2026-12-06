@@ -107,7 +107,7 @@ class ThroneOfEldraineScenarioTest : FunSpec({
         test("cannot pay for a monocolored spell of another color") {
             val (d, you) = driver(Color.BLUE)
             d.tapForMana(you)
-            d.castFromPool(you, "Goblin Guide").error?.isNotEmpty() shouldBe true
+            d.castFromPool(you, "Test Goblin Scout").error?.isNotEmpty() shouldBe true
             d.pool(you).restrictedMana.size shouldBe 4
         }
 
@@ -127,7 +127,7 @@ class ThroneOfEldraineScenarioTest : FunSpec({
         test("auto-pay taps the Throne for a monocolored spell of its color, but not for another color's") {
             val (d, you) = driver(Color.BLUE)
             val bear = d.putCardInHand(you, "Mono Blue Test Bear")
-            val guide = d.putCardInHand(you, "Goblin Guide")
+            val guide = d.putCardInHand(you, "Test Goblin Scout")
             // Offered only when payable: the Throne's blue mana can't cast a red spell.
             d.legalActions(you).filter { (it.action as? CastSpell)?.cardId == guide }.none { it.affordable } shouldBe true
             d.legalActions(you).any { (it.action as? CastSpell)?.cardId == bear && it.affordable } shouldBe true

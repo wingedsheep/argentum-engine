@@ -83,7 +83,7 @@ class MelekIzzetParagonScenarioTest : FunSpec({
 
     test("a creature on top of the library can't be cast from there") {
         val (driver, you, _) = setup()
-        driver.putCardOnTopOfLibrary(you, "Goblin Guide")
+        driver.putCardOnTopOfLibrary(you, "Test Goblin Scout")
         driver.giveMana(you, Color.RED, 1)
 
         libraryCasts(driver, you).isEmpty() shouldBe true

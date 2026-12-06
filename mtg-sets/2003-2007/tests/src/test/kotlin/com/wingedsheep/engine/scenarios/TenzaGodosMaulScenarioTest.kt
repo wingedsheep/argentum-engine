@@ -71,7 +71,7 @@ class TenzaGodosMaulScenarioTest : FunSpec({
 
     test("a red creature has trample but no legendary bonus") {
         val d = driver()
-        val guide = d.equipTo("Goblin Guide") // 2/1 red, nonlegendary
+        val guide = d.equipTo("Test Goblin Scout") // 2/1 red, nonlegendary
         d.state.projectedState.getPower(guide) shouldBe 3
         d.state.projectedState.getToughness(guide) shouldBe 2
         d.state.projectedState.hasKeyword(guide, Keyword.TRAMPLE) shouldBe true

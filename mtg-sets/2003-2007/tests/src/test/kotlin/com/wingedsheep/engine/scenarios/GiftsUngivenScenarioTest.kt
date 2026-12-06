@@ -42,7 +42,7 @@ class GiftsUngivenScenarioTest : FunSpec({
         val d = driver()
         val courser = d.putCardOnTopOfLibrary(d.player1, "Centaur Courser")
         val force = d.putCardOnTopOfLibrary(d.player1, "Force of Nature")
-        val guide = d.putCardOnTopOfLibrary(d.player1, "Goblin Guide")
+        val guide = d.putCardOnTopOfLibrary(d.player1, "Test Goblin Scout")
         val lions = d.putCardOnTopOfLibrary(d.player1, "Savannah Lions")
 
         d.castGifts()

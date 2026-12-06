@@ -95,7 +95,7 @@ class StingTheGlintingDaggerScenarioTest : ScenarioTestBase() {
                 .withCardOnBattlefield(1, "Centaur Courser") // 3/3 attacker (4/4 equipped)
                 .withCardOnBattlefield(1, "Sting, the Glinting Dagger")
                 .withLandsOnBattlefield(1, "Plains", 2)
-                .withCardOnBattlefield(2, "Goblin Guide") // 2/1 Goblin blocker
+                .withCardOnBattlefield(2, "Test Goblin Scout") // 2/1 Goblin blocker
                 .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                 .build()
 
@@ -118,7 +118,7 @@ class StingTheGlintingDaggerScenarioTest : ScenarioTestBase() {
             game.passUntilPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
             game.declareAttackers(mapOf("Centaur Courser" to 2))
             game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
-            game.declareBlockers(mapOf("Goblin Guide" to listOf("Centaur Courser"))).error shouldBe null
+            game.declareBlockers(mapOf("Test Goblin Scout" to listOf("Centaur Courser"))).error shouldBe null
 
             // Now blocked by a Goblin — the conditional grant turns on first strike.
             game.state.projectedState.hasKeyword(courser, Keyword.FIRST_STRIKE) shouldBe true

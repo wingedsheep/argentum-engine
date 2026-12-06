@@ -34,7 +34,7 @@ class DevastatingMasteryScenarioTest : FunSpec({
         val courser = d.putCreatureOnBattlefield(opponent, "Centaur Courser")
         val lions = d.putCreatureOnBattlefield(opponent, "Savannah Lions")
         val elves = d.putCreatureOnBattlefield(opponent, "Llanowar Elves")
-        val myGuide = d.putCreatureOnBattlefield(me, "Goblin Guide")
+        val myGuide = d.putCreatureOnBattlefield(me, "Test Goblin Scout")
         val theirPlains = d.putLandOnBattlefield(opponent, "Plains")
         val mastery = d.putCardInHand(me, "Devastating Mastery")
         d.giveMana(me, Color.WHITE, 4)
@@ -62,7 +62,7 @@ class DevastatingMasteryScenarioTest : FunSpec({
         val me = d.player1
         val opponent = d.player2
         val courser = d.putCreatureOnBattlefield(opponent, "Centaur Courser")
-        val myGuide = d.putCreatureOnBattlefield(me, "Goblin Guide")
+        val myGuide = d.putCreatureOnBattlefield(me, "Test Goblin Scout")
         val theirPlains = d.putLandOnBattlefield(opponent, "Plains")
         val mastery = d.putCardInHand(me, "Devastating Mastery")
         d.giveMana(me, Color.WHITE, 6)

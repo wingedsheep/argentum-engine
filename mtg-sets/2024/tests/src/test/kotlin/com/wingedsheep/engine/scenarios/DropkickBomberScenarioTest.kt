@@ -33,7 +33,7 @@ class DropkickBomberScenarioTest : FunSpec({
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
 
         val bomber = driver.putCreatureOnBattlefield(player, "Dropkick Bomber")
-        val goblin = driver.putCreatureOnBattlefield(player, "Goblin Guide") // base 2/1 Goblin
+        val goblin = driver.putCreatureOnBattlefield(player, "Test Goblin Scout") // base 2/1 Goblin
 
         val projected = projector.project(driver.state)
         // Other Goblin gets +1/+1: 2/1 -> 3/2.
@@ -52,7 +52,7 @@ class DropkickBomberScenarioTest : FunSpec({
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
 
         driver.putCreatureOnBattlefield(player, "Dropkick Bomber")
-        val enemyGoblin = driver.putCreatureOnBattlefield(opponent, "Goblin Guide")
+        val enemyGoblin = driver.putCreatureOnBattlefield(opponent, "Test Goblin Scout")
 
         val projected = projector.project(driver.state)
         // "Goblins you control" — the opponent's Goblin is unaffected.

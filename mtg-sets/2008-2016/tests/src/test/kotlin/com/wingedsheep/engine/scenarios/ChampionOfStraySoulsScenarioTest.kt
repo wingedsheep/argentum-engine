@@ -45,7 +45,7 @@ class ChampionOfStraySoulsScenarioTest : FunSpec({
         val you = d.activePlayer!!
         val champion = d.putCreatureOnBattlefield(you, "Champion of Stray Souls")
         d.removeSummoningSickness(champion)
-        val bear = d.putCreatureOnBattlefield(you, "Goblin Guide")
+        val bear = d.putCreatureOnBattlefield(you, "Test Goblin Scout")
         val lions = d.putCreatureOnBattlefield(you, "Savannah Lions")
         val courser = d.putCardInGraveyard(you, "Centaur Courser")
         val ogre = d.putCardInGraveyard(you, "Force of Nature")
@@ -78,7 +78,7 @@ class ChampionOfStraySoulsScenarioTest : FunSpec({
         val you = d.activePlayer!!
         val champion = d.putCreatureOnBattlefield(you, "Champion of Stray Souls")
         d.removeSummoningSickness(champion)
-        val bear = d.putCreatureOnBattlefield(you, "Goblin Guide")
+        val bear = d.putCreatureOnBattlefield(you, "Test Goblin Scout")
         d.putCreatureOnBattlefield(you, "Savannah Lions")
         val courser = d.putCardInGraveyard(you, "Centaur Courser")
         d.putCardInGraveyard(you, "Force of Nature")

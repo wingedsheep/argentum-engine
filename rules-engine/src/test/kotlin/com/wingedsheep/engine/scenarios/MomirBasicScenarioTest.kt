@@ -484,7 +484,7 @@ class MomirBasicScenarioTest : ScenarioTestBase() {
                     .withFormat(
                         Format.MomirBasic(
                             // Both mana value 1, so the choice is genuinely between two candidates.
-                            eligibleCreatureNames = listOf("Savannah Lions", "Goblin Guide")
+                            eligibleCreatureNames = listOf("Savannah Lions", "Test Goblin Scout")
                         )
                     )
                     .withCardInCommandZone(1, avatar)
@@ -504,7 +504,7 @@ class MomirBasicScenarioTest : ScenarioTestBase() {
             val first = runWithSeed(424242L)
             val second = runWithSeed(424242L)
             second shouldBe first
-            listOf("Savannah Lions", "Goblin Guide") shouldContain first
+            listOf("Savannah Lions", "Test Goblin Scout") shouldContain first
         }
 
         test("the avatar ability can be activated only once each turn") {

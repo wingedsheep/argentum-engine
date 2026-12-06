@@ -68,8 +68,8 @@ class FecundGreenshellScenarioTest : FunSpec({
         driver.putCreatureOnBattlefield(you, "Fecund Greenshell")
         val topCard = driver.putCardOnTopOfLibrary(you, "Centaur Courser")
 
-        // Goblin Guide is 2/1 — power (2) > toughness (1), so it must NOT trigger.
-        val goblin = driver.putCardInHand(you, "Goblin Guide")
+        // Test Goblin Scout is 2/1 — power (2) > toughness (1), so it must NOT trigger.
+        val goblin = driver.putCardInHand(you, "Test Goblin Scout")
         driver.giveMana(you, Color.RED, 1)
         driver.castSpell(you, goblin)
         driver.resolveStack()

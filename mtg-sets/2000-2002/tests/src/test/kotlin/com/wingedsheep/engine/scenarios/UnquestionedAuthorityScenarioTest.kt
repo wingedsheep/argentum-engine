@@ -67,7 +67,7 @@ class UnquestionedAuthorityScenarioTest : FunSpec({
 
         val attacker = driver.putCreatureOnBattlefield(me, "Savannah Lions")
         driver.removeSummoningSickness(attacker)
-        val other = driver.putCreatureOnBattlefield(me, "Goblin Guide")
+        val other = driver.putCreatureOnBattlefield(me, "Test Goblin Scout")
         driver.removeSummoningSickness(other)
         val blocker = driver.putCreatureOnBattlefield(opponent, "Centaur Courser")
         driver.castAuthorityOn(me, attacker)
@@ -94,7 +94,7 @@ class UnquestionedAuthorityScenarioTest : FunSpec({
 
         // I enchant the opponent's 1/1 (any creature is a legal host), which then blocks my 2/1.
         val lions = driver.putCreatureOnBattlefield(opponent, "Savannah Lions")
-        val attacker = driver.putCreatureOnBattlefield(me, "Goblin Guide")
+        val attacker = driver.putCreatureOnBattlefield(me, "Test Goblin Scout")
         driver.removeSummoningSickness(attacker)
         driver.castAuthorityOn(me, lions)
         driver.findPermanent(me, "Unquestioned Authority") shouldNotBe null
@@ -107,11 +107,11 @@ class UnquestionedAuthorityScenarioTest : FunSpec({
         }
         driver.passPriorityUntil(Step.POSTCOMBAT_MAIN)
 
-        withClue("the 2 damage from Goblin Guide was prevented, so the 1/1 survives") {
+        withClue("the 2 damage from Test Goblin Scout was prevented, so the 1/1 survives") {
             driver.findPermanent(opponent, "Savannah Lions") shouldBe lions
         }
-        withClue("the Lions' 1 damage still kills the 2/1 Goblin Guide") {
-            driver.findPermanent(me, "Goblin Guide") shouldBe null
+        withClue("the Lions' 1 damage still kills the 2/1 Test Goblin Scout") {
+            driver.findPermanent(me, "Test Goblin Scout") shouldBe null
         }
     }
 })

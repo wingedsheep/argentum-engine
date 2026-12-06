@@ -93,7 +93,7 @@ class LookBackTriggerTest : FunSpec({
         // Put the artifact and three creatures on the battlefield
         driver.putPermanentOnBattlefield(activePlayer, "Soul Shrine")
         driver.putCreatureOnBattlefield(activePlayer, "Savannah Lions")
-        driver.putCreatureOnBattlefield(activePlayer, "Goblin Guide")
+        driver.putCreatureOnBattlefield(activePlayer, "Test Goblin Scout")
         driver.putCreatureOnBattlefield(activePlayer, "Centaur Courser")
 
         // Verify starting life

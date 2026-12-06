@@ -124,7 +124,7 @@ class GraveResearcherScenarioTest : ScenarioTestBase() {
                     // Three creature cards in YOUR graveyard so the upkeep trigger prepares it.
                     .withCardInGraveyard(1, "Grizzly Bears")
                     .withCardInGraveyard(1, "Savannah Lions")
-                    .withCardInGraveyard(1, "Goblin Guide")
+                    .withCardInGraveyard(1, "Test Goblin Scout")
                     // Centaur Courser is a {2}{G} 3/3 (mana value 3) in the OPPONENT's graveyard.
                     .withCardInGraveyard(2, "Centaur Courser")
                     .withActivePlayer(2)

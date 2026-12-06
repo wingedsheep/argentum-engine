@@ -67,14 +67,14 @@ class SkirsdagHighPriestScenarioTest : FunSpec({
         driver.removeSummoningSickness(priest)
         val helperA = driver.putCreatureOnBattlefield(me, "Centaur Courser")
         val helperB = driver.putCreatureOnBattlefield(me, "Savannah Lions")
-        val fodder = driver.putCreatureOnBattlefield(me, "Goblin Guide")
+        val fodder = driver.putCreatureOnBattlefield(me, "Test Goblin Scout")
 
         // Something dies this turn — morbid is now satisfied.
         val bolt = driver.putCardInHand(me, "Lightning Bolt")
         driver.giveMana(me, Color.RED, 1)
         driver.castSpell(me, bolt, listOf(fodder)).outcome shouldBe Outcome.Done
         driver.bothPass()
-        driver.getGraveyardCardNames(me).contains("Goblin Guide") shouldBe true
+        driver.getGraveyardCardNames(me).contains("Test Goblin Scout") shouldBe true
 
         driver.submitSuccess(
             ActivateAbility(

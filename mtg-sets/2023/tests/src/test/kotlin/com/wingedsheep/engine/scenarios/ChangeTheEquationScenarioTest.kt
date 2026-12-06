@@ -50,10 +50,10 @@ class ChangeTheEquationScenarioTest : FunSpec({
     }
 
     test("mode 0 counters a red spell with mana value 1") {
-        val (d, me, opp) = setup("Goblin Guide", Color.RED)
+        val (d, me, opp) = setup("Test Goblin Scout", Color.RED)
         d.change(opp, 0).error shouldBe null
         d.bothPass()
-        d.getGraveyardCardNames(me).contains("Goblin Guide") shouldBe true
+        d.getGraveyardCardNames(me).contains("Test Goblin Scout") shouldBe true
     }
 
     test("mode 0 rejects a spell with mana value 3") {

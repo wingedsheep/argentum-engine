@@ -116,7 +116,7 @@ class IdolOfTheDeepKingScenarioTest : FunSpec({
         val opponent = driver.getOpponent(p1)
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
 
-        val guide = driver.putCreatureOnBattlefield(opponent, "Goblin Guide") // 2/1
+        val guide = driver.putCreatureOnBattlefield(opponent, "Test Goblin Scout") // 2/1
         val idol = driver.putCardInHand(p1, "Idol of the Deep King")
         driver.giveMana(p1, Color.RED, 3)
         driver.castSpell(p1, idol, emptyList())
@@ -127,7 +127,7 @@ class IdolOfTheDeepKingScenarioTest : FunSpec({
         driver.drainStack()
 
         // 2 damage kills the 2/1; the Idol is on the battlefield as its front face.
-        driver.findPermanent(opponent, "Goblin Guide") shouldBe null
+        driver.findPermanent(opponent, "Test Goblin Scout") shouldBe null
         val idolCard = driver.state.getEntity(idol)!!.get<CardComponent>()!!
         idolCard.name shouldBe "Idol of the Deep King"
     }
@@ -137,7 +137,7 @@ class IdolOfTheDeepKingScenarioTest : FunSpec({
         val p1 = driver.activePlayer!!
         val opponent = driver.getOpponent(p1)
 
-        val guide = driver.putCreatureOnBattlefield(opponent, "Goblin Guide") // 2/1
+        val guide = driver.putCreatureOnBattlefield(opponent, "Test Goblin Scout") // 2/1
         val idol = driver.putCardInHand(p1, "Idol of the Deep King")
         driver.passPriorityUntil(Step.UPKEEP) // not a main phase — instant speed only
         driver.giveMana(p1, Color.RED, 3)
@@ -148,7 +148,7 @@ class IdolOfTheDeepKingScenarioTest : FunSpec({
         driver.submitTargetSelection(p1, listOf(guide)).error shouldBe null
         driver.drainStack()
 
-        driver.findPermanent(opponent, "Goblin Guide") shouldBe null
+        driver.findPermanent(opponent, "Test Goblin Scout") shouldBe null
         driver.findPermanent(p1, "Idol of the Deep King") shouldNotBe null
     }
 
@@ -182,7 +182,7 @@ class IdolOfTheDeepKingScenarioTest : FunSpec({
         val p1 = driver.activePlayer!!
 
         val (idol, courser) = driver.craftOntoCourser(p1)
-        val guide = driver.putCreatureOnBattlefield(p1, "Goblin Guide") // 2/1
+        val guide = driver.putCreatureOnBattlefield(p1, "Test Goblin Scout") // 2/1
 
         driver.giveColorlessMana(p1, 2)
         driver.submit(

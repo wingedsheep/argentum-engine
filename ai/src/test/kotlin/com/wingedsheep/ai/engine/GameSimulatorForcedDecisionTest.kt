@@ -69,7 +69,7 @@ class GameSimulatorForcedDecisionTest : FunSpec({
         driver.initMirrorMatch(Deck.of("Forest" to 40))
 
         val payer = driver.player1
-        val source = driver.putCreatureOnBattlefield(payer, "Goblin Guide")
+        val source = driver.putCreatureOnBattlefield(payer, "Test Goblin Scout")
         driver.putLandOnBattlefield(payer, "Forest")
         driver.putLandOnBattlefield(payer, "Forest")
 
@@ -96,7 +96,7 @@ class GameSimulatorForcedDecisionTest : FunSpec({
         driver.initMirrorMatch(Deck.of("Forest" to 40))
 
         val payer = driver.player1
-        val source = driver.putCreatureOnBattlefield(payer, "Goblin Guide")
+        val source = driver.putCreatureOnBattlefield(payer, "Test Goblin Scout")
         driver.putLandOnBattlefield(payer, "Forest")
         driver.putLandOnBattlefield(payer, "Forest")
 

@@ -67,7 +67,7 @@ object TestCards {
      * 2/1 for {R}
      */
     val GoblinGuide = CardDefinition.creature(
-        name = "Goblin Guide",
+        name = "Test Goblin Scout",
         manaCost = ManaCost.parse("{R}"),
         subtypes = setOf(Subtype("Goblin"), Subtype("Scout")),
         power = 2,

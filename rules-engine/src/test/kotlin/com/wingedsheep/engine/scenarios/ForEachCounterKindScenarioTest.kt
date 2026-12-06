@@ -65,7 +65,7 @@ class ForEachCounterKindScenarioTest : ScenarioTestBase() {
         .withCardOnBattlefield(1, "Centaur Courser")
         .withCardOnBattlefield(1, "Savannah Lions")
         .withCardOnBattlefield(1, "Test Enchantment")
-        .withCardOnBattlefield(2, "Goblin Guide")
+        .withCardOnBattlefield(2, "Test Goblin Scout")
         .withLandsOnBattlefield(1, "Island", 1)
         .withActivePlayer(1)
         .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
@@ -97,7 +97,7 @@ class ForEachCounterKindScenarioTest : ScenarioTestBase() {
         test("an opponent's creature and your noncreature permanent contribute no kinds") {
             val game = board("Test Counter Bloom")
             val lions = game.findPermanent("Savannah Lions")!!
-            seed(game, game.findPermanent("Goblin Guide")!!, CounterType.SHIELD, 1)
+            seed(game, game.findPermanent("Test Goblin Scout")!!, CounterType.SHIELD, 1)
             seed(game, game.findPermanent("Test Enchantment")!!, CounterType.CHARGE, 2)
 
             game.castSpell(1, "Test Counter Bloom", targetId = lions).error shouldBe null

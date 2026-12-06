@@ -42,7 +42,7 @@ class FerventMasteryScenarioTest : FunSpec({
         val wanted = listOf(
             d.putCardOnTopOfLibrary(me, "Centaur Courser"),
             d.putCardOnTopOfLibrary(me, "Lightning Bolt"),
-            d.putCardOnTopOfLibrary(me, "Goblin Guide"),
+            d.putCardOnTopOfLibrary(me, "Test Goblin Scout"),
         )
         val mastery = d.putCardInHand(me, "Fervent Mastery")
         d.giveMana(me, Color.RED, 4)
@@ -76,7 +76,7 @@ class FerventMasteryScenarioTest : FunSpec({
         val wanted = listOf(
             d.putCardOnTopOfLibrary(me, "Centaur Courser"),
             d.putCardOnTopOfLibrary(me, "Lightning Bolt"),
-            d.putCardOnTopOfLibrary(me, "Goblin Guide"),
+            d.putCardOnTopOfLibrary(me, "Test Goblin Scout"),
         )
         val mastery = d.putCardInHand(me, "Fervent Mastery")
         d.giveMana(me, Color.RED, 5)

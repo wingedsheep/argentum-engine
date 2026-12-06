@@ -58,15 +58,15 @@ class WojekEmbermageScenarioTest : FunSpec({
         val opp = d.player2
         val firing = d.embermage()
         val bystander = d.embermage()
-        val guide = d.putCreatureOnBattlefield(opp, "Goblin Guide")        // {R} 2/1 — the target, dies
+        val guide = d.putCreatureOnBattlefield(opp, "Test Goblin Scout")        // {R} 2/1 — the target, dies
         val lions = d.putCreatureOnBattlefield(opp, "Savannah Lions")      // {W} 1/1 — spared
         val golem = d.putCreatureOnBattlefield(opp, "Artifact Creature")   // colorless 2/2 — spared
 
         d.fire(firing, guide)
 
         withClue("the target took its 1 damage and a 2/1 died to it") {
-            d.findPermanent(opp, "Goblin Guide").shouldBeNull()
-            d.getGraveyardCardNames(opp) shouldBe listOf("Goblin Guide")
+            d.findPermanent(opp, "Test Goblin Scout").shouldBeNull()
+            d.getGraveyardCardNames(opp) shouldBe listOf("Test Goblin Scout")
         }
         withClue("'each other creature' is relative to the target, so the firing Embermage hits itself") {
             d.damageOn(firing) shouldBe 1

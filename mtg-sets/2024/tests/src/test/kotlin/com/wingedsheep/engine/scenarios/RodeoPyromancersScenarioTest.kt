@@ -25,7 +25,7 @@ class RodeoPyromancersScenarioTest : ScenarioTestBase() {
                     .withPlayers("Player1", "Player2")
                     .withCardOnBattlefield(1, "Rodeo Pyromancers")
                     .withCardInHand(1, "Grizzly Bears") // first spell, {1}{G}
-                    .withCardInHand(1, "Goblin Guide") // second spell, {R}
+                    .withCardInHand(1, "Test Goblin Scout") // second spell, {R}
                     .withLandsOnBattlefield(1, "Forest", 2)
                     .withActivePlayer(1)
                     .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
@@ -46,9 +46,9 @@ class RodeoPyromancersScenarioTest : ScenarioTestBase() {
                     pool().red shouldBe 2
                 }
 
-                // Cast a second spell this turn — Goblin Guide's {R} is paid from the pooled red.
+                // Cast a second spell this turn — Test Goblin Scout's {R} is paid from the pooled red.
                 // No lands remain, so the cast is only possible because the {R}{R} is in the pool.
-                val second = game.castSpell(1, "Goblin Guide")
+                val second = game.castSpell(1, "Test Goblin Scout")
                 withClue("Casting the second spell should succeed (paid from pooled red): ${second.error}") {
                     second.error shouldBe null
                 }

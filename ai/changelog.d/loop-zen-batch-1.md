@@ -1,0 +1,2 @@
+- #TBD Goblin Guide's "that player puts the land into their hand" no longer reads as our card selection, and Ruinous Minotaur's "sacrifice a land" (its controller's own) no longer reads as removal: both are drawbacks
+- #TBD Obsidian Fireheart's blaze counter and "this land deals 1 damage to you" grant now aim at an opponent's land and read as damage to players

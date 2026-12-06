@@ -116,7 +116,7 @@ class ButcherOrggTest : FunSpec({
 
         val orgg = driver.putCreatureOnBattlefield(activePlayer, "Butcher Orgg")
         val blocker1 = driver.putCreatureOnBattlefield(opponent, "Grizzly Bears")  // 2/2
-        val blocker2 = driver.putCreatureOnBattlefield(opponent, "Goblin Guide")   // 2/1
+        val blocker2 = driver.putCreatureOnBattlefield(opponent, "Test Goblin Scout")   // 2/1
         driver.removeSummoningSickness(orgg)
 
         driver.passPriorityUntil(Step.DECLARE_ATTACKERS)
@@ -143,7 +143,7 @@ class ButcherOrggTest : FunSpec({
 
         // Both blockers should be dead
         driver.findPermanent(opponent, "Grizzly Bears") shouldBe null
-        driver.findPermanent(opponent, "Goblin Guide") shouldBe null
+        driver.findPermanent(opponent, "Test Goblin Scout") shouldBe null
 
         // Remaining damage to player: 6 - 2 (bears lethal) - 1 (goblin lethal) = 3
         driver.assertLifeTotal(opponent, 17)

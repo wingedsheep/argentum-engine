@@ -162,7 +162,7 @@ class DepartedDamageSourceTest : FunSpec({
         d.registerCards(listOf(fanatic, plans))
         d.putPermanentOnBattlefield(d.player1, plans.name)
         val source = d.putCreatureOnBattlefield(d.player1, fanatic.name)
-        val recipient = d.putCreatureOnBattlefield(d.player2, "Goblin Guide")
+        val recipient = d.putCreatureOnBattlefield(d.player2, "Test Goblin Scout")
         d.submit(ActivateAbility(d.player1, source, fanatic.activatedAbilities.single().id,
             targets = listOf(ChosenTarget.Permanent(recipient)))).error shouldBe null
         d.bothPass().error shouldBe null
@@ -176,7 +176,7 @@ class DepartedDamageSourceTest : FunSpec({
         d.registerCard(plans)
         d.putPermanentOnBattlefield(d.player1, plans.name)
         val source = d.putCreatureOnBattlefield(d.player1, "Grizzly Bears")
-        val recipient = d.putCreatureOnBattlefield(d.player2, "Goblin Guide")
+        val recipient = d.putCreatureOnBattlefield(d.player2, "Test Goblin Scout")
         val captured = captureLastKnown(d.state, source)
         val snapshot = captured.copy(colors = setOf("RED"),
             objectRef = captured.objectRef!!.copy(generation = captured.objectRef!!.generation - 1))
@@ -193,7 +193,7 @@ class DepartedDamageSourceTest : FunSpec({
 
     test("snapshot recipient color predicates compose and distinguish a returned object from itself") {
         val d = newDriver()
-        val source = d.putCreatureOnBattlefield(d.player1, "Goblin Guide")
+        val source = d.putCreatureOnBattlefield(d.player1, "Test Goblin Scout")
         val snapshot = captureLastKnown(d.state, source)
         val predicate = CardPredicate.SharesColorWithRecipient
         val context = PredicateContext(controllerId = d.player1, recipientId = source)

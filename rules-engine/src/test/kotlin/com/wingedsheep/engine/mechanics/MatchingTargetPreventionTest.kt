@@ -154,7 +154,7 @@ class MatchingTargetPreventionTest : FunSpec({
         val opponent = driver.getOpponent(player)
         val warded = driver.putCreatureOnBattlefield(player, "Centaur Courser") // 3/3
         driver.removeSummoningSickness(warded)
-        val goblin = driver.putCreatureOnBattlefield(opponent, "Goblin Guide") // red 2/1
+        val goblin = driver.putCreatureOnBattlefield(opponent, "Test Goblin Scout") // red 2/1
 
         driver.cast(player, "Test Red Combat Ward", Color.WHITE, warded)
         driver.passPriorityUntil(Step.DECLARE_ATTACKERS)

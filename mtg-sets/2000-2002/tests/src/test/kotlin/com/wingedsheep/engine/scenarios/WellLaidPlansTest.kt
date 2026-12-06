@@ -31,10 +31,10 @@ class WellLaidPlansTest : FunSpec({
         val (driver, you, opponent) = newGame()
         driver.putPermanentOnBattlefield(you, "Well-Laid Plans")
 
-        // Two red creatures: Goblin Guide (attacker) vs Goblin Guide (blocker).
-        val attacker = driver.putCreatureOnBattlefield(you, "Goblin Guide")
+        // Two red creatures: Test Goblin Scout (attacker) vs Test Goblin Scout (blocker).
+        val attacker = driver.putCreatureOnBattlefield(you, "Test Goblin Scout")
         driver.removeSummoningSickness(attacker)
-        val blocker = driver.putCreatureOnBattlefield(opponent, "Goblin Guide")
+        val blocker = driver.putCreatureOnBattlefield(opponent, "Test Goblin Scout")
 
         driver.passPriorityUntil(Step.DECLARE_ATTACKERS)
         driver.declareAttackers(you, listOf(attacker), opponent)
@@ -47,7 +47,7 @@ class WellLaidPlansTest : FunSpec({
         // Both red → all combat damage between them prevented; both survive unscathed.
         (driver.state.getEntity(attacker)?.get<DamageComponent>()?.amount ?: 0) shouldBe 0
         (driver.state.getEntity(blocker)?.get<DamageComponent>()?.amount ?: 0) shouldBe 0
-        driver.getGraveyardCardNames(opponent).contains("Goblin Guide") shouldBe false
+        driver.getGraveyardCardNames(opponent).contains("Test Goblin Scout") shouldBe false
     }
 
     test("does not prevent damage between creatures of different colors") {
@@ -55,7 +55,7 @@ class WellLaidPlansTest : FunSpec({
         driver.putPermanentOnBattlefield(you, "Well-Laid Plans")
 
         // Red attacker vs white blocker — no shared color.
-        val attacker = driver.putCreatureOnBattlefield(you, "Goblin Guide")   // R 2/1
+        val attacker = driver.putCreatureOnBattlefield(you, "Test Goblin Scout")   // R 2/1
         driver.removeSummoningSickness(attacker)
         val blocker = driver.putCreatureOnBattlefield(opponent, "Savannah Lions") // W 1/1
 

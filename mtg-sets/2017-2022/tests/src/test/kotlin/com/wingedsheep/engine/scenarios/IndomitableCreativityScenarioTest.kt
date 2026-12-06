@@ -57,7 +57,7 @@ class IndomitableCreativityScenarioTest : ScenarioTestBase() {
                     .withCardInLibrary(1, "Forest")
                     // Player 2's library, top first.
                     .withCardInLibrary(2, "Forest")
-                    .withCardInLibrary(2, "Goblin Guide")
+                    .withCardInLibrary(2, "Test Goblin Scout")
                     .withCardInLibrary(2, "Mountain")
                     .withCardInLibrary(2, "Llanowar Elves")
                     .withCardInLibrary(2, "Forest")
@@ -79,7 +79,7 @@ class IndomitableCreativityScenarioTest : ScenarioTestBase() {
                 game.librarySize(1) shouldBe 2
 
                 // Player 2 lost two: two artifact/creature cards, the lands revealed on the way stay.
-                game.controllerOf("Goblin Guide") shouldBe listOf(game.player2Id)
+                game.controllerOf("Test Goblin Scout") shouldBe listOf(game.player2Id)
                 game.controllerOf("Llanowar Elves") shouldBe listOf(game.player2Id)
                 game.librarySize(2) shouldBe 3
                 game.findCardsInLibrary(2, "Forest").size shouldBe 2
@@ -94,7 +94,7 @@ class IndomitableCreativityScenarioTest : ScenarioTestBase() {
                     .withLandsOnBattlefield(1, "Mountain", 5)
                     .withCardOnBattlefield(1, "Grizzly Bears")
                     .withCardOnBattlefield(2, "Darksteel Myr")
-                    .withCardInLibrary(1, "Goblin Guide")
+                    .withCardInLibrary(1, "Test Goblin Scout")
                     .withCardInLibrary(2, "Llanowar Elves")
                     .withActivePlayer(1)
                     .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
@@ -108,7 +108,7 @@ class IndomitableCreativityScenarioTest : ScenarioTestBase() {
                 game.findCardsInLibrary(2, "Llanowar Elves").size shouldBe 1
                 game.isOnBattlefield("Llanowar Elves") shouldBe false
 
-                game.controllerOf("Goblin Guide") shouldBe listOf(game.player1Id)
+                game.controllerOf("Test Goblin Scout") shouldBe listOf(game.player1Id)
                 shuffledPlayers(results) shouldBe listOf(game.player1Id)
             }
 
@@ -119,7 +119,7 @@ class IndomitableCreativityScenarioTest : ScenarioTestBase() {
                     .withCardOnBattlefield(1, "Rest in Peace")
                     .withCardOnBattlefield(2, "Grizzly Bears")
                     .withCardInLibrary(2, "Forest")
-                    .withCardInLibrary(2, "Goblin Guide")
+                    .withCardInLibrary(2, "Test Goblin Scout")
                     .withActivePlayer(1)
                     .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                     .build()
@@ -128,7 +128,7 @@ class IndomitableCreativityScenarioTest : ScenarioTestBase() {
                 val results = game.resolveStack()
 
                 game.isInExile(2, "Grizzly Bears") shouldBe true
-                game.controllerOf("Goblin Guide") shouldBe listOf(game.player2Id)
+                game.controllerOf("Test Goblin Scout") shouldBe listOf(game.player2Id)
                 game.librarySize(2) shouldBe 1
                 shuffledPlayers(results) shouldBe listOf(game.player2Id)
             }

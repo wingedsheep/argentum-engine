@@ -19,7 +19,7 @@ class BattleScarredGoblinScenarioTest : ScenarioTestBase() {
                 .withCardOnBattlefield(1, "Battle-Scarred Goblin")   // 2/2
                 .withCardOnBattlefield(1, "Centaur Courser")          // unrelated attacker
                 .withCardOnBattlefield(2, "Savannah Lions")           // 1/1 blocks Goblin
-                .withCardOnBattlefield(2, "Goblin Guide")             // 2/1 blocks Goblin
+                .withCardOnBattlefield(2, "Test Goblin Scout")             // 2/1 blocks Goblin
                 .withCardOnBattlefield(2, "Deathtouch Rat")           // 1/1 blocks the Courser
                 .withCardInLibrary(1, "Mountain")
                 .withCardInLibrary(2, "Forest")
@@ -32,7 +32,7 @@ class BattleScarredGoblinScenarioTest : ScenarioTestBase() {
             game.declareBlockers(
                 mapOf(
                     "Savannah Lions" to listOf("Battle-Scarred Goblin"),
-                    "Goblin Guide" to listOf("Battle-Scarred Goblin"),
+                    "Test Goblin Scout" to listOf("Battle-Scarred Goblin"),
                     "Deathtouch Rat" to listOf("Centaur Courser")
                 )
             )
@@ -41,7 +41,7 @@ class BattleScarredGoblinScenarioTest : ScenarioTestBase() {
 
             // The Goblin's two blockers (toughness 1) took 1 damage and died...
             game.isOnBattlefield("Savannah Lions") shouldBe false
-            game.isOnBattlefield("Goblin Guide") shouldBe false
+            game.isOnBattlefield("Test Goblin Scout") shouldBe false
             // ...but the Courser's blocker was NOT touched by the Goblin (still pre-combat-damage).
             game.isOnBattlefield("Deathtouch Rat") shouldBe true
         }

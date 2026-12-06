@@ -89,7 +89,7 @@ class UntapPermanentsCostTest : ScenarioTestBase() {
                     .withCardOnBattlefield(1, "Test Untap Fountain")
                     .withCardOnBattlefield(1, "Centaur Courser", tapped = true)
                     .withCardOnBattlefield(1, "Savannah Lions")
-                    .withCardOnBattlefield(2, "Goblin Guide", tapped = true)
+                    .withCardOnBattlefield(2, "Test Goblin Scout", tapped = true)
                     .withActivePlayer(1)
                     .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                     .build()
@@ -166,13 +166,13 @@ class UntapPermanentsCostTest : ScenarioTestBase() {
                     .withPlayers()
                     .withCardOnBattlefield(1, "Test Untap Fountain")
                     .withCardOnBattlefield(1, "Centaur Courser", tapped = true)
-                    .withCardOnBattlefield(2, "Goblin Guide", tapped = true)
+                    .withCardOnBattlefield(2, "Test Goblin Scout", tapped = true)
                     .withActivePlayer(1)
                     .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                     .build()
 
                 val courser = game.findPermanent("Centaur Courser")!!
-                val guide = game.findPermanent("Goblin Guide")!!
+                val guide = game.findPermanent("Test Goblin Scout")!!
                 game.activate(0, listOf(guide)).error shouldNotBe null
                 game.activate(1, listOf(courser, courser)).error shouldNotBe null
                 withClue("a rejected payment changes nothing") {

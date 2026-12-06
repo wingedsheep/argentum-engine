@@ -217,7 +217,7 @@ class JenniferWaltersScenarioTest : ScenarioTestBase() {
                     .withCardOnBattlefield(1, "The Sensational She-Hulk")
                     .withCardOnBattlefield(1, "Force of Nature")
                     .withCardOnBattlefield(1, "Centaur Courser")
-                    .withCardOnBattlefield(2, "Goblin Guide")
+                    .withCardOnBattlefield(2, "Test Goblin Scout")
                     .withCardInHand(1, "Lightning Bolt")
                     .withLandsOnBattlefield(1, "Mountain", 2)
                     .withLifeTotal(1, 20)
@@ -226,11 +226,11 @@ class JenniferWaltersScenarioTest : ScenarioTestBase() {
                     .inPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
                     .build()
 
-                // Combat: the 2/1 Goblin Guide is blocked by Force of Nature, which is dealt 2.
-                game.declareAttackers(mapOf("Goblin Guide" to 1)).error shouldBe null
+                // Combat: the 2/1 Test Goblin Scout is blocked by Force of Nature, which is dealt 2.
+                game.declareAttackers(mapOf("Test Goblin Scout" to 1)).error shouldBe null
                 game.advanceToPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
                 game.declareBlockers(
-                    mapOf("Force of Nature" to listOf("Goblin Guide"))
+                    mapOf("Force of Nature" to listOf("Test Goblin Scout"))
                 ).error shouldBe null
                 game.passUntilPhase(Phase.COMBAT, Step.COMBAT_DAMAGE)
 

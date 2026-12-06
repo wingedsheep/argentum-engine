@@ -113,7 +113,7 @@ class CombatDamageAssignmentTest : FunSpec({
         // 5/5 trample attacking into two blockers
         val trampler = driver.putCreatureOnBattlefield(activePlayer, "Trample Beast")
         val blocker1 = driver.putCreatureOnBattlefield(opponent, "Grizzly Bears")  // 2/2
-        val blocker2 = driver.putCreatureOnBattlefield(opponent, "Goblin Guide")    // 2/1
+        val blocker2 = driver.putCreatureOnBattlefield(opponent, "Test Goblin Scout")    // 2/1
         driver.removeSummoningSickness(trampler)
 
         driver.passPriorityUntil(Step.DECLARE_ATTACKERS)
@@ -142,7 +142,7 @@ class CombatDamageAssignmentTest : FunSpec({
         driver.passPriorityUntil(Step.POSTCOMBAT_MAIN)
 
         driver.findPermanent(opponent, "Grizzly Bears").shouldBeNull()
-        driver.findPermanent(opponent, "Goblin Guide").shouldBeNull()
+        driver.findPermanent(opponent, "Test Goblin Scout").shouldBeNull()
         driver.assertLifeTotal(opponent, 18)
     }
 

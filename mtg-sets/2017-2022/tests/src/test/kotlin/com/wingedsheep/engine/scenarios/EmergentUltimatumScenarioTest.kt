@@ -45,7 +45,7 @@ class EmergentUltimatumScenarioTest : FunSpec({
     test("the opponent's pick is shuffled away; the others may be cast for free during resolution") {
         val d = driver()
         val courser = d.putCardOnTopOfLibrary(d.player1, "Centaur Courser")
-        val guide = d.putCardOnTopOfLibrary(d.player1, "Goblin Guide")
+        val guide = d.putCardOnTopOfLibrary(d.player1, "Test Goblin Scout")
         val lions = d.putCardOnTopOfLibrary(d.player1, "Savannah Lions")
 
         d.castUltimatum()

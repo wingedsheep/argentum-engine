@@ -66,7 +66,7 @@ class FlameOfAnorScenarioTest : FunSpec({
         val (p1, p2) = castSetup(d)
 
         // Opponent has a creature so the damage mode has a legal target.
-        d.putCreatureOnBattlefield(p2, "Goblin Guide")
+        d.putCreatureOnBattlefield(p2, "Test Goblin Scout")
         val goblin = d.getCreatures(p2).first()
 
         val spell = d.putCardInHand(p1, "Flame of Anor")

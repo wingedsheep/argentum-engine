@@ -38,7 +38,7 @@ class MultiplayerAttackDefenderThreatTest : FunSpec({
 
     /**
      * Turn 22 of c92b4495, in test cards. Us: two Force of Nature (5/5). [Pod.weak] on 32: Centaur
-     * Courser, Savannah Lions, Goblin Guide (6 power). [Pod.empty] on 40: no creatures. [Pod.leader]
+     * Courser, Savannah Lions, Test Goblin Scout (6 power). [Pod.empty] on 40: no creatures. [Pod.leader]
      * on 40: two tapped 5/5s (the Animar stand-in) plus an untapped Centaur Courser and Goblin
      * Guide — 15 power. [weakLife] lowers the weak seat; [weakTapped] taps its creatures.
      */
@@ -48,14 +48,14 @@ class MultiplayerAttackDefenderThreatTest : FunSpec({
         val seats = driver.initMultiplayer(decks = List(4) { Deck.of("Plains" to 40) })
         val (me, weak, empty, leader) = seats
         repeat(2) { driver.ready(me, "Force of Nature") }
-        listOf("Centaur Courser", "Savannah Lions", "Goblin Guide").forEach {
+        listOf("Centaur Courser", "Savannah Lions", "Test Goblin Scout").forEach {
             val creature = driver.ready(weak, it)
             if (weakTapped) driver.tapPermanent(creature)
         }
         if (leaderBoard) {
             repeat(2) { driver.tapPermanent(driver.ready(leader, "Force of Nature")) }
             driver.ready(leader, "Centaur Courser")
-            driver.ready(leader, "Goblin Guide")
+            driver.ready(leader, "Test Goblin Scout")
         }
         driver.replaceState(
             driver.state.withLifeTotal(me, 38).withLifeTotal(weak, weakLife)
