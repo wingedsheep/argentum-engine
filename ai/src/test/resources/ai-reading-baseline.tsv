@@ -3406,6 +3406,7 @@ Chromanticore
 Chromatic Lantern
 Chromatic Orrery
 Chromatic Sphere
+Chromatic Star
 Chrome Cat
 Chrome Companion
 Chrome Dome
@@ -3631,6 +3632,7 @@ Clutch of the Undercity
 Coal Golem
 Coalborn Entity
 Coalhauler Swine
+Coalition Relic
 Coalition Skyknight
 Coalition Victory
 Coalition Warbrute
@@ -4628,6 +4630,7 @@ Daybreak Combatants
 Daybreak Ranger
 Daydream
 Daysquad Marshal
+Daze
 Dazzling Angel
 Dazzling Denial
 Dazzling Lights
@@ -8763,6 +8766,7 @@ Grim Haruspex
 Grim Initiate
 Grim Javelineer
 Grim Lavamancer
+Grim Monolith
 Grim Physician
 Grim Reaper's Sprint
 Grim Reaper, Lethal Legionnaire
@@ -8940,6 +8944,7 @@ Gurmag Nightwatch
 Gurmag Rakshasa
 Gurmag Swiftwing
 Guru Pathik
+Gush
 Gust Walker
 Gust of Wind
 Gust-Skimmer
@@ -9627,6 +9632,7 @@ Horde of Boggarts
 Horde of Notions	intent: GrantFreeCastTargetFromExileEffect; polarity: GrantFreeCastTargetFromExileEffect
 Hordeling Outburst
 Hordewing Skaab
+Horizon Canopy
 Horizon Chimera
 Horizon Drake
 Horizon Explorer
@@ -12232,6 +12238,7 @@ Man-o'-War
 Mana Bloom
 Mana Clash
 Mana Confluence
+Mana Crypt
 Mana Cylix
 Mana Drain
 Mana Echoes
@@ -12245,6 +12252,7 @@ Mana Prism
 Mana Sculpt
 Mana Seism
 Mana Short	polarity: LoseUnspentManaEffect
+Mana Tithe
 Mana Vapors
 Mana Vault
 Mana Vortex	intent: PayOrSufferEffect
@@ -12253,6 +12261,7 @@ Manaform Hellkite
 Managorger Hydra
 Manakin
 Manalith
+Manamorphose
 Manaweft Sliver
 Mandible Justiciar
 Mandibular Kite
@@ -12572,6 +12581,7 @@ Memories Returning
 Memory Deluge
 Memory Drain
 Memory Guardian
+Memory Jar
 Memory Leak
 Memory Theft
 Memory Trap
@@ -14612,6 +14622,7 @@ Pennon Blade
 Penregon Strongbull
 Pensive Minotaur
 Pensive Professor
+Pentad Prism
 Pentavus
 Penumbra Bobcat
 Penumbra Kavu
