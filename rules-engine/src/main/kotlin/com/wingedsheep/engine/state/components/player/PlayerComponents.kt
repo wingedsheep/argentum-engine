@@ -2587,7 +2587,7 @@ data class CombatDamageReceivedThisTurnComponent(
 /**
  * Every source that dealt damage to this player this turn, each frozen as it stood when it dealt the
  * damage ([com.wingedsheep.engine.state.components.battlefield.DamageSourceLki]: controller,
- * creature-ness, card types, legendary-ness, subtypes, name) — combat hits in [sources], noncombat
+ * creature-ness, card types, legendary-ness, subtypes, name) — combat hits in [combatSources], noncombat
  * hits in [noncombatSources]. Amounts aren't kept — only which sources connected. Recorded at the
  * one place all damage to a player funnels through
  * ([com.wingedsheep.engine.handlers.effects.DamageUtils.trackDamageReceivedByPlayer]), so only
@@ -2603,17 +2603,17 @@ data class CombatDamageReceivedThisTurnComponent(
  */
 @Serializable
 data class DamageReceivedSourcesThisTurnComponent(
-    val sources: Set<com.wingedsheep.engine.state.components.battlefield.DamageSourceLki> = emptySet(),
+    val combatSources: Set<com.wingedsheep.engine.state.components.battlefield.DamageSourceLki> = emptySet(),
     val noncombatSources: Set<com.wingedsheep.engine.state.components.battlefield.DamageSourceLki> = emptySet(),
 ) : Component {
     /** Record a hit; a source already on record with the same snapshot is not added twice. */
     fun adding(
         source: com.wingedsheep.engine.state.components.battlefield.DamageSourceLki,
-        isCombatDamage: Boolean = true,
+        isCombatDamage: Boolean,
     ): DamageReceivedSourcesThisTurnComponent {
         val key = source.copy(amount = 0)
         return when {
-            isCombatDamage -> if (key in sources) this else copy(sources = sources + key)
+            isCombatDamage -> if (key in combatSources) this else copy(combatSources = combatSources + key)
             else -> if (key in noncombatSources) this else copy(noncombatSources = noncombatSources + key)
         }
     }
@@ -2624,8 +2624,8 @@ data class DamageReceivedSourcesThisTurnComponent(
      * snapshots (it changed between first-strike and regular damage) is one source, matching if
      * either snapshot does.
      */
-    fun countMatching(filter: GameObjectFilter, youId: EntityId, combatOnly: Boolean = true): Int =
-        (if (combatOnly) sources else sources + noncombatSources)
+    fun countMatching(filter: GameObjectFilter, youId: EntityId, combatOnly: Boolean): Int =
+        (if (combatOnly) combatSources else combatSources + noncombatSources)
             .filter { it.matches(filter, youId) }.distinctBy { it.sourceId ?: it }.size
 }
 

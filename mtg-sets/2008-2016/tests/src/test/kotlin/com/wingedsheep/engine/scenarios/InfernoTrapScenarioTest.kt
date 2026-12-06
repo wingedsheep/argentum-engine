@@ -96,7 +96,7 @@ class InfernoTrapScenarioTest : ScenarioTestBase() {
             game.findPermanent("Hill Giant") shouldBe null
         }
 
-        test("one creature hitting twice plus a noncreature spell doesn't spring it") {
+        test("one creature plus a noncreature spell doesn't spring it") {
             val game = scenario()
                 .withPlayers("Player", "Opponent")
                 .withCardOnBattlefield(1, "Prodigal Sorcerer", summoningSickness = false)

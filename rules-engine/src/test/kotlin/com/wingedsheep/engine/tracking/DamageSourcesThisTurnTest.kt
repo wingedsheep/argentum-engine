@@ -63,11 +63,11 @@ class DamageSourcesThisTurnTest : ScenarioTestBase() {
             val source = EntityId.generate()
             val asPirate = DamageSourceLki(you, source, sourceSubtypes = setOf(Subtype.PIRATE), amount = 1)
             val asOther = DamageSourceLki(you, source, sourceSubtypes = emptySet(), amount = 1)
-            val record = DamageReceivedSourcesThisTurnComponent().adding(asPirate).adding(asOther).adding(asPirate)
+            val record = DamageReceivedSourcesThisTurnComponent().adding(asPirate, true).adding(asOther, true).adding(asPirate, true)
 
-            record.sources.size shouldBe 2
-            record.countMatching(pirates, you) shouldBe 1
-            record.countMatching(GameObjectFilter.Creature, you) shouldBe 1
+            record.combatSources.size shouldBe 2
+            record.countMatching(pirates, you, combatOnly = true) shouldBe 1
+            record.countMatching(GameObjectFilter.Creature, you, combatOnly = true) shouldBe 1
         }
 
         test("each distinct Pirate that connects counts; a non-Pirate doesn't") {
