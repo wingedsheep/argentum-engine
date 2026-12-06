@@ -31,17 +31,23 @@ class ForceBlockExecutor : EffectExecutor<ForceBlockEffect> {
         effect: ForceBlockEffect,
         context: EffectContext
     ): EffectResult {
+        // The blocker is affected: an illegal (or gone) blocker target means the spell does nothing
+        // to it (CR 608.2b) — a clean no-op, the rest of the spell still resolves.
         val targetId = context.resolveTarget(effect.target)
-            ?: return EffectResult.error(state, "No valid target for force block effect")
+            ?: return EffectResult.success(state)
 
         if (!state.projectedState.isCreature(targetId)) {
-            return EffectResult.error(state, "Target is not a creature")
+            return EffectResult.success(state)
         }
 
         // The creature that must be blocked. Defaults to the ability's source; an ANY-bound
-        // trigger can name the triggering attacker instead.
-        val attackerId = context.resolveTarget(effect.attacker)
-            ?: return EffectResult.error(state, "No valid attacker for force block effect")
+        // trigger can name the triggering attacker instead. It is only *referenced*, not affected,
+        // so a spell target that became illegal still names it (CR 608.2b; Feral Contest: the
+        // second creature still has to block the first). The referenced read keeps only a target
+        // that is still the object chosen, so a creature blinked in response — same entity id
+        // here, new object (CR 400.7) — names nothing and the requirement isn't created.
+        val attackerId = context.resolveReferencedTarget(effect.attacker)
+            ?: return EffectResult.success(state)
 
         // The named creature need not be attacking *yet*: an activated "blocks this creature this
         // turn if able" (Sisters of Stone Death) can resolve in the precombat main phase, and the
@@ -49,7 +55,7 @@ class ForceBlockExecutor : EffectExecutor<ForceBlockEffect> {
         // reads the requirement per combat and ignores it while the named creature isn't
         // attacking (CR 509.1c), so a requirement created early is simply dormant, not wrong.
         if (state.getEntity(attackerId) == null) {
-            return EffectResult.error(state, "Named creature no longer exists")
+            return EffectResult.success(state)
         }
 
         // Create a floating effect forcing the target to block that attacker

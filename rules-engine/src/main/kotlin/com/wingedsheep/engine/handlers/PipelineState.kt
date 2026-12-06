@@ -20,6 +20,16 @@ data class PipelineState(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val declaredTargetNames: Set<String> = emptySet(),
+    /**
+     * Named targets that became illegal on resolution (CR 608.2b) but are still the very object
+     * that was chosen (no zone change since, CR 400.7). [namedTargets] leaves those slots unmapped,
+     * so nothing *affects* them; this view lets an effect that only *refers* to the object still
+     * read it ("another target creature blocks it" when "it" became illegal, Feral Contest). Read
+     * only through [EffectContext.resolveReferencedTarget].
+     */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val referenceOnlyTargets: Map<String, ChosenTarget> = emptyMap(),
     /** Named values chosen by the player during pipeline execution (e.g., creature type, color). */
     val chosenValues: Map<String, String> = emptyMap(),
     /** Named numeric values stored by pipeline effects (e.g., cards not drawn). */

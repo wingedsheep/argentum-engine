@@ -4080,7 +4080,10 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
 - `Effects.ForceBlock(blocker, attacker)` also accepts two spell targets (Hunt Down, LRW).
   The blocker is checked using projected creature types, including animated lands and artifacts.
   The end-of-turn requirement is removed when either permanent leaves the battlefield; returning
-  that card does not restore the old requirement.
+  that card does not restore the old requirement. The `attacker` is read as a *reference*
+  (`EffectContext.resolveReferencedTarget`, CR 608.2b): if that target became illegal but is still
+  the same object (it gained shroud, say), the blocker still has to block it (Feral Contest, Monstrous
+  Step); if the *blocker* target became illegal, no requirement is created.
 - `SkipExtraTurns(appliesTo = EventPattern.ExtraTurnEvent(Player.Each))` — "If a player would begin an extra turn,
   that player skips that turn instead" (Ugin's Nexus); `ExtraTurnEvent(Player.EachOpponent)` is "if an **opponent**
   would begin an extra turn …" (Trouble in Pairs), scoped relative to the source's controller. Mandatory, and read when

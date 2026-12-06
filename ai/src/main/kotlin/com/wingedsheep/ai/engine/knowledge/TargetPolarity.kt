@@ -4046,6 +4046,17 @@ object TargetPolarityAnalyzer {
         is GrantProtectionFromChosenColorToGroup -> if (static.filter.scope != Scope.AttachedTo) null else TargetPolarity.BENEFICIAL
         is GrantProtectionFromControlledColors -> if (static.filter.scope != Scope.AttachedTo) null else TargetPolarity.BENEFICIAL
         is CantBeBlocked -> if (static.filter.scope != Scope.AttachedTo) null else TargetPolarity.BENEFICIAL
+        // "Enchanted creature can't be blocked except by creatures with flying or reach" (Canopy
+        // Cover): narrows who may block the host and takes nothing from it — evasion, like CantBeBlocked.
+        is com.wingedsheep.sdk.scripting.CantBeBlockedExceptBy ->
+            if (static.filter.scope != Scope.AttachedTo) null else TargetPolarity.BENEFICIAL
+        // "Enchanted creature can't be the target of spells or abilities your opponents control"
+        // (Canopy Cover): a zone lock scoped to the permanent this Aura is attached to — a shield
+        // for the host, like hexproof or shroud. A lock on anything else isn't about the host.
+        is com.wingedsheep.sdk.scripting.CardsInZonesCantBeTargeted ->
+            if (Zone.BATTLEFIELD in static.zones && static.spellFilter == null &&
+                StatePredicate.IsAttachedToBySource in static.filter.statePredicates
+            ) TargetPolarity.BENEFICIAL else null
         // "Enchanted Wall can attack as though it didn't have defender" (Animate Wall): lifts a
         // restriction off the host and takes nothing from it — the static form of the one-turn
         // [CanAttackDespiteDefenderThisTurnEffect], read the same way.

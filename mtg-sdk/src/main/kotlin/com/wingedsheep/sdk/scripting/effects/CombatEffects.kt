@@ -434,8 +434,13 @@ data class GrantCantBeBlockedByChosenColorEffect(
  * before attackers are declared, and the requirement is then read once it attacks — the
  * block-declaration validator ignores it while the named creature isn't attacking (CR 509.1c).
  *
+ * [attacker] is only *referenced*, never affected, so when it is a spell target that has become
+ * illegal by resolution the requirement still names it (CR 608.2b; Feral Contest: "the second
+ * targeted creature is still affected by the blocking restriction") — unless it has changed zones
+ * since it was chosen. An illegal [target] (the blocker) gets no requirement.
+ *
  * @property target The creature forced to block
- * @property attacker The attacking creature that must be blocked
+ * @property attacker The attacking creature that must be blocked (read as a reference)
  */
 @SerialName("ForceBlock")
 @Serializable

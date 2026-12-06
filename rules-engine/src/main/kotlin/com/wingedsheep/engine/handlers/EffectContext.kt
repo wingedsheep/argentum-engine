@@ -4,6 +4,7 @@ import com.wingedsheep.engine.state.components.battlefield.chosenOpponent
 import com.wingedsheep.engine.state.components.battlefield.chosenPlayer
 
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
+import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils.toEntityId
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.state.components.stack.EntitySnapshot
@@ -590,6 +591,22 @@ data class EffectContext(
         TargetResolutionUtils.resolveTarget(target, this, state)
 
     /**
+     * CR 608.2b's "referenced, not affected" read: an effect that only *refers* to a target that
+     * became illegal still uses it ("Another target creature blocks it this turn if able" — the
+     * blocker still has to block "it" when "it" gained shroud, Feral Contest's ruling). Resolves
+     * [target] normally first; when that finds nothing and [target] names a declared target
+     * ([EffectTarget.BoundVariable]), falls back to [PipelineState.referenceOnlyTargets] — the
+     * illegal targets that are still the object that was chosen (CR 400.7).
+     *
+     * Executors must use this only for objects they do not act on; anything the effect changes
+     * (counters, damage, a floating effect applied *to* it) reads [resolveTarget] so an illegal
+     * target stays unaffected.
+     */
+    fun resolveReferencedTarget(target: EffectTarget): EntityId? =
+        resolveTarget(target)
+            ?: (target as? EffectTarget.BoundVariable)?.let { pipeline.referenceOnlyTargets[it.name]?.toEntityId() }
+
+    /**
      * Resolve a symbolic effect target and throw if it cannot be resolved.
      * Use when the caller knows by construction that the target must exist.
      */
@@ -644,6 +661,41 @@ data class EffectContext(
          * `List<ChosenTarget>` form is still accepted (Kotlin covariance) for
          * callers that already filter targets up-front.
          */
+        /**
+         * The named targets [buildNamedTargets] drops because they became illegal on resolution
+         * (CR 608.2b) but that are still the same object they were when chosen — no zone change
+         * since (CR 400.7; entity ids survive zone changes here, so the recorded object identity
+         * is what tells a blinked permanent apart). Feeds [PipelineState.referenceOnlyTargets].
+         *
+         * @param recorded the stack object's recorded targets, as chosen
+         * @param aligned the resolution-validated view, parallel to [recorded], null where illegal
+         */
+        fun buildReferenceOnlyTargets(
+            state: GameState,
+            requirements: List<TargetRequirement>,
+            recorded: com.wingedsheep.engine.state.components.stack.TargetsComponent,
+            aligned: List<ChosenTarget?>,
+        ): Map<String, ChosenTarget> {
+            if (aligned.none { it == null }) return emptyMap()
+            val stillSameObject = recorded.targets.mapIndexed { index, chosen ->
+                chosen.takeIf { aligned.getOrNull(index) == null && isSameObject(state, recorded, it) }
+            }
+            return buildNamedTargets(requirements, stillSameObject)
+        }
+
+        private fun isSameObject(
+            state: GameState,
+            recorded: com.wingedsheep.engine.state.components.stack.TargetsComponent,
+            chosen: ChosenTarget,
+        ): Boolean {
+            val id = chosen.toEntityId()
+            if (chosen is ChosenTarget.Player) return id in state.turnOrder
+            if (state.getEntity(id) == null) return false
+            recorded.targetObjectRefs[id]?.let { return state.isCurrentObject(it) }
+            return !com.wingedsheep.engine.state.components.stack.TargetsComponent
+                .isDifferentObject(state, id, recorded.targetEntryStamps)
+        }
+
         fun buildNamedTargets(
             requirements: List<TargetRequirement>,
             targets: List<ChosenTarget?>
