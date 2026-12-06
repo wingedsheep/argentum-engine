@@ -471,16 +471,11 @@ class ZoneTransitionService(
             return moveToZone(state, entityId, Zone.GRAVEYARD, ZoneEntryOptions(), currentZoneKey)
         }
 
-        // A card-intrinsic redirect into the library shuffles the card in rather than placing it on
-        // top (Darksteel Colossus, Progenitus). This holds even when the caller skipped the redirect
-        // check and passed the result in via the destination zone — such callers set libraryPlacement
-        // themselves, so honour whichever is Shuffled.
+        // A redirect into the library places the card where it says — shuffled in (Darksteel
+        // Colossus, Progenitus) or on the bottom (Nissa's Chosen) — rather than on top. Callers that
+        // skipped the redirect check set libraryPlacement themselves.
         val effectiveLibraryPlacement =
-            if (redirectResult.shuffleIntoLibrary && actualDestZone == Zone.LIBRARY) {
-                LibraryPlacement.Shuffled
-            } else {
-                options.libraryPlacement
-            }
+            redirectResult.libraryPlacementFor(actualDestZone) ?: options.libraryPlacement
 
         // Determine controller and destination zone key. Control-changing effects (Threaten,
         // Empress Galina) live in Layer 2 of the projection and never touch the base

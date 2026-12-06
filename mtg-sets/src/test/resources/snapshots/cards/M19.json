@@ -6369,7 +6369,7 @@
                     "to": "Graveyard"
                 },
                 "selfOnly": true,
-                "shuffleIntoLibrary": true,
+                "placement": "Shuffled",
                 "reveal": true
             }
         ]

@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.CastSpell
+import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.engine.core.LibraryShuffledEvent
 import com.wingedsheep.engine.core.PaymentStrategy
 import com.wingedsheep.engine.state.ZoneKey
@@ -23,7 +24,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
 /**
- * A card-intrinsic `RedirectZoneChange(newDestination = LIBRARY, shuffleIntoLibrary = true)` —
+ * A card-intrinsic `RedirectZoneChange(newDestination = LIBRARY, placement = ZonePlacement.Shuffled)` —
  * "If <this> would be put into a graveyard from anywhere, … shuffle it into its owner's library
  * instead" (Progenitus, Nexus of Fate) — on an instant or sorcery that **resolves**.
  *
@@ -37,7 +38,7 @@ class RedirectShuffleIntoLibraryOnResolveScenarioTest : FunSpec({
         newDestination = Zone.LIBRARY,
         appliesTo = EventPattern.ZoneChangeEvent(to = Zone.GRAVEYARD),
         selfOnly = true,
-        shuffleIntoLibrary = true,
+        placement = ZonePlacement.Shuffled,
         reveal = true,
     )
 

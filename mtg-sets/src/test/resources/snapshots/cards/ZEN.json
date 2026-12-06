@@ -4882,6 +4882,39 @@
     ]
 }
 
+// Nissa's Chosen
+{
+    "name": "Nissa's Chosen",
+    "manaCost": "{G}{G}",
+    "typeLine": "Creature — Elf Warrior",
+    "oracleText": "If this creature would die, put it on the bottom of its owner's library instead.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "RedirectZoneChange",
+                "newDestination": "Library",
+                "appliesTo": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "selfOnly": true,
+                "placement": "Bottom"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "171",
+        "artist": "Jaime Jones",
+        "flavorText": "\"Nissa will save the elves, but only the ones who have proved their worth.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/7/a740584f-2ec2-46a9-9344-eac220759e85.jpg?1783942134"
+    }
+}
+
 // Ob Nixilis, the Fallen
 {
     "name": "Ob Nixilis, the Fallen",

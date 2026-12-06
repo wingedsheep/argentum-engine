@@ -238,7 +238,8 @@ internal class SpellResolver(
         }
         val destinationObject = newState.objectRef(spellId)
         // A card-intrinsic redirect into the library shuffles the card in (Progenitus).
-        val shuffledIn = destZone == Zone.LIBRARY && fizzleRedirect.shuffleIntoLibrary
+        val shuffledIn = fizzleRedirect.libraryPlacementFor(destZone) ==
+            com.wingedsheep.engine.handlers.effects.LibraryPlacement.Shuffled
         if (shuffledIn) {
             newState = SpellZoneMoves.shuffleOwnerLibrary(newState, ownerId)
         }

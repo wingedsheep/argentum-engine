@@ -124,7 +124,8 @@ class SpellCounterer(
         newState = newState.addToZone(destZoneKey, spellId)
         val destinationObject = newState.objectRef(spellId)
         // A card-intrinsic redirect into the library shuffles the card in (Progenitus).
-        val shuffledIn = destZone == Zone.LIBRARY && counterRedirect.shuffleIntoLibrary
+        val shuffledIn = counterRedirect.libraryPlacementFor(destZone) ==
+            com.wingedsheep.engine.handlers.effects.LibraryPlacement.Shuffled
         if (shuffledIn) {
             newState = SpellZoneMoves.shuffleOwnerLibrary(newState, ownerId)
         }

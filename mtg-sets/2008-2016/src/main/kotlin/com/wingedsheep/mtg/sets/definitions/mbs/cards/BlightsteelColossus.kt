@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.mbs.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
@@ -34,7 +35,7 @@ val BlightsteelColossus = card("Blightsteel Colossus") {
             newDestination = Zone.LIBRARY,
             appliesTo = EventPattern.ZoneChangeEvent(to = Zone.GRAVEYARD),
             selfOnly = true,
-            shuffleIntoLibrary = true,
+            placement = ZonePlacement.Shuffled,
             reveal = true,
         )
     )

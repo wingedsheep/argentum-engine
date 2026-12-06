@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
@@ -623,9 +624,12 @@ data class CapCounterPlacementThisTurn(
  * Expressionist): it redirects only the grant's holder, and ends when the holder becomes a new
  * object.
  *
- * [shuffleIntoLibrary] pairs with `newDestination = Zone.LIBRARY` for the Darksteel Colossus /
- * Progenitus family ("reveal ~ and shuffle it into its owner's library instead") — the card is
- * shuffled in rather than placed on top. [reveal] shows the card as it is shuffled away.
+ * [placement] says where in the library a `newDestination = Zone.LIBRARY` redirect puts the card:
+ * [ZonePlacement.Shuffled] is the Darksteel Colossus / Progenitus family ("reveal ~ and shuffle it
+ * into its owner's library instead"), [ZonePlacement.Bottom] is Nissa's Chosen ("If ~ would die,
+ * put it on the bottom of its owner's library instead"), and [ZonePlacement.Default] keeps the
+ * mover's own placement (the top). Only those three are read, and only for a library redirect.
+ * [reveal] shows the card as it is shuffled away.
  *
  * [requiredCause] narrows the replacement to a particular *reason* for the move on top of the
  * from/to zones. `DiscardedByOpponentEffect` + `selfOnly` + `newDestination = Zone.BATTLEFIELD` is
@@ -641,10 +645,19 @@ data class RedirectZoneChange(
     override val appliesTo: EventPattern,
     val linkToSource: Boolean = false,
     val selfOnly: Boolean = false,
-    val shuffleIntoLibrary: Boolean = false,
+    val placement: ZonePlacement = ZonePlacement.Default,
     val reveal: Boolean = false,
     val requiredCause: ZoneChangeCause = ZoneChangeCause.Any
 ) : ReplacementEffect {
+    init {
+        require(placement in REDIRECT_PLACEMENTS) {
+            "RedirectZoneChange.placement must be one of $REDIRECT_PLACEMENTS, was $placement"
+        }
+        require(placement == ZonePlacement.Default || newDestination == Zone.LIBRARY) {
+            "RedirectZoneChange.placement applies only to a Zone.LIBRARY redirect"
+        }
+    }
+
     override val description: String = buildString {
         when (requiredCause) {
             ZoneChangeCause.Any -> append("If ${appliesTo.description}, ")
@@ -653,8 +666,10 @@ data class RedirectZoneChange(
             ZoneChangeCause.NotCycled -> append("If ${appliesTo.description} and it wasn't cycled, ")
         }
         if (reveal) append("reveal it and ")
-        if (shuffleIntoLibrary && newDestination == Zone.LIBRARY) {
+        if (placement == ZonePlacement.Shuffled) {
             append("shuffle it into its owner's library instead")
+        } else if (placement == ZonePlacement.Bottom) {
+            append("put it on the bottom of its owner's library instead")
         } else {
             append("put it into ${newDestination.displayName} instead")
         }
@@ -665,6 +680,9 @@ data class RedirectZoneChange(
         return if (newAppliesTo !== appliesTo) copy(appliesTo = newAppliesTo) else this
     }
 }
+
+/** The [ZonePlacement]s a [RedirectZoneChange] into a library reads. */
+private val REDIRECT_PLACEMENTS = setOf(ZonePlacement.Default, ZonePlacement.Bottom, ZonePlacement.Shuffled)
 
 /**
  * Permanent enters the battlefield tapped.

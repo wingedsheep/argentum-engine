@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.m19.cards
 
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
@@ -31,7 +32,7 @@ val NexusOfFate = card("Nexus of Fate") {
             newDestination = Zone.LIBRARY,
             appliesTo = EventPattern.ZoneChangeEvent(to = Zone.GRAVEYARD),
             selfOnly = true,
-            shuffleIntoLibrary = true,
+            placement = ZonePlacement.Shuffled,
             reveal = true,
         )
     )

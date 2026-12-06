@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.dst.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
@@ -19,7 +20,7 @@ import com.wingedsheep.sdk.scripting.RedirectZoneChange
  * in every zone (CR 614.12): the Colossus shuffles back not only when it dies, but also when it is
  * milled from the library, discarded, or countered on the stack. It is carried on the card entity
  * via [com.wingedsheep.engine.state.components.identity.SelfZoneRedirectComponent] rather than being
- * a battlefield-only static, and [shuffleIntoLibrary] shuffles it in rather than placing it on top.
+ * a battlefield-only static, and `placement = Shuffled` shuffles it in rather than placing it on top.
  * `reveal` is informational — a public-zone card is already known — so it drives the flavor text of
  * the redirect, not a separate game action.
  */
@@ -39,7 +40,7 @@ val DarksteelColossus = card("Darksteel Colossus") {
             newDestination = Zone.LIBRARY,
             appliesTo = EventPattern.ZoneChangeEvent(to = Zone.GRAVEYARD),
             selfOnly = true,
-            shuffleIntoLibrary = true,
+            placement = ZonePlacement.Shuffled,
             reveal = true,
         )
     )
