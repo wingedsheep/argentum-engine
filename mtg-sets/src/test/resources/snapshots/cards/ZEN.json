@@ -171,6 +171,114 @@
     ]
 }
 
+// Archive Trap
+{
+    "name": "Archive Trap",
+    "manaCost": "{3}{U}{U}",
+    "typeLine": "Instant — Trap",
+    "oracleText": "If an opponent searched their library this turn, you may pay {0} rather than pay this spell's mana cost.\nTarget opponent mills thirteen cards.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "TopOfLibrary",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 13
+                        },
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "isMill": true
+                    },
+                    "storeAs": "milled"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "milled",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetOpponent",
+                "id": "t0"
+            }
+        ],
+        "selfAlternativeCost": {
+            "manaCost": "{0}",
+            "condition": {
+                "type": "Compare",
+                "left": {
+                    "type": "TurnTracking",
+                    "player": "EachOpponent",
+                    "tracker": "LIBRARY_SEARCHES"
+                },
+                "operator": "GTE",
+                "right": {
+                    "type": "Fixed",
+                    "amount": 1
+                }
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "41",
+        "rarity": "RARE",
+        "artist": "Jason Felix",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/7/67bb2ca9-32b8-442d-b6a0-d624a87f5af8.jpg?1783942166",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "The opponent you target doesn't have to be the opponent who searched their library."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "Casting a Trap by paying its alternative cost doesn't change its mana cost or mana value. The only difference is the cost you actually pay."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "Effects that increase or reduce the cost to cast a Trap will apply to whichever cost you chose to pay."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If a search effect is affected by Aven Mindcensor's ability (which causes a player to search the top four cards of their library instead), that still counts as searching that library."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "You may ignore a Trap's alternative cost condition and simply cast it for its normal mana cost. This is true even if its alternative cost condition has been met."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "Archive Trap checks only whether an opponent searched their library. It doesn't matter whether that player found a card during the search."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "A spell or ability causes a player to search their library only if it specifically contains the word \"search\" in its text. For example, if a spell or ability lets a player look at the top four cards of their library and do something with one of those cards, that's not a search."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If the targeted opponent has fewer than thirteen cards in their library, that player puts their entire library into their graveyard."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Arid Mesa
 {
     "name": "Arid Mesa",

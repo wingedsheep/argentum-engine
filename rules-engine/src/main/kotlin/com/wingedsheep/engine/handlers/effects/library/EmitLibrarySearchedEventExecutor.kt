@@ -7,6 +7,7 @@ import com.wingedsheep.engine.handlers.PipelineState
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.player.LibrariesSearchedThisTurnComponent
 import com.wingedsheep.sdk.scripting.effects.EmitLibrarySearchedEventEffect
 import kotlin.reflect.KClass
 
@@ -53,8 +54,17 @@ class EmitLibrarySearchedEventExecutor : EffectExecutor<EmitLibrarySearchedEvent
             ?.let { state.getEntity(it)?.get<CardComponent>()?.name }
             ?: "Search"
 
+        // "Searched their library this turn" (Archive Trap) counts searches of the searcher's own
+        // library: the search gather published whose libraries it looked through; without one, the
+        // search is of the player's own library.
+        val searchedOwn = collections[PipelineState.SEARCHED_LIBRARY_OWNERS_KEY]?.contains(playerId) ?: true
+        val recorded = if (!searchedOwn) state else state.updateEntity(playerId) { container ->
+            val existing = container.get<LibrariesSearchedThisTurnComponent>() ?: LibrariesSearchedThisTurnComponent()
+            container.with(existing.copy(count = existing.count + 1))
+        }
+
         return EffectResult.success(
-            state,
+            recorded,
             listOf(LibrarySearchedEvent(playerId = playerId, sourceName = sourceName))
         )
     }

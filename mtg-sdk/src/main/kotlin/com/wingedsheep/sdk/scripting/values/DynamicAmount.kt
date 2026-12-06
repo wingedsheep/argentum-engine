@@ -411,7 +411,18 @@ enum class TurnTracker {
      * creature token for each +1/+1 counter you've put on creatures under your control this turn"
      * (Iridescent Hornbeetle) — reach for it via `DynamicAmounts.plusOneCountersPutOnYourCreaturesThisTurn()`.
      */
-    PLUS_ONE_COUNTERS_PUT_ON_YOUR_CREATURES;
+    PLUS_ONE_COUNTERS_PUT_ON_YOUR_CREATURES,
+    /**
+     * How many times the player searched their own library this turn (CR 701.23) — once per
+     * search, whether or not a card was found (CR 701.23b). A search of another player's library
+     * doesn't count, and a search the player was forbidden to make (Shadow of Doubt) is no search
+     * at all. Backed by `LibrariesSearchedThisTurnComponent`, recorded as the search's
+     * `LibrarySearchedEvent` is emitted and cleared at end of turn.
+     * `Compare(TurnTracking(EachOpponent, LIBRARY_SEARCHES), GTE, Fixed(1))` is "if an opponent
+     * searched their library this turn" (Archive Trap) — reach for it via
+     * `Conditions.SearchedTheirLibraryThisTurn(Player.EachOpponent)`.
+     */
+    LIBRARY_SEARCHES;
 
     fun descriptionFor(player: Player): String = when (this) {
         CREATURES_DIED -> "the number of creatures that died under ${player.possessive} control this turn"
@@ -491,6 +502,7 @@ enum class TurnTracker {
         LOYALTY_ABILITIES_ACTIVATED ->
             "the number of loyalty abilities ${player.description} activated this turn"
         DILEMMAS_FACED -> "the number of dilemmas ${player.description} faced this turn"
+        LIBRARY_SEARCHES -> "the number of times ${player.description} searched ${if (player == Player.You) "your" else "their"} library this turn"
     }
 }
 

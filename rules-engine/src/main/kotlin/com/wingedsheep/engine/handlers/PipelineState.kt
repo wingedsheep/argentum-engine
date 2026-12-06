@@ -139,6 +139,14 @@ data class PipelineState(
         const val SEARCH_FORBIDDEN_KEY = "__searchForbidden"
 
         /**
+         * Reserved metadata collection published beside [SEARCHER_KEY]: the players whose
+         * libraries the search looked through (minus any forbidden to the searcher). The
+         * `EmitLibrarySearchedEventEffect` tail reads it to tell "searched their own library"
+         * (Archive Trap's per-turn tracker) from a search of another player's library.
+         */
+        const val SEARCHED_LIBRARY_OWNERS_KEY = "__searchedLibraryOwners"
+
+        /**
          * Pipeline collection name under which a batch trigger seeds the entities it captured
          * (the matching permanents in a `PermanentsEnteredEvent` batch). Aliases the SDK-side
          * contract [com.wingedsheep.sdk.scripting.effects.IterationSpace.TRIGGER_CAPTURED_COLLECTION]

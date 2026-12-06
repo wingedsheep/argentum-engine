@@ -1125,6 +1125,9 @@ class CleanupPhaseManager(
                 if (result.has<PlayerCountersRemovedThisTurnComponent>()) {
                     result = result.without<PlayerCountersRemovedThisTurnComponent>()
                 }
+                if (result.has<com.wingedsheep.engine.state.components.player.LibrariesSearchedThisTurnComponent>()) {
+                    result = result.without<com.wingedsheep.engine.state.components.player.LibrariesSearchedThisTurnComponent>()
+                }
                 if (result.has<PlusOneCountersPutOnYourCreaturesThisTurnComponent>()) {
                     result = result.without<PlusOneCountersPutOnYourCreaturesThisTurnComponent>()
                 }

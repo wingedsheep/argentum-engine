@@ -2803,3 +2803,15 @@ data class SpellKeywordGrant(
     val keyword: Keyword,
     val spellFilter: GameObjectFilter
 )
+
+/**
+ * How many times this player searched their own library this turn (CR 701.23), counted once per
+ * search whether or not a card was found. Recorded by `EmitLibrarySearchedEventExecutor` beside the
+ * `LibrarySearchedEvent` it emits; a search of another player's library or a forbidden search
+ * records nothing. Cleared at end of turn by CleanupPhaseManager. Backs
+ * [com.wingedsheep.sdk.scripting.values.TurnTracker.LIBRARY_SEARCHES] (Archive Trap).
+ */
+@Serializable
+data class LibrariesSearchedThisTurnComponent(
+    val count: Int = 0
+) : Component

@@ -476,9 +476,11 @@ class GatherCardsExecutor(
         val cards = limitSearchDepth(state, searcher, gathered.filter { it !in libraries })
         // The search is no search at all when every library it looks through is forbidden, so its
         // searched event must not fire (EmitLibrarySearchedEventExecutor reads this).
-        val searchForbidden = searcher != null && forbiddenOwners.isNotEmpty() &&
+        val searchedOwners = searcher?.let {
             LibrarySearchRestrictions.searchedLibraryOwners(effect.source) { resolvePlayers(it, context, state) }
-                .let { owners -> owners != null && owners.isNotEmpty() && forbiddenOwners.containsAll(owners) }
+        }
+        val searchForbidden = searcher != null && forbiddenOwners.isNotEmpty() &&
+            searchedOwners != null && searchedOwners.isNotEmpty() && forbiddenOwners.containsAll(searchedOwners)
         // A library nobody may search is publicly out of the pool, so its cards decide nothing.
         val poolDeciders = (inheritedDeciders +
             HiddenPools.hiddenOwners(state, filterRead.filter { it !in libraries }, visibility, context.pipeline.storedCollections)).distinct()
@@ -490,7 +492,12 @@ class GatherCardsExecutor(
                     com.wingedsheep.engine.handlers.PipelineState.SEARCHER_KEY to listOf(it),
                     com.wingedsheep.engine.handlers.PipelineState.SEARCH_FORBIDDEN_KEY to
                         if (searchForbidden) listOf(it) else emptyList(),
-                )
+                ) + searchedOwners?.let { owners ->
+                    mapOf(
+                        com.wingedsheep.engine.handlers.PipelineState.SEARCHED_LIBRARY_OWNERS_KEY to
+                            owners.filter { owner -> owner !in forbiddenOwners }
+                    )
+                }.orEmpty()
             }
             .orEmpty()
 
