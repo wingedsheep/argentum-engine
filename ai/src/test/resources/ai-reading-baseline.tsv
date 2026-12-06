@@ -385,6 +385,7 @@ Akki Ronin
 Akki Scrapchomper
 Akki Underminer
 Akki War Paint
+Akoum Battlesinger
 Akoum Boulderfoot
 Akoum Firebird
 Akoum Flameseeker
@@ -3164,6 +3165,7 @@ Ceta Disciple
 Cetacean Ops
 Cha'DIch Investigator
 Chain Lightning	intent: ChainCopyEffect; polarity: ChainCopyEffect
+Chain Reaction
 Chain of Acid	intent: ChainCopyEffect; polarity: ChainCopyEffect
 Chain of Plasma	intent: ChainCopyEffect; polarity: ChainCopyEffect
 Chain of Silence	intent: ChainCopyEffect; polarity: ChainCopyEffect
@@ -3503,6 +3505,7 @@ Clavileño, First of the Blessed
 Clawing Torment
 Claws Out
 Claws of Gix
+Claws of Valakut
 Claws of Wirewood
 Clay Champion
 Clay Revenant
@@ -3988,6 +3991,7 @@ Corruption of Towashi
 Corsair Captain
 Corsairs of Umbar
 Coruscation Mage
+Cosi's Ravager
 Cosima, God of the Voyage	intent: GrantTriggeredAbilityEffect
 Cosmic Cube
 Cosmic Epiphany
@@ -4220,6 +4224,7 @@ Crush Underfoot
 Crush of Tentacles
 Crush of Wurms
 Crush the Weak
+Crusher Zendikon
 Crushing Canopy
 Crushing Disappointment
 Crushing Pain
@@ -4706,6 +4711,7 @@ Deathcap Marionette
 Deathcoil Wurm
 Deathcult Rogue
 Deathcurse Ogre
+Deathforge Shaman
 Deathgaze Cockatrice
 Deathgorge Scavenger
 Deathgrip
@@ -10879,6 +10885,7 @@ Kazandu Tuskcaller
 Kazarov, Sengir Pureblood
 Kazuul's Fury
 Kazuul's Toll Collector
+Kazuul, Tyrant of the Cliffs	intent: PayOrSufferEffect
 Kederekt Creeper
 Kederekt Parasite
 Keen Buccaneer
@@ -13149,6 +13156,7 @@ Morbid Plunder
 Morbius the Living Vampire
 Morcant's Eyes
 Morcant's Loyalist
+Mordant Dragon
 Mordenkainen
 Mordenkainen's Polymorph
 Mordor Muster
@@ -15488,6 +15496,7 @@ Queen's Bay Soldier
 Queen's Commission
 Quench
 Quest for Ula's Temple
+Quest for the Goblin Lord
 Quest for the Necropolis
 Quest for the Nihil Stone
 Questing Beast
@@ -16359,6 +16368,7 @@ Rib Cage Spider
 Ribbons of Night
 Ribskiff
 Rick Jones, Destined Sidekick
+Ricochet Trap
 Rictus Robber
 Riddle Gate Gargoyle
 Riddle of Lightning
@@ -16610,6 +16620,7 @@ Roil's Retribution
 Roiling Canopy
 Roiling Dragonstorm
 Roiling Regrowth
+Roiling Terrain
 Roiling Vortex	intent: LockLifeGainEffect; timing: LockLifeGainEffect
 Roiling Waters
 Roilmage's Trick
@@ -17432,6 +17443,7 @@ Searchlight Companion
 Searchlight Geist
 Searing Barb
 Searing Barrage
+Searing Blaze
 Searing Blood
 Searing Flesh
 Searing Light
@@ -18305,6 +18317,7 @@ Skirsdag High Priest
 Skirsdag Supplicant
 Skithiryx, the Blight Dragon
 Skitter Eel
+Skitter of Lizards
 Skitterbeam Battalion
 Skittering Heartstopper
 Skittering Horror
@@ -18455,6 +18468,7 @@ Slaughter the Strong
 Slaughter-Priest of Mogis
 Slaughterhorn
 Slavering Branchsnapper
+Slavering Nulls
 Slay
 Slayer of the Wicked
 Slayer's Cleaver
@@ -19414,6 +19428,7 @@ Stone Golem
 Stone Haven Medic
 Stone Haven Outfitter
 Stone Haven Pilgrim
+Stone Idol Trap
 Stone Kavu
 Stone Quarry
 Stone Rain
