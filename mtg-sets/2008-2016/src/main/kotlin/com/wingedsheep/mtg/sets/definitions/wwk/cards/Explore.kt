@@ -1,4 +1,4 @@
-package com.wingedsheep.mtg.sets.definitions.blc.cards
+package com.wingedsheep.mtg.sets.definitions.wwk.cards
 
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
@@ -23,11 +23,10 @@ val Explore = card("Explore") {
 
     metadata {
         rarity = Rarity.COMMON
-        collectorNumber = "216"
-        artist = "Borja Pindado"
-        flavorText = "As he crested the final peak, Nidd gasped at the beauty laid out before him. " +
-            "Finally, he had found a place to rest his weary legs. A place to call home."
-        imageUri = "https://cards.scryfall.io/normal/front/1/8/18e5fdee-1ec4-44a2-b84c-35897f1d2912.jpg?1721429259"
+        collectorNumber = "99"
+        artist = "John Avon"
+        flavorText = "An explorer's reward is a view of tomorrow's possibilities."
+        imageUri = "https://cards.scryfall.io/normal/front/d/8/d8f81e8a-e309-4bac-81de-326756cd8901.jpg?1783942046"
         ruling(
             "2017-03-14",
             "The effects of multiple Explores in the same turn are cumulative. They're also cumulative " +
