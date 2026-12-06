@@ -12367,6 +12367,11 @@ staticAbility {
   - All three ignore `AbilityFlag.DOESNT_UNTAP`: it is scoped to the controller's own untap step, and
     this is another player's (Seedborn Muse / Unwinding Clock rulings — a Rust Tick'd artifact still
     untaps). `CANT_BECOME_UNTAPPED` and stun counters still apply.
+  - The broad and filtered variants are read as standing statics (the same scan as
+    `DrawDuringOtherDrawSteps`): they may sit inside a `ConditionalStaticAbility` / `CompositeStaticAbility`
+    — `staticAbility { condition = Conditions.SourceCounterCountAtLeast(CounterType.QUEST, 4); ability =
+    UntapFilteredDuringOtherUntapSteps(Filters.Creature) }` (Quest for Renewal), the condition read at that
+    untap step — be granted, or sit on an emblem, and a source that lost all its abilities stops untapping.
   - `UntapSelfDuringOtherUntapSteps` — untap **only the source permanent itself** ("Untap this artifact
     during each other player's untap step" — Bender's Waterskin). Guarded on the source still being tapped,
     so it never double-untaps / double-consumes a stun counter alongside the broad/filtered variants.

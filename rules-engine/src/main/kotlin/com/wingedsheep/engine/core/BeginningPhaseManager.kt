@@ -31,13 +31,11 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.UntapDuringOtherUntapSteps
-import com.wingedsheep.engine.state.components.identity.emblemStaticAbilitiesOf
 import com.wingedsheep.sdk.scripting.UntapFilteredDuringOtherUntapSteps
 import com.wingedsheep.sdk.scripting.UntapSelfDuringOtherUntapSteps
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.predicates.StatePredicate
-import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 
 /**
  * Handles beginning phase logic: untap step, upkeep step, and saga lore counters.
@@ -280,11 +278,24 @@ class BeginningPhaseManager(
         // (Seedborn Muse / Unwinding Clock rulings — Rust Tick's artifact still untaps). The
         // stronger CANT_BECOME_UNTAPPED is enforced by untapOrConsumeStun itself.
         val projectedForSeedborn = newState.projectedState
+        // Read through standingStaticResults so a static wrapped in a condition (Quest for
+        // Renewal's "as long as there are four or more quest counters"), granted, held on an
+        // emblem (Teferi, Who Slows the Sunset), or lost with all abilities is read correctly.
+        val untapAllControllers = if (stepHappens) {
+            standingStaticResults(newState, cardRegistry, predicateEvaluator, UntapDuringOtherUntapSteps::class) { ability, _, controller ->
+                controller.takeIf { actsInStepOf(newState, ability.duringStepsOf, controller, activePlayer) }
+            }.toSet()
+        } else emptySet()
+        val filteredUntaps = if (stepHappens) {
+            standingStaticResults(newState, cardRegistry, predicateEvaluator, UntapFilteredDuringOtherUntapSteps::class) { ability, _, controller ->
+                controller to ability.filter
+            }
+        } else emptyList()
         for (playerId in if (stepHappens) newState.turnOrder else emptyList()) {
             if (playerId in activeTeam) continue // active team already untapped above (CR 805.4)
 
-            var untapAll = false
-            val filteredUntapFilters = mutableListOf<GameObjectFilter>()
+            val untapAll = playerId in untapAllControllers
+            val filteredUntapFilters = filteredUntaps.filter { it.first == playerId }.map { it.second }
             val selfUntapIds = mutableListOf<EntityId>()
 
             for (permanentId in projectedForSeedborn.getBattlefieldControlledBy(playerId)) {
@@ -293,22 +304,6 @@ class BeginningPhaseManager(
                 if (projectedForSeedborn.getStaticAbilities(permanentId).any { it is UntapSelfDuringOtherUntapSteps }) {
                     selfUntapIds.add(permanentId)
                 }
-                val cardDef = newState.getEntity(permanentId)?.faceUpCardDefinition(cardRegistry) ?: continue
-                for (ability in cardDef.script.staticAbilities) {
-                    when (ability) {
-                        is UntapDuringOtherUntapSteps ->
-                            if (actsInStepOf(newState, ability.duringStepsOf, playerId, activePlayer)) untapAll = true
-                        is UntapFilteredDuringOtherUntapSteps -> filteredUntapFilters.add(ability.filter)
-                        else -> {}
-                    }
-                }
-            }
-            // An emblem's own "Untap all permanents you control during each opponent's untap step"
-            // (Teferi, Who Slows the Sunset) — emblems sit in no zone, so the battlefield scan misses them.
-            for ((_, ability) in newState.emblemStaticAbilitiesOf(playerId)) {
-                if (ability is UntapDuringOtherUntapSteps &&
-                    actsInStepOf(newState, ability.duringStepsOf, playerId, activePlayer)
-                ) untapAll = true
             }
 
             if (untapAll) {
