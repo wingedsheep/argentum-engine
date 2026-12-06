@@ -1,1 +1,1 @@
-- #PR The AI reads "remove all counters from target permanent" (Vampire Hexmage) as the board's call: it weighs each target's counters instead of flagging the ability as unknown
+- #5067 The AI reads "remove all counters from target permanent" (Vampire Hexmage) as the board's call: it weighs each target's counters instead of flagging the ability as unknown
