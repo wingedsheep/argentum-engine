@@ -2638,6 +2638,19 @@ object Conditions {
         com.wingedsheep.sdk.scripting.conditions.PermanentDestroyedThisTurn(filter, player, destroyedBy)
 
     /**
+     * "if a [filter] spell [player] cast this turn was countered by a spell or ability [counteredBy]
+     * controlled". Summoning Trap (ZEN): `SpellCounteredThisTurn(GameObjectFilter.Creature,
+     * Player.You, counteredBy = Player.EachOpponent)`. A spell that fizzles on resolution (CR 608.2b)
+     * wasn't countered.
+     */
+    fun SpellCounteredThisTurn(
+        filter: GameObjectFilter = GameObjectFilter.Any,
+        player: Player = Player.You,
+        counteredBy: Player = Player.Each
+    ): ConditionInterface =
+        com.wingedsheep.sdk.scripting.conditions.SpellCounteredThisTurn(filter, player, counteredBy)
+
+    /**
      * Intervening-if: "if a permanent you controlled left the battlefield this turn".
      * Per-player (scoped to the source's controller), counts every permanent type
      * including lands and tokens — broader than [CreatureDiedThisTurn]/[ControlledCreatureDiedThisTurn].

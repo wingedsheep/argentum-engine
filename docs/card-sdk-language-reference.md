@@ -18262,6 +18262,17 @@ default to "you" so card authors don't need to pass it explicitly.
   Matched against the permanent's last-known characteristics; tokens count. Backed by the per-player
   `PermanentsDestroyedThisTurnComponent` (written from `ZoneEntryOptions.destroyedBy`), cleared at
   end of turn.
+- `SpellCounteredThisTurn(filter = GameObjectFilter.Any, player = Player.You, counteredBy = Player.Each)`
+  (facade `Conditions.SpellCounteredThisTurn(filter, player, counteredBy)`) — true if a `filter` spell
+  `player` cast this turn was countered by a spell or ability `counteredBy` controlled (both scopes
+  resolved relative to the source's controller). Summoning Trap: "if a creature spell you cast this
+  turn was countered by a spell or ability an opponent controlled" →
+  `(GameObjectFilter.Creature, Player.You, counteredBy = Player.EachOpponent)`. Any counter
+  destination counts (graveyard, hand, library, exile — CR 701.6a); a counter replaced by "exile it
+  instead" (Guile) and a spell that doesn't resolve because its targets went illegal (CR 608.2b) don't.
+  Ward counts, credited to the ward permanent's controller. Matched against the spell's characteristics
+  on the stack. Backed by the per-player `SpellsCounteredThisTurnComponent` (written by
+  `SpellCounterer`), cleared at end of turn.
 - `PermanentPutIntoZoneFromBattlefieldThisTurn(toZone = Zone.GRAVEYARD, cardType = null, player = Player.You)`
   (facade `Conditions.PermanentPutIntoZoneFromBattlefieldThisTurn(toZone, cardType?, player)`) — true
   if a permanent (of `cardType`, or any permanent when `null`) was put into `player`'s `toZone` from

@@ -346,6 +346,7 @@ class ConditionEvaluator(
             is PermanentTypeEnteredBattlefieldThisTurn,
             is PermanentPutIntoZoneFromBattlefieldThisTurn,
             is com.wingedsheep.sdk.scripting.conditions.PermanentDestroyedThisTurn,
+            is com.wingedsheep.sdk.scripting.conditions.SpellCounteredThisTurn,
             is PlayerActivatedExhaustAbilitiesThisTurn,
             is PlayerAttackedPlayerThisTurn,
             is PlayerCommittedCrimeThisTurn,
@@ -842,6 +843,8 @@ class ConditionEvaluator(
             // death must meet both the subtype test and the controller scope.
             is com.wingedsheep.sdk.scripting.conditions.PermanentDestroyedThisTurn ->
                 evaluatePermanentDestroyedThisTurnCtx(state, condition, ctx)
+            is com.wingedsheep.sdk.scripting.conditions.SpellCounteredThisTurn ->
+                evaluateSpellCounteredThisTurnCtx(state, condition, ctx)
             is CreatureDiedThisTurnMatching -> {
                 val players = when (condition.player) {
                     Player.Each, Player.Any -> state.turnOrder
@@ -1644,6 +1647,33 @@ class ConditionEvaluator(
         return records.any { record ->
             record.destroyedBy in destroyers &&
                 predicates.matchesSnapshot(state, record.permanent, condition.filter, predicateContext)
+        }
+    }
+
+    /**
+     * "If a [filter] spell [player] cast this turn was countered by a spell or ability
+     * [counteredBy] controlled" — one counter record must satisfy the filter and both player
+     * scopes at once.
+     */
+    private fun evaluateSpellCounteredThisTurnCtx(
+        state: GameState,
+        condition: com.wingedsheep.sdk.scripting.conditions.SpellCounteredThisTurn,
+        ctx: ConditionEvaluationContext
+    ): Boolean {
+        val records = playersInScope(state, condition.player, ctx).flatMap { playerId ->
+            state.getEntity(playerId)
+                ?.get<com.wingedsheep.engine.state.components.player.SpellsCounteredThisTurnComponent>()
+                ?.counters.orEmpty()
+        }
+        if (records.isEmpty()) return false
+        val counterers = playersInScope(state, condition.counteredBy, ctx).toSet()
+        val predicateContext = when (ctx) {
+            is Resolution -> PredicateContext.fromEffectContext(ctx.effectContext)
+            is Projection -> PredicateContext(controllerId = ctx.controllerId ?: ctx.sourceId, sourceId = ctx.sourceId)
+        }
+        return records.any { record ->
+            record.counteredBy in counterers &&
+                predicates.matchesSnapshot(state, record.spell, condition.filter, predicateContext)
         }
     }
 

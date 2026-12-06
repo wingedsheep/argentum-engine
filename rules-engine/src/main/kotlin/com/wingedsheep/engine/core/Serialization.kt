@@ -844,6 +844,7 @@ val engineSerializersModule = SerializersModule {
         subclass(PermanentsPutIntoGraveyardFromBattlefieldThisTurnComponent::class)
         subclass(CreatureDeathsThisTurnComponent::class)
         subclass(com.wingedsheep.engine.state.components.player.PermanentsDestroyedThisTurnComponent::class)
+        subclass(com.wingedsheep.engine.state.components.player.SpellsCounteredThisTurnComponent::class)
         subclass(PermanentLeftBattlefieldThisTurnComponent::class)
         subclass(CreatureLeftBattlefieldThisTurnComponent::class)
         subclass(DamageBonusComponent::class)

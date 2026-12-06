@@ -842,6 +842,53 @@ data class PermanentDestroyedThisTurn(
 }
 
 /**
+ * Condition: "if a [filter] spell [player] cast this turn was countered by a spell or ability
+ * [counteredBy] controlled" — Summoning Trap's "if a creature spell you cast this turn was countered
+ * by a spell or ability an opponent controlled".
+ *
+ * Countered means a spell or ability's counter instruction removed the spell from the stack (CR
+ * 701.6a) — to the graveyard, a hand, a library or exile alike. A counter a replacement turned into
+ * something else (Guile exiling the spell instead) isn't a counter, and a spell that doesn't resolve
+ * because its targets became illegal (CR 608.2b) was never countered. Each counter is recorded
+ * under the spell's caster with the player who controlled the countering spell or ability, and
+ * matched against the spell as it last existed on the stack.
+ *
+ * Closest neighbours: [PermanentDestroyedThisTurn] records destructions of permanents, not counters
+ * of spells; the spell-cast trackers count casts but never what became of them. Neither carries a
+ * counter or who performed it.
+ *
+ * @property filter What the countered spell must have been ([GameObjectFilter.Creature] for "a
+ *   creature spell").
+ * @property player Whose spells count — the caster, resolved relative to the source's controller.
+ * @property counteredBy Who must have controlled the countering spell or ability, resolved relative
+ *   to the source's controller: [Player.EachOpponent] for "an opponent", [Player.Each] for anyone.
+ */
+@SerialName("SpellCounteredThisTurn")
+@Serializable
+data class SpellCounteredThisTurn(
+    val filter: GameObjectFilter = GameObjectFilter.Any,
+    val player: Player = Player.You,
+    val counteredBy: Player = Player.Each
+) : Condition {
+    override val description: String = buildString {
+        if (filter == GameObjectFilter.Any) append("if a spell")
+        else append("if ${filter.indefiniteArticle} ${filter.description} spell")
+        if (player != Player.Each && player != Player.Any) append(" ${player.description} cast")
+        append(" this turn was countered")
+        when (counteredBy) {
+            Player.Each, Player.Any -> append(" by a spell or ability")
+            Player.EachOpponent, Player.AnOpponent -> append(" by a spell or ability an opponent controlled")
+            else -> append(" by a spell or ability ${counteredBy.description} controlled")
+        }
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Condition {
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newFilter !== filter) copy(filter = newFilter) else this
+    }
+}
+
+/**
  * Intervening-if condition: "if a permanent [player] controlled left the battlefield this turn".
  *
  * True when [player]'s `PermanentLeftBattlefieldThisTurnComponent` has count > 0. Counts

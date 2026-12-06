@@ -440,6 +440,7 @@ Families:
 - `SourceIsRingBearer` — Condition: "if this creature is your Ring-bearer" (CR 701.54e).
 - `SourcePlottedOnPriorTurn` — Gate condition for the cast-from-exile permission granted by plot.
 - `SourceReturnedAsEnchantment` — Condition: "this permanent returned via its Enduring ability" (Duskmourn Glimmer cycle).
+- `SpellCounteredThisTurn(filter: GameObjectFilter, player: Player, counteredBy: Player)` — Condition: "if a filter spell player cast this turn was countered by a spell or ability counteredBy controlled" — Summoning Trap's "if a creature spell you cast this turn was countered by a spell o…
 - `TargetIsCreatureCard(index: Int)` — Condition: "if the target is a creature card" — tests the *underlying card's* card type, reading the base com.wingedsheep.sdk.model.CardDefinition characteristics rather than projected state.
 - `TargetIsPlayer(targetIndex: Int)` — Condition: "if target is a player".
 - `TargetIsSource(targetIndex: Int)` — Condition: "if target is this permanent (the source)".
