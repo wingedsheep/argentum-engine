@@ -19,11 +19,11 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * When this creature leaves the battlefield, return all cards exiled with it to the battlefield under
  * their owners' control.
  *
- * [com.wingedsheep.mtg.sets.definitions.lrw.cards.OblivionRing]'s two-trigger shape on a landfall
- * trigger: each resolution of [Effects.ExileUntilLeaves] appends to the Angel's linked-exile pile, and
- * the separate leaves trigger returns the whole pile. Keeping them separate honours the 2010-03-01
- * ruling — if the Angel leaves before a landfall trigger resolves, the return resolves first and the
- * landfall exile is then permanent.
+ * [Effects.ExileLinkedToSource] exiles unconditionally and appends the card to the Angel's
+ * linked-exile pile; the separate leaves trigger returns the whole pile. Not
+ * [Effects.ExileUntilLeaves], which does nothing once its source is gone: per the 2010-03-01
+ * ruling, if the Angel leaves before a landfall trigger resolves, the return resolves first (with
+ * nothing to return) and the landfall exile is then permanent.
  */
 val AdmonitionAngel = card("Admonition Angel") {
     manaCost = "{3}{W}{W}{W}"
@@ -41,7 +41,7 @@ val AdmonitionAngel = card("Admonition Angel") {
         trigger = Triggers.a(GameObjectFilter.Land.youControl()).enters()
         optional = true
         val exiled = target(TargetFilter.OtherNonlandPermanent)
-        effect = Effects.ExileUntilLeaves(exiled)
+        effect = Effects.ExileLinkedToSource(exiled)
     }
 
     triggeredAbility {

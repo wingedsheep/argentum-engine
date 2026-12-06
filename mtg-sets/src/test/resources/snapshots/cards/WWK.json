@@ -63,11 +63,13 @@
                     "type": "Gated",
                     "gate": "Gate.MayDecide",
                     "then": {
-                        "type": "ExileUntilLeaves",
+                        "type": "MoveToZone",
                         "target": {
                             "type": "BoundVariable",
                             "name": "t0"
-                        }
+                        },
+                        "destination": "Exile",
+                        "linkToSource": true
                     }
                 },
                 "targetRequirement": {
