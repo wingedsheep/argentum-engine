@@ -48,6 +48,7 @@ val PitfallTrap = card("Pitfall Trap") {
         rarity = Rarity.UNCOMMON
         collectorNumber = "32"
         artist = "Franz Vohwinkel"
+        flavorText = "Each spike is poisoned—the trapmaker's idea of mercy."
         imageUri = "https://cards.scryfall.io/normal/front/2/8/2823d9a5-dd2f-4e6a-8e3d-554c4204aa32.jpg?1783942168"
         ruling("2009-10-01", "You may ignore a Trap's alternative cost condition and simply cast it for its normal mana cost. This is true even if its alternative cost condition has been met.")
         ruling("2009-10-01", "Casting a Trap by paying its alternative cost doesn't change its mana cost or mana value. The only difference is the cost you actually pay.")
