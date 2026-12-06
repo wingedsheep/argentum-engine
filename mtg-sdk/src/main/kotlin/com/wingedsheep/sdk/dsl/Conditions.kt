@@ -1929,6 +1929,14 @@ object Conditions {
         trackerAtLeast(com.wingedsheep.sdk.scripting.values.TurnTracker.DILEMMAS_FACED, atLeast, player)
 
     /**
+     * "If [player] searched their library this turn" — at least one search of their own library
+     * ([com.wingedsheep.sdk.scripting.values.TurnTracker.LIBRARY_SEARCHES]). Over
+     * `Player.EachOpponent` it is "if an opponent searched their library this turn" (Archive Trap).
+     */
+    fun SearchedTheirLibraryThisTurn(player: Player = Player.You): ConditionInterface =
+        trackerAtLeast(com.wingedsheep.sdk.scripting.values.TurnTracker.LIBRARY_SEARCHES, 1, player)
+
+    /**
      * "If you've paid or lost N or more {E} this turn" (Izzet Generatorium) — every energy counter
      * removed from the player this turn, paid as a cost or lost to an effect
      * ([com.wingedsheep.sdk.scripting.values.TurnTracker.ENERGY_PAID_OR_LOST]).

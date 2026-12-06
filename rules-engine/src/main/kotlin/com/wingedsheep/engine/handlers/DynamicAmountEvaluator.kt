@@ -1152,6 +1152,11 @@ class DynamicAmountEvaluator(
                             ?.get<com.wingedsheep.engine.state.components.player.PlusOneCountersPutOnYourCreaturesThisTurnComponent>()
                             ?.count ?: 0
                     }
+                    TurnTracker.LIBRARY_SEARCHES -> playerIds.sumOf { playerId ->
+                        state.getEntity(playerId)
+                            ?.get<com.wingedsheep.engine.state.components.player.LibrariesSearchedThisTurnComponent>()
+                            ?.count ?: 0
+                    }
                 }
             }
 

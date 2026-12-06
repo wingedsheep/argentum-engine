@@ -18184,6 +18184,9 @@ default to "you" so card authors don't need to pass it explicitly.
   true after that planeswalker dies or the ability is countered.
 - `YouFacedADilemmaThisTurn(atLeast = 1, player = Player.You)` — "if you faced a dilemma this turn" (The
   Caretaker). A `Compare` over `TurnTracking(player, TurnTracker.DILEMMAS_FACED)`.
+- `SearchedTheirLibraryThisTurn(player = Player.You)` — "if [player] searched their library this turn";
+  `Player.EachOpponent` is Archive Trap's trap condition. A `Compare` over `TurnTracking(player,
+  TurnTracker.LIBRARY_SEARCHES)` ≥ 1.
 - `YouPaidOrLostEnergyThisTurn(atLeast, player = Player.You)` — "if you've paid or lost N or more {E} this
   turn" (Izzet Generatorium). A `Compare` over `TurnTracking(player, TurnTracker.ENERGY_PAID_OR_LOST)`.
 - `TriggeringSpellMatches(filter)` — intervening-if guard: the spell that triggered this ability
@@ -20167,6 +20170,13 @@ this turn").
   the settle boundary from every `CountersRemovedEvent` on the player (so no payment path has to remember
   it), tallied per counter kind on `PlayerCountersRemovedThisTurnComponent` and cleared at end of turn.
   Wrapped by `Conditions.YouPaidOrLostEnergyThisTurn(atLeast)` (Izzet Generatorium).
+- `LIBRARY_SEARCHES` — how many times the player searched their own library this turn (CR 701.23), once
+  per search whether or not a card was found. A search of another player's library (Praetor's Grasp) doesn't
+  count, nor does a forbidden search (Shadow of Doubt); a depth-limited one (Aven Mindcensor) does. Recorded
+  on `LibrariesSearchedThisTurnComponent` by the search's `EmitLibrarySearchedEventEffect` tail (the gather
+  publishes whose libraries it looked through), cleared at end of turn. Wrapped by
+  `Conditions.SearchedTheirLibraryThisTurn(player)`; over `Player.EachOpponent` it is Archive Trap's "if an
+  opponent searched their library this turn".
 - `PLUS_ONE_COUNTERS_PUT_ON_YOUR_CREATURES` — how many +1/+1 counters the player put on creatures they
   controlled this turn, counted per counter. Counters a creature entered with count (CR 122.6a — its
   controller puts them there), as do moved counters and proliferate; counters on an opponent's creature or a
