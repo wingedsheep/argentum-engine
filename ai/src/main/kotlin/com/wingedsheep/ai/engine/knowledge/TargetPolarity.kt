@@ -3327,6 +3327,10 @@ object TargetPolarityAnalyzer {
                 readings += TargetPolarity.BENEFICIAL
                 continue
             }
+            // "Return Razor Boomerang to its owner's hand" (Razor Boomerang, Trusty Boomerang): the
+            // Equipment comes home to be cast and equipped again — the granted ability's own price,
+            // never a cost to the creature holding it, so it doesn't sway who the ability serves.
+            if (returnsGranterToHand(leaf)) continue
             // "At the beginning of your upkeep, sacrifice this creature" (Necrotic Plague, Instill
             // Furor's "if it didn't attack"): a trigger the holder can't decline that throws the
             // holder away — removal on a delay, never something its controller wants.
@@ -3413,6 +3417,9 @@ object TargetPolarityAnalyzer {
         val body = EffectWalker.payoffLeaves(leaf.body)
         return body.isNotEmpty() && body.all { it is TapUntapEffect && !it.tap && it.target == EffectTarget.IterationEntity }
     }
+
+    private fun returnsGranterToHand(leaf: Effect): Boolean =
+        leaf is MoveToZoneEffect && leaf.target == EffectTarget.GrantingSource && leaf.destination == Zone.HAND
 
     private fun returnsItselfFromAGraveyard(leaf: Effect): Boolean =
         leaf is MoveToZoneEffect && leaf.target == EffectTarget.Self &&

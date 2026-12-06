@@ -6368,7 +6368,11 @@ A resolving nonpermanent spell retains its stack instance through serialized eff
   its owner's hand'" (`Effects.ReturnToHand(EffectTarget.GrantingSource)`), or Cranial Plating's
   "Attach Cranial Plating to target creature". The granter is captured when the ability is put on the
   stack (threaded `ActivatedAbilityOnStackComponent.granterId` → `EffectContext.granterId`), so it
-  survives the granter leaving play — the referencing effect no-ops if it's gone (CR 113.7a). For an
+  survives the granter leaving play — the referencing effect no-ops if it's gone (CR 113.7a). The
+  granter is captured **with its object identity** (`ObjectReferenceEnvironment.granter`): a granter
+  that left the battlefield and came back before resolution is a new object (CR 400.7), so an
+  instruction acting on it ("Return Razor Boomerang to its owner's hand") does nothing, while a value
+  read or a damage source ("It deals 1 damage") uses the departed granter's last-known information. For an
   ability whose source already *is* the granter (Territory Forge / Sharkey-style gains), it resolves
   to the same entity as `Self`. In the `count` of an `otherOnly` `EntersWithDynamicCounters` — where
   `Self` is the *entering* creature — it names the **replacement's source**: Arwen, Weaver of Hope's
