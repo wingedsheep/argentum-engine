@@ -1,0 +1,1 @@
+- #5063 Reads "put a creature card from among them onto the battlefield" (Summoning Trap, Web of Life and Destiny) as feeding creatures-enter synergy

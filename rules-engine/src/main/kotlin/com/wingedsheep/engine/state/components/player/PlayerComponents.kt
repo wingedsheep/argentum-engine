@@ -1818,6 +1818,29 @@ data class PermanentsDestroyedThisTurnComponent(
 ) : Component
 
 /**
+ * One spell countered this turn: its characteristics as it last existed on the stack (a filter-ready
+ * [com.wingedsheep.engine.state.components.stack.EntitySnapshot]) and [counteredBy], the player who
+ * controlled the spell or ability that countered it.
+ */
+@Serializable
+data class SpellCounterRecord(
+    val spell: com.wingedsheep.engine.state.components.stack.EntitySnapshot,
+    val counteredBy: EntityId
+)
+
+/**
+ * Records each spell this player cast that a spell or ability countered this turn (CR 701.6a), in
+ * counter order — whatever the destination (graveyard, hand, library, exile). Written by
+ * `SpellCounterer`; a counter replaced by "exile it instead" and a spell that doesn't resolve for
+ * want of legal targets aren't recorded. Cleared at end of turn by CleanupPhaseManager. Backs
+ * [com.wingedsheep.sdk.scripting.conditions.SpellCounteredThisTurn] (Summoning Trap).
+ */
+@Serializable
+data class SpellsCounteredThisTurnComponent(
+    val counters: List<SpellCounterRecord> = emptyList()
+) : Component
+
+/**
  * Tracks the number of permanents — of any type, token or nontoken — that left the
  * battlefield this turn while under this player's control. Credited to the last-known
  * controller at the moment of departure (so a Threaten-style steal-and-sacrifice
