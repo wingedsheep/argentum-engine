@@ -252,12 +252,14 @@ class PreventDamageExecutor(
             // shared-pool shape is Divine Deflection's, narrowed to one source; the reaction keeps
             // the targets chosen as the spell was cast.
             if (!effect.preventDamage || effect.nextInstanceOnly || effect.halvePreventedDamage ||
-                effect.gainLifeFromColors.isNotEmpty() || effect.direction != PreventionDirection.ToTarget
+                effect.gainLifeFromColors.isNotEmpty() || effect.direction != PreventionDirection.ToTarget ||
+                effect.toPlayersOnly || effect.duration != com.wingedsheep.sdk.scripting.Duration.EndOfTurn
             ) {
                 return EffectResult.error(
                     state,
-                    "A chosen-source amount shield prevents the next N damage to its recipients; " +
-                        "preventDamage = false, nextInstanceOnly, halve, gainLifeFromColors and FromTarget aren't supported"
+                    "A chosen-source amount shield prevents the next N damage to its recipients this turn; " +
+                        "preventDamage = false, nextInstanceOnly, halve, gainLifeFromColors, toPlayersOnly, " +
+                        "another duration and FromTarget aren't supported"
                 )
             }
             val isGroup = effect.recipientGroup != null || effect.recipientGroupIncludesController

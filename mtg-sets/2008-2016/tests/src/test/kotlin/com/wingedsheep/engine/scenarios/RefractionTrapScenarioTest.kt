@@ -89,10 +89,17 @@ class RefractionTrapScenarioTest : FunSpec({
         val you = d.getOpponent(opponent)
         val yourBears = d.putCreatureOnBattlefield(you, "Grizzly Bears")
 
-        // Hardcast at instant speed in response to nothing yet: no red spell was cast this turn.
+        // The opponent's green spell doesn't spring the trap: holding priority in response to it,
+        // you can't pay {W}.
+        val elves = d.putCardInHand(opponent, "Llanowar Elves")
+        d.giveMana(opponent, Color.GREEN, 1)
+        d.castSpell(opponent, elves).error shouldBe null
+        d.passPriority(opponent)
         val trap = d.putCardInHand(you, "Refraction Trap")
         d.giveMana(you, Color.WHITE, 1)
         d.submit(freeTrap(you, trap, ChosenTarget.Player(opponent))).error shouldNotBe null
+        d.passPriority(you)
+        d.stackSize shouldBe 0
 
         val bolt = d.putCardInHand(opponent, "Lightning Bolt")
         d.giveMana(opponent, Color.RED, 1)

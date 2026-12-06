@@ -16,6 +16,11 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.dsl.Costs
+import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.engine.core.ActivateAbility
+import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.sdk.scripting.effects.PreventionSourceFilter
 import com.wingedsheep.engine.core.SelectCardsDecision
 import io.kotest.core.spec.style.FunSpec
@@ -83,6 +88,27 @@ class PreventNextDamageGroupPoolTest : FunSpec({
         }
     }
 
+    val pinger = card("Test Pool Pinger") {
+        manaCost = "{2}"
+        typeLine = "Artifact Creature — Construct"
+        power = 1
+        toughness = 1
+        activatedAbility {
+            cost = Costs.Tap
+            val t = target(Targets.Any)
+            effect = Effects.DealDamage(2, t)
+        }
+    }
+
+    val blink = card("Test Pool Blink") {
+        manaCost = "{W}"
+        typeLine = "Instant"
+        spell {
+            val creature = target(TargetFilter.CreatureYouControl)
+            effect = Effects.Exile(creature) then Effects.Move(creature, Zone.BATTLEFIELD)
+        }
+    }
+
     val shock = card("Test Pool Shock") {
         manaCost = "{R}"
         typeLine = "Instant"
@@ -93,7 +119,7 @@ class PreventNextDamageGroupPoolTest : FunSpec({
     }
 
     fun newGame(): GameTestDriver = GameTestDriver().apply {
-        registerCards(TestCards.all + reflect + insight + chosenReflect + shock)
+        registerCards(TestCards.all + reflect + insight + chosenReflect + pinger + blink + shock)
         initMirrorMatch(Deck.of("Plains" to 40), skipMulligans = true, startingPlayer = 0)
         passPriorityUntil(Step.PRECOMBAT_MAIN)
     }
@@ -234,5 +260,29 @@ class PreventNextDamageGroupPoolTest : FunSpec({
         d.damageOn(courser) shouldBe 0
         d.damageOn(theirs) shouldBe 2
         d.pool().single().remainingAmount shouldBe 1
+    }
+
+    test("a chosen source that leaves and returns is a new object the pool doesn't cover (CR 400.7)") {
+        val d = newGame()
+        val p1 = d.player1
+        val p2 = d.player2
+        val courser = d.putCreatureOnBattlefield(p1, "Centaur Courser")
+        val pingerId = d.putCreatureOnBattlefield(p1, "Test Pool Pinger")
+
+        d.giveMana(p1, Color.WHITE, 1)
+        d.castSpell(p1, d.putCardInHand(p1, "Test Pool Chosen Reflect"), listOf(p2)).error shouldBe null
+        d.bothPass()
+        d.submitCardSelection(p1, listOf(pingerId)).error shouldBe null
+        d.pool().single().onlyFromSource shouldBe pingerId
+
+        d.cast(p1, "Test Pool Blink", Color.WHITE, listOf(pingerId))
+        val returned = d.findPermanent(p1, "Test Pool Pinger")!!
+        d.removeSummoningSickness(returned)
+        d.submit(ActivateAbility(p1, returned, pinger.activatedAbilities.single().id,
+            targets = listOf(ChosenTarget.Permanent(courser)))).error shouldBe null
+        d.bothPass()
+
+        d.damageOn(courser) shouldBe 2
+        d.getLifeTotal(p2) shouldBe 20
     }
 })
