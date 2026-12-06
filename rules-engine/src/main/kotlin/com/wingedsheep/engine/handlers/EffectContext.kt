@@ -598,7 +598,9 @@ data class EffectContext(
      * ([EffectTarget.BoundVariable]), falls back to [PipelineState.referenceOnlyTargets] — the
      * illegal targets that are still the object that was chosen (CR 400.7).
      *
-     * Executors must use this only for objects they do not act on; anything the effect changes
+     * Identity only: never read characteristics off the returned id — information about an
+     * illegal target can't be determined (CR 608.2b). Executors must use this only for objects
+     * they do not act on; anything the effect changes
      * (counters, damage, a floating effect applied *to* it) reads [resolveTarget] so an illegal
      * target stays unaffected.
      */
@@ -661,6 +663,30 @@ data class EffectContext(
          * `List<ChosenTarget>` form is still accepted (Kotlin covariance) for
          * callers that already filter targets up-front.
          */
+        fun buildNamedTargets(
+            requirements: List<TargetRequirement>,
+            targets: List<ChosenTarget?>
+        ): Map<String, ChosenTarget> {
+            val result = mutableMapOf<String, ChosenTarget>()
+            var targetIndex = 0
+            for (req in requirements) {
+                val id = req.id
+                if (id != null) {
+                    if (req.count == 1) {
+                        // `id[0]` too: a multi-target group narrowed to the one target it holds
+                        // (`withCount`) is still read through its `targets()` handles.
+                        targets.getOrNull(targetIndex)?.let { result[id] = it; result["$id[0]"] = it }
+                    } else {
+                        for (i in 0 until req.count) {
+                            targets.getOrNull(targetIndex + i)?.let { result["$id[$i]"] = it }
+                        }
+                    }
+                }
+                targetIndex += req.count
+            }
+            return result
+        }
+
         /**
          * The named targets [buildNamedTargets] drops because they became illegal on resolution
          * (CR 608.2b) but that are still the same object they were when chosen — no zone change
@@ -694,30 +720,6 @@ data class EffectContext(
             recorded.targetObjectRefs[id]?.let { return state.isCurrentObject(it) }
             return !com.wingedsheep.engine.state.components.stack.TargetsComponent
                 .isDifferentObject(state, id, recorded.targetEntryStamps)
-        }
-
-        fun buildNamedTargets(
-            requirements: List<TargetRequirement>,
-            targets: List<ChosenTarget?>
-        ): Map<String, ChosenTarget> {
-            val result = mutableMapOf<String, ChosenTarget>()
-            var targetIndex = 0
-            for (req in requirements) {
-                val id = req.id
-                if (id != null) {
-                    if (req.count == 1) {
-                        // `id[0]` too: a multi-target group narrowed to the one target it holds
-                        // (`withCount`) is still read through its `targets()` handles.
-                        targets.getOrNull(targetIndex)?.let { result[id] = it; result["$id[0]"] = it }
-                    } else {
-                        for (i in 0 until req.count) {
-                            targets.getOrNull(targetIndex + i)?.let { result["$id[$i]"] = it }
-                        }
-                    }
-                }
-                targetIndex += req.count
-            }
-            return result
         }
 
         /**
