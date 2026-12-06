@@ -3735,6 +3735,13 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
 
 ### Control & combat
 
+- `GiveControlToTargetPlayerEffect(permanent, newController, duration)` (`Effects.GiveControl`) —
+  [newController] gains control of [permanent] (Custody Battle, Bazaar Trader's "target player gains
+  control of target artifact, creature, or land you control"). It always creates a new layer-2 control
+  effect — even if the new controller already controls the permanent through another effect — so giving
+  yourself a creature you hold with Act of Treason keeps it after the Threaten effect ends (Bazaar Trader
+  ruling). Summoning sickness, the Ring-bearer reset and `ControlChangedEvent` happen only when control
+  actually moves.
 - `GainControlEffect(target, duration)` — gain control of a permanent; `duration` defaults to
   `Duration.Permanent` (Blatant Thievery). Aimed at a **spell** on the stack (`Targets.Spell`) it
   gains control of that spell until it leaves the stack — `duration` is ignored; the new controller is

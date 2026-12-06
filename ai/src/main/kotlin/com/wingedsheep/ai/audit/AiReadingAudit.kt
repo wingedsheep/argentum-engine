@@ -1175,8 +1175,16 @@ object AiReadingAudit {
         // dies, target opponent gains control of this Equipment", Jinxed Idol's "sacrifice a
         // creature: target opponent gains control of this" — is its drawback, or the shedding of
         // one: nothing of ours is gained, and whether to pass it is the simulation's call on the
-        // board. Giving away another permanent stays flagged.
-        if (leaf is GiveControlToTargetPlayerEffect && leaf.permanent == EffectTarget.Self) return true
+        // board. A *targeted* hand-off — "target player gains control of target artifact, creature,
+        // or land you control" (Bazaar Trader), "target opponent gains control of target permanent
+        // you control" (Harmless Offering) — is the same call: whether to donate a Jinxed Idol or
+        // lock in a creature held with Act of Treason is the board's, and [TargetPolarity] reads both
+        // slots flexible so the simulation picks them. An untargeted hand-off of another permanent
+        // (a group iteration, the enchanted creature) stays flagged.
+        if (leaf is GiveControlToTargetPlayerEffect &&
+            (leaf.permanent == EffectTarget.Self || leaf.permanent is EffectTarget.ContextTarget ||
+                leaf.permanent is EffectTarget.BoundVariable)
+        ) return true
         // "An opponent gains control of it" spelled as choose-then-give (Akroan Horse): the choice only
         // records which opponent the following step reads back through `Player.ChosenOpponent`. Setup,
         // never a payoff of its own — what the ability is for is the step that reads the choice.
