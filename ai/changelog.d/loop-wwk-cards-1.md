@@ -1,0 +1,1 @@
+- #5045 Reads a symmetric spell tax that spares a class of spells (Lodestone Golem, Thalia, Guardian of Thraben, Gloom) as an opponent-facing spell tax instead of an unrecognised static

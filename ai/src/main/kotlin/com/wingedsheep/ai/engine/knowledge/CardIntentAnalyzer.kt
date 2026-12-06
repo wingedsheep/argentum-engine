@@ -5058,6 +5058,13 @@ object CardIntentAnalyzer {
             // every spell of theirs that matches is slower, which no board simulation sees.
             static.target is SpellCostTarget.OpponentsCast && taxes(static.modification) ->
                 setOf(IntentTag.SPELL_TAX)
+            // "Nonartifact spells cost {1} more" (Lodestone Golem), "noncreature spells cost {1}
+            // more" (Thalia, Guardian of Thraben), "white spells cost {3} more" (Gloom): a tax on
+            // every caster, but one that spares a class of spells — the class its controller's
+            // deck is built from. A hoser that lands on the opponent, so the same tag. An
+            // unfiltered tax (Sphere of Resistance) slows both sides alike and earns none.
+            (static.target as? SpellCostTarget.AnyCaster)?.filter.let { it != null && it != GameObjectFilter.Any } &&
+                taxes(static.modification) -> setOf(IntentTag.SPELL_TAX)
             // "Creature spells you cast cost {1} more" (Geist-Fueled Scarecrow, the Leeches): the
             // price of the body, a drawback on our own spells — never disruption, never a discount.
             ownSpellsOnly(static.target) && taxes(static.modification) -> setOf(IntentTag.OWN_SPELL_TAX)
