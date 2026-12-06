@@ -115,6 +115,7 @@ import com.wingedsheep.sdk.scripting.effects.MoveChosenCountersToTargetEffect
 import com.wingedsheep.sdk.scripting.effects.MoveCountersEffect
 import com.wingedsheep.sdk.scripting.effects.ReflexiveTriggerEffect
 import com.wingedsheep.sdk.scripting.effects.RemoveAnyNumberOfCountersEffect
+import com.wingedsheep.sdk.scripting.effects.RemoveAllCountersEffect
 import com.wingedsheep.sdk.scripting.effects.RemoveAllCountersOfTypeEffect
 import com.wingedsheep.sdk.scripting.effects.RemoveCountersEffect
 import com.wingedsheep.sdk.scripting.effects.RemoveKeywordEffect
@@ -1353,7 +1354,12 @@ object AiReadingAudit {
         // wins is the board's call: Tester of the Tangential's "move X +1/+1 counters", Goldberry's
         // per-kind prompts, Aetherborn Marauder gathering +1/+1 counters from your other permanents
         // (each prompt answered by simulating the board).
-        if (leaf is MoveAllCountersEffect || leaf is MoveAllLastKnownCountersEffect ||
+        // Stripping every counter of every kind off a target (Vampire Hexmage, Perfect Intimidation)
+        // is the same call: a planeswalker's loyalty or a creature's +1/+1 counters lost is removal,
+        // a creature's -1/-1 or stun counters shed is a rescue — the target polarity reads it
+        // FLEXIBLE and the simulation picks the permanent whose counters make it worth it.
+        if (leaf is RemoveAllCountersEffect ||
+            leaf is MoveAllCountersEffect || leaf is MoveAllLastKnownCountersEffect ||
             leaf is MoveCountersEffect || leaf is MoveChosenCountersToTargetEffect ||
             leaf is MoveCountersEachKindMissingEffect ||
             leaf is RemoveAnyNumberOfCountersEffect || leaf is RemoveCountersOfIteratedKindEffect ||
