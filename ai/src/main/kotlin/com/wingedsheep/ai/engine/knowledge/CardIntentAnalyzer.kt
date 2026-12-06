@@ -2861,7 +2861,7 @@ object CardIntentAnalyzer {
                 setOf(IntentTag.DRAW)
             grantsThemThisTurn -> setOf(IntentTag.IMPULSE)
             else -> emptySet()
-        } + stolenSearchTags(leaves)
+        } + stolenSearchTags(leaves, turnAhead)
     }
 
     /**
@@ -2869,8 +2869,14 @@ object CardIntentAnalyzer {
      * as it remains exiled" (Praetor's Grasp): a search we make of another player's library, whose
      * find we may play from then on, is the card we went looking for — [IntentTag.TUTOR], out of
      * their deck. A search of our own library reads so at its gather ([tagsOf]).
+     *
+     * "Until end of turn, you may play that card" (Thada Adel, Acquisitor's combat-damage trigger)
+     * is the same tutor when the grant comes with its turn ahead ([turnAhead]: the second main
+     * phase still to come, see [isLastingImpulse]). Made with no main phase sure to follow, the
+     * this-turn theft is a card to spend now, not one banked: [IntentTag.IMPULSE], as the
+     * this-turn exile off a library top reads in [digTags].
      */
-    private fun stolenSearchTags(leaves: List<Effect>): Set<IntentTag> {
+    private fun stolenSearchTags(leaves: List<Effect>, turnAhead: Boolean = false): Set<IntentTag> {
         val found = leaves.mapNotNullTo(HashSet()) { leaf ->
             (leaf as? GatherCardsEffect)?.takeIf {
                 val source = it.source as? CardSource.FromZone
@@ -2882,8 +2888,12 @@ object CardIntentAnalyzer {
             val before = found.size
             for (leaf in leaves) found += derivedCollections(leaf, found)
         } while (found.size != before)
-        val ours = leaves.any { it is GrantMayPlayFromExileEffect && it.from in found && isLastingImpulse(it) }
-        return if (ours) setOf(IntentTag.TUTOR) else emptySet()
+        val grants = leaves.filter { it is GrantMayPlayFromExileEffect && it.from in found }.map { it as GrantMayPlayFromExileEffect }
+        return when {
+            grants.any { isLastingImpulse(it, turnAhead) } -> setOf(IntentTag.TUTOR)
+            grants.any(::grantsToUs) -> setOf(IntentTag.IMPULSE)
+            else -> emptySet()
+        }
     }
 
     /**

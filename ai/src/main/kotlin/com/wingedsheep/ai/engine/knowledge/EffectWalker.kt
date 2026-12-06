@@ -309,6 +309,7 @@ object EffectWalker {
      * Events whose captured set the stand-in can't name are left as they were.
      */
     fun readableEffect(trigger: TriggeredAbility): Effect {
+        diedObjectReturn(trigger)?.let { return it }
         val standIn = capturedStandIn(trigger.trigger) ?: return trigger.effect
         if (leaves(trigger.effect).none(::readsCaptured)) return trigger.effect
         return CompositeEffect(
@@ -316,6 +317,21 @@ object EffectWalker {
             // The stand-in is the readers' spelling, not the card's: describe what the card says.
             descriptionOverride = trigger.effect.description,
         )
+    }
+
+    /**
+     * "When enchanted land dies, return that card to its owner's hand" (the Zendikons), "when this
+     * creature dies, return it to its owner's hand": a dies trigger's triggering object is already a
+     * card in the graveyard when the move resolves, so the move is a regrowth of it, not a bounce of
+     * a permanent. Spelled with its graveyard origin, the readers see [IntentTag.RECURSION] where
+     * the bare move ([MoveToZoneEffect] of [EffectTarget.TriggeringEntity]) read as removal.
+     */
+    private fun diedObjectReturn(trigger: TriggeredAbility): Effect? {
+        val dies = trigger.trigger as? EventPattern.ZoneChangeEvent ?: return null
+        if (dies.from != Zone.BATTLEFIELD || dies.to != Zone.GRAVEYARD) return null
+        val move = trigger.effect as? MoveToZoneEffect ?: return null
+        if (move.target != EffectTarget.TriggeringEntity || move.fromZone != null) return null
+        return move.copy(fromZone = Zone.GRAVEYARD)
     }
 
     /** What [pattern]'s captured collection holds, as a gather source; null when it can't say. */
