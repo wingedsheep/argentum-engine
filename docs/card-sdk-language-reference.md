@@ -13171,6 +13171,11 @@ staticAbility {
     ceiling from `CostCalculator.maxAffordableX`, which prices each X a mana-value modifier could
     move — so the offered `maxAffordableX` reaches the discounted X, and stops where a "mana value
     N or less" discount ends. Nothing extra to author.
+  - **A subtype filter honours Changeling** (CR 702.73a — every creature type in every zone).
+    Eye of Ugin: `YouCast(Any.withCardPredicate(IsColorless).withSubtype(Subtype.ELDRAZI))` +
+    `ReduceGeneric(2)` discounts a colorless Changeling spell (Universal Automaton), and a
+    `NotSubtype(Goblin)` filter never matches one. Non-creature subtypes (`Equipment`, `Forest`)
+    are unaffected.
   - `PlayerCasts(player, filter = Any)` — spells matching `filter` cast by the **one player the source names**: `Player.EnchantedPlayer` (the player an "enchant player" Aura is attached to), `Player.ChosenOpponent` or `Player.ChosenPlayer` (recorded as the source entered). Any other reference is rejected at construction — "you" / "your opponents" are `YouCast` / `OpponentsCast` — and a source that names no player right now taxes nobody. Curse of Silence: `PlayerCasts(Player.EnchantedPlayer, GameObjectFilter.Any.namedFromChosenComponent())` + `IncreaseGeneric(2)` = "Spells with the chosen name enchanted player casts cost {2} more to cast."
 - `castUsing: Keyword? = null` — scopes the modifier to casts that pay that keyword's alternative
   cost (CR 118.9): "Dash costs you pay cost {2} less (as long as this creature is on the

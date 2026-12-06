@@ -2009,6 +2009,11 @@ class CostCalculator(
         )
     }
 
+    /** Printed subtype, or any creature type when the card has Changeling (CR 702.73a). */
+    private fun hasSubtypeOrChangeling(cardDef: CardDefinition, subtype: Subtype): Boolean =
+        cardDef.characteristicTypeLine.hasSubtype(subtype) ||
+            (Keyword.CHANGELING in cardDef.keywords && subtype.value in Subtype.ALL_CREATURE_TYPES)
+
     private fun matchesCardPredicate(
         cardDef: CardDefinition,
         predicate: CardPredicate,
@@ -2058,9 +2063,11 @@ class CostCalculator(
             CardPredicate.IsMonocolored -> spellColors.size == 1
             is CardPredicate.HasExactlyColors -> spellColors.size == predicate.count
 
-            is CardPredicate.HasSubtype -> typeLine.hasSubtype(predicate.subtype)
-            is CardPredicate.NotSubtype -> !typeLine.hasSubtype(predicate.subtype)
-            is CardPredicate.HasAnyOfSubtypes -> predicate.subtypes.any { typeLine.hasSubtype(it) }
+            // A Changeling spell is every creature type in every zone (CR 702.73a), so a Changeling
+            // spell counts for "Eldrazi spells cost {2} less" (Eye of Ugin) and is never "non-Goblin".
+            is CardPredicate.HasSubtype -> hasSubtypeOrChangeling(cardDef, predicate.subtype)
+            is CardPredicate.NotSubtype -> !hasSubtypeOrChangeling(cardDef, predicate.subtype)
+            is CardPredicate.HasAnyOfSubtypes -> predicate.subtypes.any { hasSubtypeOrChangeling(cardDef, it) }
             is CardPredicate.HasBasicLandType -> typeLine.hasSubtype(Subtype(predicate.landType))
             is CardPredicate.NameEquals -> cardDef.name == predicate.name
             // Room-name distinctness is a resolution-time search filter, not a cost concern.
