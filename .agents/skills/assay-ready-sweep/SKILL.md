@@ -172,6 +172,9 @@ Run the gates once for the whole batch, via the **`verify`** skill:
 5. **`just assay-ready <CODE>` again, on the branch.** It must read 0 Assay-ready. Never infer this
    number — that inference is exactly what made #1946 wrong by 79.
 
+6. `just card-status --set <CODE>` for every set the sweep added cards or rows to. A sweep that takes a set
+   to 100% finishes it in the same PR, per [`docs/finishing-a-set.md`](../../../docs/finishing-a-set.md).
+
 Adding behaviour Assay does *not* model is not a divergence — those abilities land in the "script slot
 not modelled yet" bucket. Check which bucket a card moved into before deciding to drop it.
 

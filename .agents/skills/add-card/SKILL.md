@@ -405,6 +405,11 @@ decline is **not** a pass. But when your card *is* covered, a `DIVERGENT` row is
 disagreeing, and it has repeatedly been the hand-written card that was wrong. Classify every row — card
 bug, parser bug, or known fold — and fix the card bugs here.
 
+**Did this batch finish a set?** Run `just card-status --set <CODE>` for every set the batch added cards or
+`Printing` rows to. A set now at 100% is finished **in this PR** per
+[`docs/finishing-a-set.md`](../../../docs/finishing-a-set.md) — otherwise `SetCoverageServiceTest` fails on the
+leftover `incomplete = true`, and dropping it makes `SetGuideProfileCoverageTest` want a Set guide profile.
+
 Run `just check-card-printing "<Card Name>"` for each card.
 
 If `backlog/sets/{set-name}/cards.md` lists the cards, tick them (`- [ ]` → `- [x]`) and run
