@@ -2872,8 +2872,9 @@ object TargetPolarityAnalyzer {
         CounterType.STUN, CounterType.FINALITY, CounterType.PETRIFICATION,
         // Only ever put on a player, as a clock: "target opponent gets a poison counter".
         CounterType.POISON,
-        // A blaze counter marks a land that burns its controller each upkeep (Obsidian Fireheart):
-        // only ever placed as part of that curse.
+        // A blaze counter put on another permanent marks it to burn its controller each upkeep
+        // (Obsidian Fireheart's lands). Five-Alarm Fire's blaze counters go on itself as fuel, but a
+        // counter on its own source never reaches a target slot, so the harmful reading only aims slots.
         CounterType.BLAZE,
     ) + CardIntentAnalyzer.MARKED_FOR_REMOVAL_COUNTERS
 

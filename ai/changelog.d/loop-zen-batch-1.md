@@ -1,2 +1,1 @@
-- #TBD Goblin Guide's "that player puts the land into their hand" no longer reads as our card selection, and Ruinous Minotaur's "sacrifice a land" (its controller's own) no longer reads as removal: both are drawbacks
-- #TBD Obsidian Fireheart's blaze counter and "this land deals 1 damage to you" grant now aim at an opponent's land and read as damage to players
+- #TBD The AI reads Zendikar drawbacks and curses correctly: Goblin Guide giving the defending player a land is no longer our card selection, Ruinous Minotaur sacrificing its controller's own land is no longer removal, and Obsidian Fireheart's blaze counter aims at an opponent's land as damage to that player

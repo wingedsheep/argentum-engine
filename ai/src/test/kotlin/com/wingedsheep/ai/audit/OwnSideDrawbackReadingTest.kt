@@ -37,5 +37,12 @@ class OwnSideDrawbackReadingTest : FunSpec({
         withClue("an edict aimed at an opponent stays removal") {
             CardIntentAnalyzer.analyze(card("Diabolic Edict")).tags shouldContain IntentTag.REMOVAL
         }
+        // Inside a loop over players `you` is the player visited, so a sacrifice aimed at it there
+        // is an edict on each opponent visited.
+        listOf("Season of Loss", "Momentum Breaker").forEach { name ->
+            withClue("$name's per-player sacrifice stays removal") {
+                CardIntentAnalyzer.analyze(card(name)).tags shouldContain IntentTag.REMOVAL
+            }
+        }
     }
 })

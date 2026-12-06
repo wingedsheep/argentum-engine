@@ -20,8 +20,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
  * Quest for Pure Flame (ZEN #144).
  *
  * Proves the counter trigger on damage to an opponent, and that the sacrifice ability leaves a
- * turn-long doubler for sources you control that outlives the Quest — and doesn't touch the
- * opponent's sources.
+ * turn-long doubler for sources you control that outlives the Quest.
  */
 class QuestForPureFlameScenarioTest : ScenarioTestBase() {
 

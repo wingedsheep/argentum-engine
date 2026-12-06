@@ -39,8 +39,8 @@ class MultiplayerAttackDefenderThreatTest : FunSpec({
     /**
      * Turn 22 of c92b4495, in test cards. Us: two Force of Nature (5/5). [Pod.weak] on 32: Centaur
      * Courser, Savannah Lions, Test Goblin Scout (6 power). [Pod.empty] on 40: no creatures. [Pod.leader]
-     * on 40: two tapped 5/5s (the Animar stand-in) plus an untapped Centaur Courser and Goblin
-     * Guide — 15 power. [weakLife] lowers the weak seat; [weakTapped] taps its creatures.
+     * on 40: two tapped 5/5s (the Animar stand-in) plus an untapped Centaur Courser and Test
+     * Goblin Scout — 15 power. [weakLife] lowers the weak seat; [weakTapped] taps its creatures.
      */
     fun pod(weakLife: Int = 32, weakTapped: Boolean = false, leaderBoard: Boolean = true): Pod {
         val driver = GameTestDriver()

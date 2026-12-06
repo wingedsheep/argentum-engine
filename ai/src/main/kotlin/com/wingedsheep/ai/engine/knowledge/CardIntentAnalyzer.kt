@@ -2280,7 +2280,8 @@ object CardIntentAnalyzer {
 
     /**
      * Whether [effect] makes its own controller sacrifice ("sacrifice a land" — Ruinous Minotaur):
-     * the card's price, not an edict.
+     * the card's price, not an edict. Only outside a loop over players: there `you` is the player
+     * visited, and [visitedPlayerSacrificeTags] reads the edict.
      */
     internal fun sacrificesOwnPermanents(effect: ForceSacrificeEffect): Boolean =
         effect.target == EffectTarget.Controller || effect.target == EffectTarget.PlayerRef(Player.You)
@@ -3677,7 +3678,8 @@ object CardIntentAnalyzer {
                     discardPunisherTags(effect.body, eachPlayer = space.players) +
                     graveyardExileTags(effect.body, eachPlayer = space.players) +
                     revealUntilMillTags(effect.body, eachPlayer = space.players) +
-                    eachPlayerMillTags(effect.body, space.players)
+                    eachPlayerMillTags(effect.body, space.players) +
+                    visitedPlayerSacrificeTags(effect.body, space.players)
                 // "Untap all lands you control" (Emrakul, the Exigent Doom's cast trigger): every
                 // land of ours taps for mana again, the same payoff as the mana it makes.
                 space is IterationSpace.Group && untapsOurLands(space.filter, effect.body) -> inner + IntentTag.RAMP
@@ -4133,6 +4135,17 @@ object CardIntentAnalyzer {
      */
     private fun visitedOpponentLossTags(body: Effect): Set<IntentTag> =
         if (visitedPlayerLosesLife(body)) setOf(IntentTag.DAMAGE_TO_PLAYERS) else emptySet()
+
+    /**
+     * "Each player sacrifices a creature" (Season of Loss), "each opponent … sacrifices a creature"
+     * (Momentum Breaker): inside an iteration over players a sacrifice aimed at `you` is the visited
+     * player's, so a loop that visits an opponent is an edict — [IntentTag.REMOVAL] — which
+     * [sacrificesOwnPermanents] leaves untagged on the leaf.
+     */
+    private fun visitedPlayerSacrificeTags(body: Effect, players: Player): Set<IntentTag> =
+        if (players != Player.You && readingLeaves(body).any { it is ForceSacrificeEffect && sacrificesOwnPermanents(it) }) {
+            setOf(IntentTag.REMOVAL)
+        } else emptySet()
 
     /** Whether the player an iteration over players visits loses life in [body] by its own `you`. */
     internal fun visitedPlayerLosesLife(body: Effect): Boolean =

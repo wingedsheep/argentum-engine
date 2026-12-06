@@ -63,6 +63,8 @@ class GoblinGuideScenarioTest : ScenarioTestBase() {
             game.handSize(2) shouldBe 0
             game.librarySize(2) shouldBe 2
             game.isInGraveyard(2, "Hill Giant") shouldBe false
+            game.state.getEntity(game.state.getLibrary(game.state.turnOrder[1]).first())
+                ?.get<com.wingedsheep.engine.state.components.identity.CardComponent>()?.name shouldBe "Hill Giant"
         }
     }
 }
