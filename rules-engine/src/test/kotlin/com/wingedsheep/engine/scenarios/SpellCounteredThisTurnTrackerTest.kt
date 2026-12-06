@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.Outcome
 import com.wingedsheep.engine.state.components.player.SpellsCounteredThisTurnComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
@@ -30,6 +31,19 @@ class SpellCounteredThisTurnTrackerTest : FunSpec({
         power = 2
         toughness = 2
     }
+    // A creature whose Adventure is a {0} instant: on the stack it is the instant (CR 715.3b).
+    val storyBear = card("Story Bear") {
+        manaCost = "{0}"
+        typeLine = "Creature — Bear"
+        power = 2
+        toughness = 2
+        adventure("Bear Tale") {
+            manaCost = "{0}"
+            typeLine = "Instant — Adventure"
+            oracleText = "You gain 1 life."
+            spell { effect = Effects.GainLife(1) }
+        }
+    }
     val counter = card("Zero Counter") {
         manaCost = "{0}"
         typeLine = "Instant"
@@ -56,17 +70,21 @@ class SpellCounteredThisTurnTrackerTest : FunSpec({
     }
 
     fun driver() = GameTestDriver().apply {
-        registerCards(TestCards.all + listOf(bear, counter, remand, exileCounter))
+        registerCards(TestCards.all + listOf(bear, storyBear, counter, remand, exileCounter))
         initMirrorMatch(Deck.of("Island" to 40), skipMulligans = true, startingPlayer = 0)
         passPriorityUntil(Step.PRECOMBAT_MAIN)
     }
 
     /** The active player casts a Zero Bear; the opponent answers it with [counterName]. */
-    fun GameTestDriver.castBearAndCounter(counterName: String): Pair<EntityId, EntityId> {
+    fun GameTestDriver.castBearAndCounter(
+        counterName: String,
+        cardName: String = "Zero Bear",
+        faceIndex: Int? = null,
+    ): Pair<EntityId, EntityId> {
         val caster = activePlayer!!
         val responder = getOpponent(caster)
-        val bearSpell = putCardInHand(caster, "Zero Bear")
-        castSpell(caster, bearSpell).outcome shouldBe Outcome.Done
+        val bearSpell = putCardInHand(caster, cardName)
+        submit(CastSpell(caster, bearSpell, faceIndex = faceIndex)).error shouldBe null
         passPriority(caster)
         val counterCard = putCardInHand(responder, counterName)
         val cast = castSpellWithTargets(responder, counterCard, listOf(ChosenTarget.Spell(bearSpell)))
@@ -107,6 +125,15 @@ class SpellCounteredThisTurnTrackerTest : FunSpec({
         val (bearSpell, opp) = d.castBearAndCounter("Zero Dissipate")
         d.state.getZone(com.wingedsheep.engine.state.ZoneKey(me, Zone.EXILE)).contains(bearSpell) shouldBe true
         d.counteredBy(me) shouldContainExactly listOf(opp)
+    }
+
+    test("a countered Adventure is recorded as the instant it was on the stack, not the creature") {
+        val d = driver(); val me = d.activePlayer!!
+        val (_, opp) = d.castBearAndCounter("Zero Counter", cardName = "Story Bear", faceIndex = 0)
+        d.counteredBy(me) shouldContainExactly listOf(opp)
+        val spell = d.state.getEntity(me)!!.get<SpellsCounteredThisTurnComponent>()!!.counters.single().spell
+        spell.typeLine!!.isInstant shouldBe true
+        spell.typeLine!!.isCreature shouldBe false
     }
 
     test("a spell that resolves isn't recorded") {

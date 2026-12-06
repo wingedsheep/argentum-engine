@@ -871,8 +871,8 @@ data class SpellCounteredThisTurn(
     val counteredBy: Player = Player.Each
 ) : Condition {
     override val description: String = buildString {
-        val noun = if (filter == GameObjectFilter.Any) "spell" else "${filter.description} spell"
-        append("if ${noun.indefiniteArticleFor()} $noun")
+        if (filter == GameObjectFilter.Any) append("if a spell")
+        else append("if ${filter.indefiniteArticle} ${filter.description} spell")
         if (player != Player.Each && player != Player.Any) append(" ${player.description} cast")
         append(" this turn was countered")
         when (counteredBy) {
@@ -887,9 +887,6 @@ data class SpellCounteredThisTurn(
         return if (newFilter !== filter) copy(filter = newFilter) else this
     }
 }
-
-private fun String.indefiniteArticleFor(): String =
-    if (firstOrNull()?.lowercaseChar() in setOf('a', 'e', 'i', 'o', 'u')) "an" else "a"
 
 /**
  * Intervening-if condition: "if a permanent [player] controlled left the battlefield this turn".

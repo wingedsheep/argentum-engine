@@ -83,6 +83,7 @@ class SummoningTrapScenarioTest : FunSpec({
         d.counterspell(opponent, bears)
         d.getGraveyard(you).contains(bears) shouldBe true
 
+        val marker = d.putCardOnTopOfLibrary(you, "Giant Growth")
         val hidden = d.putCardOnTopOfLibrary(you, "Grizzly Bears")
         val trap = d.putCardInHand(you, "Summoning Trap")
         d.submit(freeTrap(you, trap)).error shouldBe null
@@ -91,7 +92,21 @@ class SummoningTrapScenarioTest : FunSpec({
         withClue("the looked-at Bears entered the battlefield") {
             d.getCreatures(you).contains(hidden) shouldBe true
         }
-        withClue("the other six went to the bottom") { d.state.getLibrary(you).first() shouldNotBe hidden }
+        withClue("the other six looked-at cards went to the bottom") {
+            d.state.getLibrary(you).takeLast(6).contains(marker) shouldBe true
+        }
+    }
+
+    test("countering an opponent's creature spell doesn't spring your own Trap") {
+        val d = newGame()
+        val opponent = d.activePlayer!!
+        val you = d.getOpponent(opponent)
+        val bears = d.castBears(opponent)
+        d.counterspell(you, bears)
+        d.getGraveyard(opponent).contains(bears) shouldBe true
+
+        val trap = d.putCardInHand(you, "Summoning Trap")
+        d.submit(freeTrap(you, trap)).error shouldNotBe null
     }
 
     test("countering your own creature spell isn't an opponent's counter") {

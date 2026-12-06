@@ -1068,6 +1068,20 @@ object SynergyAxes {
      * The pipeline collections among [leaves] that hold cards an opponent owns: gathered from an
      * opponent's zone, and every selection or filter taken from one.
      */
+    private fun opponentOwnedCollections(leaves: List<Effect>): Set<String> {
+        val names = HashSet<String>()
+        for (leaf in leaves) when (leaf) {
+            is GatherCardsEffect ->
+                if ((leaf.source as? CardSource.FromZone)?.player in CardIntentAnalyzer.OPPONENT_PLAYERS) names += leaf.storeAs
+            is SelectFromCollectionEffect ->
+                if (leaf.from in names) names += listOfNotNull(leaf.storeSelected, leaf.storeRemainder)
+            is FilterCollectionEffect ->
+                if (leaf.from in names) names += listOfNotNull(leaf.storeMatching, leaf.storeNonMatching)
+            else -> Unit
+        }
+        return names
+    }
+
     /**
      * The pipeline collections that hold only creature cards: what a selection or filter whose
      * filter names a creature stored ("a creature card from among them").
@@ -1079,20 +1093,6 @@ object SynergyAxes {
                 if (CardPredicate.IsCreature in predicates(leaf.filter)) names += leaf.storeSelected
             is FilterCollectionEffect ->
                 if (CardPredicate.IsCreature in predicates(leaf.filter)) names += leaf.storeMatching
-            else -> Unit
-        }
-        return names
-    }
-
-    private fun opponentOwnedCollections(leaves: List<Effect>): Set<String> {
-        val names = HashSet<String>()
-        for (leaf in leaves) when (leaf) {
-            is GatherCardsEffect ->
-                if ((leaf.source as? CardSource.FromZone)?.player in CardIntentAnalyzer.OPPONENT_PLAYERS) names += leaf.storeAs
-            is SelectFromCollectionEffect ->
-                if (leaf.from in names) names += listOfNotNull(leaf.storeSelected, leaf.storeRemainder)
-            is FilterCollectionEffect ->
-                if (leaf.from in names) names += listOfNotNull(leaf.storeMatching, leaf.storeNonMatching)
             else -> Unit
         }
         return names
