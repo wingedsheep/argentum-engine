@@ -3346,6 +3346,94 @@
     ]
 }
 
+// Refraction Trap
+{
+    "name": "Refraction Trap",
+    "manaCost": "{3}{W}",
+    "typeLine": "Instant — Trap",
+    "oracleText": "If an opponent cast a red instant or sorcery spell this turn, you may pay {W} rather than pay this spell's mana cost.\nPrevent the next 3 damage that a source of your choice would deal to you and/or permanents you control this turn. If damage is prevented this way, Refraction Trap deals that much damage to any target.",
+    "script": {
+        "spellEffect": {
+            "type": "PreventDamageShield",
+            "recipientGroup": {
+                "cardPredicates": [
+                    "IsPermanent"
+                ],
+                "controllerPredicate": "ControlledByYou"
+            },
+            "recipientGroupIncludesController": true,
+            "amount": {
+                "type": "Fixed",
+                "amount": 3
+            },
+            "sourceFilter": "PreventFromChosen",
+            "onPrevented": {
+                "type": "DealDamage",
+                "amount": {
+                    "type": "ContextProperty",
+                    "key": "PREVENTED_DAMAGE_AMOUNT"
+                },
+                "target": {
+                    "type": "BoundVariable",
+                    "name": "t0"
+                }
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "id": "t0"
+            }
+        ],
+        "selfAlternativeCost": {
+            "manaCost": "{W}",
+            "condition": {
+                "type": "Compare",
+                "left": {
+                    "type": "GreatestAmongPlayers",
+                    "players": "EachOpponent",
+                    "inner": {
+                        "type": "SpellsCastThisTurn",
+                        "filter": "instant|sorcery red"
+                    }
+                },
+                "operator": "GTE",
+                "right": {
+                    "type": "Fixed",
+                    "amount": 1
+                }
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "17",
+        "rarity": "UNCOMMON",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/c/bcdceb36-fd36-4315-8ebe-9b8fc3777428.jpg?1783942065",
+        "rulings": [
+            {
+                "date": "2010-03-01",
+                "text": "Refraction Trap's only target is the permanent or player it may deal damage to. You choose that target as you cast Refraction Trap, not at the time it prevents damage."
+            },
+            {
+                "date": "2010-03-01",
+                "text": "Refraction Trap doesn't target the source of the damage it prevents. You choose that source as Refraction Trap resolves. If you cast Refraction Trap for {W}, the source you choose doesn't have to be the red instant or sorcery spell an opponent cast."
+            },
+            {
+                "date": "2010-03-01",
+                "text": "If the chosen source would simultaneously deal damage to multiple permanents you control, or would simultaneously deal damage to you and at least one permanent you control, you choose which of that damage to prevent."
+            },
+            {
+                "date": "2010-03-01",
+                "text": "If Refraction Trap can't deal damage to the targeted permanent or player (because the creature is no longer on the battlefield, for example), it will still prevent damage. It just won't deal any damage itself."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Rest for the Weary
 {
     "name": "Rest for the Weary",

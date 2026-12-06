@@ -16,6 +16,8 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.PreventionSourceFilter
+import com.wingedsheep.engine.core.SelectCardsDecision
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -28,6 +30,8 @@ import io.kotest.matchers.types.shouldBeInstanceOf
  * recipients; simultaneous damage over capacity is split by the protected player (CR 615.7); the
  * reaction runs once per damage event for the pool's total, not once per recipient; a recipient
  * that joins the group after resolution is covered (the group is read when damage would be dealt).
+ * With `sources = Chosen()` the pool is keyed to one source picked on resolution (Refraction Trap):
+ * only that source's damage spends it, and the reaction keeps the target chosen on cast.
  */
 class PreventNextDamageGroupPoolTest : FunSpec({
 
@@ -62,6 +66,23 @@ class PreventNextDamageGroupPoolTest : FunSpec({
         }
     }
 
+    val chosenReflect = card("Test Pool Chosen Reflect") {
+        manaCost = "{W}"
+        typeLine = "Instant"
+        oracleText = "Prevent the next 3 damage that a source of your choice would deal to you and/or permanents you " +
+            "control this turn. If damage is prevented this way, this deals that much damage to any target."
+        spell {
+            val victim = target(Targets.Any)
+            effect = Effects.PreventDamage(
+                sources = PreventionSourceFilter.Chosen(),
+                amount = DynamicAmounts.fixed(3),
+                toGroup = GameObjectFilter.Permanent.youControl(),
+                alsoToYou = true,
+                onPrevented = Effects.DealDamage(DynamicAmounts.preventedDamage(), victim),
+            )
+        }
+    }
+
     val shock = card("Test Pool Shock") {
         manaCost = "{R}"
         typeLine = "Instant"
@@ -72,7 +93,7 @@ class PreventNextDamageGroupPoolTest : FunSpec({
     }
 
     fun newGame(): GameTestDriver = GameTestDriver().apply {
-        registerCards(TestCards.all + reflect + insight + shock)
+        registerCards(TestCards.all + reflect + insight + chosenReflect + shock)
         initMirrorMatch(Deck.of("Plains" to 40), skipMulligans = true, startingPlayer = 0)
         passPriorityUntil(Step.PRECOMBAT_MAIN)
     }
@@ -174,5 +195,44 @@ class PreventNextDamageGroupPoolTest : FunSpec({
         d.pool() shouldBe emptyList()
         // One damage event, one reaction — not one per recipient.
         d.getHandSize(p2) shouldBe handBefore + 1
+    }
+
+    test("a chosen-source pool is spent only by that source's damage and keeps the cast-time target") {
+        val d = newGame()
+        val p1 = d.player1
+        val p2 = d.player2
+        val courser = d.putCreatureOnBattlefield(p1, "Centaur Courser")
+        val theirs = d.putCreatureOnBattlefield(p2, "Force of Nature")
+
+        // Hold a Shock on the stack so it can be the chosen source.
+        d.giveMana(p1, Color.RED, 1)
+        val shockId = d.putCardInHand(p1, "Test Pool Shock")
+        d.castSpell(p1, shockId, listOf(courser)).error shouldBe null
+        d.giveMana(p1, Color.WHITE, 1)
+        d.castSpell(p1, d.putCardInHand(p1, "Test Pool Chosen Reflect"), listOf(theirs)).error shouldBe null
+        d.bothPass()
+        val decision = d.pendingDecision
+        decision.shouldBeInstanceOf<SelectCardsDecision>()
+        d.submitCardSelection(p1, listOf(shockId)).error shouldBe null
+        d.pool().single().let {
+            it.remainingAmount shouldBe 3
+            it.onlyFromSource shouldBe shockId
+            it.isGroupShield shouldBe true
+        }
+
+        // Another source's damage to you isn't prevented and leaves the pool whole.
+        d.giveMana(p1, Color.RED, 1)
+        d.castSpell(p1, d.putCardInHand(p1, "Lightning Bolt"), listOf(p1)).error shouldBe null
+        d.bothPass()
+        d.getLifeTotal(p1) shouldBe 17
+        d.stackSize shouldBe 1
+        d.pool().single().remainingAmount shouldBe 3
+
+        // The chosen Shock resolves: 2 prevented on your creature, 2 dealt to the cast-time target.
+        var passes = 0
+        while (d.stackSize > 0 && passes++ < 20) d.bothPass()
+        d.damageOn(courser) shouldBe 0
+        d.damageOn(theirs) shouldBe 2
+        d.pool().single().remainingAmount shouldBe 1
     }
 })
