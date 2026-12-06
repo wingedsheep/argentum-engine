@@ -154,7 +154,8 @@ object XCostSelection {
     fun narrowToX(state: GameState, action: LegalAction, x: Int): LegalAction? {
         val requirements = action.targetRequirements
         if (requirements != null) {
-            val narrowed = requirements.map { narrowRequirement(state, it, x) ?: return null }
+            val narrowed = narrowDependentToX(requirements.map { narrowRequirement(state, it, x) ?: return null }, x)
+                ?: return null
             val first = narrowed.firstOrNull() ?: return action.copy(targetRequirements = narrowed)
             return action.withFlatViewOf(first).copy(targetRequirements = narrowed)
         }
@@ -162,6 +163,38 @@ object XCostSelection {
         val targets = action.validTargets ?: return action
         val flat = narrowRequirement(state, flatRequirement(action, targets), x) ?: return null
         return action.withFlatViewOf(flat)
+    }
+
+    /**
+     * "Exile X target cards from target player's graveyard" (Suffer the Past): an exactly-X slot that
+     * reads an earlier one offers one list per earlier choice ([TargetInfo.validTargetsByPrefix]).
+     * Keep only the lists that hold X picks, and only the earlier choices that still lead to one —
+     * a player whose graveyard holds fewer than X cards is no target for this X. Null when no choice
+     * reaches X, so this X can't be cast. Only the earlier slots' flat lists are narrowed, not an
+     * intermediate dependent slot's own table: today's shapes put the X-sized slot right after a
+     * single player slot.
+     */
+    private fun narrowDependentToX(requirements: List<TargetInfo>, x: Int): List<TargetInfo>? {
+        if (x <= 0) return requirements
+        var narrowed = requirements
+        for ((slot, requirement) in requirements.withIndex()) {
+            val table = requirement.validTargetsByPrefix ?: continue
+            if (!requirement.xConstrainsCountExactly) continue
+            val reaching = table.filterValues { requirement.distinctPickCount(it) >= x }
+            if (reaching.isEmpty()) return null
+            // Earlier slots are single-target, so the i-th id of a prefix key is slot i's pick.
+            val prefixes = reaching.keys.map { it.split(",") }
+            narrowed = narrowed.mapIndexed { index, info ->
+                when {
+                    index == slot -> info.copy(validTargetsByPrefix = reaching)
+                    index < slot -> info.copy(validTargets = info.validTargets.filter { candidate ->
+                        prefixes.any { it.getOrNull(index) == candidate.toString() }
+                    })
+                    else -> info
+                }
+            }
+        }
+        return narrowed
     }
 
     /**

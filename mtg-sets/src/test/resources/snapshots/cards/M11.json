@@ -177,6 +177,93 @@
     ]
 }
 
+// Ancient Hellkite
+{
+    "name": "Ancient Hellkite",
+    "manaCost": "{4}{R}{R}{R}",
+    "typeLine": "Creature — Dragon",
+    "oracleText": "Flying\n{R}: This creature deals 1 damage to target creature defending player controls. Activate only if this creature is attacking.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 6
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Ancient Hellkite:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{R}"
+                    }
+                },
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "controllerPredicate": {
+                                    "type": "ControlledByReferencedPlayer",
+                                    "target": {
+                                        "type": "PlayerRef",
+                                        "player": "DefendingPlayer"
+                                    }
+                                }
+                            }
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "restrictions": [
+                    {
+                        "type": "ActivationOnlyIfCondition",
+                        "condition": {
+                            "type": "EntityMatches",
+                            "entity": "Self",
+                            "filter": "attacking"
+                        }
+                    }
+                ],
+                "descriptionOverride": "{R}: This creature deals 1 damage to target creature defending player controls. Activate only if this creature is attacking."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "122",
+        "rarity": "RARE",
+        "artist": "Jason Chan",
+        "flavorText": "When a dragon attacks, there are no bystanders.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/6/96cede38-0f02-4ce0-b947-ce3d7d7c2882.jpg?1783941809",
+        "rulings": [
+            {
+                "date": "2010-08-15",
+                "text": "After Ancient Hellkite is declared as an attacker, or is put onto the battlefield attacking, its second ability may be activated. Unless Ancient Hellkite leaves combat, it continues to be attacking (so its ability may still be activated) through the end of combat step."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Angelic Arbiter
 {
     "name": "Angelic Arbiter",
@@ -540,6 +627,87 @@
     ]
 }
 
+// Blood Tithe
+{
+    "name": "Blood Tithe",
+    "manaCost": "{3}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Each opponent loses 3 life. You gain life equal to the life lost this way.",
+    "script": {
+        "spellEffect": {
+            "type": "DrainLife",
+            "amount": {
+                "type": "Fixed",
+                "amount": 3
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "84",
+        "artist": "Robh Ruppel",
+        "flavorText": "The Crimson Throne may be empty, but its coffers are full.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/f/cf166294-3359-4da4-84d0-006c75c183fd.jpg?1783941819"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Bloodcrazed Goblin
+{
+    "name": "Bloodcrazed Goblin",
+    "manaCost": "{R}",
+    "typeLine": "Creature — Goblin Berserker",
+    "oracleText": "This creature can't attack unless an opponent has been dealt damage this turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "CantAttackUnless",
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "TurnTracking",
+                        "player": "EachOpponent",
+                        "tracker": "DAMAGE_RECEIVED"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "125",
+        "artist": "Steve Prescott",
+        "flavorText": "\"A single drop of blood draws their attention, then they strip your bones clean before you have time to die.\"\n—Jamias, hermit of Telfer Peak",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/4/f4ec6fc4-efbf-4071-860e-ba244e27e2d3.jpg?1783941809",
+        "rulings": [
+            {
+                "date": "2010-08-15",
+                "text": "For Bloodcrazed Goblin to be able to attack, an opponent must have been dealt damage that turn before the declare attackers step begins. The damage must have been noncombat damage of some sort, or it was combat damage and an additional combat phase has been created."
+            },
+            {
+                "date": "2010-08-15",
+                "text": "It doesn't matter how an opponent was dealt damage, or even who controlled the source of the damage."
+            },
+            {
+                "date": "2010-08-15",
+                "text": "If damage would have been dealt to an opponent but it was all prevented, redirected, or otherwise replaced, Bloodcrazed Goblin won't be able to attack."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Brindle Boar
 {
     "name": "Brindle Boar",
@@ -629,6 +797,44 @@
         "imageUri": "https://cards.scryfall.io/normal/front/b/1/b1e2a430-339c-46ae-a43f-61e11e018b7b.jpg?1783941792"
     },
     "colorIdentityOverride": []
+}
+
+// Call to Mind
+{
+    "name": "Call to Mind",
+    "manaCost": "{2}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "Return target instant or sorcery card from your graveyard to your hand.",
+    "script": {
+        "spellEffect": {
+            "type": "MoveToZone",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "destination": "Hand"
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "instant|sorcery own:you",
+                    "zone": "Graveyard"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "47",
+        "rarity": "UNCOMMON",
+        "artist": "Terese Nielsen",
+        "flavorText": "\"It's hard to say which is more satisfying: the search for that missing piece or fitting that piece into place.\"\n—Evo Ragus",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/7/a7f570b1-e221-468c-a809-a79a56a51ced.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
 }
 
 // Captivating Vampire
@@ -870,6 +1076,128 @@
     ]
 }
 
+// Conundrum Sphinx
+{
+    "name": "Conundrum Sphinx",
+    "manaCost": "{2}{U}{U}",
+    "typeLine": "Creature — Sphinx",
+    "oracleText": "Flying\nWhenever this creature attacks, each player chooses a card name. Then each player reveals the top card of their library. If the card a player revealed has the name they chose, that player puts it into their hand. If it doesn't, that player puts it on the bottom of their library.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Conundrum Sphinx:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "ActivePlayerFirst"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "ChooseOption",
+                                        "optionType": "CARD_NAME",
+                                        "storeAs": "cardName1"
+                                    },
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "TopOfLibrary",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "storeAs": "gathered2",
+                                        "lookAudience": "None"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered2",
+                                        "selection": "SelectAll",
+                                        "filter": {
+                                            "cardPredicates": [
+                                                {
+                                                    "type": "NameEqualsChosen",
+                                                    "variableName": "cardName1"
+                                                }
+                                            ]
+                                        },
+                                        "storeSelected": "selected3",
+                                        "storeRemainder": "remainder3"
+                                    }
+                                ]
+                            },
+                            "collectCollections": {
+                                "selected3": "collected4",
+                                "remainder3": "collected5",
+                                "gathered2": "collected6"
+                            }
+                        },
+                        {
+                            "type": "RevealCollection",
+                            "from": "collected6"
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Collection",
+                                "collection": "collected4"
+                            },
+                            "body": {
+                                "type": "MoveToZone",
+                                "target": "IterationEntity",
+                                "destination": "Hand"
+                            }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "collected5",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Library",
+                                "placement": "Bottom"
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Whenever this creature attacks, each player chooses a card name. Then each player reveals the top card of their library. If the card a player revealed has the name they chose, that player puts it into their hand. If it doesn't, that player puts it on the bottom of their library."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "51",
+        "rarity": "RARE",
+        "artist": "Michael Komarck",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/a/1aa1afb9-a2e5-44a1-b2f1-9de75efbbe93.jpg?1783941826",
+        "rulings": [
+            {
+                "date": "2010-08-15",
+                "text": "First the player whose turn it is names a card, then each other player in turn order does the same. Then each player reveals the top card of their library at the same time."
+            },
+            {
+                "date": "2010-08-15",
+                "text": "If a card a player reveals this way is the card that particular player named, they must put it into their hand. Otherwise, they must put it on the bottom of their library, even if it's the card a different player named. In no cases can a player leave the revealed card on top of their library."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Crystal Ball
 {
     "name": "Crystal Ball",
@@ -991,6 +1319,318 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Cyclops Gladiator
+{
+    "name": "Cyclops Gladiator",
+    "manaCost": "{1}{R}{R}{R}",
+    "typeLine": "Creature — Cyclops Warrior",
+    "oracleText": "Whenever this creature attacks, you may have it deal damage equal to its power to target creature defending player controls. If you do, that creature deals damage equal to its power to this creature.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Cyclops Gladiator:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayDecide",
+                        "prompt": "Have Cyclops Gladiator and the target creature deal damage to each other?"
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "DealDamage",
+                                "amount": {
+                                    "type": "EntityProperty",
+                                    "entity": "Self",
+                                    "numericProperty": "Power"
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "damageSource": "Self"
+                            },
+                            {
+                                "type": "DealDamage",
+                                "amount": {
+                                    "type": "EntityProperty",
+                                    "entity": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    },
+                                    "numericProperty": "Power"
+                                },
+                                "target": "Self",
+                                "damageSource": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            }
+                        ]
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsCreature"
+                            ],
+                            "controllerPredicate": {
+                                "type": "ControlledByReferencedPlayer",
+                                "target": {
+                                    "type": "PlayerRef",
+                                    "player": "DefendingPlayer"
+                                }
+                            }
+                        }
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "Whenever this creature attacks, you may have it deal damage equal to its power to target creature defending player controls. If you do, that creature deals damage equal to its power to this creature."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "131",
+        "rarity": "RARE",
+        "artist": "Kev Walker",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/6/b6f2eddc-b296-40d0-bf59-44899f1570e8.jpg?1783941808",
+        "rulings": [
+            {
+                "date": "2010-08-15",
+                "text": "Cyclops Gladiator's ability triggers and resolves during the declare attackers step, before blockers are declared. If it survives, it continues to attack (presumably with some damage marked on it) and may be blocked."
+            },
+            {
+                "date": "2010-08-15",
+                "text": "If the targeted creature leaves the battlefield (or otherwise becomes an illegal target) before the ability resolves, the ability doesn't resolve. Cyclops Gladiator isn't dealt damage."
+            },
+            {
+                "date": "2010-08-15",
+                "text": "On the other hand, if Cyclops Gladiator leaves the battlefield before the ability resolves, the ability continues to resolve. Cyclops Gladiator deals damage to the targeted creature equal to the power it had as it last existed on the battlefield."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Dark Tutelage
+{
+    "name": "Dark Tutelage",
+    "manaCost": "{2}{B}",
+    "typeLine": "Enchantment",
+    "oracleText": "At the beginning of your upkeep, reveal the top card of your library and put that card into your hand. You lose life equal to its mana value.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Dark Tutelage:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            },
+                            "revealed": true
+                        },
+                        {
+                            "type": "LoseLife",
+                            "amount": {
+                                "type": "StoredCardManaValue",
+                                "collectionName": "gathered0"
+                            },
+                            "target": "Controller"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "90",
+        "rarity": "RARE",
+        "artist": "James Ryman",
+        "flavorText": "\"It is a rough road that leads to the heights of greatness.\"\n—Seneca, *Epistles*, trans. Gummere",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/e/9ec3dd9f-3969-4fd7-97f7-e9868eb19a64.jpg?1783941817"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Demon of Death's Gate
+{
+    "name": "Demon of Death's Gate",
+    "manaCost": "{6}{B}{B}{B}",
+    "typeLine": "Creature — Demon",
+    "oracleText": "You may pay 6 life and sacrifice three black creatures rather than pay this spell's mana cost.\nFlying, trample",
+    "creatureStats": {
+        "power": 9,
+        "toughness": 9
+    },
+    "keywords": [
+        "FLYING",
+        "TRAMPLE"
+    ],
+    "script": {
+        "selfAlternativeCost": {
+            "manaCost": "{0}",
+            "additionalCosts": [
+                {
+                    "type": "AdditionalAtom",
+                    "atom": {
+                        "type": "AtomPayLife",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 6
+                        }
+                    }
+                },
+                {
+                    "type": "AdditionalAtom",
+                    "atom": {
+                        "type": "AtomSacrifice",
+                        "filter": "creature black",
+                        "count": 3
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "92",
+        "rarity": "MYTHIC",
+        "artist": "Vance Kovacs",
+        "flavorText": "The locks on the cages of the damned are opened with keys of marrow, sinew, and blood.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/7/57fab4fc-c8de-47ef-a717-3adb58c2f5b6.jpg?1783941817"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Destructive Force
+{
+    "name": "Destructive Force",
+    "manaCost": "{5}{R}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Each player sacrifices five lands of their choice. Destructive Force deals 5 damage to each creature.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForceSacrifice",
+                    "filter": "land",
+                    "count": 5,
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": "Each"
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature"
+                        }
+                    },
+                    "body": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 5
+                        },
+                        "target": "IterationEntity"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "133",
+        "rarity": "RARE",
+        "artist": "Jung Park",
+        "flavorText": "The end of the world rarely comes quietly.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/a/1abde258-08e0-4762-8142-38e08a960f9d.jpg"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Diminish
+{
+    "name": "Diminish",
+    "manaCost": "{U}",
+    "typeLine": "Instant",
+    "oracleText": "Target creature has base power and toughness 1/1 until end of turn.",
+    "script": {
+        "spellEffect": {
+            "type": "SetBaseStats",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "power": {
+                "type": "Fixed",
+                "amount": 1
+            },
+            "toughness": {
+                "type": "Fixed",
+                "amount": 1
+            },
+            "duration": "EndOfTurn"
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "52",
+        "artist": "Eric Deschamps",
+        "flavorText": "\"'That was a narrow escape!' said Alice, a good deal frightened at the sudden change, but very glad to find herself still in existence.\"\n—Lewis Carroll,\n*Alice's Adventures in Wonderland*",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/9/298a8e4c-2bcf-4302-bef8-f126fe865f08.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -1328,6 +1968,72 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Fire Servant
+{
+    "name": "Fire Servant",
+    "manaCost": "{3}{R}{R}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "If a red instant or sorcery spell you control would deal damage, it deals double that damage instead.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 3
+    },
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "DoubleDamage",
+                "appliesTo": {
+                    "type": "DamageEvent",
+                    "source": {
+                        "cardPredicates": [
+                            {
+                                "type": "Or",
+                                "predicates": [
+                                    "IsInstant",
+                                    "IsSorcery"
+                                ]
+                            },
+                            {
+                                "type": "HasColor",
+                                "color": "RED"
+                            }
+                        ],
+                        "controllerPredicate": "ControlledByYou"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "137",
+        "rarity": "UNCOMMON",
+        "artist": "Ryan Yee",
+        "flavorText": "\"Elemental fire shimmers with rose hues and, unlike terrestrial blazes, smolders long after it's extinguished.\"\n—Jestus Dreya, *Of Elements and Eternity*",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/3/f3af0acc-258e-4979-bab7-7792006ec7bc.jpg?1783941806",
+        "rulings": [
+            {
+                "date": "2010-08-15",
+                "text": "Fire Servant's ability applies no matter who or what the damage would be dealt to: a creature, a player, or a planeswalker."
+            },
+            {
+                "date": "2010-08-15",
+                "text": "If a red instant or sorcery spell you control causes damage to be dealt, that spell will always identify the source of the damage. In most cases, the source is the spell itself. If the source of the damage is something else (for example, if the spell is Soul's Fire), it isn't affected by Fire Servant's ability."
+            },
+            {
+                "date": "2010-08-15",
+                "text": "If a red instant or sorcery spell you control divides damage among multiple recipients (such as Fireball does), the damage is divided before Fire Servant's effect doubles it."
+            },
+            {
+                "date": "2010-08-15",
+                "text": "If you control more than one Fire Servant, the effects are cumulative. Two such effects will cause damage from red instant or sorcery spells you control to be multiplied by four."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -1926,6 +2632,114 @@
     ]
 }
 
+// Hunters' Feast
+{
+    "name": "Hunters' Feast",
+    "manaCost": "{3}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Any number of target players each gain 6 life.",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": "IterationSpace.Targets",
+            "body": {
+                "type": "GainLife",
+                "amount": {
+                    "type": "Fixed",
+                    "amount": 6
+                },
+                "target": {
+                    "type": "PlayerRef",
+                    "player": {
+                        "type": "ContextPlayer",
+                        "index": 0
+                    }
+                }
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "unlimited": true,
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "182",
+        "artist": "Matt Stewart",
+        "flavorText": "Those who kill a jawspur rhino must prepare spells to lift the carcass—even a dozen hunters can't lift its bulk.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/f/2fc0c0d2-bae4-4bec-b85c-498db713fd4a.jpg?1783941796"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Incite
+{
+    "name": "Incite",
+    "manaCost": "{R}",
+    "typeLine": "Instant",
+    "oracleText": "Target creature becomes red until end of turn and attacks this turn if able.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ChangeColor",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "colors": [
+                        "RED"
+                    ]
+                },
+                {
+                    "type": "MarkMustAttack",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "145",
+        "artist": "Scott Chou",
+        "flavorText": "The veneer of rationality peeled from the mage, revealing the spite and rage beneath.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/b/6ba4dcc6-05a5-43e9-b445-bae83180aa79.jpg?1783941805",
+        "rulings": [
+            {
+                "date": "2010-08-15",
+                "text": "Incite overwrites all of the targeted creature’s old colors, leaving it just red. It doesn’t matter what colors it used to be (even if, for example, it used to be red and green)."
+            },
+            {
+                "date": "2010-08-15",
+                "text": "You may target any creature with Incite. It’s okay if that creature is already red. It’s also okay if it would be unable to attack that turn."
+            },
+            {
+                "date": "2010-08-15",
+                "text": "If, during its controller’s declare attackers step, a creature affected by Incite is tapped, is affected by a spell or ability that says it can’t attack, or is affected by “summoning sickness,” then that creature doesn’t attack. If there’s a cost associated with having that creature attack, its controller isn’t forced to pay that cost, so the creature doesn’t have to attack in that case either."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Inferno Titan
 {
     "name": "Inferno Titan",
@@ -2152,6 +2966,62 @@
     ]
 }
 
+// Knight Exemplar
+{
+    "name": "Knight Exemplar",
+    "manaCost": "{1}{W}{W}",
+    "typeLine": "Creature — Human Knight",
+    "oracleText": "First strike (This creature deals combat damage before creatures without first strike.)\nOther Knight creatures you control get +1/+1 and have indestructible. (Damage and effects that say \"destroy\" don't destroy them.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FIRST_STRIKE"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 1,
+                "toughnessBonus": 1,
+                "filter": {
+                    "baseFilter": "creature Knight ctrl:you",
+                    "excludeSelf": true
+                }
+            },
+            {
+                "type": "GrantKeyword",
+                "keyword": "INDESTRUCTIBLE",
+                "filter": {
+                    "baseFilter": "creature Knight ctrl:you",
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "20",
+        "rarity": "RARE",
+        "artist": "Jason Chan",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/d/2d7da2c3-95d7-464f-af3d-fd891fd148f1.jpg?1783941834",
+        "rulings": [
+            {
+                "date": "2010-08-15",
+                "text": "If an effect would simultaneously destroy Knight Exemplar and another Knight creature you control, only Knight Exemplar is destroyed."
+            },
+            {
+                "date": "2013-07-01",
+                "text": "If another Knight creature you control is dealt lethal damage, the creature isn't destroyed, but the damage remains marked on it. If, at some point later in that turn, you no longer control Knight Exemplar or it loses its abilities, the other Knight creature will lose indestructible and will be destroyed."
+            },
+            {
+                "date": "2013-07-01",
+                "text": "If you control two Knight Exemplars, each one causes the other to get +1/+1 and have indestructible."
+            }
+        ]
+    }
+}
+
 // Leyline of Anticipation
 {
     "name": "Leyline of Anticipation",
@@ -2185,6 +3055,36 @@
     ]
 }
 
+// Leyline of Punishment
+{
+    "name": "Leyline of Punishment",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "If this card is in your opening hand, you may begin the game with it on the battlefield.\nPlayers can't gain life.\nDamage can't be prevented.",
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "PreventLifeGain",
+                "appliesTo": {
+                    "type": "LifeGainEvent",
+                    "player": "Each"
+                }
+            },
+            "DamageCantBePrevented"
+        ],
+        "beginOnBattlefield": {}
+    },
+    "metadata": {
+        "collectorNumber": "148",
+        "rarity": "RARE",
+        "artist": "Charles Urbach",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/1/51a2eec5-f892-4466-b6c6-960626ba5640.jpg?1783941804"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Leyline of Sanctity
 {
     "name": "Leyline of Sanctity",
@@ -2211,6 +3111,60 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Leyline of Vitality
+{
+    "name": "Leyline of Vitality",
+    "manaCost": "{2}{G}{G}",
+    "typeLine": "Enchantment",
+    "oracleText": "If this card is in your opening hand, you may begin the game with it on the battlefield.\nCreatures you control get +0/+1.\nWhenever a creature you control enters, you may gain 1 life.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Leyline of Vitality:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "GainLife",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "descriptionOverride": "Whenever a creature you control enters, you may gain 1 life."
+                },
+                "descriptionOverride": "Whenever a creature you control enters, you may gain 1 life."
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 0,
+                "toughnessBonus": 1,
+                "filter": {
+                    "baseFilter": "creature ctrl:you"
+                }
+            }
+        ],
+        "beginOnBattlefield": {}
+    },
+    "metadata": {
+        "collectorNumber": "183",
+        "rarity": "RARE",
+        "artist": "Jim Nelson",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/5/f5318113-9dfb-492c-9151-de90951d881e.jpg?1783941795"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -2401,6 +3355,89 @@
     ]
 }
 
+// Mass Polymorph
+{
+    "name": "Mass Polymorph",
+    "manaCost": "{5}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "Exile all creatures you control, then reveal cards from the top of your library until you reveal that many creature cards. Put all creature cards revealed this way onto the battlefield, then shuffle the rest of the revealed cards into your library.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "BattlefieldMatching",
+                        "filter": "creature",
+                        "player": "You"
+                    },
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "gathered0",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Exile"
+                    },
+                    "storeMovedAs": "moved1"
+                },
+                {
+                    "type": "GatherUntilMatch",
+                    "filter": "creature",
+                    "storeMatch": "matched2",
+                    "storeRevealed": "revealed2",
+                    "count": {
+                        "type": "VariableReference",
+                        "variableName": "moved1_count"
+                    }
+                },
+                {
+                    "type": "RevealCollection",
+                    "from": "revealed2"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "matched2",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Battlefield"
+                    }
+                },
+                "ShuffleLibrary"
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "64",
+        "rarity": "RARE",
+        "artist": "Christopher Moeller",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/3/13ffe61f-e52e-4d62-854b-10ac9cfbadd3.jpg?1783941823",
+        "rulings": [
+            {
+                "date": "2010-08-15",
+                "text": "If the number of creatures you exile is greater than the number of creature cards remaining in your library, you'll wind up revealing your entire library, putting all creature cards revealed that way onto the battlefield, then shuffling your library."
+            },
+            {
+                "date": "2010-08-15",
+                "text": "Any abilities that trigger during the resolution of Mass Polymorph (such as a creature's \"enters\" ability) will wait to be put onto the stack until Mass Polymorph finishes resolving. The player whose turn it is will put all of their triggered abilities on the stack in any order, then each other player in turn order will do the same. (The last ability put on the stack will be the first one that resolves.)"
+            },
+            {
+                "date": "2010-08-15",
+                "text": "All creatures you put onto the battlefield with Mass Polymorph enter at the same time."
+            },
+            {
+                "date": "2010-08-15",
+                "text": "The creatures you exile with Mass Polymorph remain exiled for the rest of the game."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Merfolk Spy
 {
     "name": "Merfolk Spy",
@@ -2543,6 +3580,269 @@
     ]
 }
 
+// Mitotic Slime
+{
+    "name": "Mitotic Slime",
+    "manaCost": "{4}{G}",
+    "typeLine": "Creature — Ooze",
+    "oracleText": "When this creature dies, create two 2/2 green Ooze creature tokens. They have \"When this token dies, create two 1/1 green Ooze creature tokens.\"",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Mitotic Slime:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "power": 2,
+                    "toughness": 2,
+                    "colors": [
+                        "GREEN"
+                    ],
+                    "creatureTypes": [
+                        "Ooze"
+                    ],
+                    "triggeredAbilities": [
+                        {
+                            "id": "Mitotic Slime:1",
+                            "trigger": {
+                                "type": "ZoneChangeEvent",
+                                "from": "Battlefield",
+                                "to": "Graveyard"
+                            },
+                            "effect": {
+                                "type": "CreateToken",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                },
+                                "power": 1,
+                                "toughness": 1,
+                                "colors": [
+                                    "GREEN"
+                                ],
+                                "creatureTypes": [
+                                    "Ooze"
+                                ],
+                                "imageUri": "https://cards.scryfall.io/normal/front/2/4/24edd312-ef8e-48a0-8532-13e072daa00f.jpg?1783941779"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "185",
+        "rarity": "RARE",
+        "artist": "Raymond Swanland",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/6/967c8cfa-76b8-4a17-be63-947490b64d85.jpg?1783941795"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Mystifying Maze
+{
+    "name": "Mystifying Maze",
+    "manaCost": "",
+    "typeLine": "Land",
+    "oracleText": "{T}: Add {C}.\n{4}, {T}: Exile target attacking creature an opponent controls. At the beginning of the next end step, return it to the battlefield tapped under its owner's control.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Mystifying Maze:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddColorlessMana",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Mystifying Maze:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{4}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "destination": "Exile"
+                        },
+                        {
+                            "type": "CreateDelayedTrigger",
+                            "step": "END",
+                            "effect": {
+                                "type": "MoveToZone",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "destination": "Battlefield",
+                                "placement": "Tapped"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature attacking ctrl:opponent"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{4}, {T}: Exile target attacking creature an opponent controls. At the beginning of the next end step, return it to the battlefield tapped under its owner's control."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "226",
+        "rarity": "RARE",
+        "artist": "Robh Ruppel",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/6/16e92409-d301-49f5-a8a9-acd531a928d4.jpg?1783941787"
+    },
+    "colorIdentityOverride": []
+}
+
+// Necrotic Plague
+{
+    "name": "Necrotic Plague",
+    "manaCost": "{2}{B}{B}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature has \"At the beginning of your upkeep, sacrifice this creature.\"\nWhen enchanted creature dies, its controller chooses target creature one of their opponents controls. Return this card from its owner's graveyard to the battlefield attached to that creature.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Necrotic Plague:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ATTACHED",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "SourceInZone",
+                            "zones": [
+                                "Graveyard"
+                            ]
+                        }
+                    },
+                    "then": {
+                        "type": "ReturnSelfToBattlefieldAttached",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "controllerOverride": "Controller"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsCreature"
+                            ],
+                            "controllerPredicate": {
+                                "type": "ControllerNot",
+                                "predicate": "ControlledByTriggeringPlayer"
+                            }
+                        }
+                    },
+                    "id": "t0",
+                    "chooser": "TriggeringPlayer"
+                },
+                "descriptionOverride": "When enchanted creature dies, its controller chooses target creature one of their opponents controls. Return this card from its owner's graveyard to the battlefield attached to that creature."
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantTriggeredAbility",
+                "ability": {
+                    "id": "Necrotic Plague:1",
+                    "trigger": {
+                        "type": "StepEvent",
+                        "step": "UPKEEP"
+                    },
+                    "binding": "ANY",
+                    "effect": {
+                        "type": "SacrificeTarget",
+                        "target": "Self"
+                    },
+                    "descriptionOverride": "At the beginning of your upkeep, sacrifice this creature."
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "107",
+        "rarity": "RARE",
+        "artist": "Jaime Jones",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/e/2e7573a8-be2b-46a5-8862-db0980968088.jpg?1783941813",
+        "rulings": [
+            {
+                "date": "2010-08-15",
+                "text": "Necrotic Plague grants the sacrifice ability to the creature it's enchanting. That means it triggers at the beginning of the upkeep of the creature's controller (not necessarily Necrotic Plague's controller)."
+            },
+            {
+                "date": "2010-08-15",
+                "text": "The player that controls Necrotic Plague at the time the enchanted creature is put into a graveyard is the player who controls the last ability (even though that creature's controller is the one who chooses its target). The first player returns Necrotic Plague to the battlefield under their control, regardless of whose graveyard it was put into. Note that the ability is mandatory; a target must be chosen if able, and Necrotic Plague must be returned to the battlefield if able."
+            },
+            {
+                "date": "2010-08-15",
+                "text": "If no legal target can be chosen for Necrotic Plague's last ability, it just remains in its owner's graveyard. Similarly, if the targeted creature becomes an illegal target by the time the ability resolves, the ability doesn't resolve and Necrotic Plague remains in its owner's graveyard."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Nether Horror
 {
     "name": "Nether Horror",
@@ -2668,6 +3968,111 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Overwhelming Stampede
+{
+    "name": "Overwhelming Stampede",
+    "manaCost": "{3}{G}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Until end of turn, creatures you control gain trample and get +X/+X, where X is the greatest power among creatures you control.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "StoreNumber",
+                    "name": "number0",
+                    "amount": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "creature",
+                        "aggregation": "MAX",
+                        "property": "POWER"
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        }
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "TRAMPLE",
+                                "target": "IterationEntity"
+                            },
+                            {
+                                "type": "ModifyStats",
+                                "powerModifier": {
+                                    "type": "VariableReference",
+                                    "variableName": "number0"
+                                },
+                                "toughnessModifier": {
+                                    "type": "VariableReference",
+                                    "variableName": "number0"
+                                },
+                                "target": "IterationEntity"
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "189",
+        "rarity": "RARE",
+        "artist": "Steven Belledin",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/d/1d5a46d0-09fe-454c-a920-0343f846b832.jpg?1783941794",
+        "rulings": [
+            {
+                "date": "2010-08-15",
+                "text": "You check the power of your creatures as Overwhelming Stampede resolves. For example, if you control a 2/1 creature, a 2/2 creature, a 2/4 creature, a 4/1 creature, a 5/5 creature, and a 5/6 creature at that time, each of your creatures gets +5/+5 and gains trample until end of turn."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Phantom Beast
+{
+    "name": "Phantom Beast",
+    "manaCost": "{3}{U}",
+    "typeLine": "Creature — Illusion Beast",
+    "oracleText": "When this creature becomes the target of a spell or ability, sacrifice it.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 5
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Phantom Beast:1",
+                "trigger": "BecomesTargetEvent",
+                "effect": {
+                    "type": "SacrificeTarget",
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "69",
+        "artist": "Ryan Yee",
+        "flavorText": "As insubstantial as fear, and as dangerous.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/7/572df99b-af44-4128-8b2c-e40b1cea816b.jpg?1783941823"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -2801,6 +4206,69 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Primal Cocoon
+{
+    "name": "Primal Cocoon",
+    "manaCost": "{G}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nAt the beginning of your upkeep, put a +1/+1 counter on enchanted creature.\nWhen enchanted creature attacks or blocks, sacrifice this Aura.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Primal Cocoon:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 1,
+                    "target": "EnchantedCreature"
+                }
+            },
+            {
+                "id": "Primal Cocoon:2",
+                "trigger": {
+                    "type": "AnyOfEvents",
+                    "events": [
+                        "AttackEvent",
+                        "BlockEvent"
+                    ]
+                },
+                "binding": "ATTACHED",
+                "effect": "SacrificeSelf",
+                "descriptionOverride": "When enchanted creature attacks or blocks, sacrifice this Aura."
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "191",
+        "artist": "Daniel Ljunggren",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/a/3a75889d-8746-4516-934b-efce9c48dc70.jpg?1783941794",
+        "rulings": [
+            {
+                "date": "2010-08-15",
+                "text": "Primal Cocoon's first triggered ability triggers at the beginning of the upkeep of Primal Cocoon's controller (who is not necessarily the enchanted creature's controller)."
+            },
+            {
+                "date": "2010-08-15",
+                "text": "The counters are put on the creature, not on Primal Cocoon. They'll stay on the creature even after Primal Cocoon is sacrificed or otherwise stops enchanting that creature."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -3372,6 +4840,84 @@
     ]
 }
 
+// Squadron Hawk
+{
+    "name": "Squadron Hawk",
+    "manaCost": "{1}{W}",
+    "typeLine": "Creature — Bird",
+    "oracleText": "Flying\nWhen this creature enters, you may search your library for up to three cards named Squadron Hawk, reveal them, put them into your hand, then shuffle.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Squadron Hawk:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Library",
+                                    "filter": "name:Squadron Hawk"
+                                },
+                                "storeAs": "searchable",
+                                "search": true
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "searchable",
+                                "selection": {
+                                    "type": "ChooseUpTo",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 3
+                                    }
+                                },
+                                "storeSelected": "found",
+                                "prompt": "Search your library for up to three cards named Squadron Hawk to put into your hand",
+                                "selectedLabel": "Put into your hand"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "found",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Hand"
+                                },
+                                "revealed": true
+                            },
+                            "ShuffleLibrary",
+                            "EmitLibrarySearchedEvent"
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "33",
+        "artist": "Rob Alexander",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/e/beddd409-0154-45a5-a20d-833cf1b5e1f4.jpg?1783941830"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Stabbing Pain
 {
     "name": "Stabbing Pain",
@@ -3798,6 +5344,42 @@
     ]
 }
 
+// Temple Bell
+{
+    "name": "Temple Bell",
+    "manaCost": "{3}",
+    "typeLine": "Artifact",
+    "oracleText": "{T}: Each player draws a card.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Temple Bell:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": "Each"
+                    }
+                },
+                "descriptionOverride": "Each player draws a card"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "217",
+        "rarity": "RARE",
+        "artist": "Mark Tedin",
+        "flavorText": "Enlightenment is not gained by striking the bell or hearing its toll. It's found in the silence that follows.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/c/8c99cde3-8ba5-44bf-bbaa-1a12c6cac925.jpg?1783941788"
+    },
+    "colorIdentityOverride": []
+}
+
 // Thunder Strike
 {
     "name": "Thunder Strike",
@@ -3960,6 +5542,75 @@
         "artist": "Dave Kendall",
         "flavorText": "If they succeed in their holy work, their order will vanish into welcome obscurity, for there will be no more souls to redeem.",
         "imageUri": "https://cards.scryfall.io/normal/front/c/c/cc42fe32-5f02-472c-a25e-d03e01546dc6.jpg?1783941830"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Vengeful Archon
+{
+    "name": "Vengeful Archon",
+    "manaCost": "{4}{W}{W}{W}",
+    "typeLine": "Creature — Archon",
+    "oracleText": "Flying\n{X}: Prevent the next X damage that would be dealt to you this turn. If damage is prevented this way, this creature deals that much damage to target player or planeswalker.",
+    "creatureStats": {
+        "power": 7,
+        "toughness": 7
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Vengeful Archon:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{X}"
+                    }
+                },
+                "effect": {
+                    "type": "PreventDamageShield",
+                    "amount": "XValue",
+                    "onPrevented": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "ContextProperty",
+                            "key": "PREVENTED_DAMAGE_AMOUNT"
+                        },
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayerOrPlaneswalker",
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "37",
+        "rarity": "RARE",
+        "artist": "Greg Staples",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/5/a505d07f-61cf-4b00-a1d5-028747899eaa.jpg?1783941830",
+        "rulings": [
+            {
+                "date": "2010-08-15",
+                "text": "Vengeful Archon's ability doesn't have you choose a source of damage. It will apply to the next X damage you would be dealt that turn, regardless of where that damage comes from. It doesn't matter whether the damage would all be dealt at the same time."
+            },
+            {
+                "date": "2010-08-15",
+                "text": "The effect of Vengeful Archon's ability is not a redirection effect. If it prevents damage, Vengeful Archon (not the source of that damage) deals damage to the targeted player as part of that prevention effect."
+            }
+        ]
     },
     "colorIdentityOverride": [
         "WHITE"
@@ -4252,5 +5903,100 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Wild Evocation
+{
+    "name": "Wild Evocation",
+    "manaCost": "{5}{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "At the beginning of each player's upkeep, that player reveals a card at random from their hand. If it's a land card, the player puts it onto the battlefield. Otherwise, the player casts it without paying its mana cost if able.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Wild Evocation:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "TriggeringPlayer"
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Hand"
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "gathered0",
+                                "selection": {
+                                    "type": "Random",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeSelected": "selected1"
+                            },
+                            {
+                                "type": "RevealCollection",
+                                "from": "selected1"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "selected1",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Battlefield"
+                                },
+                                "filter": "land"
+                            },
+                            {
+                                "type": "FilterCollection",
+                                "from": "selected1",
+                                "filter": "nonland",
+                                "storeMatching": "matching4"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "matching4",
+                                "selection": {
+                                    "type": "ChooseSpell",
+                                    "required": true
+                                },
+                                "storeSelected": "selected5"
+                            },
+                            {
+                                "type": "CastFromCollectionWithoutPayingCost",
+                                "from": "selected5"
+                            }
+                        ]
+                    }
+                },
+                "descriptionOverride": "At the beginning of each player's upkeep, that player reveals a card at random from their hand. If it's a land card, the player puts it onto the battlefield. Otherwise, the player casts it without paying its mana cost if able."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "160",
+        "rarity": "RARE",
+        "artist": "Chippy",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/3/b39aea56-5c56-4241-81c9-928c3253d7c9.jpg"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }

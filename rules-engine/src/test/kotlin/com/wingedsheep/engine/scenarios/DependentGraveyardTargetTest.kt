@@ -14,6 +14,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 import com.wingedsheep.sdk.scripting.targets.TargetPlayer
+import com.wingedsheep.sdk.scripting.values.DynamicAmount
+import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
@@ -101,5 +103,54 @@ class DependentGraveyardTargetTest : FunSpec({
         validator.validateTargets(d.state, listOf(ChosenTarget.Player(d.player2),
             ChosenTarget.Card(mine, d.player1, Zone.GRAVEYARD)), requirements, d.player1,
             targetingSourceType = TargetingSourceType.SPELL) shouldNotBe null
+    }
+
+    // "Exile X target cards from target player's graveyard" (Suffer the Past): exactly X, where X
+    // is announced before targets are chosen (CR 601.2b, then 601.2c).
+    fun xCardsOf() = listOf(
+        TargetPlayer(id = "player"),
+        TargetObject(
+            filter = TargetFilter(GameObjectFilter.Any.ownedByTargetPlayer(), zone = Zone.GRAVEYARD),
+            dynamicMaxCount = DynamicAmount.XValue, dynamicMinCount = DynamicAmount.XValue,
+        ),
+    )
+
+    test("an X-sized dependent slot is flagged exactly-X and keeps every player while X is unknown") {
+        val d = setup()
+        d.putCardInGraveyard(d.player2, "Forest")
+        val infos = utils.buildTargetInfos(d.state, d.player1, xCardsOf(),
+            targetingSourceType = TargetingSourceType.SPELL)
+        withClue("X may be 0, so an empty graveyard's player stays offered") {
+            infos[0].validTargets shouldContainExactlyInAnyOrder listOf(d.player1, d.player2)
+        }
+        infos[1].xConstrainsCount shouldBe true
+        infos[1].xConstrainsCountExactly shouldBe true
+        infos[1].minTargets shouldBe 0
+    }
+
+    test("the largest graveyard under any one player choice bounds how many picks the slot allows") {
+        val d = setup()
+        d.putCardInGraveyard(d.player1, "Forest")
+        repeat(3) { d.putCardInGraveyard(d.player2, "Mountain") }
+        val infos = utils.buildTargetInfos(d.state, d.player1, xCardsOf(),
+            targetingSourceType = TargetingSourceType.SPELL)
+        withClue("the union of both graveyards is four cards, but no one player offers more than three") {
+            infos[1].validTargets.size shouldBe 4
+            infos[1].mostPicksUnderAnyPrefix() shouldBe 3
+        }
+    }
+
+    test("the cast needs exactly X cards from the targeted player's graveyard") {
+        val d = setup()
+        val theirs = List(2) { d.putCardInGraveyard(d.player2, "Mountain") }
+            .map { ChosenTarget.Card(it, d.player2, Zone.GRAVEYARD) }
+        val validator = TargetValidator(predicates)
+        fun validate(x: Int, cards: List<ChosenTarget>) = validator.validateTargets(d.state,
+            listOf(ChosenTarget.Player(d.player2)) + cards, xCardsOf(), d.player1, xValue = x,
+            targetingSourceType = TargetingSourceType.SPELL)
+        validate(2, theirs) shouldBe null
+        validate(0, emptyList()) shouldBe null
+        validate(2, theirs.take(1)) shouldNotBe null
+        validate(1, theirs) shouldNotBe null
     }
 })

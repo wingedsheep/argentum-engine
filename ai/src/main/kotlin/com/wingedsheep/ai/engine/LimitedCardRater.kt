@@ -8,6 +8,7 @@ import com.wingedsheep.ai.engine.knowledge.AmountSign
 import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.DamageAmplifiers
 import com.wingedsheep.ai.engine.knowledge.LifeGainLocks
+import com.wingedsheep.ai.engine.knowledge.PreventionLocks
 import com.wingedsheep.ai.engine.knowledge.VehicleBody
 import com.wingedsheep.ai.engine.knowledge.DamageShields
 import com.wingedsheep.ai.engine.knowledge.LossShields
@@ -23,6 +24,7 @@ import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.CantBlock
 import com.wingedsheep.sdk.scripting.CanBlockAdditionalForCreatureGroup
+import com.wingedsheep.sdk.scripting.CanBlockAnyNumber
 import com.wingedsheep.sdk.scripting.AttackPermanentCostAction
 import com.wingedsheep.sdk.scripting.CantAttackUnlessCoAttacker
 import com.wingedsheep.sdk.scripting.CantAttackUnlessPermanentCost
@@ -547,6 +549,8 @@ object LimitedCardRater {
             is CanBlockAdditionalForCreatureGroup ->
                 // A dynamic count (one per Equipment attached) is valued as a single expected block.
                 return 0.2 * (if (static.dynamicCount != null) 1 else static.count).coerceIn(0, 3)
+            // "Can block any number of creatures" (Palace Guard): priced as the capped extra block.
+            is CanBlockAnyNumber -> if (static.filter.scope == Scope.Self) return 0.2 * com.wingedsheep.ai.engine.evaluation.BoardPresence.ANY_NUMBER_EXTRA_BLOCKS
             is CantBlock -> if (static.filter.scope == Scope.Self) return -0.3
             is CantAttackUnlessCoAttacker -> if (static.filter.scope == Scope.Self) return -0.3
             // "Can't attack unless you sacrifice two Islands" (Leviathan) costs a permanent per
@@ -561,6 +565,13 @@ object LimitedCardRater {
             // into bad blocks, a milder cost since a block is usually wanted anyway.
             is MustAttack -> if (static.filter.scope == Scope.Self) return -0.2
             is MustBlock -> if (static.filter.scope == Scope.Self) return -0.1
+            // "You can't win the game and your opponents can't lose the game" (Abyssal Persecutor):
+            // the game can't close until its controller removes it themselves — a real price on a
+            // bomb body, about "can't block" per half.
+            is com.wingedsheep.sdk.scripting.GrantCantLoseGame ->
+                if (static.affected != com.wingedsheep.sdk.scripting.references.Player.You) return -0.3
+            is com.wingedsheep.sdk.scripting.GrantCantWinGame ->
+                if (static.affected == com.wingedsheep.sdk.scripting.references.Player.You) return -0.3
             // "Creature spells you cast cost {1} more" (Geist-Fueled Scarecrow): every matching
             // spell costs one more mana, often a turn late — the price of its body, a little under "can't block".
             is ModifySpellCost -> if (CardIntentAnalyzer.ownSpellsOnly(static.target) &&
@@ -608,6 +619,8 @@ object LimitedCardRater {
         // "Your opponents can't gain life" (Archfiend of Despair), "if an opponent would gain
         // life, that player loses that much life instead" (Tainted Remedy): a lifegain hoser.
         LifeGainLocks.reads(replacement) -> TAG_VALUE.getValue(IntentTag.LIFEGAIN_LOCK)
+        // "Damage can't be prevented" (Leyline of Punishment): blanks the opponent's fogs and shields.
+        PreventionLocks.reads(replacement) -> TAG_VALUE.getValue(IntentTag.PREVENTION_LOCK)
         // Tribute's counters (CR 702.104a): +1/+1 counters an *opponent* may put on it as it enters,
         // instead of letting its "if tribute wasn't paid" trigger through. The trigger is priced
         // in its own slot; the counters are the other half of the bargain, and since the opponent
@@ -946,7 +959,9 @@ object LimitedCardRater {
             }
 
             // Life gain — low value in limited
-            is GainLifeEffect -> 0.1
+            // Life handed to the answered creature's controller (Condemn, Swords to Plowshares) is
+            // the removal's price, not our life gain — the intent reader draws the same line.
+            is GainLifeEffect -> if (effect.target == EffectTarget.TargetController) 0.0 else 0.1
             // "You lose 1 life" (Herald of Torment's upkeep, Sanguimancy's price): life its controller
             // pays is the card's cost, not a clock on an opponent — the intent reader draws the same line.
             is LoseLifeEffect ->
@@ -1066,9 +1081,15 @@ object LimitedCardRater {
         // A counter lock blanks poison, -1/-1 and +1/+1 plans on both sides — a sideboard hoser
         // against a counters deck, priced like the trigger lock.
         IntentTag.COUNTER_LOCK to 0.1,
+        // A search lock blanks the opponent's tutors and land fetches (or taxes them, under an
+        // opt-out) — a sideboard hoser against a ramp deck, priced like the counter lock.
+        IntentTag.SEARCH_LOCK to 0.1,
         // Locking out the opponents' life gain blanks a lifegain deck's payoffs and turns a drain
         // race ours — a sideboard hoser in Limited, priced like the counter lock.
         IntentTag.LIFEGAIN_LOCK to 0.1,
+        // "Damage can't be prevented" blanks the opponent's fogs, damage shields and protection's
+        // damage prevention — a sideboard hoser, priced like the life-gain lock.
+        IntentTag.PREVENTION_LOCK to 0.1,
         // A draw cap blanks the opponent's card-draw spells past the first card each turn — a
         // sideboard hoser against a card-draw deck, priced like the life-gain lock.
         IntentTag.DRAW_LOCK to 0.1,
@@ -1088,6 +1109,9 @@ object LimitedCardRater {
         // A whole extra turn — another untap, draw and attack — is a Limited bomb's effect on a
         // sorcery, though usually a pricey or conditional one: a little over a counterspell.
         IntentTag.EXTRA_TURN to 1.0,
+        // An extra combat is the attack half of an extra turn — no untap of lands, no draw — and only
+        // pays with creatures already on board: half an extra turn.
+        IntentTag.EXTRA_COMBAT to 0.5,
         // Playing an opponent's turn for them — wasting their mana, attacking into our blockers,
         // making their worst blocks — on a pricey sorcery or artifact: strong, but it moves no
         // card for good, so a little under an extra turn.

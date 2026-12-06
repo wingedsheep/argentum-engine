@@ -33,7 +33,20 @@ data class ObjectReferenceEnvironment(
      * a new object under the same id — names nothing (CR 603.7c / 400.7).
      */
     val bound: List<CapturedObjectBinding> = emptyList(),
+    /**
+     * The permanent whose static ability granted this ability — what `EffectTarget.GrantingSource`
+     * names — captured with its identity when the ability was activated or triggered. A granter
+     * that has since changed zones (even one back on the battlefield under the same id) is a new
+     * object, so an instruction that acts on it does nothing (CR 400.7). Null when the ability was
+     * not granted, or was captured before granters carried an identity: then nothing is gated.
+     */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val granter: ObjectRef? = null,
 ) {
+    /** Whether a captured [granter] has since become a new object. */
+    fun isGranterLost(state: GameState): Boolean = granter?.let { !isCurrent(it, state) } ?: false
+
     /** Whether [entityId] was [bound] and is no longer that same object. */
     fun isBoundLost(entityId: com.wingedsheep.sdk.model.EntityId, state: GameState): Boolean {
         val binding = bound.firstOrNull { it.entityId == entityId } ?: return false

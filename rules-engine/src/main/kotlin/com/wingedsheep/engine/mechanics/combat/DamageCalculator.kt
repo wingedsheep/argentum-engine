@@ -365,11 +365,14 @@ class DamageCalculator(
                     PredicateContext(controllerId = sourceControllerId, sourceId = entityId),
                 )
 
+                val context = EffectContext(sourceId = entityId, controllerId = sourceControllerId)
+                // A gated prevention (a leveler's striation, Spirit of Resistance) only counts while
+                // its restrictions hold — the same gate the real damage path applies.
+                if (effect.restrictions.any { !predicateEvaluator.conditions.evaluate(state, it, context) }) continue
+
                 if (recipientMatches) {
                     totalPrevention += effect.amount?.let {
-                        predicateEvaluator.amounts.evaluate(
-                            state, it, EffectContext(sourceId = entityId, controllerId = sourceControllerId), projected
-                        ).coerceAtLeast(0)
+                        predicateEvaluator.amounts.evaluate(state, it, context, projected).coerceAtLeast(0)
                     } ?: 0
                 }
             }

@@ -1,0 +1,1 @@
+- #5048 Reads an Equipment's granted ability that ends "return [the Equipment] to its owner's hand" (Razor Boomerang, Trusty Boomerang) by what it does — the return is its price — so it uses Razor Boomerang's ping as removal or reach

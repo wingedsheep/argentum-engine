@@ -2,6 +2,7 @@ package com.wingedsheep.engine.state.components.player
 
 import com.wingedsheep.engine.state.Component
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.ObjectRef
 import com.wingedsheep.sdk.core.BendType
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Color
@@ -620,6 +621,35 @@ data class AdditionalPhasesComponent(
  */
 @Serializable
 data class InsertedPhasesResumeComponent(val anchor: Step) : Component
+
+/**
+ * Extra phases added after a main phase of the turn that hasn't ended yet (World at War: "After the
+ * second main phase this turn, there's an additional combat phase followed by an additional main
+ * phase" — [com.wingedsheep.sdk.scripting.effects.ExtraPhaseAnchor.MainPhaseOfTurn]). Each entry
+ * waits here, keyed by the main phase it follows, until the TurnManager ends that main phase
+ * ([MainPhasesEndedThisTurnComponent]) and moves it into [AdditionalPhasesComponent], so it lands
+ * directly after that phase (CR 500.8). Entries are kept most recently created first, like the
+ * queue they join. Swept at end-of-turn cleanup — a turn that never reaches the main phase adds none.
+ *
+ * @param entries The held phases, head first.
+ */
+@Serializable
+data class AnchoredAdditionalPhasesComponent(
+    val entries: List<AnchoredPhase> = emptyList()
+) : Component
+
+/** One held extra phase: [phase] goes into the queue as the [mainPhaseOrdinal]th main phase of the turn ends. */
+@Serializable
+data class AnchoredPhase(val mainPhaseOrdinal: Int, val phase: QueuedPhase)
+
+/**
+ * How many main phases (precombat or postcombat, natural or inserted — CR 505.1a) have ended on the
+ * active player's turn; a skipped one doesn't count. Read to place
+ * [AnchoredAdditionalPhasesComponent] entries ("after the second main phase this turn") and to tell
+ * an effect that resolves too late that its anchor has passed. Swept at end-of-turn cleanup.
+ */
+@Serializable
+data class MainPhasesEndedThisTurnComponent(val count: Int) : Component
 
 /**
  * Marker placed on the active player once a combat phase has ended this turn (natural or inserted).
@@ -1358,6 +1388,18 @@ fun GameState.bindingCastBans(playerId: EntityId): List<SpellCastRestriction> =
 @Serializable
 data class CantSearchLibrariesComponent(
     val removeOn: PlayerEffectRemoval = PlayerEffectRemoval.EndOfTurn
+) : Component
+
+/**
+ * The permanents whose static effect this player has paid to ignore until end of turn — the
+ * special action of CR 116.2d ("Any player may pay {2} for that player to ignore this effect until
+ * end of turn", Leonin Arbiter). Keyed by [ObjectRef], so a permanent
+ * that leaves and returns is a new object the payment no longer covers. Taken by
+ * `IgnoreStaticEffectHandler`, read by `LibrarySearchRestrictions`, removed at cleanup.
+ */
+@Serializable
+data class IgnoresStaticEffectsComponent(
+    val sources: Set<ObjectRef>
 ) : Component
 
 /**
@@ -2237,9 +2279,32 @@ data class EnteredPermanentRecord(
      * whether the permanent now on the battlefield under [entityId] is the object that made this
      * entry or a later one (CR 400.7). Null on records from saved games that predate it.
      */
-    val entryTimestamp: Long? = null
+    val entryTimestamp: Long? = null,
+    /**
+     * The entering permanent's characteristics as it entered (projected types, colours, P/T, mana
+     * value, name, token status), so a filter can ask about the object long after it has left or
+     * changed — "an opponent had a green creature enter the battlefield under their control this
+     * turn" (Permafrost Trap) is matched against this. Null on records from saved games that
+     * predate it; [asSnapshot] rebuilds the type-and-token part from the other fields then.
+     */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val snapshot: com.wingedsheep.engine.state.components.stack.EntitySnapshot? = null
 ) {
     val isLand: Boolean get() = com.wingedsheep.sdk.core.CardType.LAND in cardTypes
+
+    /** The entry as an [com.wingedsheep.engine.state.components.stack.EntitySnapshot] a filter can match. */
+    fun asSnapshot(): com.wingedsheep.engine.state.components.stack.EntitySnapshot =
+        snapshot ?: com.wingedsheep.engine.state.components.stack.EntitySnapshot(
+            entityId = entityId,
+            subtypes = subtypes,
+            typeLine = com.wingedsheep.sdk.core.TypeLine(
+                cardTypes = cardTypes,
+                subtypes = subtypes.map { com.wingedsheep.sdk.core.Subtype(it) }.toSet()
+            ),
+            wasToken = isToken,
+            battlefieldEntryTimestamp = entryTimestamp,
+        )
 }
 
 /**
@@ -2259,8 +2324,9 @@ data class EnteredPermanentRecord(
  *    battlefield under your control this turn", Bioengineered Future) and the
  *    `PermanentTypeEnteredBattlefieldThisTurn` condition (Mechan Shieldmate's "as long as an
  *    artifact entered the battlefield under your control this turn").
- *  - [countOfType] → `DynamicAmount.CardTypeEnteredUnderControlThisTurn` ("if three or more
- *    artifacts entered the battlefield under your control this turn", Malcator, Purity Overseer).
+ *  - [entries] matched by filter → `DynamicAmount.PermanentsEnteredUnderControlThisTurn` ("if three
+ *    or more artifacts entered the battlefield under your control this turn", Malcator, Purity
+ *    Overseer; "if an opponent had a green creature enter …", Permafrost Trap).
  *  - [countTokens] → `TurnTracker.TOKENS_CREATED` ("activate only if you created a token this
  *    turn", Idol of Oblivion; "the number of tokens you created this turn", Thalisse, Reverent
  *    Medium) — a created token's entry is its creation (CR 111.2); a resolved permanent-spell copy

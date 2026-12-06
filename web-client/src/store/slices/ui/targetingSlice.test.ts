@@ -183,6 +183,28 @@ describe('dependent spell targets', () => {
   })
 })
 
+describe('X-sized later requirement', () => {
+  it("bounds the slot at the announced X and narrows the earlier slot to choices that reach X", () => {
+    const { store } = makeStore()
+    const cast = { type: 'CastSpell', playerId: 'p1', cardId: 'spell1', xValue: 2 } as unknown as GameAction
+    store.setState({ pipelineState: { ...store.getState().pipelineState!, accumulatedAction: cast } })
+    const base = twoRequirementState(cast)
+    store.getState().startTargeting({ ...base, validTargets: [id('them')], targetRequirements: [
+      { index: 0, description: 'target player', minTargets: 1, maxTargets: 1, validTargets: [id('me'), id('them')] },
+      { index: 1, description: 'X target cards', minTargets: 0, maxTargets: 1, validTargets: [id('m1'), id('t1'), id('t2')],
+        validTargetsByPrefix: { me: [id('m1')], them: [id('t1'), id('t2')] },
+        xConstrainsCount: true, xConstrainsCountExactly: true },
+    ] })
+    store.getState().addTarget(id('them'))
+    store.getState().confirmTargeting('test-epoch')
+    const cards = targeting(store)
+    expect(cards.validTargets).toEqual([id('t1'), id('t2')])
+    expect(cards.minTargets).toBe(2)
+    expect(cards.maxTargets).toBe(2)
+    expect(cards.targetDescription).toBe('2 target cards')
+  })
+})
+
 it('narrows a server-group pool and restores it after the last deselection', () => {
   const { store } = makeStore()
   const action = store.getState().pipelineState!.accumulatedAction

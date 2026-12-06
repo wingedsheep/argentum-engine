@@ -759,6 +759,14 @@ sealed interface Modification {
     data object SetCantBlock : Modification {
         override val layer get() = Layer.ABILITY
     }
+    /**
+     * "Can't be blocked" set by a resolved spell or ability — a rules effect, not a granted ability:
+     * it is applied after Layer 6 settles and survives a "loses all abilities" effect.
+     */
+    @Serializable
+    data object SetCantBeBlocked : Modification {
+        override val layer get() = Layer.ABILITY
+    }
     @Serializable
     data object SetAttacksWithoutTapping : Modification {
         override val layer get() = Layer.ABILITY

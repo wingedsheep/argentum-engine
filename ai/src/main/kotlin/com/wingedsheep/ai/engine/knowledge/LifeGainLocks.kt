@@ -12,11 +12,12 @@ import com.wingedsheep.sdk.scripting.references.Player
  * loses that much life instead" (Tainted Remedy — [ReplaceLifeGainWith]). Its payoff is life the
  * opponent never gains, which no board simulation sees.
  *
- * Only a lock scoped to opponents (or to the player an Aura enchants, Grievous Wound) reads, from
- * its `appliesTo` player. One over its controller
- * (Lich's "if you would gain life, draw that many cards instead") is the card's price, not a lock of
- * ours; a symmetric one (Sulfuric Vortex's "if a player would gain life, that player gains no life
- * instead") binds us as hard as them and earns no tag, like a symmetric spell tax.
+ * A lock scoped to opponents (or to the player an Aura enchants, Grievous Wound) reads, from its
+ * `appliesTo` player, and so does a symmetric one — Sulfuric Vortex's "if a player would gain life,
+ * that player gains no life instead", Leyline of Punishment's and Sunspine Lynx's "players can't
+ * gain life": it binds us too, as a symmetric draw or search lock does, but it is the aggro deck's
+ * hoser, printed on cards that gain their controller nothing. One over its controller alone
+ * (Lich's "if you would gain life, draw that many cards instead") is the card's price, not a lock.
  */
 internal object LifeGainLocks {
     fun reads(replacement: ReplacementEffect): Boolean = when (replacement) {
@@ -25,7 +26,10 @@ internal object LifeGainLocks {
         else -> false
     }
 
-    /** An opponent, or the player an Aura enchants (Grievous Wound) — a curse is cast on an opponent. */
+    /**
+     * An opponent, the player an Aura enchants (Grievous Wound — a curse is cast on an opponent),
+     * or every player.
+     */
     private fun locksAnOpponent(player: Player?): Boolean =
-        player in CardIntentAnalyzer.OPPONENT_PLAYERS || player == Player.EnchantedPlayer
+        player in CardIntentAnalyzer.OPPONENT_PLAYERS || player == Player.EnchantedPlayer || player == Player.Each
 }

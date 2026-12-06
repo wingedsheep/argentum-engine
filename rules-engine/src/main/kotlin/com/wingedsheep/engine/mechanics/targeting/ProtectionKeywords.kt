@@ -30,6 +30,7 @@ object ProtectionKeywords {
         is ProtectionScope.Supertype -> setOf(TypeQualityProtection.supertypeKeyword(scope.supertype, scope.cardType))
         ProtectionScope.EachOpponent -> setOf(Keyword.PROTECTION_FROM_EACH_OPPONENT.name)
         ProtectionScope.Spells,
+        ProtectionScope.ColoredSpells,
         ProtectionScope.PermanentsCastThisTurn,
         ProtectionScope.RingBearers,
         ProtectionScope.ActivatedAbilities,

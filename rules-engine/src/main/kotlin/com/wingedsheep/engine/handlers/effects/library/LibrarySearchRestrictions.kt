@@ -3,6 +3,9 @@ package com.wingedsheep.engine.handlers.effects.library
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.ForbidsLibrarySearchComponent
 import com.wingedsheep.engine.state.components.player.CantSearchLibrariesComponent
+import com.wingedsheep.engine.state.components.player.IgnoresStaticEffectsComponent
+import com.wingedsheep.sdk.core.ManaCost
+import com.wingedsheep.sdk.scripting.PlayersCantSearchLibraries
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.LibrarySearchProhibition
@@ -21,7 +24,9 @@ import com.wingedsheep.sdk.scripting.references.Player
  *  - [ForbidsLibrarySearchComponent] on a battlefield permanent — the static
  *    [com.wingedsheep.sdk.scripting.PlayersCantSearchLibraries] (Stranglehold: every library;
  *    Ashiok, Dream Render: only the searcher's own library, and only when a spell or ability the
- *    searcher controls causes the search). A permanent that has lost its abilities forbids nothing.
+ *    searcher controls causes the search). A permanent that has lost its abilities forbids nothing,
+ *    and one whose prohibition carries an `ignoreCost` forbids nothing to a player who paid it this
+ *    turn ([IgnoresStaticEffectsComponent], CR 116.2d).
  */
 object LibrarySearchRestrictions {
 
@@ -38,14 +43,10 @@ object LibrarySearchRestrictions {
             val marker = state.getEntity(entityId)?.get<ForbidsLibrarySearchComponent>() ?: continue
             if (projected.hasLostAllAbilities(entityId)) continue
             val sourceController = projected.getController(entityId) ?: continue
+            val ignored = hasIgnored(state, searcherId, entityId)
             for (prohibition in marker.prohibitions) {
-                val covers = when (prohibition.affected) {
-                    is Player.Each -> true
-                    is Player.You -> searcherId == sourceController
-                    is Player.EachOpponent -> state.isOpponentOf(searcherId, sourceController)
-                    else -> false
-                }
-                if (!covers) continue
+                if (!covers(state, prohibition, searcherId, sourceController)) continue
+                if (ignored && prohibition.ignoreCost != null) continue
                 when (prohibition.scope) {
                     LibrarySearchProhibition.ANY_LIBRARY -> return everyLibrary
                     LibrarySearchProhibition.OWN_LIBRARY_BY_OWN_EFFECTS ->
@@ -54,6 +55,42 @@ object LibrarySearchRestrictions {
             }
         }
         return if (ownLibrary) setOf(searcherId) else emptySet()
+    }
+
+    /**
+     * The cost [playerId] may pay to ignore [sourceId]'s search prohibition until end of turn
+     * (CR 116.2d, Leonin Arbiter) — null when [sourceId] isn't a battlefield permanent with such a
+     * prohibition binding [playerId], or when [playerId] has already paid for it this turn.
+     */
+    fun ignoreCost(state: GameState, playerId: EntityId, sourceId: EntityId): ManaCost? {
+        val marker = state.getEntity(sourceId)?.get<ForbidsLibrarySearchComponent>() ?: return null
+        if (sourceId !in state.getBattlefield()) return null
+        val projected = state.projectedState
+        if (projected.hasLostAllAbilities(sourceId)) return null
+        val sourceController = projected.getController(sourceId) ?: return null
+        if (hasIgnored(state, playerId, sourceId)) return null
+        return marker.prohibitions.firstNotNullOfOrNull { prohibition ->
+            prohibition.ignoreCost?.takeIf { covers(state, prohibition, playerId, sourceController) }
+        }
+    }
+
+    /** Whether [playerId] has paid to ignore the current object [sourceId]'s effect this turn. */
+    fun hasIgnored(state: GameState, playerId: EntityId, sourceId: EntityId): Boolean {
+        val ignored = state.getEntity(playerId)?.get<IgnoresStaticEffectsComponent>() ?: return false
+        val ref = state.objectRef(sourceId) ?: return false
+        return ref in ignored.sources
+    }
+
+    private fun covers(
+        state: GameState,
+        prohibition: PlayersCantSearchLibraries,
+        playerId: EntityId,
+        sourceController: EntityId,
+    ): Boolean = when (prohibition.affected) {
+        is Player.Each -> true
+        is Player.You -> playerId == sourceController
+        is Player.EachOpponent -> state.isOpponentOf(playerId, sourceController)
+        else -> false
     }
 
     /**

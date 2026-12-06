@@ -1,0 +1,3 @@
+- #5025 Reads an Aura whose attack-or-block trigger pays its own controller (Luminous Wake) as a gift, so it enchants its own creature
+- #5025 Reads "look at the top card of target player's library" (Merfolk Observer, Mishra's Bauble) as hidden information worth having about an opponent
+- #5025 Reads "draw cards equal to the cards in target opponent's hand" (Recurring Insight) as a counted target, letting the simulation pick the fullest hand

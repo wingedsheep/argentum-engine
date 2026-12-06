@@ -1,0 +1,1 @@
+- #5003 Reads colour changes (Grand Architect aims its blue at our own artifact creatures when the source rewards that colour), switched power/toughness as a two-sided combat trick (Twisted Image), a steal Aura's host untap as part of the theft (Volition Reins goes on the opponent's permanent), and "can't be blocked while the defender controls X" as evasion (Scrapdiver Serpent)

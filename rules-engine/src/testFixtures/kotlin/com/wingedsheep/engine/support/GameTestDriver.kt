@@ -800,6 +800,13 @@ class GameTestDriver {
         return cardId
     }
 
+    /** Put a specific card into a player's sideboard — "outside the game" (CR 400.11a) (test helper). */
+    fun putCardInSideboard(playerId: EntityId, cardName: String): EntityId {
+        val cardId = mintCardEntity(playerId, cardName)
+        _state = _state.addToZone(ZoneKey(playerId, Zone.SIDEBOARD), cardId)
+        return cardId
+    }
+
     /**
      * Put a specific card face-up into a player's exile zone (test helper).
      * Creates a new card entity from the registry, owned by [playerId], and adds it to

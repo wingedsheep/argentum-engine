@@ -13,7 +13,7 @@ val CreepingTarPitReprint = Printing(
     collectorNumber = "396",
     scryfallId = "aa03698d-6ef8-43d9-9ca7-7ed03a646544",
     artist = "Jason Felix",
-    imageUri = "https://cards.scryfall.io/normal/front/a/a/aa03698d-6ef8-43d9-9ca7-7ed03a646544.jpg",
+    imageUri = "https://cards.scryfall.io/normal/front/a/a/aa03698d-6ef8-43d9-9ca7-7ed03a646544.jpg?1783923204",
     releaseDate = "2022-04-29",
     rarity = Rarity.RARE,
 )

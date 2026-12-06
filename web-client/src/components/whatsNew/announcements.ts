@@ -30,6 +30,36 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-roe',
+    date: '2026-12-05',
+    kind: 'set',
+    setCode: 'ROE',
+    title: 'Rise of the Eldrazi is complete',
+    body:
+      "The Eldrazi titans wake on Zendikar: ramp with Eldrazi Spawn toward colourless giants whose annihilator eats the opponent's board, grow level-up creatures with spare mana, and keep your best creature alive with totem-armor umbras. Games are slow and defensive, decided by whoever lands the biggest monster first.",
+    tryIf: 'ramping into enormous monsters and long, grindy games',
+  },
+  {
+    id: 'set-m11',
+    date: '2026-12-04',
+    kind: 'set',
+    setCode: 'M11',
+    title: 'Magic 2011 is complete',
+    body:
+      "The 2011 core set mixes classics like Serra Angel, Lightning Bolt and Fireball with the five Titans, a cycle of Leylines, Mitotic Slime and Jace's Erasure for a mill plan. Drafts are straightforward colour-pair decks: fliers in white-blue, wurm ramp in red-green, mill or graveyard grinding in black, so it plays cleanly and teaches well.",
+    tryIf: 'classic core-set drafting with clean colour-pair decks',
+  },
+  {
+    id: 'set-som',
+    date: '2026-12-04',
+    kind: 'set',
+    setCode: 'SOM',
+    title: 'Scars of Mirrodin is complete',
+    body:
+      "Return to the metal plane as the Phyrexians creep in: Mirran decks count artifacts to switch on metalcraft, while infect creatures deal damage as -1/-1 counters and poison, and proliferate pushes every counter one step further. Drafts are a tug-of-war between artifact-heavy metalcraft aggro and poison decks that only need ten counters to win.",
+    tryIf: 'artifact synergies, poison counters and racing an alternate win condition',
+  },
+  {
     id: 'set-mbs',
     date: '2026-12-03',
     kind: 'set',

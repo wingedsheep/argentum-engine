@@ -243,7 +243,48 @@ class PreventDamageExecutor(
             useTargetingUI = true
         ) }
 
-        if (effect.onPrevented != null) {
+        if (effect.amount != null && (effect.onPrevented != null || effect.recipientGroup != null ||
+                effect.recipientGroupIncludesController || effect.gainLifeFromPrevented)
+        ) {
+            // A capped pool keyed to the chosen source: "prevent the next 3 damage that a source of
+            // your choice would deal to you and/or permanents you control this turn. If damage is
+            // prevented this way, ~ deals that much damage to any target" (Refraction Trap). The
+            // shared-pool shape is Divine Deflection's, narrowed to one source; the reaction keeps
+            // the targets chosen as the spell was cast.
+            if (!effect.preventDamage || effect.nextInstanceOnly || effect.halvePreventedDamage ||
+                effect.gainLifeFromColors.isNotEmpty() || effect.direction != PreventionDirection.ToTarget ||
+                effect.toPlayersOnly || effect.duration != com.wingedsheep.sdk.scripting.Duration.EndOfTurn
+            ) {
+                return EffectResult.error(
+                    state,
+                    "A chosen-source amount shield prevents the next N damage to its recipients this turn; " +
+                        "preventDamage = false, nextInstanceOnly, halve, gainLifeFromColors, toPlayersOnly, " +
+                        "another duration and FromTarget aren't supported"
+                )
+            }
+            val isGroup = effect.recipientGroup != null || effect.recipientGroupIncludesController
+            val targetId = if (isGroup) controllerId else context.resolveTarget(effect.target, state)
+                ?: return EffectResult.error(state, "Could not resolve target for PreventDamageEffect with ChosenSource")
+            val amount = amountEvaluator.evaluate(state, effect.amount!!, context)
+            if (amount <= 0) return EffectResult.success(state)
+            val continuation = PreventDamageFromChosenSourceContinuation(
+                controllerId = controllerId,
+                targetId = targetId,
+                amount = amount,
+                sourceId = context.sourceId,
+                objectReferences = context.objectReferences,
+                sourceName = context.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name },
+                combatOnly = effect.scope == PreventionScope.CombatOnly,
+                recipientGroup = effect.recipientGroup,
+                groupIncludesController = effect.recipientGroupIncludesController,
+                controllerGainsLife = effect.gainLifeFromPrevented,
+                onPrevented = effect.onPrevented,
+                onPreventedTargets = if (effect.onPrevented != null) context.targets else emptyList(),
+                onPreventedNamedTargets = if (effect.onPrevented != null) context.pipeline.namedTargets else emptyMap(),
+                onPreventedBound = if (effect.onPrevented == null) emptyList() else frozenBindings(state, context),
+            )
+            return EffectResult.from(state.suspendForDecision(decision, continuation))
+        } else if (effect.onPrevented != null) {
             // Reaction path (Deflecting Palm, New Way Forward): on prevention, run an arbitrary
             // follow-up effect keyed to the prevented amount (reflect, draw, …).
             val continuation = DeflectDamageSourceChoiceContinuation(

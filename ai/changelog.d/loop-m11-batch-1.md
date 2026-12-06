@@ -1,0 +1,3 @@
+- #5010 Reads "can block any number of creatures" (Palace Guard) as extra blocking — rated, valued on the board, and in combat blocks every attacker it can stop
+- #5010 No longer reads life gained by the answered creature's controller (Condemn, Swords to Plowshares) as our own lifegain or lifegain-synergy fuel
+- #5010 Reads a revealed library card put into its owner's hand (Conundrum Sphinx) as card draw instead of removal

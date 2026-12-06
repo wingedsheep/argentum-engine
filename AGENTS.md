@@ -89,6 +89,9 @@ docs it points at; load those when the work needs them.
   in the *same* PR. A set entry needs `setCode`, a `body` that pitches what the set is like to play, and
   `tryIf`; never change a shipped `id`. Card batches, fixes and UI polish don't go in. The file's header
   comment has the bar.
+  That entry is one item of the finish: the unit that takes a set to 100% finishes it in the *same* PR —
+  [`docs/finishing-a-set.md`](docs/finishing-a-set.md) is the checklist (Set guide profile, archetypes,
+  booster collation, ratings), and `SetCoverageServiceTest` fails a 100% set still marked `incomplete`.
 - **Log engine AI behaviour changes in [`ai/changelog.d/`](ai/changelog.d/README.md).** A PR that
   changes how the engine AI plays or builds decks — a decision it makes, or the profile live players
   face — adds its own file `ai/changelog.d/<branch-name>.md` in the *same* PR, holding one line:

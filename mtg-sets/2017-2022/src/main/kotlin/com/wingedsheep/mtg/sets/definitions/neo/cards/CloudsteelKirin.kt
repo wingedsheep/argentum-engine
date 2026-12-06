@@ -6,7 +6,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GrantCantLoseGame
 import com.wingedsheep.sdk.scripting.GrantKeyword
-import com.wingedsheep.sdk.scripting.GrantOpponentsCantWinGame
+import com.wingedsheep.sdk.scripting.GrantCantWinGame
 import com.wingedsheep.sdk.scripting.GrantStaticAbility
 
 /**
@@ -38,10 +38,10 @@ val CloudsteelKirin = card("Cloudsteel Kirin") {
         ability = GrantKeyword(Keyword.FLYING, Filters.EquippedCreature)
     }
     staticAbility {
-        ability = GrantStaticAbility(GrantCantLoseGame, filter = Filters.EquippedCreature)
+        ability = GrantStaticAbility(GrantCantLoseGame(), filter = Filters.EquippedCreature)
     }
     staticAbility {
-        ability = GrantStaticAbility(GrantOpponentsCantWinGame, filter = Filters.EquippedCreature)
+        ability = GrantStaticAbility(GrantCantWinGame(), filter = Filters.EquippedCreature)
     }
 
     reconfigure("{5}")

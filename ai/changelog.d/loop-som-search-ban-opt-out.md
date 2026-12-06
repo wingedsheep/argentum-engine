@@ -1,0 +1,1 @@
+- #4996 Under a "pay to ignore this effect" static (Leonin Arbiter), the AI pays the opt-out before a play that needs it — a land search — and never for a play that doesn't.

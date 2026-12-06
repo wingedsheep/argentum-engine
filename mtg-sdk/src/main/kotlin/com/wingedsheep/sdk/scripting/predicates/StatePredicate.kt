@@ -1427,7 +1427,9 @@ sealed interface StatePredicate {
      * "if it's attached to a creature you control".
      *
      * The "you" of any controller predicate in [filter] is the controller supplied in the
-     * evaluation context (the ability's controller). False if the entity isn't attached to anything.
+     * evaluation context (the ability's controller; in group-static layer projection, the static's
+     * controller — Umbra Mystic's "Auras attached to permanents you control"). False if the entity
+     * isn't attached to anything.
      */
     @SerialName("IsAttachedTo")
     @Serializable
@@ -1448,9 +1450,8 @@ sealed interface StatePredicate {
      * creature matching `Creature.hasAttached(Any.attachedToBySource())`.
      *
      * The "you" of any controller predicate in [filter] is the controller supplied in the
-     * evaluation context. False if nothing is attached to the candidate. Not evaluated during
-     * group-static layer projection (like [AttachedTo]); target, condition and group-effect
-     * contexts only.
+     * evaluation context (in group-static layer projection, the static's controller). False if
+     * nothing is attached to the candidate.
      */
     @SerialName("HasAttached")
     @Serializable

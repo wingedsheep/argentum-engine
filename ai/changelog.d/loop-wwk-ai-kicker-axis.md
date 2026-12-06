@@ -1,0 +1,1 @@
+- #5040 The AI reads kicker as a deck plan: kicker and multikicker cards feed a kicker synergy axis that "whenever you cast a kicked spell" payoffs (Rumbling Aftershocks, Coralhelm Chronicler, Saproling Infestation) cash in, so it drafts and builds those payoffs beside kicker cards and values them by the kicker cards around them.

@@ -202,6 +202,7 @@ fun ProtectionScope.protectionDescription(): String = when (this) {
     ProtectionScope.Everything -> "everything"
     ProtectionScope.EachOpponent -> "each opponent"
     ProtectionScope.Spells -> "spells"
+    ProtectionScope.ColoredSpells -> "colored spells"
     ProtectionScope.PermanentsCastThisTurn -> "permanents that were cast this turn"
     ProtectionScope.RingBearers -> "Ring-bearers"
     ProtectionScope.ActivatedAbilities -> "activated abilities"

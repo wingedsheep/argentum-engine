@@ -241,6 +241,91 @@
     ]
 }
 
+// Awakener Druid
+{
+    "name": "Awakener Druid",
+    "manaCost": "{2}{G}",
+    "typeLine": "Creature — Human Druid",
+    "oracleText": "When this creature enters, target Forest becomes a 4/5 green Treefolk creature for as long as this creature remains on the battlefield. It's still a land.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Awakener Druid:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "BecomeCreature",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "power": {
+                        "type": "Fixed",
+                        "amount": 4
+                    },
+                    "toughness": {
+                        "type": "Fixed",
+                        "amount": 5
+                    },
+                    "creatureTypes": [
+                        "Treefolk"
+                    ],
+                    "colors": [
+                        "GREEN"
+                    ],
+                    "duration": {
+                        "type": "WhileSourceOnBattlefield",
+                        "sourceDescription": "Awakener Druid"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "land Forest"
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "When this creature enters, target Forest becomes a 4/5 green Treefolk creature for as long as this creature remains on the battlefield. It's still a land."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "167",
+        "rarity": "UNCOMMON",
+        "artist": "Jason Chan",
+        "flavorText": "The druids of Mazar treat each seedcone with respect for the warrior it will become.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/2/821bd93c-e25e-4a8d-b4ec-b459ef37f6c8.jpg?1783942366",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "Awakener Druid's ability affects a land with the land type Forest, not necessarily a land with the name Forest."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "Awakener Druid's ability is mandatory. When it enters, you must target a Forest (if there is one), even if you don't control that Forest."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If Awakener Druid leaves the battlefield before its \"enters\" ability resolves, nothing happens to the targeted Forest when that ability resolves. It won't become a creature."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If the targeted Forest entered this turn, it will be affected by \"summoning sickness\" once it becomes a Treefolk. You won't be able to attack with it or use its activated abilities that have {T} in the cost (including its mana ability)."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If Awakener Druid and the Treefolk are dealt lethal damage at the same time, both will be destroyed. However, if Awakener Druid leaves the battlefield before the Treefolk is dealt damage, it will immediately revert to being just a land and thus can't be dealt damage."
+            }
+        ]
+    }
+}
+
 // Baneslayer Angel
 {
     "name": "Baneslayer Angel",
@@ -281,6 +366,32 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Berserkers of Blood Ridge
+{
+    "name": "Berserkers of Blood Ridge",
+    "manaCost": "{4}{R}",
+    "typeLine": "Creature — Human Berserker",
+    "oracleText": "This creature attacks each combat if able.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "staticAbilities": [
+            "MustAttack"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "126",
+        "artist": "Karl Kopinski",
+        "flavorText": "They take a blood oath to die in battle. So far none have failed to fulfill the promise.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/8/485ebe59-0fdb-463f-a6ad-51881cfde3da.jpg"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -2266,6 +2377,32 @@
     ]
 }
 
+// Palace Guard
+{
+    "name": "Palace Guard",
+    "manaCost": "{2}{W}",
+    "typeLine": "Creature — Human Soldier",
+    "oracleText": "This creature can block any number of creatures.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 4
+    },
+    "script": {
+        "staticAbilities": [
+            "CanBlockAnyNumber"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "23",
+        "artist": "Volkan Baǵa",
+        "flavorText": "\"I'm not nearly as bothered by being outnumbered as I am by their foul stench.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/c/ccaa60be-f989-4aa8-a3fb-a95143d32131.jpg?1783942399"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Planar Cleansing
 {
     "name": "Planar Cleansing",
@@ -2341,6 +2478,60 @@
                 "text": "If more than one Prized Unicorn is attacking, creatures that could block must block one Prized Unicorn, but they don't all have to block the same Prized Unicorn."
             }
         ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Protean Hydra
+{
+    "name": "Protean Hydra",
+    "manaCost": "{X}{G}",
+    "typeLine": "Creature — Hydra",
+    "oracleText": "This creature enters with X +1/+1 counters on it.\nIf damage would be dealt to this creature, prevent that damage and remove that many +1/+1 counters from it.\nWhenever a +1/+1 counter is removed from this creature, put two +1/+1 counters on it at the beginning of the next end step.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 0
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Protean Hydra:1",
+                "trigger": {
+                    "type": "CountersRemovedEvent",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "perCounter": true
+                },
+                "effect": {
+                    "type": "CreateDelayedTrigger",
+                    "step": "END",
+                    "effect": {
+                        "type": "AddCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "count": 2,
+                        "target": "Self"
+                    }
+                },
+                "descriptionOverride": "Whenever a +1/+1 counter is removed from this creature, put two +1/+1 counters on it at the beginning of the next end step."
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithDynamicCounters",
+                "count": "XValue"
+            },
+            {
+                "type": "PreventDamageByRemovingCounter",
+                "removalAmount": "EqualToDamage"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "200",
+        "rarity": "MYTHIC",
+        "artist": "Jim Murray",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/a/8a530d1e-2aff-4684-8f21-743a73f285ff.jpg"
     },
     "colorIdentityOverride": [
         "GREEN"

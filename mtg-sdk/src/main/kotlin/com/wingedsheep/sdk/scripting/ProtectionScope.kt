@@ -228,6 +228,17 @@ sealed interface ProtectionScope {
     data object Spells : ProtectionScope
 
     /**
+     * From colored spells — the [Spells] quality narrowed to spells that are one or more colors
+     * (CR 105.2: a colorless spell has no color, so it doesn't match). Emrakul, the Aeons Torn.
+     * The spell's colors are read as it is being cast or while it is on the stack, so a colorless
+     * Eldrazi spell or an artifact spell can still target the protected permanent, and once a
+     * colored permanent spell resolves it is no longer a spell.
+     */
+    @SerialName("ProtectionScope.ColoredSpells")
+    @Serializable
+    data object ColoredSpells : ProtectionScope
+
+    /**
      * From permanents that were cast this turn — a battlefield source that entered this turn by
      * resolving as a cast spell (not a copy, a token, or a permanent put onto the battlefield),
      * and hasn't left since. Emrakul, the World Anew.

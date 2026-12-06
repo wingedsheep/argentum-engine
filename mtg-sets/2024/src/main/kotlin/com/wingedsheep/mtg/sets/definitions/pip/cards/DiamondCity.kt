@@ -1,6 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.pip.cards
 
-import com.wingedsheep.sdk.core.CardType
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.dsl.*
 import com.wingedsheep.sdk.model.Rarity
@@ -42,7 +42,7 @@ val DiamondCity = card("Diamond City") {
         restrictions = listOf(
             ActivationRestriction.OnlyIfCondition(
                 Conditions.CompareAmounts(
-                    left = DynamicAmounts.cardTypeEnteredUnderControlThisTurn(CardType.CREATURE),
+                    left = DynamicAmounts.permanentsEnteredUnderControlThisTurn(GameObjectFilter.Creature),
                     operator = ComparisonOperator.GTE,
                     right = 2,
                 )

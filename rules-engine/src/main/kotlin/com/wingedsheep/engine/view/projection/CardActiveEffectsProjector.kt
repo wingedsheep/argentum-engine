@@ -240,6 +240,8 @@ internal class CardActiveEffectsProjector(
         return when (val mod = floating.effect.modification) {
             is SerializableModification.SetCantBlock -> projectedState.cantBlock(entityId) && inGroup()
             is SerializableModification.SetCantAttack -> projectedState.cantAttack(entityId) && inGroup()
+            is SerializableModification.SetCantBeBlocked ->
+                projectedState.hasKeyword(entityId, com.wingedsheep.sdk.core.AbilityFlag.CANT_BE_BLOCKED) && inGroup()
             is SerializableModification.SetAttacksWithoutTapping -> projectedState.attacksWithoutTapping(entityId)
             is SerializableModification.SetMustAttack -> when (mod.defender) {
                 MustAttackDefender.PlayerOtherThanYou -> mod.otherThan in projectedState.mustAttackOtherThan(entityId)
@@ -352,6 +354,7 @@ internal class CardActiveEffectsProjector(
         is SerializableModification.SwitchPowerToughness -> "power and toughness switched"
         is SerializableModification.GrantKeyword -> keywordName(modification.keyword)
         is SerializableModification.RemoveKeyword -> "loses ${keywordName(modification.keyword)}"
+        is SerializableModification.SetCantBeBlocked -> "can't be blocked"
         // A prevent-all shield's temporary badge says what it shields against (Indestructible
         // Aura, Fleeting Flight, Silhouette's targeted-cause form).
         is SerializableModification.PreventAllDamageTo -> when {

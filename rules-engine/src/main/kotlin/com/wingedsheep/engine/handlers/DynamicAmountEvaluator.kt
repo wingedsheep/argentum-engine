@@ -246,7 +246,7 @@ class DynamicAmountEvaluator(
         DynamicAmount.StationCharge,
         is DynamicAmount.StoredCardManaValue,
         is DynamicAmount.SubtypeEnteredUnderControlThisTurn,
-        is DynamicAmount.CardTypeEnteredUnderControlThisTurn,
+        is DynamicAmount.PermanentsEnteredUnderControlThisTurn,
         is DynamicAmount.CardTypeEnteredUnderControlLastTurn,
         is DynamicAmount.CreaturesDiedThisTurnMatching,
         DynamicAmount.TotalManaSpent,
@@ -373,8 +373,13 @@ class DynamicAmountEvaluator(
                     // generically off the durable cast-choices bag as a NumberChoice — or, once an
                     // ability's source has left the battlefield, off its last-known snapshot
                     // (CR 113.7a), never off a new object that has since returned.
+                    // Last of all, the count announced for this very cast (CR 601.2b) when the
+                    // spell doesn't exist yet: the enumerator offering and the validator checking
+                    // "another target for each time this spell was kicked" (Comet Storm).
                     else -> context.lastKnownSourceSnapshot?.let { it.numberChoices[amount.slot] ?: 0 }
-                        ?: source?.numberChoice(amount.slot) ?: 0
+                        ?: source?.numberChoice(amount.slot)
+                        ?: context.declaredCostTimes.takeIf { context.declaredCostSlot == amount.slot }
+                        ?: 0
                 }
             }
 
@@ -456,13 +461,17 @@ class DynamicAmountEvaluator(
                 com.wingedsheep.engine.mechanics.dungeon.DungeonService.completedCount(state, playerId, amount.dungeon, amount.distinctNames)
             }
 
-            // Total unspent mana in the player's pool (Ozai, the Phoenix King's "six or more
-            // unspent mana"). Reads the base-state ManaPoolComponent.total, which is unaffected by
-            // continuous projection.
+            // Unspent mana in the player's pool: the whole pool (Ozai, the Phoenix King's "six or
+            // more unspent mana") or one colour of it, restricted entries of that colour included
+            // (Omnath, Locus of Mana's "each unspent green mana"). Reads the base-state
+            // ManaPoolComponent, which is unaffected by continuous projection.
             is DynamicAmount.UnspentMana -> {
                 val playerIds = resolveUnifiedPlayerIds(state, amount.player, context, projectedState)
                 val playerId = playerIds.firstOrNull() ?: return 0
-                state.getEntity(playerId)?.get<ManaPoolComponent>()?.total ?: 0
+                val pool = state.getEntity(playerId)?.get<ManaPoolComponent>() ?: return 0
+                val color = amount.color
+                if (color == null) pool.total
+                else pool.getAmount(color) + pool.restrictedMana.count { it.color == color }
             }
 
             // How many counters of a given kind a player has (poison, energy — CR 122.1, 107.14).
@@ -1255,12 +1264,17 @@ class DynamicAmountEvaluator(
                 }
             }
 
-            is DynamicAmount.CardTypeEnteredUnderControlThisTurn ->
+            // Matched against each entry's frozen characteristics, not the permanent as it is now.
+            is DynamicAmount.PermanentsEnteredUnderControlThisTurn -> {
+                val predicateContext = PredicateContext.fromEffectContext(context)
                 resolveUnifiedPlayerIds(state, amount.player, context, projectedState).sumOf { playerId ->
                     state.getEntity(playerId)
                         ?.get<com.wingedsheep.engine.state.components.player.PermanentsEnteredUnderControlThisTurnComponent>()
-                        ?.countOfType(amount.cardType) ?: 0
+                        ?.entries
+                        ?.count { predicateEvaluator.matchesSnapshot(state, it.asSnapshot(), amount.filter, predicateContext) }
+                        ?: 0
                 }
+            }
 
             is DynamicAmount.CardTypeEnteredUnderControlLastTurn -> {
                 val sourceId = if (amount.excludeSource) context.sourceId else null
@@ -1447,6 +1461,7 @@ class DynamicAmountEvaluator(
 
         ContextPropertyKey.TRIGGERING_SPELL_MANA_VALUE -> context.triggerContext?.manaValueOfTriggeringSpell ?: 0
 
+        ContextPropertyKey.TIMES_TRIGGERING_SPELL_WAS_KICKED -> context.triggerContext?.timesTriggeringSpellWasKicked ?: 0
         ContextPropertyKey.X_VALUE_OF_TRIGGERING_SPELL -> context.triggerContext?.xValueOfTriggeringSpell ?: 0
 
         ContextPropertyKey.TRIGGER_DIE_RESULT -> context.triggerContext?.dieResult ?: 0

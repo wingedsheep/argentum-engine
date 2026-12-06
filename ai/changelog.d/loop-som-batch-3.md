@@ -1,0 +1,2 @@
+- #5000 Reads "unattach all Equipment from target creature" (Disarm, Fulgent Distraction) as harmful to the target, aiming it at opposing creatures
+- #5000 Counts a static lifelink grant to its own creatures or host (True Conviction, Loxodon Warhammer) as feeding the lifegain synergy axis when drafting and building decks

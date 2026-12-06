@@ -1323,8 +1323,15 @@ class TriggerProcessor(
             }
         }
         is AnyTarget -> if (requirement.dynamicMaxCount == null) requirement else {
-            val newMax = boundsOf(requirement).max ?: requirement.count
-            requirement.copy(count = newMax, minCount = requirement.minCount.coerceAtMost(newMax))
+            val bounds = boundsOf(requirement)
+            val newMax = bounds.max ?: requirement.count
+            // The exact shape (`Targets.AnyExactly`) freezes into the static "exactly N", as for TargetObject.
+            if (requirement.dynamicMinCount != null) requirement.copy(
+                count = newMax,
+                minCount = bounds.min.coerceAtMost(newMax),
+                dynamicMaxCount = null,
+                dynamicMinCount = null,
+            ) else requirement.copy(count = newMax, minCount = requirement.minCount.coerceAtMost(newMax))
         }
         is TargetOther -> {
             val newBase = snapshotDynamicCount(state, requirement.baseRequirement, controllerId, sourceId, triggeringEntityId, boundsOf)

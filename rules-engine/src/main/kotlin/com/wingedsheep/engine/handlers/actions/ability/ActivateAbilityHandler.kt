@@ -349,7 +349,11 @@ class ActivateAbilityHandler(
         return Announcement.Announced(
             Activation(
                 action = action,
-                activationReferences = activationReferences,
+                // A granted ability's granter is captured with its identity alongside the source,
+                // so "return [the Equipment]" can't reach a granter that has left and come back.
+                activationReferences = activationReferences.copy(
+                    granter = abilityLookup.staticGranterId?.let(state::objectRef),
+                ),
                 container = container,
                 cardComponent = cardComponent,
                 sourceName = sourceName,

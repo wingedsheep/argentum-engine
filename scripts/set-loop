@@ -184,35 +184,16 @@ worktree: the set worktree, or an older per-branch 'loop-$CODE-*' worktree that 
    doesn't match the printed text exactly) — is dropped from the batch and added to '## Gaps' as a new \`[ ]\` gap — the next iteration builds
    it before more cards. Gate once with \`just loop-gate --rebless\`, commit, review, push, open a PR titled
    '[agent-loop: $MODEL] Add <N> <set name> cards' whose body lists the cards, the gate run, and that nothing was
-   play-tested. Record the unit in the ledger.
-8. No PR open, \`card-status\` shows every card implemented, finishing PR not yet merged -> finishing PR. \`git fetch\`, new
-   'loop-$CODE-finish' branch in the set worktree, from origin/main. Make the set draftable and give it Limited archetypes:
-   - Drop \`override val incomplete = true\` from the set's \`MtgSet\` object (finishing a set also trips the
-     FrozenBaselineTest hash — re-bless it per the verify skill).
-   - Run \`just sdk-tail\` and put its per-family table in the PR body, with the number of \`[added]\` lines this
-     loop wrote to \`mtg-sdk/src/test/resources/sdk-surface-baseline.txt\`. More than about one net new SDK type
-     per loop PR is a review flag; name any fossil candidate the loop's own types created.
-   - Unless the set has \`sealedSupported = false\`, add its archetypes if they're missing, in BOTH files, kept in
-     lockstep: \`ai/src/main/kotlin/com/wingedsheep/ai/engine/deck/SetArchetypes.kt\` (the \`allSets\` map) and
-     \`web-client/src/components/draft/SetSynergiesOverlay.tsx\` (\`SET_SYNERGIES\`). Copy the shape of an existing
-     entry (e.g. MOM). Derive the archetypes from the set's gold signpost uncommons on Scryfall
-     (\`set:$CODE rarity:uncommon c:m\` — usually one per colour pair; wedge sets add 3-colour clans), using each
-     signpost as \`keyCard\`, a 1–2 sentence description of the deck's plan, and \`creatureTypes\` only when the
-     archetype is tribal. No signposts (e.g. a supplemental set) -> model the colour pairs the set's mechanics
-     actually support. Add a \`SetArchetypesTest\` case pinning the names and colour pairs.
-   - Unless the set has \`sealedSupported = false\`, verify its booster strategy against the official collecting/product
-     article: slot counts, eligible cards per slot, rarity weights, land/bonus slots and guaranteed pairings.
-     Fix mismatches using existing or composable strategies, and test slot exclusions, pack size, guarantees,
-     bans and sparse pools; add seeded distribution checks where odds matter and a real-pool integration test.
-     Record the source and any unsupported foil/treatment differences in the finishing PR. Run the affected
-     booster tests through \`just\`; do not mark the set finished with a known collation mismatch.
-   - Announce the set in the landing page's What's new feed, unless it is already there: add a \`kind: 'set'\` entry
-     to \`web-client/src/components/whatsNew/announcements.ts\` (newest first; \`id: 'set-<code>'\`, \`setCode\`, today's
-     date, title '<set name> is complete'). \`body\` is the pitch, 1-2 sentences on what the set is like to play: its
-     world, its headline mechanics, how its decks feel, so a player can tell from the feed alone whether to try it.
-     The archetypes above (or the set's mechanics.md) are the source; don't describe mechanics the set lacks.
-     \`tryIf\` completes 'Try it if you like ...' (e.g. 'tribal synergies and creature-type deckbuilding').
-   Gate (\`just test-ai\`, \`npm run typecheck\` and \`npx vitest run src/components/whatsNew\` in web-client, and \`just loop-gate\`), commit, review, push, open a PR titled
+   play-tested. Record the unit in the ledger. When '## Ready' holds no more than this batch, the batch takes the set
+   to 100%: it also finishes the set per docs/finishing-a-set.md (see SET COMPLETION) and is titled
+   '[agent-loop: $MODEL] Finish <set name>: last <N> cards + draftable'.
+8. No PR open, \`card-status\` shows every card implemented, set not yet finished -> finishing PR. Normally the unit that
+   took the set to 100% already finished it (PR LIFECYCLE's SET COMPLETION); this step only catches a set left at 100%
+   with \`override val incomplete = true\` still on it. \`git fetch\`, new 'loop-$CODE-finish' branch in the set worktree,
+   from origin/main, and work through docs/finishing-a-set.md: drop \`incomplete\`, \`just sdk-tail\` table in the body,
+   and — unless \`sealedSupported = false\` — Set guide profile, archetypes (both files, lockstep, \`SetArchetypesTest\`
+   case), booster collation verified against the official article with a real-pool test, AI ratings; then the What's
+   new entry. Run that doc's gates plus \`just loop-gate\`, commit, review, push, open a PR titled
    '[agent-loop: $MODEL] Finish <set name>: archetypes + draftable' and record the unit in the ledger.
 
 
@@ -228,8 +209,9 @@ as their own PR first ('[agent-loop: $MODEL] Scaffold <set name> for <card>'), a
 
 If a step fails twice for the same PR, comment on it, mark it needs-human in the ledger (and the gap \`[!]\` if it
 was one), and move on. A sweep that fails twice marks the sweep line \`[!]\`, and its cards go through steps 6-7. Cards blocked on a \`[!]\` gap are skipped. When the only cards left are blocked on \`[!]\`
-gaps, answer STUCK naming those gaps; when \`card-status\` shows the set complete AND the step-8
-finishing PR (archetypes + verified booster strategy + no \`incomplete\` + What's new entry) is merged, answer SET_COMPLETE.
+gaps, answer STUCK naming those gaps; when \`card-status\` shows the set complete AND the set's
+finish (docs/finishing-a-set.md: no \`incomplete\`, Set guide profile, archetypes, verified booster strategy,
+What's new entry) is merged, answer SET_COMPLETE.
 Follow AGENTS.md. Never revert or stash work that isn't yours.
 An unrelated failure on origin/main (a test in a module your change doesn't touch) is NOT a reason to answer
 STUCK: run the gates for the modules you changed, note the unrelated failure in the ledger and the PR body,

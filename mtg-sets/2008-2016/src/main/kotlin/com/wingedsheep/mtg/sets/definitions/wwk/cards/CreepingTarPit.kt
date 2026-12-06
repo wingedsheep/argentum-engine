@@ -6,12 +6,19 @@ import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.AbilityCost
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.EntersTapped
 import com.wingedsheep.sdk.scripting.TimingRule
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
+/**
+ * Creeping Tar Pit
+ * Land
+ * This land enters tapped.
+ * {T}: Add {U} or {B}.
+ * {1}{U}{B}: Until end of turn, this land becomes a 3/2 blue and black Elemental creature.
+ * It's still a land. It can't be blocked this turn.
+ */
 val CreepingTarPit = card("Creeping Tar Pit") {
     typeLine = "Land"
     colorIdentity = "UB"
@@ -23,14 +30,14 @@ val CreepingTarPit = card("Creeping Tar Pit") {
     replacementEffect(EntersTapped())
 
     activatedAbility {
-        cost = AbilityCost.Tap
+        cost = Costs.Tap
         effect = Effects.AddMana(Color.BLUE)
         manaAbility = true
         timing = TimingRule.ManaAbility
     }
 
     activatedAbility {
-        cost = AbilityCost.Tap
+        cost = Costs.Tap
         effect = Effects.AddMana(Color.BLACK)
         manaAbility = true
         timing = TimingRule.ManaAbility
@@ -46,6 +53,7 @@ val CreepingTarPit = card("Creeping Tar Pit") {
             colors = setOf(Color.BLUE.name, Color.BLACK.name),
             duration = Duration.EndOfTurn,
         ) then Effects.GrantKeyword(AbilityFlag.CANT_BE_BLOCKED, EffectTarget.Self)
+        description = "{1}{U}{B}: Until end of turn, this land becomes a 3/2 blue and black Elemental creature. It's still a land. It can't be blocked this turn."
     }
 
     metadata {

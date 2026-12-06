@@ -80,7 +80,7 @@ class VehicleBodyReadingAiTest : ScenarioTestBase() {
             val game = scenario().withPlayers().withCardInHand(1, "Consulate Dreadnought").build()
             val id = game.findCardsInHand(1, "Consulate Dreadnought").single()
             val component = game.state.getEntity(id)!!.get<CardComponent>()!!
-            val value = BoardPresence.spellValue(game.state.projectedState, component, game.player1Id, intents)!!
+            val value = BoardPresence.spellValue(game.state, game.state.projectedState, component, game.player1Id, intents)!!
             value shouldBeGreaterThan 0.5
         }
     }

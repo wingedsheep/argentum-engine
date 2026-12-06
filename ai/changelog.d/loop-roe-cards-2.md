@@ -1,0 +1,1 @@
+- #5022 The AI reads a trigger a permanent grants itself (a leveler's striation, e.g. Lord of Shatterskull Pass's attack sweep) as if printed, whatever its polarity, instead of as an unrecognised ability

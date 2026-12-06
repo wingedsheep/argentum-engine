@@ -608,6 +608,27 @@ data class ForetellCard(
 ) : GameAction
 
 /**
+ * Player pays a static ability's opt-out cost to ignore that permanent's effect until end of turn
+ * (CR 116.2d) — "Any player may pay {2} for that player to ignore this effect until end of turn"
+ * (Leonin Arbiter, on [com.wingedsheep.sdk.scripting.PlayersCantSearchLibraries.ignoreCost]).
+ *
+ * A special action: it doesn't use the stack and can't be responded to. Legal any time the player
+ * has priority, for each permanent whose effect binds them and that they haven't already paid for
+ * this turn. Tracked on the payer by
+ * [com.wingedsheep.engine.state.components.player.IgnoresStaticEffectsComponent].
+ *
+ * @property playerId The player paying (and the only one freed)
+ * @property sourceId The permanent whose effect they ignore
+ */
+@Serializable
+@SerialName("IgnoreStaticEffect")
+data class IgnoreStaticEffect(
+    override val playerId: EntityId,
+    val sourceId: EntityId,
+    val paymentStrategy: PaymentStrategy = PaymentStrategy.AutoPay
+) : GameAction
+
+/**
  * Player pays {3} to put their revealed companion from outside the game into their hand
  * (CR 702.139a, 116.2g).
  *

@@ -296,6 +296,14 @@ value class CounterType(val name: String) {
         val MANNEQUIN = CounterType("MANNEQUIN")
 
         /**
+         * Awakening counter (SOM — Liege of the Tangle). A pure marker with no inherent rule: each
+         * land Liege marks is an 8/8 green Elemental creature through a
+         * [com.wingedsheep.sdk.scripting.Duration.WhileAffectedHasCounter] animation keyed to it, so
+         * removing the counter ends the animation (and moving it to another land doesn't start one).
+         */
+        val AWAKENING = CounterType("AWAKENING")
+
+        /**
          * Incarnation counter (M21 — Nine Lives). A pure marker with no inherent rule: Nine Lives
          * puts one on itself each time it prevents damage to you, and its state trigger exiles it at
          * nine or more.
@@ -396,6 +404,15 @@ value class CounterType(val name: String) {
          * NOT a keyword counter, so it is intentionally absent from `StateProjector.KEYWORD_COUNTER_MAP`.
          */
         val LANDMARK = CounterType("LANDMARK")
+
+        /**
+         * Level counter (CR 702.87a, Rise of the Eldrazi levelers). Put on a leveler by its Level up
+         * ability (`levelUp(cost)`); its count selects which level striation (CR 711.2) applies,
+         * read by `levelStriation(...)` through `Conditions.SourceCounterCountAtLeast/AtMost`. No
+         * inherent rule of its own, so it is intentionally absent from
+         * `StateProjector.KEYWORD_COUNTER_MAP`. Not the same as a Class's level (CR 702.87c).
+         */
+        val LEVEL = CounterType("LEVEL")
 
         /**
          * Dread counter (LCI — Grasping Shadows). Passive named counter with no inherent rule of its
@@ -1125,6 +1142,7 @@ value class CounterType(val name: String) {
             PAGE,
             HOOFPRINT,
             MANNEQUIN,
+            AWAKENING,
             INCARNATION,
             REV,
             BLOODSTAIN,
@@ -1138,6 +1156,7 @@ value class CounterType(val name: String) {
             CONQUEROR,
             NET,
             LANDMARK,
+            LEVEL,
             DREAD,
             SPORE,
             INCUBATION,

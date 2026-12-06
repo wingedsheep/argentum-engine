@@ -53,6 +53,7 @@ val engineSerializersModule = SerializersModule {
         subclass(TurnFaceUp::class)
         subclass(TypecycleCard::class)
         subclass(UnlockRoomDoor::class)
+        subclass(IgnoreStaticEffect::class)
     }
 
     // GameEvent hierarchy
@@ -110,6 +111,7 @@ val engineSerializersModule = SerializersModule {
         subclass(BecameCrewedEvent::class)
         subclass(CaseSolvedEvent::class)
         subclass(CompanionPutIntoHandEvent::class)
+        subclass(StaticEffectIgnoredEvent::class)
         subclass(BecameRenownedEvent::class)
         subclass(BecameMonstrousEvent::class)
         subclass(PermanentAttachedEvent::class)
@@ -692,7 +694,7 @@ val engineSerializersModule = SerializersModule {
         subclass(ForbidsLifeLossComponent::class)
         subclass(com.wingedsheep.engine.state.components.battlefield.ControlsOpponentsLibrarySearchesComponent::class)
         subclass(com.wingedsheep.engine.state.components.battlefield.IncreasesDevotionComponent::class)
-        subclass(GrantsOpponentsCantWinGameComponent::class)
+        subclass(GrantsCantWinGameComponent::class)
         subclass(GrantsCantLoseGameFromLifeComponent::class)
         subclass(GrantsDamageToYouAsThoughInfectComponent::class)
         subclass(GrantsControllerHexproofComponent::class)
@@ -816,10 +818,13 @@ val engineSerializersModule = SerializersModule {
         subclass(InAdditionalBeginningPhaseComponent::class)
         subclass(InsertedPhasesResumeComponent::class)
         subclass(CombatPhaseEndedThisTurnComponent::class)
+        subclass(AnchoredAdditionalPhasesComponent::class)
+        subclass(MainPhasesEndedThisTurnComponent::class)
         subclass(AdditionalEndStepsComponent::class)
         subclass(InAdditionalEndStepComponent::class)
         subclass(CantCastSpellsComponent::class)
         subclass(CantSearchLibrariesComponent::class)
+        subclass(IgnoresStaticEffectsComponent::class)
         subclass(BlockerCountLimitThisCombatComponent::class)
         subclass(CantCastFromNonHandZonesComponent::class)
         subclass(CantGainLifeComponent::class)

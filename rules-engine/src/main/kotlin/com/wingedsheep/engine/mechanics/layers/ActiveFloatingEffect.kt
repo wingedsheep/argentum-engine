@@ -561,6 +561,16 @@ sealed interface SerializableModification {
     data object SetCantBlock : SerializableModification
 
     /**
+     * Evasion rule: the creature can't be blocked (Distortion Strike, Jace, Arcane Strategist's −7).
+     * Set by a resolved spell or ability, this changes the game rules rather than granting an
+     * ability, so — unlike a keyword grant — a "loses all abilities" effect doesn't remove it. It
+     * projects onto the same `CANT_BE_BLOCKED` flag every blocking check reads, applied with the
+     * other rules effects once Layer 6 has settled.
+     */
+    @Serializable
+    data object SetCantBeBlocked : SerializableModification
+
+    /**
      * Attacking doesn't cause the creature to tap (AttacksWithoutTappingGroupEffect, Johan).
      * A rule modification, not vigilance: read beside the vigilance check when attackers are declared.
      */
@@ -1053,6 +1063,7 @@ fun SerializableModification.toModification(): Modification = when (this) {
     is SerializableModification.SetCantBeTurnedFaceUp -> Modification.SetCantBeTurnedFaceUp
     // SetCantBlock maps to the layer modification for "can't block" projection
     is SerializableModification.SetCantBlock -> Modification.SetCantBlock
+    is SerializableModification.SetCantBeBlocked -> Modification.SetCantBeBlocked
     is SerializableModification.SetAttacksWithoutTapping -> Modification.SetAttacksWithoutTapping
     // SetMustBlock maps to the layer modification for the "must block" requirement projection
     is SerializableModification.SetMustBlock -> Modification.SetMustBlock

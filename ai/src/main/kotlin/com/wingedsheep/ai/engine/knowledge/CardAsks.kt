@@ -1,6 +1,7 @@
 package com.wingedsheep.ai.engine.knowledge
 
 import com.wingedsheep.sdk.core.CardType
+import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
@@ -12,6 +13,7 @@ import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.conditions.Exists
 import com.wingedsheep.sdk.scripting.conditions.PermanentTypeEnteredBattlefieldThisTurn
+import com.wingedsheep.sdk.scripting.CanAttackDespiteDefender
 import com.wingedsheep.sdk.scripting.CantBeBlocked
 import com.wingedsheep.sdk.scripting.CostModification
 import com.wingedsheep.sdk.scripting.EventPattern
@@ -35,11 +37,14 @@ import com.wingedsheep.sdk.scripting.TriggerBinding
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.costs.TapCostDirection
 import com.wingedsheep.sdk.scripting.effects.AttachTargetEquipmentToCreatureEffect
+import com.wingedsheep.sdk.scripting.effects.CanAttackDespiteDefenderThisTurnEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.ForEachEffect
 import com.wingedsheep.sdk.scripting.effects.GainControlEffect
 import com.wingedsheep.sdk.scripting.effects.ReflexiveTriggerEffect
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.targets.TargetObject
+import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
@@ -118,7 +123,13 @@ internal object CardAsks {
             // switched on only by the deck's own permanents of that kind, like an intervening "if".
             script.staticAbilities.flatMap(::conditionsOf).forEach { controlCheck(it)?.let(::addPayers) }
             for (static in script.staticAbilities.flatMap(::unwrap)) {
-                groupFilter(static)?.let { add(it, DeckSynergy.TRIBE_MEMBERS_WANTED, spells = false) }
+                // A group static reaching only the permanent its source is attached to
+                // (Warmonger's Chariot's "equipped creature with defender") pays off one host at a
+                // time, so it is fed like a trigger rather than like a lord.
+                groupFilter(static)?.let {
+                    val hostOnly = StatePredicate.IsAttachedToBySource in it.statePredicates
+                    add(it, if (hostOnly) DeckSynergy.FEEDERS_WANTED else DeckSynergy.TRIBE_MEMBERS_WANTED, spells = false)
+                }
                 spellFilter(static)?.let { add(it, DeckSynergy.FEEDERS_WANTED, spells = true) }
                 // "Nonartifact spells you cast have improvise" (Inspiring Statuary) is paid for by
                 // the artifacts you tap: those are what it asks for, not the spells.
@@ -140,10 +151,18 @@ internal object CardAsks {
             // free equip is fuelled only by the deck's own Equipment. One that attaches what it just
             // stole (Stolen Uniform, Thieving Skydiver) cashes in the opponent's instead.
             // "Attach to it any number of Auras on the battlefield" (Bruna, Light of Alabaster) runs
-            // through the same attach leaf, but its fuel is the deck's Auras.
+            // through the same attach leaf, but its fuel is the deck's Auras — as is "attach target
+            // Aura you control to target creature" (Aura Finesse), whose target filter names the kind.
             for (slot in EffectWalker.slots(script).filter { relocatesOwnEquipment(it.effect) }) {
-                val fuel = if (CardIntentAnalyzer.attachesOnlyAuras(slot.effect)) AURAS else EQUIPMENT
+                val fuel = if (CardIntentAnalyzer.attachesOnlyAuras(slot.effect, slot.targets)) AURAS else EQUIPMENT
                 asks.merge(fuel, DeckSynergy.FEEDERS_WANTED, ::minOf)
+            }
+            // "Target creature with defender can attack this turn as though it didn't have defender"
+            // (Assault Formation): the lift is worth something only on the deck's own defenders.
+            for (slot in EffectWalker.slots(script)) {
+                deepLeaves(slot.effect).filterIsInstance<CanAttackDespiteDefenderThisTurnEffect>().forEach { leaf ->
+                    (targetRequirement(leaf.target, slot.targets) as? TargetObject)?.let { addPayers(it.filter.baseFilter) }
+                }
             }
             // An ability paid for by sacrificing a narrow kind of permanent — Auratog's
             // enchantment, Atog's artifact — is fuelled only by the deck's cards of that kind. A
@@ -178,9 +197,10 @@ internal object CardAsks {
 
     /**
      * The kind of card that makes a permanent match [filter] when the filter asks for an attachment
-     * rather than a printed trait: an enchanted creature needs an Aura on it, an equipped one an
-     * Equipment. Hateful Eidolon's "whenever an enchanted creature dies" reads every creature as
-     * printed-equal — a deck with no Aura never triggers it — so the ask is for the Auras.
+     * or a counter rather than a printed trait: an enchanted creature needs an Aura on it, an
+     * equipped one an Equipment, a levelled one level up. Hateful Eidolon's "whenever an enchanted
+     * creature dies" reads every creature as printed-equal — a deck with no Aura never triggers it —
+     * so the ask is for the Auras.
      *
      * [SynergyAxes] reads the same scope to keep such a trigger off the generic death axis.
      */
@@ -192,7 +212,12 @@ internal object CardAsks {
         val states = (filter.statePredicates + filter.anyOf.flatMap { it.statePredicates }).flatMap(::flatten)
         val enchanted = states.any { it == StatePredicate.IsEnchanted || it is StatePredicate.IsEnchantedByAura }
         val equipped = states.any { it == StatePredicate.IsEquipped }
+        // "Each creature you control with a level counter on it" (Time of Heroes), "if you control a
+        // creature with three or more level counters on it" (Champion's Drake): level counters are
+        // put there by level up, so the deck's levelers are what such a filter is fed by.
+        val levelled = states.any { it is StatePredicate.HasCounter && it.counterType == CounterType.LEVEL }
         return when {
+            levelled -> LEVELERS
             enchanted && equipped -> AURAS or EQUIPMENT
             enchanted -> AURAS
             equipped -> EQUIPMENT
@@ -281,6 +306,7 @@ internal object CardAsks {
     private val EQUIPMENT: GameObjectFilter = GameObjectFilter.Artifact.withSubtype("Equipment")
     private val CYCLING: GameObjectFilter = GameObjectFilter.Any.withCycling()
     private val CASCADE: GameObjectFilter = GameObjectFilter.Any.withKeyword(Keyword.CASCADE)
+    private val LEVELERS: GameObjectFilter = GameObjectFilter.Creature.withKeyword(Keyword.LEVEL_UP)
 
     private fun scripts(card: CardDefinition): List<CardScript> = listOf(card.script) + card.cardFaces.map { it.script }
 
@@ -307,6 +333,14 @@ internal object CardAsks {
         )
         else -> emptyList()
     }
+
+    /** The requirement a slot reference ([EffectTarget.ContextTarget] or the DSL's bound target) names. */
+    private fun targetRequirement(target: EffectTarget, requirements: List<TargetRequirement>): TargetRequirement? =
+        when (target) {
+            is EffectTarget.ContextTarget -> requirements.getOrNull(target.index)
+            is EffectTarget.BoundVariable -> requirements.firstOrNull { it.id == target.name.substringBefore('[') }
+            else -> null
+        }
 
     /** Whether [effect] attaches Equipment to a creature without first taking control of it. */
     private fun relocatesOwnEquipment(effect: Effect): Boolean {
@@ -365,6 +399,10 @@ internal object CardAsks {
             is GrantWard -> ability.filter
             is GrantProtection -> ability.filter
             is CantBeBlocked -> ability.filter
+            // "Creatures with defender you control can attack as though they didn't have defender",
+            // "as long as equipped creature has defender, it can attack …" (Warmonger's Chariot):
+            // turned on only by the deck's own defenders.
+            is CanAttackDespiteDefender -> ability.filter
             else -> null
         } ?: return null
         return group.baseFilter.takeIf { group.scope is Scope.Battlefield && group.chosenSubtypeKey == null }

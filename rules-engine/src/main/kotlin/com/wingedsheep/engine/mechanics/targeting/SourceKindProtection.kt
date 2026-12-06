@@ -25,6 +25,7 @@ import com.wingedsheep.engine.state.components.stack.EntitySnapshot
 @Serializable
 enum class SourceKind(val phrase: String) {
     SPELL("spells"),
+    COLORED_SPELL("colored spells"),
     PERMANENT_CAST_THIS_TURN("permanents that were cast this turn"),
     RING_BEARER("Ring-bearers"),
     ACTIVATED_ABILITY("activated abilities"),
@@ -36,6 +37,7 @@ enum class SourceKind(val phrase: String) {
         /** The source kind a [ProtectionScope] names, or null for a characteristic scope. */
         fun of(scope: ProtectionScope): SourceKind? = when (scope) {
             ProtectionScope.Spells -> SPELL
+            ProtectionScope.ColoredSpells -> COLORED_SPELL
             ProtectionScope.PermanentsCastThisTurn -> PERMANENT_CAST_THIS_TURN
             ProtectionScope.RingBearers -> RING_BEARER
             ProtectionScope.ActivatedAbilities -> ACTIVATED_ABILITY
@@ -90,6 +92,17 @@ object SourceKindProtection {
     /** A spell: a card on the stack as a spell (CR 112.1), or a copy of one. */
     fun isSpell(state: GameState, entityId: EntityId): Boolean =
         state.getEntity(entityId)?.has<SpellOnStackComponent>() == true
+
+    /** A spell (see [isSpell]) that is one or more colors (CR 105.2). */
+    fun isColoredSpell(state: GameState, entityId: EntityId): Boolean =
+        isSpell(state, entityId) && isColored(state, entityId)
+
+    /**
+     * Whether [entityId] is one or more colors — its own (or an off-battlefield SetColors')
+     * colors for a spell, read the same way the colour protection legs read a spell's colors.
+     */
+    private fun isColored(state: GameState, entityId: EntityId): Boolean =
+        state.projectedState.colorsOf(entityId).isNotEmpty()
 
     /**
      * A permanent that was cast this turn: on the battlefield, entered this turn, and entered by
@@ -184,10 +197,16 @@ object SourceKindProtection {
         announcedX: Int? = null
     ): Set<SourceKind> = buildSet {
         when (targetingSourceType) {
-            TargetingSourceType.SPELL -> add(SourceKind.SPELL)
+            TargetingSourceType.SPELL -> {
+                add(SourceKind.SPELL)
+                if (sourceId != null && isColored(state, sourceId)) add(SourceKind.COLORED_SPELL)
+            }
             TargetingSourceType.ACTIVATED_ABILITY -> add(SourceKind.ACTIVATED_ABILITY)
             TargetingSourceType.TRIGGERED_ABILITY -> add(SourceKind.TRIGGERED_ABILITY)
-            TargetingSourceType.ANY -> if (sourceId != null && isSpell(state, sourceId)) add(SourceKind.SPELL)
+            TargetingSourceType.ANY -> if (sourceId != null && isSpell(state, sourceId)) {
+                add(SourceKind.SPELL)
+                if (isColored(state, sourceId)) add(SourceKind.COLORED_SPELL)
+            }
         }
         if (sourceId != null) {
             if (targetingSourceType != TargetingSourceType.SPELL) addAll(objectKinds(state, sourceId))
@@ -249,6 +268,7 @@ object SourceKindProtection {
         if (sourceId == null) return false
         val projected = state.projectedState
         if (projected.hasKeyword(protectedId, protectionKeyword(SourceKind.SPELL)) && isSpell(state, sourceId)) return true
+        if (projected.hasKeyword(protectedId, protectionKeyword(SourceKind.COLORED_SPELL)) && isColoredSpell(state, sourceId)) return true
         if (protectedFromManaValue(state, protectedId, manaValue(state, sourceId))) return true
         return objectKinds(state, sourceId).any { projected.hasKeyword(protectedId, protectionKeyword(it)) }
     }

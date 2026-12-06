@@ -13,9 +13,10 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantCantLoseGame
-import com.wingedsheep.sdk.scripting.GrantOpponentsCantWinGame
+import com.wingedsheep.sdk.scripting.GrantCantWinGame
 import com.wingedsheep.sdk.scripting.GrantStaticAbility
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 import io.kotest.core.spec.style.FunSpec
@@ -35,8 +36,8 @@ class GrantedCantLoseGameTest : FunSpec({
         manaCost = "{0}"
         typeLine = "Enchantment — Aura"
         auraTarget = TargetObject(filter = TargetFilter.Creature)
-        staticAbility { ability = GrantStaticAbility(GrantCantLoseGame, filter = Filters.EnchantedCreature) }
-        staticAbility { ability = GrantStaticAbility(GrantOpponentsCantWinGame, filter = Filters.EnchantedCreature) }
+        staticAbility { ability = GrantStaticAbility(GrantCantLoseGame(), filter = Filters.EnchantedCreature) }
+        staticAbility { ability = GrantStaticAbility(GrantCantWinGame(), filter = Filters.EnchantedCreature) }
     }
 
     val host = card("Lockward Host") {
@@ -74,8 +75,8 @@ class GrantedCantLoseGameTest : FunSpec({
         typeLine = "Instant"
         spell {
             val t = target(TargetFilter.Creature)
-            effect = Effects.GrantStaticAbility(GrantCantLoseGame, t, Duration.Permanent) then
-                Effects.GrantStaticAbility(GrantOpponentsCantWinGame, t, Duration.Permanent)
+            effect = Effects.GrantStaticAbility(GrantCantLoseGame(), t, Duration.Permanent) then
+                Effects.GrantStaticAbility(GrantCantWinGame(), t, Duration.Permanent)
         }
     }
 
@@ -85,8 +86,18 @@ class GrantedCantLoseGameTest : FunSpec({
         spell { effect = Effects.Destroy(target(TargetFilter.Creature)) }
     }
 
+    // The inverted pair (Abyssal Persecutor's text) granted to the enchanted creature: the scope is
+    // read off the projected grant, relative to the holder's controller.
+    val curse = card("Lockward Curse") {
+        manaCost = "{0}"
+        typeLine = "Enchantment — Aura"
+        auraTarget = TargetObject(filter = TargetFilter.Creature)
+        staticAbility { ability = GrantStaticAbility(GrantCantLoseGame(Player.EachOpponent), filter = Filters.EnchantedCreature) }
+        staticAbility { ability = GrantStaticAbility(GrantCantWinGame(Player.You), filter = Filters.EnchantedCreature) }
+    }
+
     fun driver(): GameTestDriver = GameTestDriver().apply {
-        registerCards(TestCards.all + listOf(ward, host, loseThirty, victory, disenchant, blessing, shatter))
+        registerCards(TestCards.all + listOf(ward, host, loseThirty, victory, disenchant, blessing, shatter, curse))
         initMirrorMatch(deck = Deck.of("Plains" to 40))
         passPriorityUntil(Step.PRECOMBAT_MAIN)
     }
@@ -150,5 +161,25 @@ class GrantedCantLoseGameTest : FunSpec({
         d.cast(d.player2, "Lockward Murder", listOf(creature))
         d.state.gameOver.shouldBeTrue()
         d.state.winnerId shouldBe d.player2
+    }
+
+    test("a granted 'your opponents can't lose / you can't win' reaches from the holder's controller") {
+        val d = driver()
+        val creature = d.putCreatureOnBattlefield(d.player1, "Lockward Host")
+        d.cast(d.player1, "Lockward Curse", listOf(creature))
+
+        // The holder's controller is not shielded…
+        d.cast(d.player2, "Lockward Lifeloss")
+        d.getLifeTotal(d.player2) shouldBe -10
+        d.state.gameOver.shouldBeFalse()
+
+        // …and can't win.
+        d.cast(d.player1, "Lockward Victory")
+        d.state.gameOver.shouldBeFalse()
+
+        val aura = d.state.getBattlefield().single { d.state.getEntity(it)?.get<CardComponent>()?.name == "Lockward Curse" }
+        d.cast(d.player2, "Lockward Disenchant", listOf(aura))
+        d.state.gameOver.shouldBeTrue()
+        d.state.winnerId shouldBe d.player1
     }
 })

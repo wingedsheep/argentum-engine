@@ -1,0 +1,1 @@
+- #5017 The AI now reads "shuffle your graveyard into your library" (Eldrazi titans, Feldon's Cane) as recursion — a library refill of its own spent cards — and no longer counts the titans' put-into-a-graveyard trigger as a graveyard payoff

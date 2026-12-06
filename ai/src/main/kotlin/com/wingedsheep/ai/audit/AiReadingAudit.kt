@@ -2,6 +2,7 @@ package com.wingedsheep.ai.audit
 
 import com.wingedsheep.ai.engine.knowledge.AmountSign
 import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
+import com.wingedsheep.ai.engine.knowledge.SelfAnimation
 import com.wingedsheep.ai.engine.knowledge.CardLookup
 import com.wingedsheep.ai.engine.knowledge.CombatReach
 import com.wingedsheep.ai.engine.knowledge.EffectWalker
@@ -54,6 +55,7 @@ import com.wingedsheep.sdk.scripting.effects.GrantKeywordEffect
 import com.wingedsheep.sdk.scripting.effects.GrantProtectionFromChosenColorEffect
 import com.wingedsheep.sdk.scripting.effects.AddDynamicCountersEffect
 import com.wingedsheep.sdk.scripting.effects.AttachEquipmentEffect
+import com.wingedsheep.sdk.scripting.effects.AttachTargetEquipmentToCreatureEffect
 import com.wingedsheep.sdk.scripting.effects.UnattachEquipmentEffect
 import com.wingedsheep.sdk.scripting.effects.PairWithSourceEffect
 import com.wingedsheep.sdk.scripting.effects.BecomeAuraEffect
@@ -324,7 +326,10 @@ object AiReadingAudit {
         is CardsInZonesCantBeTargeted -> BoardPresence.isSelfTargetLock(static)
         is ConditionalStaticAbility -> isBodyStatic(static.ability)
         is CompositeStaticAbility -> static.abilities.isNotEmpty() && static.abilities.all(::isBodyStatic)
-        else -> false
+        // "This artifact is a 5/5 Golem artifact creature as long as …" (Rusted Relic): the creature
+        // type, subtype and base P/T it gives itself are the body it becomes — priced as a share of
+        // that body by [SelfAnimation] while the condition is off, as a creature once it holds.
+        else -> SelfAnimation.isAnimationPart(static)
     }
 
     /** Whether [card] is a choose-more-than-one modal anywhere — informational. */
@@ -470,8 +475,11 @@ object AiReadingAudit {
                             ExpiringGrantWindow.tapsEntriesThisTurn(leaf) ||
                             // The same shield on each player in turn (Commencement of Festivities'
                             // "prevent all combat damage that would be dealt to players this turn"):
-                            // a ForEach over players whose body is only that shield.
-                            (leaf is ForEachEffect && leaf.space is IterationSpace.Players &&
+                            // a ForEach over players whose body is only that shield. The same over
+                            // the spell's own targets ("prevent all damage one or two target creatures
+                            // would deal this turn", Soul Parry; Feint): the single-target silence run
+                            // once per target, so it needs no hold either.
+                            (leaf is ForEachEffect && (leaf.space is IterationSpace.Players || leaf.space == IterationSpace.Targets) &&
                                 EffectWalker.leaves(leaf.body).let { body -> body.isNotEmpty() && body.all { it is PreventDamageEffect } }) ||
                             // A death-return grant (Verdant Rebirth, Feign Death): HoldPolicy holds
                             // it for the removal it answers or the fight its target is in.
@@ -724,6 +732,13 @@ object AiReadingAudit {
                 // And a Cursed Role on our own creature (Spiteful Hexmage's "target creature you control").
                 (leaf is CreateAuraTokenEffect && CardIntentAnalyzer.auraTokenHarmsOwnTarget(leaf, reqs)) ||
                 untapsOwnTarget(leaf, reqs) ||
+                // "When this Aura enters, if enchanted permanent is tapped, untap it. You control
+                // enchanted permanent" (Volition Reins): the host it untaps is already ours, so
+                // it is [untapsOwnTarget] spelled through the attachment — worth what tapping it
+                // again buys, which the simulation sees on the board.
+                (leaf is TapUntapEffect && !leaf.tap && leaf.target == EffectTarget.EnchantedPermanent &&
+                    CardIntentAnalyzer.stealsItsHost(source, root)) ||
+                untapsFriendlyHost(leaf, source) ||
                 // A card exiled from our own graveyard is the price or fuel of what follows
                 // (Patchwork Crawler, Trove Warden), not an answer.
                 (leaf is MoveToZoneEffect &&
@@ -993,13 +1008,17 @@ object AiReadingAudit {
         IntentTag.TRIGGER_LOCK -> "stops permanents entering or dying from triggering abilities"
         IntentTag.ACTIVATION_LOCK -> "stops activated abilities being activated"
         IntentTag.COUNTER_LOCK -> "stops counters being put on players or permanents"
+        IntentTag.SEARCH_LOCK -> "stops opponents searching libraries"
         IntentTag.LIFEGAIN_LOCK -> "stops opponents gaining life, or turns their life gain into loss"
+        IntentTag.PREVENTION_LOCK -> "stops damage being prevented"
         IntentTag.DRAW_LOCK -> "caps how many cards opponents can draw each turn"
         IntentTag.CAST_CAP -> "caps how many spells opponents can cast each turn"
         IntentTag.TOKEN_THEFT -> "takes the tokens opponents would create"
         IntentTag.DISCARD_SHIELD -> "puts cards an effect makes its controller discard back on their library"
         IntentTag.GAME_WIN -> "makes an opponent lose the game outright"
+        IntentTag.GAME_END_DENIAL -> "stops its controller winning, or its opponents losing, while it is out"
         IntentTag.EXTRA_TURN -> "takes an extra turn"
+        IntentTag.EXTRA_COMBAT -> "gets an additional combat phase"
         IntentTag.TURN_CONTROL -> "controls an opponent during their next turn"
         IntentTag.FREE_SPELL -> "casts a spell without paying its mana cost"
         IntentTag.HIDDEN_INFO -> "lets its controller look at hidden cards"
@@ -1072,6 +1091,9 @@ object AiReadingAudit {
         // what the Equipment is *for* is the card's reading of its "equipped creature" statics
         // (CardIntentAnalyzer tags those), and which creature gets it is the polarity check.
         if (leaf is AttachEquipmentEffect) return true
+        // "Attach this Equipment to it" (Nim Deathmantle) is the same move of the source onto a
+        // host, made by a trigger instead of an equip cost.
+        if (leaf is AttachTargetEquipmentToCreatureEffect && leaf.equipmentTarget == EffectTarget.Self) return true
         // An Equipment unattaching itself ("unattach Elbrus, then transform it") is the same move
         // in reverse, with no target and nothing to hold: what it sets up is the effect beside it.
         if (leaf is UnattachEquipmentEffect && leaf.target == EffectTarget.Self) return true
@@ -1094,6 +1116,11 @@ object AiReadingAudit {
         // which the simulation prices on the board; which object gets it is the polarity check's
         // (either side, [TargetPolarity.FLEXIBLE]).
         if (leaf is ChangeWordInTextEffect) return true
+        // "Target artifact creature becomes blue until end of turn" (Grand Architect, Chaoslace):
+        // a colour does nothing of its own either — its payoff is the colour-matters lord, mana
+        // ability or protection it then meets, which the simulation prices on the board; which
+        // object gets it is the polarity check's.
+        if (leaf is ChangeColorEffect) return true
         // "Each opponent may search their library for a basic land card …" (Old-Growth Dryads): an
         // opponents-only iteration whose body is only their gain is the card's drawback, with
         // nothing to aim or hold; the rater prices it as one.
@@ -1148,8 +1175,16 @@ object AiReadingAudit {
         // dies, target opponent gains control of this Equipment", Jinxed Idol's "sacrifice a
         // creature: target opponent gains control of this" — is its drawback, or the shedding of
         // one: nothing of ours is gained, and whether to pass it is the simulation's call on the
-        // board. Giving away another permanent stays flagged.
-        if (leaf is GiveControlToTargetPlayerEffect && leaf.permanent == EffectTarget.Self) return true
+        // board. A *targeted* hand-off — "target player gains control of target artifact, creature,
+        // or land you control" (Bazaar Trader), "target opponent gains control of target permanent
+        // you control" (Harmless Offering) — is the same call: whether to donate a Jinxed Idol or
+        // lock in a creature held with Act of Treason is the board's, and [TargetPolarity] reads both
+        // slots flexible so the simulation picks them. An untargeted hand-off of another permanent
+        // (a group iteration, the enchanted creature) stays flagged.
+        if (leaf is GiveControlToTargetPlayerEffect &&
+            (leaf.permanent == EffectTarget.Self || leaf.permanent is EffectTarget.ContextTarget ||
+                leaf.permanent is EffectTarget.BoundVariable)
+        ) return true
         // "An opponent gains control of it" spelled as choose-then-give (Akroan Horse): the choice only
         // records which opponent the following step reads back through `Player.ChosenOpponent`. Setup,
         // never a payoff of its own — what the ability is for is the step that reads the choice.
@@ -1244,8 +1279,8 @@ object AiReadingAudit {
         // "Sacrifice it unless you pay {1}{U}" (an upkeep cost, a land's "sacrifice it unless you pay {1}") is a drawback its
         // controller chooses to pay or take: no target, nothing to hold, and whether to pay is the
         // simulation's call when the trigger resolves. A suffer that needs no intent of its own (life
-        // loss, damage to a player) needs none behind an "unless" either, whoever pays. An opponent
-        // paying to stop *our* payoff (Rhystic Study's draw) stays flagged.
+        // loss, damage to a player) needs none behind an "unless" either, whoever pays. An opponent's
+        // mana tax on *our* payoff (Rhystic Study's draw) is read by CardIntentAnalyzer as that payoff.
         if (leaf is PayOrSufferEffect) {
             val paidByController = leaf.player == EffectTarget.Controller || leaf.player == EffectTarget.PlayerRef(Player.You)
             // Scry/surveil needsNoIntent only because CardIntentAnalyzer reads them, and nothing reads inside a suffer.
@@ -1360,6 +1395,24 @@ object AiReadingAudit {
      */
     private fun untapsOwnTarget(leaf: Effect, reqs: List<TargetRequirement>): Boolean =
         leaf is TapUntapEffect && !leaf.tap && TargetPolarityAnalyzer.ownSideCanFill(leaf.target, reqs)
+
+    /**
+     * "{2}{U}: Untap enchanted creature" (Crab Umbra), "untap equipped creature": [untapsOwnTarget]
+     * spelled through the attachment, when the host is ours — an Equipment's always is, an Aura's
+     * is when the AI reads the Aura as a gift (it then only ever enchants its own creature). The
+     * untap is vigilance on demand, worth what tapping the host again buys, which the simulation
+     * sees on the board. An untap through a curse (the host is theirs) stays flagged.
+     */
+    private fun untapsFriendlyHost(leaf: Effect, source: CardDefinition?): Boolean {
+        if (leaf !is TapUntapEffect || leaf.tap || source == null) return false
+        return when (leaf.target) {
+            EffectTarget.EquippedCreature -> source.isEquipment
+            EffectTarget.EnchantedCreature, EffectTarget.EnchantedPermanent ->
+                source.script.auraTarget != null &&
+                    TargetPolarityAnalyzer.forSpell(source).singleOrNull() == TargetPolarity.BENEFICIAL
+            else -> false
+        }
+    }
 
     /** A counter placed on a bound target slot that only a player can fill (see [needsNoIntent]'s player counters). */
     private fun countsOnAPlayerSlot(leaf: Effect, playerSlots: Set<String>): Boolean {

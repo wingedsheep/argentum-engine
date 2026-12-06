@@ -31,10 +31,16 @@ class LifeGainLockReadingAiTest : ScenarioTestBase() {
             CardIntentAnalyzer.analyze(card("Tainted Remedy")).tags shouldContain IntentTag.DAMAGE_TO_PLAYERS
         }
 
-        test("a lock over its controller's own life gain, or a symmetric one, is no lock of ours") {
-            listOf("Lich", "Sulfuric Vortex").forEach { name ->
-                withClue(name) { CardIntentAnalyzer.analyze(card(name)).tags shouldNotContain IntentTag.LIFEGAIN_LOCK }
+        // "Players can't gain life" binds us too, but it is printed on aggro cards that gain their
+        // controller nothing: the lifegain hoser, as a symmetric draw or search lock is that hoser.
+        test("a symmetric life-gain lock reads as a lifegain lock") {
+            listOf("Sulfuric Vortex", "Leyline of Punishment", "Sunspine Lynx").forEach { name ->
+                withClue(name) { CardIntentAnalyzer.analyze(card(name)).tags shouldContain IntentTag.LIFEGAIN_LOCK }
             }
+        }
+
+        test("a lock over its controller's own life gain is no lock of ours") {
+            CardIntentAnalyzer.analyze(card("Lich")).tags shouldNotContain IntentTag.LIFEGAIN_LOCK
         }
 
         test("in play, Tainted Remedy is priced above a permanent nothing reads") {

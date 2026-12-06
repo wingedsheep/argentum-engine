@@ -158,8 +158,10 @@ function BattlefieldContent({
   const legalActions = useGameStore((state) => state.legalActions)
   const targetingState = useGameStore((state) => state.targetingState)
   const decisionSelectionState = useGameStore((state) => state.decisionSelectionState)
+  // An activation, or paying to ignore the permanent's static effect (CR 116.2d, Leonin Arbiter) —
+  // both offered on another seat's permanent too.
   const hasServerActivation = (cardId: EntityId): boolean => legalActions.some(
-    ({ action }) => action.type === 'ActivateAbility' && action.sourceId === cardId,
+    ({ action }) => (action.type === 'ActivateAbility' || action.type === 'IgnoreStaticEffect') && action.sourceId === cardId,
   )
 
   // How much of each attachment card peeks out from behind its parent
@@ -174,6 +176,7 @@ function BattlefieldContent({
       switch (a.type) {
         case 'ActivateAbility':
         case 'TurnFaceUp':
+        case 'IgnoreStaticEffect':
           return ids.has(a.sourceId)
         case 'CrewVehicle':
           return ids.has(a.vehicleId)
@@ -602,6 +605,7 @@ function AttachmentsBrowser({
       switch (a.type) {
         case 'ActivateAbility':
         case 'TurnFaceUp':
+        case 'IgnoreStaticEffect':
           return a.sourceId === cardId
         case 'CrewVehicle':
           return a.vehicleId === cardId

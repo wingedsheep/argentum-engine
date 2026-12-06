@@ -51,6 +51,7 @@ class LegalActionEnumerator(
         PlotEnumerator(),
         ForetellEnumerator(),
         CompanionEnumerator(),
+        IgnoreStaticEffectEnumerator(),
         SuspendEnumerator(),
         CastFromZoneEnumerator(predicateEvaluator = predicateEvaluator),
         ManaAbilityEnumerator(predicateEvaluator = predicateEvaluator),
@@ -215,7 +216,7 @@ class LegalActionEnumerator(
         val maxX = action.maxAffordableX ?: return action
         val requirementCaps = action.targetRequirements.orEmpty()
             .filter { it.xConstrainsCountExactly }
-            .map { it.distinctPickCount() }
+            .map { it.mostPicksUnderAnyPrefix() }
         val flatCap = if (action.xConstrainsTargetCountExactly) action.validTargets?.size else null
         val cap = (requirementCaps + listOfNotNull(flatCap)).minOrNull() ?: return action
         return if (cap < maxX) action.copy(maxAffordableX = cap) else action

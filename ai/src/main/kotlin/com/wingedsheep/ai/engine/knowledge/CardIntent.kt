@@ -1,6 +1,7 @@
 package com.wingedsheep.ai.engine.knowledge
 
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
 /**
  * What a card is *for*, derived structurally from its [com.wingedsheep.sdk.model.CardScript].
@@ -65,6 +66,13 @@ data class CardIntent(
      * lord behind five creatures — and `BoardPresence` already has the creature count in hand.
      */
     val anthemBonus: Int,
+    /**
+     * Which creatures [anthemBonus] reaches — the anthem's own [GroupFilter] ("each creature you
+     * control with a level counter on it", Time of Heroes; "other Merfolk you control"), or null
+     * when the card is no anthem. `BoardPresence` counts only the creatures it matches, so a tribal
+     * lord behind an off-tribe board is not priced as if it pumped every creature there.
+     */
+    val anthemFilter: GroupFilter? = null,
     /**
      * Toughness a single resolution of an *expiring* pump grants one creature — Giant Growth is 3.
      * Zero for everything else, including an Aura or a +1/+1 counter, whose bonus does not expire
@@ -503,7 +511,10 @@ enum class IntentTag {
      * [CAST_BAN]: nothing is stopped, every matching spell is a turn slower, so the tag carries no
      * timing ([HoldPolicy] reads only the ban). Like the ban, its payoff is spells that come late or
      * never, which no board simulation sees. A tax on spells aimed at our permanents is the
-     * ward-like [PROTECTION] instead; a symmetric tax (Sphere of Resistance) earns no tag.
+     * ward-like [PROTECTION] instead. A symmetric tax that spares a class of spells (Lodestone Golem's
+     * "nonartifact spells", Thalia, Guardian of Thraben's "noncreature spells") is a hoser its
+     * controller builds around, so it earns the tag too; an unfiltered one (Sphere of Resistance)
+     * slows both sides alike and earns none.
      */
     SPELL_TAX,
 
@@ -565,16 +576,37 @@ enum class IntentTag {
     COUNTER_LOCK,
 
     /**
+     * Stops opponents searching libraries — Leonin Arbiter's "Players can't search libraries"
+     * (with its {2} opt-out, a tax on every tutor and fetch), Ashiok, Dream Render's "spells and
+     * abilities your opponents control can't cause their controller to search their library".
+     *
+     * Like [COUNTER_LOCK], a lock moves nothing — its payoff is the land or card a search never
+     * finds — so no board simulation sees it. An opponents-only lock and a symmetric one both read;
+     * one over its controller alone is a price. A sideboard hoser against a ramp or tutor deck.
+     */
+    SEARCH_LOCK,
+
+    /**
      * Stops opponents gaining life, or turns their life gain into life loss — Archfiend of
      * Despair's "your opponents can't gain life", Tainted Remedy's "if an opponent would gain life,
      * that player loses that much life instead" ([LifeGainLocks]).
      *
      * Like [COUNTER_LOCK], a lock moves nothing — its payoff is life the opponent never gains — so
-     * no board simulation sees it. Only an opponents-only lock reads: one over its controller (Lich)
-     * is a price, and a symmetric one (Sulfuric Vortex) binds us as hard. A sideboard hoser against
-     * a lifegain deck in Limited.
+     * no board simulation sees it. An opponents-only lock and a symmetric one (Sulfuric Vortex,
+     * Leyline of Punishment) both read; one over its controller alone (Lich) is a price. A sideboard
+     * hoser against a lifegain deck in Limited.
      */
     LIFEGAIN_LOCK,
+
+    /**
+     * Stops damage being prevented — Leyline of Punishment's and Sunspine Lynx's "damage can't be
+     * prevented": the opponent's fogs, damage shields and protection no longer blunt our burn and
+     * attacks ([PreventionLocks]).
+     *
+     * Like [LIFEGAIN_LOCK], a lock moves nothing — its payoff is damage that would have been
+     * prevented — so no board simulation sees it. A sideboard hoser against prevention in Limited.
+     */
+    PREVENTION_LOCK,
 
     /**
      * Caps how many cards opponents may draw each turn — Spirit of the Labyrinth's "each player
@@ -633,12 +665,32 @@ enum class IntentTag {
     GAME_WIN,
 
     /**
+     * Keeps the game from ending in its controller's favour while it is out — Abyssal Persecutor's
+     * "you can't win the game and your opponents can't lose the game". The body's price: an opponent
+     * at 0 life stays in until its controller removes it themselves.
+     *
+     * Tagged so the card reads as more than its bare body (the static was "abilities not
+     * recognised"); [com.wingedsheep.ai.engine.LimitedCardRater] prices it as a drawback. Pointed the
+     * other way ("you can't lose", "your opponents can't win") it is [PROTECTION] instead.
+     */
+    GAME_END_DENIAL,
+
+    /**
      * Its controller takes an extra turn — Time Walk, Timestream Navigator's "take an extra turn
      * after this one". Its payoff is a whole turn: an untap, a draw and another attack, none of which
      * the board simulation sees when the effect resolves, so without the tag the ability read as
      * "no intent". An extra turn handed to an opponent is never a play and earns no tag.
      */
     EXTRA_TURN,
+
+    /**
+     * Its controller gets an additional combat phase this turn — Relentless Assault, Aggravated
+     * Assault, World at War, Aurelia's "after this phase, there is an additional combat phase". Its
+     * payoff is another attack, which the board simulation doesn't see when the effect resolves, so
+     * without the tag the ability read as "no intent". A trailing extra main phase is part of the
+     * same plan and needs no tag of its own.
+     */
+    EXTRA_COMBAT,
 
     /**
      * Its controller controls another player during that player's next turn — Mindslaver, Worst

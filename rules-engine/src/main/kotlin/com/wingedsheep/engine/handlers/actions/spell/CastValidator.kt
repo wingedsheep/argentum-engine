@@ -974,12 +974,14 @@ internal class CastValidator(
                 targetValidator.bindTargetGroups(
                     state, modeTargets, targetRequirements.subList(cursor, cursor + size), action.playerId,
                     sourceColors, sourceSubtypes, action.cardId, action.xValue, TargetingSourceType.SPELL,
+                    declaredCostSlot = action.declaredCostSlot, declaredCostTimes = action.declaredCostTimes,
                 ).also { cursor += size }
             }
             val tailTargets = action.targets.drop(union.size)
             val tail = targetValidator.bindTargetGroups(
                 state, tailTargets, targetRequirements.subList(cursor, targetRequirements.size), action.playerId,
                 sourceColors, sourceSubtypes, action.cardId, action.xValue, TargetingSourceType.SPELL,
+                declaredCostSlot = action.declaredCostSlot, declaredCostTimes = action.declaredCostTimes,
             )
             (perMode + tail).firstNotNullOfOrNull { it.error }?.let {
                 return TargetValidator.TargetGroupBinding(targetRequirements.map { 0 }, it)
@@ -1001,7 +1003,9 @@ internal class CastValidator(
             sourceId = action.cardId,
             xValue = action.xValue,
             targetingSourceType = TargetingSourceType.SPELL,
-            explicitCounts = action.targetGroupCounts ?: modeCounts
+            explicitCounts = action.targetGroupCounts ?: modeCounts,
+            declaredCostSlot = action.declaredCostSlot,
+            declaredCostTimes = action.declaredCostTimes,
         )
     }
 

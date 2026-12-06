@@ -500,6 +500,10 @@ internal class EffectApplicator(
                 is Modification.SetCantBlock -> {
                     values.cantBlock = true
                 }
+                is Modification.SetCantBeBlocked -> {
+                    // A rules effect, not a gained ability: no "can't gain" prohibition applies to it.
+                    values.keywords.add(com.wingedsheep.sdk.core.AbilityFlag.CANT_BE_BLOCKED.name)
+                }
                 is Modification.SetCantBeTurnedFaceUp -> {
                     values.cantBeTurnedFaceUp = true
                 }

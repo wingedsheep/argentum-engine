@@ -6689,6 +6689,83 @@
     ]
 }
 
+// Twitch
+{
+    "name": "Twitch",
+    "manaCost": "{2}{U}",
+    "typeLine": "Instant",
+    "oracleText": "You may tap or untap target artifact, creature, or land.\nDraw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Modal",
+                        "modes": [
+                            {
+                                "effect": {
+                                    "type": "TapUntap",
+                                    "target": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    }
+                                },
+                                "description": "Tap target artifact, creature, or land"
+                            },
+                            {
+                                "effect": {
+                                    "type": "TapUntap",
+                                    "target": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    },
+                                    "tap": false
+                                },
+                                "description": "Untap target artifact, creature, or land"
+                            }
+                        ],
+                        "countsAsModalSpell": false
+                    }
+                },
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "artifact|creature|land"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "99",
+        "artist": "DiTerlizzi",
+        "flavorText": "Battles are won in nuance.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/b/cba021eb-3d8b-41bf-aec4-af211e0860ad.jpg?1783946647",
+        "rulings": [
+            {
+                "date": "2010-03-01",
+                "text": "If the targeted permanent is an illegal target by the time Twitch resolves, the entire spell doesn't resolve. You don't draw a card."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Verdant Force
 {
     "name": "Verdant Force",

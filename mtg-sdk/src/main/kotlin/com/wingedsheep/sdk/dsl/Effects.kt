@@ -1024,7 +1024,9 @@ object Effects {
 
     /**
      * Destroy all permanents matching a filter using the pipeline.
-     * Correctly handles indestructible and regeneration via MoveType.Destroy.
+     * Correctly handles indestructible and regeneration via MoveType.Destroy. Every matching
+     * permanent is destroyed at once: indestructibility is read off the board before the wipe, so
+     * a lord granting indestructible (Knight Exemplar) still saves the rest when it is destroyed too.
      *
      * @param filter Which permanents to destroy
      * @param noRegenerate If true, destroyed permanents can't be regenerated
@@ -7250,7 +7252,24 @@ object Effects {
      * `AddCombatPhase then AddMainPhase` reproduces "an additional combat phase
      * followed by an additional main phase" (Aggravated Assault, All-Out Assault). CR 500.8 / 505.1a.
      */
-    val AddMainPhase: Effect = com.wingedsheep.sdk.scripting.effects.AddMainPhaseEffect
+    val AddMainPhase: Effect = com.wingedsheep.sdk.scripting.effects.AddMainPhaseEffect()
+
+    /**
+     * The extra-phase atoms anchored somewhere other than "after this phase" (CR 500.8) — World at
+     * War: "After the second main phase this turn, there's an additional combat phase followed by an
+     * additional main phase. At the beginning of that combat, …" ⇒
+     * `AddCombatPhaseAfter(ExtraPhaseAnchor.MainPhaseOfTurn(2), rider) then AddMainPhaseAfter(ExtraPhaseAnchor.MainPhaseOfTurn(2))`.
+     */
+    fun AddCombatPhaseAfter(
+        after: com.wingedsheep.sdk.scripting.effects.ExtraPhaseAnchor,
+        atBeginningOfThatCombat: Effect? = null
+    ): Effect = com.wingedsheep.sdk.scripting.effects.AddCombatPhaseEffect(
+        atBeginningOfThatCombat = atBeginningOfThatCombat, after = after
+    )
+
+    /** An extra main phase anchored like [AddCombatPhaseAfter]; see [com.wingedsheep.sdk.scripting.effects.ExtraPhaseAnchor]. */
+    fun AddMainPhaseAfter(after: com.wingedsheep.sdk.scripting.effects.ExtraPhaseAnchor): Effect =
+        com.wingedsheep.sdk.scripting.effects.AddMainPhaseEffect(after)
 
     /**
      * Insert a single additional beginning phase — untap, upkeep and draw — after this phase, still

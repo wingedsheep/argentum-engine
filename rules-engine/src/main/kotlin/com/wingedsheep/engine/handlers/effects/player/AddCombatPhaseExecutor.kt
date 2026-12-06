@@ -9,6 +9,10 @@ import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.scripting.effects.CreateDelayedTriggerEffect
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.player.AdditionalPhasesComponent
+import com.wingedsheep.engine.state.components.player.AnchoredAdditionalPhasesComponent
+import com.wingedsheep.engine.state.components.player.AnchoredPhase
+import com.wingedsheep.engine.state.components.player.MainPhasesEndedThisTurnComponent
+import com.wingedsheep.sdk.scripting.effects.ExtraPhaseAnchor
 import com.wingedsheep.engine.state.components.player.ExtraPhaseKind
 import com.wingedsheep.engine.state.components.player.QueuedPhase
 import com.wingedsheep.sdk.model.EntityId
@@ -32,16 +36,37 @@ internal fun GameState.queueAdditionalPhase(
     kind: ExtraPhaseKind,
     context: EffectContext,
     attackerRestriction: GameObjectFilter? = null,
-    beginningTrigger: DelayedTriggeredAbility? = null
+    beginningTrigger: DelayedTriggeredAbility? = null,
+    after: ExtraPhaseAnchor = ExtraPhaseAnchor.ThisPhase
 ): GameState {
-    val existing = getEntity(player)?.get<AdditionalPhasesComponent>()?.phases.orEmpty()
     val entry = QueuedPhase(
         kind, attackerRestriction, createdBy = context.sourceId, createdAt = timestamp,
         beginningTrigger = beginningTrigger
     )
-    val insertAt = existing.indexOfFirst { !it.sameCreationAs(entry) }.let { if (it < 0) existing.size else it }
-    val newPhases = existing.take(insertAt) + entry + existing.drop(insertAt)
-    return updateEntity(player) { it.with(AdditionalPhasesComponent(newPhases)) }
+    return when (after) {
+        ExtraPhaseAnchor.ThisPhase -> {
+            val existing = getEntity(player)?.get<AdditionalPhasesComponent>()?.phases.orEmpty()
+            updateEntity(player) { it.with(AdditionalPhasesComponent(existing.insertCreation(entry) { it })) }
+        }
+        // "After the Nth main phase this turn": held until that main phase ends. If it already
+        // has, the anchor is gone and no phase is added (World at War cast in a third main phase).
+        is ExtraPhaseAnchor.MainPhaseOfTurn -> {
+            val ended = getEntity(player)?.get<MainPhasesEndedThisTurnComponent>()?.count ?: 0
+            if (ended >= after.ordinal) return this
+            val existing = getEntity(player)?.get<AnchoredAdditionalPhasesComponent>()?.entries.orEmpty()
+            val held = existing.insertCreation(AnchoredPhase(after.ordinal, entry)) { it.phase }
+            updateEntity(player) { it.with(AnchoredAdditionalPhasesComponent(held)) }
+        }
+    }
+}
+
+/**
+ * Insert [entry] at the front of a most-recent-first list (CR 500.8), after the leading run of
+ * entries from the same creation so one effect's phases keep their order.
+ */
+private fun <T> List<T>.insertCreation(entry: T, phaseOf: (T) -> QueuedPhase): List<T> {
+    val insertAt = indexOfFirst { !phaseOf(it).sameCreationAs(phaseOf(entry)) }.let { if (it < 0) size else it }
+    return take(insertAt) + entry + drop(insertAt)
 }
 
 /**
@@ -70,14 +95,16 @@ class AddCombatPhaseExecutor(
             ?: return EffectResult.error(state, "No active player for AddCombatPhaseEffect")
         val rider = effect.atBeginningOfThatCombat
             ?: return EffectResult.success(
-                state.queueAdditionalPhase(activePlayer, ExtraPhaseKind.COMBAT, context, effect.attackerRestriction)
+                state.queueAdditionalPhase(
+                    activePlayer, ExtraPhaseKind.COMBAT, context, effect.attackerRestriction, after = effect.after
+                )
             )
         return delayedTriggers.schedule(
             state,
             CreateDelayedTriggerEffect(step = Step.BEGIN_COMBAT, effect = rider),
             context
         ) { s, trigger ->
-            s.queueAdditionalPhase(activePlayer, ExtraPhaseKind.COMBAT, context, effect.attackerRestriction, trigger)
+            s.queueAdditionalPhase(activePlayer, ExtraPhaseKind.COMBAT, context, effect.attackerRestriction, trigger, effect.after)
         }
     }
 }

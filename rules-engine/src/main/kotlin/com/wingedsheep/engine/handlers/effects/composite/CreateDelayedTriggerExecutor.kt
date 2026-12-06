@@ -470,7 +470,7 @@ class CreateDelayedTriggerExecutor(
         is DynamicAmount.StartingLifeTotal,
         DynamicAmount.StationCharge,
         is DynamicAmount.SubtypeEnteredUnderControlThisTurn,
-        is DynamicAmount.CardTypeEnteredUnderControlThisTurn,
+        is DynamicAmount.PermanentsEnteredUnderControlThisTurn,
         is DynamicAmount.CardTypeEnteredUnderControlLastTurn,
         is DynamicAmount.CreaturesDiedThisTurnMatching,
         DynamicAmount.TotalManaSpent,

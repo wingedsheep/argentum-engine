@@ -13,12 +13,14 @@ import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.IntentTag
 import com.wingedsheep.ai.engine.knowledge.LossShields
 import com.wingedsheep.ai.engine.knowledge.VehicleBody
+import com.wingedsheep.ai.engine.knowledge.SelfAnimation
 import com.wingedsheep.ai.engine.knowledge.Speed
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.scripting.CanBlockAdditionalForCreatureGroup
+import com.wingedsheep.sdk.scripting.CanBlockAnyNumber
 import com.wingedsheep.sdk.scripting.EntersWithCounters
 import com.wingedsheep.sdk.scripting.GrantDynamicStats
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
@@ -99,7 +101,7 @@ object AiCardRating {
         return Rating(
             limited = Limited(LimitedCardRater.explain(card), setCodes.distinct().map { setPick(card, it) }),
             board = board(card, intent),
-            intent = intent(intent, unrecognised(card, intent)),
+            intent = intent(intent, unrecognised(card, intent), SelfAnimation.body(card)),
             advisor = liveAdvisors.getAdvisor(card.name)?.let { it::class.simpleName },
         )
     }
@@ -174,7 +176,11 @@ object AiCardRating {
                     .filter { it.filter.scope == Scope.Self }
                     // A dynamic count (Kemba's Legion: one per Equipment attached) reads as one
                     // expected extra block — the card can't know what it will carry.
-                    .sumOf { if (it.dynamicCount != null) 1 else it.count }
+                    .sumOf { if (it.dynamicCount != null) 1 else it.count } +
+                    // "Can block any number of creatures" (Palace Guard): the evaluator's capped count.
+                    if (card.script.staticAbilities.any { it is CanBlockAnyNumber && it.filter.scope == Scope.Self }) {
+                        BoardPresence.ANY_NUMBER_EXTRA_BLOCKS
+                    } else 0
                 if (extraBlocks > 0) add(Part("Additional blocks", BoardPresence.extraBlockingValue(extraBlocks)))
                 if (inPlayIntent.repeatable && IntentTag.MILL in inPlayIntent.tags) {
                     add(Part("Repeatable mill", BoardPresence.MILL_ENGINE_VALUE))
@@ -241,7 +247,19 @@ object AiCardRating {
             VehicleBody.CREWABLE_SHARE * BoardPresence.creatureBodyValue(
                 vehicleP, vehicleT, card.keywords.mapTo(HashSet()) { it.name }, diminishingReturns = true,
             )
-        val readParts = if (vehicle != null) {
+        // A permanent that animates itself under a condition: [SelfAnimation]'s share of that body.
+        val animated = SelfAnimation.body(card)
+        val readParts = if (animated != null) {
+            val ability = (prior - CardIntent.UNKNOWN.staticPriorValue).coerceAtLeast(0.0)
+            val value = animated.share * BoardPresence.creatureBodyValue(
+                animated.power, animated.toughness, emptySet(), diminishingReturns = true,
+            ).coerceAtLeast(0.0)
+            listOfNotNull(
+                Part("Creature body (${animated.power}/${animated.toughness}${if (animated.conditional) ", conditional" else ""})", value,
+                    "${animated.share} × the creature it makes itself while that is off; priced as the creature once it is one"),
+                best?.takeIf { ability > 0.0 }?.let { Part(it.claim.replaceFirstChar { c -> c.uppercase() }, ability) },
+            )
+        } else if (vehicle != null) {
             val ability = (prior - CardIntent.UNKNOWN.staticPriorValue).coerceAtLeast(0.0)
             listOfNotNull(
                 Part("Vehicle body ($vehicleP/$vehicleT, crew $crew)", vehicle,
@@ -260,6 +278,7 @@ object AiCardRating {
             inPlay.anthemBonus > 0 ->
                 "Plus ${"%.2f".format(0.25 * inPlay.anthemBonus)} for each creature it pumps."
             vehicle != null -> "Crewed, it is priced as the creature it is."
+            animated != null -> "Animated, it is priced as the creature it is."
             best == null -> "The AI recognises nothing this permanent does, so it gets the generic price."
             else -> null
         }
@@ -283,13 +302,16 @@ object AiCardRating {
             (back != null && onBack.isNotEmpty() && CardIntentAnalyzer.analyze(back).tags.isEmpty())
     }
 
-    private fun intent(intent: CardIntent, unrecognised: Boolean): Intent {
+    private fun intent(intent: CardIntent, unrecognised: Boolean, animated: SelfAnimation.Body? = null): Intent {
         val facts = buildList {
+            animated?.let {
+                add("Creature body: becomes a ${it.power}/${it.toughness} creature${if (it.conditional) " (conditional)" else ""}")
+            }
             if (IntentTag.FIGHT in intent.tags) add("Its removal reach is the fighting creature's power")
             else if (intent.removalReach != null) add("Its damage answers toughness ${intent.removalReach} or less")
             intent.cardsDrawn?.let { add("Draws $it card${if (it == 1) "" else "s"} at a time") }
             if (intent.repeatableTags.isNotEmpty()) add("Can pay off more than once")
-            if (intent.anthemBonus > 0) add("Gives each of your creatures +${intent.anthemBonus} total P/T")
+            if (intent.anthemBonus > 0) add("Gives each creature it covers +${intent.anthemBonus} total P/T")
             if (intent.pumpToughness > 0) add("A trick that adds ${intent.pumpToughness} toughness until end of turn")
             intent.counterTax?.let { add("A soft counter: the caster can pay {$it}") }
             if (intent.entersTapped) add("Always enters tapped")
@@ -343,13 +365,17 @@ object AiCardRating {
         IntentTag.TRIGGER_LOCK to "Locks out enter/dies triggers",
         IntentTag.ACTIVATION_LOCK to "Locks out activated abilities",
         IntentTag.COUNTER_LOCK to "Stops counters being put on players or permanents",
+        IntentTag.SEARCH_LOCK to "Stops opponents searching libraries",
         IntentTag.LIFEGAIN_LOCK to "Locks out opponents' life gain",
+        IntentTag.PREVENTION_LOCK to "Stops damage being prevented",
         IntentTag.DRAW_LOCK to "Caps opponents' card draw",
         IntentTag.CAST_CAP to "Caps how many spells opponents cast each turn",
         IntentTag.TOKEN_THEFT to "Takes opponents' tokens",
         IntentTag.DISCARD_SHIELD to "Keeps cards an effect discards",
         IntentTag.GAME_WIN to "Wins the game outright",
+        IntentTag.GAME_END_DENIAL to "Can't win / opponents can't lose while out",
         IntentTag.EXTRA_TURN to "Takes an extra turn",
+        IntentTag.EXTRA_COMBAT to "Gets an extra combat",
         IntentTag.TURN_CONTROL to "Controls an opponent's next turn",
         IntentTag.FREE_SPELL to "Casts spells for free",
         IntentTag.HIDDEN_INFO to "Shows hidden information",

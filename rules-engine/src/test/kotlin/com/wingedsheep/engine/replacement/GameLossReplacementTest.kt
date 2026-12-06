@@ -55,7 +55,7 @@ class GameLossReplacementTest : FunSpec({
         typeLine = "Artifact Creature — Angel"
         power = 2
         toughness = 2
-        staticAbility { ability = GrantCantLoseGame }
+        staticAbility { ability = GrantCantLoseGame() }
     }
     val loseThirty = card("Lossward Lifeloss") {
         manaCost = "{0}"; typeLine = "Instant"

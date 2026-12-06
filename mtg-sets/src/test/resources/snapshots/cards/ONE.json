@@ -9838,9 +9838,9 @@
                 "interveningIf": {
                     "type": "Compare",
                     "left": {
-                        "type": "CardTypeEnteredUnderControlThisTurn",
+                        "type": "PermanentsEnteredUnderControlThisTurn",
                         "player": "You",
-                        "cardType": "ARTIFACT"
+                        "filter": "artifact"
                     },
                     "operator": "GTE",
                     "right": {

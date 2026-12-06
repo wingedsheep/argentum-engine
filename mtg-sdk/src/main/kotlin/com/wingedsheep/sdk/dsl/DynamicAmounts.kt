@@ -167,8 +167,8 @@ object DynamicAmounts {
     /** The amount of mana from snow sources ("{S}") spent to cast this (CR 107.4h). */
     fun snowManaSpent(): DynamicAmount = DynamicAmount.SnowManaSpent
 
-    /** The amount of unspent mana in [player]'s pool. */
-    fun unspentMana(player: Player): DynamicAmount = DynamicAmount.UnspentMana(player)
+    /** The amount of unspent mana in [player]'s pool — only mana of [color] when one is given. */
+    fun unspentMana(player: Player, color: Color? = null): DynamicAmount = DynamicAmount.UnspentMana(player, color)
 
     /** The greatest number of creatures [player] controls that share a creature type. */
     fun largestSharedCreatureTypeCount(player: Player = Player.You): DynamicAmount =
@@ -814,6 +814,14 @@ object DynamicAmounts {
     // =========================================================================
 
     /**
+     * The number of times the spell that fired this trigger was kicked (multikicker count, or the
+     * number of kicker costs paid) — Rumbling Aftershocks' "equal to the number of times that spell
+     * was kicked". Frozen as the trigger fires.
+     */
+    fun timesTriggeringSpellWasKicked(): DynamicAmount =
+        DynamicAmount.ContextProperty(ContextPropertyKey.TIMES_TRIGGERING_SPELL_WAS_KICKED)
+
+    /**
      * "X" — the value chosen for `{X}` on the spell that fired a spell-cast trigger (CR 601.2b).
      * Read inside the payoff of a `youCastSpell(requires = setOf(SpellCastPredicate.HasXInCost))`
      * trigger; e.g. Geometer's Arthropod "look at the top X cards of your library." `0` outside a
@@ -1061,14 +1069,17 @@ object DynamicAmounts {
         DynamicAmount.SubtypeEnteredUnderControlThisTurn(player, setOf(subtype), excludeTriggeringEntity, excludeSource)
 
     /**
-     * "The number of [cardType]s that entered the battlefield under [player]'s control this turn"
-     * (Malcator, Purity Overseer — "three or more artifacts entered … this turn", as a `Compare`).
-     * Counts entries even after the permanent has left or stopped having the type.
+     * "The number of [filter] permanents that entered the battlefield under [player]'s control this
+     * turn", matched as each entered (Malcator, Purity Overseer — "three or more artifacts entered …
+     * this turn" is `Artifact`, as a `Compare`; Permafrost Trap — "an opponent had a green creature
+     * enter the battlefield under their control this turn" is `Creature.withColor(GREEN)` over
+     * [Player.EachOpponent], `>= 1`). Counts entries even after the permanent has left or stopped
+     * matching. See [DynamicAmount.PermanentsEnteredUnderControlThisTurn].
      */
-    fun cardTypeEnteredUnderControlThisTurn(
-        cardType: com.wingedsheep.sdk.core.CardType,
+    fun permanentsEnteredUnderControlThisTurn(
+        filter: GameObjectFilter,
         player: Player = Player.You
-    ): DynamicAmount = DynamicAmount.CardTypeEnteredUnderControlThisTurn(player, cardType)
+    ): DynamicAmount = DynamicAmount.PermanentsEnteredUnderControlThisTurn(player, filter)
 
     /**
      * "The number of [cardType]s that entered the battlefield under [player]'s control last turn" —

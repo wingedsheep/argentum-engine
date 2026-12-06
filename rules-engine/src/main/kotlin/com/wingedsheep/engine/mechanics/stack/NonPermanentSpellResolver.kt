@@ -128,7 +128,8 @@ internal class NonPermanentSpellResolver(
         val splicedRequirementCount = spellComponent.splicedCardNames.sumOf { name ->
             cardRegistry.getCard(name)?.script?.targetRequirements?.size ?: 0
         }
-        val allTargetRequirements = state.getEntity(spellId)?.get<TargetsComponent>()?.targetRequirements ?: emptyList()
+        val recordedTargets = state.getEntity(spellId)?.get<TargetsComponent>()
+        val allTargetRequirements = recordedTargets?.targetRequirements ?: emptyList()
         val splicedSlotCount = SpliceCasts
             .splicedTargetSlotCounts(spellComponent.splicedCardNames, cardRegistry, allTargetRequirements).sum()
         val spliceEntries = buildSpliceEntries(spellComponent, allTargetRequirements, alignedTargets.takeLast(splicedSlotCount))
@@ -150,7 +151,11 @@ internal class NonPermanentSpellResolver(
                 if (splicedSlotCount == 0) targets else mainAlignedTargets.filterNotNull()
             val context = buildSpellEffectContext(
                 state, spellId, spellComponent, resolvedCardDef, mainTargets, mainAlignedTargets, targetRequirements
-            )
+            ).let { ctx ->
+                if (recordedTargets == null) ctx
+                else ctx.copy(pipeline = ctx.pipeline.copy(referenceOnlyTargets = EffectContext.buildReferenceOnlyTargets(
+                    state, targetRequirements, recordedTargets, mainAlignedTargets)))
+            }
 
             val finishing = FinishResolvingSpellContinuation(
                 spellObject = state.objectRef(spellId)!!,
@@ -801,10 +806,14 @@ internal class NonPermanentSpellResolver(
     }
 
     /**
-     * Rebound (CR 702.88): a spell has rebound if the printed keyword is on its card definition
-     * or the keyword was granted to this stack object (Ojer Pakpatiq via GrantKeywordToSpellEffect,
-     * stored on [SpellGrantedKeywordsComponent]). Only matters for a spell cast from hand — the
-     * caller gates on [com.wingedsheep.engine.state.components.stack.SpellOnStackComponent.castFromZone].
+     * Rebound (CR 702.88): a spell has rebound if the printed keyword is on its card definition,
+     * the keyword was granted to this stack object (Ojer Pakpatiq via GrantKeywordToSpellEffect,
+     * stored on [SpellGrantedKeywordsComponent]), or a permanent its controller controls grants it
+     * statically via [com.wingedsheep.sdk.scripting.GrantKeywordToOwnSpells] (Cast Through Time:
+     * "Instant and sorcery spells you control have rebound."). The static grant is read here, as the
+     * spell resolves, so a granter that left the battlefield before then no longer gives rebound.
+     * Only matters for a spell cast from hand — the caller gates on
+     * [com.wingedsheep.engine.state.components.stack.SpellOnStackComponent.castFromZone].
      */
     private fun spellHasRebound(
         state: GameState,
@@ -812,9 +821,15 @@ internal class NonPermanentSpellResolver(
         cardDef: com.wingedsheep.sdk.model.CardDefinition?
     ): Boolean {
         if (cardDef?.keywords?.contains(com.wingedsheep.sdk.core.Keyword.REBOUND) == true) return true
-        val granted = state.getEntity(spellId)
-            ?.get<com.wingedsheep.engine.state.components.stack.SpellGrantedKeywordsComponent>()
-        return granted?.keywords?.contains(com.wingedsheep.sdk.core.Keyword.REBOUND.name) == true
+        val container = state.getEntity(spellId) ?: return false
+        val granted = container.get<com.wingedsheep.engine.state.components.stack.SpellGrantedKeywordsComponent>()
+        if (granted?.keywords?.contains(com.wingedsheep.sdk.core.Keyword.REBOUND.name) == true) return true
+        if (cardDef == null) return false
+        val controllerId = container.get<com.wingedsheep.engine.state.components.identity.ControllerComponent>()?.playerId
+            ?: container.get<SpellOnStackComponent>()?.casterId
+            ?: return false
+        return com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver(cardRegistry)
+            .findGrant(state, controllerId, cardDef, com.wingedsheep.sdk.core.Keyword.REBOUND, spellId) != null
     }
 
     /**

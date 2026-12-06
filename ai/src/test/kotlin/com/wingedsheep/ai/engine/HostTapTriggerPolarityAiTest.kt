@@ -8,6 +8,8 @@ import com.wingedsheep.ai.engine.knowledge.TargetPolarityAnalyzer
 import com.wingedsheep.mtg.sets.definitions.lea.cards.PsychicVenom
 import com.wingedsheep.mtg.sets.definitions.roe.cards.ContaminatedGround
 import com.wingedsheep.mtg.sets.definitions.rtr.cards.ChronicFlooding
+import com.wingedsheep.mtg.sets.definitions.som.cards.HandOfThePraetors
+import com.wingedsheep.mtg.sets.definitions.som.cards.RelicPutrescence
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
@@ -38,5 +40,16 @@ class HostTapTriggerPolarityAiTest : FunSpec({
     test("Contaminated Ground reads fully") {
         val reading = AiReadingAudit.read(ContaminatedGround)
         withClue("$reading") { reading.readFully shouldBe true }
+    }
+
+    test("an Aura poisoning its host's controller on tap reads harmful (Relic Putrescence)") {
+        TargetPolarityAnalyzer.forSpell(RelicPutrescence) shouldBe listOf(TargetPolarity.HARMFUL)
+        val reading = AiReadingAudit.read(RelicPutrescence)
+        withClue("$reading") { reading.readFully shouldBe true }
+    }
+
+    test("a poison counter on an opponent is a clock on that player") {
+        CardIntentAnalyzer.analyze(RelicPutrescence).tags shouldContain IntentTag.DAMAGE_TO_PLAYERS
+        CardIntentAnalyzer.analyze(HandOfThePraetors).tags shouldContain IntentTag.DAMAGE_TO_PLAYERS
     }
 })

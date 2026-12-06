@@ -15,6 +15,7 @@ import type {
 import type { AdditionalCostInfo } from '@/types/messages'
 import { TAP_FOR_GENERIC_LABEL_IMPROVISE, TAP_FOR_GENERIC_LABEL_WATERBEND } from '@/types'
 import { materializeX, parseManaCost } from '@/utils/manaCost'
+import { announcedX, describeWithX, reachableUnderX } from './xTargetCount'
 import type {
   PipelinePhase,
   PhaseResult,
@@ -1276,13 +1277,7 @@ export function enterPhase(
       // enumerates targets permissively because X is unbound at enumeration time.
       // Once X has been chosen (cast-time or activation-time), narrow the candidate
       // list to creatures whose mana value the chosen X actually covers.
-      const chosenX: number | null = (() => {
-        if (gameState == null) return null
-        if (action.type === 'CastSpell' || action.type === 'ActivateAbility' || action.type === 'TurnFaceUp') {
-          return typeof action.xValue === 'number' ? action.xValue : null
-        }
-        return null
-      })()
+      const chosenX: number | null = gameState == null ? null : announcedX(action)
       const filterByX = (
         ids: readonly EntityId[],
         constrained: boolean | undefined,
@@ -1349,9 +1344,7 @@ export function enterPhase(
         exact && chosenX != null ? chosenX : Math.min(staticMin, max)
       // "Select up to X target creatures" reads "up to 2" once X is announced.
       const withChosenX = (description: string, constrained: boolean | undefined): string =>
-        constrained && chosenX != null
-          ? description.replace(/\bX\b/, String(chosenX))
-          : description
+        describeWithX(description, constrained, chosenX)
       // Name the spell the targets are for — "for Catlike Curiosity (Disturb)". The banner is all
       // the player sees once the menu closes, and the server's description is the one place that
       // names the face actually being cast (a disturb or modal-DFC back, CR 712.8c) and how.
@@ -1368,7 +1361,10 @@ export function enterPhase(
         )
         store.startTargeting({
           action,
-          validTargets: applyXFilters(firstReq.validTargets, firstReq.xConstrainsManaValue, firstReq.xConstrainsPower, firstReq.xConstrainsManaValueExactly),
+          validTargets: reachableUnderX(
+            applyXFilters(firstReq.validTargets, firstReq.xConstrainsManaValue, firstReq.xConstrainsPower, firstReq.xConstrainsManaValueExactly),
+            actionInfo.targetRequirements, 0, [], chosenX,
+          ),
           selectedTargets: [],
           selectionGroups: firstReq.selectionGroups ?? null,
           exclusiveGroups: firstReq.exclusiveGroups ?? null,

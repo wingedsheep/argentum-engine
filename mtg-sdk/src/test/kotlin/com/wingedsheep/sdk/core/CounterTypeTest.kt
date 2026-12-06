@@ -139,7 +139,7 @@ class CounterTypeTest : DescribeSpec({
             CounterType.PROMOTION, CounterType.PREY, CounterType.UNITY,
             CounterType.VELOCITY, CounterType.FEEDING, CounterType.ISOLATION,
             CounterType.CRYSTAL, CounterType.MANIFESTATION, CounterType.BLAZE,
-            CounterType.FILIBUSTER, CounterType.EYEBALL)
+            CounterType.FILIBUSTER, CounterType.EYEBALL, CounterType.AWAKENING)
 
         /** The values of the retired `object Counters` string constants, verbatim. */
         val LEGACY_SPELLINGS: Map<CounterType, String> = mapOf(
@@ -174,7 +174,7 @@ class CounterTypeTest : DescribeSpec({
             CounterType.BLOODSTAIN to "bloodstain", CounterType.BLOOD to "blood", CounterType.SOUL to "soul",
             CounterType.DIVINITY to "divinity", CounterType.OMEN to "omen", CounterType.SUSPECT to "suspect",
             CounterType.DOOM to "doom", CounterType.POSSESSION to "possession", CounterType.FIRE to "fire",
-            CounterType.CONQUEROR to "conqueror", CounterType.NET to "net", CounterType.LANDMARK to "landmark",
+            CounterType.CONQUEROR to "conqueror", CounterType.NET to "net", CounterType.LANDMARK to "landmark", CounterType.LEVEL to "level",
             CounterType.DREAD to "dread", CounterType.INCUBATION to "incubation",
             CounterType.FELLOWSHIP to "fellowship", CounterType.BORE to "bore", CounterType.POINT to "point",
             CounterType.WISH to "wish", CounterType.REVIVAL to "revival", CounterType.INGENUITY to "ingenuity",

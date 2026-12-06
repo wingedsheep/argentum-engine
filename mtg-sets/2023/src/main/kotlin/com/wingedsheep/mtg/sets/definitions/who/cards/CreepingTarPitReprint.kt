@@ -13,7 +13,7 @@ val CreepingTarPitReprint = Printing(
     collectorNumber = "267",
     scryfallId = "254a6531-7cf7-4c74-9050-65fe4b273744",
     artist = "Nino Is",
-    imageUri = "https://cards.scryfall.io/normal/front/2/5/254a6531-7cf7-4c74-9050-65fe4b273744.jpg",
+    imageUri = "https://cards.scryfall.io/normal/front/2/5/254a6531-7cf7-4c74-9050-65fe4b273744.jpg?1783914584",
     releaseDate = "2023-10-13",
     rarity = Rarity.RARE,
 )

@@ -13,7 +13,7 @@ val CelestialColonnadeReprint = Printing(
     collectorNumber = "260",
     scryfallId = "f5d71183-509f-40b8-85af-8f118cad5c13",
     artist = "Nadia Hurianova",
-    imageUri = "https://cards.scryfall.io/normal/front/f/5/f5d71183-509f-40b8-85af-8f118cad5c13.jpg",
+    imageUri = "https://cards.scryfall.io/normal/front/f/5/f5d71183-509f-40b8-85af-8f118cad5c13.jpg?1783914589",
     releaseDate = "2023-10-13",
     rarity = Rarity.RARE,
 )

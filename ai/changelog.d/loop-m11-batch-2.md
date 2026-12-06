@@ -1,0 +1,1 @@
+- #5011 The AI aims "any number of target players gain life" (Hunters' Feast) only at itself, reads a granted "sacrifice this creature" trigger as a curse (Necrotic Plague goes on opponents' creatures), and values "players can't gain life" / "damage can't be prevented" statics as locks (Leyline of Punishment, Sunspine Lynx, Sulfuric Vortex)

@@ -55,6 +55,8 @@ import com.wingedsheep.engine.state.components.player.InAdditionalCombatPhaseCom
 import com.wingedsheep.engine.state.components.player.InAdditionalBeginningPhaseComponent
 import com.wingedsheep.engine.state.components.player.InsertedPhasesResumeComponent
 import com.wingedsheep.engine.state.components.player.CombatPhaseEndedThisTurnComponent
+import com.wingedsheep.engine.state.components.player.AnchoredAdditionalPhasesComponent
+import com.wingedsheep.engine.state.components.player.MainPhasesEndedThisTurnComponent
 import com.wingedsheep.engine.state.components.player.AdditionalEndStepsComponent
 import com.wingedsheep.engine.state.components.player.AdditionalUpkeepStepsAfterStepComponent
 import com.wingedsheep.engine.state.components.player.UpkeepStepEndedThisTurnComponent
@@ -62,6 +64,7 @@ import com.wingedsheep.engine.state.components.player.InAdditionalEndStepCompone
 import com.wingedsheep.engine.state.components.player.CantActivateLoyaltyAbilitiesComponent
 import com.wingedsheep.engine.state.components.player.CantCastSpellsComponent
 import com.wingedsheep.engine.state.components.player.CantSearchLibrariesComponent
+import com.wingedsheep.engine.state.components.player.IgnoresStaticEffectsComponent
 import com.wingedsheep.engine.state.components.player.CantCastFromNonHandZonesComponent
 import com.wingedsheep.engine.state.components.player.CantGainLifeComponent
 import com.wingedsheep.engine.state.components.player.CantGetCountersComponent
@@ -860,6 +863,8 @@ class CleanupPhaseManager(
                 result = result
                     .without<InsertedPhasesResumeComponent>()
                     .without<CombatPhaseEndedThisTurnComponent>()
+                    .without<MainPhasesEndedThisTurnComponent>()
+                    .without<AnchoredAdditionalPhasesComponent>()
                 // Clear any leftover additional-end-step state. The count is normally drained by the
                 // TurnManager, but a turn could end with the marker still set (it persists across the
                 // extra end steps so IsFirstEndStepOfTurn keeps reading false); reset both so the next
@@ -940,6 +945,10 @@ class CleanupPhaseManager(
                     }
                     result = if (remaining.isEmpty()) result.without<CantCastSpellsComponent>()
                         else result.with(cantCast.copy(restrictions = remaining))
+                }
+                // "Ignore this effect until end of turn" (CR 116.2d) ends with the turn.
+                if (result.has<IgnoresStaticEffectsComponent>()) {
+                    result = result.without<IgnoresStaticEffectsComponent>()
                 }
                 val cantSearch = result.get<CantSearchLibrariesComponent>()
                 if (cantSearch?.removeOn == PlayerEffectRemoval.EndOfTurn) {
