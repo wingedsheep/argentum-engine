@@ -63,29 +63,21 @@ class GiveControlToTargetPlayerExecutor : EffectExecutor<GiveControlToTargetPlay
               targetId in floating.effect.affectedEntities)
         }
 
-        // The default controller — who controls the permanent once every control-changing effect
-        // has ended.
-        val baseControllerId = targetContainer.get<ControllerComponent>()?.playerId
         val controlChanges = currentControllerId != newControllerId
 
-        // A new control effect is created whenever the new controller isn't the default one — even
-        // when they already control the permanent through some other, possibly temporary, effect.
-        // It's a fresh timestamp in layer 2, so it outlasts that effect: targeting yourself and a
-        // creature you hold with Act of Treason with Bazaar Trader keeps it indefinitely (Bazaar
-        // Trader 2010-03-01 ruling). Only when the default controller already is the new one is the
-        // effect a no-op worth skipping.
-        val withControl = if (controlChanges || baseControllerId != newControllerId) {
-            state.copy(floatingEffects = filteredEffects)
-                .addFloatingEffect(
-                    layer = Layer.CONTROL,
-                    modification = SerializableModification.ChangeController(newControllerId),
-                    affectedEntities = setOf(targetId),
-                    duration = effect.duration,
-                    context = context.copy(controllerId = newControllerId)
-                )
-        } else {
-            state.copy(floatingEffects = filteredEffects)
-        }
+        // The control effect is created even when the new controller already controls the
+        // permanent: it is a fresh layer-2 timestamp, so it outlasts whatever effect gave them
+        // control. Targeting yourself and a creature you hold with Act of Treason with Bazaar
+        // Trader keeps it indefinitely (Bazaar Trader 2010-03-01 ruling) — including when that
+        // Act of Treason only won back a creature an opponent's Control Magic had taken.
+        val withControl = state.copy(floatingEffects = filteredEffects)
+            .addFloatingEffect(
+                layer = Layer.CONTROL,
+                modification = SerializableModification.ChangeController(newControllerId),
+                affectedEntities = setOf(targetId),
+                duration = effect.duration,
+                context = context.copy(controllerId = newControllerId)
+            )
 
         // Rule 302.6: summoning sickness only when control actually moves — a player who already
         // controls the permanent has had it continuously since their turn began.
@@ -96,6 +88,9 @@ class GiveControlToTargetPlayerExecutor : EffectExecutor<GiveControlToTargetPlay
         } else {
             withControl
         }
+
+        // No event when control doesn't move: "if they do" riders read it as a real change.
+        if (!controlChanges) return EffectResult.success(newState)
 
         val events = listOf(
             ControlChangedEvent(

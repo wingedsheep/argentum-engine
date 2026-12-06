@@ -100,16 +100,14 @@ class BazaarTraderScenarioTest : FunSpec({
         d.controller(courser) shouldBe d.player2
     }
 
-    test("targeting yourself and a permanent you already own changes nothing") {
+    test("targeting yourself and a permanent you already control gives it no summoning sickness") {
         val d = driver()
         d.removeSummoningSickness(d.putCreatureOnBattlefield(d.player1, "Bazaar Trader"))
         val courser = d.putCreatureOnBattlefield(d.player1, "Centaur Courser")
         d.removeSummoningSickness(courser)
-        val effectsBefore = d.state.floatingEffects.size
 
         d.trade(d.player1, courser)
         d.controller(courser) shouldBe d.player1
-        d.state.floatingEffects.size shouldBe effectsBefore
         d.state.getEntity(courser)!!.has<SummoningSicknessComponent>().shouldBeFalse()
     }
 })

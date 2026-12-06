@@ -15,8 +15,8 @@ import com.wingedsheep.sdk.dsl.Targets
  *
  * The control change has no duration (`Duration.Permanent`). Targeting yourself and a permanent you
  * only hold temporarily (Act of Treason) still creates a new, lasting control effect, so you keep
- * it after the temporary one ends — `GiveControlToTargetPlayerExecutor` adds the effect whenever the
- * new controller isn't the permanent's default one.
+ * it after the temporary one ends — `GiveControlToTargetPlayerExecutor` always adds a fresh
+ * layer-2 effect.
  */
 val BazaarTrader = card("Bazaar Trader") {
     manaCost = "{1}{R}"
