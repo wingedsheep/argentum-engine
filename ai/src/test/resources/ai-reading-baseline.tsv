@@ -2802,6 +2802,7 @@ Calamity of Cinders
 Calamity's Wake	timing: CantCastSpellsEffect
 Calamity, Galloping Inferno
 Calciderm
+Calcite Snapper
 Calculated Dismissal
 Caldaia Strongarm
 Caldera Hellion
@@ -6182,6 +6183,7 @@ Enchantment Alteration	intent: AttachToChosenHostEffect; polarity: AttachToChose
 Enchantress's Presence
 Encircling Fissure
 Enclave Cryptologist
+Enclave Elite
 Encounter the Unknown
 Encouraging Aviator
 Encroaching Dragonstorm
@@ -7616,7 +7618,7 @@ Funeral Rites
 Funeral Room // Awakening Hall
 Fungal Bloom	intent: AddCountersEffect; polarity: AddCountersEffect
 Fungal Colossus
-Fungal Fortitude	intent: MoveToZoneEffect
+Fungal Fortitude
 Fungal Infection
 Fungal Plots
 Fungal Rebirth
@@ -8986,6 +8988,7 @@ Halcyon Glaze
 Half-Elf Monk
 Halfdane	polarity: SetBaseStatsEffect
 Halimar Depths
+Halimar Excavator
 Halimar Tidecaller
 Halimar Wavewatch
 Haliya, Ascendant Cadet
@@ -10716,6 +10719,7 @@ Jwar Isle Avenger
 Jwar Isle Refuge
 Jwari Disruption
 Jwari Scuttler
+Jwari Shapeshifter
 K'rrik, Son of Yawgmoth
 K'un-Lun Warrior
 Ka-Zar of the Savage Land
@@ -13341,6 +13345,7 @@ Myriad Construct
 Myriad Landscape
 Myrsmith
 Mysidian Elder
+Mysteries of the Deep
 Mysterio's Phantasm
 Mysterio, Master of Illusion
 Mysterious Egg
@@ -15473,6 +15478,7 @@ Queen's Bay Paladin
 Queen's Bay Soldier
 Queen's Commission
 Quench
+Quest for Ula's Temple
 Quest for the Necropolis
 Questing Beast
 Questing Druid
@@ -17535,6 +17541,7 @@ Sejiri Shelter
 Sejiri Steppe
 Sela, Tal Shiar Paradox
 Select for Inspection
+Selective Memory
 Selective Snare
 Selesnya Charm
 Selesnya Cluestone
@@ -18859,6 +18866,7 @@ Speed, Young Avenger	intent: GrantCantBeBlockedExceptByEffect
 Speedball, New Warrior
 Speedway Fanatic
 Spell Blast
+Spell Contortion
 Spell Pierce
 Spell Queller	intent: ExileTargetSpellEffect
 Spell Rupture
@@ -20445,6 +20453,7 @@ Tezzeret, Cruel Captain
 Tezzeret, Cruel Machinist	intent: Pipeline(hand→battlefield)
 Tezzeret, Master of Metal
 Tezzeret, Master of the Bridge
+Thada Adel, Acquisitor
 Thalakos Seer
 Thalakos Sentry
 Thalia and The Gitrog Monster
@@ -21354,6 +21363,7 @@ Treason of Isengard
 Treasure Chest
 Treasure Cruise
 Treasure Dredger
+Treasure Hunt
 Treasure Hunter
 Treasure Keeper
 Treasure Mage
@@ -21599,6 +21609,7 @@ Twisted Landscape
 Twisted Riddlekeeper
 Twisted Sewer-Witch
 Twists and Turns
+Twitch
 Twitching Doll
 Two-Headed Cerberus
 Two-Headed Giant	intent: FlipTwoCoinsEffect
@@ -22073,6 +22084,7 @@ Vantress Gargoyle
 Vantress Paladin
 Vantress Transmuter
 Vapor Snag
+Vapor Snare
 Vaporkin
 Vaporous Djinn
 Variable Chaser
@@ -22557,6 +22569,7 @@ Vote Out
 Vow to Erebor
 Voyage Home
 Voyage's End
+Voyager Drake
 Voyager Glidecar
 Voyager Quickwelder
 Voyager Staff
@@ -22623,6 +22636,7 @@ Walk with the Ancestors
 Walk-In Closet // Forgotten Cellar	intent: GrantReplacementEffectEffect; intent: GrantStaticAbilityEffect
 Walker of the Grove
 Walker of the Wastes
+Walking Atlas
 Walking Ballista
 Walking Bulwark
 Walking Corpse
@@ -23162,6 +23176,7 @@ Wind Drake
 Wind Sail
 Wind Spirit
 Wind Strider
+Wind Zendikon
 Wind-Kin Raiders
 Wind-Scarred Crag
 Windborn Muse
