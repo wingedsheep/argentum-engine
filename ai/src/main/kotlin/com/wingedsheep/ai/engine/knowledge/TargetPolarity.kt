@@ -1218,7 +1218,9 @@ object TargetPolarityAnalyzer {
      * is a loss, so the slot is harmful whenever what they suffer for not paying is, or when the
      * suffer is only a gift to our controller (Indulgent Tormentor's draw); a branch choice
      * is harmful when every branch read on that player hurts them (an unread branch — a discard
-     * pipeline — doesn't make it a gift). Null when the shape isn't one, or its reading isn't known.
+     * pipeline — doesn't make it a gift). An unless-clause an opponent named without a slot pays
+     * ("unless an opponent pays {2}", Scarwood Bandits) is a tax on our payoff: its slots read as the
+     * suffer reads them. Null when the shape isn't one, or its reading isn't known.
      */
     private fun punisherReading(
         leaf: Effect,
@@ -1252,7 +1254,7 @@ object TargetPolarityAnalyzer {
     /** An opponent named without a target slot: "an opponent", "that creature's controller" off an opponent's trigger. */
     private fun EffectTarget.isAnOpponent(): Boolean =
         this == EffectTarget.ControllerOfTriggeringEntity ||
-            (this is EffectTarget.PlayerRef && player in CardIntentAnalyzer.OPPONENT_PLAYERS)
+            (this is EffectTarget.PlayerRef && (player in CardIntentAnalyzer.OPPONENT_PLAYERS || player == Player.ControllerOfTriggeringEntity))
 
     /** Whether every payoff leaf of [effect] is a known gift to the ability's controller ([controllerPolarity]). */
     private fun servesController(effect: Effect): Boolean =

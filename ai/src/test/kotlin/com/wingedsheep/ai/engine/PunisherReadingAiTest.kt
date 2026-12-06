@@ -57,6 +57,9 @@ class PunisherReadingAiTest : ScenarioTestBase() {
             withClue("Kazuul, Tyrant of the Cliffs: the Ogre an attacker's controller may pay {3} to stop is a token maker") {
                 CardIntentAnalyzer.analyze(cardRegistry.requireCard("Kazuul, Tyrant of the Cliffs")).tags shouldContain IntentTag.TOKEN_MAKER
             }
+            withClue("Elesh Norn: a damage source's controller loses 2 life unless they pay {1} — a drain either way") {
+                CardIntentAnalyzer.analyze(cardRegistry.requireCard("Elesh Norn")).tags shouldContain IntentTag.DAMAGE_TO_PLAYERS
+            }
         }
 
         test("the target of an opponent-taxed payoff reads as the payoff does") {
