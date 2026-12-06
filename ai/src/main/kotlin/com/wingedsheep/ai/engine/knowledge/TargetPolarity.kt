@@ -1240,11 +1240,19 @@ object TargetPolarityAnalyzer {
                     else -> null
                 }
             }
+            // "Unless an opponent pays {2}, gain control of target artifact" (Scarwood Bandits): an
+            // opponent's tax on our payoff. Paid or not, the slots are the suffer's, read as it reads them.
+            leaf is PayOrSufferEffect && leaf.player.isAnOpponent() -> readings(leaf.suffer).takeIf { it.isNotEmpty() }
             leaf is ChooseActionEffect && !EffectWalker.choosesOwnBranch(leaf) && leaf.player.isSlot() ->
                 leaf.choices.flatMap { readings(it.effect) }.takeIf { hurts(it, leaf.player) }
             else -> null
         }
     }
+
+    /** An opponent named without a target slot: "an opponent", "that creature's controller" off an opponent's trigger. */
+    private fun EffectTarget.isAnOpponent(): Boolean =
+        this == EffectTarget.ControllerOfTriggeringEntity ||
+            (this is EffectTarget.PlayerRef && player in CardIntentAnalyzer.OPPONENT_PLAYERS)
 
     /** Whether every payoff leaf of [effect] is a known gift to the ability's controller ([controllerPolarity]). */
     private fun servesController(effect: Effect): Boolean =

@@ -1279,8 +1279,8 @@ object AiReadingAudit {
         // "Sacrifice it unless you pay {1}{U}" (an upkeep cost, a land's "sacrifice it unless you pay {1}") is a drawback its
         // controller chooses to pay or take: no target, nothing to hold, and whether to pay is the
         // simulation's call when the trigger resolves. A suffer that needs no intent of its own (life
-        // loss, damage to a player) needs none behind an "unless" either, whoever pays. An opponent
-        // paying to stop *our* payoff (Rhystic Study's draw) stays flagged.
+        // loss, damage to a player) needs none behind an "unless" either, whoever pays. An opponent's
+        // mana tax on *our* payoff (Rhystic Study's draw) is read by CardIntentAnalyzer as that payoff.
         if (leaf is PayOrSufferEffect) {
             val paidByController = leaf.player == EffectTarget.Controller || leaf.player == EffectTarget.PlayerRef(Player.You)
             // Scry/surveil needsNoIntent only because CardIntentAnalyzer reads them, and nothing reads inside a suffer.
