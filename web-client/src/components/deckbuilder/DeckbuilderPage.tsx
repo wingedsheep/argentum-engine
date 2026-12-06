@@ -1140,27 +1140,35 @@ export function DeckbuilderPage() {
     navigate(`/deckbuilder/${id}${searchSuffix()}`, { replace: true })
   }
 
-  // An account deck loads with no local id (`activeDeckId` stays null), so the deck it is is found the
-  // way Save finds it: signed in, Save upserts the account deck sharing the working name, so Delete
-  // removes that same deck.
+  // Signed in, Save upserts the account deck sharing the working name, so that deck is the one being
+  // edited — whether it was loaded from the account (no local id: `activeDeckId` stays null) or from a
+  // browser-local copy of the same name (which the unified library hides behind the account deck).
+  // Delete removes that same deck.
   const activeCloudDeck = useMemo(() => {
-    if (activeDeckId || !isLoggedIn) return null
+    if (!isLoggedIn) return null
     const name = deckName.trim().toLowerCase()
     if (!name) return null
     return browserDecks.find((d) => d.online && d.name.toLowerCase() === name) ?? null
-  }, [activeDeckId, isLoggedIn, deckName, browserDecks])
+  }, [isLoggedIn, deckName, browserDecks])
   const canDeleteDeck = !!activeDeckId || activeCloudDeck !== null
 
-  const handleDelete = () => {
-    if (activeDeckId) {
+  const handleDelete = async () => {
+    if (!activeCloudDeck) {
+      if (!activeDeckId) return
       if (!window.confirm(`Delete "${deckName}"?`)) return
       deleteDeck(activeDeckId)
       handleNew()
       return
     }
-    if (!activeCloudDeck) return
     if (!window.confirm(`Delete "${activeCloudDeck.name}" from your account?`)) return
-    void removeUnifiedDeck(activeCloudDeck)
+    try {
+      await removeUnifiedDeck(activeCloudDeck)
+    } catch {
+      flashSave('Delete failed')
+      return
+    }
+    // The same-named local copy would otherwise resurface in the library once the account deck is gone.
+    if (activeDeckId) deleteDeck(activeDeckId)
     handleNew()
   }
 
@@ -1845,7 +1853,7 @@ export function DeckbuilderPage() {
         <SavedDecksBrowser
           decks={browserDecks}
           catalog={catalogIndex}
-          activeDeckId={activeDeckId ?? activeCloudDeck?.id ?? null}
+          activeDeckId={activeCloudDeck?.id ?? activeDeckId}
           onClose={() => setDecksBrowserOpen(false)}
           onLoad={handleLoadSaved}
           onRename={handleRenameSaved}
