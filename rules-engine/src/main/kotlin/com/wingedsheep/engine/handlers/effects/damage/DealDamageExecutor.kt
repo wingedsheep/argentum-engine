@@ -148,6 +148,7 @@ class DealDamageExecutor(
             EffectTarget.Self -> references.source
             EffectTarget.TriggeringEntity -> references.triggering
             EffectTarget.IterationEntity -> references.iteration?.objectRef
+            EffectTarget.GrantingSource -> references.granter
             is EffectTarget.SpecificEntity -> references.bound.firstOrNull { it.entityId == entityId }?.objectRef
             EffectTarget.EnchantedCreature, EffectTarget.EquippedCreature, EffectTarget.EnchantedPermanent ->
                 TargetResolutionUtils.lastKnownHostRef(context, state)

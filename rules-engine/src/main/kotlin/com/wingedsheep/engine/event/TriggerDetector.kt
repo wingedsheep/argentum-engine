@@ -625,7 +625,16 @@ class TriggerDetector(
             val key = trigger.sourceId to trigger.ability.id
             val i = cursor.getOrDefault(key, 0)
             cursor[key] = i + 1
-            trigger.copy(granterId = granters.getOrElse(i) { granters.last() })
+            val granterId = granters.getOrElse(i) { granters.last() }
+            trigger.copy(
+                granterId = granterId,
+                // A granter that left in this very event is captured as the object that left (CR 400.7).
+                objectReferences = trigger.objectReferences.copy(
+                    granter = events.filterIsInstance<ZoneChangeEvent>()
+                        .firstOrNull { it.entityId == granterId && it.isBattlefieldDeparture }?.oldObject
+                        ?: state.objectRef(granterId),
+                ),
+            )
         }
     }
 
