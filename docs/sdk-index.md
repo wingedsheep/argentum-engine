@@ -653,7 +653,6 @@ Families:
 - `DynamicAmount.CardsCycledThisGame(player: Player, cardName: String?)` — How many times a player has cycled a card this game — every cycling activation, typecycling included (CR 702.29f), counted when the card is discarded to pay the cost.
 - `DynamicAmount.CastChoice(slot: ChoiceSlot)` — A *numeric* value locked in for a com.wingedsheep.sdk.scripting.ChoiceSlot as this object was cast, read off the *current object* regardless of zone — the sibling of CastX for the other cast-choice…
 - `DynamicAmount.CastX` — The value of `{X}` this object was cast with, read off the *current object* regardless of what zone it is in.
-- `DynamicAmount.CombatDamageSourcesThisTurn(player: Player, sourceFilter: GameObjectFilter)` — How many distinct sources matching sourceFilter dealt *combat* damage to player this turn, each judged as it stood **when it dealt the damage** — "a player who was dealt combat damage by three or m…
 - `DynamicAmount.CommanderColorIdentityCount(player: Player)` — The number of colors (0–5) in player's commanders' color identity — the union of the color identities of all their commanders, so a Partner / Background pair counts both (CR 903.4).
 - `DynamicAmount.Conditional(condition: Condition, ifTrue: DynamicAmount, ifFalse: DynamicAmount)` — Conditional amount: evaluates to one of two amounts based on a condition.
 - `DynamicAmount.ContextProperty(key: ContextPropertyKey)` — A value pulled from the current resolution context — trigger payload, additional-cost accumulator, target list, or a linked-exile pile attached to the source permanent.
@@ -665,6 +664,7 @@ Families:
 - `DynamicAmount.CraftedMaterialsTotalPower` — Total printed power of the cards exiled to craft the source permanent (CR 702.167c).
 - `DynamicAmount.CreaturesDiedThisTurnMatching(filter: GameObjectFilter, player: Player)` — The number of creatures matching filter that died (were put into a graveyard from the battlefield) this turn while under player's control.
 - `DynamicAmount.CreaturesThatCrewedOrSaddledThisTurn` — Number of distinct creatures that crewed (CR 702.122) or saddled (CR 702.171) the source permanent this turn.
+- `DynamicAmount.DamageSourcesThisTurn(player: Player, sourceFilter: GameObjectFilter, combatOnly: Boolean)` — How many distinct sources matching sourceFilter dealt damage to player this turn, each judged as it stood **when it dealt the damage**.
 - `DynamicAmount.DevotionTo(colors: List<Color>, player: Player, ofChosenColor: Boolean)` — A player's **devotion** to one or more colors (CR 700.5): the number of mana symbols of colors among the mana costs of permanents that player controls.
 - `DynamicAmount.DistinctCardTypesInCollections(collections: List<String>)` — Number of distinct *card types* among the cards in the named pipeline collections (the union of every collection, de-duplicated by card type).
 - `DynamicAmount.DistinctColorsManaSpent(payment: ManaPayment)` — The number of distinct *colors* of mana spent to cast the source spell (0–5).

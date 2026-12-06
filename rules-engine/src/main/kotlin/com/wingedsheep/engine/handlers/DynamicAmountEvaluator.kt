@@ -239,7 +239,7 @@ class DynamicAmountEvaluator(
         is DynamicAmount.Speed,
         is DynamicAmount.DungeonsCompleted,
         is DynamicAmount.SpellsCastLastTurn,
-        is DynamicAmount.CombatDamageSourcesThisTurn,
+        is DynamicAmount.DamageSourcesThisTurn,
         is DynamicAmount.PermanentsSacrificedThisTurn,
         is DynamicAmount.SpellsCastThisTurn,
         is DynamicAmount.StartingLifeTotal,
@@ -1160,14 +1160,14 @@ class DynamicAmountEvaluator(
                 }
             }
 
-            // Each player's frozen record of the sources that dealt them combat damage this turn,
-            // counted once per source object (Admiral Beckett Brass, Blitzball).
-            is DynamicAmount.CombatDamageSourcesThisTurn -> {
+            // Each player's frozen record of the sources that dealt them damage this turn, counted
+            // once per source object (Admiral Beckett Brass, Blitzball, Inferno Trap).
+            is DynamicAmount.DamageSourcesThisTurn -> {
                 val you = context.controllerId
                 resolveUnifiedPlayerIds(state, amount.player, context, projectedState).sumOf { playerId ->
                     state.getEntity(playerId)
-                        ?.get<com.wingedsheep.engine.state.components.player.CombatDamageSourcesThisTurnComponent>()
-                        ?.countMatching(amount.sourceFilter, you) ?: 0
+                        ?.get<com.wingedsheep.engine.state.components.player.DamageReceivedSourcesThisTurnComponent>()
+                        ?.countMatching(amount.sourceFilter, you, amount.combatOnly) ?: 0
                 }
             }
             is DynamicAmount.PermanentsSacrificedThisTurn -> {

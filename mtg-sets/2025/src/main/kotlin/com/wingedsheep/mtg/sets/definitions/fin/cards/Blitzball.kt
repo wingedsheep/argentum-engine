@@ -20,7 +20,7 @@ import com.wingedsheep.sdk.scripting.TimingRule
  * The mana ability is the standard `AddAnyColorMana` rock. The draw ability gates on
  * [Conditions.AnOpponentWasDealtCombatDamageByLegendaryCreatureThisTurn] — a count of the legendary
  * creatures in each opponent's per-turn record of combat-damage sources
- * (`DynamicAmount.CombatDamageSourcesThisTurn`), cleared at end of turn.
+ * (`DynamicAmount.DamageSourcesThisTurn`), cleared at end of turn.
  */
 val Blitzball = card("Blitzball") {
     manaCost = "{3}"

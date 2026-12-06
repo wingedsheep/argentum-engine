@@ -106,8 +106,9 @@
                                     "condition": {
                                         "type": "Compare",
                                         "left": {
-                                            "type": "CombatDamageSourcesThisTurn",
-                                            "sourceFilter": "creature Pirate"
+                                            "type": "DamageSourcesThisTurn",
+                                            "sourceFilter": "creature Pirate",
+                                            "combatOnly": true
                                         },
                                         "operator": "GTE",
                                         "right": {
