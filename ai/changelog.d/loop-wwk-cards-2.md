@@ -1,1 +1,1 @@
-- #TBD Reads a stolen-library search it may play from (Thada Adel) as a tutor, and casts land-animating Auras (the Zendikons) on its own lands instead of reading them as removal
+- #5049 Reads a stolen-library search it may play from (Thada Adel) as a tutor, and casts land-animating Auras (the Zendikons) on its own lands instead of reading them as removal
