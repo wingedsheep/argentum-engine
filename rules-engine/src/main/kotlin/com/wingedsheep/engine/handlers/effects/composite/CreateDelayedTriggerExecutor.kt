@@ -464,7 +464,7 @@ class CreateDelayedTriggerExecutor(
         is DynamicAmount.Speed,
         is DynamicAmount.DungeonsCompleted,
         is DynamicAmount.SpellsCastLastTurn,
-        is DynamicAmount.CombatDamageSourcesThisTurn,
+        is DynamicAmount.DamageSourcesThisTurn,
         is DynamicAmount.PermanentsSacrificedThisTurn,
         is DynamicAmount.SpellsCastThisTurn,
         is DynamicAmount.StartingLifeTotal,

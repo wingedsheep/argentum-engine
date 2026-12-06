@@ -601,7 +601,8 @@ object DamageUtils {
         } ?: false
         // "Dealt combat damage by three or more Pirates this turn" (Admiral Beckett Brass) judges each
         // source as it was when it dealt the damage, so freeze it now.
-        val combatSource = if (isCombatDamage) sourceId?.let { damageSourceLki(marked, it, amount, sourceSnapshot) } else null
+        // "Dealt damage by two or more creatures this turn" (Inferno Trap) counts noncombat hits too.
+        val damageSource = sourceId?.let { damageSourceLki(marked, it, amount, sourceSnapshot) }
         return marked.updateEntity(playerId) { container ->
             val existing = container.get<com.wingedsheep.engine.state.components.player.DamageReceivedThisTurnComponent>()
                 ?: com.wingedsheep.engine.state.components.player.DamageReceivedThisTurnComponent()
@@ -623,10 +624,10 @@ object DamageUtils {
                         )
                     )
             }
-            if (combatSource != null) {
-                val sources = container.get<com.wingedsheep.engine.state.components.player.CombatDamageSourcesThisTurnComponent>()
-                    ?: com.wingedsheep.engine.state.components.player.CombatDamageSourcesThisTurnComponent()
-                updated = updated.with(sources.adding(combatSource))
+            if (damageSource != null) {
+                val sources = container.get<com.wingedsheep.engine.state.components.player.DamageReceivedSourcesThisTurnComponent>()
+                    ?: com.wingedsheep.engine.state.components.player.DamageReceivedSourcesThisTurnComponent()
+                updated = updated.with(sources.adding(damageSource, isCombatDamage))
             }
             if (sourceIsArtifact) {
                 val existingArtifact = container.get<com.wingedsheep.engine.state.components.player.DamageReceivedFromArtifactsThisTurnComponent>()

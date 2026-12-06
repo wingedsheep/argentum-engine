@@ -18965,13 +18965,17 @@ both spellings, and the ability its bare-noun line grants says "Regenerate this 
   Patrol: `YouSacrificedThisTurn(GameObjectFilter.Artifact.withSubtype("Clue"), atLeast = 3)`). Unfiltered it is Sawblade
   Skinripper's "that much damage" (`DynamicAmounts.permanentsSacrificedThisTurn()`); `SacrificedArtifactThisTurn`,
   `SacrificedFoodThisTurn`, `YouSacrificedPermanentsThisTurn` and `YouSacrificedNontokenPermanentsThisTurn` are fixed filters over it.
-- `CombatDamageSourcesThisTurn(player, sourceFilter)` — how many **distinct sources** matching
-  `sourceFilter` dealt *combat* damage to `player` this turn, each judged as it stood **when it dealt the
-  damage** (recorded per player in `DamageUtils.trackDamageReceivedByPlayer`, cleared at cleanup). A
-  source that has since left the battlefield or stopped matching still counts; double strike counts once.
+- `DamageSourcesThisTurn(player, sourceFilter, combatOnly = false)` — how many **distinct sources** matching
+  `sourceFilter` dealt damage to `player` this turn (only *combat* damage when `combatOnly`), each judged as
+  it stood **when it dealt the damage** (recorded per player in `DamageUtils.trackDamageReceivedByPlayer`,
+  combat and noncombat hits kept apart, cleared at cleanup). A source that has since left the battlefield or
+  stopped matching still counts; a source that hit twice (double strike, or combat then a ping) counts once.
   The frozen record holds controller, creature-ness, card types, legendary-ness, subtypes and name, so the
   filter may use `youControl()`/`opponentControls()`, `Creature`, `legendary()`, `withSubtype(...)`,
-  `named(...)` and `or` unions; anything else fails closed. Summed over several players. Facade
+  `named(...)` and `or` unions; anything else fails closed. Summed over several players. Facades
+  `Conditions.PlayerWasDealtDamageThisTurnBy(sourceFilter, atLeast, player)` — "if you've been dealt damage
+  by two or more creatures this turn" (Inferno Trap: `PlayerWasDealtDamageThisTurnBy(Creature, atLeast = 2)`;
+  your own creatures count) — and the combat-only
   `Conditions.PlayerWasDealtCombatDamageThisTurnBy(sourceFilter, atLeast, player)`:
   - "an opponent was dealt combat damage by a legendary creature this turn" (Blitzball:
     `Conditions.AnOpponentWasDealtCombatDamageByLegendaryCreatureThisTurn`, i.e.
@@ -20017,7 +20021,7 @@ of `AddMana`, `AddColorlessMana` and `AddDynamicMana` / `AddManaInAnyCombination
   combat" is `All(SourceMatches(AttackedThisCombat), Compare(creaturesAttackedThisCombat(), GTE, 3))`.
 - `DEALT_COMBAT_DAMAGE` — combat damage dealt.
 - "Dealt combat damage *by* a kind of source" is not a tracker — it is
-  `DynamicAmount.CombatDamageSourcesThisTurn(player, sourceFilter)`, below.
+  `DynamicAmount.DamageSourcesThisTurn(player, sourceFilter, combatOnly = true)`, below.
 - `DEALT_NONCOMBAT_DAMAGE` — indicator (0/1) that the player was dealt noncombat damage this turn
   (more than zero after prevention, any source; recorded in `DamageUtils.dealDamageToTarget` on
   `GameState.playersDealtNoncombatDamageThisTurn`). Facade

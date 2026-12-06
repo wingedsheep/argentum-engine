@@ -2267,14 +2267,15 @@
                         "condition": {
                             "type": "Compare",
                             "left": {
-                                "type": "CombatDamageSourcesThisTurn",
+                                "type": "DamageSourcesThisTurn",
                                 "player": "EachOpponent",
                                 "sourceFilter": {
                                     "cardPredicates": [
                                         "IsCreature",
                                         "IsLegendary"
                                     ]
-                                }
+                                },
+                                "combatOnly": true
                             },
                             "operator": "GTE",
                             "right": {

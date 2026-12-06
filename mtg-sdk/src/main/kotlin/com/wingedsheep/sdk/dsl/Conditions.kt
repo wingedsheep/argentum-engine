@@ -2233,7 +2233,7 @@ object Conditions {
     /**
      * If [player] was dealt combat damage this turn by [atLeast] or more distinct sources matching
      * [sourceFilter], each judged as it was when it dealt the damage — a [Compare] over
-     * [DynamicAmount.CombatDamageSourcesThisTurn]. "A player who was dealt combat damage by three or
+     * [DynamicAmount.DamageSourcesThisTurn]. "A player who was dealt combat damage by three or
      * more Pirates this turn" (Admiral Beckett Brass, inside `StatePredicate.ControllerMeets`, where
      * [Player.You] is the candidate's controller); "an opponent was dealt combat damage by a legendary
      * creature this turn" (Blitzball).
@@ -2244,7 +2244,24 @@ object Conditions {
         player: Player = Player.You,
     ): ConditionInterface =
         Compare(
-            DynamicAmount.CombatDamageSourcesThisTurn(player, sourceFilter),
+            DynamicAmount.DamageSourcesThisTurn(player, sourceFilter, combatOnly = true),
+            ComparisonOperator.GTE,
+            DynamicAmount.Fixed(atLeast)
+        )
+
+    /**
+     * If [player] was dealt damage — combat or noncombat — this turn by [atLeast] or more distinct
+     * sources matching [sourceFilter], each judged as it was when it dealt the damage: a [Compare]
+     * over [DynamicAmount.DamageSourcesThisTurn]. "If you've been dealt damage by two or more
+     * creatures this turn" (Inferno Trap). The combat-only form is [PlayerWasDealtCombatDamageThisTurnBy].
+     */
+    fun PlayerWasDealtDamageThisTurnBy(
+        sourceFilter: GameObjectFilter,
+        atLeast: Int = 1,
+        player: Player = Player.You,
+    ): ConditionInterface =
+        Compare(
+            DynamicAmount.DamageSourcesThisTurn(player, sourceFilter),
             ComparisonOperator.GTE,
             DynamicAmount.Fixed(atLeast)
         )

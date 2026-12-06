@@ -2155,11 +2155,13 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
     }
 
     /**
-     * How many distinct sources matching [sourceFilter] dealt *combat* damage to [player] this turn,
-     * each judged as it stood **when it dealt the damage** — "a player who was dealt combat damage by
-     * three or more Pirates this turn" (Admiral Beckett Brass, read through
-     * `StatePredicate.ControllerMeets` so "you" is the target's controller), "if an opponent was dealt
-     * combat damage by a legendary creature this turn" (Blitzball).
+     * How many distinct sources matching [sourceFilter] dealt damage to [player] this turn, each
+     * judged as it stood **when it dealt the damage**. With [combatOnly] only combat damage counts —
+     * "a player who was dealt combat damage by three or more Pirates this turn" (Admiral Beckett
+     * Brass, read through `StatePredicate.ControllerMeets` so "you" is the target's controller), "if
+     * an opponent was dealt combat damage by a legendary creature this turn" (Blitzball); without it
+     * combat and noncombat damage both count — "if you've been dealt damage by two or more creatures
+     * this turn" (Inferno Trap).
      *
      * A source that has since left the battlefield or stopped matching still counts as it was; one
      * that dealt combat damage more than once (double strike) counts once. The damage-time record
@@ -2173,18 +2175,19 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
      * `DEALT_COMBAT_DAMAGE` indicator is "by any source"); `StatePredicate.WasDealtDamageThisTurnBy`
      * reads the same frozen source record, but on a damaged *permanent*, and only asks "any".
      */
-    @SerialName("CombatDamageSourcesThisTurn")
+    @SerialName("DamageSourcesThisTurn")
     @Serializable
-    data class CombatDamageSourcesThisTurn(
+    data class DamageSourcesThisTurn(
         val player: Player = Player.You,
         val sourceFilter: GameObjectFilter = GameObjectFilter.Creature,
+        val combatOnly: Boolean = false,
     ) : DynamicAmount {
         override fun applyTextReplacement(replacer: TextReplacer): DynamicAmount {
             val newFilter = sourceFilter.applyTextReplacement(replacer)
             return if (newFilter !== sourceFilter) copy(sourceFilter = newFilter) else this
         }
         override val description: String =
-            "the number of ${sourceFilter.description}s that dealt combat damage to ${player.description} this turn"
+            "the number of ${sourceFilter.description}s that dealt ${if (combatOnly) "combat " else ""}damage to ${player.description} this turn"
     }
 
     /**
@@ -2201,7 +2204,7 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
      *
      * Closest types: [TurnTracking] reads fixed per-player counters with no filter axis (a filter field
      * would mean something for one tracker only — this type subsumed its four sacrifice trackers);
-     * [CombatDamageSourcesThisTurn] is the same "frozen per-turn record, counted by filter" shape over
+     * [DamageSourcesThisTurn] is the same "frozen per-turn record, counted by filter" shape over
      * a different event.
      */
     @SerialName("PermanentsSacrificedThisTurn")

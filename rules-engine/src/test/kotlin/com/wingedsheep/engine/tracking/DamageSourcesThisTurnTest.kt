@@ -1,8 +1,12 @@
 package com.wingedsheep.engine.tracking
 
+import com.wingedsheep.engine.core.ActivateAbility
+import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.state.components.battlefield.DamageSourceLki
-import com.wingedsheep.engine.state.components.player.CombatDamageSourcesThisTurnComponent
+import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.player.DamageReceivedSourcesThisTurnComponent
+import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Phase
@@ -17,14 +21,15 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 
 /**
- * `DynamicAmount.CombatDamageSourcesThisTurn(player, sourceFilter)` and the per-player
- * `CombatDamageSourcesThisTurnComponent` record behind it — "a player who was dealt combat damage by
+ * `DynamicAmount.DamageSourcesThisTurn(player, sourceFilter, combatOnly)` and the per-player
+ * `DamageReceivedSourcesThisTurnComponent` record behind it — "a player who was dealt combat damage by
  * three or more Pirates this turn" (Admiral Beckett Brass), "an opponent was dealt combat damage by a
- * legendary creature this turn" (Blitzball). Pins the card's rulings: sources count as they were when
- * they dealt the damage (one that has since left still counts), a double striker counts once, only
- * combat damage to that player counts, and the record clears at end of turn.
+ * legendary creature this turn" (Blitzball), "if you've been dealt damage by two or more creatures
+ * this turn" (Inferno Trap). Pins the rulings: sources count as they were when they dealt the damage
+ * (one that has since left still counts), a double striker counts once, the combat-only form ignores
+ * noncombat damage while the plain form counts it, and the record clears at end of turn.
  */
-class CombatDamageSourcesThisTurnTest : ScenarioTestBase() {
+class DamageSourcesThisTurnTest : ScenarioTestBase() {
 
     private fun pirate(name: String, vararg keywords: Keyword) = card(name) {
         manaCost = "{1}"
@@ -39,9 +44,10 @@ class CombatDamageSourcesThisTurnTest : ScenarioTestBase() {
     private fun ScenarioTestBase.TestGame.count(
         player: EntityId,
         filter: GameObjectFilter = pirates,
+        combatOnly: Boolean = true,
     ): Int = services.dynamicAmountEvaluator.evaluate(
         state,
-        DynamicAmount.CombatDamageSourcesThisTurn(Player.You, filter),
+        DynamicAmount.DamageSourcesThisTurn(Player.You, filter, combatOnly),
         EffectContext(sourceId = null, controllerId = player),
     )
 
@@ -57,7 +63,7 @@ class CombatDamageSourcesThisTurnTest : ScenarioTestBase() {
             val source = EntityId.generate()
             val asPirate = DamageSourceLki(you, source, sourceSubtypes = setOf(Subtype.PIRATE), amount = 1)
             val asOther = DamageSourceLki(you, source, sourceSubtypes = emptySet(), amount = 1)
-            val record = CombatDamageSourcesThisTurnComponent().adding(asPirate).adding(asOther).adding(asPirate)
+            val record = DamageReceivedSourcesThisTurnComponent().adding(asPirate).adding(asOther).adding(asPirate)
 
             record.sources.size shouldBe 2
             record.countMatching(pirates, you) shouldBe 1
@@ -144,7 +150,45 @@ class CombatDamageSourcesThisTurnTest : ScenarioTestBase() {
             game.count(game.player2Id) shouldBe 1
         }
 
-        test("noncombat damage from a Pirate isn't recorded, and the record clears at end of turn") {
+        test("noncombat damage from a creature counts only for the plain form; a spell is no creature") {
+            val game = scenario()
+                .withPlayers("Player", "Opponent")
+                .withCardOnBattlefield(1, "Prodigal Sorcerer", summoningSickness = false)
+                .withCardOnBattlefield(1, "Grizzly Bears", summoningSickness = false)
+                .withCardInHand(1, "Shock")
+                .withLandsOnBattlefield(1, "Mountain", 1)
+                .withActivePlayer(1)
+                .inPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
+                .build()
+
+            game.declareAttackers(mapOf("Grizzly Bears" to 2)).error shouldBe null
+            game.declareNoBlockers()
+            game.passUntilPhase(Phase.POSTCOMBAT_MAIN, Step.POSTCOMBAT_MAIN)
+            val shock = game.state.getHand(game.player1Id).first { game.state.getEntity(it)?.get<CardComponent>()?.name == "Shock" }
+            game.execute(CastSpell(game.player1Id, shock, listOf(ChosenTarget.Player(game.player2Id)))).error shouldBe null
+            game.resolveStack()
+            val ping = game.execute(
+                ActivateAbility(
+                    playerId = game.player1Id,
+                    sourceId = game.findPermanent("Prodigal Sorcerer")!!,
+                    abilityId = cardRegistry.getCard("Prodigal Sorcerer")!!.activatedAbilities[0].id,
+                    targets = listOf(ChosenTarget.Player(game.player2Id)),
+                )
+            )
+            withClue("Prodigal Sorcerer pings the opponent: ${ping.error}") { ping.error shouldBe null }
+            game.resolveStack()
+
+            withClue("Bears (combat) and the Sorcerer (noncombat) dealt damage") { game.getLifeTotal(2) shouldBe 15 }
+            game.count(game.player2Id, GameObjectFilter.Creature, combatOnly = false) shouldBe 2
+            withClue("combat-only: just the Bears") {
+                game.count(game.player2Id, GameObjectFilter.Creature, combatOnly = true) shouldBe 1
+            }
+            withClue("any source: Shock is a third, noncreature source") {
+                game.count(game.player2Id, GameObjectFilter.Any, combatOnly = false) shouldBe 3
+            }
+        }
+
+        test("noncombat damage from a Pirate isn't recorded as combat damage, and the record clears at end of turn") {
             val game = scenario()
                 .withPlayers("Player", "Opponent")
                 .withCardOnBattlefield(1, "Test Pirate A", summoningSickness = false)
@@ -162,7 +206,7 @@ class CombatDamageSourcesThisTurnTest : ScenarioTestBase() {
                 game.count(game.player2Id) shouldBe 1
             }
             game.passUntilPhase(Phase.BEGINNING, Step.UPKEEP)
-            game.state.getEntity(game.player2Id)?.get<CombatDamageSourcesThisTurnComponent>() shouldBe null
+            game.state.getEntity(game.player2Id)?.get<DamageReceivedSourcesThisTurnComponent>() shouldBe null
             game.count(game.player2Id) shouldBe 0
         }
     }
