@@ -568,10 +568,10 @@ object DamageReplacementChain {
         // and returned it is a new object the shield never saw. The damage's own identity (its
         // source as it last existed, for a departed source) is compared with the one the shield
         // recorded; either side unknown falls back to the id.
-        fun fromShieldSource(floating: ActiveFloatingEffect, sourceId: EntityId): Boolean {
-            if (d.sourceId != sourceId) return false
+        fun fromShieldSource(floating: ActiveFloatingEffect, sourceId: EntityId, damage: Instance = d): Boolean {
+            if (damage.sourceId != sourceId) return false
             val shieldRef = floating.referencedObjects.firstOrNull { it.entityId == sourceId } ?: return true
-            val damageRef = d.sourceRef ?: state.objectRef(sourceId) ?: return true
+            val damageRef = damage.sourceRef ?: state.objectRef(sourceId) ?: return true
             return damageRef == shieldRef
         }
         // A "prevent the next N" shield covers its affected entities, or — as a shared pool — every
@@ -629,10 +629,10 @@ object DamageReplacementChain {
                     amount("double damage (${d.amount * 2})", d.amount * 2, "multiply")
                 }
                 is SerializableModification.PreventNextDamage -> if (!disabled && coversNext(floating, mod, d.targetId) &&
-                    (mod.onlyFromSource == null || mod.onlyFromSource == d.sourceId) && (!mod.combatOnly || d.isCombatDamage) && mod.remainingAmount > 0) {
+                    (mod.onlyFromSource == null || fromShieldSource(floating, mod.onlyFromSource!!)) && (!mod.combatOnly || d.isCombatDamage) && mod.remainingAmount > 0) {
                     val maximum = minOf(mod.remainingAmount, d.amount)
                     val shared = later().any { it.amount > 0 && coversNext(floating, mod, it.targetId) &&
-                        (mod.onlyFromSource == null || mod.onlyFromSource == it.sourceId) && (!mod.combatOnly || it.isCombatDamage) }
+                        (mod.onlyFromSource == null || fromShieldSource(floating, mod.onlyFromSource!!, it)) && (!mod.combatOnly || it.isCombatDamage) }
                     out += Candidate(key, "$hostName — prevent ${if (shared) "up to ${mod.remainingAmount}" else maximum.toString()} damage", floating.sourceId,
                         allocation = Allocation(key, mod.remainingAmount, "Prevent") { current, prevented ->
                             val active = current.floatingEffects.firstOrNull { it.id == floating.id }
