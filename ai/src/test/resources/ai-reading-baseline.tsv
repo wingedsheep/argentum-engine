@@ -1782,6 +1782,7 @@ Bespoke Battlewagon
 Bespoke Bō
 Bestial Bloodline
 Bestial Incursion
+Bestial Menace
 Bestow Greatness
 Betor, Ancestor's Voice
 Betor, Kin to All
@@ -3107,6 +3108,7 @@ Celebrate the Mountain-king
 Celebrity Fencer
 Celestial Archon
 Celestial Armor
+Celestial Colonnade
 Celestial Enforcer
 Celestial Flare
 Celestial Gatekeeper
@@ -8281,6 +8283,7 @@ Gnarled Professor
 Gnarled Sage
 Gnarled Scarhide
 Gnarlid Colony
+Gnarlid Pack
 Gnarlroot Pallbearer
 Gnarlroot Trapper
 Gnarlwood Dryad
@@ -10660,6 +10663,7 @@ Joraga Auxiliary
 Joraga Invocation
 Joraga Treespeaker
 Joraga Visionary
+Joraga Warcaller
 Jori En, Ruin Diver
 Jorn, God of Winter
 Jorubai Murk Lurker
@@ -11450,6 +11454,7 @@ Lava Serpent
 Lava Spike
 Lavaborn Muse
 Lavabrink Venturer
+Lavaclaw Reaches
 Lavacore Elemental
 Lavafume Invoker
 Lavakin Brawler
@@ -13853,6 +13858,7 @@ Nova Chaser	intent: EmitChampionedEventEffect
 Nova Cleric
 Nova Hellkite
 Nova Pentacle	intent: RedirectDamageFromChosenSourceEffect; polarity: RedirectDamageFromChosenSourceEffect; timing: RedirectDamageFromChosenSourceEffect
+Novablast Wurm
 Novel Nunchaku
 Novice Dissector
 Novice Inspector
@@ -18505,6 +18511,7 @@ Slimy Dualleech
 Slimy Kavu	intent: SetLandTypeEffect; polarity: SetLandTypeEffect
 Slimy Piper
 Sling-Gang Lieutenant
+Slingbow Trap
 Slingshot Goblin
 Slinking Serpent
 Slinking Skirge
@@ -19393,6 +19400,7 @@ Stir Up Trouble
 Stir the Sands
 Stirring Honormancer
 Stirring Hopesinger
+Stirring Wildwood
 Stitched Assistant
 Stitched Drake
 Stitched Mangler
@@ -19563,6 +19571,7 @@ Strength of Will	timing: GrantTriggeredAbilityEffect
 Strength of the Coalition
 Strength of the Harvest
 Strength of the Pack
+Strength of the Tajuru
 Stress Dream
 Strict Proctor
 Strider Harness
@@ -20389,6 +20398,7 @@ Tenza, Godo's Maul
 Teo, Spirited Glider
 Tephraderm
 Terashi's Cry
+Terastodon
 Teremko Griffin
 Tergrid's Shadow
 Tergrid, God of Fright
@@ -21553,6 +21563,7 @@ Tukatongue Thallid
 Tuknir Deathlock
 Tuktuk Grunts
 Tuktuk Rubblefort
+Tuktuk Scrapper
 Tuktuk the Explorer
 Tumble Magnet
 Tumbleweed Rising
@@ -22125,10 +22136,12 @@ Vash, Freelance Archaeologist
 Vassal Soul
 Vassal's Duty	polarity: RedirectNextDamageEffect; timing: RedirectNextDamageEffect
 Vastlands Scavenger
+Vastwood Animist
 Vastwood Fortification
 Vastwood Gorger
 Vastwood Hydra
 Vastwood Surge
+Vastwood Zendikon
 Vat Emergence
 Vat of Rebirth
 Vault 101: Birthday Party	intent: AttachToChosenHostEffect; intent: Pipeline(FromMultipleZones→battlefield)
@@ -23370,6 +23383,7 @@ Wolf's Quarry
 Wolf-Skull Shaman
 Wolfbat
 Wolfbitten Captive
+Wolfbriar Elemental
 Wolfhunter's Quiver
 Wolfir Avenger
 Wolfir Silverheart
