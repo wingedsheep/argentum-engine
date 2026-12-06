@@ -49,7 +49,7 @@ val VastwoodAnimist = card("Vastwood Animist") {
             duration = Duration.EndOfTurn,
         )
         description = "{T}: Target land you control becomes an X/X Elemental creature until end of turn, " +
-            "where X is the number of Allies you control."
+            "where X is the number of Allies you control. It's still a land."
     }
 
     metadata {

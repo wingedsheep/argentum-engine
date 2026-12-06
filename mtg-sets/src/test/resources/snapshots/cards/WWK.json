@@ -849,6 +849,7 @@
         "collectorNumber": "97",
         "rarity": "UNCOMMON",
         "artist": "Andrew Robinson",
+        "flavorText": "\"My battle cry reaches ears far keener than yours.\"\n—Saidah, Joraga hunter",
         "imageUri": "https://cards.scryfall.io/normal/front/4/3/434b99c2-26f5-4d45-8453-77d9dedb7892.jpg?1783942046"
     },
     "colorIdentityOverride": [
@@ -8933,7 +8934,7 @@
                         "id": "t0"
                     }
                 ],
-                "descriptionOverride": "{T}: Target land you control becomes an X/X Elemental creature until end of turn, where X is the number of Allies you control."
+                "descriptionOverride": "{T}: Target land you control becomes an X/X Elemental creature until end of turn, where X is the number of Allies you control. It's still a land."
             }
         ]
     },

@@ -44,6 +44,7 @@ val BestialMenace = card("Bestial Menace") {
         rarity = Rarity.UNCOMMON
         collectorNumber = "97"
         artist = "Andrew Robinson"
+        flavorText = "\"My battle cry reaches ears far keener than yours.\"\n—Saidah, Joraga hunter"
         imageUri = "https://cards.scryfall.io/normal/front/4/3/434b99c2-26f5-4d45-8453-77d9dedb7892.jpg?1783942046"
     }
 }
