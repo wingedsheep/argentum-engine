@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-wwk',
+    date: '2026-12-06',
+    kind: 'set',
+    setCode: 'WWK',
+    title: 'Worldwake is complete',
+    body:
+      "Zendikar's adventure continues: every land drop still matters, with landfall creatures, multikicker spells that scale with your mana, Allies that grow as the party gathers, and manlands like Celestial Colonnade and Raging Ravine that turn into creatures. Decks are fast and aggressive, racing on the back of a steady stream of lands.",
+    tryIf: 'aggressive land-drop synergies and spells that scale with your mana',
+  },
+  {
     id: 'set-roe',
     date: '2026-12-05',
     kind: 'set',
