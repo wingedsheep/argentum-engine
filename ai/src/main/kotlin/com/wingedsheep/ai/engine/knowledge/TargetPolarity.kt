@@ -848,6 +848,7 @@ object TargetPolarityAnalyzer {
                     perSlot[slot] += polarity
                 }
                 biteSourceSlot(leaf, requirements)?.let { biteSources += it }
+                biteSources += damageMeasureSlots(leaf, requirements)
             }
             if (requirements.size == 1) implicitTargetPolarity(leaf)?.let { perSlot[0] += it }
             // "Untap up to two target creatures and up to two target lands" (Nissa, Genesis Mage)
@@ -1521,6 +1522,23 @@ object TargetPolarityAnalyzer {
         // Grim Contest lends its creature's toughness the same way a fighter lends its power.
         is MutualDamageEffect -> ownSideSlot(leaf.target1, requirements)
         else -> null
+    }
+
+    /**
+     * The slots of ours a damage leaf only *measures* — "deals damage equal to that card's power to
+     * target creature", where "that card" is a target creature card from our graveyard (Dead
+     * Reckoning) or a target creature we control: the slot lends its size to the damage as a
+     * bite's source lends its power ([biteSourceSlot]), so our biggest is the one to name. Only a
+     * slot kept on our side (controlled, or a card in our own graveyard) and not the damage's own
+     * target; [forRequirements] applies it only when nothing else touches the slot.
+     */
+    private fun damageMeasureSlots(leaf: Effect, requirements: List<TargetRequirement>): List<Int> {
+        if (leaf !is DealDamageEffect) return emptyList()
+        val hit = slotOf(leaf.target, requirements)
+        return measuredEntities(leaf.amount).mapNotNull { slotOf(it, requirements) }.filter { slot ->
+            slot != hit && (isOwnSide(requirements[slot]) ||
+                objectFilter(requirements[slot]).let { it?.zone == Zone.GRAVEYARD && ownGraveyardOnly(it) })
+        }
     }
 
     /**
