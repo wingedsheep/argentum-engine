@@ -1228,6 +1228,66 @@
     ]
 }
 
+// Cobra Trap
+{
+    "name": "Cobra Trap",
+    "manaCost": "{4}{G}{G}",
+    "typeLine": "Instant — Trap",
+    "oracleText": "If a noncreature permanent under your control was destroyed this turn by a spell or ability an opponent controlled, you may pay {G} rather than pay this spell's mana cost.\nCreate four 1/1 green Snake creature tokens.",
+    "script": {
+        "spellEffect": {
+            "type": "CreateToken",
+            "count": {
+                "type": "Fixed",
+                "amount": 4
+            },
+            "power": 1,
+            "toughness": 1,
+            "colors": [
+                "GREEN"
+            ],
+            "creatureTypes": [
+                "Snake"
+            ]
+        },
+        "selfAlternativeCost": {
+            "manaCost": "{G}",
+            "condition": {
+                "type": "PermanentDestroyedThisTurn",
+                "filter": "noncreature permanent",
+                "destroyedBy": "EachOpponent"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "160",
+        "rarity": "UNCOMMON",
+        "artist": "Scott Chou",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/a/8a4e2966-c163-4e02-a315-4fe66e482884.jpg?1783942137",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "You may ignore a Trap's alternative cost condition and simply cast it for its normal mana cost. This is true even if its alternative cost condition has been met."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "Casting a Trap by paying its alternative cost doesn't change its mana cost or mana value. The only difference is the cost you actually pay."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "Effects that increase or reduce the cost to cast a Trap will apply to whichever cost you chose to pay."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "A spell or ability destroys a permanent only if that spell or ability specifically contains the word \"destroy\" in its text. If a spell or ability an opponent controls exiles a noncreature permanent you control, causes you to sacrifice a noncreature permanent, removes all loyalty counters from a planeswalker you control, or causes an ability you control to trigger (and then that ability destroys a permanent you control), Cobra Trap's alternative cost condition hasn't been met."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Crypt Ripper
 {
     "name": "Crypt Ripper",

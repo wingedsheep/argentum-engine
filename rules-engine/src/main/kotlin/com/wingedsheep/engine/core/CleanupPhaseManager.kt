@@ -1029,6 +1029,9 @@ class CleanupPhaseManager(
                 if (result.has<CreatureDeathsThisTurnComponent>()) {
                     result = result.without<CreatureDeathsThisTurnComponent>()
                 }
+                if (result.has<com.wingedsheep.engine.state.components.player.PermanentsDestroyedThisTurnComponent>()) {
+                    result = result.without<com.wingedsheep.engine.state.components.player.PermanentsDestroyedThisTurnComponent>()
+                }
                 if (result.has<PermanentLeftBattlefieldThisTurnComponent>()) {
                     result = result.without<PermanentLeftBattlefieldThisTurnComponent>()
                 }

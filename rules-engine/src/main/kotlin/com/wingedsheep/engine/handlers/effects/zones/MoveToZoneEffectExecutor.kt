@@ -120,7 +120,8 @@ class MoveToZoneEffectExecutor(
         if (effect.byDestruction) {
             return destroyPermanent(
                 zones, state, targetId,
-                lookBackGrants = context.lookBackGrants[targetId]
+                lookBackGrants = context.lookBackGrants[targetId],
+                destroyedBy = context.controllerId
             )
         }
 

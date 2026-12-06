@@ -796,6 +796,52 @@ data class CreatureDiedThisTurnMatching(
 }
 
 /**
+ * Condition: "if a [filter] permanent under [player]'s control was destroyed this turn by a spell or
+ * ability [destroyedBy] controlled" — Cobra Trap's "if a noncreature permanent under your control
+ * was destroyed this turn by a spell or ability an opponent controlled".
+ *
+ * Destroyed means moved from the battlefield to the graveyard by a destroy instruction (CR 701.8a)
+ * of a spell or ability. Not a sacrifice, not a destruction a replacement sent elsewhere (exiled
+ * instead), and not state-based destruction such as lethal damage, which no spell or ability
+ * performs. Each destruction is recorded under the permanent's last-known controller with the
+ * player who controlled the destroying spell or ability, and matched against the permanent as it
+ * last existed on the battlefield — tokens count.
+ *
+ * Closest neighbours: [CreatureDiedThisTurnMatching] matches every creature death, whatever caused
+ * it, and is creature-only; [PermanentPutIntoZoneFromBattlefieldThisTurn] matches by card type and
+ * destination but not cause. Neither records who destroyed the permanent.
+ *
+ * @property filter What the destroyed permanent must have been.
+ * @property player Whose permanents count — resolved relative to the source's controller
+ *   ([Player.You] = under your control; [Player.Each] for any player's).
+ * @property destroyedBy Who must have controlled the destroying spell or ability, resolved relative
+ *   to the source's controller: [Player.EachOpponent] for "an opponent", [Player.Each] for anyone.
+ */
+@SerialName("PermanentDestroyedThisTurn")
+@Serializable
+data class PermanentDestroyedThisTurn(
+    val filter: GameObjectFilter = GameObjectFilter.Permanent,
+    val player: Player = Player.You,
+    val destroyedBy: Player = Player.Each
+) : Condition {
+    override val description: String = buildString {
+        append("if ${filter.indefiniteArticle} ${filter.description}")
+        if (player != Player.Each) append(" under ${player.possessive} control")
+        append(" was destroyed this turn")
+        when (destroyedBy) {
+            Player.Each, Player.Any -> append(" by a spell or ability")
+            Player.EachOpponent, Player.AnOpponent -> append(" by a spell or ability an opponent controlled")
+            else -> append(" by a spell or ability ${destroyedBy.description} controlled")
+        }
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Condition {
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newFilter !== filter) copy(filter = newFilter) else this
+    }
+}
+
+/**
  * Intervening-if condition: "if a permanent [player] controlled left the battlefield this turn".
  *
  * True when [player]'s `PermanentLeftBattlefieldThisTurnComponent` has count > 0. Counts

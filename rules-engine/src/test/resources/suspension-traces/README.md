@@ -95,3 +95,9 @@ Prompt-text refresh on 2026-10-20 when consent-gate prompts stopped repeating th
 edit was that `prompt` string in `after-1.json` and `events-1.json`, the engine's own output for the
 recorded question. `state.json` and `creation-events.json` keep the originally captured question
 text, and no state, action, or other event payload changed.
+
+Edited on 2026-12-06 when destruction by a spell or ability started being recorded per player
+(`PermanentsDestroyedThisTurnComponent`, behind "destroyed this turn by a spell or ability an
+opponent controlled" — Cobra Trap). Naturalize destroying Sol Ring in
+`free-cast-target/after-3.json` now leaves that record on Sol Ring's controller (`player-2`),
+naming the caster (`player-1`). No action or event payload changed, and no gameplay was rerun.

@@ -2625,6 +2625,19 @@ object Conditions {
         com.wingedsheep.sdk.scripting.conditions.CreatureDiedThisTurnMatching(GameObjectFilter.Creature.notNamed(name), player)
 
     /**
+     * "if a [filter] permanent under [player]'s control was destroyed this turn by a spell or ability
+     * [destroyedBy] controlled". Cobra Trap (ZEN): `PermanentDestroyedThisTurn(
+     * GameObjectFilter.NoncreaturePermanent, Player.You, destroyedBy = Player.EachOpponent)`.
+     * Sacrifices and state-based destruction (lethal damage) don't count.
+     */
+    fun PermanentDestroyedThisTurn(
+        filter: GameObjectFilter = GameObjectFilter.Permanent,
+        player: Player = Player.You,
+        destroyedBy: Player = Player.Each
+    ): ConditionInterface =
+        com.wingedsheep.sdk.scripting.conditions.PermanentDestroyedThisTurn(filter, player, destroyedBy)
+
+    /**
      * Intervening-if: "if a permanent you controlled left the battlefield this turn".
      * Per-player (scoped to the source's controller), counts every permanent type
      * including lands and tokens — broader than [CreatureDiedThisTurn]/[ControlledCreatureDiedThisTurn].

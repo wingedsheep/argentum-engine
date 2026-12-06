@@ -700,7 +700,13 @@ object ZoneMovementUtils {
         entityId: EntityId,
         canRegenerate: Boolean = true,
         /** Frozen look-back grants when this destruction is one of a simultaneous batch. */
-        lookBackGrants: com.wingedsheep.engine.event.LookBackGrants? = null
+        lookBackGrants: com.wingedsheep.engine.event.LookBackGrants? = null,
+        /**
+         * The player who controlled the spell or ability doing the destroying — recorded with the
+         * destruction for "destroyed this turn by a spell or ability an opponent controlled" (see
+         * [ZoneEntryOptions.destroyedBy]). Null when no spell or ability is behind it.
+         */
+        destroyedBy: EntityId? = null
     ): EffectResult {
         val container = state.getEntity(entityId)
             ?: return EffectResult.error(state, "Entity not found: $entityId")
@@ -759,7 +765,7 @@ object ZoneMovementUtils {
         val exiledState = consumeExileOnDeath(state, entityId)
         val result = zones.moveToZone(
             exiledState ?: state, entityId, if (exiledState != null) Zone.EXILE else Zone.GRAVEYARD,
-            ZoneEntryOptions(lookBackGrants = lookBackGrants)
+            ZoneEntryOptions(lookBackGrants = lookBackGrants, destroyedBy = destroyedBy)
         )
         return EffectResult.success(result.state, result.events)
     }
@@ -1666,7 +1672,11 @@ object ZoneMovementUtils {
     ): EffectResult {
         val healed = DamageUtils.healMarkedDamage(state, entityId)
         if (auraId !in healed.getBattlefield()) return EffectResult.success(healed)
-        return destroyPermanent(zones, healed, auraId, canRegenerate)
+        // The Aura is destroyed by its own umbra armor ability, so its controller is the destroyer.
+        return destroyPermanent(
+            zones, healed, auraId, canRegenerate,
+            destroyedBy = healed.projectedState.getController(auraId)
+        )
     }
 
     /**

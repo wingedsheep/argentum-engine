@@ -404,6 +404,7 @@ Families:
 - `NotCondition(condition: Condition)` — Condition: The sub-condition must NOT be met
 - `NumberMatches(amount: DynamicAmount, property: NumberProperty)` — Unary numeric-predicate condition: evaluates amount and tests whether the resulting number satisfies property.
 - `OpponentSpellOnStack` — Condition: "If an opponent has cast a spell (it's on the stack)" Used for Portal counterspells like Mystic Denial that can only be cast in response to an opponent's spell.
+- `PermanentDestroyedThisTurn(filter: GameObjectFilter, player: Player, destroyedBy: Player)` — Condition: "if a filter permanent under player's control was destroyed this turn by a spell or ability destroyedBy controlled" — Cobra Trap's "if a noncreature permanent under your control was dest…
 - `PermanentEnteredFaceDownThisTurn(player: Player)` — Resolution condition: "if a permanent entered the battlefield face down under player's control this turn".
 - `PermanentLeftBattlefieldThisTurn(player: Player)` — Intervening-if condition: "if a permanent player controlled left the battlefield this turn".
 - `PermanentPutIntoZoneFromBattlefieldThisTurn(toZone: Zone, cardType: CardType?, player: Player)` — Condition: "If a permanent of cardType was put into player's toZone from the battlefield this turn" — "if an enchantment was put into your graveyard from the battlefield this turn", "if a permanent…

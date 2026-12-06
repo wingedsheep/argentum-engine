@@ -46,6 +46,6 @@ class DestroySourceOfTargetedAbilityExecutor(private val zones: ZoneTransitionSe
             return EffectResult.success(state)
         }
 
-        return destroyPermanent(zones, state, sourceId)
+        return destroyPermanent(zones, state, sourceId, destroyedBy = context.controllerId)
     }
 }

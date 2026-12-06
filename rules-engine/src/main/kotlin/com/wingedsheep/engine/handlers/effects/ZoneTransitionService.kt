@@ -50,6 +50,8 @@ import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.engine.state.components.player.CardsDiscardedThisTurnComponent
 import com.wingedsheep.engine.state.components.player.CardsLeftGraveyardThisTurnComponent
 import com.wingedsheep.engine.state.components.player.PermanentsPutIntoHandFromBattlefieldThisTurnComponent
+import com.wingedsheep.engine.state.components.player.PermanentDestructionRecord
+import com.wingedsheep.engine.state.components.player.PermanentsDestroyedThisTurnComponent
 import com.wingedsheep.engine.state.components.player.CardsPutIntoExileThisTurnComponent
 import com.wingedsheep.engine.state.components.player.CreatureDeathsThisTurnComponent
 import com.wingedsheep.engine.state.components.player.ArtifactsDiedThisTurnComponent
@@ -131,6 +133,14 @@ data class ZoneEntryOptions(
      * move has no controlling effect behind it.
      */
     val exiledBy: EntityId? = null,
+    /**
+     * For a destruction (CR 701.8a): the player who controlled the spell or ability doing the
+     * destroying, recorded on the permanent's last-known controller's
+     * [com.wingedsheep.engine.state.components.player.PermanentsDestroyedThisTurnComponent] when it
+     * reaches the graveyard ("destroyed this turn by a spell or ability an opponent controlled" —
+     * Cobra Trap). Null for every move that isn't a destruction by an effect.
+     */
+    val destroyedBy: EntityId? = null,
     val libraryPlacement: LibraryPlacement = LibraryPlacement.Top,
     val tapped: Boolean = false,
     val tappedAndAttacking: Boolean = false,
@@ -1460,22 +1470,7 @@ class ZoneTransitionService(
             // filter reads are kept — not the copy/trigger payload the departure snapshot carries —
             // and a face-down creature has no name (CR 708.2a).
             lastKnownSnapshot?.let { lki ->
-                val death = com.wingedsheep.engine.state.components.stack.EntitySnapshot(
-                    entityId = lki.entityId,
-                    power = lki.power,
-                    toughness = lki.toughness,
-                    subtypes = lki.subtypes,
-                    controllerId = lki.controllerId,
-                    ownerId = lki.ownerId,
-                    counters = lki.counters,
-                    keywords = lki.keywords,
-                    colors = lki.colors,
-                    typeLine = lki.typeLine,
-                    cardDefinitionId = lki.cardDefinitionId,
-                    name = lki.name.takeUnless { lki.wasFaceDown },
-                    wasToken = lki.wasToken,
-                    wasFaceDown = lki.wasFaceDown,
-                )
+                val death = filterSnapshotOf(lki)
                 newState = newState.updateEntity(controllerId) { playerContainer ->
                     val existing = playerContainer.get<CreatureDeathsThisTurnComponent>()
                         ?: CreatureDeathsThisTurnComponent()
@@ -1539,6 +1534,23 @@ class ZoneTransitionService(
                         playerContainer.with(existing.with(leftTypes))
                     }
                 }
+            }
+        }
+
+        // 8b1d. Record a permanent destroyed by a spell or ability (CR 701.8a: moved from the
+        // battlefield to its owner's graveyard by a destroy instruction), with the player who
+        // controlled that spell or ability, under the permanent's last-known controller. "If a
+        // noncreature permanent under your control was destroyed this turn by a spell or ability
+        // an opponent controlled" (Cobra Trap). A destruction replaced by another destination
+        // (exile instead) isn't recorded; nor is state-based destruction, which no spell or ability
+        // performs (`destroyedBy` is null there).
+        val destroyedBy = options.destroyedBy
+        if (leavingBattlefield && actualDestZone == Zone.GRAVEYARD && destroyedBy != null && lastKnownSnapshot != null) {
+            val record = PermanentDestructionRecord(filterSnapshotOf(lastKnownSnapshot), destroyedBy)
+            newState = newState.updateEntity(controllerId) { playerContainer ->
+                val existing = playerContainer.get<PermanentsDestroyedThisTurnComponent>()
+                    ?: PermanentsDestroyedThisTurnComponent()
+                playerContainer.with(PermanentsDestroyedThisTurnComponent(existing.destructions + record))
             }
         }
 
@@ -2396,3 +2408,29 @@ class ZoneTransitionService(
         }
     }
 }
+
+/**
+ * A departed permanent's last-known characteristics, trimmed to what a filter reads — the
+ * copy/trigger payload the departure snapshot carries is dropped — for the per-turn records that
+ * filtered "this turn" conditions match (`CreatureDeathsThisTurnComponent`,
+ * `PermanentsDestroyedThisTurnComponent`). A face-down permanent has no name (CR 708.2a).
+ */
+private fun filterSnapshotOf(
+    lki: com.wingedsheep.engine.state.components.stack.EntitySnapshot
+): com.wingedsheep.engine.state.components.stack.EntitySnapshot =
+    com.wingedsheep.engine.state.components.stack.EntitySnapshot(
+        entityId = lki.entityId,
+        power = lki.power,
+        toughness = lki.toughness,
+        subtypes = lki.subtypes,
+        controllerId = lki.controllerId,
+        ownerId = lki.ownerId,
+        counters = lki.counters,
+        keywords = lki.keywords,
+        colors = lki.colors,
+        typeLine = lki.typeLine,
+        cardDefinitionId = lki.cardDefinitionId,
+        name = lki.name.takeUnless { lki.wasFaceDown },
+        wasToken = lki.wasToken,
+        wasFaceDown = lki.wasFaceDown,
+    )

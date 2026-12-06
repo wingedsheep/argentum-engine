@@ -1794,6 +1794,30 @@ data class CreatureDeathsThisTurnComponent(
 ) : Component
 
 /**
+ * One permanent destroyed by a spell or ability this turn: its last-known characteristics (a
+ * filter-ready [com.wingedsheep.engine.state.components.stack.EntitySnapshot]) and [destroyedBy],
+ * the player who controlled the spell or ability that destroyed it.
+ */
+@Serializable
+data class PermanentDestructionRecord(
+    val permanent: com.wingedsheep.engine.state.components.stack.EntitySnapshot,
+    val destroyedBy: EntityId
+)
+
+/**
+ * Records each permanent destroyed by a spell or ability (CR 701.8a) while under this player's
+ * control this turn — credited to the last-known controller, in destruction order. Written by
+ * `ZoneTransitionService` from `ZoneEntryOptions.destroyedBy`; a destruction replaced by another
+ * destination, a sacrifice, and state-based destruction (no spell or ability performs it) aren't
+ * recorded. Cleared at end of turn by CleanupPhaseManager. Backs
+ * [com.wingedsheep.sdk.scripting.conditions.PermanentDestroyedThisTurn] (Cobra Trap).
+ */
+@Serializable
+data class PermanentsDestroyedThisTurnComponent(
+    val destructions: List<PermanentDestructionRecord> = emptyList()
+) : Component
+
+/**
  * Tracks the number of permanents — of any type, token or nontoken — that left the
  * battlefield this turn while under this player's control. Credited to the last-known
  * controller at the moment of departure (so a Threaten-style steal-and-sacrifice
