@@ -2088,6 +2088,7 @@ Blood Spatter Analysis
 Blood Speaker
 Blood Sun
 Blood Tithe
+Blood Tribute
 Blood Vassal
 Blood for Bones
 Blood of the Martyr	timing: RedirectNextDamageEffect
@@ -4951,6 +4952,7 @@ Descent into Madness
 Descent of the Dragons
 Desculpting Blast
 Desdemona, Freedom's Edge	intent: GrantEscapeEffect; polarity: GrantEscapeEffect
+Desecrated Earth
 Desecrated Tomb
 Desecration Demon	intent: AnyPlayerMayPayEffect
 Desecration Elemental
@@ -5963,6 +5965,7 @@ Eldrazi Devastator
 Eldrazi Displacer
 Eldrazi Linebreaker
 Eldrazi Mimic
+Eldrazi Monument
 Eldrazi Obligator
 Eldrazi Ravager
 Eldrazi Repurposer
@@ -8975,6 +8978,8 @@ Gutwrencher Oni
 Guul Draz Assassin
 Guul Draz Mucklord
 Guul Draz Overseer
+Guul Draz Specter
+Guul Draz Vampire
 Guy in the Chair
 Gwaihir the Windlord
 Gwen Stacy	intent: GrantMayPlayFromExileEffect; intent: Pipeline(TopOfLibrary→exile)
@@ -10307,7 +10312,7 @@ Invasion of Belenon
 Invasion of Dominaria
 Invasion of Eldraine
 Invasion of Ergamon
-Invasion of Fiora	intent: RemoveAllCountersEffect
+Invasion of Fiora
 Invasion of Gobakhan	intent: ExileAndGrantOwnerPlayPermissionEffect; intent: LookAtTargetHandEffect; intent: Pipeline(hand→?)
 Invasion of Ikoria
 Invasion of Innistrad
@@ -10787,6 +10792,7 @@ Kalakscion, Hunger Tyrant
 Kalastria Healer
 Kalastria Highborn
 Kalastria Nightwatch
+Kalitas, Bloodchief of Ghet
 Kalitas, Traitor of Ghet
 Kalonian Hydra
 Kalonian Tusker
@@ -12399,6 +12405,7 @@ Marrow Bats
 Marrow Shards
 Marrow-Gnawer
 Marsh Boa
+Marsh Casualties
 Marsh Flats
 Marsh Flitter
 Marsh Gas
@@ -12834,6 +12841,7 @@ Mindful Biomancer
 Mindleech Ghoul
 Mindleech Mass
 Mindless Conscription
+Mindless Null
 Mindlink Mech
 Mindmelter
 Mindmoil
@@ -13584,6 +13592,7 @@ Need for Speed
 Needle Drop
 Needle Spires
 Needle Storm
+Needlebite Trap
 Needlebug
 Needlepeak Spider
 Needleshot Gourna
@@ -15428,7 +15437,7 @@ Purelace
 Puresteel Paladin
 Purge
 Purge the Profane
-Purging Stormbrood	intent: RemoveAllCountersEffect; timing: GrantEvasionKeywordEffect; timing: GrantKeywordEffect; timing: ModifyStatsEffect
+Purging Stormbrood	timing: GrantEvasionKeywordEffect; timing: GrantKeywordEffect; timing: ModifyStatsEffect
 Purify
 Purify the Grave
 Purifying Dragon
@@ -15547,6 +15556,7 @@ Quest for Pure Flame
 Quest for Renewal
 Quest for Ula's Temple
 Quest for the Goblin Lord
+Quest for the Gravelord
 Quest for the Necropolis
 Quest for the Nihil Stone
 Questing Beast
@@ -16965,6 +16975,7 @@ Sacrifice
 Saddleback Lagac
 Sadistic Augermage
 Sadistic Hypnotist
+Sadistic Sacrament
 Sadistic Shell Game
 Sadistic Skymarcher
 Safe Haven
@@ -18807,6 +18818,7 @@ Soul Seizer
 Soul Separator
 Soul Shatter
 Soul Shred
+Soul Stair Expedition
 Soul Summons
 Soul Swallower
 Soul Tithe
@@ -22127,7 +22139,9 @@ Vampire Champion
 Vampire Cutthroat
 Vampire Envoy
 Vampire Gourmand
+Vampire Hexmage
 Vampire Interloper
+Vampire Lacerator
 Vampire Neonate
 Vampire Nighthawk
 Vampire Noble
@@ -22143,6 +22157,7 @@ Vampire Sovereign
 Vampire Spawn
 Vampire Warlord
 Vampire of the Dire Moon
+Vampire's Bite
 Vampire's Kiss
 Vampire's Zeal
 Vampires' Vengeance
