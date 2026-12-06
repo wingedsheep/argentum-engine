@@ -155,6 +155,7 @@ Adept Watershaper
 Adherent of Hope
 Admiral Beckett Brass
 Admiral's Order
+Admonition Angel
 Adorned Crocodile
 Adorned Pouncer
 Adrenaline Jockey
@@ -755,6 +756,7 @@ Anzrag's Rampage
 Anzrag, the Quake-Mole
 Ao, the Dawn Sky
 Apex Devastator
+Apex Hawks
 Apex Witchstalker
 Apex of Power
 Aphelia, Viper Whisperer
@@ -906,6 +908,7 @@ Archon of Cruelty
 Archon of Emeria
 Archon of Falling Stars
 Archon of Justice
+Archon of Redemption
 Archon of Sun's Grace
 Archon of the Triumvirate
 Archon of the Wild Rose
@@ -5496,6 +5499,7 @@ Dread Return
 Dread Rider
 Dread Shade
 Dread Slaver	intent: AddColorEffect; intent: AddCreatureTypeEffect; intent: MoveToZoneEffect
+Dread Statuary
 Dread Summons
 Dread Wanderer
 Dread of Night
@@ -8861,6 +8865,7 @@ Guardian Lions
 Guardian Project
 Guardian Shield-Bearer
 Guardian Sunmare
+Guardian Zendikon
 Guardian of Cloverdell
 Guardian of Faith	intent: ForEach>PhaseOutEffect; polarity: ForEachEffect
 Guardian of Ghirapur
@@ -11043,6 +11048,7 @@ Kitchen Finks
 Kitchen Imp
 Kite Shield
 Kitesail
+Kitesail Apprentice
 Kitesail Cleric
 Kitesail Corsair
 Kitesail Freebooter
@@ -11632,6 +11638,7 @@ Lightfoot Rogue
 Lightfoot Technique
 Lightform
 Lighthouse Chronologist
+Lightkeeper of Emeria
 Lightless Evangel
 Lightmine Field
 Lightning Angel
@@ -11809,6 +11816,7 @@ Locthwain Gargoyle
 Locthwain Paladin
 Locust Spray
 Locutus, the One Who Speaks
+Lodestone Golem
 Lodestone Myr
 Lodestone Needle
 Lofty Denial
@@ -14602,6 +14610,7 @@ Perilous Snare
 Perilous Vault
 Perilous Voyage
 Perils of the Past
+Perimeter Captain
 Perimeter Enforcer
 Perimeter Patrol
 Perimeter Sergeant
@@ -16196,6 +16205,7 @@ Resplendent Griffin
 Resplendent Marshal
 Resplendent Mentor
 Response // Resurgence
+Rest for the Weary
 Rest in Peace
 Restless Anchorage
 Restless Bivouac
@@ -16716,6 +16726,7 @@ Rugged Highlands
 Rugged Prairie
 Ruham Djinn
 Ruin Crab
+Ruin Ghost	polarity: MoveToZoneEffect
 Ruin Processor
 Ruin Raider
 Ruin Rat
@@ -19395,6 +19406,7 @@ Stonecoil Serpent
 Stonefare Crocodile
 Stoneforge Acolyte
 Stoneforge Masterwork
+Stoneforge Mystic
 Stonefury
 Stonehorn Chanter
 Stonehorn Dignitary
@@ -20079,6 +20091,7 @@ Talons of Wildwood
 Talrand's Invocation
 Talrand, Sky Summoner
 Talruum Minotaur
+Talus Paladin
 Tam's Resistance
 Tam, Mindful First-Year
 Tam, Observant Sequencer
@@ -20192,6 +20205,7 @@ Teapot Slinger
 Tear Asunder
 Tears of Valakut
 Technodrome
+Tectonic Edge
 Tectonic Giant
 Tectonic Hazard
 Tectonic Instability
