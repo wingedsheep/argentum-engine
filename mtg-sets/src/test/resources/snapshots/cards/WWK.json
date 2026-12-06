@@ -731,6 +731,74 @@
     ]
 }
 
+// Bazaar Trader
+{
+    "name": "Bazaar Trader",
+    "manaCost": "{1}{R}",
+    "typeLine": "Creature — Goblin",
+    "oracleText": "{T}: Target player gains control of target artifact, creature, or land you control.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Bazaar Trader:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "GiveControlToTargetPlayer",
+                    "permanent": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    },
+                    "newController": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t0"
+                    },
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "artifact|creature|land ctrl:you"
+                        },
+                        "id": "t1"
+                    }
+                ],
+                "descriptionOverride": "Target player gains control of target artifact, creature, or land you control."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "72",
+        "rarity": "RARE",
+        "artist": "Matt Cavotta",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/2/9235ef13-a363-4cab-b69d-39093a621a5c.jpg?1783942051",
+        "rulings": [
+            {
+                "date": "2010-03-01",
+                "text": "This effect has no duration. The targeted player retains control of the targeted permanent until the game ends, the permanent leaves the battlefield, or an effect causes someone else to gain control of it."
+            },
+            {
+                "date": "2010-03-01",
+                "text": "If either the targeted player or the targeted permanent is an illegal target by the time the ability resolves, the ability does nothing. The player won't gain control of the permanent."
+            },
+            {
+                "date": "2010-03-01",
+                "text": "You may target yourself with Bazaar Trader's ability. Normally, this won't have any visible effect. However, the ability would override an effect with a limited duration that gave you control of a permanent. For example, if you temporarily gained control of a creature with Act of Treason, targeting yourself and that creature with Bazaar Trader's ability would then cause you to gain control of the creature indefinitely."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Bloodhusk Ritualist
 {
     "name": "Bloodhusk Ritualist",

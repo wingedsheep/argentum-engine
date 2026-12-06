@@ -1,0 +1,1 @@
+- #PR The AI now reads a targeted hand-off of control (Bazaar Trader, Harmless Offering) as understood, leaving which permanent and which player to the simulation
