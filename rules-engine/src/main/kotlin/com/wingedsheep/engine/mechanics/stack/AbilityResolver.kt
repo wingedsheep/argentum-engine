@@ -107,6 +107,7 @@ internal class AbilityResolver(
                 pipeline = context.pipeline.copy(
                     namedTargets = EffectContext.buildNamedTargets(targetReqs, aligned) +
                         (abilityComponent.carriedPipeline?.namedTargets ?: emptyMap()),
+                    referenceOnlyTargets = EffectContext.buildReferenceOnlyTargets(state, targetReqs, targetsComponent, aligned),
                 ),
             )
         }
@@ -181,7 +182,11 @@ internal class AbilityResolver(
         // Execute the effect
         val context = activatedAbilityContext(
             state, abilityId, abilityComponent, activatedReqs, activatedTargets, alignedActivatedTargets
-        )
+        ).let { ctx ->
+            if (targetsComponent == null) ctx
+            else ctx.copy(pipeline = ctx.pipeline.copy(referenceOnlyTargets = EffectContext.buildReferenceOnlyTargets(
+                state, activatedReqs, targetsComponent, alignedActivatedTargets)))
+        }
         return executeThenLeaveStack(
             state, abilityId, abilityComponent.effect, context,
             abilityResolvedEvent = AbilityResolvedEvent(

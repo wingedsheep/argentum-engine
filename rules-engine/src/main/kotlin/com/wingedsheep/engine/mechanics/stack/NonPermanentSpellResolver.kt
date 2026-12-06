@@ -128,7 +128,8 @@ internal class NonPermanentSpellResolver(
         val splicedRequirementCount = spellComponent.splicedCardNames.sumOf { name ->
             cardRegistry.getCard(name)?.script?.targetRequirements?.size ?: 0
         }
-        val allTargetRequirements = state.getEntity(spellId)?.get<TargetsComponent>()?.targetRequirements ?: emptyList()
+        val recordedTargets = state.getEntity(spellId)?.get<TargetsComponent>()
+        val allTargetRequirements = recordedTargets?.targetRequirements ?: emptyList()
         val splicedSlotCount = SpliceCasts
             .splicedTargetSlotCounts(spellComponent.splicedCardNames, cardRegistry, allTargetRequirements).sum()
         val spliceEntries = buildSpliceEntries(spellComponent, allTargetRequirements, alignedTargets.takeLast(splicedSlotCount))
@@ -150,7 +151,11 @@ internal class NonPermanentSpellResolver(
                 if (splicedSlotCount == 0) targets else mainAlignedTargets.filterNotNull()
             val context = buildSpellEffectContext(
                 state, spellId, spellComponent, resolvedCardDef, mainTargets, mainAlignedTargets, targetRequirements
-            )
+            ).let { ctx ->
+                if (recordedTargets == null) ctx
+                else ctx.copy(pipeline = ctx.pipeline.copy(referenceOnlyTargets = EffectContext.buildReferenceOnlyTargets(
+                    state, targetRequirements, recordedTargets, mainAlignedTargets)))
+            }
 
             val finishing = FinishResolvingSpellContinuation(
                 spellObject = state.objectRef(spellId)!!,

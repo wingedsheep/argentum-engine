@@ -1,0 +1,1 @@
+- #5055 Reads Canopy Cover-style Auras ("can't be blocked except by …" and "can't be the target of spells or abilities your opponents control" on the enchanted creature) as gifts, so it enchants its own creature.
