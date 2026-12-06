@@ -3814,58 +3814,6 @@
     ]
 }
 
-// Gatekeeper of Malakir
-{
-    "name": "Gatekeeper of Malakir",
-    "manaCost": "{B}{B}",
-    "typeLine": "Creature — Vampire Warrior",
-    "oracleText": "Kicker {B} (You may pay an additional {B} as you cast this spell.)\nWhen this creature enters, if it was kicked, target player sacrifices a creature of their choice.",
-    "creatureStats": {
-        "power": 2,
-        "toughness": 2
-    },
-    "keywordAbilities": [
-        {
-            "type": "Kicker",
-            "manaCost": "{B}"
-        }
-    ],
-    "script": {
-        "triggeredAbilities": [
-            {
-                "id": "Gatekeeper of Malakir:1",
-                "trigger": {
-                    "type": "ZoneChangeEvent",
-                    "to": "Battlefield"
-                },
-                "effect": {
-                    "type": "ForceSacrifice",
-                    "filter": "creature",
-                    "target": {
-                        "type": "BoundVariable",
-                        "name": "t0"
-                    }
-                },
-                "targetRequirement": {
-                    "type": "TargetPlayer",
-                    "id": "t0"
-                },
-                "interveningIf": "WasKicked"
-            }
-        ]
-    },
-    "metadata": {
-        "collectorNumber": "752",
-        "rarity": "UNCOMMON",
-        "artist": "Karl Kopinski",
-        "flavorText": "\"You may enter the city—once the toll is paid.\"",
-        "imageUri": "https://cards.scryfall.io/normal/front/5/8/58c45158-7858-409e-ab37-8a9a66ad8714.jpg?1775599837"
-    },
-    "colorIdentityOverride": [
-        "BLACK"
-    ]
-}
-
 // Goblin Boarders
 {
     "name": "Goblin Boarders",

@@ -16020,43 +16020,6 @@
     ]
 }
 
-// Spell Pierce
-{
-    "name": "Spell Pierce",
-    "manaCost": "{U}",
-    "typeLine": "Instant",
-    "oracleText": "Counter target noncreature spell unless its controller pays {2}.",
-    "script": {
-        "spellEffect": {
-            "type": "Counter",
-            "condition": {
-                "type": "CounterCondition.UnlessPaysMana",
-                "cost": "{2}"
-            }
-        },
-        "targetRequirements": [
-            {
-                "type": "TargetObject",
-                "filter": {
-                    "baseFilter": "noncreature",
-                    "zone": "Stack"
-                },
-                "id": "t0"
-            }
-        ]
-    },
-    "metadata": {
-        "collectorNumber": "64",
-        "rarity": "UNCOMMON",
-        "artist": "Maxime Minard",
-        "flavorText": "The druid's aim was dead on. But their choice of target was dead wrong.",
-        "imageUri": "https://cards.scryfall.io/normal/front/8/d/8dd4374f-0301-4b2e-bc99-2cd19568cb3b.jpg?1738359138"
-    },
-    "colorIdentityOverride": [
-        "BLUE"
-    ]
-}
-
 // Spikeshell Harrier
 {
     "name": "Spikeshell Harrier",
