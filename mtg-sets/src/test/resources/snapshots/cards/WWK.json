@@ -192,6 +192,83 @@
     ]
 }
 
+// Agadeem Occultist
+{
+    "name": "Agadeem Occultist",
+    "manaCost": "{2}{B}",
+    "typeLine": "Creature — Human Shaman Ally",
+    "oracleText": "{T}: Put target creature card from an opponent's graveyard onto the battlefield under your control if its mana value is less than or equal to the number of Allies you control.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Agadeem Occultist:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "EntityProperty",
+                                "entity": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "numericProperty": "ManaValue"
+                            },
+                            "operator": "LTE",
+                            "right": {
+                                "type": "AggregateBattlefield",
+                                "player": "You",
+                                "filter": "permanent Ally"
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "destination": "Battlefield",
+                        "controllerOverride": "Controller"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature own:opponent",
+                            "zone": "Graveyard"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "48",
+        "rarity": "RARE",
+        "artist": "Vance Kovacs",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/5/c592ef76-d612-4cfe-b906-0e63c44d36f8.jpg?1783942058",
+        "rulings": [
+            {
+                "date": "2010-03-01",
+                "text": "You may target any creature card in an opponent's graveyard with Agadeem Occultist's ability. You check whether the targeted card's mana value is less than or equal to the number of Allies you control when the ability resolves. If you control too few Allies at that point, the ability does nothing."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Amulet of Vigor
 {
     "name": "Amulet of Vigor",
@@ -590,6 +667,109 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Bloodhusk Ritualist
+{
+    "name": "Bloodhusk Ritualist",
+    "manaCost": "{2}{B}",
+    "typeLine": "Creature — Vampire Shaman",
+    "oracleText": "Multikicker {B} (You may pay an additional {B} any number of times as you cast this spell.)\nWhen this creature enters, target opponent discards a card for each time it was kicked.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywordAbilities": [
+        {
+            "type": "Kicker",
+            "manaCost": "{B}",
+            "multi": true,
+            "displayPrefix": "Multikicker"
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Bloodhusk Ritualist:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "storeAs": "hand"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "hand",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "CastChoice",
+                                    "slot": "KICKED"
+                                }
+                            },
+                            "chooser": "TargetPlayer",
+                            "storeSelected": "discarded",
+                            "prompt": "Choose cards to discard"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "discarded",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "moveType": "Discard"
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetOpponent",
+                    "id": "t0"
+                },
+                "descriptionOverride": "When this creature enters, target opponent discards a card for each time it was kicked."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "50",
+        "rarity": "UNCOMMON",
+        "artist": "Daarken",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/b/5b5445e2-1fa8-4c66-b441-892a76675810.jpg?1783942058",
+        "rulings": [
+            {
+                "date": "2024-11-08",
+                "text": "If you put a permanent with a kicker ability onto the battlefield without casting it, you can't kick it."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If you copy a kicked spell on the stack, the copy is also kicked. If the copied spell is a permanent spell, the token the copy of that spell becomes when it enters is also kicked."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If a card or token enters as a copy of a permanent, the new permanent isn't kicked, even if the original was."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -1065,6 +1245,167 @@
     ]
 }
 
+// Corrupted Zendikon
+{
+    "name": "Corrupted Zendikon",
+    "manaCost": "{1}{B}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant land\nEnchanted land is a 3/3 black Ooze creature. It's still a land.\nWhen enchanted land dies, return that card to its owner's hand.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Corrupted Zendikon:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ATTACHED",
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": "TriggeringEntity",
+                    "destination": "Hand"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "AnimateLandGroup",
+                "filter": {
+                    "baseFilter": "land",
+                    "scope": "AttachedTo"
+                },
+                "power": 3,
+                "toughness": 3,
+                "creatureSubtypes": [
+                    "Ooze"
+                ],
+                "colors": [
+                    "BLACK"
+                ]
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "land"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "55",
+        "artist": "John Avon",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/c/0ce7d93d-3998-4486-b277-e4f91f6e3feb.jpg?1783942055",
+        "rulings": [
+            {
+                "date": "2010-03-01",
+                "text": "If a Zendikon and the land it's enchanting are destroyed at the same time (due to Akroma's Vengeance, for example), the Zendikon's last ability will still trigger."
+            },
+            {
+                "date": "2010-03-01",
+                "text": "If a Zendikon's last ability triggers, but the land card it refers to leaves the graveyard before it resolves, it will resolve but do nothing."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Creeping Tar Pit
+{
+    "name": "Creeping Tar Pit",
+    "manaCost": "",
+    "typeLine": "Land",
+    "oracleText": "This land enters tapped.\n{T}: Add {U} or {B}.\n{1}{U}{B}: Until end of turn, this land becomes a 3/2 blue and black Elemental creature. It's still a land. It can't be blocked this turn.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Creeping Tar Pit:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddMana",
+                    "color": "BLUE"
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Creeping Tar Pit:2",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddMana",
+                    "color": "BLACK"
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Creeping Tar Pit:3",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}{U}{B}"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "BecomeCreature",
+                            "power": {
+                                "type": "Fixed",
+                                "amount": 3
+                            },
+                            "toughness": {
+                                "type": "Fixed",
+                                "amount": 2
+                            },
+                            "creatureTypes": [
+                                "Elemental"
+                            ],
+                            "colors": [
+                                "BLUE",
+                                "BLACK"
+                            ]
+                        },
+                        {
+                            "type": "GrantKeyword",
+                            "keyword": "CANT_BE_BLOCKED",
+                            "target": "Self"
+                        }
+                    ]
+                },
+                "descriptionOverride": "{1}{U}{B}: Until end of turn, this land becomes a 3/2 blue and black Elemental creature. It's still a land. It can't be blocked this turn."
+            }
+        ],
+        "replacementEffects": [
+            "EntersTapped"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "134",
+        "rarity": "RARE",
+        "artist": "Jason Felix",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/f/0f427f0b-034c-4821-8758-e395c0042d8a.jpg?1783942038",
+        "rulings": [
+            {
+                "date": "2010-03-01",
+                "text": "A land that becomes a creature may be affected by \"summoning sickness.\" You can't attack with it or use any of its {T} abilities (including its mana abilities) unless it began your most recent turn on the battlefield under your control. Note that summoning sickness cares about when that permanent came under your control, not when it became a creature."
+            },
+            {
+                "date": "2010-03-01",
+                "text": "When a land becomes a creature, that doesn't count as having a creature enter. The permanent was already on the battlefield; it only changed its types. Abilities that trigger whenever a creature enters won't trigger."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK"
+    ]
+}
+
 // Cunning Sparkmage
 {
     "name": "Cunning Sparkmage",
@@ -1112,6 +1453,173 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Dead Reckoning
+{
+    "name": "Dead Reckoning",
+    "manaCost": "{1}{B}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "You may put target creature card from your graveyard on top of your library. If you do, Dead Reckoning deals damage equal to that card's power to target creature.",
+    "script": {
+        "spellEffect": {
+            "type": "Gated",
+            "gate": "Gate.MayDecide",
+            "then": {
+                "type": "Gated",
+                "gate": {
+                    "type": "Gate.DoAction",
+                    "action": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "Entity",
+                                    "entity": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    }
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "gathered0",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Library",
+                                    "placement": "Top"
+                                },
+                                "storeMovedAs": "tucked"
+                            }
+                        ]
+                    },
+                    "successCriterion": {
+                        "type": "SuccessCriterion.CollectionNonEmpty",
+                        "name": "tucked"
+                    }
+                },
+                "then": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "EntityProperty",
+                        "entity": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "numericProperty": "Power"
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    },
+                    "damageSource": "Self"
+                }
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature own:you",
+                    "zone": "Graveyard"
+                },
+                "id": "t0"
+            },
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t1"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "56",
+        "artist": "Svetlin Velinov",
+        "flavorText": "Many venture out to hunt for treasures. Others lie in wait to hunt the hunters.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/d/ad16a3b8-e99e-47ed-92ce-ef42310f9f46.jpg?1783942056"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Death's Shadow
+{
+    "name": "Death's Shadow",
+    "manaCost": "{B}",
+    "typeLine": "Creature — Avatar",
+    "oracleText": "This creature gets -X/-X, where X is your life total.",
+    "creatureStats": {
+        "power": 13,
+        "toughness": 13
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantDynamicStats",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "Self"
+                },
+                "powerBonus": {
+                    "type": "Multiply",
+                    "amount": {
+                        "type": "Max",
+                        "left": {
+                            "type": "Fixed",
+                            "amount": 0
+                        },
+                        "right": "YourLifeTotal"
+                    },
+                    "multiplier": -1
+                },
+                "toughnessBonus": {
+                    "type": "Multiply",
+                    "amount": {
+                        "type": "Max",
+                        "left": {
+                            "type": "Fixed",
+                            "amount": 0
+                        },
+                        "right": "YourLifeTotal"
+                    },
+                    "multiplier": -1
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "57",
+        "rarity": "RARE",
+        "artist": "Howard Lyon",
+        "flavorText": "The shadow of the candle looms tall even as its light grows dim.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/6/16e040c3-bf42-4a5b-aeb3-5dc9921151e5.jpg?1783942056",
+        "rulings": [
+            {
+                "date": "2020-08-07",
+                "text": "Death's Shadow's ability applies only while Death's Shadow is on the battlefield. In all other zones, its power and toughness are 13."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "The value of X changes as you gain and lose life. It's not locked in as Death's Shadow enters the battlefield."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "If your life total is negative, X is considered to be 0."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "In a Two-Headed Giant game, your life total is your team's life total."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -3226,6 +3734,89 @@
     ]
 }
 
+// Mire's Toll
+{
+    "name": "Mire's Toll",
+    "manaCost": "{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Target player reveals a number of cards from their hand equal to the number of Swamps you control. You choose one of them. That player discards that card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Hand",
+                        "player": "TargetPlayer"
+                    },
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "gathered0",
+                    "selection": {
+                        "type": "ChooseExactly",
+                        "count": {
+                            "type": "AggregateBattlefield",
+                            "player": "You",
+                            "filter": "land Swamp"
+                        }
+                    },
+                    "chooser": "TargetPlayer",
+                    "storeSelected": "selected1",
+                    "prompt": "Choose cards to reveal",
+                    "selectedLabel": "Reveal"
+                },
+                {
+                    "type": "RevealCollection",
+                    "from": "selected1"
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "selected1",
+                    "selection": {
+                        "type": "ChooseExactly",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "storeSelected": "selected3",
+                    "prompt": "Choose a revealed card for that player to discard",
+                    "selectedLabel": "Discard"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "selected3",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard",
+                        "player": "TargetPlayer"
+                    },
+                    "moveType": "Discard"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "60",
+        "artist": "Alex Horley-Orlandelli",
+        "flavorText": "As the bridge snapped, Berko was sure he heard the swamp laughing at him.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/d/9d6976c2-f2a0-4993-a428-9469ada5ca37.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Mysteries of the Deep
 {
     "name": "Mysteries of the Deep",
@@ -3353,6 +3944,102 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Nemesis Trap
+{
+    "name": "Nemesis Trap",
+    "manaCost": "{4}{B}{B}",
+    "typeLine": "Instant — Trap",
+    "oracleText": "If a white creature is attacking, you may pay {B}{B} rather than pay this spell's mana cost.\nExile target attacking creature. Create a token that's a copy of that creature. Exile it at the beginning of the next end step.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Exile"
+                },
+                {
+                    "type": "CreateTokenCopyOfTarget",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "exileAtStep": "END"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature attacking"
+                },
+                "id": "t0"
+            }
+        ],
+        "selfAlternativeCost": {
+            "manaCost": "{B}{B}",
+            "condition": {
+                "type": "Exists",
+                "player": "Each",
+                "zone": "Battlefield",
+                "filter": "creature white attacking"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "61",
+        "rarity": "UNCOMMON",
+        "artist": "Ryan Pancoast",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/0/20a9f5cb-3139-4c6e-a2d4-69e1659b8db2.jpg?1783942055",
+        "rulings": [
+            {
+                "date": "2010-03-01",
+                "text": "If you cast Nemesis Trap for {B}{B}, you may still target any attacking creature, not just the white attacking creature."
+            },
+            {
+                "date": "2010-03-01",
+                "text": "An \"attacking creature\" is one that has been declared as an attacker this combat, or one that was put onto the battlefield attacking this combat. Unless that creature leaves combat, it continues to be an attacking creature through the end of combat step, even if the player it was attacking has left the game, or the planeswalker it was attacking has left combat."
+            },
+            {
+                "date": "2010-03-01",
+                "text": "If you cast Nemesis Trap during your opponent's declare attackers step, you'll put the token onto the battlefield before the declare blockers step begins and you can block with it this combat. If you cast Nemesis Trap later in the combat phase a, you won't be able to block with the token."
+            },
+            {
+                "date": "2010-03-01",
+                "text": "The token you put onto the battlefield copies exactly what was printed on the exiled creature and nothing more (unless it was copying something else or it was a token; see below). It doesn't copy whether the exiled creature was tapped or untapped, whether it had any counters on it or Auras attached to it, or any non-copy effects that changed its power, toughness, types, color, or so on. For example, if Nemesis Trap targets an animated Celestial Colonnade, the token you put onto the battlefield will be a Celestial Colonnade that's just a land. (Because of this, Nemesis Trap has received minor errata to specify that you put a token, not a \"creature token,\" onto the battlefield.)"
+            },
+            {
+                "date": "2010-03-01",
+                "text": "If the exiled creature was copying something else (for example, if it was a Jwari Shapeshifter), then your token enters as a copy of whatever the exiled creature was copying."
+            },
+            {
+                "date": "2010-03-01",
+                "text": "If the exiled creature was a token, your token copies the original characteristics of that token as stated by the effect that put it onto the battlefield."
+            },
+            {
+                "date": "2010-03-01",
+                "text": "If the exiled creature has {X} in its mana cost (such as Protean Hydra), X is considered to be zero."
+            },
+            {
+                "date": "2010-03-01",
+                "text": "Any \"enters\" abilities of the exiled creature will trigger when the token is put onto the battlefield. Any \"as [this creature] enters\" or \"[this creature] enters with\" abilities of the chosen creature will also work."
+            },
+            {
+                "date": "2010-03-01",
+                "text": "If the targeted creature is an illegal target by the time Nemesis Trap resolves, the entire spell doesn't resolve. You won't get a token."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -3653,6 +4340,62 @@
     ]
 }
 
+// Quag Vampires
+{
+    "name": "Quag Vampires",
+    "manaCost": "{B}",
+    "typeLine": "Creature — Vampire Rogue",
+    "oracleText": "Multikicker {1}{B} (You may pay an additional {1}{B} any number of times as you cast this spell.)\nSwampwalk (This creature can't be blocked as long as defending player controls a Swamp.)\nThis creature enters with a +1/+1 counter on it for each time it was kicked.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "SWAMPWALK"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Kicker",
+            "manaCost": "{1}{B}",
+            "multi": true,
+            "displayPrefix": "Multikicker"
+        }
+    ],
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "EntersWithDynamicCounters",
+                "count": {
+                    "type": "CastChoice",
+                    "slot": "KICKED"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "63",
+        "artist": "Jason Felix",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/6/d6f0220f-6120-433a-b37f-f655f25322c5.jpg?1783942055",
+        "rulings": [
+            {
+                "date": "2024-11-08",
+                "text": "If you put a permanent with a kicker ability onto the battlefield without casting it, you can't kick it."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If you copy a kicked spell on the stack, the copy is also kicked. If the copied spell is a permanent spell, the token the copy of that spell becomes when it enters is also kicked."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If a card or token enters as a copy of a permanent, the new permanent isn't kicked, even if the original was."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Quest for Ula's Temple
 {
     "name": "Quest for Ula's Temple",
@@ -3807,6 +4550,109 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Quest for the Nihil Stone
+{
+    "name": "Quest for the Nihil Stone",
+    "manaCost": "{B}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever an opponent discards a card, you may put a quest counter on this enchantment.\nAt the beginning of each opponent's upkeep, if that player has no cards in hand and this enchantment has two or more quest counters on it, you may have that player lose 5 life.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Quest for the Nihil Stone:1",
+                "trigger": {
+                    "type": "DiscardEvent",
+                    "player": "EachOpponent"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AddCounters",
+                        "counterType": "QUEST",
+                        "count": 1,
+                        "target": "Self"
+                    }
+                }
+            },
+            {
+                "id": "Quest for the Nihil Stone:2",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP",
+                    "player": "EachOpponent"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "LoseLife",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 5
+                        },
+                        "target": {
+                            "type": "PlayerRef",
+                            "player": "TriggeringPlayer"
+                        }
+                    }
+                },
+                "interveningIf": {
+                    "type": "All",
+                    "conditions": [
+                        {
+                            "type": "Compare",
+                            "left": {
+                                "type": "Count",
+                                "player": "TriggeringPlayer",
+                                "zone": "Hand"
+                            },
+                            "operator": "EQ",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 0
+                            }
+                        },
+                        {
+                            "type": "Compare",
+                            "left": {
+                                "type": "EntityProperty",
+                                "entity": "Self",
+                                "numericProperty": {
+                                    "type": "CounterCount",
+                                    "counterType": "QUEST"
+                                }
+                            },
+                            "operator": "GTE",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 2
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "64",
+        "rarity": "RARE",
+        "artist": "Mike Bierek",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/6/c604a567-71dd-47d9-ae5d-b87b4db98df4.jpg?1783942055",
+        "rulings": [
+            {
+                "date": "2010-03-01",
+                "text": "The second ability has an “intervening ‘if’ clause.” That means (1) the ability won’t trigger at all unless, as an opponent’s upkeep starts, that player has no cards in hand and Quest for the Nihil Stone has two or more quest counters on it, and (2) the ability will do nothing if that player has at least one card in hand and/or Quest for the Nihil Stone has fewer than two quest counters on it by the time it resolves. (If Quest for the Nihil Stone is no longer on the battlefield by that point, its last existence on the battlefield is checked to see how many quest counters were on it.)"
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -4323,6 +5169,155 @@
     ]
 }
 
+// Ruthless Cullblade
+{
+    "name": "Ruthless Cullblade",
+    "manaCost": "{1}{B}",
+    "typeLine": "Creature — Vampire Warrior",
+    "oracleText": "This creature gets +2/+1 as long as an opponent has 10 or less life.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 2,
+                    "toughnessBonus": 1,
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "LeastAmongPlayers",
+                        "players": "EachOpponent",
+                        "inner": {
+                            "type": "LifeTotal",
+                            "player": "You"
+                        }
+                    },
+                    "operator": "LTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 10
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "65",
+        "artist": "rk post",
+        "flavorText": "She wields a blade as bloodthirsty and elegant as herself.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/d/1da2dc92-0352-4757-8249-67f08a2464d1.jpg?1783942054"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Scrib Nibblers
+{
+    "name": "Scrib Nibblers",
+    "manaCost": "{2}{B}",
+    "typeLine": "Creature — Rat",
+    "oracleText": "{T}: Exile the top card of target player's library. If it's a land card, you gain 1 life.\nLandfall — Whenever a land you control enters, you may untap this creature.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Scrib Nibblers:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "land ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "TapUntap",
+                        "target": "Self",
+                        "tap": false
+                    }
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Scrib Nibblers:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile"
+                            }
+                        },
+                        {
+                            "type": "ConditionalOnCollection",
+                            "collection": "gathered0",
+                            "ifNotEmpty": {
+                                "type": "GainLife",
+                                "amount": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "filter": "land"
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{T}: Exile the top card of target player's library. If it's a land card, you gain 1 life."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "66",
+        "rarity": "UNCOMMON",
+        "artist": "Daren Bader",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/1/4170ddd3-53bd-4ec7-82c0-4fb48f400aa5.jpg?1783942053"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Seer's Sundial
 {
     "name": "Seer's Sundial",
@@ -4554,6 +5549,61 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Shoreline Salvager
+{
+    "name": "Shoreline Salvager",
+    "manaCost": "{3}{B}",
+    "typeLine": "Creature — Surrakar",
+    "oracleText": "Whenever this creature deals combat damage to a player, if you control an Island, you may draw a card.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Shoreline Salvager:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                },
+                "interveningIf": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Battlefield",
+                    "filter": "land Island"
+                },
+                "descriptionOverride": "Whenever this creature deals combat damage to a player, if you control an Island, you may draw a card."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "67",
+        "rarity": "UNCOMMON",
+        "artist": "Igor Kieryluk",
+        "flavorText": "\"They search for treasures that wash up from the depths. Tracking one could lead you to riches. Or in circles.\"\n—Javad Nasrin, Ondu relic hunter",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/7/17d87345-9f89-4b65-ae9c-a0f46b1e9f31.jpg?1783942054"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -5358,6 +6408,104 @@
     ]
 }
 
+// Tomb Hex
+{
+    "name": "Tomb Hex",
+    "manaCost": "{2}{B}",
+    "typeLine": "Instant",
+    "oracleText": "Target creature gets -2/-2 until end of turn.\nLandfall — If you had a land enter the battlefield under your control this turn, that creature gets -4/-4 until end of turn instead.",
+    "script": {
+        "spellEffect": {
+            "type": "Gated",
+            "gate": {
+                "type": "Gate.WhenCondition",
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "TurnTracking",
+                        "player": "You",
+                        "tracker": "LANDS_ENTERED_UNDER_CONTROL"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            },
+            "then": {
+                "type": "ModifyStats",
+                "powerModifier": {
+                    "type": "Fixed",
+                    "amount": -4
+                },
+                "toughnessModifier": {
+                    "type": "Fixed",
+                    "amount": -4
+                },
+                "target": {
+                    "type": "BoundVariable",
+                    "name": "t0"
+                }
+            },
+            "otherwise": {
+                "type": "ModifyStats",
+                "powerModifier": {
+                    "type": "Fixed",
+                    "amount": -2
+                },
+                "toughnessModifier": {
+                    "type": "Fixed",
+                    "amount": -2
+                },
+                "target": {
+                    "type": "BoundVariable",
+                    "name": "t0"
+                }
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "69",
+        "artist": "Izzy",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/b/9beaaa66-0dae-4631-895d-06570834ba7c.jpg?1783942052",
+        "rulings": [
+            {
+                "date": "2024-11-08",
+                "text": "Whether you had a land enter the battlefield under your control this turn is checked as this spell resolves, not as you cast it."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "Having more than one land enter the battlefield under your control this turn provides no additional benefit."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "The landfall ability checks for an action that has happened in the past. It doesn't matter if a land that entered the battlefield under your control previously in the turn is still on the battlefield, is still under your control, or is still a land."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "Once the spell resolves, having a land enter under your control provides no further benefit."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "The effect of this spell's landfall ability replaces its normal effect. If you had a land enter under your control this turn, only the landfall-based effect happens."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Treasure Hunt
 {
     "name": "Treasure Hunt",
@@ -5809,5 +6957,91 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Wrexial, the Risen Deep
+{
+    "name": "Wrexial, the Risen Deep",
+    "manaCost": "{3}{U}{U}{B}",
+    "typeLine": "Legendary Creature — Kraken",
+    "oracleText": "Islandwalk, swampwalk (This creature can't be blocked as long as defending player controls an Island or a Swamp.)\nWhenever Wrexial deals combat damage to a player, you may cast target instant or sorcery card from that player's graveyard without paying its mana cost. If that spell would be put into a graveyard, exile it instead.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 8
+    },
+    "keywords": [
+        "ISLANDWALK",
+        "SWAMPWALK"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Wrexial, the Risen Deep:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": "ChosenTargets",
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": "Gate.MayDecide",
+                            "then": {
+                                "type": "CastFromCollectionWithoutPayingCost",
+                                "from": "gathered0",
+                                "insteadOfGraveyard": "EXILE"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "instant|sorcery own:triggering-player",
+                        "zone": "Graveyard"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "120",
+        "rarity": "MYTHIC",
+        "artist": "Eric Deschamps",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/e/deeb989b-aff4-4232-9ae1-c4f73dacf728.jpg?1783942042",
+        "rulings": [
+            {
+                "date": "2010-03-01",
+                "text": "If you want to cast the targeted card, you cast it as part of the resolution of Wrexial's triggered ability. Timing restrictions based on the card's type are ignored. Other restrictions are not (such as \"Cast [this card] only during your end step\")."
+            },
+            {
+                "date": "2010-03-01",
+                "text": "If you are unable to cast the targeted card (there are no legal targets for the spell, for example), nothing happens when the ability resolves, and the card remains in its owner's graveyard."
+            },
+            {
+                "date": "2010-03-01",
+                "text": "If you cast a card \"without paying its mana cost,\" you can't pay any alternative costs. On the other hand, if the card has additional costs (such as kicker or multikicker), you may pay those."
+            },
+            {
+                "date": "2010-03-01",
+                "text": "If you cast the targeted card and it would be put into its owner's graveyard from the stack for any reason (either because it resolves or because it's countered), that card is exiled instead."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK"
     ]
 }

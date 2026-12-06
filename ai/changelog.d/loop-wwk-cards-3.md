@@ -1,0 +1,1 @@
+- #TBD The AI reads a damage spell sized by a card of its own ("deals damage equal to that card's power", Dead Reckoning) as lending that card's power, so it names its biggest graveyard creature card and aims the damage at an opponent's creature
