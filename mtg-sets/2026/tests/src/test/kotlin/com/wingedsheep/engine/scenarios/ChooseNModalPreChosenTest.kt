@@ -43,11 +43,11 @@ class ChooseNModalPreChosenTest : FunSpec({
         val p2 = d.getOpponent(p1)
         d.passPriorityUntil(Step.PRECOMBAT_MAIN)
 
-        // P1 controls Centaur Courser (3/3). P2 controls Goblin Guide (2/1).
+        // P1 controls Centaur Courser (3/3). P2 controls Test Goblin Scout (2/1).
         // Choose modes [2, 3]: buff Centaur +3/+3 to 6/6, then Centaur fights Goblin.
         // Expected: Goblin dies (Centaur deals 6); Centaur takes 2 damage, survives.
         d.putCreatureOnBattlefield(p1, "Centaur Courser")
-        d.putCreatureOnBattlefield(p2, "Goblin Guide")
+        d.putCreatureOnBattlefield(p2, "Test Goblin Scout")
 
         d.giveMana(p1, Color.WHITE, 1)
         d.giveMana(p1, Color.GREEN, 1)
@@ -55,7 +55,7 @@ class ChooseNModalPreChosenTest : FunSpec({
         val command = d.putCardInHand(p1, "Brigid's Command")
 
         val centaur = d.getCreatures(p1).first { nameOf(d, it) == "Centaur Courser" }
-        val goblin = d.getCreatures(p2).first { nameOf(d, it) == "Goblin Guide" }
+        val goblin = d.getCreatures(p2).first { nameOf(d, it) == "Test Goblin Scout" }
 
         val result = d.submit(CastSpell(
             playerId = p1,
@@ -80,7 +80,7 @@ class ChooseNModalPreChosenTest : FunSpec({
         d.pendingDecision shouldBe null
 
         // Goblin (2/1, dealt 6) dies; Centaur (3+3=6/6, dealt 2) survives.
-        d.findPermanent(p2, "Goblin Guide") shouldBe null
+        d.findPermanent(p2, "Test Goblin Scout") shouldBe null
         d.findPermanent(p1, "Centaur Courser") shouldNotBe null
     }
 
@@ -93,7 +93,7 @@ class ChooseNModalPreChosenTest : FunSpec({
 
         d.putCreatureOnBattlefield(p1, "Centaur Courser")
         d.putCreatureOnBattlefield(p1, "Savannah Lions")
-        d.putCreatureOnBattlefield(p2, "Goblin Guide")
+        d.putCreatureOnBattlefield(p2, "Test Goblin Scout")
 
         d.giveMana(p1, Color.WHITE, 1)
         d.giveMana(p1, Color.GREEN, 1)
@@ -127,7 +127,7 @@ class ChooseNModalPreChosenTest : FunSpec({
 
         // Both Lions and Goblin died; Centaur survives.
         d.findPermanent(p1, "Savannah Lions") shouldBe null
-        d.findPermanent(p2, "Goblin Guide") shouldBe null
+        d.findPermanent(p2, "Test Goblin Scout") shouldBe null
         d.findPermanent(p1, "Centaur Courser") shouldNotBe null
     }
 
@@ -140,7 +140,7 @@ class ChooseNModalPreChosenTest : FunSpec({
 
         d.putCreatureOnBattlefield(p1, "Savannah Lions")
         d.putCreatureOnBattlefield(p1, "Centaur Courser")
-        d.putCreatureOnBattlefield(p2, "Goblin Guide")
+        d.putCreatureOnBattlefield(p2, "Test Goblin Scout")
 
         d.giveMana(p1, Color.WHITE, 1)
         d.giveMana(p1, Color.GREEN, 1)
@@ -182,7 +182,7 @@ class ChooseNModalPreChosenTest : FunSpec({
         // Mode 3 resolved: Centaur (3/3) fights Goblin (2/1). Both die (Centaur takes 2, becomes 3/1;
         // actually 3 toughness with 2 damage survives. Goblin takes 3, dies). So Centaur survives,
         // Goblin dies.
-        d.findPermanent(p2, "Goblin Guide") shouldBe null
+        d.findPermanent(p2, "Test Goblin Scout") shouldBe null
         d.findPermanent(p1, "Centaur Courser") shouldNotBe null
     }
 })

@@ -1542,6 +1542,151 @@
     ]
 }
 
+// Electropotence
+{
+    "name": "Electropotence",
+    "manaCost": "{2}{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever a creature you control enters, you may pay {2}{R}. If you do, that creature deals damage equal to its power to any target.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Electropotence:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{2}{R}"
+                        }
+                    },
+                    "then": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "EntityProperty",
+                            "entity": "TriggeringEntity",
+                            "numericProperty": "Power"
+                        },
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "damageSource": "TriggeringEntity"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "AnyTarget",
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "122",
+        "rarity": "RARE",
+        "artist": "Christopher Moeller",
+        "flavorText": "Where life and force collide.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/8/9830b9e9-950c-4763-9396-8194d08bf8df.jpg?1783942145",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "You target a permanent or player when the ability triggers. You decide whether or not to pay {2}{R} as the ability resolves."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "Once you decide to pay {2}{R}, it's too late for anyone to respond (such as by activating a regeneration ability the targeted creature has)."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If you pay {2}{R}, the creature that entered deals damage equal to its current power to the targeted permanent or player. If it's no longer on the battlefield, its last known existence on the battlefield is checked to determine its power."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "Electropotence is the source of the ability, but the creature is the source of the damage. The ability couldn't target a creature with protection from red, for example. It could target a creature with protection from creatures, but all the damage would be prevented. Since damage is dealt by the creature, lifelink, deathtouch, and wither are taken into account, even if the creature has left the battlefield by the time it deals damage."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Elemental Appeal
+{
+    "name": "Elemental Appeal",
+    "manaCost": "{R}{R}{R}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Kicker {5} (You may pay an additional {5} as you cast this spell.)\nCreate a 7/1 red Elemental creature token with trample and haste. Exile it at the beginning of the next end step. If this spell was kicked, that creature gets +7/+0 until end of turn.",
+    "keywordAbilities": [
+        {
+            "type": "Kicker",
+            "manaCost": "{5}"
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "CreateToken",
+                    "power": 7,
+                    "toughness": 1,
+                    "colors": [
+                        "RED"
+                    ],
+                    "creatureTypes": [
+                        "Elemental"
+                    ],
+                    "keywords": [
+                        "TRAMPLE",
+                        "HASTE"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/f/9/f9e12780-9c25-4cb0-b1ff-a36ca50b19d8.jpg?1783942177",
+                    "exileAtStep": "END"
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": "WasKicked"
+                    },
+                    "then": {
+                        "type": "ModifyStats",
+                        "powerModifier": {
+                            "type": "Fixed",
+                            "amount": 7
+                        },
+                        "toughnessModifier": {
+                            "type": "Fixed",
+                            "amount": 0
+                        },
+                        "target": {
+                            "type": "PipelineTarget",
+                            "collectionName": "createdTokens"
+                        }
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "123",
+        "rarity": "RARE",
+        "artist": "Anthony Francisco",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/a/3a583f30-a3e0-4c4f-81b3-01452edaf22c.jpg?1783942145"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Emeria Angel
 {
     "name": "Emeria Angel",
@@ -2254,6 +2399,77 @@
         "collectorNumber": "125",
         "artist": "Mark Tedin",
         "imageUri": "https://cards.scryfall.io/normal/front/4/0/4085a5bf-a71b-4c73-9b39-0dcc328fe11b.jpg?1783942145"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Goblin Guide
+{
+    "name": "Goblin Guide",
+    "manaCost": "{R}",
+    "typeLine": "Creature — Goblin Scout",
+    "oracleText": "Haste\nWhenever this creature attacks, defending player reveals the top card of their library. If it's a land card, that player puts it into their hand.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "HASTE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Goblin Guide:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "player": "DefendingPlayer"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "RevealCollection",
+                            "from": "gathered0"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "gathered0",
+                            "filter": "land",
+                            "storeMatching": "matching2",
+                            "storeNonMatching": "rest2"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "matching2",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand",
+                                "player": "DefendingPlayer"
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Whenever this creature attacks, defending player reveals the top card of their library. If it's a land card, that player puts it into their hand."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "126",
+        "rarity": "RARE",
+        "artist": "Warren Mahy",
+        "flavorText": "\"I've been all over this world. I even remember some of those places.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/2/b2e2a777-0705-4a37-937d-c6e020ebc0f0.jpg?1783942145"
     },
     "colorIdentityOverride": [
         "RED"
@@ -3023,6 +3239,139 @@
     ]
 }
 
+// Hellkite Charger
+{
+    "name": "Hellkite Charger",
+    "manaCost": "{4}{R}{R}",
+    "typeLine": "Creature — Dragon",
+    "oracleText": "Flying, haste\nWhenever this creature attacks, you may pay {5}{R}{R}. If you do, untap all attacking creatures and after this phase, there is an additional combat phase.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "FLYING",
+        "HASTE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Hellkite Charger:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{5}{R}{R}"
+                        }
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Group",
+                                    "filter": {
+                                        "baseFilter": "creature attacking"
+                                    }
+                                },
+                                "body": {
+                                    "type": "TapUntap",
+                                    "target": "IterationEntity",
+                                    "tap": false
+                                }
+                            },
+                            "AddCombatPhase"
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "131",
+        "rarity": "RARE",
+        "artist": "Jaime Jones",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/7/e70c645d-d170-4a91-a6bb-0175ec900e93.jpg?1783942144",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "You decide whether to pay {5}{R}{R} as Hellkite Charger's ability resolves."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If you pay {5}{R}{R}, the new combat phase immediately follows the current combat phase. There is no main phase in between."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "Hellkite Charger's ability may trigger multiple times in the same turn, since its own ability gives it multiple chances to attack. Each time it resolves, you may create an additional combat phase."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If two Hellkite Chargers attack at the same time, both of their abilities trigger. If you pay {5}{R}{R} for each, two new combat phases will be created. However, all attacking creatures untap as those abilities resolve, not as the combat phases start. Any creature that attacks in the second combat phase will remain tapped during the third combat phase."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Highland Berserker
+{
+    "name": "Highland Berserker",
+    "manaCost": "{1}{R}",
+    "typeLine": "Creature — Human Berserker Ally",
+    "oracleText": "Whenever this creature or another Ally you control enters, you may have Ally creatures you control gain first strike until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Highland Berserker:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "permanent Ally ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "ForEach",
+                        "space": {
+                            "type": "IterationSpace.Group",
+                            "filter": {
+                                "baseFilter": "creature Ally ctrl:you"
+                            }
+                        },
+                        "body": {
+                            "type": "GrantKeyword",
+                            "keyword": "FIRST_STRIKE",
+                            "target": "IterationEntity"
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "132",
+        "artist": "Chris Rahn",
+        "flavorText": "He gets paid by the axe.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/3/e3c22bf3-2ba6-4d8f-a2b8-a5d5e26f1316.jpg?1783942143"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Inferno Trap
 {
     "name": "Inferno Trap",
@@ -3159,6 +3508,85 @@
         "artist": "Kieran Yanner",
         "flavorText": "\"Roil tide! Roil tide! Tie yourselves down!\"",
         "imageUri": "https://cards.scryfall.io/normal/front/5/d/5dba9972-dd8b-407b-9374-a8f0ed1a96db.jpg?1782715668"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Ior Ruin Expedition
+{
+    "name": "Ior Ruin Expedition",
+    "manaCost": "{1}{U}",
+    "typeLine": "Enchantment",
+    "oracleText": "Landfall — Whenever a land you control enters, you may put a quest counter on this enchantment.\nRemove three quest counters from this enchantment and sacrifice it: Draw two cards.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ior Ruin Expedition:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "land ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AddCounters",
+                        "counterType": "QUEST",
+                        "count": 1,
+                        "target": "Self"
+                    }
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Ior Ruin Expedition:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomRemoveCounters",
+                                "counterType": "QUEST",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                },
+                                "self": true
+                            }
+                        },
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 2
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "49",
+        "artist": "Chris Rahn",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/a/2acdba29-3a09-42d4-bce2-ce615c36bb3c.jpg?1783942163",
+        "rulings": [
+            {
+                "date": "2024-11-08",
+                "text": "A landfall ability triggers whenever a land you control enters for any reason. It triggers whenever you play a land, as well as whenever a spell or ability puts a land onto the battlefield under your control."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "A landfall ability doesn't trigger if a permanent already on the battlefield becomes a land."
+            }
+        ]
     },
     "colorIdentityOverride": [
         "BLUE"
@@ -3864,6 +4292,116 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Lavaball Trap
+{
+    "name": "Lavaball Trap",
+    "manaCost": "{6}{R}{R}",
+    "typeLine": "Instant — Trap",
+    "oracleText": "If an opponent had two or more lands enter the battlefield under their control this turn, you may pay {3}{R}{R} rather than pay this spell's mana cost.\nDestroy two target lands. Lavaball Trap deals 4 damage to each creature.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": "IterationSpace.Targets",
+                    "body": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "ContextTarget",
+                            "index": 0
+                        },
+                        "destination": "Graveyard",
+                        "byDestruction": true
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature"
+                        }
+                    },
+                    "body": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 4
+                        },
+                        "target": "IterationEntity"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "count": 2,
+                "filter": {
+                    "baseFilter": "land"
+                },
+                "id": "t0"
+            }
+        ],
+        "selfAlternativeCost": {
+            "manaCost": "{3}{R}{R}",
+            "condition": {
+                "type": "Compare",
+                "left": {
+                    "type": "GreatestAmongPlayers",
+                    "players": "EachOpponent",
+                    "inner": {
+                        "type": "TurnTracking",
+                        "player": "You",
+                        "tracker": "LANDS_ENTERED_UNDER_CONTROL"
+                    }
+                },
+                "operator": "GTE",
+                "right": {
+                    "type": "Fixed",
+                    "amount": 2
+                }
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "135",
+        "rarity": "RARE",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/0/c0d411e1-5488-4818-95a4-9f637efb9be6.jpg?1783942143",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "You may ignore a Trap's alternative cost condition and simply cast it for its normal mana cost. This is true even if its alternative cost condition has been met."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "Casting a Trap by paying its alternative cost doesn't change its mana cost or mana value. The only difference is the cost you actually pay."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "Effects that increase or reduce the cost to cast a Trap will apply to whichever cost you chose to pay."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "You may target any two lands, not just ones that entered this turn."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "All creatures are dealt damage, not just ones controlled by the targeted lands' controller(s)."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If both targeted lands are illegal targets by the time Lavaball Trap resolves, the entire spell doesn't resolve. No creatures are dealt damage."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -4754,6 +5292,64 @@
     ]
 }
 
+// Murasa Pyromancer
+{
+    "name": "Murasa Pyromancer",
+    "manaCost": "{4}{R}{R}",
+    "typeLine": "Creature — Human Shaman Ally",
+    "oracleText": "Whenever this creature or another Ally you control enters, you may have this creature deal damage to target creature equal to the number of Allies you control.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Murasa Pyromancer:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "permanent Ally ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "AggregateBattlefield",
+                            "player": "You",
+                            "filter": "permanent Ally"
+                        },
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "139",
+        "rarity": "UNCOMMON",
+        "artist": "Kekai Kotaki",
+        "flavorText": "\"Fire is my accomplice. For enough coin, it can be yours as well.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/0/60daf59f-ffba-403b-8028-787ff33f2d6c.jpg"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Narrow Escape
 {
     "name": "Narrow Escape",
@@ -4977,6 +5573,119 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Obsidian Fireheart
+{
+    "name": "Obsidian Fireheart",
+    "manaCost": "{1}{R}{R}{R}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "{1}{R}{R}: Put a blaze counter on target land without a blaze counter on it. For as long as that land has a blaze counter on it, it has \"At the beginning of your upkeep, this land deals 1 damage to you.\" (The land continues to burn after this creature has left the battlefield.)",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Obsidian Fireheart:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}{R}{R}"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "BLAZE",
+                            "count": 1,
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "GrantTriggeredAbility",
+                            "ability": {
+                                "id": "Obsidian Fireheart:1",
+                                "trigger": {
+                                    "type": "StepEvent",
+                                    "step": "UPKEEP"
+                                },
+                                "binding": "ANY",
+                                "effect": {
+                                    "type": "DealDamage",
+                                    "amount": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    },
+                                    "target": "Controller"
+                                },
+                                "descriptionOverride": "At the beginning of your upkeep, this land deals 1 damage to you."
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "duration": {
+                                "type": "WhileAffectedHasCounter",
+                                "counterType": "BLAZE"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsLand"
+                                ],
+                                "statePredicates": [
+                                    {
+                                        "type": "StateNot",
+                                        "predicate": {
+                                            "type": "HasCounter",
+                                            "counterType": "BLAZE"
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "140",
+        "rarity": "MYTHIC",
+        "artist": "Raymond Swanland",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/f/1fbf7e23-5610-45d7-a273-923433d10934.jpg?1783942141",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "As the reminder text indicates, whether the targeted land has the triggered ability that's been granted to it depends only on whether it has a blaze counter on it, not on whether Obsidian Fireheart is still on the battlefield."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "The ability gained by the land triggers at the beginning of the upkeep of the land's controller, not the beginning of the upkeep of Obsidian Fireheart's controller. The player who controls the land at the time the ability triggers is the one who's dealt damage."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If all blaze counters on a land are moved to a different land, the triggered ability doesn't follow them. The first land no longer has the ability because it no longer has a blaze counter on it. The second land doesn't have the ability because Obsidian Fireheart didn't target it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -5404,6 +6113,313 @@
     ]
 }
 
+// Punishing Fire
+{
+    "name": "Punishing Fire",
+    "manaCost": "{1}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Punishing Fire deals 2 damage to any target.\nWhenever an opponent gains life, you may pay {R}. If you do, return this card from your graveyard to your hand.",
+    "script": {
+        "spellEffect": {
+            "type": "DealDamage",
+            "amount": {
+                "type": "Fixed",
+                "amount": 2
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "id": "t0"
+            }
+        ],
+        "triggeredAbilities": [
+            {
+                "id": "Punishing Fire:1",
+                "trigger": {
+                    "type": "LifeGainEvent",
+                    "player": "EachOpponent"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{R}"
+                        }
+                    },
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": "Self",
+                        "destination": "Hand",
+                        "fromZone": "Graveyard"
+                    }
+                },
+                "activeZones": [
+                    "Graveyard"
+                ],
+                "descriptionOverride": "Whenever an opponent gains life, you may pay {R}. If you do, return Punishing Fire from your graveyard to your hand."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "142",
+        "rarity": "UNCOMMON",
+        "artist": "Christopher Moeller",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/6/56e76f1c-5a07-455a-a3df-4c45b5b25b82.jpg?1783942141",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "Punishing Fire's triggered ability triggers only if it's already in your graveyard at the time an opponent gains life. For example, you can cast it in response to a spell or ability that will cause an opponent to gain life. In that case, Punishing Fire will resolve first, so it will be in the graveyard by the time the opponent gains life. However, if you wait until an opponent actually gains life and then cast Punishing Fire, you won't be able to return it to your hand at that time."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "You choose whether to pay {R} as the triggered ability resolves."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If Punishing Fire has left your graveyard by the time its triggered ability resolves, you may still pay {R}, but you won't return it to your hand. This is true even if Punishing Fire has left your graveyard and returned to it by the time its triggered ability resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Pyromancer Ascension
+{
+    "name": "Pyromancer Ascension",
+    "manaCost": "{1}{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever you cast an instant or sorcery spell that has the same name as a card in your graveyard, you may put a quest counter on this enchantment.\nWhenever you cast an instant or sorcery spell while this enchantment has two or more quest counters on it, you may copy that spell. You may choose new targets for the copy.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Pyromancer Ascension:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "Or",
+                                "predicates": [
+                                    "IsInstant",
+                                    "IsSorcery"
+                                ]
+                            },
+                            {
+                                "type": "SharesNameWithYourCard",
+                                "filter": {},
+                                "zone": "Graveyard"
+                            }
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AddCounters",
+                        "counterType": "QUEST",
+                        "count": 1,
+                        "target": "Self"
+                    },
+                    "descriptionOverride": "Whenever you cast an instant or sorcery spell that has the same name as a card in your graveyard, you may put a quest counter on this enchantment."
+                },
+                "descriptionOverride": "Whenever you cast an instant or sorcery spell that has the same name as a card in your graveyard, you may put a quest counter on this enchantment."
+            },
+            {
+                "id": "Pyromancer Ascension:2",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "Or",
+                                "predicates": [
+                                    "IsInstant",
+                                    "IsSorcery"
+                                ]
+                            }
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "CopyTargetSpell",
+                        "target": "TriggeringEntity"
+                    },
+                    "descriptionOverride": "Whenever you cast an instant or sorcery spell while this enchantment has two or more quest counters on it, you may copy that spell. You may choose new targets for the copy."
+                },
+                "triggerRestriction": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "EntityProperty",
+                        "entity": "Self",
+                        "numericProperty": {
+                            "type": "CounterCount",
+                            "counterType": "QUEST"
+                        }
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 2
+                    }
+                },
+                "descriptionOverride": "Whenever you cast an instant or sorcery spell while this enchantment has two or more quest counters on it, you may copy that spell. You may choose new targets for the copy."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "143",
+        "rarity": "RARE",
+        "artist": "Kev Walker",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/8/288d624e-d72e-4a4b-bb74-5a8b0b2e3cb0.jpg?1783942141",
+        "rulings": [
+            {
+                "date": "2017-03-14",
+                "text": "If either of Pyromancer Ascension's abilities triggers, it will go on the stack on top of the spell that caused it to trigger. The ability will resolve first. If it's Pyromancer Ascension's second ability that triggered, the copy it creates will also resolve before the original spell. The copy is created even if the original spell has been countered."
+            },
+            {
+                "date": "2017-03-14",
+                "text": "If Pyromancer Ascension's first ability triggers, you'll put a quest counter on it even if the card in your graveyard leaves your graveyard by the time the ability resolves or if the spell you cast is countered."
+            },
+            {
+                "date": "2017-03-14",
+                "text": "If you cast an instant or sorcery spell from your graveyard (due to an ability such as flashback, for example), Pyromancer Ascension's first ability won't trigger unless another card with the same name is in your graveyard."
+            },
+            {
+                "date": "2017-03-14",
+                "text": "The second ability triggers only if Pyromancer Ascension already has two quest counters on it at the time you cast an instant or sorcery spell. This means a spell can't cause the second counter to be put on Pyromancer Ascension and then become copied. It also means a player can't remove Pyromancer Ascension in response to you casting an instant or sorcery spell in order to prevent the ability from triggering."
+            },
+            {
+                "date": "2017-03-14",
+                "text": "Pyromancer Ascension's second ability can copy any instant or sorcery spell, not just one with targets."
+            },
+            {
+                "date": "2017-03-14",
+                "text": "The copy is created on the stack, so it's not \"cast.\" Abilities that trigger when a player casts a spell won't trigger."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Quest for Pure Flame
+{
+    "name": "Quest for Pure Flame",
+    "manaCost": "{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever a source you control deals damage to an opponent, you may put a quest counter on this enchantment.\nRemove four quest counters from this enchantment and sacrifice it: If any source you control would deal damage to a permanent or player this turn, it deals double that damage to that permanent or player instead.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Quest for Pure Flame:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "EachOpponent"
+                    },
+                    "sourceFilter": "ctrl:you"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AddCounters",
+                        "counterType": "QUEST",
+                        "count": 1,
+                        "target": "Self"
+                    }
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Quest for Pure Flame:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomRemoveCounters",
+                                "counterType": "QUEST",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 4
+                                },
+                                "self": true
+                            }
+                        },
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "AmplifyDamageThisTurn",
+                    "bonus": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "appliesTo": {
+                        "source": {
+                            "controllerPredicate": "ControlledByYou"
+                        }
+                    },
+                    "multiplier": 2
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "144",
+        "rarity": "UNCOMMON",
+        "artist": "Cyril Van Der Haegen",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/b/7b43ac5a-21b9-4abe-b8be-86b9056ad70d.jpg?1783942140",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "The second ability affects all sources you control that would deal damage to a permanent or player at any point in the rest of the turn."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "Both of Quest for Pure Flame's abilities interact with any kind of damage, not just combat damage."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "When the first ability resolves, you may put just one quest counter on Quest for Pure Flame. It doesn't matter how much damage the source dealt."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "The first ability will trigger multiple times if multiple sources you control deal damage to a single opponent at once, or if a single source you control deals damage to multiple opponents at once."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If you activate the second ability of more than one Quest for Pure Flame in the same turn, the effects are cumulative. Two such effects will cause damage from sources you control to be multiplied by four; three such effects will cause damage from sources you control to be multiplied by eight."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Rampaging Baloths
 {
     "name": "Rampaging Baloths",
@@ -5680,6 +6696,125 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Ruinous Minotaur
+{
+    "name": "Ruinous Minotaur",
+    "manaCost": "{1}{R}{R}",
+    "typeLine": "Creature — Minotaur Warrior",
+    "oracleText": "Whenever this creature deals damage to an opponent, sacrifice a land.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ruinous Minotaur:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "EachOpponent"
+                    }
+                },
+                "effect": {
+                    "type": "ForceSacrifice",
+                    "filter": "land",
+                    "target": "Controller"
+                },
+                "descriptionOverride": "Whenever this creature deals damage to an opponent, sacrifice a land."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "145",
+        "artist": "Raymond Swanland",
+        "flavorText": "Not every intelligent being is interested in treasure and lost knowledge . . . or even the basics of speech.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/8/e800a3fe-bb1a-45f1-8c81-5ec88ff8647b.jpg?1783942140"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Runeflare Trap
+{
+    "name": "Runeflare Trap",
+    "manaCost": "{4}{R}{R}",
+    "typeLine": "Instant — Trap",
+    "oracleText": "If an opponent drew three or more cards this turn, you may pay {R} rather than pay this spell's mana cost.\nRuneflare Trap deals damage to target player equal to the number of cards in that player's hand.",
+    "script": {
+        "spellEffect": {
+            "type": "DealDamage",
+            "amount": {
+                "type": "AggregateZone",
+                "player": {
+                    "type": "BoundVariable",
+                    "name": "t0"
+                },
+                "zone": "Hand"
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ],
+        "selfAlternativeCost": {
+            "manaCost": "{R}",
+            "condition": {
+                "type": "Compare",
+                "left": {
+                    "type": "GreatestAmongPlayers",
+                    "players": "EachOpponent",
+                    "inner": {
+                        "type": "TurnTracking",
+                        "player": "You",
+                        "tracker": "CARDS_DRAWN"
+                    }
+                },
+                "operator": "GTE",
+                "right": {
+                    "type": "Fixed",
+                    "amount": 3
+                }
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "146",
+        "rarity": "UNCOMMON",
+        "artist": "Franz Vohwinkel",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/2/e2ceff22-0270-4c9d-9ae2-f40a7047335b.jpg?1783942140",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "You may ignore a Trap's alternative cost condition and simply cast it for its normal mana cost. This is true even if its alternative cost condition has been met."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "Casting a Trap by paying its alternative cost doesn't change its mana cost or mana value. The only difference is the cost you actually pay."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "Effects that increase or reduce the cost to cast a Trap will apply to whichever cost you chose to pay."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "The player you target with Runeflare Trap doesn't have to be the opponent that drew three or more cards this turn."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -7839,6 +8974,95 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Zektar Shrine Expedition
+{
+    "name": "Zektar Shrine Expedition",
+    "manaCost": "{1}{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "Landfall — Whenever a land you control enters, you may put a quest counter on this enchantment.\nRemove three quest counters from this enchantment and sacrifice it: Create a 7/1 red Elemental creature token with trample and haste. Exile it at the beginning of the next end step.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Zektar Shrine Expedition:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "land ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AddCounters",
+                        "counterType": "QUEST",
+                        "count": 1,
+                        "target": "Self"
+                    }
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Zektar Shrine Expedition:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomRemoveCounters",
+                                "counterType": "QUEST",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                },
+                                "self": true
+                            }
+                        },
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 7,
+                    "toughness": 1,
+                    "colors": [
+                        "RED"
+                    ],
+                    "creatureTypes": [
+                        "Elemental"
+                    ],
+                    "keywords": [
+                        "TRAMPLE",
+                        "HASTE"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/f/9/f9e12780-9c25-4cb0-b1ff-a36ca50b19d8.jpg?1783942177",
+                    "exileAtStep": "END"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "155",
+        "artist": "Justin Sweet",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/1/f12d2c01-0ef2-40e6-8c7d-8512e2c8c074.jpg?1783942138",
+        "rulings": [
+            {
+                "date": "2024-11-08",
+                "text": "A landfall ability triggers whenever a land you control enters for any reason. It triggers whenever you play a land, as well as whenever a spell or ability puts a land onto the battlefield under your control."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "A landfall ability doesn't trigger if a permanent already on the battlefield becomes a land."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 

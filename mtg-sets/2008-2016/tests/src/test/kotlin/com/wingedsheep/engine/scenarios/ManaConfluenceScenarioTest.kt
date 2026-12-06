@@ -49,12 +49,12 @@ class ManaConfluenceScenarioTest : FunSpec({
         val p1 = driver.activePlayer!!
         val confluence = driver.putLandOnBattlefield(p1, "Mana Confluence")
 
-        val guide = driver.putCardInHand(p1, "Goblin Guide")
+        val guide = driver.putCardInHand(p1, "Test Goblin Scout")
         driver.castSpell(p1, guide).error shouldBe null
 
         driver.isTapped(confluence).shouldBeTrue()
         driver.getLifeTotal(p1) shouldBe 19
-        driver.getStackSpellNames() shouldContain "Goblin Guide"
+        driver.getStackSpellNames() shouldContain "Test Goblin Scout"
     }
 
     test("auto-pay tapping it for an activated ability's mana cost charges 1 life") {
@@ -76,7 +76,7 @@ class ManaConfluenceScenarioTest : FunSpec({
         val confluence = driver.putLandOnBattlefield(p1, "Mana Confluence")
         driver.replaceState(driver.state.updateEntity(p1) { it.with(CantLoseLifeComponent()) })
 
-        val guide = driver.putCardInHand(p1, "Goblin Guide")
+        val guide = driver.putCardInHand(p1, "Test Goblin Scout")
         driver.castSpell(p1, guide).error.shouldNotBeNull()
 
         driver.isTapped(confluence).shouldBeFalse()

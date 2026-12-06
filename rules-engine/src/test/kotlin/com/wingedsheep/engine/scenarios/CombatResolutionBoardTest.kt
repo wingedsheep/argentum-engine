@@ -1005,7 +1005,7 @@ class CombatResolutionBoardTest : FunSpec({
         val defender = if (attacker == driver.player1) driver.player2 else driver.player1
 
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
-        val goblin = driver.putCreatureOnBattlefield(attacker, "Goblin Guide")        // 2/1
+        val goblin = driver.putCreatureOnBattlefield(attacker, "Test Goblin Scout")        // 2/1
         val courser1 = driver.putCreatureOnBattlefield(defender, "Centaur Courser")  // 3/3
         val courser2 = driver.putCreatureOnBattlefield(defender, "Centaur Courser")  // 3/3
         driver.removeSummoningSickness(goblin)

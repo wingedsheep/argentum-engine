@@ -104,7 +104,7 @@ class TrainingTest : FunSpec({
 
         val gryff = driver.putCreatureOnBattlefield(me, "Gryff Rider")          // power 2
         val lions = driver.putCreatureOnBattlefield(me, "Savannah Lions")       // power 1 (lower)
-        val goblin = driver.putCreatureOnBattlefield(me, "Goblin Guide")        // power 2 (equal)
+        val goblin = driver.putCreatureOnBattlefield(me, "Test Goblin Scout")        // power 2 (equal)
         listOf(gryff, lions, goblin).forEach { driver.removeSummoningSickness(it) }
 
         driver.passPriorityUntil(Step.DECLARE_ATTACKERS)
@@ -136,7 +136,7 @@ class TrainingTest : FunSpec({
 
     // ─────────────────────────────────────────────────────────────────────────
     // §5.4 case 4 — a pump on the OTHER attacker flips no-trigger → trigger.
-    // Same board as case 2's equal-power partner (Goblin Guide, power 2), but Giant Growth makes it
+    // Same board as case 2's equal-power partner (Test Goblin Scout, power 2), but Giant Growth makes it
     // 5/4 before attackers are declared. The matcher reads projected power, so the +3/+3 on the
     // *other* creature is what tips Gryff Rider (power 2) into "attacked alongside greater power".
     // ─────────────────────────────────────────────────────────────────────────
@@ -146,20 +146,20 @@ class TrainingTest : FunSpec({
         val opp = driver.getOpponent(me)
 
         val gryff = driver.putCreatureOnBattlefield(me, "Gryff Rider")          // power 2
-        val goblin = driver.putCreatureOnBattlefield(me, "Goblin Guide")        // power 2 (equal, until pumped)
+        val goblin = driver.putCreatureOnBattlefield(me, "Test Goblin Scout")        // power 2 (equal, until pumped)
         listOf(gryff, goblin).forEach { driver.removeSummoningSickness(it) }
 
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
         val giantGrowth = driver.putCardInHand(me, "Giant Growth")              // {G}: +3/+3 EOT
         driver.giveMana(me, Color.GREEN, 1)
         driver.castSpell(me, giantGrowth, targets = listOf(goblin)).outcome shouldBe Outcome.Done
-        driver.drainStack(me)                                                   // resolve Giant Growth → Goblin Guide is 5/4
+        driver.drainStack(me)                                                   // resolve Giant Growth → Test Goblin Scout is 5/4
 
         driver.passPriorityUntil(Step.DECLARE_ATTACKERS)
         driver.declareAttackers(me, listOf(gryff, goblin), opp)
         driver.drainStack(me)
 
-        // Goblin Guide's projected power (5) now exceeds Gryff Rider's (2) → Training fires.
+        // Test Goblin Scout's projected power (5) now exceeds Gryff Rider's (2) → Training fires.
         driver.plusOneCounters(gryff) shouldBe 1
     }
 

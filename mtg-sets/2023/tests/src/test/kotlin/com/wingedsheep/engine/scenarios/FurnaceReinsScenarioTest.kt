@@ -40,7 +40,7 @@ class FurnaceReinsScenarioTest : FunSpec({
     test("steals, untaps, grants haste, and a connecting hit makes a Treasure for the thief") {
         val d = driver()
         val opp = d.player2
-        val guide = d.putCreatureOnBattlefield(opp, "Goblin Guide")
+        val guide = d.putCreatureOnBattlefield(opp, "Test Goblin Scout")
         d.tapPermanent(guide)
 
         d.giveMana(d.player1, Color.RED, 3)

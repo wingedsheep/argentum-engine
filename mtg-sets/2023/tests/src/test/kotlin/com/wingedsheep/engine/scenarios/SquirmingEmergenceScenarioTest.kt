@@ -39,7 +39,7 @@ class SquirmingEmergenceScenarioTest : ScenarioTestBase() {
                     .withPlayers("Player", "Opponent")
                     .withCardInHand(1, "Squirming Emergence")
                     .withCardInGraveyard(1, "Centaur Courser") // {2}{G}, MV 3 — the target
-                    .withCardInGraveyard(1, "Goblin Guide")    // {R}, MV 1 — permanent card #2
+                    .withCardInGraveyard(1, "Test Goblin Scout")    // {R}, MV 1 — permanent card #2
                     .withCardInGraveyard(1, "Savannah Lions")  // {W}, MV 1 — permanent card #3
                     .withLandsOnBattlefield(1, "Swamp", 2)
                     .withLandsOnBattlefield(1, "Forest", 2)
@@ -72,7 +72,7 @@ class SquirmingEmergenceScenarioTest : ScenarioTestBase() {
                     .withPlayers("Player", "Opponent")
                     .withCardInHand(1, "Squirming Emergence")
                     .withCardInGraveyard(1, "Centaur Courser") // {2}{G}, MV 3 — above cap of 2
-                    .withCardInGraveyard(1, "Goblin Guide")    // {R}, MV 1 — permanent card #2
+                    .withCardInGraveyard(1, "Test Goblin Scout")    // {R}, MV 1 — permanent card #2
                     .withLandsOnBattlefield(1, "Swamp", 2)
                     .withLandsOnBattlefield(1, "Forest", 2)
                     .withActivePlayer(1)
@@ -97,7 +97,7 @@ class SquirmingEmergenceScenarioTest : ScenarioTestBase() {
                     .withPlayers("Player", "Opponent")
                     .withCardInHand(1, "Squirming Emergence")
                     .withCardInGraveyard(1, "Lightning Bolt")  // {R} instant, MV 1 — not a permanent card
-                    .withCardInGraveyard(1, "Goblin Guide")    // {R}, MV 1 — permanent card #1
+                    .withCardInGraveyard(1, "Test Goblin Scout")    // {R}, MV 1 — permanent card #1
                     .withCardInGraveyard(1, "Savannah Lions")  // {W}, MV 1 — permanent card #2
                     .withLandsOnBattlefield(1, "Swamp", 2)
                     .withLandsOnBattlefield(1, "Forest", 2)

@@ -37,7 +37,7 @@ class SpiritOfResistanceTest : FunSpec({
         "Savannah Lions",   // W
         "Phantom Warrior",  // U
         "Black Creature",   // B
-        "Goblin Guide",     // R
+        "Test Goblin Scout",     // R
         "Llanowar Elves",   // G
     )
 

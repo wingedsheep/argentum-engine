@@ -22,18 +22,18 @@ class CoatOfArmsScenarioTest : ScenarioTestBase() {
             val game = scenario()
                 .withPlayers("Player1", "Player2")
                 .withCardOnBattlefield(1, "Coat of Arms")
-                .withCardOnBattlefield(1, "Goblin Guide")
-                .withCardOnBattlefield(1, "Goblin Guide")
+                .withCardOnBattlefield(1, "Test Goblin Scout")
+                .withCardOnBattlefield(1, "Test Goblin Scout")
                 .withCardOnBattlefield(1, "Centaur Courser")
-                .withCardOnBattlefield(2, "Goblin Guide")
+                .withCardOnBattlefield(2, "Test Goblin Scout")
                 .withCardOnBattlefield(2, "Savannah Lions")
                 .withActivePlayer(1)
                 .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                 .build()
 
             val projected = game.state.projectedState
-            withClue("each Goblin Guide (2/1) counts the two other Goblins → +2/+2") {
-                game.findAllPermanents("Goblin Guide").forEach { goblin ->
+            withClue("each Test Goblin Scout (2/1) counts the two other Goblins → +2/+2") {
+                game.findAllPermanents("Test Goblin Scout").forEach { goblin ->
                     projected.getPower(goblin) shouldBe 4
                     projected.getToughness(goblin) shouldBe 3
                 }

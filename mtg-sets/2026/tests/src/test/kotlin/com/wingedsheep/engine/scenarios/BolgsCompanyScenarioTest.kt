@@ -47,7 +47,7 @@ class BolgsCompanyScenarioTest : ScenarioTestBase() {
                 val game = scenario()
                     .withPlayers("Player", "Opponent")
                     .withCardOnBattlefield(1, "Bolg's Company")
-                    .withCardOnBattlefield(1, "Goblin Guide")
+                    .withCardOnBattlefield(1, "Test Goblin Scout")
                     .withActivePlayer(1)
                     .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                     .build()
@@ -62,7 +62,7 @@ class BolgsCompanyScenarioTest : ScenarioTestBase() {
                 val game = scenario()
                     .withPlayers("Player", "Opponent")
                     .withCardOnBattlefield(1, "Bolg's Company")
-                    .withCardOnBattlefield(2, "Goblin Guide")
+                    .withCardOnBattlefield(2, "Test Goblin Scout")
                     .withActivePlayer(1)
                     .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                     .build()
@@ -77,13 +77,13 @@ class BolgsCompanyScenarioTest : ScenarioTestBase() {
                 val game = scenario()
                     .withPlayers("Player", "Opponent")
                     .withCardOnBattlefield(1, "Bolg's Company")
-                    .withCardOnBattlefield(1, "Goblin Guide")
+                    .withCardOnBattlefield(1, "Test Goblin Scout")
                     .withActivePlayer(1)
                     .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                     .build()
 
                 val bolg = game.findPermanent("Bolg's Company")!!
-                val fodder = game.findPermanent("Goblin Guide")!!
+                val fodder = game.findPermanent("Test Goblin Scout")!!
                 val ability = cardRegistry.getCard("Bolg's Company")!!.script.activatedAbilities[0]
 
                 val result = game.execute(
@@ -99,7 +99,7 @@ class BolgsCompanyScenarioTest : ScenarioTestBase() {
                 }
 
                 withClue("The sacrificed Goblin has left the battlefield") {
-                    game.isOnBattlefield("Goblin Guide") shouldBe false
+                    game.isOnBattlefield("Test Goblin Scout") shouldBe false
                 }
 
                 val pool = game.state.getEntity(game.player1Id)?.get<ManaPoolComponent>()

@@ -42,14 +42,14 @@ class RailwayBrawlerScenarioTest : FunSpec({
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
         driver.putCreatureOnBattlefield(me, "Railway Brawler")
 
-        // Cast Goblin Guide (2/1). Its ETB triggers Railway Brawler: put 2 counters on the Guide.
-        val guide = driver.putCardInHand(me, "Goblin Guide")
+        // Cast Test Goblin Scout (2/1). Its ETB triggers Railway Brawler: put 2 counters on the Guide.
+        val guide = driver.putCardInHand(me, "Test Goblin Scout")
         driver.giveMana(me, Color.RED, 1)
         driver.castSpell(me, guide)
-        driver.bothPass() // resolve Goblin Guide -> Railway Brawler trigger on stack
+        driver.bothPass() // resolve Test Goblin Scout -> Railway Brawler trigger on stack
         driver.bothPass() // resolve trigger
 
-        val guideEntity = driver.findPermanent(me, "Goblin Guide")!!
+        val guideEntity = driver.findPermanent(me, "Test Goblin Scout")!!
         plusCounters(driver, guideEntity) shouldBe 2
         // 2/1 base + 2 counters = 4/3
         driver.state.projectedState.getPower(guideEntity) shouldBe 4

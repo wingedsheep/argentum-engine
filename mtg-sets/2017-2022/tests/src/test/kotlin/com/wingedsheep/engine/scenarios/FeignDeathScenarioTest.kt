@@ -41,7 +41,7 @@ class FeignDeathScenarioTest : FunSpec({
         val you = driver.activePlayer!!
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
 
-        val goblin = driver.putCreatureOnBattlefield(you, "Goblin Guide")
+        val goblin = driver.putCreatureOnBattlefield(you, "Test Goblin Scout")
 
         val feign = driver.putCardInHand(you, "Feign Death")
         driver.giveMana(you, Color.BLACK, 1)

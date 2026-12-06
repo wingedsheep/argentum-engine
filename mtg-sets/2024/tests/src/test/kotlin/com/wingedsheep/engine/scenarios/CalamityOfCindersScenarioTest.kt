@@ -31,7 +31,7 @@ class CalamityOfCindersScenarioTest : ScenarioTestBase() {
                     .withCardOnBattlefield(1, "Centaur Courser")
                     .withCardOnBattlefield(1, "Savannah Lions", tapped = true)
                     .withCardOnBattlefield(2, "Force of Nature")
-                    .withCardOnBattlefield(2, "Goblin Guide", tapped = true)
+                    .withCardOnBattlefield(2, "Test Goblin Scout", tapped = true)
                     .withActivePlayer(1)
                     .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                     .build()
@@ -48,7 +48,7 @@ class CalamityOfCindersScenarioTest : ScenarioTestBase() {
                 }
                 withClue("Tapped creatures are outside the group filter and take nothing") {
                     game.isOnBattlefield("Savannah Lions") shouldBe true
-                    game.isOnBattlefield("Goblin Guide") shouldBe true
+                    game.isOnBattlefield("Test Goblin Scout") shouldBe true
                 }
             }
         }

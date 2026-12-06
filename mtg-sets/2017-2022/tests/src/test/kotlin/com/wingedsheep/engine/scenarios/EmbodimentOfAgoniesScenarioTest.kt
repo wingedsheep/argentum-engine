@@ -39,12 +39,12 @@ class EmbodimentOfAgoniesScenarioTest : FunSpec({
     test("one counter per different mana cost: duplicates count once, lands not at all, hybrid is its own cost") {
         val d = setup()
         val you = d.activePlayer!!
-        listOf("Lightning Bolt", "Goblin Guide", "Doom Blade", "Scar", "Forest")
+        listOf("Lightning Bolt", "Test Goblin Scout", "Doom Blade", "Scar", "Forest")
             .forEach { d.putCardInGraveyard(you, it) }
 
         val embodiment = d.castEmbodiment(you)!!
 
-        // {R} (Bolt and Goblin Guide share it), {1}{B}, {R/B} — Forest has no mana cost.
+        // {R} (Bolt and Test Goblin Scout share it), {1}{B}, {R/B} — Forest has no mana cost.
         d.plusCounters(embodiment) shouldBe 3
         d.state.projectedState.getPower(embodiment) shouldBe 3
         d.state.projectedState.getToughness(embodiment) shouldBe 3

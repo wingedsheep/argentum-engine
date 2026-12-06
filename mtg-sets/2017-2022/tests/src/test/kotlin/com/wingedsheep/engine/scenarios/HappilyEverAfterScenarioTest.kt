@@ -39,7 +39,7 @@ class HappilyEverAfterScenarioTest : FunSpec({
     fun GameTestDriver.fiveColorBoard(you: EntityId) {
         putPermanentOnBattlefield(you, "Happily Ever After")
         putPermanentOnBattlefield(you, "Mountain")
-        listOf("Savannah Lions", "Phantom Warrior", "Black Creature", "Goblin Guide", "Centaur Courser")
+        listOf("Savannah Lions", "Phantom Warrior", "Black Creature", "Test Goblin Scout", "Centaur Courser")
             .forEach { putCreatureOnBattlefield(you, it) }
     }
 
@@ -121,7 +121,7 @@ class HappilyEverAfterScenarioTest : FunSpec({
         val (driver, you) = setup()
         driver.putPermanentOnBattlefield(you, "Happily Ever After")
         driver.putPermanentOnBattlefield(you, "Mountain")
-        listOf("Savannah Lions", "Phantom Warrior", "Black Creature", "Goblin Guide")
+        listOf("Savannah Lions", "Phantom Warrior", "Black Creature", "Test Goblin Scout")
             .forEach { driver.putCreatureOnBattlefield(you, it) }
         listOf("Lightning Bolt", "Doom Blade", "Palladium Myr").forEach { driver.putCardInGraveyard(you, it) }
 

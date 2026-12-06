@@ -35,8 +35,8 @@ class TributeToHungerScenarioTest : FunSpec({
         val opponent = driver.getOpponent(you)
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
 
-        // Goblin Guide is a 2/1 — power 2, toughness 1. Life gained must be 1 (toughness), not 2 (power).
-        driver.putCreatureOnBattlefield(opponent, "Goblin Guide")
+        // Test Goblin Scout is a 2/1 — power 2, toughness 1. Life gained must be 1 (toughness), not 2 (power).
+        driver.putCreatureOnBattlefield(opponent, "Test Goblin Scout")
         val lifeBefore = driver.getLifeTotal(you)
 
         val spell = driver.putCardInHand(you, "Tribute to Hunger")

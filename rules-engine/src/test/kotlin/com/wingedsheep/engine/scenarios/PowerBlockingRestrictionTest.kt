@@ -182,8 +182,8 @@ class PowerBlockingRestrictionTest : FunSpec({
         val monk = driver.putCreatureOnBattlefield(driver.player1, "Fleet-Footed Monk")
         driver.removeSummoningSickness(monk)
 
-        // Put a creature with exactly power 2 (Goblin Guide is 2/1)
-        val goblin = driver.putCreatureOnBattlefield(driver.player2, "Goblin Guide")
+        // Put a creature with exactly power 2 (Test Goblin Scout is 2/1)
+        val goblin = driver.putCreatureOnBattlefield(driver.player2, "Test Goblin Scout")
         driver.removeSummoningSickness(goblin)
 
         // Advance to player 1's declare attackers step
@@ -199,7 +199,7 @@ class PowerBlockingRestrictionTest : FunSpec({
         driver.bothPass()
         driver.currentStep shouldBe Step.DECLARE_BLOCKERS
 
-        // Try to block with Goblin Guide (power 2) - should fail
+        // Try to block with Test Goblin Scout (power 2) - should fail
         val result = driver.submitExpectFailure(
             com.wingedsheep.engine.core.DeclareBlockers(
                 driver.player2,

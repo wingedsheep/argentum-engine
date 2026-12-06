@@ -53,7 +53,7 @@ class GeosurgeScenarioTest : FunSpec({
         d.castSpell(d.player1, d.putCardInHand(d.player1, "Torpor Orb")).error shouldBe null
         d.pool().restrictedMana.size shouldBe 5
         d.bothPass()
-        d.castSpell(d.player1, d.putCardInHand(d.player1, "Goblin Guide")).error shouldBe null
+        d.castSpell(d.player1, d.putCardInHand(d.player1, "Test Goblin Scout")).error shouldBe null
         d.pool().restrictedMana.size shouldBe 4
         d.bothPass()
         d.castSpell(d.player1, d.putCardInHand(d.player1, "Artifact Creature")).error shouldBe null
@@ -61,7 +61,7 @@ class GeosurgeScenarioTest : FunSpec({
         d.bothPass()
 
         d.findPermanent(d.player1, "Torpor Orb") shouldNotBe null
-        d.findPermanent(d.player1, "Goblin Guide") shouldNotBe null
+        d.findPermanent(d.player1, "Test Goblin Scout") shouldNotBe null
         d.findPermanent(d.player1, "Artifact Creature") shouldNotBe null
     }
 

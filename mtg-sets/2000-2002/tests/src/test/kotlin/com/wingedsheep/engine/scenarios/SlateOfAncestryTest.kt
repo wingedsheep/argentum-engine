@@ -71,7 +71,7 @@ class SlateOfAncestryTest : FunSpec({
         // Put 3 creatures on the battlefield
         driver.putCreatureOnBattlefield(activePlayer, "Grizzly Bears")
         driver.putCreatureOnBattlefield(activePlayer, "Centaur Courser")
-        driver.putCreatureOnBattlefield(activePlayer, "Goblin Guide")
+        driver.putCreatureOnBattlefield(activePlayer, "Test Goblin Scout")
 
         // Remember hand size before activation (7 from initial draw)
         val handSizeBefore = driver.getHandSize(activePlayer)

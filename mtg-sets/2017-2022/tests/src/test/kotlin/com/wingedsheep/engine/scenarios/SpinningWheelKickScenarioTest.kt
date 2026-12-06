@@ -51,7 +51,7 @@ class SpinningWheelKickScenarioTest : FunSpec({
     test("the kicker deals its power to each of the X targets, creature and planeswalker alike") {
         val (driver, caster, opponent, kicker) = setup()
         val giant = driver.putCreatureOnBattlefield(opponent, "Force of Nature")
-        val guide = driver.putCreatureOnBattlefield(opponent, "Goblin Guide")
+        val guide = driver.putCreatureOnBattlefield(opponent, "Test Goblin Scout")
         val emperor = driver.putPermanentOnBattlefield(opponent, "The Wandering Emperor")
         driver.addComponent(emperor, CountersComponent(mapOf(CounterType.LOYALTY to 5)))
         val bystander = driver.putCreatureOnBattlefield(opponent, "Savannah Lions")
@@ -68,7 +68,7 @@ class SpinningWheelKickScenarioTest : FunSpec({
 
     test("X = 0 needs only the kicker and deals no damage") {
         val (driver, caster, opponent, kicker) = setup()
-        val guide = driver.putCreatureOnBattlefield(opponent, "Goblin Guide")
+        val guide = driver.putCreatureOnBattlefield(opponent, "Test Goblin Scout")
 
         driver.kick(caster, x = 0, targets = listOf(kicker))
         driver.bothPass()

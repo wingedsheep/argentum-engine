@@ -29,7 +29,7 @@ import io.kotest.matchers.shouldBe
  *    *opponent* — the case a recipient-scoped shield would get wrong.
  *
  * The imprint is always Counterspell ({U}{U}, blue) and the chosen source is a blue Prodigal
- * Sorcerer, with a red Goblin Guide on the same battlefield as the ineligible control.
+ * Sorcerer, with a red Test Goblin Scout on the same battlefield as the ineligible control.
  */
 class MournersShieldScenarioTest : FunSpec({
 
@@ -61,7 +61,7 @@ class MournersShieldScenarioTest : FunSpec({
         val counterspell = putCardInGraveyard(player1, "Counterspell")
         val sorcerer = putCreatureOnBattlefield(player1, "Prodigal Sorcerer")
         removeSummoningSickness(sorcerer)
-        val goblin = putCreatureOnBattlefield(player1, "Goblin Guide")
+        val goblin = putCreatureOnBattlefield(player1, "Test Goblin Scout")
         removeSummoningSickness(goblin)
 
         val inHand = putCardInHand(player1, "Mourner's Shield")
@@ -103,7 +103,7 @@ class MournersShieldScenarioTest : FunSpec({
         withClue("the blue Sorcerer shares a colour with the blue Counterspell") {
             (sorcerer in options) shouldBe true
         }
-        withClue("the red Goblin Guide does not, so it is never offered") {
+        withClue("the red Test Goblin Scout does not, so it is never offered") {
             (goblin in options) shouldBe false
         }
         withClue("nor is the colourless Shield itself") {

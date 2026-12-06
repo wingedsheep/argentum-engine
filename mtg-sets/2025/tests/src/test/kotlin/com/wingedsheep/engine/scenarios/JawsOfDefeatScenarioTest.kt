@@ -63,7 +63,7 @@ class JawsOfDefeatScenarioTest : FunSpec({
         driver.putPermanentOnBattlefield(me, "Jaws of Defeat")
         driver.advanceToPlayer1Main()
 
-        val guide = driver.putCardInHand(me, "Goblin Guide")
+        val guide = driver.putCardInHand(me, "Test Goblin Scout")
         driver.giveMana(me, Color.RED, 1)
         driver.castSpell(me, guide).outcome shouldBe Outcome.Done
         driver.resolveCreatureUntilTriggerOnStack(opp)

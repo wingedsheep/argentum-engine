@@ -470,8 +470,10 @@ object CardIntentAnalyzer {
         for (effect in handLeaves) {
             if (effect is GatherCardsEffect && effect.source is CardSource.TopOfLibrary) gathersLibraryTop = true
             wishFilterOf(effect)?.let { wishFilters += it }
+            // A card moved into an opponent's hand ("that player puts it into their hand" — Goblin
+            // Guide) is their card, not one we selected.
             if (effect is MoveCollectionEffect && effect.from !in selfPiles &&
-                (effect.destination as? CardDestination.ToZone)?.zone == Zone.HAND
+                (effect.destination as? CardDestination.ToZone)?.let { it.zone == Zone.HAND && it.player !in OPPONENT_PLAYERS } == true
             ) {
                 movesToHand = true
             }
@@ -2250,6 +2252,41 @@ object CardIntentAnalyzer {
     }
 
     /**
+     * "Defending player reveals the top card of their library. If it's a land card, that player puts
+     * it into their hand" (Goblin Guide): cards off an opponent's library top whose every move lands
+     * in that opponent's own hand. A card handed to the opponent is the card's drawback, never our
+     * card selection; the reading audit skips such a pipeline the way it skips a self-discard.
+     */
+    internal fun handsOpponentTheirOwnTop(leaves: List<Effect>): Boolean {
+        val theirs = collectionsFromTop(leaves) { it in OPPONENT_PLAYERS }
+        if (theirs.isEmpty()) return false
+        val moves = leaves.filterIsInstance<MoveCollectionEffect>().filter { it.from in theirs }
+        return moves.isNotEmpty() && moves.all { move ->
+            (move.destination as? CardDestination.ToZone)?.let { it.zone == Zone.HAND && it.player in OPPONENT_PLAYERS } == true
+        }
+    }
+
+    /**
+     * Whether every payoff step of a granted trigger [ability] deals damage to, or drains life from,
+     * the controller of the permanent holding it ("this land deals 1 damage to you").
+     */
+    private fun damagesHoldersController(ability: TriggeredAbility): Boolean {
+        fun isHolders(target: EffectTarget) = target == EffectTarget.Controller || target == EffectTarget.PlayerRef(Player.You)
+        val leaves = EffectWalker.payoffLeaves(ability.effect)
+        return leaves.isNotEmpty() && leaves.all {
+            (it is DealDamageEffect && isHolders(it.target)) || (it is LoseLifeEffect && isHolders(it.target))
+        }
+    }
+
+    /**
+     * Whether [effect] makes its own controller sacrifice ("sacrifice a land" — Ruinous Minotaur):
+     * the card's price, not an edict. Only outside a loop over players: there `you` is the player
+     * visited, and [visitedPlayerSacrificeTags] reads the edict.
+     */
+    internal fun sacrificesOwnPermanents(effect: ForceSacrificeEffect): Boolean =
+        effect.target == EffectTarget.Controller || effect.target == EffectTarget.PlayerRef(Player.You)
+
+    /**
      * "Search target player's library for up to five cards and exile them" (Supreme Inquisitor):
      * cards taken out of another player's library for good, by us — the exile form of milling them
      * toward an empty library, [IntentTag.MILL] — and so is "target opponent exiles the top card
@@ -3109,7 +3146,10 @@ object CardIntentAnalyzer {
         is PutOnLibraryPositionOfChoiceEffect ->
             if (hitsAnotherPermanent(effect.target)) removalTags(effect.target) else emptySet()
         is PhaseOutUntilLeavesEffect -> setOf(IntentTag.REMOVAL)
-        is ForceSacrificeEffect -> setOf(IntentTag.REMOVAL)
+        // "Whenever this creature deals damage to an opponent, sacrifice a land" (Ruinous Minotaur):
+        // its controller giving up their own permanent is the card's price; only an edict aimed at
+        // another player is removal.
+        is ForceSacrificeEffect -> if (sacrificesOwnPermanents(effect)) emptySet() else setOf(IntentTag.REMOVAL)
         // "When this creature becomes the target of a spell or ability, sacrifice it" (Phantasmal
         // Shieldback, the Illusions): the source sacrificing itself is its drawback, never an answer.
         is SacrificeTargetEffect ->
@@ -3638,7 +3678,8 @@ object CardIntentAnalyzer {
                     discardPunisherTags(effect.body, eachPlayer = space.players) +
                     graveyardExileTags(effect.body, eachPlayer = space.players) +
                     revealUntilMillTags(effect.body, eachPlayer = space.players) +
-                    eachPlayerMillTags(effect.body, space.players)
+                    eachPlayerMillTags(effect.body, space.players) +
+                    visitedPlayerSacrificeTags(effect.body, space.players)
                 // "Untap all lands you control" (Emrakul, the Exigent Doom's cast trigger): every
                 // land of ours taps for mana again, the same payoff as the mana it makes.
                 space is IterationSpace.Group && untapsOurLands(space.filter, effect.body) -> inner + IntentTag.RAMP
@@ -3780,6 +3821,10 @@ object CardIntentAnalyzer {
             // read any granted trigger as one that waits (`createsTemporaryTrigger`).
             // A self-return (Feign Death) is already read above as the protection it is.
             // Untargeted, its polarity reads neutral; only a harmful one (a curse) is the opponent's.
+            // "Target land has 'at the beginning of your upkeep, this land deals 1 damage to you'"
+            // (Obsidian Fireheart's blaze): a trigger handed to another permanent that only burns or
+            // drains the holder's own controller is a recurring clock on that player.
+            else if (hitsAnotherPermanent(effect.target) && damagesHoldersController(ability)) add(IntentTag.DAMAGE_TO_PLAYERS)
             else if (firesWhenItDies(ability) && !returnsItselfWhenItLeaves(ability) &&
                 TargetPolarityAnalyzer.grantedTriggerPolarity(ability) != TargetPolarity.HARMFUL
             ) addAll(granted)
@@ -4090,6 +4135,17 @@ object CardIntentAnalyzer {
      */
     private fun visitedOpponentLossTags(body: Effect): Set<IntentTag> =
         if (visitedPlayerLosesLife(body)) setOf(IntentTag.DAMAGE_TO_PLAYERS) else emptySet()
+
+    /**
+     * "Each player sacrifices a creature" (Season of Loss), "each opponent … sacrifices a creature"
+     * (Momentum Breaker): inside an iteration over players a sacrifice aimed at `you` is the visited
+     * player's, so a loop that visits an opponent is an edict — [IntentTag.REMOVAL] — which
+     * [sacrificesOwnPermanents] leaves untagged on the leaf.
+     */
+    private fun visitedPlayerSacrificeTags(body: Effect, players: Player): Set<IntentTag> =
+        if (players != Player.You && readingLeaves(body).any { it is ForceSacrificeEffect && sacrificesOwnPermanents(it) }) {
+            setOf(IntentTag.REMOVAL)
+        } else emptySet()
 
     /** Whether the player an iteration over players visits loses life in [body] by its own `you`. */
     internal fun visitedPlayerLosesLife(body: Effect): Boolean =

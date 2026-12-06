@@ -38,7 +38,7 @@ class StrongboxRaiderScenarioTest : FunSpec({
         val opp = driver.getOpponent(me)
 
         // Attack this turn to satisfy Raid.
-        val goblin = driver.putCreatureOnBattlefield(me, "Goblin Guide")
+        val goblin = driver.putCreatureOnBattlefield(me, "Test Goblin Scout")
         driver.removeSummoningSickness(goblin)
         driver.passPriorityUntil(Step.DECLARE_ATTACKERS)
         driver.declareAttackers(me, listOf(goblin), defendingPlayer = opp).error shouldBe null

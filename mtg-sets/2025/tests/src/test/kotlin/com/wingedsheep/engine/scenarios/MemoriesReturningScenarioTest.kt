@@ -64,7 +64,7 @@ class MemoriesReturningScenarioTest : FunSpec({
 
         driver.setLibrary(
             activePlayer,
-            listOf("Grizzly Bears", "Centaur Courser", "Llanowar Elves", "Phantom Warrior", "Goblin Guide")
+            listOf("Grizzly Bears", "Centaur Courser", "Llanowar Elves", "Phantom Warrior", "Test Goblin Scout")
         )
 
         val card = driver.putCardInHand(activePlayer, "Memories Returning")
@@ -85,8 +85,8 @@ class MemoriesReturningScenarioTest : FunSpec({
 
         val handNames = driver.getHand(activePlayer).map { driver.getCardName(it) }
         handNames.filter {
-            it in listOf("Grizzly Bears", "Llanowar Elves", "Goblin Guide")
-        } shouldContainExactlyInAnyOrder listOf("Grizzly Bears", "Llanowar Elves", "Goblin Guide")
+            it in listOf("Grizzly Bears", "Llanowar Elves", "Test Goblin Scout")
+        } shouldContainExactlyInAnyOrder listOf("Grizzly Bears", "Llanowar Elves", "Test Goblin Scout")
 
         // The two opponent-chosen cards are on the bottom of the library (the only cards left there).
         val libraryNames = driver.state.getLibrary(activePlayer).map { driver.getCardName(it) }

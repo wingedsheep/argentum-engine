@@ -160,7 +160,7 @@ class ConvergeMechanicTest : FunSpec({
         startTurn(driver)
         val p = driver.activePlayer!!
         val opp = driver.getOpponent(p)
-        val mv1 = driver.putCreatureOnBattlefield(opp, "Goblin Guide")      // {R} → mana value 1
+        val mv1 = driver.putCreatureOnBattlefield(opp, "Test Goblin Scout")      // {R} → mana value 1
         val mv3 = driver.putCreatureOnBattlefield(opp, "Centaur Courser")   // {2}{G} → mana value 3
 
         val spell = driver.putCardInHand(p, "Sundering Archaic")
@@ -187,7 +187,7 @@ class ConvergeMechanicTest : FunSpec({
         startTurn(driver)
         val p = driver.activePlayer!!
         val opp = driver.getOpponent(p)
-        val mv1 = driver.putCreatureOnBattlefield(opp, "Goblin Guide") // mana value 1
+        val mv1 = driver.putCreatureOnBattlefield(opp, "Test Goblin Scout") // mana value 1
 
         val spell = driver.putCardInHand(p, "Sundering Archaic")
         driver.giveColorlessMana(p, 6) // 0 colors spent

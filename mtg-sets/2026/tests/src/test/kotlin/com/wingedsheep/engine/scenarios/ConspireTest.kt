@@ -40,8 +40,8 @@ class ConspireTest : FunSpec({
         driver.putPermanentOnBattlefield(caster, "Raiding Schemes")
 
         // Two untapped red creatures the caster controls.
-        val goblin1 = driver.putCreatureOnBattlefield(caster, "Goblin Guide")
-        val goblin2 = driver.putCreatureOnBattlefield(caster, "Goblin Guide")
+        val goblin1 = driver.putCreatureOnBattlefield(caster, "Test Goblin Scout")
+        val goblin2 = driver.putCreatureOnBattlefield(caster, "Test Goblin Scout")
 
         repeat(1) { driver.putLandOnBattlefield(caster, "Mountain") }
         val bolt = driver.putCardInHand(caster, "Lightning Bolt")
@@ -90,8 +90,8 @@ class ConspireTest : FunSpec({
         val opponent = driver.getOpponent(caster)
 
         driver.putPermanentOnBattlefield(caster, "Raiding Schemes")
-        val goblin1 = driver.putCreatureOnBattlefield(caster, "Goblin Guide")
-        val goblin2 = driver.putCreatureOnBattlefield(caster, "Goblin Guide")
+        val goblin1 = driver.putCreatureOnBattlefield(caster, "Test Goblin Scout")
+        val goblin2 = driver.putCreatureOnBattlefield(caster, "Test Goblin Scout")
         driver.putLandOnBattlefield(caster, "Mountain")
         val bolt = driver.putCardInHand(caster, "Lightning Bolt")
 
@@ -118,7 +118,7 @@ class ConspireTest : FunSpec({
         val opponent = driver.getOpponent(caster)
 
         driver.putPermanentOnBattlefield(caster, "Raiding Schemes")
-        val redGoblin = driver.putCreatureOnBattlefield(caster, "Goblin Guide")
+        val redGoblin = driver.putCreatureOnBattlefield(caster, "Test Goblin Scout")
         // Centaur Courser is green — shares no color with a red Lightning Bolt.
         val greenCentaur = driver.putCreatureOnBattlefield(caster, "Centaur Courser")
         driver.putLandOnBattlefield(caster, "Mountain")
@@ -145,8 +145,8 @@ class ConspireTest : FunSpec({
         val caster = driver.activePlayer!!
 
         driver.putPermanentOnBattlefield(caster, "Raiding Schemes")
-        driver.putCreatureOnBattlefield(caster, "Goblin Guide")
-        driver.putCreatureOnBattlefield(caster, "Goblin Guide")
+        driver.putCreatureOnBattlefield(caster, "Test Goblin Scout")
+        driver.putCreatureOnBattlefield(caster, "Test Goblin Scout")
         driver.putLandOnBattlefield(caster, "Mountain")
         driver.putCardInHand(caster, "Lightning Bolt")
 
@@ -164,7 +164,7 @@ class ConspireTest : FunSpec({
         val caster = driver.activePlayer!!
 
         driver.putPermanentOnBattlefield(caster, "Raiding Schemes")
-        driver.putCreatureOnBattlefield(caster, "Goblin Guide")
+        driver.putCreatureOnBattlefield(caster, "Test Goblin Scout")
         driver.putCreatureOnBattlefield(caster, "Centaur Courser") // Green, doesn't share
         driver.putLandOnBattlefield(caster, "Mountain")
         driver.putCardInHand(caster, "Lightning Bolt")

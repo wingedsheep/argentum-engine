@@ -58,7 +58,7 @@ class SacrificeXActivationTargetCountTest : FunSpec({
         val you = d.activePlayer!!
         val source = d.putPermanentOnBattlefield(you, "Test Stray Reanimator")
         val a = d.putCreatureOnBattlefield(you, "Savannah Lions")
-        val b = d.putCreatureOnBattlefield(you, "Goblin Guide")
+        val b = d.putCreatureOnBattlefield(you, "Test Goblin Scout")
         d.putCardInGraveyard(you, "Centaur Courser")
         d.putCardInGraveyard(you, "Force of Nature")
         d.putCardInGraveyard(you, "Phantom Warrior")
@@ -80,7 +80,7 @@ class SacrificeXActivationTargetCountTest : FunSpec({
         val you = d.activePlayer!!
         val source = d.putPermanentOnBattlefield(you, "Test Stray Reanimator")
         val a = d.putCreatureOnBattlefield(you, "Savannah Lions")
-        val b = d.putCreatureOnBattlefield(you, "Goblin Guide")
+        val b = d.putCreatureOnBattlefield(you, "Test Goblin Scout")
         d.putCardInGraveyard(you, "Centaur Courser")
 
         d.submit(ActivateAbility(you, source, abilityId))

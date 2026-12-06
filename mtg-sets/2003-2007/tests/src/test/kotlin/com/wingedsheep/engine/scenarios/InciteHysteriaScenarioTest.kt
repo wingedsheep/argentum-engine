@@ -48,7 +48,7 @@ class InciteHysteriaScenarioTest : FunSpec({
         val opp = d.player2
         val attacker = d.putCreatureOnBattlefield(me, "Centaur Courser")
         d.removeSummoningSickness(attacker)
-        val guide = d.putCreatureOnBattlefield(opp, "Goblin Guide")            // {R} — the target
+        val guide = d.putCreatureOnBattlefield(opp, "Test Goblin Scout")            // {R} — the target
         val prospector = d.putCreatureOnBattlefield(opp, "Test Hasty Prospector") // {R} — radiated onto
         val lions = d.putCreatureOnBattlefield(opp, "Savannah Lions")          // {W} — untouched
 

@@ -97,7 +97,7 @@ class TribalGolemTest : FunSpec({
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
 
         val golem = driver.putCreatureOnBattlefield(activePlayer, "Tribal Golem")
-        driver.putCreatureOnBattlefield(activePlayer, "Goblin Guide")
+        driver.putCreatureOnBattlefield(activePlayer, "Test Goblin Scout")
 
         val projected = projector.project(driver.state)
         projected.hasKeyword(golem, Keyword.HASTE) shouldBe true
@@ -149,7 +149,7 @@ class TribalGolemTest : FunSpec({
 
         val golem = driver.putCreatureOnBattlefield(activePlayer, "Tribal Golem")
         driver.putCreatureOnBattlefield(activePlayer, "Trample Beast")
-        driver.putCreatureOnBattlefield(activePlayer, "Goblin Guide")
+        driver.putCreatureOnBattlefield(activePlayer, "Test Goblin Scout")
         driver.putCreatureOnBattlefield(activePlayer, "Test Wizard")
 
         val projected = projector.project(driver.state)

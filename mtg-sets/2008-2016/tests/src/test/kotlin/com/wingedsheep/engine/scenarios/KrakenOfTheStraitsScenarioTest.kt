@@ -42,7 +42,7 @@ class KrakenOfTheStraitsScenarioTest : FunSpec({
         val me = driver.activePlayer!!
         val opponent = driver.getOpponent(me)
         repeat(3) { driver.putLandOnBattlefield(me, "Island") }
-        val guide = driver.putCreatureOnBattlefield(opponent, "Goblin Guide") // 2/1
+        val guide = driver.putCreatureOnBattlefield(opponent, "Test Goblin Scout") // 2/1
 
         val kraken = driver.attackWithKraken(me, opponent)
 
@@ -66,7 +66,7 @@ class KrakenOfTheStraitsScenarioTest : FunSpec({
         val me = driver.activePlayer!!
         val opponent = driver.getOpponent(me)
         repeat(5) { driver.putLandOnBattlefield(opponent, "Island") }
-        val guide = driver.putCreatureOnBattlefield(opponent, "Goblin Guide") // 2/1
+        val guide = driver.putCreatureOnBattlefield(opponent, "Test Goblin Scout") // 2/1
 
         val kraken = driver.attackWithKraken(me, opponent)
 

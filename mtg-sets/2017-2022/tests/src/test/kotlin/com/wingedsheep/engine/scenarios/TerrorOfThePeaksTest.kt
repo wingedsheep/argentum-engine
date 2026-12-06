@@ -44,8 +44,8 @@ class TerrorOfThePeaksTest : FunSpec({
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
         driver.putCreatureOnBattlefield(player1, "Terror of the Peaks")
 
-        // Cast Goblin Guide (2/1, {R}) to trigger Terror's ETB ability
-        val bears = driver.putCardInHand(player1, "Goblin Guide")
+        // Cast Test Goblin Scout (2/1, {R}) to trigger Terror's ETB ability
+        val bears = driver.putCardInHand(player1, "Test Goblin Scout")
         driver.giveMana(player1, Color.RED, 1)
         driver.castSpell(player1, bears)
 

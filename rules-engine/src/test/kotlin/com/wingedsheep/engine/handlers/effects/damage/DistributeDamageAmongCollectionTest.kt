@@ -93,7 +93,7 @@ class DistributeDamageAmongCollectionTest : FunSpec({
         val d = newDriver()
         val force = d.putCreatureOnBattlefield(d.player2, "Force of Nature") // 5/5
         val lions = d.putCreatureOnBattlefield(d.player1, "Savannah Lions")
-        val guide = d.putCreatureOnBattlefield(d.player1, "Goblin Guide")
+        val guide = d.putCreatureOnBattlefield(d.player1, "Test Goblin Scout")
         val courser = d.putCreatureOnBattlefield(d.player1, "Centaur Courser")
 
         d.cast(dealer = force, exiled = courser)
@@ -111,13 +111,13 @@ class DistributeDamageAmongCollectionTest : FunSpec({
         damage.map { it.targetId to it.amount } shouldContainExactlyInAnyOrder listOf(lions to 1, guide to 4)
         damage.map { it.sourceId }.toSet() shouldBe setOf(force)
         d.findPermanent(d.player1, "Savannah Lions") shouldBe null
-        d.findPermanent(d.player1, "Goblin Guide") shouldBe null
+        d.findPermanent(d.player1, "Test Goblin Scout") shouldBe null
     }
 
     test("targeting your own creature makes you the chooser, and it may be dealt its own damage") {
         val d = newDriver()
         val courser = d.putCreatureOnBattlefield(d.player1, "Centaur Courser") // 3/3
-        val guide = d.putCreatureOnBattlefield(d.player1, "Goblin Guide")
+        val guide = d.putCreatureOnBattlefield(d.player1, "Test Goblin Scout")
         val lions = d.putCreatureOnBattlefield(d.player1, "Savannah Lions")
 
         d.cast(dealer = courser, exiled = lions)
@@ -128,13 +128,13 @@ class DistributeDamageAmongCollectionTest : FunSpec({
         d.submitDecision(d.player1, DistributionResponse(decision.id, mapOf(courser to 2, guide to 1))).error shouldBe null
 
         d.damageOn(courser) shouldBe 2
-        d.findPermanent(d.player1, "Goblin Guide") shouldBe null
+        d.findPermanent(d.player1, "Test Goblin Scout") shouldBe null
     }
 
     test("a stolen target's current controller divides, not its owner") {
         val d = newDriver()
         val force = d.putCreatureOnBattlefield(d.player2, "Force of Nature")
-        val guide = d.putCreatureOnBattlefield(d.player1, "Goblin Guide")
+        val guide = d.putCreatureOnBattlefield(d.player1, "Test Goblin Scout")
         val lions = d.putCreatureOnBattlefield(d.player1, "Savannah Lions")
         val courser = d.putCreatureOnBattlefield(d.player1, "Centaur Courser")
         val steal = d.putCardInHand(d.player1, "Distribute Steal Test")
@@ -167,7 +167,7 @@ class DistributeDamageAmongCollectionTest : FunSpec({
         val d = newDriver()
         val wall = d.putCreatureOnBattlefield(d.player2, "Zero Power Test Wall")
         val courser = d.putCreatureOnBattlefield(d.player1, "Centaur Courser")
-        val guide = d.putCreatureOnBattlefield(d.player1, "Goblin Guide")
+        val guide = d.putCreatureOnBattlefield(d.player1, "Test Goblin Scout")
         val lions = d.putCreatureOnBattlefield(d.player1, "Savannah Lions")
 
         val before = d.events.size

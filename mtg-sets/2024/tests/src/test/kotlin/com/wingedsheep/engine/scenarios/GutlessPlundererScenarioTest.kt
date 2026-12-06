@@ -39,7 +39,7 @@ class GutlessPlundererScenarioTest : FunSpec({
         val opponent = driver.getOpponent(you)
 
         // Attack this turn to satisfy Raid.
-        val goblin = driver.putCreatureOnBattlefield(you, "Goblin Guide")
+        val goblin = driver.putCreatureOnBattlefield(you, "Test Goblin Scout")
         driver.removeSummoningSickness(goblin)
         driver.passPriorityUntil(Step.DECLARE_ATTACKERS)
         driver.declareAttackers(you, listOf(goblin), defendingPlayer = opponent).error shouldBe null

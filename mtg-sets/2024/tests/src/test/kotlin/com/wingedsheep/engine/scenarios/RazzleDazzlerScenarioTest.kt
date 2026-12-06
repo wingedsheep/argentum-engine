@@ -33,7 +33,7 @@ class RazzleDazzlerScenarioTest : ScenarioTestBase() {
                     .withPlayers("Player1", "Player2")
                     .withCardOnBattlefield(1, "Razzle-Dazzler")
                     .withCardInHand(1, "Grizzly Bears") // first spell, {1}{G}
-                    .withCardInHand(1, "Goblin Guide")  // second spell, {R}
+                    .withCardInHand(1, "Test Goblin Scout")  // second spell, {R}
                     .withLandsOnBattlefield(1, "Forest", 2)
                     .withLandsOnBattlefield(1, "Mountain", 1)
                     .withActivePlayer(1)
@@ -52,7 +52,7 @@ class RazzleDazzlerScenarioTest : ScenarioTestBase() {
                 }
 
                 // Second spell: trigger fires once.
-                game.castSpell(1, "Goblin Guide").error shouldBe null
+                game.castSpell(1, "Test Goblin Scout").error shouldBe null
                 game.resolveStack()
                 withClue("Second spell adds exactly one +1/+1 counter") {
                     plusOneCounters(game) shouldBe 1

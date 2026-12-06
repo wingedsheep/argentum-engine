@@ -55,7 +55,7 @@ class DeliverUntoEvilScenarioTest : FunSpec({
         putCardInGraveyard(player1, "Grizzly Bears"),
         putCardInGraveyard(player1, "Centaur Courser"),
         putCardInGraveyard(player1, "Savannah Lions"),
-        putCardInGraveyard(player1, "Goblin Guide")
+        putCardInGraveyard(player1, "Test Goblin Scout")
     )
 
     test("with a Bolas planeswalker, all four targets return to hand and the spell is exiled") {

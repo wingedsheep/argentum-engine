@@ -117,7 +117,7 @@ class WildvinePummelerTest : FunSpec({
 
         // Green + Red + White = 3 colors
         driver.putCreatureOnBattlefield(activePlayer, "Centaur Courser")   // Green
-        driver.putCreatureOnBattlefield(activePlayer, "Goblin Guide")      // Red
+        driver.putCreatureOnBattlefield(activePlayer, "Test Goblin Scout")      // Red
         driver.putCreatureOnBattlefield(activePlayer, "Savannah Lions")    // White
 
         val pummelerDef = registry.requireCard("Wildvine Pummeler")
@@ -140,7 +140,7 @@ class WildvinePummelerTest : FunSpec({
 
         // All 5 colors
         driver.putCreatureOnBattlefield(activePlayer, "Centaur Courser")   // Green
-        driver.putCreatureOnBattlefield(activePlayer, "Goblin Guide")      // Red
+        driver.putCreatureOnBattlefield(activePlayer, "Test Goblin Scout")      // Red
         driver.putCreatureOnBattlefield(activePlayer, "Savannah Lions")    // White
         driver.putCreatureOnBattlefield(activePlayer, "Black Creature")    // Black
         driver.putCreatureOnBattlefield(activePlayer, "Island Walker")     // Blue
@@ -164,7 +164,7 @@ class WildvinePummelerTest : FunSpec({
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
 
         // Opponent has colored permanents, active player has none
-        driver.putCreatureOnBattlefield(driver.player2, "Goblin Guide")
+        driver.putCreatureOnBattlefield(driver.player2, "Test Goblin Scout")
         driver.putCreatureOnBattlefield(driver.player2, "Savannah Lions")
 
         val pummelerDef = registry.requireCard("Wildvine Pummeler")
@@ -261,7 +261,7 @@ class WildvinePummelerTest : FunSpec({
 
         // Three colors on the battlefield → cost should be {3}{G} (CMC 4).
         driver.putCreatureOnBattlefield(activePlayer, "Centaur Courser") // G
-        driver.putCreatureOnBattlefield(activePlayer, "Goblin Guide")    // R
+        driver.putCreatureOnBattlefield(activePlayer, "Test Goblin Scout")    // R
         driver.putCreatureOnBattlefield(activePlayer, "Savannah Lions")  // W
 
         val pummeler = driver.putCardInHand(activePlayer, "Wildvine Pummeler")
@@ -289,7 +289,7 @@ class WildvinePummelerTest : FunSpec({
 
         // 2 colors on the battlefield → cost should be {4}{G} (5 Forests).
         driver.putCreatureOnBattlefield(activePlayer, "Centaur Courser") // G
-        driver.putCreatureOnBattlefield(activePlayer, "Goblin Guide")    // R
+        driver.putCreatureOnBattlefield(activePlayer, "Test Goblin Scout")    // R
 
         // Exactly five untapped Forests — auto-pay must use the reduced cost.
         repeat(5) { driver.putLandOnBattlefield(activePlayer, "Forest") }
@@ -315,7 +315,7 @@ class WildvinePummelerTest : FunSpec({
 
         // 2 colors → cost should be {4}{G}; the LegalAction's manaCostString must say so.
         driver.putCreatureOnBattlefield(activePlayer, "Centaur Courser") // G
-        driver.putCreatureOnBattlefield(activePlayer, "Goblin Guide")    // R
+        driver.putCreatureOnBattlefield(activePlayer, "Test Goblin Scout")    // R
 
         val pummelerId = driver.putCardInHand(activePlayer, "Wildvine Pummeler")
         // Give the player enough mana so the cast action is marked affordable

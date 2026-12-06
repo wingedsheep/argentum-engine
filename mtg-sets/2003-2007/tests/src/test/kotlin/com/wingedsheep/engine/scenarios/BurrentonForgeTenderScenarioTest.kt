@@ -16,7 +16,7 @@ import io.kotest.matchers.shouldBe
  * Burrenton Forge-Tender (LRW #7) — "Protection from red. Sacrifice this creature: Prevent all
  * damage a red source of your choice would deal this turn."
  *
- * Player 1 attacks with two creatures — a red Goblin Guide (2/1) and a white Savannah Lions (1/1) —
+ * Player 1 attacks with two creatures — a red Test Goblin Scout (2/1) and a white Savannah Lions (1/1) —
  * and player 2 sacrifices the Forge-Tender in the declare-blockers step. Two creatures rather than
  * one is the point: a shield that ignored its `Chosen` colour filter would stop all
  * three damage, so the Lions' 1 still landing is the assertion that the filter is doing work.
@@ -31,7 +31,7 @@ class BurrentonForgeTenderScenarioTest : FunSpec({
     val sacAbility = BurrentonForgeTender.activatedAbilities.single().id
 
     /**
-     * Player 1 attacks with a red Goblin Guide (2/1) and a white Savannah Lions (1/1);
+     * Player 1 attacks with a red Test Goblin Scout (2/1) and a white Savannah Lions (1/1);
      * player 2 takes no blocks and holds priority in the declare-blockers step with an untapped
      * Forge-Tender. Returns the Forge-Tender, the Goblin, and the Lions.
      */
@@ -40,7 +40,7 @@ class BurrentonForgeTenderScenarioTest : FunSpec({
         d.registerCards(TestCards.all + BurrentonForgeTender)
         d.initMirrorMatch(deck = Deck.of("Plains" to 40), skipMulligans = true, startingPlayer = 0)
 
-        val goblin = d.putCreatureOnBattlefield(d.player1, "Goblin Guide")
+        val goblin = d.putCreatureOnBattlefield(d.player1, "Test Goblin Scout")
         val lions = d.putCreatureOnBattlefield(d.player1, "Savannah Lions")
         d.removeSummoningSickness(goblin)
         d.removeSummoningSickness(lions)
@@ -72,7 +72,7 @@ class BurrentonForgeTenderScenarioTest : FunSpec({
             (decision is SelectCardsDecision) shouldBe true
         }
         val options = (decision as SelectCardsDecision).options
-        withClue("the red Goblin Guide qualifies") {
+        withClue("the red Test Goblin Scout qualifies") {
             (goblin in options) shouldBe true
         }
         withClue("the white Savannah Lions is not a red source, so it is never offered") {

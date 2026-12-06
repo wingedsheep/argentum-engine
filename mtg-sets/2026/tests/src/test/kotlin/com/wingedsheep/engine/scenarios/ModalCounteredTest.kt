@@ -51,7 +51,7 @@ class ModalCounteredTest : FunSpec({
         // [2, 3] pre-chosen, Brigid's Command would buff the Courser and have it fight the
         // Goblin — unless countered.
         d.putCreatureOnBattlefield(p1, "Centaur Courser")
-        d.putCreatureOnBattlefield(p2, "Goblin Guide")
+        d.putCreatureOnBattlefield(p2, "Test Goblin Scout")
 
         // P1's cast cost: {1}{G}{W}.
         d.giveMana(p1, Color.WHITE, 1)
@@ -65,7 +65,7 @@ class ModalCounteredTest : FunSpec({
         val cancel = d.putCardInHand(p2, "Cancel")
 
         val centaur = d.getCreatures(p1).first { nameOf(d, it) == "Centaur Courser" }
-        val goblin = d.getCreatures(p2).first { nameOf(d, it) == "Goblin Guide" }
+        val goblin = d.getCreatures(p2).first { nameOf(d, it) == "Test Goblin Scout" }
 
         d.submit(
             CastSpell(
@@ -117,7 +117,7 @@ class ModalCounteredTest : FunSpec({
         // baseline stats), Goblin was never fought, no creature in the graveyard from this
         // interaction (the Courser and Goblin are both still on their respective battlefields).
         d.findPermanent(p1, "Centaur Courser") shouldNotBe null
-        d.findPermanent(p2, "Goblin Guide") shouldNotBe null
+        d.findPermanent(p2, "Test Goblin Scout") shouldNotBe null
 
         // Command ended up in P1's graveyard (countered spells go to the graveyard per 701.5b).
         val commandInGrave = d.getGraveyard(p1).any { id ->

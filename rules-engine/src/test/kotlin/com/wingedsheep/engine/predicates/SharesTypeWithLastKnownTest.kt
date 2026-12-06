@@ -70,7 +70,7 @@ class SharesTypeWithLastKnownTest : FunSpec({
         val d = driver(); val me = d.activePlayer!!; val opp = d.getOpponent(me)
         val gone = d.putCardInGraveyard(me, "Grizzly Bears") // printed Bear
         val lastKnown = EntitySnapshot(entityId = gone, subtypes = setOf("Goblin"), typeLine = TypeLine.parse("Creature — Goblin"))
-        val goblin = d.putCreatureOnBattlefield(opp, "Goblin Guide")
+        val goblin = d.putCreatureOnBattlefield(opp, "Test Goblin Scout")
         val bear = d.putCreatureOnBattlefield(opp, "Grizzly Bears")
 
         d.matches(goblin, sharesCreatureType, lastKnown) shouldBe true

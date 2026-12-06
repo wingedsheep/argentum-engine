@@ -180,11 +180,11 @@ class WorldWarHulkScenarioTest : FunSpec({
                 driver.cardRegistry.requireCard("Lightning Bolt")
             ) shouldBe false
         }
-        withClue("Goblin Guide is a red creature — inside the filter") {
+        withClue("Test Goblin Scout is a red creature — inside the filter") {
             costCalculator.hasFreeCastPermission(
                 driver.state,
                 controller,
-                driver.cardRegistry.requireCard("Goblin Guide")
+                driver.cardRegistry.requireCard("Test Goblin Scout")
             ) shouldBe true
         }
 
@@ -199,12 +199,12 @@ class WorldWarHulkScenarioTest : FunSpec({
         }
 
         // The red creature spell is still free.
-        val guide = driver.putCardInHand(controller, "Goblin Guide")
+        val guide = driver.putCardInHand(controller, "Test Goblin Scout")
         driver.submit(
             CastSpell(controller, guide, useWithoutPayingManaCost = true, paymentStrategy = PaymentStrategy.FromPool)
         ).outcome shouldBe Outcome.Done
         driver.bothPass()
-        driver.findPermanent(controller, "Goblin Guide") shouldNotBe null
+        driver.findPermanent(controller, "Test Goblin Scout") shouldNotBe null
         driver.state.pendingFreeCastSpells.shouldBeEmpty()
     }
 
@@ -227,12 +227,12 @@ class WorldWarHulkScenarioTest : FunSpec({
             costCalculator.hasFreeCastPermission(
                 driver.state,
                 controller,
-                driver.cardRegistry.requireCard("Goblin Guide")
+                driver.cardRegistry.requireCard("Test Goblin Scout")
             ) shouldBe false
         }
 
         // A second matching spell gets no free cast.
-        val guide = driver.putCardInHand(controller, "Goblin Guide")
+        val guide = driver.putCardInHand(controller, "Test Goblin Scout")
         driver.submit(
             CastSpell(controller, guide, useWithoutPayingManaCost = true, paymentStrategy = PaymentStrategy.FromPool)
         ).outcome shouldNotBe Outcome.Done

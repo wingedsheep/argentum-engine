@@ -27,9 +27,9 @@ import com.wingedsheep.engine.core.Outcome
  *
  * Scenario: Sygg's Command, modes [2, 3]:
  *   - mode 2 ("Target player draws a card") targets P2.
- *   - mode 3 ("Tap target creature. Put a stun counter on it") targets P2's Goblin Guide.
+ *   - mode 3 ("Tap target creature. Put a stun counter on it") targets P2's Test Goblin Scout.
  *
- * Between cast and resolution, the Goblin Guide is bounced out of the battlefield — making
+ * Between cast and resolution, the Test Goblin Scout is bounced out of the battlefield — making
  * mode 3's target illegal (creature no longer on battlefield). Mode 2's target (the player)
  * is unaffected. Resolution must fire mode 2 (P2 draws a card) and silently fizzle mode 3.
  *
@@ -57,14 +57,14 @@ class ModalModeIndependenceTest : FunSpec({
         d.passPriorityUntil(Step.PRECOMBAT_MAIN)
 
         // P2 controls a creature that will get bounced before resolution.
-        d.putCreatureOnBattlefield(p2, "Goblin Guide")
+        d.putCreatureOnBattlefield(p2, "Test Goblin Scout")
 
         d.giveMana(p1, Color.WHITE, 1)
         d.giveMana(p1, Color.BLUE, 1)
         d.giveColorlessMana(p1, 1)
         val command = d.putCardInHand(p1, "Sygg's Command")
 
-        val goblin = d.getCreatures(p2).first { nameOf(d, it) == "Goblin Guide" }
+        val goblin = d.getCreatures(p2).first { nameOf(d, it) == "Test Goblin Scout" }
         val handSizeBefore = d.state.getHand(p2).size
 
         // Cast with modes [2, 3]: mode 2 draws for P2, mode 3 taps/stuns the Goblin.
@@ -124,12 +124,12 @@ class ModalModeIndependenceTest : FunSpec({
         val p2 = d.getOpponent(p1)
         d.passPriorityUntil(Step.PRECOMBAT_MAIN)
 
-        d.putCreatureOnBattlefield(p2, "Goblin Guide")
+        d.putCreatureOnBattlefield(p2, "Test Goblin Scout")
         d.giveMana(p1, Color.WHITE, 1)
         d.giveMana(p1, Color.BLUE, 1)
         d.giveColorlessMana(p1, 1)
         val command = d.putCardInHand(p1, "Sygg's Command")
-        val goblin = d.getCreatures(p2).first { nameOf(d, it) == "Goblin Guide" }
+        val goblin = d.getCreatures(p2).first { nameOf(d, it) == "Test Goblin Scout" }
         val handSizeBefore = d.state.getHand(p2).size
 
         d.submit(

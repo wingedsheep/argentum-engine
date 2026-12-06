@@ -62,11 +62,11 @@ class CostPaymentServiceTest : ScenarioTestBase() {
 
         test("Mana: canAfford follows available mana; paying taps a source") {
             val game = scenario().withPlayers()
-                .withCardOnBattlefield(1, "Goblin Guide") // the cost's source ({R} creature)
+                .withCardOnBattlefield(1, "Test Goblin Scout") // the cost's source ({R} creature)
                 .withLandsOnBattlefield(1, "Forest", 1)
                 .build()
             val service = CostPaymentService(EngineServices(cardRegistry))
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
             val forest = bfCardByName(game.state, game.player1Id, "Forest")
 
             service.canAfford(game.state, game.player1Id, Costs.pay.Mana(ManaCost.parse("{G}")), source).shouldBeTrue()
@@ -88,11 +88,11 @@ class CostPaymentServiceTest : ScenarioTestBase() {
 
         test("Mana: a Treasure auto-pay refuses can still be picked by hand in the source window") {
             val game = scenario().withPlayers()
-                .withCardOnBattlefield(1, "Goblin Guide")
+                .withCardOnBattlefield(1, "Test Goblin Scout")
                 .withCardOnBattlefield(1, "Treasure")
                 .build()
             val service = CostPaymentService(EngineServices(cardRegistry))
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
             val treasure = bfCardByName(game.state, game.player1Id, "Treasure")
 
             // The solver won't auto-tap a Treasure (paying its sacrifice sub-cost silently isn't
@@ -119,12 +119,12 @@ class CostPaymentServiceTest : ScenarioTestBase() {
 
         test("Mana: declining leaves the source untapped and runs onDeclined") {
             val game = scenario().withPlayers()
-                .withCardOnBattlefield(1, "Goblin Guide")
+                .withCardOnBattlefield(1, "Test Goblin Scout")
                 .withLandsOnBattlefield(1, "Forest", 1)
                 .withCardInLibrary(1, "Forest")
                 .build()
             val service = CostPaymentService(EngineServices(cardRegistry))
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
             val forest = bfCardByName(game.state, game.player1Id, "Forest")
 
             val pending = service.pay(
@@ -144,11 +144,11 @@ class CostPaymentServiceTest : ScenarioTestBase() {
 
         test("OwnManaCost: resolves to the source's printed cost and pays it") {
             val game = scenario().withPlayers()
-                .withCardOnBattlefield(1, "Goblin Guide") // printed cost {R}
+                .withCardOnBattlefield(1, "Test Goblin Scout") // printed cost {R}
                 .withLandsOnBattlefield(1, "Mountain", 1)
                 .build()
             val service = CostPaymentService(EngineServices(cardRegistry))
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
             val mountain = bfCardByName(game.state, game.player1Id, "Mountain")
 
             service.canAfford(game.state, game.player1Id, PayCost.OwnManaCost, source).shouldBeTrue()
@@ -165,10 +165,10 @@ class CostPaymentServiceTest : ScenarioTestBase() {
 
         test("OwnManaCost: unaffordable without the right mana") {
             val game = scenario().withPlayers()
-                .withCardOnBattlefield(1, "Goblin Guide")
+                .withCardOnBattlefield(1, "Test Goblin Scout")
                 .build()
             val service = CostPaymentService(EngineServices(cardRegistry))
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
 
             service.canAfford(game.state, game.player1Id, PayCost.OwnManaCost, source).shouldBeFalse()
             service.pay(game.state, game.player1Id, PayCost.OwnManaCost, source)
@@ -181,10 +181,10 @@ class CostPaymentServiceTest : ScenarioTestBase() {
 
         test("PayLife: canAfford uses CR 119.4 (life >= amount); paying deducts life") {
             val game = scenario().withPlayers().withLifeTotal(1, 5)
-                .withCardOnBattlefield(1, "Goblin Guide")
+                .withCardOnBattlefield(1, "Test Goblin Scout")
                 .build()
             val service = CostPaymentService(EngineServices(cardRegistry))
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
 
             service.canAfford(game.state, game.player1Id, Costs.pay.PayLife(5), source).shouldBeTrue() // exactly enough
             service.canAfford(game.state, game.player1Id, Costs.pay.PayLife(6), source).shouldBeFalse()
@@ -198,10 +198,10 @@ class CostPaymentServiceTest : ScenarioTestBase() {
 
         test("PayLife: declining keeps life unchanged") {
             val game = scenario().withPlayers().withLifeTotal(1, 5)
-                .withCardOnBattlefield(1, "Goblin Guide")
+                .withCardOnBattlefield(1, "Test Goblin Scout")
                 .build()
             val service = CostPaymentService(EngineServices(cardRegistry))
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
 
             val pending = service.pay(game.state, game.player1Id, Costs.pay.PayLife(3), source) as PaymentResult.Pending
             game.state = pending.state
@@ -217,10 +217,10 @@ class CostPaymentServiceTest : ScenarioTestBase() {
         test("Discard: selecting the card moves it to the graveyard; declining keeps it in hand") {
             val game = scenario().withPlayers()
                 .withCardInHand(1, "Forest")
-                .withCardOnBattlefield(1, "Goblin Guide")
+                .withCardOnBattlefield(1, "Test Goblin Scout")
                 .build()
             val service = CostPaymentService(EngineServices(cardRegistry))
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
             val card = game.state.getHand(game.player1Id).first()
             val cost = Costs.pay.Discard(GameObjectFilter.Any, 1)
 
@@ -237,10 +237,10 @@ class CostPaymentServiceTest : ScenarioTestBase() {
         test("Discard: declining keeps the card in hand") {
             val game = scenario().withPlayers()
                 .withCardInHand(1, "Forest")
-                .withCardOnBattlefield(1, "Goblin Guide")
+                .withCardOnBattlefield(1, "Test Goblin Scout")
                 .build()
             val service = CostPaymentService(EngineServices(cardRegistry))
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
             val card = game.state.getHand(game.player1Id).first()
 
             val pending = service.pay(game.state, game.player1Id, Costs.pay.Discard(GameObjectFilter.Any, 1), source) as PaymentResult.Pending
@@ -250,9 +250,9 @@ class CostPaymentServiceTest : ScenarioTestBase() {
         }
 
         test("Discard: unaffordable with an empty hand") {
-            val game = scenario().withPlayers().withCardOnBattlefield(1, "Goblin Guide").build()
+            val game = scenario().withPlayers().withCardOnBattlefield(1, "Test Goblin Scout").build()
             val service = CostPaymentService(EngineServices(cardRegistry))
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
             service.canAfford(game.state, game.player1Id, Costs.pay.Discard(GameObjectFilter.Any, 1), source).shouldBeFalse()
             service.pay(game.state, game.player1Id, Costs.pay.Discard(GameObjectFilter.Any, 1), source)
                 .shouldBeInstanceOf<PaymentResult.Unaffordable>()
@@ -261,10 +261,10 @@ class CostPaymentServiceTest : ScenarioTestBase() {
         test("Discard (random): paying discards a card at random") {
             val game = scenario().withPlayers()
                 .withCardInHand(1, "Forest")
-                .withCardOnBattlefield(1, "Goblin Guide")
+                .withCardOnBattlefield(1, "Test Goblin Scout")
                 .build()
             val service = CostPaymentService(EngineServices(cardRegistry))
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
             val card = game.state.getHand(game.player1Id).first()
 
             val pending = service.pay(game.state, game.player1Id, Costs.pay.Discard(GameObjectFilter.Any, 1, random = true), source) as PaymentResult.Pending
@@ -280,10 +280,10 @@ class CostPaymentServiceTest : ScenarioTestBase() {
         test("Exile: from graveyard moves the chosen card to exile") {
             val game = scenario().withPlayers()
                 .withCardInGraveyard(1, "Forest")
-                .withCardOnBattlefield(1, "Goblin Guide")
+                .withCardOnBattlefield(1, "Test Goblin Scout")
                 .build()
             val service = CostPaymentService(EngineServices(cardRegistry))
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
             val card = game.state.getZone(ZoneKey(game.player1Id, Zone.GRAVEYARD)).first()
             val cost = Costs.pay.Exile(GameObjectFilter.Any, Zone.GRAVEYARD, 1)
 
@@ -301,10 +301,10 @@ class CostPaymentServiceTest : ScenarioTestBase() {
         test("RevealCard: paying reveals the card but leaves it in hand") {
             val game = scenario().withPlayers()
                 .withCardInHand(1, "Forest")
-                .withCardOnBattlefield(1, "Goblin Guide")
+                .withCardOnBattlefield(1, "Test Goblin Scout")
                 .build()
             val service = CostPaymentService(EngineServices(cardRegistry))
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
             val card = game.state.getHand(game.player1Id).first()
             val cost = Costs.pay.RevealCard(GameObjectFilter.Any, 1)
 
@@ -323,11 +323,11 @@ class CostPaymentServiceTest : ScenarioTestBase() {
 
         test("Sacrifice: paying sacrifices the chosen permanent") {
             val game = scenario().withPlayers()
-                .withCardOnBattlefield(1, "Goblin Guide") // the cost's source
+                .withCardOnBattlefield(1, "Test Goblin Scout") // the cost's source
                 .withCardOnBattlefield(1, "Savannah Lions") // the fodder
                 .build()
             val service = CostPaymentService(EngineServices(cardRegistry))
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
             val fodder = bfCardByName(game.state, game.player1Id, "Savannah Lions")
             val cost = Costs.pay.Sacrifice(GameObjectFilter.Any, 1)
 
@@ -346,9 +346,9 @@ class CostPaymentServiceTest : ScenarioTestBase() {
         // board holding only the source (github.com/wingedsheep/argentum-engine/issues/1880).
 
         test("Sacrifice: excludeSelf=false — the source alone can pay its own cost") {
-            val game = scenario().withPlayers().withCardOnBattlefield(1, "Goblin Guide").build()
+            val game = scenario().withPlayers().withCardOnBattlefield(1, "Test Goblin Scout").build()
             val service = CostPaymentService(EngineServices(cardRegistry))
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
             val cost = Costs.pay.Sacrifice(GameObjectFilter.Any, 1)
 
             service.canAfford(game.state, game.player1Id, cost, source).shouldBeTrue()
@@ -363,9 +363,9 @@ class CostPaymentServiceTest : ScenarioTestBase() {
         }
 
         test("Sacrifice: excludeSelf=true — the source is unaffordable and never offered") {
-            val game = scenario().withPlayers().withCardOnBattlefield(1, "Goblin Guide").build()
+            val game = scenario().withPlayers().withCardOnBattlefield(1, "Test Goblin Scout").build()
             val service = CostPaymentService(EngineServices(cardRegistry))
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
             val cost = Costs.pay.SacrificeAnother(GameObjectFilter.Any, 1)
 
             service.canAfford(game.state, game.player1Id, cost, source).shouldBeFalse()
@@ -375,11 +375,11 @@ class CostPaymentServiceTest : ScenarioTestBase() {
 
         test("Sacrifice: excludeSelf=true keeps the source out of the prompt's options") {
             val game = scenario().withPlayers()
-                .withCardOnBattlefield(1, "Goblin Guide")
+                .withCardOnBattlefield(1, "Test Goblin Scout")
                 .withCardOnBattlefield(1, "Savannah Lions")
                 .build()
             val service = CostPaymentService(EngineServices(cardRegistry))
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
             val fodder = bfCardByName(game.state, game.player1Id, "Savannah Lions")
 
             val pending = service.pay(
@@ -394,11 +394,11 @@ class CostPaymentServiceTest : ScenarioTestBase() {
             // options come from the source-relative candidate list, a response naming the excluded
             // source is rejected and the decision stays pending instead of being paid.
             val game = scenario().withPlayers()
-                .withCardOnBattlefield(1, "Goblin Guide")
+                .withCardOnBattlefield(1, "Test Goblin Scout")
                 .withCardOnBattlefield(1, "Savannah Lions")
                 .build()
             val service = CostPaymentService(EngineServices(cardRegistry))
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
             val fodder = bfCardByName(game.state, game.player1Id, "Savannah Lions")
 
             val pending = service.pay(
@@ -422,11 +422,11 @@ class CostPaymentServiceTest : ScenarioTestBase() {
 
         test("ReturnToHand: paying returns the chosen permanent to hand") {
             val game = scenario().withPlayers()
-                .withCardOnBattlefield(1, "Goblin Guide")
+                .withCardOnBattlefield(1, "Test Goblin Scout")
                 .withCardOnBattlefield(1, "Savannah Lions")
                 .build()
             val service = CostPaymentService(EngineServices(cardRegistry))
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
             val fodder = bfCardByName(game.state, game.player1Id, "Savannah Lions")
             val cost = Costs.pay.ReturnToHand(GameObjectFilter.Any, 1)
 
@@ -445,11 +445,11 @@ class CostPaymentServiceTest : ScenarioTestBase() {
 
         test("Tap: paying taps the chosen untapped permanent; tapped ones aren't eligible") {
             val game = scenario().withPlayers()
-                .withCardOnBattlefield(1, "Goblin Guide")
+                .withCardOnBattlefield(1, "Test Goblin Scout")
                 .withCardOnBattlefield(1, "Savannah Lions") // untapped fodder
                 .build()
             val service = CostPaymentService(EngineServices(cardRegistry))
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
             val fodder = bfCardByName(game.state, game.player1Id, "Savannah Lions")
             val cost = Costs.pay.Tap(GameObjectFilter.Any, 1)
 
@@ -463,11 +463,11 @@ class CostPaymentServiceTest : ScenarioTestBase() {
 
         test("Tap: unaffordable when every permanent, including the source, is already tapped") {
             val game = scenario().withPlayers()
-                .withCardOnBattlefield(1, "Goblin Guide", tapped = true)
+                .withCardOnBattlefield(1, "Test Goblin Scout", tapped = true)
                 .withCardOnBattlefield(1, "Savannah Lions", tapped = true)
                 .build()
             val service = CostPaymentService(EngineServices(cardRegistry))
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
             service.canAfford(game.state, game.player1Id, Costs.pay.Tap(GameObjectFilter.Any, 1), source).shouldBeFalse()
         }
 
@@ -475,21 +475,21 @@ class CostPaymentServiceTest : ScenarioTestBase() {
             // "Tap an untapped permanent you control" (Command Bridge, Sunshot Militia's cost
             // shape) has no "other" — the untapped source may pay its own cost.
             val game = scenario().withPlayers()
-                .withCardOnBattlefield(1, "Goblin Guide")
+                .withCardOnBattlefield(1, "Test Goblin Scout")
                 .withCardOnBattlefield(1, "Savannah Lions", tapped = true)
                 .build()
             val service = CostPaymentService(EngineServices(cardRegistry))
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
             service.canAfford(game.state, game.player1Id, Costs.pay.Tap(GameObjectFilter.Any, 1), source).shouldBeTrue()
         }
 
         test("Tap: excludeSelf=true — the untapped source is unaffordable and never offered") {
             val game = scenario().withPlayers()
-                .withCardOnBattlefield(1, "Goblin Guide")
+                .withCardOnBattlefield(1, "Test Goblin Scout")
                 .withCardOnBattlefield(1, "Savannah Lions", tapped = true)
                 .build()
             val service = CostPaymentService(EngineServices(cardRegistry))
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
             val cost = Costs.pay.TapAnother(GameObjectFilter.Any, 1)
 
             service.canAfford(game.state, game.player1Id, cost, source).shouldBeFalse()
@@ -503,10 +503,10 @@ class CostPaymentServiceTest : ScenarioTestBase() {
 
         test("RemoveCounters self: yes/no continuation removes counters from the source") {
             val game = scenario().withPlayers()
-                .withCardOnBattlefield(1, "Goblin Guide")
+                .withCardOnBattlefield(1, "Test Goblin Scout")
                 .build()
             val service = CostPaymentService(EngineServices(cardRegistry))
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
             game.state = game.state.updateEntity(source) {
                 it.with(CountersComponent(mapOf(CounterType.PLUS_ONE_PLUS_ONE to 1)))
             }
@@ -529,12 +529,12 @@ class CostPaymentServiceTest : ScenarioTestBase() {
 
         test("typed counter payment exposes capacities and removes three counters from one permanent") {
             val game = scenario().withPlayers()
-                .withCardOnBattlefield(1, "Goblin Guide")
+                .withCardOnBattlefield(1, "Test Goblin Scout")
                 .withCardOnBattlefield(1, "Savannah Lions")
                 .withCardOnBattlefield(2, "Savannah Lions")
                 .build()
             val service = CostPaymentService(EngineServices(cardRegistry))
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
             val target = bfCardByName(game.state, game.player1Id, "Savannah Lions")
             val opponent = bfCardByName(game.state, game.player2Id, "Savannah Lions")
             game.state = game.state.updateEntity(target) {
@@ -561,10 +561,10 @@ class CostPaymentServiceTest : ScenarioTestBase() {
 
         test("typed counter payment supports split allocations and rejects exceeding a permanent capacity") {
             val game = scenario().withPlayers()
-                .withCardOnBattlefield(1, "Goblin Guide")
+                .withCardOnBattlefield(1, "Test Goblin Scout")
                 .withCardOnBattlefield(1, "Savannah Lions")
                 .build()
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
             val other = bfCardByName(game.state, game.player1Id, "Savannah Lions")
             game.state = game.state.updateEntity(source) {
                 it.with(CountersComponent(mapOf(CounterType.STUN to 1)))
@@ -591,11 +591,11 @@ class CostPaymentServiceTest : ScenarioTestBase() {
 
         test("RemoveCounters any-type: yes/no continuation auto-resolves the removal") {
             val game = scenario().withPlayers()
-                .withCardOnBattlefield(1, "Goblin Guide")
+                .withCardOnBattlefield(1, "Test Goblin Scout")
                 .withCardOnBattlefield(1, "Savannah Lions")
                 .build()
             val service = CostPaymentService(EngineServices(cardRegistry))
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
             val target = bfCardByName(game.state, game.player1Id, "Savannah Lions")
             game.state = game.state.updateEntity(target) {
                 it.with(CountersComponent(mapOf(CounterType.STUN to 1)))
@@ -623,10 +623,10 @@ class CostPaymentServiceTest : ScenarioTestBase() {
         test("Choice: picking a sub-cost recurses into it and pays it") {
             val game = scenario().withPlayers().withLifeTotal(1, 10)
                 .withCardInHand(1, "Forest")
-                .withCardOnBattlefield(1, "Goblin Guide")
+                .withCardOnBattlefield(1, "Test Goblin Scout")
                 .build()
             val service = CostPaymentService(EngineServices(cardRegistry))
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
             val card = game.state.getHand(game.player1Id).first()
             val cost = Costs.pay.Choice(listOf(Costs.pay.PayLife(3), Costs.pay.Discard(GameObjectFilter.Any, 1)))
 
@@ -648,10 +648,10 @@ class CostPaymentServiceTest : ScenarioTestBase() {
             val game = scenario().withPlayers().withLifeTotal(1, 10)
                 .withCardInHand(1, "Forest")
                 .withCardInLibrary(1, "Forest")
-                .withCardOnBattlefield(1, "Goblin Guide")
+                .withCardOnBattlefield(1, "Test Goblin Scout")
                 .build()
             val service = CostPaymentService(EngineServices(cardRegistry))
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
             val cost = Costs.pay.Choice(listOf(Costs.pay.PayLife(3), Costs.pay.Discard(GameObjectFilter.Any, 1)))
 
             val pending = service.pay(
@@ -672,12 +672,12 @@ class CostPaymentServiceTest : ScenarioTestBase() {
 
         test("onPaid runs after a successful payment") {
             val game = scenario().withPlayers()
-                .withCardOnBattlefield(1, "Goblin Guide")
+                .withCardOnBattlefield(1, "Test Goblin Scout")
                 .withCardOnBattlefield(1, "Savannah Lions")
                 .withCardInLibrary(1, "Forest")
                 .build()
             val service = CostPaymentService(EngineServices(cardRegistry))
-            val source = bfCardByName(game.state, game.player1Id, "Goblin Guide")
+            val source = bfCardByName(game.state, game.player1Id, "Test Goblin Scout")
             val fodder = bfCardByName(game.state, game.player1Id, "Savannah Lions")
 
             val pending = service.pay(
@@ -705,13 +705,13 @@ class CostPaymentServiceTest : ScenarioTestBase() {
                     id = "payment-choice",
                     playerId = EntityId.of("player-1"),
                     prompt = "Choose a cost to pay",
-                    context = DecisionContext(sourceId = EntityId.of("src"), sourceName = "Goblin Guide"),
+                    context = DecisionContext(sourceId = EntityId.of("src"), sourceName = "Test Goblin Scout"),
                     options = listOf("Pay 3 life", "Discard a card")
                 ),
                 answer = com.wingedsheep.engine.core.CostPaymentContinuation(
                     payerId = EntityId.of("player-1"),
                     sourceId = EntityId.of("src"),
-                    sourceName = "Goblin Guide",
+                    sourceName = "Test Goblin Scout",
                     cost = Costs.pay.Choice(listOf(Costs.pay.PayLife(3), Costs.pay.Discard(GameObjectFilter.Any, 1))),
                     onPaid = Effects.DrawCards(1),
                     onDeclined = Effects.GainLife(2)

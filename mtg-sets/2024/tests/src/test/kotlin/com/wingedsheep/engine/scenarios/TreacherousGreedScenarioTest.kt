@@ -37,7 +37,7 @@ class TreacherousGreedScenarioTest : ScenarioTestBase() {
                     .withCardInLibrary(1, "Centaur Courser")
                     .withCardInLibrary(1, "Savannah Lions")
                     .withCardInLibrary(1, "Hill Giant")
-                    .withCardInLibrary(1, "Goblin Guide")
+                    .withCardInLibrary(1, "Test Goblin Scout")
                     .withActivePlayer(1)
                     .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                     .build()

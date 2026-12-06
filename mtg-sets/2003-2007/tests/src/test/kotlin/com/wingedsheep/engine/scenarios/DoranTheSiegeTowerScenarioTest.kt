@@ -52,7 +52,7 @@ class DoranTheSiegeTowerScenarioTest : FunSpec({
         val p2 = driver.getOpponent(p1)
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
 
-        val guide = driver.putCreatureOnBattlefield(p1, "Goblin Guide")
+        val guide = driver.putCreatureOnBattlefield(p1, "Test Goblin Scout")
         driver.removeSummoningSickness(guide)
         driver.putCreatureOnBattlefield(p1, "Doran, the Siege Tower")
 
@@ -61,7 +61,7 @@ class DoranTheSiegeTowerScenarioTest : FunSpec({
         driver.declareNoBlockers(p2)
         driver.passPriorityUntil(Step.END_COMBAT)
 
-        withClue("Goblin Guide is 2/1, so with Doran out it deals its toughness: 1") {
+        withClue("Test Goblin Scout is 2/1, so with Doran out it deals its toughness: 1") {
             driver.getLifeTotal(p2) shouldBe 19
         }
     }
@@ -73,7 +73,7 @@ class DoranTheSiegeTowerScenarioTest : FunSpec({
         val p2 = driver.getOpponent(p1)
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
 
-        val guide = driver.putCreatureOnBattlefield(p1, "Goblin Guide")
+        val guide = driver.putCreatureOnBattlefield(p1, "Test Goblin Scout")
         driver.removeSummoningSickness(guide)
 
         driver.passPriorityUntil(Step.DECLARE_ATTACKERS)
@@ -97,7 +97,7 @@ class DoranTheSiegeTowerScenarioTest : FunSpec({
         driver.putCreatureOnBattlefield(p1, "Doran, the Siege Tower")
         val frogmite = driver.putCreatureOnBattlefield(p1, "Frogmite")
         driver.removeSummoningSickness(frogmite)
-        val guide = driver.putCreatureOnBattlefield(p2, "Goblin Guide")
+        val guide = driver.putCreatureOnBattlefield(p2, "Test Goblin Scout")
 
         driver.passPriorityUntil(Step.DECLARE_ATTACKERS)
         driver.declareAttackers(p1, listOf(frogmite), p2)

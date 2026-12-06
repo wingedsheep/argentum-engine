@@ -62,9 +62,9 @@ class ModalSpellStackVisibilityTest : FunSpec({
         val p2 = d.getOpponent(p1)
         d.passPriorityUntil(Step.PRECOMBAT_MAIN)
 
-        // Same board as A1: P1 owns Centaur Courser, P2 owns Goblin Guide.
+        // Same board as A1: P1 owns Centaur Courser, P2 owns Test Goblin Scout.
         d.putCreatureOnBattlefield(p1, "Centaur Courser")
-        d.putCreatureOnBattlefield(p2, "Goblin Guide")
+        d.putCreatureOnBattlefield(p2, "Test Goblin Scout")
 
         d.giveMana(p1, Color.WHITE, 1)
         d.giveMana(p1, Color.GREEN, 1)
@@ -72,7 +72,7 @@ class ModalSpellStackVisibilityTest : FunSpec({
         val command = d.putCardInHand(p1, "Brigid's Command")
 
         val centaur = d.getCreatures(p1).first { nameOf(d, it) == "Centaur Courser" }
-        val goblin = d.getCreatures(p2).first { nameOf(d, it) == "Goblin Guide" }
+        val goblin = d.getCreatures(p2).first { nameOf(d, it) == "Test Goblin Scout" }
 
         d.submit(
             CastSpell(
@@ -114,7 +114,7 @@ class ModalSpellStackVisibilityTest : FunSpec({
             ClientChosenTarget.Permanent(centaur),
             ClientChosenTarget.Permanent(goblin)
         )
-        card.perModeTargets[1].targetNames shouldBe listOf("Centaur Courser", "Goblin Guide")
+        card.perModeTargets[1].targetNames shouldBe listOf("Centaur Courser", "Test Goblin Scout")
     }
 
     test("B1 — caster sees the same chosen mode and target breakdown as the opponent") {
@@ -125,13 +125,13 @@ class ModalSpellStackVisibilityTest : FunSpec({
         d.passPriorityUntil(Step.PRECOMBAT_MAIN)
 
         d.putCreatureOnBattlefield(p1, "Centaur Courser")
-        d.putCreatureOnBattlefield(p2, "Goblin Guide")
+        d.putCreatureOnBattlefield(p2, "Test Goblin Scout")
         d.giveMana(p1, Color.WHITE, 1)
         d.giveMana(p1, Color.GREEN, 1)
         d.giveColorlessMana(p1, 1)
         val command = d.putCardInHand(p1, "Brigid's Command")
         val centaur = d.getCreatures(p1).first { nameOf(d, it) == "Centaur Courser" }
-        val goblin = d.getCreatures(p2).first { nameOf(d, it) == "Goblin Guide" }
+        val goblin = d.getCreatures(p2).first { nameOf(d, it) == "Test Goblin Scout" }
         d.submit(
             CastSpell(
                 playerId = p1,
@@ -174,14 +174,14 @@ class ModalSpellStackVisibilityTest : FunSpec({
         // Give P1 a secret card in hand (the thing whose identity must stay hidden from P2).
         val secret = d.putCardInHand(p1, "Savannah Lions")
         d.putCreatureOnBattlefield(p1, "Centaur Courser")
-        d.putCreatureOnBattlefield(p2, "Goblin Guide")
+        d.putCreatureOnBattlefield(p2, "Test Goblin Scout")
 
         d.giveMana(p1, Color.WHITE, 1)
         d.giveMana(p1, Color.GREEN, 1)
         d.giveColorlessMana(p1, 1)
         val command = d.putCardInHand(p1, "Brigid's Command")
         val centaur = d.getCreatures(p1).first { nameOf(d, it) == "Centaur Courser" }
-        val goblin = d.getCreatures(p2).first { nameOf(d, it) == "Goblin Guide" }
+        val goblin = d.getCreatures(p2).first { nameOf(d, it) == "Test Goblin Scout" }
 
         // Cast normally with modes [2, 3] (valid for Brigid's Command, which has
         // allowRepeat=false). We'll splice in a hidden-zone target afterwards.
@@ -264,7 +264,7 @@ class ModalSpellStackVisibilityTest : FunSpec({
         val p2 = d.getOpponent(p1)
         d.passPriorityUntil(Step.PRECOMBAT_MAIN)
 
-        d.putCreatureOnBattlefield(p2, "Goblin Guide")
+        d.putCreatureOnBattlefield(p2, "Test Goblin Scout")
         d.giveMana(p1, Color.RED, 1)
         val bolt = d.putCardInHand(p1, "Lightning Bolt")
         val goblin = d.getCreatures(p2).first()

@@ -2872,6 +2872,10 @@ object TargetPolarityAnalyzer {
         CounterType.STUN, CounterType.FINALITY, CounterType.PETRIFICATION,
         // Only ever put on a player, as a clock: "target opponent gets a poison counter".
         CounterType.POISON,
+        // A blaze counter put on another permanent marks it to burn its controller each upkeep
+        // (Obsidian Fireheart's lands). Five-Alarm Fire's blaze counters go on itself as fuel, but a
+        // counter on its own source never reaches a target slot, so the harmful reading only aims slots.
+        CounterType.BLAZE,
     ) + CardIntentAnalyzer.MARKED_FOR_REMOVAL_COUNTERS
 
     /**
@@ -3389,7 +3393,7 @@ object TargetPolarityAnalyzer {
                     when {
                         target == EffectTarget.Self -> polarity
                         target.isSlot() -> controllersPick(target, polarity, requirements)
-                        else -> TargetPolarity.UNKNOWN
+                        else -> controllerPolarity(leaf) ?: TargetPolarity.UNKNOWN
                     }
                 }
                 else -> listOf(controllerPolarity(leaf) ?: opponentHarmPolarity(leaf) ?: TargetPolarity.UNKNOWN)
@@ -3518,6 +3522,9 @@ object TargetPolarityAnalyzer {
             is ScryEffect, is SurveilEffect -> TargetPolarity.BENEFICIAL
             is GainLifeEffect -> if (isController(leaf.target)) TargetPolarity.BENEFICIAL else null
             is LoseLifeEffect -> if (isController(leaf.target)) TargetPolarity.HARMFUL else null
+            // "At the beginning of your upkeep, this land deals 1 damage to you" (Obsidian Fireheart's
+            // blaze grant): damage to the holder's own controller is a curse on that side.
+            is DealDamageEffect -> if (isController(leaf.target)) TargetPolarity.HARMFUL else null
             // "At the beginning of each end step, if it's not your turn, take an extra turn after
             // this one" (Lighthouse Chronologist's LEVEL 7+ grant): an extra turn for the holder's
             // controller is theirs to want.

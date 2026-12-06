@@ -58,8 +58,8 @@ class BurnTrailScenarioTest : FunSpec({
         val opponent = driver.getOpponent(caster)
 
         // Two untapped red creatures — Burn Trail is red, so they share a color with it.
-        val goblin1 = driver.putCreatureOnBattlefield(caster, "Goblin Guide")
-        val goblin2 = driver.putCreatureOnBattlefield(caster, "Goblin Guide")
+        val goblin1 = driver.putCreatureOnBattlefield(caster, "Test Goblin Scout")
+        val goblin2 = driver.putCreatureOnBattlefield(caster, "Test Goblin Scout")
         repeat(4) { driver.putLandOnBattlefield(caster, "Mountain") }
         val burnTrail = driver.putCardInHand(caster, "Burn Trail")
 
@@ -103,8 +103,8 @@ class BurnTrailScenarioTest : FunSpec({
         val caster = driver.activePlayer!!
         val opponent = driver.getOpponent(caster)
 
-        val goblin1 = driver.putCreatureOnBattlefield(caster, "Goblin Guide")
-        val goblin2 = driver.putCreatureOnBattlefield(caster, "Goblin Guide")
+        val goblin1 = driver.putCreatureOnBattlefield(caster, "Test Goblin Scout")
+        val goblin2 = driver.putCreatureOnBattlefield(caster, "Test Goblin Scout")
         repeat(4) { driver.putLandOnBattlefield(caster, "Mountain") }
         val burnTrail = driver.putCardInHand(caster, "Burn Trail")
 
@@ -123,7 +123,7 @@ class BurnTrailScenarioTest : FunSpec({
         val caster = driver.activePlayer!!
         val opponent = driver.getOpponent(caster)
 
-        val redGoblin = driver.putCreatureOnBattlefield(caster, "Goblin Guide")
+        val redGoblin = driver.putCreatureOnBattlefield(caster, "Test Goblin Scout")
         // Centaur Courser is green — Burn Trail is mono-red, so this pairing is illegal.
         val greenCentaur = driver.putCreatureOnBattlefield(caster, "Centaur Courser")
         repeat(4) { driver.putLandOnBattlefield(caster, "Mountain") }

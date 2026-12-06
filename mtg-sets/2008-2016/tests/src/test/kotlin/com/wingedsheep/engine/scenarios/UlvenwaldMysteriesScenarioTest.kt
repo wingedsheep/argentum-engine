@@ -43,7 +43,7 @@ class UlvenwaldMysteriesScenarioTest : FunSpec({
         val me = driver.activePlayer!!
 
         driver.putPermanentOnBattlefield(me, "Ulvenwald Mysteries")
-        val goblin = driver.putCreatureOnBattlefield(me, "Goblin Guide")
+        val goblin = driver.putCreatureOnBattlefield(me, "Test Goblin Scout")
 
         driver.findPermanent(me, "Clue") shouldBe null
 
@@ -64,7 +64,7 @@ class UlvenwaldMysteriesScenarioTest : FunSpec({
         val me = driver.activePlayer!!
 
         driver.putPermanentOnBattlefield(me, "Ulvenwald Mysteries")
-        val goblin = driver.putCreatureOnBattlefield(me, "Goblin Guide")
+        val goblin = driver.putCreatureOnBattlefield(me, "Test Goblin Scout")
 
         val bolt = driver.putCardInHand(me, "Lightning Bolt")
         driver.giveMana(me, Color.RED, 1)
@@ -97,14 +97,14 @@ class UlvenwaldMysteriesScenarioTest : FunSpec({
         val opponent = driver.getOpponent(me)
 
         driver.putPermanentOnBattlefield(me, "Ulvenwald Mysteries")
-        val theirGoblin = driver.putCreatureOnBattlefield(opponent, "Goblin Guide")
+        val theirGoblin = driver.putCreatureOnBattlefield(opponent, "Test Goblin Scout")
 
         val bolt = driver.putCardInHand(me, "Lightning Bolt")
         driver.giveMana(me, Color.RED, 1)
         driver.castSpell(me, bolt, listOf(theirGoblin)).outcome shouldBe Outcome.Done
         driver.bothPass()
 
-        driver.getGraveyardCardNames(opponent).contains("Goblin Guide") shouldBe true
+        driver.getGraveyardCardNames(opponent).contains("Test Goblin Scout") shouldBe true
         driver.findPermanent(me, "Clue") shouldBe null
     }
 })

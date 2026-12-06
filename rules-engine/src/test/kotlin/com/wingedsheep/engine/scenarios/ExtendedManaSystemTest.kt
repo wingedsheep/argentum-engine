@@ -296,7 +296,7 @@ class ExtendedManaSystemTest : FunSpec({
                 deck = Deck.of(
                     "Mountain" to 20,
                     "Stoke the Flames" to 10,
-                    "Goblin Guide" to 10
+                    "Test Goblin Scout" to 10
                 )
             )
 
@@ -307,7 +307,7 @@ class ExtendedManaSystemTest : FunSpec({
 
             // Cast some creatures that we'll use to convoke
             repeat(2) {
-                val goblin = driver.putCardInHand(activePlayer, "Goblin Guide")
+                val goblin = driver.putCardInHand(activePlayer, "Test Goblin Scout")
                 driver.giveMana(activePlayer, Color.RED, 1)
                 driver.castSpell(activePlayer, goblin)
                 driver.bothPass()
@@ -338,7 +338,7 @@ class ExtendedManaSystemTest : FunSpec({
                 deck = Deck.of(
                     "Mountain" to 20,
                     "Stoke the Flames" to 10,
-                    "Goblin Guide" to 10
+                    "Test Goblin Scout" to 10
                 )
             )
 
@@ -346,10 +346,10 @@ class ExtendedManaSystemTest : FunSpec({
             val opponent = driver.getOpponent(activePlayer)
             driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
 
-            // Stage: 4 untapped Mountains and 2 untapped, sick-free Goblin Guides.
+            // Stage: 4 untapped Mountains and 2 untapped, sick-free Test Goblin Scouts.
             val mountains = (1..4).map { driver.putLandOnBattlefield(activePlayer, "Mountain") }
             val goblins = (1..2).map {
-                val id = driver.putCardInHand(activePlayer, "Goblin Guide")
+                val id = driver.putCardInHand(activePlayer, "Test Goblin Scout")
                 driver.giveMana(activePlayer, Color.RED, 1)
                 driver.castSpell(activePlayer, id)
                 driver.bothPass()

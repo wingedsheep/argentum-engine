@@ -87,7 +87,7 @@ class SamuraiOfThePaleCurtainScenarioTest : FunSpec({
         val you = startTurn(driver)
         val opp = driver.getOpponent(you)
 
-        val attacker = driver.putCreatureOnBattlefield(you, "Goblin Guide")
+        val attacker = driver.putCreatureOnBattlefield(you, "Test Goblin Scout")
         driver.removeSummoningSickness(attacker)
         val samurai = driver.putCreatureOnBattlefield(opp, "Samurai of the Pale Curtain")
 

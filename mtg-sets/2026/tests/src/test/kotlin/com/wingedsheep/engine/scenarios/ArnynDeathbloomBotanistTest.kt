@@ -53,9 +53,9 @@ class ArnynDeathbloomBotanistTest : FunSpec({
         val oppLifeBefore = driver.getLifeTotal(opponent)
 
         driver.putCreatureOnBattlefield(you, "Arnyn, Deathbloom Botanist")
-        // Goblin Guide is 2/1 → toughness 1 ≤ 1 qualifies (power is 2, proving the OR cap
+        // Test Goblin Scout is 2/1 → toughness 1 ≤ 1 qualifies (power is 2, proving the OR cap
         // matches on toughness alone).
-        val frail = driver.putCreatureOnBattlefield(you, "Goblin Guide")
+        val frail = driver.putCreatureOnBattlefield(you, "Test Goblin Scout")
 
         // Opponent bolts the 1/1 you control.
         driver.giveMana(opponent, Color.RED, 1)

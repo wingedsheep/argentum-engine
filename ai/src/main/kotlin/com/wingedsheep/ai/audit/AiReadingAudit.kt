@@ -80,6 +80,7 @@ import com.wingedsheep.sdk.scripting.effects.ExploreEffect
 import com.wingedsheep.sdk.scripting.effects.LoseGameEffect
 import com.wingedsheep.sdk.scripting.effects.FightEffect
 import com.wingedsheep.sdk.scripting.effects.ForEachEffect
+import com.wingedsheep.sdk.scripting.effects.ForceSacrificeEffect
 import com.wingedsheep.sdk.scripting.effects.GrantActivatedAbilityEffect
 import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
 import com.wingedsheep.sdk.scripting.effects.AddCountersToCollectionEffect
@@ -781,8 +782,15 @@ object AiReadingAudit {
             // Over one declared slot, `ContextTarget(0)` is each pick of that slot, so the body reads
             // against it as the ability's own leaves do (Steward of the Harvest exiling our own land cards).
             val oneSlot = each.space == IterationSpace.Targets && reqs.size == 1
+            // Over each player, "you" in the body is the player iterated (ControllerOfTriggeringEntity's
+            // land for Confounding Conundrum), so an own-permanents return is only ours over Players(You).
+            val players = (each.space as? IterationSpace.Players)?.players
+            val ownSide = players == null || players == Player.You
             val body = fired(EffectWalker.payoffLeaves(each.body)).filterNot {
-                (oneSlot && noIntent(it)) || needsNoIntent(it) || countsOnAPlayerSlot(it, playerSlots) ||
+                // A "sacrifice" aimed at the visited player is an edict on them unless only we are visited
+                // (Season of Loss), so it is only our own price outside a loop over other players.
+                (oneSlot && noIntent(it)) || (needsNoIntent(it) && (ownSide || it !is ForceSacrificeEffect)) ||
+                    countsOnAPlayerSlot(it, playerSlots) ||
                     (ownTargets && it is TapUntapEffect && !it.tap && it.target is EffectTarget.ContextTarget) ||
                     (ownGroup && it is AddCountersEffect && it.counterType == CounterType.LOYALTY &&
                         it.target == EffectTarget.IterationEntity) ||
@@ -791,10 +799,6 @@ object AiReadingAudit {
                     // ours — worth what tapping them again buys, which the simulation sees on the board.
                     (ownGroup && it is TapUntapEffect && !it.tap && it.target == EffectTarget.IterationEntity)
             }
-            // Over each player, "you" in the body is the player iterated (ControllerOfTriggeringEntity's
-            // land for Confounding Conundrum), so an own-permanents return is only ours over Players(You).
-            val players = (each.space as? IterationSpace.Players)?.players
-            val ownSide = players == null || players == Player.You
             // Over the owners of the source's exile pile, a pipeline out of that pile hands each owner
             // their own cards back (Induced Amnesia's "return the exiled cards to their owner's hand"):
             // the release half of an exile already read where it was made — no target, nothing to time.
@@ -1194,6 +1198,10 @@ object AiReadingAudit {
         // resolution: no target, nothing to time, and what is lost is the board the simulation sees.
         // An edict aimed at another player is a ForceSacrificeEffect and reads as removal.
         if (leaf is SacrificeEffect) return true
+        // The same price spelled as a ForceSacrificeEffect aimed at its controller ("sacrifice a
+        // land" — Ruinous Minotaur): CardIntentAnalyzer reads it as no edict. Inside a loop over other
+        // players the "controller" is the player visited; that loop guard is applied where loops are read.
+        if (leaf is ForceSacrificeEffect && CardIntentAnalyzer.sacrificesOwnPermanents(leaf)) return true
         // "Sacrifice it" aimed at the permanent this card is attached to (Thirsting Axe, Breath of
         // Fury, Stitcher's Graft) is its controller sacrificing their own host — the card's drawback
         // or price, read by CardIntentAnalyzer as no answer: no target to aim, and whether to keep
@@ -1617,6 +1625,9 @@ object AiReadingAudit {
         // A look at our own library top that only puts cards back or into our graveyard (Sage Owl,
         // Lluwen) reads as card selection: skipped like a scry leaf, so a sibling leaf is still asked about.
         if (label.startsWith("Pipeline(TopOfLibrary→") && CardIntentAnalyzer.selectsOwnLibraryTop(stages)) return true
+        // An opponent's top card put into that opponent's hand (Goblin Guide's attack trigger) is the
+        // card's drawback: no target, nothing to time, and the card given is on the board the simulation sees.
+        if (label.startsWith("Pipeline(TopOfLibrary→") && CardIntentAnalyzer.handsOpponentTheirOwnTop(stages)) return true
         // Cards exiled out of our own graveyard — forage's three, delve-like fuel (Specter of
         // Mortality) — are the price or fuel of what follows, as the single-card move is (see
         // [intent]'s OWN_EXILE). Playing them afterwards is a grant leaf, read and flagged on its own.

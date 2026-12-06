@@ -73,7 +73,7 @@ class GoblinWarchiefTest : FunSpec({
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
 
         driver.putCreatureOnBattlefield(activePlayer, "Goblin Warchief")
-        val goblin = driver.putCreatureOnBattlefield(activePlayer, "Goblin Guide")
+        val goblin = driver.putCreatureOnBattlefield(activePlayer, "Test Goblin Scout")
 
         val projected = projector.project(driver.state)
         projected.hasKeyword(goblin, Keyword.HASTE) shouldBe true
@@ -130,9 +130,9 @@ class GoblinWarchiefTest : FunSpec({
 
         driver.putCreatureOnBattlefield(activePlayer, "Goblin Warchief")
 
-        // Goblin Guide costs {R} — only 1 colored mana, 0 generic
+        // Test Goblin Scout costs {R} — only 1 colored mana, 0 generic
         // With Warchief, the reduction of 1 can't go below 0 generic, so still costs {R}
-        val goblinGuide = registry.requireCard("Goblin Guide")
+        val goblinGuide = registry.requireCard("Test Goblin Scout")
         val effectiveCost = calculator.calculateEffectiveCost(driver.state, goblinGuide, activePlayer)
         effectiveCost.cmc shouldBe 1  // Just {R}, generic was already 0
     }
@@ -227,8 +227,8 @@ class GoblinWarchiefTest : FunSpec({
 
         driver.putCreatureOnBattlefield(activePlayer, "Goblin Warchief")
 
-        // Goblin Guide costs {R}, Warchief doesn't reduce it further (0 generic)
-        val goblinInHand = driver.putCardInHand(activePlayer, "Goblin Guide")
+        // Test Goblin Scout costs {R}, Warchief doesn't reduce it further (0 generic)
+        val goblinInHand = driver.putCardInHand(activePlayer, "Test Goblin Scout")
         driver.giveMana(activePlayer, Color.RED, 1)
 
         val result = driver.castSpell(activePlayer, goblinInHand)

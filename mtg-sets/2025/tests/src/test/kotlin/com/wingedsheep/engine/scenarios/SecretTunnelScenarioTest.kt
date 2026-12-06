@@ -105,14 +105,14 @@ class SecretTunnelScenarioTest : ScenarioTestBase() {
                     .withLandsOnBattlefield(1, "Secret Tunnel", 1)
                     .withLandsOnBattlefield(1, "Plains", 4)
                     .withCardOnBattlefield(1, "Grizzly Bears", summoningSickness = false)
-                    .withCardOnBattlefield(1, "Goblin Guide", summoningSickness = false)
+                    .withCardOnBattlefield(1, "Test Goblin Scout", summoningSickness = false)
                     .withActivePlayer(1)
                     .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                     .build()
 
                 val tunnel = game.findPermanent("Secret Tunnel")!!
                 val bear = game.findPermanent("Grizzly Bears")!!
-                val goblin = game.findPermanent("Goblin Guide")!!
+                val goblin = game.findPermanent("Test Goblin Scout")!!
 
                 val result = game.execute(
                     ActivateAbility(

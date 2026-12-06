@@ -50,9 +50,9 @@ class AuroraAwakenerTest : FunSpec({
         val activePlayer = driver.activePlayer!!
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
 
-        // Pre-ETB colors: Goblin Guide (R), Savannah Lions (W) → 2 colors.
+        // Pre-ETB colors: Test Goblin Scout (R), Savannah Lions (W) → 2 colors.
         // After Aurora Awakener enters (G), total becomes 3 colors → reveal until 3 permanents.
-        driver.putCreatureOnBattlefield(activePlayer, "Goblin Guide")
+        driver.putCreatureOnBattlefield(activePlayer, "Test Goblin Scout")
         driver.putCreatureOnBattlefield(activePlayer, "Savannah Lions")
 
         // Library top order (last push = top): nonLand, permanent1, nonLand, permanent2, nonLand, permanent3, deep

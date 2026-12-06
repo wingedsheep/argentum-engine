@@ -42,8 +42,8 @@ class UndyingMaliceScenarioTest : FunSpec({
         val you = driver.activePlayer!!
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
 
-        // A 2/2 red Goblin Guide is our target — nonblack, so Doom Blade can kill it.
-        val goblin = driver.putCreatureOnBattlefield(you, "Goblin Guide")
+        // A 2/2 red Test Goblin Scout is our target — nonblack, so Doom Blade can kill it.
+        val goblin = driver.putCreatureOnBattlefield(you, "Test Goblin Scout")
 
         val malice = driver.putCardInHand(you, "Undying Malice")
         driver.giveMana(you, Color.BLACK, 1)
@@ -72,7 +72,7 @@ class UndyingMaliceScenarioTest : FunSpec({
         val you = driver.activePlayer!!
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
 
-        val goblin = driver.putCreatureOnBattlefield(you, "Goblin Guide")
+        val goblin = driver.putCreatureOnBattlefield(you, "Test Goblin Scout")
 
         val malice = driver.putCardInHand(you, "Undying Malice")
         driver.giveMana(you, Color.BLACK, 1)

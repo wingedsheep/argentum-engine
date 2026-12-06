@@ -40,7 +40,7 @@ class FranticScapegoatScenarioTest : ScenarioTestBase() {
             val game = scenario()
                 .withPlayers("Sleuth", "Opponent")
                 .withCardInHand(1, "Frantic Scapegoat")
-                .withCardInHand(1, "Goblin Guide")
+                .withCardInHand(1, "Test Goblin Scout")
                 .withLandsOnBattlefield(1, "Mountain", 4)
                 .withActivePlayer(1)
                 .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
@@ -57,9 +57,9 @@ class FranticScapegoatScenarioTest : ScenarioTestBase() {
                 projected.cantBlock(goat) shouldBe true
             }
 
-            game.castSpell(1, "Goblin Guide").error shouldBe null
+            game.castSpell(1, "Test Goblin Scout").error shouldBe null
             game.resolveStack()
-            val guide = game.findPermanent("Goblin Guide")!!
+            val guide = game.findPermanent("Test Goblin Scout")!!
 
             withClue("the batch trigger pauses to offer the creatures that entered") {
                 game.getPendingDecision() shouldNotBe null
@@ -84,7 +84,7 @@ class FranticScapegoatScenarioTest : ScenarioTestBase() {
             val game = scenario()
                 .withPlayers("Sleuth", "Opponent")
                 .withCardInHand(1, "Frantic Scapegoat")
-                .withCardInHand(1, "Goblin Guide")
+                .withCardInHand(1, "Test Goblin Scout")
                 .withLandsOnBattlefield(1, "Mountain", 4)
                 .withActivePlayer(1)
                 .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
@@ -94,9 +94,9 @@ class FranticScapegoatScenarioTest : ScenarioTestBase() {
             game.resolveStack()
             val goat = game.findPermanent("Frantic Scapegoat")!!
 
-            game.castSpell(1, "Goblin Guide").error shouldBe null
+            game.castSpell(1, "Test Goblin Scout").error shouldBe null
             game.resolveStack()
-            val guide = game.findPermanent("Goblin Guide")!!
+            val guide = game.findPermanent("Test Goblin Scout")!!
 
             // Select nothing — the "up to 1" selection is how the "you may" declines.
             game.selectCards(emptyList())
@@ -116,7 +116,7 @@ class FranticScapegoatScenarioTest : ScenarioTestBase() {
             val game = scenario()
                 .withPlayers("Sleuth", "Opponent")
                 .withCardInHand(1, "Frantic Scapegoat")
-                .withCardInHand(2, "Goblin Guide")
+                .withCardInHand(2, "Test Goblin Scout")
                 .withLandsOnBattlefield(1, "Mountain", 4)
                 .withLandsOnBattlefield(2, "Mountain", 4)
                 .withCardInLibrary(1, "Mountain")
@@ -137,7 +137,7 @@ class FranticScapegoatScenarioTest : ScenarioTestBase() {
             game.state.activePlayerId shouldBe game.player2Id
             game.passUntilPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
 
-            game.castSpell(2, "Goblin Guide").error shouldBe null
+            game.castSpell(2, "Test Goblin Scout").error shouldBe null
             game.resolveStack()
 
             withClue("the filter is scoped to creatures you control, so nothing triggers") {
@@ -152,7 +152,7 @@ class FranticScapegoatScenarioTest : ScenarioTestBase() {
             val game = scenario()
                 .withPlayers("Sleuth", "Opponent")
                 .withCardInHand(1, "Frantic Scapegoat")
-                .withCardsInHand(1, "Goblin Guide", 2)
+                .withCardsInHand(1, "Test Goblin Scout", 2)
                 .withLandsOnBattlefield(1, "Mountain", 6)
                 .withActivePlayer(1)
                 .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
@@ -163,14 +163,14 @@ class FranticScapegoatScenarioTest : ScenarioTestBase() {
             val goat = game.findPermanent("Frantic Scapegoat")!!
 
             // First Guide: hand the suspicion off.
-            game.castSpell(1, "Goblin Guide").error shouldBe null
+            game.castSpell(1, "Test Goblin Scout").error shouldBe null
             game.resolveStack()
-            game.selectCards(listOf(game.findPermanent("Goblin Guide")!!))
+            game.selectCards(listOf(game.findPermanent("Test Goblin Scout")!!))
             game.resolveStack()
             projector.project(game.state).isSuspected(goat) shouldBe false
 
             // Second Guide: the Goat is no longer suspected, so the ability never goes on the stack.
-            game.castSpell(1, "Goblin Guide").error shouldBe null
+            game.castSpell(1, "Test Goblin Scout").error shouldBe null
             game.resolveStack()
 
             withClue("CR 603.4 — the intervening-if failed, so there is nothing to choose") {

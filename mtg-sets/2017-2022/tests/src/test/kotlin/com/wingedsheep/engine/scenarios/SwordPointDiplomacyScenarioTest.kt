@@ -36,7 +36,7 @@ class SwordPointDiplomacyScenarioTest : FunSpec({
 
     /** Stacks the three cards (Centaur Courser on top) and casts the sorcery up to its first decision. */
     fun GameTestDriver.castOverTopThree(): Triple<EntityId, EntityId, EntityId> {
-        val guide = putCardOnTopOfLibrary(player1, "Goblin Guide")
+        val guide = putCardOnTopOfLibrary(player1, "Test Goblin Scout")
         val lions = putCardOnTopOfLibrary(player1, "Savannah Lions")
         val courser = putCardOnTopOfLibrary(player1, "Centaur Courser")
         val spell = putCardInHand(player1, "Sword-Point Diplomacy")
@@ -73,7 +73,7 @@ class SwordPointDiplomacyScenarioTest : FunSpec({
         driver.pendingDecision shouldBe null
         driver.getLifeTotal(driver.player2) shouldBe 17
         driver.findCardInHand(driver.player1, "Centaur Courser") shouldNotBe null
-        driver.findCardInHand(driver.player1, "Goblin Guide") shouldNotBe null
+        driver.findCardInHand(driver.player1, "Test Goblin Scout") shouldNotBe null
         driver.getHand(driver.player1) shouldNotContain lions
         driver.getExileCardNames(driver.player1) shouldContainExactlyInAnyOrder listOf("Savannah Lions")
         driver.getGraveyardCardNames(driver.player1) shouldContainExactlyInAnyOrder
@@ -92,7 +92,7 @@ class SwordPointDiplomacyScenarioTest : FunSpec({
 
         driver.pendingDecision shouldBe null
         driver.getLifeTotal(driver.player2) shouldBe 20
-        listOf("Centaur Courser", "Savannah Lions", "Goblin Guide").forEach {
+        listOf("Centaur Courser", "Savannah Lions", "Test Goblin Scout").forEach {
             driver.findCardInHand(driver.player1, it) shouldNotBe null
         }
         driver.getExileCardNames(driver.player1).isEmpty() shouldBe true
@@ -110,6 +110,6 @@ class SwordPointDiplomacyScenarioTest : FunSpec({
 
         driver.getLifeTotal(driver.player2) shouldBe 11
         driver.getExileCardNames(driver.player1) shouldContainExactlyInAnyOrder
-            listOf("Centaur Courser", "Savannah Lions", "Goblin Guide")
+            listOf("Centaur Courser", "Savannah Lions", "Test Goblin Scout")
     }
 })

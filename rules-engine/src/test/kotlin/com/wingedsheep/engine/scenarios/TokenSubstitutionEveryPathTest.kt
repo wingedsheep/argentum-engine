@@ -235,7 +235,7 @@ class TokenSubstitutionEveryPathTest : FunSpec({
     test("declining an asking substitution on a Momir mint keeps the creature first drawn") {
         val d = driver()
         val jinnie = d.putPermanentOnBattlefield(d.player1, catOrDog.name)
-        d.replaceState(d.state.copy(format = Format.MomirBasic(eligibleCreatureNames = listOf("Goblin Guide", "Savannah Lions"))))
+        d.replaceState(d.state.copy(format = Format.MomirBasic(eligibleCreatureNames = listOf("Test Goblin Scout", "Savannah Lions"))))
         val before = d.state
         fun minted(): String = d.state.getBattlefield().single { d.state.getEntity(it)?.has<TokenComponent>() == true }
             .let { d.state.getEntity(it)!!.get<CardComponent>()!!.name }

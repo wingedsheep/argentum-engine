@@ -50,7 +50,7 @@ class FlashConscriptionScenarioTest : FunSpec({
     test("the stolen creature is untapped, changes hands, and can attack the same turn") {
         val d = driver()
         val opp = d.player2
-        val guide = d.putCreatureOnBattlefield(opp, "Goblin Guide")   // 2/1, tapped and sick
+        val guide = d.putCreatureOnBattlefield(opp, "Test Goblin Scout")   // 2/1, tapped and sick
         d.tapPermanent(guide)
 
         d.conscript(guide, white = 0)
@@ -78,7 +78,7 @@ class FlashConscriptionScenarioTest : FunSpec({
     test("white mana in the payment attaches the lifelink-style rider to the stolen creature") {
         val d = driver()
         val opp = d.player2
-        val guide = d.putCreatureOnBattlefield(opp, "Goblin Guide")   // 2/1
+        val guide = d.putCreatureOnBattlefield(opp, "Test Goblin Scout")   // 2/1
 
         d.conscript(guide, white = 1)
 

@@ -25,7 +25,7 @@ class SonorousHowlbonderScenarioTest : ScenarioTestBase() {
         .withCardOnBattlefield(1, "Grizzly Bears")
         .withCardOnBattlefield(2, "Savannah Lions")
         .withCardOnBattlefield(2, "Hill Giant")
-        .withCardOnBattlefield(2, "Goblin Guide")
+        .withCardOnBattlefield(2, "Test Goblin Scout")
         .withCardInLibrary(1, "Swamp")
         .withCardInLibrary(2, "Forest")
         .inPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
@@ -40,14 +40,14 @@ class SonorousHowlbonderScenarioTest : ScenarioTestBase() {
             game.declareBlockers(
                 mapOf(
                     "Savannah Lions" to listOf("Cavern Whisperer"),
-                    "Goblin Guide" to listOf("Cavern Whisperer"),
+                    "Test Goblin Scout" to listOf("Cavern Whisperer"),
                 )
             ).error shouldNotBe null
 
             game.declareBlockers(
                 mapOf(
                     "Savannah Lions" to listOf("Cavern Whisperer"),
-                    "Goblin Guide" to listOf("Cavern Whisperer"),
+                    "Test Goblin Scout" to listOf("Cavern Whisperer"),
                     "Hill Giant" to listOf("Cavern Whisperer"),
                 )
             ).error shouldBe null
@@ -61,7 +61,7 @@ class SonorousHowlbonderScenarioTest : ScenarioTestBase() {
             game.declareBlockers(
                 mapOf(
                     "Savannah Lions" to listOf("Sonorous Howlbonder"),
-                    "Goblin Guide" to listOf("Sonorous Howlbonder"),
+                    "Test Goblin Scout" to listOf("Sonorous Howlbonder"),
                 )
             ).error shouldNotBe null
             game.declareNoBlockers().error shouldBe null

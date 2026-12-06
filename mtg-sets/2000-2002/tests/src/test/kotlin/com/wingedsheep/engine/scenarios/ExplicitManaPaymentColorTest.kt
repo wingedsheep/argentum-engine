@@ -107,7 +107,7 @@ class ExplicitManaPaymentColorTest : FunSpec({
         val activePlayer = driver.activePlayer!!
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
 
-        val goblin = driver.putCardInHand(activePlayer, "Goblin Guide")
+        val goblin = driver.putCardInHand(activePlayer, "Test Goblin Scout")
         driver.putLandOnBattlefield(activePlayer, "Mountain")
         val forest = driver.putLandOnBattlefield(activePlayer, "Forest")
 
@@ -128,7 +128,7 @@ class ExplicitManaPaymentColorTest : FunSpec({
         val activePlayer = driver.activePlayer!!
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
 
-        val goblin = driver.putCardInHand(activePlayer, "Goblin Guide")
+        val goblin = driver.putCardInHand(activePlayer, "Test Goblin Scout")
         val mountain = driver.putLandOnBattlefield(activePlayer, "Mountain")
         driver.putLandOnBattlefield(activePlayer, "Forest")
 

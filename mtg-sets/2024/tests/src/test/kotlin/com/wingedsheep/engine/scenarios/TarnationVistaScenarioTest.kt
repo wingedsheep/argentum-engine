@@ -70,7 +70,7 @@ class TarnationVistaScenarioTest : FunSpec({
         // Control three monocolored creatures: white, red, blue, plus a colorless
         // artifact creature that contributes no color (and so is excluded by "monocolored").
         driver.putCreatureOnBattlefield(player, "Savannah Lions")  // white
-        driver.putCreatureOnBattlefield(player, "Goblin Guide")    // red
+        driver.putCreatureOnBattlefield(player, "Test Goblin Scout")    // red
         driver.putCreatureOnBattlefield(player, "Phantom Warrior") // blue
         driver.putCreatureOnBattlefield(player, "Artifact Creature") // colorless → excluded
 

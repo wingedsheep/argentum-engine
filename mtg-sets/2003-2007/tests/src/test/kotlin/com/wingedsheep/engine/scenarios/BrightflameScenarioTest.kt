@@ -39,7 +39,7 @@ class BrightflameScenarioTest : FunSpec({
         val target = d.putCreatureOnBattlefield(d.player2, "Watchwolf")
         val green = d.putCreatureOnBattlefield(d.player1, "Centaur Courser")
         val white = d.putCreatureOnBattlefield(d.player2, "Savannah Lions")
-        val red = d.putCreatureOnBattlefield(d.player2, "Goblin Guide")
+        val red = d.putCreatureOnBattlefield(d.player2, "Test Goblin Scout")
         d.cast(target, 1)
         d.resolve()
         d.getLifeTotal(d.player1) shouldBe 23

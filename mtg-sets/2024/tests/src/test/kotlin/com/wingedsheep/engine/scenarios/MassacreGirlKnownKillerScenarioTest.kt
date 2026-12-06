@@ -72,7 +72,7 @@ class MassacreGirlKnownKillerScenarioTest : ScenarioTestBase() {
                     .withCardOnBattlefield(1, "Grizzly Bears", summoningSickness = false)
                     .withCardOnBattlefield(2, "Savannah Lions")
                     .withCardInLibrary(1, "Hill Giant")
-                    .withCardInLibrary(1, "Goblin Guide")
+                    .withCardInLibrary(1, "Test Goblin Scout")
                     .withActivePlayer(1)
                     .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                     .build()

@@ -38,7 +38,7 @@ class InspiredIdeaScenarioTest : ScenarioTestBase() {
                     // Cards to draw.
                     .withCardInLibrary(1, "Centaur Courser")
                     .withCardInLibrary(1, "Savannah Lions")
-                    .withCardInLibrary(1, "Goblin Guide")
+                    .withCardInLibrary(1, "Test Goblin Scout")
                     .withActivePlayer(1)
                     .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                     .build()
@@ -62,7 +62,7 @@ class InspiredIdeaScenarioTest : ScenarioTestBase() {
                     .withLandsOnBattlefield(1, "Island", 5)   // {3}{U}{U}
                     .withCardInLibrary(1, "Centaur Courser")
                     .withCardInLibrary(1, "Savannah Lions")
-                    .withCardInLibrary(1, "Goblin Guide")
+                    .withCardInLibrary(1, "Test Goblin Scout")
                     .withActivePlayer(1)
                     .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                     .build()

@@ -47,7 +47,7 @@ class CleavingReaperScenarioTest : FunSpec({
     test("a non-Angel, non-Berserker creature entering doesn't enable it") {
         val d = setup(); val me = d.activePlayer!!
         val reaper = d.putCardInGraveyard(me, "Cleaving Reaper")
-        val guide = d.putCardInHand(me, "Goblin Guide")
+        val guide = d.putCardInHand(me, "Test Goblin Scout")
         d.giveMana(me, Color.RED, 1)
         d.castSpell(me, guide)
         resolveStack(d)
