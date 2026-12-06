@@ -21121,7 +21121,7 @@ The priority groups are (CR 616.1a–f):
   GameObjectFilter.Land), ComparisonOperator.GTE, DynamicAmounts.count(Player.You, Zone.BATTLEFIELD,
   GameObjectFilter.Land))`). Distinct from the self-only `OnEnterRun` ("as this enters") and from
   `PermanentsEnterTapped`, which is consulted the same way but only taps.
-- `RedirectZoneChange(newDestination, appliesTo, linkToSource = false, selfOnly = false, shuffleIntoLibrary = false, reveal = false, requiredCause = ZoneChangeCause.Any)`
+- `RedirectZoneChange(newDestination, appliesTo, linkToSource = false, selfOnly = false, placement = ZonePlacement.Default, reveal = false, requiredCause = ZoneChangeCause.Any)`
   — redirect a zone change to a different destination (Rest in Peace / Leyline of the Void: graveyard →
   exile). `appliesTo` is an `EventPattern.ZoneChangeEvent(filter, from?, to?)`; the `filter`'s
   `controllerPredicate` scopes it (e.g. `OwnedByOpponent` for Leyline). When `linkToSource = true` and
@@ -21140,11 +21140,17 @@ The priority groups are (CR 616.1a–f):
   `SelfZoneRedirectComponent` rather than scanned off the battlefield, so the card is redirected whether
   it dies, is milled, is discarded, is countered on the stack, or finishes resolving as an instant or
   sorcery (Nexus of Fate) — and it stops applying only while the
-  source is on the battlefield with all abilities removed. `shuffleIntoLibrary = true` (with
-  `newDestination = Zone.LIBRARY`) shuffles the card in rather than placing it on top; `reveal = true`
+  source is on the battlefield with all abilities removed. `placement` says where a
+  `newDestination = Zone.LIBRARY` redirect puts the card: `ZonePlacement.Shuffled` shuffles it in,
+  `ZonePlacement.Bottom` puts it on the bottom, and `Default` keeps the mover's own placement (the
+  top); no other placement is accepted, nor any placement on a non-library redirect. **Nissa's
+  Chosen** ("If ~ would die, put it on the bottom of its owner's library instead"):
+  `RedirectZoneChange(newDestination = Zone.LIBRARY, appliesTo = ZoneChangeEvent(from =
+  Zone.BATTLEFIELD, to = Zone.GRAVEYARD), selfOnly = true, placement = ZonePlacement.Bottom)` — the
+  same placement holds on a battlefield source's or a granted redirect; `reveal = true`
   is the flavor "reveal it and …" (informational — a public-zone card is already known). Darksteel
   Colossus / Progenitus / Nexus of Fate: `RedirectZoneChange(newDestination = Zone.LIBRARY, appliesTo =
-  ZoneChangeEvent(to = Zone.GRAVEYARD), selfOnly = true, shuffleIntoLibrary = true, reveal = true)`.
+  ZoneChangeEvent(to = Zone.GRAVEYARD), selfOnly = true, placement = ZonePlacement.Shuffled, reveal = true)`.
   **Cause qualifier:** `requiredCause` narrows the replacement to a particular *reason* for the move, on
   top of the from/to zones — the zones alone can't tell "hand → graveyard because you discarded to hand
   size" from "…because an opponent's Mind Rot made you". `ZoneChangeCause.Any` (default) is unqualified;

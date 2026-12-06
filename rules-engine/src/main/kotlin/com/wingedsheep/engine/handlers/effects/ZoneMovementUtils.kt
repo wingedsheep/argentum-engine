@@ -92,9 +92,9 @@ import com.wingedsheep.sdk.scripting.predicates.evaluateWith
  *        card should be linked to this source permanent's `LinkedExileComponent` after the move
  *        — set by a [RedirectZoneChange] with `linkToSource = true` (Valgavoth, Terror Eater).
  *        Each mover applies the link via [ZoneMovementUtils.linkExiledToSource].
- * @param shuffleIntoLibrary When true (and [destinationZone] is [Zone.LIBRARY]), the card is
- *        shuffled into its owner's library rather than placed on top — Darksteel Colossus /
- *        Progenitus. Movers translate this into [LibraryPlacement.Shuffled].
+ * @param libraryPlacement Where a redirect into [Zone.LIBRARY] puts the card, or null for the
+ *        mover's own placement: [LibraryPlacement.Shuffled] for Darksteel Colossus / Progenitus,
+ *        [LibraryPlacement.Bottom] for Nissa's Chosen. Read through [libraryPlacementFor].
  * @param reveal When true, the card is revealed as it is redirected (informational — the shuffle
  *        destination is otherwise hidden). Darksteel Colossus / Progenitus.
  * @param riderTiming Whether [additionalEffect] runs inline as part of the replacement or as a
@@ -106,10 +106,29 @@ data class ZoneChangeRedirectResult(
     val effectControllerId: EntityId? = null,
     val effectSourceId: EntityId? = null,
     val linkSourceId: EntityId? = null,
-    val shuffleIntoLibrary: Boolean = false,
+    val libraryPlacement: LibraryPlacement? = null,
     val reveal: Boolean = false,
     val riderTiming: ReplacementRiderTiming = ReplacementRiderTiming.WITH_REPLACEMENT
-)
+) {
+    /** The redirect's library placement when it sends the card to [zone]'s library, else null. */
+    fun libraryPlacementFor(zone: Zone): LibraryPlacement? =
+        libraryPlacement?.takeIf { zone == Zone.LIBRARY && destinationZone == Zone.LIBRARY }
+
+    companion object {
+        /** The engine placement a [RedirectZoneChange.placement] names (null = the mover's own). */
+        fun libraryPlacementOf(placement: com.wingedsheep.sdk.scripting.effects.ZonePlacement): LibraryPlacement? =
+            when (placement) {
+                com.wingedsheep.sdk.scripting.effects.ZonePlacement.Bottom -> LibraryPlacement.Bottom
+                com.wingedsheep.sdk.scripting.effects.ZonePlacement.Shuffled -> LibraryPlacement.Shuffled
+                com.wingedsheep.sdk.scripting.effects.ZonePlacement.Default -> null
+                // Rejected by RedirectZoneChange's init; listed so a new value can't silently mean "top".
+                com.wingedsheep.sdk.scripting.effects.ZonePlacement.Top,
+                com.wingedsheep.sdk.scripting.effects.ZonePlacement.Tapped,
+                com.wingedsheep.sdk.scripting.effects.ZonePlacement.TappedAndAttacking ->
+                    error("RedirectZoneChange cannot place a card $placement")
+            }
+    }
+}
 
 /**
  * Utility functions for zone transitions: moving permanents between zones,
@@ -966,7 +985,7 @@ object ZoneMovementUtils {
                 if (!causeSatisfied(state, entityId, container, effect.requiredCause)) continue
                 return ZoneChangeRedirectResult(
                     effect.newDestination,
-                    shuffleIntoLibrary = effect.shuffleIntoLibrary,
+                    libraryPlacement = ZoneChangeRedirectResult.libraryPlacementOf(effect.placement),
                     reveal = effect.reveal
                 )
             }
@@ -1059,7 +1078,11 @@ object ZoneMovementUtils {
                         // its exiled cards to the source (Valgavoth), carry the source id so the
                         // mover can attach the card to its LinkedExileComponent after the move.
                         val linkSource = if (effect.linkToSource && effect.newDestination == Zone.EXILE) permanentId else null
-                        return ZoneChangeRedirectResult(effect.newDestination, linkSourceId = linkSource)
+                        return ZoneChangeRedirectResult(
+                            effect.newDestination,
+                            linkSourceId = linkSource,
+                            libraryPlacement = ZoneChangeRedirectResult.libraryPlacementOf(effect.placement)
+                        )
                     }
                     is RedirectZoneChangeWith -> {
                         // selfOnly: only applies when the entity being moved IS this permanent
@@ -1109,7 +1132,10 @@ object ZoneMovementUtils {
             if (!matchesZoneChangeFilter(state, entityId, container, event.filter, grant.controllerId, enteringIsCreature = enteringIsCreature)) continue
             if (!causeSatisfied(state, entityId, container, effect.requiredCause)) continue
 
-            return ZoneChangeRedirectResult(effect.newDestination)
+            return ZoneChangeRedirectResult(
+                effect.newDestination,
+                libraryPlacement = ZoneChangeRedirectResult.libraryPlacementOf(effect.placement)
+            )
         }
 
         return ZoneChangeRedirectResult(toZone)

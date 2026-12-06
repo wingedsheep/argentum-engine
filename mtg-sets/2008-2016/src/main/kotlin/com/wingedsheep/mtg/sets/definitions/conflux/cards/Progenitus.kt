@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.conflux.cards
 
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.EventPattern
@@ -32,7 +33,7 @@ val Progenitus = card("Progenitus") {
             newDestination = Zone.LIBRARY,
             appliesTo = EventPattern.ZoneChangeEvent(to = Zone.GRAVEYARD),
             selfOnly = true,
-            shuffleIntoLibrary = true,
+            placement = ZonePlacement.Shuffled,
             reveal = true,
         )
     )

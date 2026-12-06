@@ -730,7 +730,8 @@ internal class NonPermanentSpellResolver(
         // A card-intrinsic "shuffle it into its owner's library instead" redirect (Nexus of Fate —
         // the Progenitus shape on a non-permanent card) shuffles the resolved card in, as the countered and fizzled paths already
         // do. Skipped when the card's own Omen / self-shuffle clause already shuffled above.
-        if (destinationZone == Zone.LIBRARY && redirect.shuffleIntoLibrary &&
+        if (redirect.libraryPlacementFor(destinationZone) ==
+            com.wingedsheep.engine.handlers.effects.LibraryPlacement.Shuffled &&
             !destination.omenFaceShuffle && !destination.selfShuffleIntoLibrary
         ) {
             newState = SpellZoneMoves.shuffleOwnerLibrary(newState, ownerId)
