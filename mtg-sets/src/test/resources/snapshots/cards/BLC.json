@@ -1397,58 +1397,6 @@
     ]
 }
 
-// Explore
-{
-    "name": "Explore",
-    "manaCost": "{1}{G}",
-    "typeLine": "Sorcery",
-    "oracleText": "You may play an additional land this turn.\nDraw a card.",
-    "script": {
-        "spellEffect": {
-            "type": "Composite",
-            "effects": [
-                {
-                    "type": "PlayAdditionalLands",
-                    "count": {
-                        "type": "Fixed",
-                        "amount": 1
-                    }
-                },
-                {
-                    "type": "DrawCards",
-                    "count": {
-                        "type": "Fixed",
-                        "amount": 1
-                    }
-                }
-            ]
-        }
-    },
-    "metadata": {
-        "collectorNumber": "216",
-        "artist": "Borja Pindado",
-        "flavorText": "As he crested the final peak, Nidd gasped at the beauty laid out before him. Finally, he had found a place to rest his weary legs. A place to call home.",
-        "imageUri": "https://cards.scryfall.io/normal/front/1/8/18e5fdee-1ec4-44a2-b84c-35897f1d2912.jpg?1721429259",
-        "rulings": [
-            {
-                "date": "2017-03-14",
-                "text": "The effects of multiple Explores in the same turn are cumulative. They're also cumulative with other effects that let you play additional lands."
-            },
-            {
-                "date": "2017-03-14",
-                "text": "Explore's effect allows you to play an additional land during your main phase. Doing so follows the normal timing rules for playing lands. You don't get to play a land as Explore resolves; Explore fully resolves first and you draw a card."
-            },
-            {
-                "date": "2017-03-14",
-                "text": "If you somehow manage to cast Explore when it's not your turn, you'll draw a card when it resolves, but you won't be able to play a land that turn."
-            }
-        ]
-    },
-    "colorIdentityOverride": [
-        "GREEN"
-    ]
-}
-
 // Fisher's Talent
 {
     "name": "Fisher's Talent",
