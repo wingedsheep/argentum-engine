@@ -158,6 +158,8 @@ class SpellCounterer(
         } ?: (newState to emptyList())
         newState = afterRider
 
+        newState = recordCounter(newState, state, spellId, countererId)
+
         return ExecutionResult.success(
             newState,
             listOf(
@@ -316,6 +318,8 @@ class SpellCounterer(
                 .markRevealed(newState, listOf(spellId), newState.turnOrder.toSet())
         }
 
+        newState = recordCounter(newState, state, spellId, countererId)
+
         return ExecutionResult.success(
             newState,
             listOf(
@@ -403,6 +407,8 @@ class SpellCounterer(
                 )
             )
         }
+
+        newState = recordCounter(newState, state, spellId, controllerId)
 
         return ExecutionResult.success(
             newState,
@@ -609,6 +615,47 @@ class SpellCounterer(
      *
      * Returns null when no such replacement applies and the caller counters the spell as usual.
      */
+    /**
+     * Record a counter (CR 701.6a) on the countered spell's caster: the spell as it existed on the
+     * stack in [before], and [countererId], the controller of the countering spell or ability.
+     * "If a creature spell you cast this turn was countered by a spell or ability an opponent
+     * controlled" (Summoning Trap) reads it. A copy of a spell was never cast, so it isn't recorded;
+     * neither is a counter with no known controller behind it.
+     */
+    private fun recordCounter(
+        state: GameState,
+        before: GameState,
+        spellId: EntityId,
+        countererId: EntityId?
+    ): GameState {
+        if (countererId == null) return state
+        val container = before.getEntity(spellId) ?: return state
+        val spell = container.get<SpellOnStackComponent>() ?: return state
+        if (spell.castFromZone == null) return state
+        val card = container.get<CardComponent>() ?: return state
+        val snapshot = EntitySnapshot(
+            entityId = spellId,
+            objectRef = before.objectRef(spellId),
+            name = card.name,
+            ownerId = card.ownerId,
+            controllerId = spell.casterId,
+            manaValue = card.manaValue,
+            typeLine = card.typeLine,
+            subtypes = card.typeLine.subtypes.map { it.value }.toSet(),
+            supertypes = card.typeLine.supertypes.map { it.name }.toSet(),
+            colors = card.colors.map { it.name }.toSet(),
+            power = (card.baseStats?.power as? com.wingedsheep.sdk.model.CharacteristicValue.Fixed)?.value,
+            toughness = (card.baseStats?.toughness as? com.wingedsheep.sdk.model.CharacteristicValue.Fixed)?.value,
+            cardDefinitionId = card.cardDefinitionId,
+        )
+        val record = com.wingedsheep.engine.state.components.player.SpellCounterRecord(snapshot, countererId)
+        return state.updateEntity(spell.casterId) { player ->
+            val existing = player.get<com.wingedsheep.engine.state.components.player.SpellsCounteredThisTurnComponent>()
+                ?: com.wingedsheep.engine.state.components.player.SpellsCounteredThisTurnComponent()
+            player.with(com.wingedsheep.engine.state.components.player.SpellsCounteredThisTurnComponent(existing.counters + record))
+        }
+    }
+
     private fun exileInsteadOfCounter(
         state: GameState,
         spellId: EntityId,

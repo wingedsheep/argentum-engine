@@ -813,7 +813,16 @@ object SynergyAxes {
     ): Set<SynergyAxis> = buildSet {
         val leaves = EffectWalker.leaves(effect)
         val opponentsCards = opponentOwnedCollections(leaves)
+        val creatureCards = creatureCardCollections(leaves)
         for (leaf in leaves) {
+            // "You may put a creature card from among them onto the battlefield" (Summoning Trap,
+            // Web of Life and Destiny): a creature card picked and put onto our battlefield is a
+            // creature of ours entering, as a token is.
+            if (leaf is MoveCollectionEffect && leaf.from in creatureCards && leaf.from !in opponentsCards &&
+                leaf.faceDown == null &&
+                (leaf.destination as? com.wingedsheep.sdk.scripting.effects.CardDestination.ToZone)
+                    ?.let { it.zone == Zone.BATTLEFIELD && it.player == Player.You } == true
+            ) add(SynergyAxis.CREATURES_ENTER)
             // "Put a +1/+1 counter on each other creature you control" is a ForEach whose body is
             // the feeding leaf; the walk stops at ForEach bodies, so open them here.
             if (leaf is ForEachEffect) {
@@ -1059,6 +1068,22 @@ object SynergyAxes {
      * The pipeline collections among [leaves] that hold cards an opponent owns: gathered from an
      * opponent's zone, and every selection or filter taken from one.
      */
+    /**
+     * The pipeline collections that hold only creature cards: what a selection or filter whose
+     * filter names a creature stored ("a creature card from among them").
+     */
+    private fun creatureCardCollections(leaves: List<Effect>): Set<String> {
+        val names = HashSet<String>()
+        for (leaf in leaves) when (leaf) {
+            is SelectFromCollectionEffect ->
+                if (CardPredicate.IsCreature in predicates(leaf.filter)) names += leaf.storeSelected
+            is FilterCollectionEffect ->
+                if (CardPredicate.IsCreature in predicates(leaf.filter)) names += leaf.storeMatching
+            else -> Unit
+        }
+        return names
+    }
+
     private fun opponentOwnedCollections(leaves: List<Effect>): Set<String> {
         val names = HashSet<String>()
         for (leaf in leaves) when (leaf) {
