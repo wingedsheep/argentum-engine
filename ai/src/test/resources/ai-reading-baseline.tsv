@@ -1646,6 +1646,7 @@ Bayou Dragonfly
 Bayou Groff
 Bazaar Krovod
 Bazaar Trademage
+Bazaar Trader
 Bazaar of Baghdad
 Beacon Behemoth
 Beacon Bolt
@@ -9099,7 +9100,7 @@ Hardy Veteran
 Hare Apparent
 Harmattan Efreet
 Harmless Assault
-Harmless Offering	intent: GiveControlToTargetPlayerEffect
+Harmless Offering
 Harmonic Prodigy
 Harmonious Archon
 Harmonious Emergence	polarity: Aura>AnimateLandGroup; polarity: Aura>GrantKeyword
@@ -16492,7 +16493,7 @@ Rising Miasma
 Rising Populace
 Rising of the Day
 Risk Factor
-Risky Move	intent: GainControlByActivePlayerEffect; intent: GiveControlToTargetPlayerEffect
+Risky Move	intent: GainControlByActivePlayerEffect
 Risky Research
 Risky Shortcut
 Risona, Asari Commander
