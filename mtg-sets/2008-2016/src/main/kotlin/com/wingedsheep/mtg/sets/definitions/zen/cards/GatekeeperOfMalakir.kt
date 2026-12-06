@@ -1,4 +1,4 @@
-package com.wingedsheep.mtg.sets.definitions.fdn.cards
+package com.wingedsheep.mtg.sets.definitions.zen.cards
 
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Targets
@@ -38,9 +38,9 @@ val GatekeeperOfMalakir = card("Gatekeeper of Malakir") {
 
     metadata {
         rarity = Rarity.UNCOMMON
-        collectorNumber = "752"
+        collectorNumber = "89"
         artist = "Karl Kopinski"
-        imageUri = "https://cards.scryfall.io/normal/front/5/8/58c45158-7858-409e-ab37-8a9a66ad8714.jpg?1775599837"
         flavorText = "\"You may enter the city—once the toll is paid.\""
+        imageUri = "https://cards.scryfall.io/normal/front/7/1/71db3698-a45c-4eaf-87e6-30502c0c10f4.jpg?1783942155"
     }
 }

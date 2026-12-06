@@ -1,0 +1,131 @@
+{
+  "Arrow Volley Trap": [
+    "removal",
+    "creature-removal"
+  ],
+  "Burst Lightning": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Chandra Ablaze": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Day of Judgment": [
+    "removal",
+    "creature-removal"
+  ],
+  "Devout Lightcaster": [
+    "removal",
+    "creature-removal"
+  ],
+  "Disfigure": [
+    "removal",
+    "creature-removal"
+  ],
+  "Feast of Blood": [
+    "removal",
+    "creature-removal"
+  ],
+  "Gatekeeper of Malakir": [
+    "removal",
+    "creature-removal"
+  ],
+  "Heartstabber Mosquito": [
+    "removal",
+    "creature-removal"
+  ],
+  "Hideous End": [
+    "removal",
+    "creature-removal"
+  ],
+  "Inferno Trap": [
+    "removal",
+    "creature-removal"
+  ],
+  "Journey to Nowhere": [
+    "removal",
+    "creature-removal"
+  ],
+  "Kalitas, Bloodchief of Ghet": [
+    "removal",
+    "creature-removal"
+  ],
+  "Kor Sanctifiers": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Lavaball Trap": [
+    "removal",
+    "creature-removal"
+  ],
+  "Magma Rift": [
+    "removal",
+    "creature-removal"
+  ],
+  "Marsh Casualties": [
+    "removal",
+    "creature-removal"
+  ],
+  "Mold Shambler": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Murasa Pyromancer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Oran-Rief Recluse": [
+    "removal",
+    "creature-removal"
+  ],
+  "Pitfall Trap": [
+    "removal",
+    "creature-removal"
+  ],
+  "Predatory Urge": [
+    "removal",
+    "creature-removal"
+  ],
+  "Punishing Fire": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Relic Crush": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Roil Elemental": [
+    "removal",
+    "creature-removal"
+  ],
+  "Seismic Shudder": [
+    "removal",
+    "creature-removal"
+  ],
+  "Sorin Markov": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Spire Barrage": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Tajuru Archer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Torch Slinger": [
+    "removal",
+    "creature-removal"
+  ]
+}

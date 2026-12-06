@@ -1,4 +1,4 @@
-package com.wingedsheep.mtg.sets.definitions.dft.cards
+package com.wingedsheep.mtg.sets.definitions.zen.cards
 
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
@@ -24,10 +24,10 @@ val SpellPierce = card("Spell Pierce") {
     }
 
     metadata {
-        rarity = Rarity.UNCOMMON
-        collectorNumber = "64"
-        artist = "Maxime Minard"
-        flavorText = "The druid's aim was dead on. But their choice of target was dead wrong."
-        imageUri = "https://cards.scryfall.io/normal/front/8/d/8dd4374f-0301-4b2e-bc99-2cd19568cb3b.jpg?1738359138"
+        rarity = Rarity.COMMON
+        collectorNumber = "67"
+        artist = "Vance Kovacs"
+        flavorText = "\"There's a hole in your plan.\"\n—Noyan Dar, Tazeem lullmage"
+        imageUri = "https://cards.scryfall.io/normal/front/c/b/cb3d3901-e4a6-45ab-a7b5-c65d91e1875e.jpg?1783942160"
     }
 }
