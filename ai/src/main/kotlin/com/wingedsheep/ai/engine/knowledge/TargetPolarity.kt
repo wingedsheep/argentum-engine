@@ -12,6 +12,7 @@ import com.wingedsheep.sdk.scripting.PreventDamage
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.AbilityCost
+import com.wingedsheep.sdk.scripting.AnimateLandGroup
 import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.AdditionalManaOnTap
 import com.wingedsheep.sdk.scripting.AdditionalSourceTriggers
@@ -3059,6 +3060,7 @@ object TargetPolarityAnalyzer {
         // landed: a pump that fades, not a curse. With no gift beside it, the harm is the card.
         val prices = mutableListOf<TargetPolarity>()
         val steals = ControlEnchantedPermanent in card.script.staticAbilities
+        val animates = animatesHost(card.script.staticAbilities)
         for (static in card.script.staticAbilities) {
             // "Enchanted creature attacks each combat if able" (Skin Invasion): its controller loses
             // the choice to hold it back, so it runs into the blockers of whoever cast it — a curse
@@ -3085,6 +3087,11 @@ object TargetPolarityAnalyzer {
                 steals && static != ControlEnchantedPermanent && reading == TargetPolarity.BENEFICIAL ->
                     consolations += reading
                 static is GrantTriggeredAbility && reading == TargetPolarity.HARMFUL -> prices += reading
+                // "Enchanted land is a 2/6 white Wall creature with defender" (Guardian Zendikon):
+                // the drawback keyword is part of the body the Aura raises on a land — a creature
+                // that can't attack is still a creature gained, so it prices the gift, not vetoes it.
+                animates && static is GrantKeyword && static.filter.scope == Scope.AttachedTo &&
+                    reading == TargetPolarity.HARMFUL -> prices += reading
                 else -> readings += reading
             }
         }
@@ -3092,7 +3099,7 @@ object TargetPolarityAnalyzer {
         // Animation, Zoetic Glyph, Puppet Crafting): the creature type and the body arrive together,
         // so the host's controller gains a creature. The base P/T alone stays unread above — on a
         // creature it can shrink as well as grow — and the type alone could leave a 0/0.
-        if (animatesHost(card.script.staticAbilities)) readings += TargetPolarity.BENEFICIAL
+        if (animates) readings += TargetPolarity.BENEFICIAL
         for (ability in card.script.triggeredAbilities) readings += hostDamageTriggerReadings(ability)
         for (ability in card.script.triggeredAbilities) readings += hostStepTriggerReadings(ability)
         for (ability in card.script.triggeredAbilities) readings += hostTapTriggerReadings(ability)
@@ -3214,9 +3221,12 @@ object TargetPolarityAnalyzer {
 
     /**
      * Whether [statics] make the attached permanent a creature with a real body: a "CREATURE"
-     * [GrantCardType] on the host beside a [SetBasePowerToughnessStatic] of at least 2/2 on it.
+     * [GrantCardType] on the host beside a [SetBasePowerToughnessStatic] of at least 2/2 on it, or
+     * an [AnimateLandGroup] over the host ("Enchanted land is a 2/2 blue Elemental creature with
+     * flying. It's still a land." — the Zendikons), which sets type and body together.
      */
     internal fun animatesHost(statics: List<StaticAbility>): Boolean =
+        statics.any { it is AnimateLandGroup && it.filter.scope == Scope.AttachedTo && it.power >= 1 && it.toughness >= 1 } ||
         statics.any { it is GrantCardType && it.cardType == "CREATURE" && it.filter.scope == Scope.AttachedTo } &&
             statics.any {
                 it is SetBasePowerToughnessStatic && it.filter.scope == Scope.AttachedTo &&
