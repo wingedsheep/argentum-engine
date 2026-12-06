@@ -5978,6 +5978,7 @@ Electro, Assaulting Battery
 Electrodominance
 Electroduplicate
 Electrolyze
+Electropotence
 Electrosiphon
 Electrostatic Bolt
 Electrostatic Field
@@ -5989,6 +5990,7 @@ Elegant Entourage
 Elegant Parlor
 Elegy Acolyte
 Elektra, Daughter of the Hand
+Elemental Appeal
 Elemental Bond
 Elemental Expressionist	intent: GrantReplacementEffectEffect; intent: GrantTriggeredAbilityEffect
 Elemental Mascot
@@ -8381,6 +8383,7 @@ Goblin Goliath
 Goblin Goon
 Goblin Grappler	intent: ProvokeEffect; polarity: ProvokeEffect
 Goblin Grenade
+Goblin Guide
 Goblin Heelcutter
 Goblin Hero
 Goblin Instigator
@@ -9335,6 +9338,7 @@ Hellhole Flailer
 Hellion Crucible
 Hellion Eruption
 Hellish Sideswipe
+Hellkite Charger
 Hellkite Courser
 Hellkite Igniter
 Hellkite Overlord
@@ -9480,6 +9484,7 @@ High-Society Hunter
 High-Speed Hoverbike
 Highborn Ghoul
 Highborn Vampire
+Highland Berserker
 Highland Forest
 Highland Game
 Highland Giant
@@ -10367,6 +10372,7 @@ Involuntary Employment
 Iona's Blessing
 Iona's Judgment
 Ionize
+Ior Ruin Expedition
 Ioreth of the Healing House
 Ipnu Rivulet
 Irascible Wolverine
@@ -11473,6 +11479,7 @@ Lava Dart
 Lava Flow
 Lava Serpent
 Lava Spike
+Lavaball Trap
 Lavaborn Muse
 Lavabrink Venturer
 Lavaclaw Reaches
@@ -13316,6 +13323,7 @@ Munda, Ambush Leader
 Munitions Enthusiast
 Muraganda Raceway
 Murasa Brute
+Murasa Pyromancer
 Murasa Ranger
 Murasa Rootgrazer
 Murasa Sproutling
@@ -14026,6 +14034,7 @@ Obsessive Skinner
 Obsessive Stitcher
 Obsianus Golem
 Obsidian Acolyte
+Obsidian Fireheart
 Obsidian Giant
 Obsidian Order Operative
 Obstinate Baloth
@@ -15408,6 +15417,7 @@ Pumpkin Bombs
 Puncturing Blow
 Puncturing Light
 Punish the Enemy
+Punishing Fire
 Punishing Punch
 Punk Frogs
 Puppet Crafting
@@ -15470,6 +15480,7 @@ Pyroclasm
 Pyroclastic Elemental
 Pyroclastic Hellion
 Pyroconvergence
+Pyromancer Ascension
 Pyromancer's Assault
 Pyromancer's Gauntlet
 Pyromancer's Goggles
@@ -15532,6 +15543,7 @@ Queen's Bay Paladin
 Queen's Bay Soldier
 Queen's Commission
 Quench
+Quest for Pure Flame
 Quest for Renewal
 Quest for Ula's Temple
 Quest for the Goblin Lord
@@ -16803,6 +16815,7 @@ Ruin-Lurker Bat
 Ruination Guide
 Ruination Wurm
 Ruinous Gremlin
+Ruinous Minotaur
 Ruinous Path
 Ruinous Rampage
 Ruinous Ultimatum
@@ -16854,6 +16867,7 @@ Runed Crown
 Runed Halo
 Runed Servitor
 Runed Stalactite
+Runeflare Trap
 Runeforge Champion
 Runescale Stormbrood
 Runesword	timing: GrantStaticAbilityEffect
@@ -23701,6 +23715,7 @@ Zealous Lorecaster
 Zealous Strike
 Zefram Cochrane, Warp Pioneer
 Zegana, Utopian Speaker
+Zektar Shrine Expedition
 Zell Dincht
 Zelyon Sword
 Zendikar Farguide
