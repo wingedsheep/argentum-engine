@@ -345,6 +345,7 @@ class ConditionEvaluator(
             is PermanentLeftBattlefieldThisTurn,
             is PermanentTypeEnteredBattlefieldThisTurn,
             is PermanentPutIntoZoneFromBattlefieldThisTurn,
+            is com.wingedsheep.sdk.scripting.conditions.PermanentDestroyedThisTurn,
             is PlayerActivatedExhaustAbilitiesThisTurn,
             is PlayerAttackedPlayerThisTurn,
             is PlayerCommittedCrimeThisTurn,
@@ -839,6 +840,8 @@ class ConditionEvaluator(
             // had the subtype; present=false: some dead creature lacked it ("a non-Zombie died").
             // Player.Each reads every player's records; a single player reads only theirs, so one
             // death must meet both the subtype test and the controller scope.
+            is com.wingedsheep.sdk.scripting.conditions.PermanentDestroyedThisTurn ->
+                evaluatePermanentDestroyedThisTurnCtx(state, condition, ctx)
             is CreatureDiedThisTurnMatching -> {
                 val players = when (condition.player) {
                     Player.Each, Player.Any -> state.turnOrder
@@ -1615,6 +1618,50 @@ class ConditionEvaluator(
             }
         }
     }
+
+    /**
+     * "If a [filter] permanent under [player]'s control was destroyed this turn by a spell or
+     * ability [destroyedBy] controlled" — one destruction record must satisfy the filter and both
+     * player scopes at once.
+     */
+    private fun evaluatePermanentDestroyedThisTurnCtx(
+        state: GameState,
+        condition: com.wingedsheep.sdk.scripting.conditions.PermanentDestroyedThisTurn,
+        ctx: ConditionEvaluationContext
+    ): Boolean {
+        val owners = playersInScope(state, condition.player, ctx)
+        val records = owners.flatMap { playerId ->
+            state.getEntity(playerId)
+                ?.get<com.wingedsheep.engine.state.components.player.PermanentsDestroyedThisTurnComponent>()
+                ?.destructions.orEmpty()
+        }
+        if (records.isEmpty()) return false
+        val destroyers = playersInScope(state, condition.destroyedBy, ctx).toSet()
+        val predicateContext = when (ctx) {
+            is Resolution -> PredicateContext.fromEffectContext(ctx.effectContext)
+            is Projection -> PredicateContext(controllerId = ctx.controllerId ?: ctx.sourceId, sourceId = ctx.sourceId)
+        }
+        return records.any { record ->
+            record.destroyedBy in destroyers &&
+                predicates.matchesSnapshot(state, record.permanent, condition.filter, predicateContext)
+        }
+    }
+
+    /**
+     * The players a per-player turn-history scope names, relative to the source's controller:
+     * every player for [Player.Each] / [Player.Any], the controller's opponents for
+     * [Player.EachOpponent] / [Player.AnOpponent] ("an opponent" is existential over a record),
+     * else the single player [resolvePlayer] names.
+     */
+    private fun playersInScope(state: GameState, player: Player, ctx: ConditionEvaluationContext): List<EntityId> =
+        when (player) {
+            is Player.Each, is Player.Any -> state.turnOrder
+            is Player.EachOpponent, is Player.AnOpponent ->
+                resolvePlayer(state, Player.You, ctx)?.let { state.getOpponents(it) }.orEmpty()
+            is Player.EachOtherPlayer ->
+                resolvePlayer(state, Player.You, ctx)?.let { state.getOtherPlayers(it) }.orEmpty()
+            else -> listOfNotNull(resolvePlayer(state, player, ctx))
+        }
 
     private fun evaluateAttackedWithCreaturesCtx(
         state: GameState,

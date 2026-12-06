@@ -1286,6 +1286,7 @@ class MoveCollectionExecutor(
             val entryOptions = com.wingedsheep.engine.handlers.effects.ZoneEntryOptions(
                 controllerId = actualDestPlayerId,
                 exiledBy = context.controllerId,
+                destroyedBy = context.controllerId.takeIf { moveType == MoveType.Destroy },
                 simultaneousEntryGroup = entryGroup,
                 entryCounters = listOfNotNull(entryCounterType?.takeIf { destZone == Zone.BATTLEFIELD }
                     ?.let { com.wingedsheep.engine.handlers.effects.SuppliedEntryCounter(it) }),

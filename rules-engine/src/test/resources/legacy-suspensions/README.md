@@ -79,3 +79,9 @@ Prompt-text refresh on 2026-10-20: the `nested-may` inner yes/no prompt in `afte
 `events-1.json` (the engine's own output for the recorded question) now reads "You may gain 1 life"
 instead of "You may you gain 1 life". The captured `state.json` and `creation-events.json` are
 untouched.
+
+Edited on 2026-12-06 when destruction by a spell or ability started being recorded per player
+(`PermanentsDestroyedThisTurnComponent`, behind "destroyed this turn by a spell or ability an
+opponent controlled" — Cobra Trap). Naturalize destroying Sol Ring in
+`free-cast-target/after-3.json` now leaves that record on Sol Ring's controller (`player-2`),
+naming the caster (`player-1`). No action or event payload changed, and no gameplay was rerun.

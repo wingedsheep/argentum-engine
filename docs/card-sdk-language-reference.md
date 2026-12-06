@@ -18248,6 +18248,20 @@ default to "you" so card authors don't need to pass it explicitly.
   `PermanentsEnteredUnderControlThisTurnComponent` entry log, cleared by `CleanupPhaseManager`
   at end of turn. Every battlefield entry must go through `BattlefieldEntry.place` for this
   tracker to stay in sync. Shortcut: `Conditions.ArtifactEnteredBattlefieldThisTurn`.
+- `PermanentDestroyedThisTurn(filter = GameObjectFilter.Permanent, player = Player.You, destroyedBy = Player.Each)`
+  (facade `Conditions.PermanentDestroyedThisTurn(filter, player, destroyedBy)`) — true if a `filter`
+  permanent under `player`'s control was destroyed this turn by a spell or ability `destroyedBy`
+  controlled (both scopes resolved relative to the source's controller; `Player.EachOpponent` = "an
+  opponent", `Player.Each` = anyone). Cobra Trap: "if a noncreature permanent under your control was
+  destroyed this turn by a spell or ability an opponent controlled" →
+  `(GameObjectFilter.NoncreaturePermanent, Player.You, destroyedBy = Player.EachOpponent)`. Destroyed
+  means a destroy instruction moved it from the battlefield to the graveyard (CR 701.8a): a sacrifice,
+  a destruction replaced by exile, and state-based destruction (lethal damage — no spell or ability
+  performs it) don't count. The destroyer is whoever controlled the destroying spell or ability, so
+  an opponent's removal that makes *your* ability trigger and destroy your permanent doesn't count.
+  Matched against the permanent's last-known characteristics; tokens count. Backed by the per-player
+  `PermanentsDestroyedThisTurnComponent` (written from `ZoneEntryOptions.destroyedBy`), cleared at
+  end of turn.
 - `PermanentPutIntoZoneFromBattlefieldThisTurn(toZone = Zone.GRAVEYARD, cardType = null, player = Player.You)`
   (facade `Conditions.PermanentPutIntoZoneFromBattlefieldThisTurn(toZone, cardType?, player)`) — true
   if a permanent (of `cardType`, or any permanent when `null`) was put into `player`'s `toZone` from
