@@ -10886,7 +10886,7 @@ Kazandu Tuskcaller
 Kazarov, Sengir Pureblood
 Kazuul's Fury
 Kazuul's Toll Collector
-Kazuul, Tyrant of the Cliffs	intent: PayOrSufferEffect
+Kazuul, Tyrant of the Cliffs
 Kederekt Creeper
 Kederekt Parasite
 Keen Buccaneer
@@ -13376,7 +13376,7 @@ Mystic Genesis
 Mystic Meditation
 Mystic Monastery
 Mystic Reflection	intent: GrantReplacementEffectEffect; polarity: GrantReplacementEffectEffect
-Mystic Remora	intent: PayOrSufferEffect
+Mystic Remora
 Mystic Repeal
 Mystic Restraints
 Mystic Retrieval
@@ -16362,7 +16362,7 @@ Rhox Pummeler
 Rhox War Monk
 Rhuk, Hexgold Nabber
 Rhys, the Evermore
-Rhystic Study	intent: PayOrSufferEffect
+Rhystic Study
 Rhythm of the Wild
 Ria Ivor, Bane of Bladehold
 Rib Cage Spider
@@ -17217,7 +17217,7 @@ Scarlet Spider, Ben Reilly
 Scarlet Spider, Kaine
 Scarred Puma
 Scarred Vinebreeder
-Scarwood Bandits	intent: PayOrSufferEffect; polarity: PayOrSufferEffect
+Scarwood Bandits
 Scarwood Goblins
 Scarwood Hag	polarity: RemoveKeywordEffect
 Scarwood Treefolk
@@ -18580,7 +18580,7 @@ Smoldering Tar
 Smoldering Werewolf
 Smother
 Smothering Abomination
-Smothering Tithe	intent: PayOrSufferEffect
+Smothering Tithe
 Smuggler's Copter
 Smuggler's Surprise
 Sméagol, Helpful Guide
@@ -22735,7 +22735,7 @@ Wanderer's Intervention
 Wanderer's Strike
 Wanderer's Twig
 Wanderguard Sentry	intent: LookAtTargetHandEffect
-Wandering Archaic	intent: PayOrSufferEffect
+Wandering Archaic
 Wandering Champion
 Wandering Fumarole
 Wandering Mind
