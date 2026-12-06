@@ -64,6 +64,12 @@ export interface DeckTileProps {
   onClick: () => void
   /** Hover-revealed corner buttons. Build them with {@link DeckTileActionButton}. */
   actions?: ReactNode
+  /**
+   * When touch screens (no hover) show `actions`. `'selected'` (default): on the selected tile only,
+   * for grids where a tap selects. `'always'`: on every tile, for grids where a tap opens the deck,
+   * so no tile is ever left selected to reveal them.
+   */
+  touchActions?: 'selected' | 'always'
   /** Extra chips after the format chip — a cube's pack style, a "Shared" or warning flag. */
   chips?: ReactNode
 }
@@ -84,6 +90,7 @@ export function DeckTile({
   disabled = false,
   onClick,
   actions,
+  touchActions = 'selected',
   chips,
 }: DeckTileProps) {
   // Hero art = the deck's rarest card as a wide Scryfall art crop. Derive it straight
@@ -93,7 +100,9 @@ export function DeckTile({
   const gradient = useMemo(() => deckBannerGradient(colors), [colors])
 
   return (
-    <div className={`${styles.tile} ${selected ? styles.tileSelected : ''}`}>
+    <div
+      className={`${styles.tile} ${selected ? styles.tileSelected : ''} ${touchActions === 'always' ? styles.tileTouchActions : ''}`}
+    >
       <button
         type="button"
         className={styles.surface}
