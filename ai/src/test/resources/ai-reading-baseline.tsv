@@ -2236,6 +2236,7 @@ Bog Wraith
 Bog Wreckage
 Bog-Strider Ash
 Bogardan Dragonheart
+Bogardan Hellkite
 Bogardan Rager
 Bogbrew Witch
 Boggart Birth Rite
@@ -2721,6 +2722,7 @@ Burning Curiosity
 Burning Earth
 Burning Fields
 Burning Hands
+Burning Inquiry
 Burning Oil
 Burning Prophet
 Burning Shield Askari
@@ -2915,6 +2917,7 @@ Capashen Unicorn
 Capenna Express
 Capital City
 Capital Guard
+Capricious Efreet
 Capricious Hellraiser
 Capricious Sorcerer
 Captain America's Shield
@@ -3938,6 +3941,7 @@ Conversion Chamber
 Converter Beast
 Convicted Killer
 Conviction
+Convincing Mirage
 Convolute
 Cool but Rude
 Cooped Up
@@ -4915,7 +4919,7 @@ Demonic Counsel
 Demonic Embrace
 Demonic Gifts
 Demonic Hordes	intent: PayOrSufferEffect
-Demonic Junker	intent: Pipeline(ChosenTargets→graveyard)
+Demonic Junker
 Demonic Pact
 Demonic Rising
 Demonic Ruckus
@@ -8923,6 +8927,7 @@ Guardian Gladewalker
 Guardian Idol
 Guardian Lions
 Guardian Project
+Guardian Seraph
 Guardian Shield-Bearer
 Guardian Sunmare
 Guardian Zendikon
@@ -9560,6 +9565,7 @@ Hit It!
 Hit the Mother Lode
 Hitchclaw Recluse
 Hithlain Knots
+Hive Mind
 Hive Mind Coprocessor
 Hive Stirrings
 Hive of the Eye Tyrant
@@ -9989,6 +9995,7 @@ Illuna, Apex of Wishes
 Illusion Spinners
 Illusionary Armor
 Illusionary Mask
+Illusionary Servant
 Illusionist's Bracers
 Illusionist's Gambit	timing: ForEach>GrantStaticAbilityEffect
 Illusionist's Stratagem
@@ -11768,6 +11775,7 @@ Lightshield Parry
 Lightstall Inquisitor
 Lightwalker
 Lightwheel Enhancements
+Lightwielder Paladin
 Lignify
 Likeness Looter
 Lilah, Undefeated Slickshot	intent: MarkSpellExileOnResolveEffect
@@ -12858,6 +12866,7 @@ Mind Raker
 Mind Roots
 Mind Rot
 Mind Sculpt
+Mind Shatter
 Mind Sludge
 Mind Spiral
 Mind Spring
@@ -19041,6 +19050,7 @@ Sphere of Annihilation
 Sphere of Purity
 Sphere of Safety
 Sphere of the Suns
+Sphinx Ambassador
 Sphinx Mindbreaker
 Sphinx Summoner
 Sphinx of Clear Skies
@@ -20411,6 +20421,7 @@ Tel-Jilad Stylus
 Telekinesis
 Telekinetic Sliver
 Telepathic Spies	intent: LookAtTargetHandEffect
+Telepathy
 Teleport
 Teleportal
 Teleportation Circle
@@ -20502,6 +20513,7 @@ Tenderize
 Tendershoot Dryad
 Tendril of the Mycotyrant
 Tendrils of Agony
+Tendrils of Corruption
 Tenement Crasher
 Tentative Connection
 Tenth District Guard
@@ -21750,6 +21762,7 @@ Twinblade Assassins
 Twinblade Blessing
 Twinblade Geist
 Twinblade Paladin
+Twincast
 Twinferno
 Twinflame
 Twinflame Travelers
@@ -21906,6 +21919,7 @@ Undead Executioner
 Undead Gladiator
 Undead Minotaur
 Undead Servant
+Undead Slayer
 Undead Sprinter
 Undead Warchief
 Under the Skin
@@ -23659,6 +23673,7 @@ Xanathar, Guild Kingpin
 Xande, Dark Mage
 Xander's Lounge
 Xantid Swarm
+Xathrid Demon
 Xathrid Gorgon
 Xathrid Necromancer
 Xathrid Slyblade
