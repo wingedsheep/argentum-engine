@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.CastSpell
+import com.wingedsheep.engine.core.PlayLand
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
@@ -83,6 +84,32 @@ class VulcanMindMeldScenarioTest : ScenarioTestBase() {
                 game.execute(CastSpell(game.player1Id, bears, emptyList())).error shouldBe null
                 game.resolveStack()
                 game.state.projectedState.getController(game.findPermanent("Grizzly Bears")!!) shouldBe game.player1Id
+            }
+        }
+
+        // Issue #5002: a land exiled by Mind-Meld is played under the normal land-drop limit (CR 305.2).
+        test("an exiled land the caster may play still costs the turn's land drop") {
+            val game = scenario()
+                .withPlayers("Player1", "Player2")
+                .withCardInHand(1, "Vulcan Mind-Meld")
+                .withCardInHand(1, "Island")
+                .withLandsOnBattlefield(1, "Island", 1)
+                .withCardInLibrary(1, "Lightning Bolt")
+                .withCardInLibrary(2, "Grizzly Bears")
+                .withCardInLibrary(2, "Forest")
+                .withActivePlayer(1)
+                .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                .build()
+
+            val handIsland = game.findCardsInHand(1, "Island").single()
+            val forest = game.findCardsInLibrary(2, "Forest").single()
+            game.execute(PlayLand(game.player1Id, handIsland)).error shouldBe null
+
+            game.castSpellTargetingPlayer(1, "Vulcan Mind-Meld", targetPlayerNumber = 2).error shouldBe null
+            game.resolveStack()
+
+            withClue("the land drop was already spent on the Island from hand") {
+                game.execute(PlayLand(game.player1Id, forest)).error shouldNotBe null
             }
         }
     }

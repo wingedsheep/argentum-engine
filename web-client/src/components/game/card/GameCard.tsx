@@ -2323,13 +2323,36 @@ function GameCardImpl({
         const showGrantedColors = battlefield && !faceDown && !!card.grantedColors && card.grantedColors.length > 0
         const showCopyOf = !faceDown && !!card.copyOf
         const showKeywords = battlefield && !hideKeywordIcons && (card.keywords.length > 0 || (card.abilityFlags && card.abilityFlags.length > 0) || (card.protections && card.protections.length > 0) || (card.hexproofFromColors && card.hexproofFromColors.length > 0) || card.isSuspected || card.isSolved || card.isRenowned || card.isMonstrous)
-        const showHeaderRow = showToken || showRingBearer || showGrantedColors
+        // Not on a landscape print (a battle's Siege front): its frame already prints the transform
+        // marker beside the name.
+        const showDfc = battlefield && !faceDown && card.isDoubleFaced && !isLandscapePrint
+        const showHeaderRow = showToken || showRingBearer || showGrantedColors || showDfc
         if (!showHeaderRow && !showCopyOf && !card.isPlotted && !card.isPrepared && !card.isPreparedSpell && !showKeywords) return null
         const markerSize = responsive.badges.ptFontSize * 1.7
         return (
           <div style={{ ...styles.cornerStack, top: responsive.badges.badgeInset, left: responsive.badges.badgeInset }}>
             {showHeaderRow && (
               <div style={styles.cornerStackRow}>
+                {/* Double-faced card marker: which face is up (sun = front, moon = back). It lives in
+                    this corner rather than along the bottom edge, where it sat on top of the P/T. */}
+                {showDfc && (
+                  <div
+                    aria-label={card.currentFace === 'BACK' ? 'Double-faced card, back face up' : 'Double-faced card, front face up'}
+                    title={card.currentFace === 'BACK' ? 'Double-faced card — back face up' : 'Double-faced card — front face up'}
+                    style={{
+                      backgroundColor: 'rgba(20, 20, 40, 0.9)',
+                      color: card.currentFace === 'BACK' ? '#b0b8d0' : '#f0d060',
+                      fontSize: responsive.badges.manaCostFontSize,
+                      padding: responsive.badges.badgePaddingTight,
+                      borderRadius: 4,
+                      border: `1px solid ${card.currentFace === 'BACK' ? 'rgba(160, 170, 200, 0.5)' : 'rgba(240, 208, 96, 0.5)'}`,
+                      lineHeight: 1,
+                    }}
+                  >
+                    <i className={`ms ms-dfc-${card.currentFace === 'BACK' ? 'night' : 'day'}`} />
+                  </div>
+                )}
+
                 {/* A token's full-card image (a real token print, or a copy of a real card — Dance
                     of Many, Clone-style tokens) doesn't read as a token at battlefield size; the
                     generated frame only kicks in for art-crop tokens. This chip is the marker: it
@@ -2530,29 +2553,6 @@ function GameCardImpl({
             )
           })}
         </>
-      )}
-
-      {/* DFC (double-faced card) indicator badge. Not on a landscape print (a battle's Siege
-          front): its frame already prints the transform marker beside the name, and the turned
-          card has no bottom-edge strip clear of the rules text for a badge to sit on. */}
-      {!faceDown && battlefield && card.isDoubleFaced && !isLandscapePrint && (
-        <div style={{
-          position: 'absolute',
-          bottom: 4,
-          left: '50%',
-          transform: 'translateX(-50%)',
-          backgroundColor: 'rgba(20, 20, 40, 0.9)',
-          color: card.currentFace === 'BACK' ? '#b0b8d0' : '#f0d060',
-          fontSize: responsive.badges.manaCostFontSize,
-          padding: responsive.badges.badgePaddingTight,
-          borderRadius: 4,
-          border: `1px solid ${card.currentFace === 'BACK' ? 'rgba(160, 170, 200, 0.5)' : 'rgba(240, 208, 96, 0.5)'}`,
-          pointerEvents: 'none',
-          zIndex: 5,
-          lineHeight: 1,
-        }}>
-          <i className={`ms ms-dfc-${card.currentFace === 'BACK' ? 'night' : 'day'}`} />
-        </div>
       )}
 
       {/* Original-card preview. HoverCardPreview portals itself to <body>, so it escapes the
