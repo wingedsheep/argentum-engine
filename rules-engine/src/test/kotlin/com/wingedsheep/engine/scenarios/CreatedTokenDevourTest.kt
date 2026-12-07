@@ -33,6 +33,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
  * | nothing to sacrifice → no question | "with nothing to sacrifice …" |
  * | as-enters: counters are there on arrival, so a 0/0 devourer survives | "a 0/0 devour token …" |
  * | each token's devour applies separately; tokens entering together can't devour each other | "doubled devour tokens …" |
+ * | the token count is fixed before devour; sacrificing a creature doubler doesn't shrink it | "devouring the creature …" |
  * | the counters are put on as it enters, so counter-placement replacements apply | "devour's counters …" |
  */
 class CreatedTokenDevourTest : ScenarioTestBase() {
@@ -65,6 +66,15 @@ class CreatedTokenDevourTest : ScenarioTestBase() {
         replacementEffect(MultiplyTokenCreation())
     }
 
+    /** A creature that doubles tokens (Adrix and Nev-shaped) — devouring it mustn't shrink the event. */
+    private val creatureDoubler = card("Test Brood Doubler Beast") {
+        manaCost = "{G}"
+        typeLine = "Creature — Beast"
+        power = 2
+        toughness = 2
+        replacementEffect(MultiplyTokenCreation())
+    }
+
     private val counterDoubler = card("Test Brood Counter Doubler") {
         manaCost = "{G}"
         typeLine = "Enchantment"
@@ -85,7 +95,7 @@ class CreatedTokenDevourTest : ScenarioTestBase() {
         .let { b -> permanents.fold(b) { acc, name -> acc.withCardOnBattlefield(1, name) } }
 
     init {
-        listOf(broodmaker, hollowMaker, tokenDoubler, counterDoubler).forEach { cardRegistry.register(it) }
+        listOf(broodmaker, hollowMaker, tokenDoubler, creatureDoubler, counterDoubler).forEach { cardRegistry.register(it) }
 
         test("devouring two creatures makes the token enter with four +1/+1 counters") {
             val game = board("Grizzly Bears", "Hill Giant").withCardInHand(1, "Test Devour Brood").build()
@@ -154,7 +164,7 @@ class CreatedTokenDevourTest : ScenarioTestBase() {
             game.selectCards(listOf(bears)).error shouldBe null
 
             val second = game.getPendingDecision().shouldBeInstanceOf<SelectCardsDecision>()
-            withClue("the first token's sacrifice is gone and no token exists yet to be devoured") {
+            withClue("the first token's pick isn't offered again and no token exists yet to be devoured") {
                 second.options shouldContainExactlyInAnyOrder listOf(giant)
                 game.findPermanents("Test Whelp").size shouldBe 0
             }
@@ -164,6 +174,32 @@ class CreatedTokenDevourTest : ScenarioTestBase() {
             whelps.size shouldBe 2
             whelps.map { game.countersOn(it, CounterType.PLUS_ONE_PLUS_ONE) } shouldContainExactlyInAnyOrder listOf(2, 2)
             second.options shouldNotContain bears
+        }
+
+        test("devouring the creature that doubled the tokens still creates both") {
+            val game = board("Test Brood Doubler Beast", "Grizzly Bears")
+                .withCardInHand(1, "Test Devour Brood").build()
+            val beast = game.findPermanent("Test Brood Doubler Beast")!!
+            val bears = game.findPermanent("Grizzly Bears")!!
+            game.castSpell(1, "Test Devour Brood").error shouldBe null
+            game.resolveStack()
+
+            game.getPendingDecision().shouldBeInstanceOf<SelectCardsDecision>()
+            game.selectCards(listOf(beast)).error shouldBe null
+            val second = game.getPendingDecision().shouldBeInstanceOf<SelectCardsDecision>()
+            withClue("a pick for the first token isn't offered again, and isn't gone yet") {
+                second.options shouldContainExactlyInAnyOrder listOf(bears)
+                game.findPermanent("Test Brood Doubler Beast") shouldBe beast
+            }
+            game.selectCards(emptyList()).error shouldBe null
+
+            val whelps = game.findPermanents("Test Whelp")
+            withClue("the doubled event already set two tokens before the devour sacrifice") {
+                whelps.size shouldBe 2
+                whelps.map { game.countersOn(it, CounterType.PLUS_ONE_PLUS_ONE) } shouldContainExactlyInAnyOrder listOf(2, 0)
+                game.isInGraveyard(1, "Test Brood Doubler Beast") shouldBe true
+                game.isInGraveyard(1, "Grizzly Bears") shouldBe false
+            }
         }
 
         test("devour's counters run through counter-placement replacements") {

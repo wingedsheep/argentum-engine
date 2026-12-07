@@ -3332,10 +3332,11 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   `KeywordValue(TOXIC)`.
   `devour: EntersWithDevour?` creates the token "with devour N" (**Dragon Broodmother**: `devour =
   EntersWithDevour(multiplier = 2)`). Devour is an as-enters replacement (CR 702.82), so the engine asks each
-  token's controller what to sacrifice *before* any token exists — one question per token in creation order,
-  sacrificing the picks as each is answered (`DevourEnteringTokenContinuation`, mirroring the CR 508.4 defender
-  questions) — so tokens created together can't devour each other, a doubled event asks twice, and a 0/0
-  devourer never sits on the battlefield without its counters. Each token enters with `multiplier × sacrificed`
+  token's controller what to sacrifice *before* any token exists — one question per token in creation order
+  (`DevourEnteringTokenContinuation`, mirroring the CR 508.4 defender questions), each token's picks sacrificed as
+  it enters — so tokens created together can't devour each other, a doubled event asks twice (and devouring the
+  creature that doubled it doesn't shrink it), and a 0/0 devourer never sits on the battlefield without its
+  counters. A token diverted elsewhere (Hallowed Moonlight) sacrifices nothing. Each token enters with `multiplier × sacrificed`
   counters through the enters-with placement path (Hardened Scales applies) and shows `Keyword.DEVOUR`. With
   nothing left to sacrifice the remaining tokens enter without a question.
   `sacrificeAtStep: Step?` arms a delayed trigger that sacrifices each created token at the beginning of the next

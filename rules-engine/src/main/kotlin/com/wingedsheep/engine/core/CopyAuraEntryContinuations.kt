@@ -39,9 +39,10 @@ data class EnteringAttackDefenderContinuation(
  * ([com.wingedsheep.sdk.scripting.effects.CreateTokenEffect.devour], CR 702.82) sacrifices as it
  * enters — see [com.wingedsheep.engine.handlers.effects.token.DevourTokenChooser].
  *
- * The token does not exist yet: the resumer sacrifices the picks, appends their count to
- * [EffectContext.entryDevourCounts] and executes [effect] again from the top, asking for the next
- * token or, once every token has its answer, creating them all with their devour counters.
+ * The token does not exist yet: the resumer appends the picks to [EffectContext.entryDevourPicks]
+ * and executes [effect] again from the top, asking for the next token or, once every token has
+ * its answer, creating them all — each token's picks sacrificed as it enters, and the token
+ * entering with its devour counters.
  */
 @Serializable
 data class DevourEnteringTokenContinuation(

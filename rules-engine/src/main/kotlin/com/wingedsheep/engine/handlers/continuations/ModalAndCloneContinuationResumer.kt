@@ -99,27 +99,22 @@ class ModalAndCloneContinuationResumer(
     }
 
     /**
-     * Sacrifice what the controller picked for the next devour token (CR 702.82), record how many
-     * it devoured and run the creating effect again: it asks for the following token, or creates
-     * every token — each entering with its own devour counters — once all are answered.
+     * Record what the controller picked for the next devour token (CR 702.82) and run the creating
+     * effect again: it asks for the following token, or creates every token once all are answered
+     * — sacrificing each token's picks as that token enters, so nothing about the board (the token
+     * count a creature doubler sets, the next token's choices) moves while questions are open.
      */
     private fun resumeDevourEnteringToken(
         state: GameState, continuation: com.wingedsheep.engine.core.DevourEnteringTokenContinuation,
         response: DecisionResponse, checkForMore: CheckForMore,
     ): ExecutionResult {
         if (response !is CardsSelectedResponse) return ExecutionResult.error(state, "Expected card selection response for devour")
-        val (afterSacrifice, sacrificeEvents) = sacrificeForDevour(
-            state, continuation.controllerId, response.selectedCards
-        )
         val context = continuation.context.copy(
-            entryDevourCounts = continuation.context.entryDevourCounts + response.selectedCards.size
+            entryDevourPicks = continuation.context.entryDevourPicks + listOf(response.selectedCards)
         )
-        val result = services.effectExecutorRegistry.execute(afterSacrifice, continuation.effect, context)
-        if (result.outcome is Outcome.Paused) {
-            return ExecutionResult.propagatePause(result.state, sacrificeEvents + result.events)
-        }
+        val result = services.effectExecutorRegistry.execute(state, continuation.effect, context)
         if (result.outcome !is Outcome.Done) return result.toExecutionResult()
-        return checkForMore(result.stateWithOutputsHandedOn(), sacrificeEvents + result.events)
+        return checkForMore(result.stateWithOutputsHandedOn(), result.events)
     }
 
     /**
@@ -1625,7 +1620,7 @@ class ModalAndCloneContinuationResumer(
         val events = mutableListOf<GameEvent>()
 
         // Sacrifice the chosen permanents.
-        val (afterSacrifice, sacrificeEvents) = sacrificeForDevour(newState, controllerId, sacrificed)
+        val (afterSacrifice, sacrificeEvents) = com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements.sacrificeForDevour(newState, services.zones, controllerId, sacrificed)
         newState = afterSacrifice
         events.addAll(sacrificeEvents)
 
@@ -1665,38 +1660,6 @@ class ModalAndCloneContinuationResumer(
     }
 
     /**
-     * Sacrifice the permanents a player chose for a Devour as-enters replacement (CR 702.82,
-     * CR 701.21 — each goes to its owner's graveyard), emitting the sacrifice event and every
-     * zone-change event the moves produce.
-     *
-     * Shared by both devour entry paths — a permanent cast as a spell ([resumeDevourEnters]) and a
-     * token minted from a bare definition ([resumeDevourMintedToken]) — so the two cannot drift
-     * apart on what a devour sacrifice emits.
-     */
-    private fun sacrificeForDevour(
-        state: GameState,
-        controllerId: EntityId,
-        sacrificed: List<EntityId>,
-    ): Pair<GameState, List<GameEvent>> {
-        if (sacrificed.isEmpty()) return state to emptyList()
-        val events = mutableListOf<GameEvent>()
-        val names = sacrificed.map { id ->
-            state.getEntity(id)?.get<CardComponent>()?.name ?: "Unknown"
-        }
-        events.add(
-            com.wingedsheep.engine.core.PermanentsSacrificedEvent(controllerId, sacrificed, names)
-        )
-        var newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
-            .trackPermanentSacrifice(state, sacrificed, controllerId)
-        for (permanentId in sacrificed) {
-            val result = services.zones.moveToZone(newState, permanentId, com.wingedsheep.sdk.core.Zone.GRAVEYARD)
-            newState = result.state
-            events.addAll(result.events)
-        }
-        return newState to events
-    }
-
-    /**
      * Resume after the player selects permanents to sacrifice for Devour on a token minted from a
      * bare card definition — the Momir Basic avatar's random-creature token.
      *
@@ -1721,8 +1684,8 @@ class ModalAndCloneContinuationResumer(
                 state, "Card definition not found: ${continuation.cardDefinitionId}"
             )
 
-        val (afterSacrifice, sacrificeEvents) = sacrificeForDevour(
-            state, continuation.controllerId, response.selectedCards
+        val (afterSacrifice, sacrificeEvents) = com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements.sacrificeForDevour(
+            state, services.zones, continuation.controllerId, response.selectedCards
         )
 
         val minted = com.wingedsheep.engine.handlers.effects.token.TokenFromDefinition.mint(

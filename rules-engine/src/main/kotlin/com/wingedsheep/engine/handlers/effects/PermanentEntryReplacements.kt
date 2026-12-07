@@ -237,6 +237,37 @@ object PermanentEntryReplacements {
         }
     }
 
+    /**
+     * Sacrifice the permanents a player chose for a Devour as-enters replacement (CR 702.82,
+     * CR 701.21 — each goes to its owner's graveyard), emitting the sacrifice event and every
+     * zone-change event the moves produce.
+     *
+     * Shared by every devour entry path — a permanent cast as a spell, a token minted from a bare
+     * definition, and a token created with devour inline — so they cannot drift apart on what a
+     * devour sacrifice emits.
+     */
+    fun sacrificeForDevour(
+        state: GameState,
+        zones: com.wingedsheep.engine.handlers.effects.ZoneTransitionService,
+        controllerId: EntityId,
+        sacrificed: List<EntityId>,
+    ): Pair<GameState, List<GameEvent>> {
+        if (sacrificed.isEmpty()) return state to emptyList()
+        val events = mutableListOf<GameEvent>()
+        val names = sacrificed.map { id ->
+            state.getEntity(id)?.get<CardComponent>()?.name ?: "Unknown"
+        }
+        events.add(com.wingedsheep.engine.core.PermanentsSacrificedEvent(controllerId, sacrificed, names))
+        var newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
+            .trackPermanentSacrifice(state, sacrificed, controllerId)
+        for (permanentId in sacrificed) {
+            val result = zones.moveToZone(newState, permanentId, Zone.GRAVEYARD)
+            newState = result.state
+            events.addAll(result.events)
+        }
+        return newState to events
+    }
+
     fun onEnterRunEffectFor(cardDef: CardDefinition?): OnEnterRun? =
         cardDef?.script?.replacementEffects
             ?.filterIsInstance<OnEnterRun>()

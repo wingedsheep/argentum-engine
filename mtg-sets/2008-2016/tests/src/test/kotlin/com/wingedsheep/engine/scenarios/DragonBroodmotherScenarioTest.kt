@@ -64,7 +64,6 @@ class DragonBroodmotherScenarioTest : ScenarioTestBase() {
             game.selectCards(emptyList()).error shouldBe null
             game.resolveStack()
 
-            val broodmother = game.findPermanent("Dragon Broodmother")!!
             val dragon = game.findPermanent("Dragon Token")!!
             game.state.projectedState.getPower(dragon) shouldBe 1
             game.isInGraveyard(1, "Grizzly Bears") shouldBe false
