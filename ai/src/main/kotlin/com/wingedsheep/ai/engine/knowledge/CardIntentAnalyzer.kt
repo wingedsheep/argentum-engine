@@ -3493,7 +3493,9 @@ object CardIntentAnalyzer {
         // "All damage that would be dealt this turn to you and permanents you control is dealt to
         // enchanted creature instead" (Saving Grace, Gideon's Sacrifice, Glarecaster): a shield over
         // what it protects, the damage soaked by a body chosen for it — a prevention that lands elsewhere.
-        is RedirectNextDamageEffect -> setOf(IntentTag.PROTECTION)
+        // Harm's Way, Jade Monolith, Beacon of Destiny: the same shield keyed to a source chosen on
+        // resolution. What the redirected damage hits is a bonus; the card is bought to stop a hit.
+        is RedirectNextDamageEffect, is RedirectDamageFromChosenSourceEffect -> setOf(IntentTag.PROTECTION)
 
         // "Target creature an opponent controls doesn't untap during its controller's next untap
         // step" (Kefnet's Monument, Barl's Cage): keeps a chosen permanent tapped — the tapper's

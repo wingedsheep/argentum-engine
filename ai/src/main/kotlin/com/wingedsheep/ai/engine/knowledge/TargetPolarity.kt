@@ -194,6 +194,8 @@ import com.wingedsheep.sdk.scripting.effects.ProliferateEffect
 import com.wingedsheep.sdk.scripting.effects.PreventionDirection
 import com.wingedsheep.sdk.scripting.effects.HealDamageEffect
 import com.wingedsheep.sdk.scripting.effects.RegenerateEffect
+import com.wingedsheep.sdk.scripting.effects.RedirectDamageFromChosenSourceEffect
+import com.wingedsheep.sdk.scripting.effects.RedirectNextDamageEffect
 import com.wingedsheep.sdk.scripting.effects.TapUntapCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.TapUntapEffect
 import com.wingedsheep.sdk.scripting.effects.CardSource
@@ -2334,6 +2336,23 @@ object TargetPolarityAnalyzer {
         if (leaf is DrainLifeEffect) return listOfNotNull(
             leaf.from.takeIf { it.isSlot() }?.let { it to TargetPolarity.HARMFUL },
             leaf.to.takeIf { it.isSlot() }?.let { it to TargetPolarity.BENEFICIAL },
+        )
+        // A redirection shield: what it protects is helped, where the damage lands is hurt — "the
+        // next 2 damage that a source of your choice would deal to you and/or permanents you control
+        // this turn is dealt to any target instead" (Harm's Way), "the next time a source of your
+        // choice would deal damage to target creature this turn, that damage is dealt to you
+        // instead" (Jade Monolith), "the next 1 damage that would be dealt to this creature this turn
+        // is dealt to target creature instead" (Zealous Inquisitor). A shield keyed to
+        // one targeted source ("by target attacking creature", Shimian Night Stalker; "by target
+        // sorcery spell", Reverberation) is aimed at a threat: theirs.
+        if (leaf is RedirectDamageFromChosenSourceEffect) return listOfNotNull(
+            leaf.protectedTarget.takeIf { it.isSlot() }?.let { it to TargetPolarity.BENEFICIAL },
+            leaf.redirectTo.takeIf { it.isSlot() }?.let { it to TargetPolarity.HARMFUL },
+        )
+        if (leaf is RedirectNextDamageEffect) return listOfNotNull(
+            *leaf.protectedTargets.filter { it.isSlot() }.map { it to TargetPolarity.BENEFICIAL }.toTypedArray(),
+            leaf.redirectTo.takeIf { it.isSlot() }?.let { it to TargetPolarity.HARMFUL },
+            leaf.fromSource?.takeIf { it.isSlot() }?.let { it to TargetPolarity.HARMFUL },
         )
         // "Target opponent gains control of this Equipment" (Avarice Amulet, Jinxed Idol), "target
         // opponent gains control of target permanent you control" (Harmless Offering): a hand-off

@@ -7477,13 +7477,20 @@ object Effects {
             duration = duration
         )
 
-    /** Choose the source during resolution, independently of the ability's targets. */
+    /**
+     * Choose the source during resolution, independently of the ability's targets, and redirect its
+     * damage to [protectedTarget] (and every permanent matching [protectedFilter]) to [redirectTo]:
+     * its next instance (Beacon of Destiny), or with [amount] the next [amount] damage it would deal
+     * (Harm's Way).
+     */
     fun RedirectDamageFromChosenSource(
         protectedTarget: EffectTarget,
         redirectTo: EffectTarget,
-        duration: Duration = Duration.EndOfTurn
+        duration: Duration = Duration.EndOfTurn,
+        amount: Int? = null,
+        protectedFilter: GameObjectFilter? = null,
     ): Effect = com.wingedsheep.sdk.scripting.effects.RedirectDamageFromChosenSourceEffect(
-        protectedTarget, redirectTo, duration
+        protectedTarget, redirectTo, duration, amount, protectedFilter
     )
 
     /**
