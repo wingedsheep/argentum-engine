@@ -1492,6 +1492,7 @@ Banshee's Blade
 Bant Battlemage
 Bant Charm
 Bant Sojourners
+Bant Sureblade
 Bar the Door
 Bar the Gate
 Barad-dûr
@@ -6426,6 +6427,7 @@ Esper Cormorants
 Esper Origins
 Esper Sentinel	intent: GatedEffect
 Esper Sojourners
+Esper Stormblade
 Esquire of the King
 Essence Anchor
 Essence Backlash
@@ -7045,6 +7047,7 @@ Field of Dreams
 Field of Reality	polarity: Aura>CantBeBlockedBy; polarity: Aura>MoveToZoneEffect
 Field of Ruin
 Field of the Dead
+Fieldmist Borderpost
 Fields of Strife
 Fiend Artisan
 Fiend Binder
@@ -7182,6 +7185,7 @@ Fireslinger
 Firespitter Whelp
 Firestorm Phoenix
 Firewake Sliver
+Firewild Borderpost
 Firewing Phoenix
 Firion, Wild Rose Warrior
 Firja's Retribution
@@ -8859,6 +8863,7 @@ Grist, Voracious Larva
 Gristle Glutton
 Grixis Battlemage
 Grixis Charm
+Grixis Grimblade
 Grixis Sojourners
 Grizzled Angler
 Grizzled Leotau
@@ -10783,6 +10788,7 @@ Jumbo Cactuar
 Jump
 Jump Scare
 Jund Battlemage
+Jund Hackblade
 June, Bounty Hunter
 Jungle Barrier
 Jungle Creeper
@@ -11240,6 +11246,7 @@ Knights' Charge
 Knockout Blow
 Knockout Maneuver
 Knollspine Dragon
+Knotvine Paladin
 Knowledge Pool
 Knowledge Seeker
 Knowledge Vault
@@ -13093,6 +13100,7 @@ Mistral Singer
 Mistrise Village
 Mists of Littjara
 Mistvault Bridge
+Mistvein Borderpost
 Mistwalker
 Mistway Spy
 Misty Knight, Hero for Hire
@@ -13627,6 +13635,7 @@ Navigator's Compass	intent: AddSubtypeEffect; intent: ChooseOptionEffect; polari
 Navigator's Ruin
 Naya Battlemage
 Naya Charm
+Naya Hushblade
 Naya Sojourners
 Nazar, the Velvet Fang
 Nazgûl
@@ -14590,6 +14599,7 @@ Paladin's Shield
 Palani's Hatcher
 Palantír of Orthanc
 Pale Bears
+Pale Recluse
 Pale Rider of Trostad
 Paleoloth
 Palinchron	intent: Pipeline(BattlefieldMatching→?); intent: TapUntapCollectionEffect
@@ -15604,6 +15614,7 @@ Qarsi Deceiver
 Qarsi High Priest
 Qarsi Revenant
 Qarsi Sadist
+Qasali Pridemage
 Qasali Slingers
 Qiqirn Merchant
 Qo'noS
@@ -17184,6 +17195,7 @@ Sanctuary Warden
 Sanctum Custodian
 Sanctum Gargoyle
 Sanctum Lurker
+Sanctum Plowbeast
 Sanctum Seeker
 Sanctum Spirit
 Sanctum Weaver
@@ -22253,6 +22265,7 @@ Valley Floodcaller
 Valley Mightcaller
 Valley Questcaller
 Valley Rally
+Valley Rannet
 Valley Rotcaller
 Valor Singer
 Valor in Akros
@@ -22378,6 +22391,7 @@ Veil of Summer	timing: ForEach>GrantEvasionKeywordEffect; timing: GrantEvasionKe
 Veilborn Ghoul
 Veiled Shade
 Vein Ripper
+Veinfire Borderpost
 Veloheart Bike
 Velomachus Lorehold
 Velvetwing Butterflies
@@ -23371,6 +23385,7 @@ Wildcall
 Wilderland Scrounger
 Wilderness Reclamation
 Wildest Dreams
+Wildfield Borderpost
 Wildfire
 Wildfire Cerberus
 Wildfire Elemental
