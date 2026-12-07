@@ -111,6 +111,24 @@ class GraveyardHateReadingAiTest : ScenarioTestBase() {
             }
         }
 
+        test("a target player's whole graveyard shuffled into their library reads as hate and recursion") {
+            // Quest for Ancient Secrets has no draw beside the shuffle: before, the pipeline read
+            // as nothing at all. Named on an opponent it empties their graveyard; on us, a refill.
+            listOf("Quest for Ancient Secrets", "Cranial Archive").forEach { name ->
+                withClue(name) {
+                    val card = cardRegistry.getCard(name)!!
+                    val tags = intent(name).tags
+                    tags shouldContain IntentTag.GRAVEYARD_HATE
+                    tags shouldContain IntentTag.RECURSION
+                    tags shouldNotContain IntentTag.REMOVAL
+                    val ability = card.script.activatedAbilities.single { it.targetRequirements.isNotEmpty() }
+                    intents.effectTargetPolarities(ability.effect, ability.targetRequirements) shouldBe
+                        listOf(TargetPolarity.BENEFICIAL)
+                    AiReadingAudit.read(card).readFully shouldBe true
+                }
+            }
+        }
+
         test("target cards shuffled from target player's graveyard into their library read either way") {
             val journey = cardRegistry.getCard("Memory's Journey")!!
             val effect = journey.script.spellEffect!!
