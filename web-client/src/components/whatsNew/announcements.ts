@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-zen',
+    date: '2026-12-07',
+    kind: 'set',
+    setCode: 'ZEN',
+    title: 'Zendikar is complete',
+    body:
+      "Adventure on a world where the land itself fights back: landfall creatures that hit harder with every land drop, kicker spells that pay off later in the game, Allies that grow as the party gathers, quests that fill up with counters, and Traps you can spring for a fraction of their cost when an opponent oversteps. Games are fast and aggressive, decided by who hits their land drops.",
+    tryIf: 'fast landfall aggro, kicker spells and cheap tricks that punish your opponent',
+  },
+  {
     id: 'set-wwk',
     date: '2026-12-06',
     kind: 'set',

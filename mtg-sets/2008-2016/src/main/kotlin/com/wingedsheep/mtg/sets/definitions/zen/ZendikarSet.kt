@@ -8,9 +8,9 @@ import com.wingedsheep.sdk.model.Printing
 /**
  * Zendikar (2009)
  *
- * Intentionally incomplete relative to the official set: the cards whose canonical earliest
- * printing is Zendikar, plus `Printing` rows for the reprints it carries and the set's own
- * full-art basic lands.
+ * The first set of the Zendikar block: landfall, kicker, Allies, Traps and quests. Holds the cards
+ * whose canonical earliest printing is Zendikar, plus `Printing` rows for the reprints it carries
+ * and the set's own full-art basic lands.
  *
  * Set Code: ZEN
  * Release Date: 2009-10-02
@@ -22,7 +22,6 @@ object ZendikarSet : MtgSet {
     override val releaseDate = "2009-10-02"
     override val block = "Zendikar"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)
