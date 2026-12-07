@@ -14,9 +14,9 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
  * Whenever this creature or another creature you control with power 5 or greater dies, you may
  * gain 5 life.
  *
- * Mycoid Shepherd is itself a 5-power creature you control, so "this creature or another creature
- * you control with power 5 or greater" is one filtered dies trigger (same shape as Warbeast of
- * Gorgoroth); power is read from last-known information.
+ * Two dies triggers: the power condition qualifies only "another creature", so the Shepherd's own
+ * death triggers whatever its power was (Scryfall ruling 2009-05-01). Another creature's power is
+ * read from last-known information.
  */
 val MycoidShepherd = card("Mycoid Shepherd") {
     manaCost = "{1}{G}{G}{W}"
@@ -28,7 +28,12 @@ val MycoidShepherd = card("Mycoid Shepherd") {
         "you may gain 5 life."
 
     triggeredAbility {
-        trigger = Triggers.a(GameObjectFilter.Creature.youControl().powerAtLeast(5)).dies()
+        trigger = Triggers.self.dies()
+        effect = Effects.May(Effects.GainLife(5))
+    }
+
+    triggeredAbility {
+        trigger = Triggers.another(GameObjectFilter.Creature.youControl().powerAtLeast(5)).dies()
         effect = Effects.May(Effects.GainLife(5))
     }
 

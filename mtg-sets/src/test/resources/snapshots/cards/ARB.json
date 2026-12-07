@@ -1895,11 +1895,30 @@
                 "id": "Mycoid Shepherd:1",
                 "trigger": {
                     "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "GainLife",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 5
+                        }
+                    }
+                }
+            },
+            {
+                "id": "Mycoid Shepherd:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
                     "filter": "creature pow>=5 ctrl:you",
                     "from": "Battlefield",
                     "to": "Graveyard"
                 },
-                "binding": "ANY",
+                "binding": "OTHER",
                 "effect": {
                     "type": "Gated",
                     "gate": "Gate.MayDecide",

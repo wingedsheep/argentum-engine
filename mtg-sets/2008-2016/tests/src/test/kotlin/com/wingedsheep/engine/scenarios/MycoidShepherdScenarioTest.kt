@@ -22,7 +22,8 @@ class MycoidShepherdScenarioTest : ScenarioTestBase() {
         .withCardOnBattlefield(1, "Craw Wurm")
         .withCardOnBattlefield(1, "Grizzly Bears")
         .withCardInHand(1, "Doom Blade")
-        .withLandsOnBattlefield(1, "Swamp", 2)
+        .withCardInHand(1, "Disfigure")
+        .withLandsOnBattlefield(1, "Swamp", 3)
         .withCardInLibrary(1, "Plains")
         .withCardInLibrary(2, "Plains")
         .withActivePlayer(1)
@@ -40,6 +41,14 @@ class MycoidShepherdScenarioTest : ScenarioTestBase() {
     init {
         test("when it dies, you may gain 5 life") {
             val game = build()
+            game.killAndAccept("Mycoid Shepherd")
+            game.getLifeTotal(1) shouldBe 25
+        }
+
+        test("it triggers on its own death even when its power is below 5") {
+            val game = build()
+            game.castSpell(1, "Disfigure", game.findPermanent("Mycoid Shepherd")!!).error shouldBe null
+            game.resolveStack()
             game.killAndAccept("Mycoid Shepherd")
             game.getLifeTotal(1) shouldBe 25
         }
