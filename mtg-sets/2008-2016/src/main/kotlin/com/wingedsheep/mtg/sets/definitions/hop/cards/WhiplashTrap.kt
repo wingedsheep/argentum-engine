@@ -1,4 +1,4 @@
-package com.wingedsheep.mtg.sets.definitions.zen.cards
+package com.wingedsheep.mtg.sets.definitions.hop.cards
 
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.dsl.Conditions
@@ -14,7 +14,7 @@ import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
- * Whiplash Trap (Zendikar #77)
+ * Whiplash Trap (Planechase #16; first printed there, reprinted in Zendikar #77)
  * {3}{U}{U}
  * Instant — Trap
  *
@@ -56,9 +56,9 @@ val WhiplashTrap = card("Whiplash Trap") {
 
     metadata {
         rarity = Rarity.COMMON
-        collectorNumber = "77"
+        collectorNumber = "16"
         artist = "Zoltan Boros & Gabor Szikszai"
-        imageUri = "https://cards.scryfall.io/normal/front/0/a/0a80e6ae-13e0-46f7-baef-5fa7dfcedcec.jpg?1783942157"
+        imageUri = "https://cards.scryfall.io/normal/front/4/9/49ad0d5f-0245-4430-9803-281b1732cb64.jpg?1783942332"
         ruling("2009-10-01", "You may ignore a Trap's alternative cost condition and simply cast it for its normal mana cost. This is true even if its alternative cost condition has been met.")
         ruling("2009-10-01", "Casting a Trap by paying its alternative cost doesn't change its mana cost or mana value. The only difference is the cost you actually pay.")
         ruling("2009-10-01", "Effects that increase or reduce the cost to cast a Trap will apply to whichever cost you chose to pay.")
