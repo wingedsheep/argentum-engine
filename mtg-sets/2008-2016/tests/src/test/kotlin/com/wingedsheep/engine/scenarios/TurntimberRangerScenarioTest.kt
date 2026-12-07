@@ -13,7 +13,7 @@ import io.kotest.matchers.shouldBe
  * control enters, you may create a 2/2 green Wolf creature token. If you do, put a +1/+1 counter
  * on this creature."
  *
- * Proves the "if you do" gate: the counter follows the Wolf, and declining makes neither.
+ * Proves accepting makes a Wolf and puts the counter on the Ranger, and declining makes neither.
  */
 class TurntimberRangerScenarioTest : ScenarioTestBase() {
     private fun TestGame.plusOneCounters(): Int =

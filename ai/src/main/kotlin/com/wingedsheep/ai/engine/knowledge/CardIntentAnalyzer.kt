@@ -865,10 +865,10 @@ object CardIntentAnalyzer {
                         listOf(leaf.copy(target = EffectTarget.PlayerRef(Player.TargetOpponent)))
                     slotOf(leaf.target, requirements) is TargetPlayer ->
                         listOf(leaf.copy(target = EffectTarget.PlayerRef(Player.TargetPlayer)))
-                    // "Target player or planeswalker" (Skullcrack, Unstable Footing's kicker): a clock
-                    // on the player as much as an answer to their planeswalker — read as both.
+                    // "Target player or planeswalker" (Skullcrack, Unstable Footing's kicker): a clock on
+                    // the player. It can't touch a creature, so it is never read as creature removal.
                     slotOf(leaf.target, requirements) is TargetPlayerOrPlaneswalker ->
-                        listOf(leaf, leaf.copy(target = EffectTarget.PlayerRef(Player.TargetPlayer)))
+                        listOf(leaf.copy(target = EffectTarget.PlayerRef(Player.TargetPlayer)))
                     else -> listOf(leaf)
                 }
                 // "Put two -1/-1 counters on target creature you control" (Defiant Greatmaw, Exemplar
