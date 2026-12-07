@@ -2338,7 +2338,6 @@ function GameCardImpl({
                 {showDfc && (
                   <div
                     aria-label={card.currentFace === 'BACK' ? 'Double-faced card, back face up' : 'Double-faced card, front face up'}
-                    title={card.currentFace === 'BACK' ? 'Double-faced card — back face up' : 'Double-faced card — front face up'}
                     style={{
                       backgroundColor: 'rgba(20, 20, 40, 0.9)',
                       color: card.currentFace === 'BACK' ? '#b0b8d0' : '#f0d060',

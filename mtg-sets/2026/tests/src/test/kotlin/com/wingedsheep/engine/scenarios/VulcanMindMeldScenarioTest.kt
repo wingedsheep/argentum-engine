@@ -108,6 +108,10 @@ class VulcanMindMeldScenarioTest : ScenarioTestBase() {
             game.castSpellTargetingPlayer(1, "Vulcan Mind-Meld", targetPlayerNumber = 2).error shouldBe null
             game.resolveStack()
 
+            withClue("the Forest is exiled with a play permission for the caster, so only the land drop stops it") {
+                (forest in game.state.getExile(game.player2Id)) shouldBe true
+                game.state.mayPlayPermissions.single { forest in it.cardIds }.controllerId shouldBe game.player1Id
+            }
             withClue("the land drop was already spent on the Island from hand") {
                 game.execute(PlayLand(game.player1Id, forest)).error shouldNotBe null
             }
