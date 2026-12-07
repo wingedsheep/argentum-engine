@@ -6489,7 +6489,7 @@ Evershrike's Gift
 Everything Pizza
 Evidence Examiner	intent: CollectEvidenceEffect
 Evil Eye of Orms-by-Gore
-Evil Presence	polarity: Aura>SetEnchantedLandType
+Evil Presence
 Evil Reawakened
 Evil Twin
 Evil's Thrall	polarity: mixed(GainControlEffect+GrantKeywordEffect+TapUntapEffect)
@@ -14771,7 +14771,7 @@ Phantasmal Forces
 Phantasmal Form
 Phantasmal Image
 Phantasmal Shieldback
-Phantasmal Terrain	polarity: Aura>SetEnchantedLandTypeFromChosen
+Phantasmal Terrain
 Phantatog
 Phantom Beast
 Phantom Carriage
@@ -17500,7 +17500,7 @@ Sea Scryer
 Sea Serpent
 Sea Spirit
 Sea of Clouds
-Sea's Claim	polarity: Aura>SetEnchantedLandType
+Sea's Claim
 Sea-Dasher Octopus
 Seachrome Coast
 Seacoast Drake
@@ -19210,6 +19210,7 @@ Spread the Sickness
 Spreading Flames
 Spreading Plague
 Spreading Rot
+Spreading Seas
 Spring // Mind
 Spring Cleaning
 Spring Splasher
@@ -20163,7 +20164,7 @@ Tainted Peak
 Tainted Remedy
 Tainted Strike
 Tainted Treats
-Tainted Well	polarity: Aura>DrawCardsEffect; polarity: Aura>SetEnchantedLandType
+Tainted Well
 Tainted Wood
 Taj-Nar Swordsmith
 Tajic, Blade of the Legion
