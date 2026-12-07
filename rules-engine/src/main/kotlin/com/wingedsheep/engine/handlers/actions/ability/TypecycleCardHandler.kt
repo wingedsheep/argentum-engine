@@ -84,8 +84,8 @@ class TypecycleCardHandler(
         val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId)
             ?: return "Card definition not found"
 
-        val variant = findTypecyclingVariant(cardDef)
-            ?: return "This card doesn't have typecycling"
+        val variant = findTypecyclingVariant(cardDef, action.variantIndex)
+            ?: return "This card doesn't have that typecycling ability"
 
         if (action.paymentStrategy is PaymentStrategy.Explicit) {
             for (sourceId in action.paymentStrategy.manaAbilitiesToActivate) {
@@ -112,8 +112,8 @@ class TypecycleCardHandler(
         val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId)
             ?: return ExecutionResult.error(state, "Card definition not found")
 
-        val variant = findTypecyclingVariant(cardDef)
-            ?: return ExecutionResult.error(state, "This card doesn't have typecycling")
+        val variant = findTypecyclingVariant(cardDef, action.variantIndex)
+            ?: return ExecutionResult.error(state, "This card doesn't have that typecycling ability")
 
         var currentState = state
         val events = mutableListOf<GameEvent>()
@@ -269,11 +269,11 @@ class TypecycleCardHandler(
         val description: String
     )
 
-    private fun findTypecyclingVariant(cardDef: com.wingedsheep.sdk.model.CardDefinition): TypecyclingVariant? {
-        val cycling = cardDef.keywordAbilities
-            .filterIsInstance<KeywordAbility.Cycling>()
-            .firstOrNull { it.searchFilter != null }
-            ?: return null
+    private fun findTypecyclingVariant(
+        cardDef: com.wingedsheep.sdk.model.CardDefinition,
+        variantIndex: Int
+    ): TypecyclingVariant? {
+        val cycling = typecyclingAbilities(cardDef).getOrNull(variantIndex) ?: return null
         return TypecyclingVariant(
             cost = cycling.cost,
             searchFilter = cycling.searchFilter!!,
@@ -304,6 +304,13 @@ class TypecycleCardHandler(
     }
 
     companion object {
+        /**
+         * The card's typecycling abilities in printed order — the index a [TypecycleCard]'s
+         * `variantIndex` names. A card may print several (swampcycling and mountaincycling).
+         */
+        fun typecyclingAbilities(cardDef: com.wingedsheep.sdk.model.CardDefinition): List<KeywordAbility.Cycling> =
+            cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Cycling>().filter { it.searchFilter != null }
+
         fun create(services: EngineServices): TypecycleCardHandler {
             return TypecycleCardHandler(
                 services.zones,

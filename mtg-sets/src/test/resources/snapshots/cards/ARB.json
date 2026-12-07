@@ -1285,6 +1285,58 @@
     ]
 }
 
+// Igneous Pouncer
+{
+    "name": "Igneous Pouncer",
+    "manaCost": "{4}{B}{R}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "Haste\nSwampcycling {2}, mountaincycling {2} ({2}, Discard this card: Search your library for a Swamp or Mountain card, reveal it, put it into your hand, then shuffle.)",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 1
+    },
+    "keywords": [
+        "HASTE"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Cycling",
+            "cost": "{2}",
+            "searchFilter": {
+                "cardPredicates": [
+                    {
+                        "type": "HasSubtype",
+                        "subtype": "Swamp"
+                    }
+                ]
+            },
+            "displayPrefix": "Swampcycling"
+        },
+        {
+            "type": "Cycling",
+            "cost": "{2}",
+            "searchFilter": {
+                "cardPredicates": [
+                    {
+                        "type": "HasSubtype",
+                        "subtype": "Mountain"
+                    }
+                ]
+            },
+            "displayPrefix": "Mountaincycling"
+        }
+    ],
+    "metadata": {
+        "collectorNumber": "40",
+        "artist": "Chippy",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/3/83d59b32-d47f-4b05-87eb-58ffb8006fa8.jpg?1783942434"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
+    ]
+}
+
 // Jenara, Asura of War
 {
     "name": "Jenara, Asura of War",
@@ -1329,6 +1381,58 @@
         "WHITE",
         "BLUE",
         "GREEN"
+    ]
+}
+
+// Jhessian Zombies
+{
+    "name": "Jhessian Zombies",
+    "manaCost": "{4}{U}{B}",
+    "typeLine": "Creature — Zombie",
+    "oracleText": "Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)\nIslandcycling {2}, swampcycling {2} ({2}, Discard this card: Search your library for an Island or Swamp card, reveal it, put it into your hand, then shuffle.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 4
+    },
+    "keywords": [
+        "FEAR"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Cycling",
+            "cost": "{2}",
+            "searchFilter": {
+                "cardPredicates": [
+                    {
+                        "type": "HasSubtype",
+                        "subtype": "Island"
+                    }
+                ]
+            },
+            "displayPrefix": "Islandcycling"
+        },
+        {
+            "type": "Cycling",
+            "cost": "{2}",
+            "searchFilter": {
+                "cardPredicates": [
+                    {
+                        "type": "HasSubtype",
+                        "subtype": "Swamp"
+                    }
+                ]
+            },
+            "displayPrefix": "Swampcycling"
+        }
+    ],
+    "metadata": {
+        "collectorNumber": "22",
+        "artist": "Ash Wood",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/4/14d3f7fd-f414-4c17-ad63-c8b39bde301d.jpg?1783942438"
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK"
     ]
 }
 

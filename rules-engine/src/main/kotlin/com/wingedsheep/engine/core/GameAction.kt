@@ -680,13 +680,17 @@ data class SuspendCardFromHand(
  *
  * @property playerId The player typecycling the card
  * @property cardId The card being typecycled
+ * @property variantIndex Which of the card's typecycling abilities to activate, 0-based in printed
+ *   order. A card can carry several (Igneous Pouncer: swampcycling {2} and mountaincycling {2}),
+ *   each its own activated ability the player picks between; a card with one uses 0.
  */
 @Serializable
 @SerialName("TypecycleCard")
 data class TypecycleCard(
     override val playerId: EntityId,
     val cardId: EntityId,
-    val paymentStrategy: PaymentStrategy = PaymentStrategy.AutoPay
+    val paymentStrategy: PaymentStrategy = PaymentStrategy.AutoPay,
+    val variantIndex: Int = 0
 ) : GameAction
 
 // =============================================================================

@@ -2,12 +2,12 @@ package com.wingedsheep.engine.legalactions.enumerators
 
 import com.wingedsheep.engine.core.CycleCard
 import com.wingedsheep.engine.core.TypecycleCard
+import com.wingedsheep.engine.handlers.actions.ability.TypecycleCardHandler
 import com.wingedsheep.engine.legalactions.ActionEnumerator
 import com.wingedsheep.engine.legalactions.EnumerationContext
 import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.mechanics.CyclingGrants
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.sdk.scripting.KeywordAbility
 
 /**
  * Enumerates cycling and typecycling actions for cards in hand.
@@ -34,8 +34,9 @@ class CyclingEnumerator : ActionEnumerator {
             // "sources" (Pithing Needle) forbids it.
             if (context.castPermissionUtils.isActivationForbidden(state, cardId, playerId)) continue
 
-            val typedCycling = cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Cycling>()
-                .firstOrNull { it.searchFilter != null }
+            // Every typecycling ability is its own activated ability (Igneous Pouncer prints
+            // swampcycling and mountaincycling), so each gets its own action.
+            val typedCyclings = TypecycleCardHandler.typecyclingAbilities(cardDef)
 
             // Printed cycling plus any granted to this card in hand (Rhet-Tomb Mystic): one action
             // per distinct cost, since each is its own activated ability the player may choose.
@@ -86,7 +87,7 @@ class CyclingEnumerator : ActionEnumerator {
                 )
             }
 
-            if (typedCycling != null) {
+            typedCyclings.forEachIndexed { variantIndex, typedCycling ->
                 val cost = context.castPermissionUtils.applyActivatedAbilityCostReduction(
                     context.castPermissionUtils.cyclingBaseCost(typedCycling.cost, null, state, playerId),
                     state, cardId, playerId
@@ -101,7 +102,7 @@ class CyclingEnumerator : ActionEnumerator {
                     LegalAction(
                         actionType = "TypecycleCard",
                         description = description,
-                        action = TypecycleCard(playerId, cardId),
+                        action = TypecycleCard(playerId, cardId, variantIndex = variantIndex),
                         affordable = canAfford,
                         manaCostString = cost.toString().ifEmpty { "{0}" },
                         autoTapPreview = autoTapPreview
