@@ -2581,6 +2581,7 @@ const passiveCounterPalette: Record<string, CounterBadgePalette> = {
   FEEDING: { bg: 'rgba(52, 10, 22, 0.95)', border: 'rgba(210, 70, 110, 0.7)', color: '#f0a8bf' },
   ISOLATION: { bg: 'rgba(38, 44, 54, 0.95)', border: 'rgba(200, 215, 235, 0.7)', color: '#dce6f2', glow: 'rgba(200, 215, 235, 0.5)' },
   CRYSTAL: { bg: 'rgba(18, 40, 62, 0.95)', border: 'rgba(130, 205, 245, 0.75)', color: '#c8ecff', glow: 'rgba(130, 205, 245, 0.5)' },
+  EON: { bg: 'rgba(10, 30, 60, 0.95)', border: 'rgba(90, 170, 250, 0.78)', color: '#b0d8ff', glow: 'rgba(90, 170, 250, 0.55)' },
   BLAZE: { bg: 'rgba(64, 20, 8, 0.95)', border: 'rgba(250, 110, 50, 0.78)', color: '#fbb890', glow: 'rgba(250, 110, 50, 0.55)' },
   FILIBUSTER: { bg: 'rgba(22, 34, 58, 0.95)', border: 'rgba(150, 180, 235, 0.75)', color: '#d4e2fb', glow: 'rgba(150, 180, 235, 0.5)' },
   EYEBALL: { bg: 'rgba(40, 52, 30, 0.95)', border: 'rgba(190, 215, 140, 0.72)', color: '#e2efc6', glow: 'rgba(190, 215, 140, 0.45)' },

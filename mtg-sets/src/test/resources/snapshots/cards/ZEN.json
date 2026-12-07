@@ -6536,6 +6536,87 @@
     ]
 }
 
+// Magosi, the Waterveil
+{
+    "name": "Magosi, the Waterveil",
+    "manaCost": "",
+    "typeLine": "Land",
+    "oracleText": "This land enters tapped.\n{T}: Add {U}.\n{U}, {T}: Put an eon counter on this land. Skip your next turn.\n{T}, Remove an eon counter from this land and return it to its owner's hand: Take an extra turn after this one.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Magosi, the Waterveil:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddMana",
+                    "color": "BLUE"
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Magosi, the Waterveil:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{U}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "EON",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        "SkipNextTurn"
+                    ]
+                }
+            },
+            {
+                "id": "Magosi, the Waterveil:3",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomRemoveCounters",
+                                "counterType": "EON",
+                                "self": true
+                            }
+                        },
+                        "CostReturnSelfToHand"
+                    ]
+                },
+                "effect": "TakeExtraTurn"
+            }
+        ],
+        "replacementEffects": [
+            "EntersTapped"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "218",
+        "rarity": "RARE",
+        "artist": "Eric Deschamps",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/c/3c84cf70-4164-47ea-8da1-c0ca1ac132e1.jpg?1783942123"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Makindi Shieldmate
 {
     "name": "Makindi Shieldmate",

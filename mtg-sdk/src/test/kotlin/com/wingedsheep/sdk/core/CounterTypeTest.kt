@@ -58,6 +58,7 @@ class CounterTypeTest : DescribeSpec({
             CounterType.CRYSTAL.printed shouldBe "crystal"
             CounterType.MANIFESTATION.printed shouldBe "manifestation"
             CounterType.BLAZE.printed shouldBe "blaze"
+            CounterType.EON.printed shouldBe "eon"
             CounterType.FILIBUSTER.printed shouldBe "filibuster"
             CounterType.EYEBALL.printed shouldBe "eyeball"
             CounterType.DESPAIR.printed shouldBe "despair"
@@ -138,7 +139,7 @@ class CounterTypeTest : DescribeSpec({
             CounterType.PUPA, CounterType.PHYLACTERY, CounterType.PEACE,
             CounterType.PROMOTION, CounterType.PREY, CounterType.UNITY,
             CounterType.VELOCITY, CounterType.FEEDING, CounterType.ISOLATION,
-            CounterType.CRYSTAL, CounterType.MANIFESTATION, CounterType.BLAZE,
+            CounterType.CRYSTAL, CounterType.MANIFESTATION, CounterType.BLAZE, CounterType.EON,
             CounterType.FILIBUSTER, CounterType.EYEBALL, CounterType.AWAKENING)
 
         /** The values of the retired `object Counters` string constants, verbatim. */

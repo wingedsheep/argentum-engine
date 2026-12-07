@@ -750,6 +750,7 @@ export enum CounterType {
   CRYSTAL = 'CRYSTAL',
   MANIFESTATION = 'MANIFESTATION',
   BLAZE = 'BLAZE',
+  EON = 'EON',
   FILIBUSTER = 'FILIBUSTER',
   EYEBALL = 'EYEBALL',
 }
@@ -933,6 +934,7 @@ export const CounterTypeDisplayNames: Record<CounterType, string> = {
   [CounterType.CRYSTAL]: 'Crystal',
   [CounterType.MANIFESTATION]: 'Manifestation',
   [CounterType.BLAZE]: 'Blaze',
+  [CounterType.EON]: 'Eon',
   [CounterType.FILIBUSTER]: 'Filibuster',
   [CounterType.EYEBALL]: 'Eyeball',
 }
