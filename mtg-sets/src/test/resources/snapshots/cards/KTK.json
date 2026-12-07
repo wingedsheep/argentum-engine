@@ -13108,40 +13108,6 @@
     ]
 }
 
-// Windstorm
-{
-    "name": "Windstorm",
-    "manaCost": "{X}{G}",
-    "typeLine": "Instant",
-    "oracleText": "Windstorm deals X damage to each creature with flying.",
-    "script": {
-        "spellEffect": {
-            "type": "ForEach",
-            "space": {
-                "type": "IterationSpace.Group",
-                "filter": {
-                    "baseFilter": "creature kw:flying"
-                }
-            },
-            "body": {
-                "type": "DealDamage",
-                "amount": "XValue",
-                "target": "IterationEntity"
-            }
-        }
-    },
-    "metadata": {
-        "collectorNumber": "157",
-        "rarity": "UNCOMMON",
-        "artist": "Jonas De Ro",
-        "flavorText": "\"When the last dragon fell, its spirit escaped as a roar into the wind.\" —Temur tale",
-        "imageUri": "https://cards.scryfall.io/normal/front/1/5/154dc31c-ac9d-4b78-b92b-e7bacc532915.jpg?1562782948"
-    },
-    "colorIdentityOverride": [
-        "GREEN"
-    ]
-}
-
 // Wingmate Roc
 {
     "name": "Wingmate Roc",

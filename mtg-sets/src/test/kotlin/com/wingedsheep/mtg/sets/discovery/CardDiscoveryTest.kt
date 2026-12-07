@@ -38,7 +38,7 @@ class CardDiscoveryTest : FunSpec({
         // `SacredFoundryReprint.kt`, `StompingGroundReprint.kt`, `WateryGraveReprint.kt`) plus
         // `VirusBeetleReprint.kt` (canonical relocated to NEO, its earliest printing) and
         // `BombardReprint.kt` (canonical relocated to RIX, likewise). KTK also includes
-        // its DDN debut reprints and Act of Treason (canonical in M10). All should
+        // its DDN debut reprints and Act of Treason and Windstorm (canonicals in M10). All should
         // surface via [findPrintingsIn] without a hand-maintained registry.
         val eoePrintings = CardDiscovery.findPrintingsIn("com.wingedsheep.mtg.sets.definitions.eoe.cards")
         eoePrintings.map { it.name } shouldContainExactlyInAnyOrder listOf(
@@ -68,6 +68,7 @@ class CardDiscoveryTest : FunSpec({
             "Smite the Monstrous",
             "Thousand Winds",
             "Trumpet Blast",
+            "Windstorm",
             "Windswept Heath",
             "Wooded Foothills",
             "Zurgo Helmsmasher",

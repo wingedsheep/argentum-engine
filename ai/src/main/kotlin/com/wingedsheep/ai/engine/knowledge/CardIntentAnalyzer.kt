@@ -2031,7 +2031,15 @@ object CardIntentAnalyzer {
             (leaf as? GatherCardsEffect)
                 ?.takeIf { (it.source as? CardSource.Entity)?.entity == EffectTarget.TriggeringEntity }?.storeAs
         }
-        if (ourGraveyard.isEmpty() && everyGraveyard.isEmpty() && linkedExile.isEmpty() && triggeringCard.isEmpty()) return emptySet()
+        // "Choose up to seven face-up exiled cards you own … put the chosen cards on top of your
+        // library" (Mirror of Fate): our own exile is a stock to bring back too, as our graveyard is —
+        // the cards come home onto our library's top, into our hand or onto our battlefield.
+        val ourExile = leaves.mapNotNullTo(HashSet()) { leaf ->
+            val source = (leaf as? GatherCardsEffect)?.source as? CardSource.FromZone ?: return@mapNotNullTo null
+            leaf.storeAs.takeIf { source.zone == Zone.EXILE && source.player == Player.You }
+        }
+        if (ourGraveyard.isEmpty() && everyGraveyard.isEmpty() && linkedExile.isEmpty() && triggeringCard.isEmpty() &&
+            ourExile.isEmpty()) return emptySet()
         fun closed(seed: MutableSet<String>): Set<String> {
             do {
                 val before = seed.size
@@ -2042,6 +2050,7 @@ object CardIntentAnalyzer {
         val fromGraveyard = closed(ourGraveyard)
         val fromLinkedExile = closed(linkedExile)
         val fromEveryGraveyard = closed(everyGraveyard)
+        val fromOurExile = closed(ourExile)
         val returnsThem = leaves.any { leaf ->
             val move = (leaf as? MoveCollectionEffect)?.takeIf { it.faceDown == null } ?: return@any false
             val to = move.destination as? CardDestination.ToZone ?: return@any false
@@ -2050,6 +2059,8 @@ object CardIntentAnalyzer {
                 // "Put an artifact card from your graveyard on top of your library" (Sequestered
                 // Stash) is a regrowth paid for with the next draw, as the single-card move is.
                 in fromGraveyard -> to.zone == Zone.HAND || to.zone == Zone.BATTLEFIELD ||
+                    (to.zone == Zone.LIBRARY && to.placement == ZonePlacement.Top)
+                in fromOurExile -> to.zone == Zone.HAND || to.zone == Zone.BATTLEFIELD ||
                     (to.zone == Zone.LIBRARY && to.placement == ZonePlacement.Top)
                 // Onto our battlefield under our control only: "each player returns the creature cards from
                 // their graveyard" (Living Death) hands every card back to its owner — a symmetric reset.

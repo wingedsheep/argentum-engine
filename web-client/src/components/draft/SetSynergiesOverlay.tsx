@@ -3914,6 +3914,54 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  M10: {
+    setCode: 'M10',
+    setName: 'Magic 2010',
+    archetypes: [
+      {
+        name: 'Fliers',
+        colors: ['W', 'U'],
+        keyCard: 'Snapping Drake',
+        description: 'Take to the air with Stormfront Pegasus, Griffin Sentinel, Snapping Drake, Wind Drake and Serra Angel, and keep ground attackers out of the way with Pacifism, Ice Cage and Sleep. A tempo deck that races in the sky while the ground stays stalled.',
+      },
+      {
+        name: 'Control',
+        colors: ['U', 'B'],
+        keyCard: 'Doom Blade',
+        description: 'Answer threats with Doom Blade, Assassinate, Deathmark, Essence Scatter and Mind Control, refill with Sign in Blood and Divination, and finish with Consume Spirit or Air Elemental. A patient control deck that wins once the opponent runs out of threats.',
+      },
+      {
+        name: 'Aggro',
+        colors: ['B', 'R'],
+        keyCard: 'Lightning Bolt',
+        description: 'Attack early with Child of Night, Goblin Piker, Raging Goblin and Vampire Aristocrat, and clear blockers with Lightning Bolt, Doom Blade and Seismic Strike before Lava Axe finishes the job. A fast deck that keeps the opponent on the back foot.',
+      },
+      {
+        name: 'Big Creatures',
+        colors: ['R', 'G'],
+        keyCard: 'Enormous Baloth',
+        description: 'Ramp with Llanowar Elves, Borderland Ranger and Rampant Growth into Craw Wurm, Stampeding Rhino and Enormous Baloth, and burn away blockers with Lightning Bolt and Fireball. A stompy midrange deck that wins on the ground.',
+      },
+      {
+        name: 'Go Wide',
+        colors: ['G', 'W'],
+        keyCard: 'Overrun',
+        description: 'Fill the board with efficient bodies like Silvercoat Lion, Elite Vanguard, Centaur Courser and Runeclaw Bear, then push the whole team through with Glorious Charge or Overrun. A go-wide deck whose crowd of creatures outnumbers every blocker.',
+      },
+      {
+        name: 'Burn Tempo',
+        colors: ['U', 'R'],
+        keyCard: 'Prodigal Pyromancer',
+        description: 'Ping with Prodigal Pyromancer and Sparkmage Apprentice, burn with Lightning Bolt and Fireball, and stall with Wall of Frost and Unsummon while fliers chip in. A tempo deck that wins with spells as much as creatures.',
+      },
+      {
+        name: 'Graveyard Value',
+        colors: ['B', 'G'],
+        keyCard: 'Gravedigger',
+        description: 'Trade creatures freely with Deadly Recluse, Giant Spider and Acidic Slime, then get them back with Gravedigger, Disentomb and Rise from the Grave. A grindy midrange deck that gets two uses out of every creature.',
+      },
+    ],
+  },
   M11: {
     setCode: 'M11',
     setName: 'Magic 2011',

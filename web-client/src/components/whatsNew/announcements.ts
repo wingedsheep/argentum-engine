@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-m10',
+    date: '2026-12-07',
+    kind: 'set',
+    setCode: 'M10',
+    title: 'Magic 2010 is complete',
+    body:
+      "The core set that rewrote the rules: Baneslayer Angel, Lightning Bolt, Doom Blade and Fireball sit beside five planeswalkers, Dragons and Demons, and lifelink and deathtouch matter in every combat. Drafts are clean colour-pair decks: fliers in white-blue, ramp into big green creatures, burn-backed aggro in black-red, so it plays cleanly and teaches well.",
+    tryIf: 'classic core-set drafting with clean colour-pair decks',
+  },
+  {
     id: 'set-zen',
     date: '2026-12-07',
     kind: 'set',
