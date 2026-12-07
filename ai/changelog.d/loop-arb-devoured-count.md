@@ -1,1 +1,1 @@
-- #PR Devour creatures (Marrow Chomper, Thorn-Thrash Viashino) now count as sacrifice outlets on the death synergy axis in drafting and deckbuilding
+- #5086 Devour creatures (Marrow Chomper, Thorn-Thrash Viashino) now count as sacrifice outlets on the death synergy axis in drafting and deckbuilding
