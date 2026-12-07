@@ -1,0 +1,161 @@
+{
+  "Acidic Slime": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Assassinate": [
+    "removal",
+    "creature-removal"
+  ],
+  "Blinding Mage": [
+    "removal",
+    "creature-removal"
+  ],
+  "Bogardan Hellkite": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Celestial Purge": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Chandra Nalaar": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Consume Spirit": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Deathmark": [
+    "removal",
+    "creature-removal"
+  ],
+  "Divine Verdict": [
+    "removal",
+    "creature-removal"
+  ],
+  "Doom Blade": [
+    "removal",
+    "creature-removal"
+  ],
+  "Earthquake": [
+    "removal",
+    "creature-removal"
+  ],
+  "Entangling Vines": [
+    "removal",
+    "creature-removal"
+  ],
+  "Excommunicate": [
+    "removal",
+    "creature-removal"
+  ],
+  "Fireball": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Goblin Artillery": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Ice Cage": [
+    "removal",
+    "creature-removal"
+  ],
+  "Ignite Disorder": [
+    "removal",
+    "creature-removal"
+  ],
+  "Lightning Bolt": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Magma Phoenix": [
+    "removal",
+    "creature-removal"
+  ],
+  "Master of the Wild Hunt": [
+    "removal",
+    "creature-removal"
+  ],
+  "Mind Control": [
+    "removal",
+    "creature-removal"
+  ],
+  "Naturalize": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Pacifism": [
+    "removal",
+    "creature-removal"
+  ],
+  "Planar Cleansing": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Polymorph": [
+    "removal",
+    "creature-removal"
+  ],
+  "Prodigal Pyromancer": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Pyroclasm": [
+    "removal",
+    "creature-removal"
+  ],
+  "Rod of Ruin": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Royal Assassin": [
+    "removal",
+    "creature-removal"
+  ],
+  "Seismic Strike": [
+    "removal",
+    "creature-removal"
+  ],
+  "Shatter": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Solemn Offering": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Tempest of Light": [
+    "removal",
+    "enchantment-removal"
+  ],
+  "Tendrils of Corruption": [
+    "removal",
+    "creature-removal"
+  ],
+  "Undead Slayer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Weakness": [
+    "removal",
+    "creature-removal"
+  ]
+}

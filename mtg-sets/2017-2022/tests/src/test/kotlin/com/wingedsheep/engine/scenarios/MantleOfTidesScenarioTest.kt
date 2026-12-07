@@ -6,7 +6,7 @@ import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
-import com.wingedsheep.mtg.sets.definitions.dom.cards.Divination
+import com.wingedsheep.mtg.sets.definitions.m10.cards.Divination
 import com.wingedsheep.mtg.sets.definitions.eld.cards.MantleOfTides
 import com.wingedsheep.mtg.sets.definitions.tsp.cards.ThinkTwice
 import com.wingedsheep.sdk.core.Color

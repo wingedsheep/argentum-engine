@@ -3074,32 +3074,6 @@
     ]
 }
 
-// Divination
-{
-    "name": "Divination",
-    "manaCost": "{2}{U}",
-    "typeLine": "Sorcery",
-    "oracleText": "Draw two cards.",
-    "script": {
-        "spellEffect": {
-            "type": "DrawCards",
-            "count": {
-                "type": "Fixed",
-                "amount": 2
-            }
-        }
-    },
-    "metadata": {
-        "collectorNumber": "52",
-        "artist": "Matt Stewart",
-        "flavorText": "\"Half of your studies will be learning the laws of magic. The other half will be bending them.\" —Naru Meha, master wizard",
-        "imageUri": "https://cards.scryfall.io/normal/front/c/7/c7f9daf0-dbfd-45b2-be35-9c2de9d1a56e.jpg?1562742725"
-    },
-    "colorIdentityOverride": [
-        "BLUE"
-    ]
-}
-
 // Dread Shade
 {
     "name": "Dread Shade",
@@ -8332,44 +8306,6 @@
     },
     "colorIdentityOverride": [
         "BLUE"
-    ]
-}
-
-// Nature's Spiral
-{
-    "name": "Nature's Spiral",
-    "manaCost": "{1}{G}",
-    "typeLine": "Sorcery",
-    "oracleText": "Return target permanent card from your graveyard to your hand.",
-    "script": {
-        "spellEffect": {
-            "type": "MoveToZone",
-            "target": {
-                "type": "BoundVariable",
-                "name": "t0"
-            },
-            "destination": "Hand"
-        },
-        "targetRequirements": [
-            {
-                "type": "TargetObject",
-                "filter": {
-                    "baseFilter": "permanent own:you",
-                    "zone": "Graveyard"
-                },
-                "id": "t0"
-            }
-        ]
-    },
-    "metadata": {
-        "collectorNumber": "175",
-        "rarity": "UNCOMMON",
-        "artist": "Florian de Gesincourt",
-        "flavorText": "\"As Argoth's last defenders fell to Urza's juggernauts, Titania said, 'Nature cannot be destroyed, only changed.'\"",
-        "imageUri": "https://cards.scryfall.io/normal/front/6/6/6666b95e-80de-4bf7-bae6-8a7e991b38ad.jpg?1562736933"
-    },
-    "colorIdentityOverride": [
-        "GREEN"
     ]
 }
 

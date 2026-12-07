@@ -7,7 +7,7 @@ import com.wingedsheep.engine.state.components.battlefield.chosenCardName
 import com.wingedsheep.engine.state.components.battlefield.withCastChoice
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.mtg.sets.definitions.dgm.cards.CouncilOfTheAbsolute
-import com.wingedsheep.mtg.sets.definitions.dom.cards.Divination
+import com.wingedsheep.mtg.sets.definitions.m10.cards.Divination
 import com.wingedsheep.mtg.sets.definitions.inv.cards.Opt
 import com.wingedsheep.mtg.sets.definitions.vis.cards.Inspiration
 import com.wingedsheep.sdk.core.Phase
