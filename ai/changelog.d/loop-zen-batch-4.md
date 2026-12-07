@@ -1,0 +1,1 @@
+- #5069 Reads "target player shuffles their graveyard into their library" (Quest for Ancient Secrets, Cranial Archive, Clear the Mind) as graveyard hate and recursion instead of an unknown effect

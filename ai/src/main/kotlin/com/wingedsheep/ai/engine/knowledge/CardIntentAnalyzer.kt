@@ -1637,6 +1637,7 @@ object CardIntentAnalyzer {
         if (refilledOwnGraveyards(readingLeaves(root)).isNotEmpty()) add(IntentTag.RECURSION)
         addAll(wishTags(root))
         addAll(graveyardExileTags(root))
+        addAll(targetGraveyardShuffleTags(root))
         addAll(libraryExileTags(root))
         addAll(revealUntilMillTags(root))
         addAll(handToBattlefieldTags(root))
@@ -2353,6 +2354,37 @@ object CardIntentAnalyzer {
                 (leaf.destination as? CardDestination.ToZone)?.zone in takenTo
         }
         return if (exiles) setOf(IntentTag.GRAVEYARD_HATE) else emptySet()
+    }
+
+    /**
+     * "Target player shuffles their graveyard into their library" (Quest for Ancient Secrets,
+     * Cranial Archive, Clear the Mind): a target player's whole graveyard gathered and shuffled
+     * into that same player's library. Named on ourselves it is the refill [refilledOwnGraveyards]
+     * reads — [IntentTag.RECURSION]; named on an opponent it takes away every card their
+     * recursion wanted — [IntentTag.GRAVEYARD_HATE], as the per-card spelling reads (Memory's
+     * Journey). "Target opponent shuffles …" is only the hate. Which player to name is
+     * [TargetPolarityAnalyzer]'s refill-slot call.
+     */
+    private fun targetGraveyardShuffleTags(root: Effect): Set<IntentTag> {
+        val leaves = readingLeaves(root)
+        val graveyardOf = HashMap<String, Player>()
+        for (leaf in leaves) {
+            val source = (leaf as? GatherCardsEffect)?.source as? CardSource.FromZone ?: continue
+            if (source.zone == Zone.GRAVEYARD && source.filter == GameObjectFilter.Any &&
+                (source.player == Player.TargetPlayer || source.player == Player.TargetOpponent)
+            ) graveyardOf[leaf.storeAs] = source.player
+        }
+        if (graveyardOf.isEmpty()) return emptySet()
+        val shuffled = leaves.mapNotNullTo(HashSet()) { leaf ->
+            val move = leaf as? MoveCollectionEffect ?: return@mapNotNullTo null
+            val player = graveyardOf[move.from] ?: return@mapNotNullTo null
+            val to = move.destination as? CardDestination.ToZone ?: return@mapNotNullTo null
+            player.takeIf { to.zone == Zone.LIBRARY && to.player == player }
+        }
+        return buildSet {
+            if (shuffled.isNotEmpty()) add(IntentTag.GRAVEYARD_HATE)
+            if (Player.TargetPlayer in shuffled) add(IntentTag.RECURSION)
+        }
     }
 
     /**

@@ -279,6 +279,132 @@
     ]
 }
 
+// Archmage Ascension
+{
+    "name": "Archmage Ascension",
+    "manaCost": "{2}{U}",
+    "typeLine": "Enchantment",
+    "oracleText": "At the beginning of each end step, if you drew two or more cards this turn, you may put a quest counter on this enchantment.\nAs long as this enchantment has six or more quest counters on it, if you would draw a card, you may instead search your library for a card, put that card into your hand, then shuffle.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Archmage Ascension:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AddCounters",
+                        "counterType": "QUEST",
+                        "count": 1,
+                        "target": "Self"
+                    },
+                    "descriptionOverride": "At the beginning of each end step, if you drew two or more cards this turn, you may put a quest counter on this enchantment."
+                },
+                "interveningIf": {
+                    "type": "PlayerDrewCardsThisTurn",
+                    "atLeast": 2
+                },
+                "descriptionOverride": "At the beginning of each end step, if you drew two or more cards this turn, you may put a quest counter on this enchantment."
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "ReplaceDrawWith",
+                "replacementEffect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Library"
+                            },
+                            "storeAs": "searchable",
+                            "search": true
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "searchable",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "found",
+                            "prompt": "Search your library for a card to put into your hand",
+                            "selectedLabel": "Put into your hand"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "found",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            }
+                        },
+                        "ShuffleLibrary",
+                        "EmitLibrarySearchedEvent"
+                    ]
+                },
+                "optional": true,
+                "restrictions": [
+                    {
+                        "type": "Compare",
+                        "left": {
+                            "type": "EntityProperty",
+                            "entity": "Self",
+                            "numericProperty": {
+                                "type": "CounterCount",
+                                "counterType": "QUEST"
+                            }
+                        },
+                        "operator": "GTE",
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 6
+                        }
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "42",
+        "rarity": "RARE",
+        "artist": "Christopher Moeller",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/b/dbfe803d-88d7-4ad2-b3d8-c41c123d8bf3.jpg?1783942166",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "Archmage Ascension's first ability has an \"intervening 'if' clause.\" It won't trigger at all unless you've already drawn two or more cards by the time the end step begins."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If an effect would cause you to draw multiple cards while Archmage Ascension has six or more quest counters on it, each individual draw may be replaced by Archmage Ascension's effect. Process the draws one at a time. Even if you use the reasonable shortcut of finding all of the cards at once and only physically shuffling once, the game will consider you to have searched and shuffled once per card."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If a spell or ability causes you to put cards in your hand without specifically using the word \"draw,\" Archmage Ascension's abilities ignore it."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If two or more replacement effects would apply to a card-drawing event, the player who's drawing the card chooses what order to apply them. It's possible that after applying one of them, the others will no longer be applicable because the player would no longer draw a card. For example, if you control more than one Archmage Ascension with six quest counters on it and you would draw a card, each Archmage Ascension's replacement effect could apply. Once you use one, the rest are no longer applicable."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Arid Mesa
 {
     "name": "Arid Mesa",
@@ -1744,6 +1870,50 @@
     ]
 }
 
+// Cosi's Trickster
+{
+    "name": "Cosi's Trickster",
+    "manaCost": "{U}",
+    "typeLine": "Creature — Merfolk Wizard",
+    "oracleText": "Whenever an opponent shuffles their library, you may put a +1/+1 counter on this creature.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Cosi's Trickster:1",
+                "trigger": {
+                    "type": "ShuffleLibraryEvent",
+                    "player": "EachOpponent"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AddCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "count": 1,
+                        "target": "Self"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "45",
+        "rarity": "RARE",
+        "artist": "Igor Kieryluk",
+        "flavorText": "She watches the chaos created by the Roil, seeking strength in the patterns of anarchy.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/1/e1eb7372-481a-44a6-937d-21430ee02ff9.jpg?1783942165"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Crypt Ripper
 {
     "name": "Crypt Ripper",
@@ -2454,6 +2624,68 @@
     "colorIdentityOverride": [
         "WHITE"
     ]
+}
+
+// Eternity Vessel
+{
+    "name": "Eternity Vessel",
+    "manaCost": "{6}",
+    "typeLine": "Artifact",
+    "oracleText": "This artifact enters with X charge counters on it, where X is your life total.\nLandfall — Whenever a land you control enters, you may have your life total become the number of charge counters on this artifact.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Eternity Vessel:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "land ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "SetLifeTotal",
+                        "amount": {
+                            "type": "EntityProperty",
+                            "entity": "Self",
+                            "numericProperty": {
+                                "type": "CounterCount",
+                                "counterType": "CHARGE"
+                            }
+                        }
+                    },
+                    "descriptionOverride": "Landfall — Whenever a land you control enters, you may have your life total become the number of charge counters on this artifact."
+                },
+                "descriptionOverride": "Landfall — Whenever a land you control enters, you may have your life total become the number of charge counters on this artifact."
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithDynamicCounters",
+                "counterType": "CHARGE",
+                "count": "YourLifeTotal"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "200",
+        "rarity": "MYTHIC",
+        "artist": "John Avon",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/9/a9222e18-41b3-423f-8715-305a0d8fd410.jpg?1783942127",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "Eternity Vessel's landfall ability cares only about how many charge counters are on it, not what its controller's life total was as it entered. The number of charge counters may be changed by other spells and abilities."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "For your life total to become the number of charge counters on Eternity Vessel, you actually gain or lose the necessary amount of life. For example, if your life total is 4 when Eternity Vessel's landfall ability resolves and Eternity Vessel has 12 charge counters on it, the ability will cause you to gain 8 life. Other cards that interact with life gain or life loss will interact with this effect accordingly."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
 }
 
 // Expedition Map
@@ -3249,6 +3481,83 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Gomazoa
+{
+    "name": "Gomazoa",
+    "manaCost": "{2}{U}",
+    "typeLine": "Creature — Jellyfish",
+    "oracleText": "Defender, flying\n{T}: Put this creature and each creature it's blocking on top of their owners' libraries, then those players shuffle.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 3
+    },
+    "keywords": [
+        "DEFENDER",
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Gomazoa:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": "LastKnownCombatPairedWithSource",
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "gathered0",
+                            "filter": "creature attacking",
+                            "storeMatching": "matching1"
+                        },
+                        {
+                            "type": "MoveToZone",
+                            "target": "Self",
+                            "destination": "Library",
+                            "placement": "Shuffled",
+                            "fromZone": "Battlefield"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "matching1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Library",
+                                "placement": "Shuffled"
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "{T}: Put this creature and each creature it's blocking on top of their owners' libraries, then those players shuffle."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "46",
+        "rarity": "UNCOMMON",
+        "artist": "Chippy",
+        "flavorText": "To explorers, \"point man\" is a polite way of saying \"gomazoa fodder.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/1/119d2661-ba22-4901-b89a-a0a8ec25d004.jpg?1783942165",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "Gomazoa's ability can be activated any time its controller has priority. It doesn't need to be blocking any creatures."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If Gomazoa isn't blocking a creature at the time its ability resolves, only Gomazoa is put on top of its owner's library, and only that player shuffles their library."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -5012,6 +5321,90 @@
     ]
 }
 
+// Khalni Gem
+{
+    "name": "Khalni Gem",
+    "manaCost": "{4}",
+    "typeLine": "Artifact",
+    "oracleText": "When this artifact enters, return two lands you control to their owner's hand.\n{T}: Add two mana of any one color.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Khalni Gem:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "filter": "land",
+                                "player": "You"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                }
+                            },
+                            "storeSelected": "selected1",
+                            "prompt": "Return two lands you control to their owner's hand",
+                            "useTargetingUI": true
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "When this artifact enters, return two lands you control to their owner's hand."
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Khalni Gem:2",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddManaOfChoice",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "205",
+        "rarity": "UNCOMMON",
+        "artist": "Franz Vohwinkel",
+        "flavorText": "A fragment of ancient power lost in the heart of Ora Ondar.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/b/8b5f6b2b-8d98-4609-b991-a69523b5a07d.jpg?1783942126",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "If you don't control any lands by the time Khalni Gem's triggered ability resolves, nothing happens. If you control just one, you'll have to return it to its owner's hand. Khalni Gem isn't affected in either case."
+            }
+        ]
+    }
+}
+
 // Khalni Heart Expedition
 {
     "name": "Khalni Heart Expedition",
@@ -5659,6 +6052,213 @@
     ]
 }
 
+// Lethargy Trap
+{
+    "name": "Lethargy Trap",
+    "manaCost": "{3}{U}",
+    "typeLine": "Instant — Trap",
+    "oracleText": "If three or more creatures are attacking, you may pay {U} rather than pay this spell's mana cost.\nAttacking creatures get -3/-0 until end of turn.",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": {
+                "type": "IterationSpace.Group",
+                "filter": {
+                    "baseFilter": "creature attacking"
+                }
+            },
+            "body": {
+                "type": "ModifyStats",
+                "powerModifier": {
+                    "type": "Fixed",
+                    "amount": -3
+                },
+                "toughnessModifier": {
+                    "type": "Fixed",
+                    "amount": 0
+                },
+                "target": "IterationEntity"
+            }
+        },
+        "selfAlternativeCost": {
+            "manaCost": "{U}",
+            "condition": {
+                "type": "Compare",
+                "left": {
+                    "type": "AggregateBattlefield",
+                    "player": "Each",
+                    "filter": "creature attacking"
+                },
+                "operator": "GTE",
+                "right": {
+                    "type": "Fixed",
+                    "amount": 3
+                }
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "51",
+        "artist": "Anthony Francisco",
+        "flavorText": "Suddenly, Zurdi didn't care about treasure, glory, food . . . or the drakes circling above.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/5/351aa3f2-864a-4921-a01c-8712560087bb.jpg",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "You may ignore a Trap's alternative cost condition and simply cast it for its normal mana cost. This is true even if its alternative cost condition has been met."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "Casting a Trap by paying its alternative cost doesn't change its mana cost or mana value. The only difference is the cost you actually pay."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "Effects that increase or reduce the cost to cast a Trap will apply to whichever cost you chose to pay."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Living Tsunami
+{
+    "name": "Living Tsunami",
+    "manaCost": "{2}{U}{U}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "Flying\nAt the beginning of your upkeep, sacrifice this creature unless you return a land you control to its owner's hand.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Living Tsunami:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomReturnToHand",
+                            "filter": "land"
+                        }
+                    },
+                    "suffer": "SacrificeSelf"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "52",
+        "rarity": "UNCOMMON",
+        "artist": "Matt Cavotta",
+        "flavorText": "At low tide it slumbers. At high tide it devours.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/0/107a4e2b-e463-46f3-a431-66ea954ef487.jpg?1783942163"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Lorthos, the Tidemaker
+{
+    "name": "Lorthos, the Tidemaker",
+    "manaCost": "{5}{U}{U}{U}",
+    "typeLine": "Legendary Creature — Octopus",
+    "oracleText": "Whenever Lorthos attacks, you may pay {8}. If you do, tap up to eight target permanents. Those permanents don't untap during their controllers' next untap steps.",
+    "creatureStats": {
+        "power": 8,
+        "toughness": 8
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Lorthos, the Tidemaker:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{8}"
+                        }
+                    },
+                    "then": {
+                        "type": "ForEach",
+                        "space": "IterationSpace.Targets",
+                        "body": {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "TapUntap",
+                                    "target": {
+                                        "type": "ContextTarget",
+                                        "index": 0
+                                    }
+                                },
+                                {
+                                    "type": "GrantKeyword",
+                                    "keyword": "DOESNT_UNTAP",
+                                    "target": {
+                                        "type": "ContextTarget",
+                                        "index": 0
+                                    },
+                                    "duration": "UntilAfterAffectedControllersNextUntap"
+                                }
+                            ]
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "count": 8,
+                    "optional": true,
+                    "filter": {
+                        "baseFilter": "permanent"
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "Whenever Lorthos attacks, you may pay {8}. If you do, tap up to eight target permanents. Those permanents don't untap during their controllers' next untap steps."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "53",
+        "rarity": "MYTHIC",
+        "artist": "Kekai Kotaki",
+        "flavorText": "When Lorthos emerges from his deepwater realm, the tides bow to his will and the coastline cowers in his presence.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/0/60ddf68e-e78e-4709-9c7a-c6e8cbb1f56f.jpg?1783942164",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "You may target any eight (or fewer) permanents. It's okay if any of them are already tapped, and it's okay if any of them are controlled by someone other than the defending player."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If a targeted permanent is untapped at the time its controller's next untap step begins, this ability has no effect on it. It won't apply at some later time when the targeted permanent is tapped."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If an affected permanent changes controllers before its old controller's next untap step, this ability will prevent it from being untapped during its new controller's next untap step."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Lotus Cobra
 {
     "name": "Lotus Cobra",
@@ -5692,6 +6292,78 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Lullmage Mentor
+{
+    "name": "Lullmage Mentor",
+    "manaCost": "{1}{U}{U}",
+    "typeLine": "Creature — Merfolk Wizard",
+    "oracleText": "Whenever a spell or ability you control counters a spell, you may create a 1/1 blue Merfolk creature token.\nTap seven untapped Merfolk you control: Counter target spell.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Lullmage Mentor:1",
+                "trigger": "CounterSpellEvent",
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "CreateToken",
+                        "power": 1,
+                        "toughness": 1,
+                        "colors": [
+                            "BLUE"
+                        ],
+                        "creatureTypes": [
+                            "Merfolk"
+                        ],
+                        "imageUri": "https://cards.scryfall.io/normal/front/f/b/fb1b292b-2da6-4601-9f93-5eb273ce3a50.jpg?1783942178"
+                    }
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Lullmage Mentor:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomTapPermanents",
+                        "count": 7,
+                        "filter": "permanent Merfolk"
+                    }
+                },
+                "effect": "Counter",
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {},
+                            "zone": "Stack"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "Tap seven untapped Merfolk you control: Counter target spell."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "54",
+        "rarity": "RARE",
+        "artist": "Jaime Jones",
+        "flavorText": "\"Many voices are needed to quiet this land.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/3/e34de3df-3236-4281-a043-7583c76d89cc.jpg?1783942163"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -7920,6 +8592,102 @@
     ]
 }
 
+// Quest for Ancient Secrets
+{
+    "name": "Quest for Ancient Secrets",
+    "manaCost": "{U}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever a card is put into your graveyard from anywhere, you may put a quest counter on this enchantment.\nRemove five quest counters from this enchantment and sacrifice it: Target player shuffles their graveyard into their library.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Quest for Ancient Secrets:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "nontoken own:you",
+                    "to": "Graveyard"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AddCounters",
+                        "counterType": "QUEST",
+                        "count": 1,
+                        "target": "Self"
+                    },
+                    "descriptionOverride": "Whenever a card is put into your graveyard from anywhere, you may put a quest counter on this enchantment."
+                },
+                "descriptionOverride": "Whenever a card is put into your graveyard from anywhere, you may put a quest counter on this enchantment."
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Quest for Ancient Secrets:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomRemoveCounters",
+                                "counterType": "QUEST",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 5
+                                },
+                                "self": true
+                            }
+                        },
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Graveyard",
+                                "player": "TargetPlayer"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Library",
+                                "player": "TargetPlayer",
+                                "placement": "Shuffled"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "Remove five quest counters from this enchantment and sacrifice it: Target player shuffles their graveyard into their library."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "59",
+        "rarity": "UNCOMMON",
+        "artist": "Mike Bierek",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/d/0de22b67-968e-49e1-ae96-6dd0ee75cd54.jpg?1783942161"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Quest for Pure Flame
 {
     "name": "Quest for Pure Flame",
@@ -9123,6 +9891,59 @@
     ]
 }
 
+// Seascape Aerialist
+{
+    "name": "Seascape Aerialist",
+    "manaCost": "{4}{U}",
+    "typeLine": "Creature — Merfolk Wizard Ally",
+    "oracleText": "Whenever this creature or another Ally you control enters, you may have Ally creatures you control gain flying until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Seascape Aerialist:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "permanent Ally ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "ForEach",
+                        "space": {
+                            "type": "IterationSpace.Group",
+                            "filter": {
+                                "baseFilter": "creature Ally ctrl:you"
+                            }
+                        },
+                        "body": {
+                            "type": "GrantKeyword",
+                            "keyword": "FLYING",
+                            "target": "IterationEntity"
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "64",
+        "rarity": "UNCOMMON",
+        "artist": "Andrew Robinson",
+        "flavorText": "\"The sky is like another sea. It teems with currents, life, and endless possibility.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/6/3690efc8-de2b-4476-87da-d8ed9572dc84.jpg?1783942161"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Seismic Shudder
 {
     "name": "Seismic Shudder",
@@ -9760,6 +10581,151 @@
         "artist": "Vance Kovacs",
         "flavorText": "\"There's a hole in your plan.\"\n—Noyan Dar, Tazeem lullmage",
         "imageUri": "https://cards.scryfall.io/normal/front/c/b/cb3d3901-e4a6-45ab-a7b5-c65d91e1875e.jpg?1783942160"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Sphinx of Jwar Isle
+{
+    "name": "Sphinx of Jwar Isle",
+    "manaCost": "{4}{U}{U}",
+    "typeLine": "Creature — Sphinx",
+    "oracleText": "Flying\nShroud (This creature can't be the target of spells or abilities.)\nYou may look at the top card of your library any time.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "FLYING",
+        "SHROUD"
+    ],
+    "script": {
+        "staticAbilities": [
+            "LookAtTopOfLibrary"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "68",
+        "rarity": "RARE",
+        "artist": "Justin Sweet",
+        "flavorText": "\"Even if the sphinxes do know the location of every relic, getting one to talk is harder than just searching yourself.\"\n—Sachir, Akoum Expeditionary House",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/0/a0d13a9c-8757-46f4-be83-eb9917a5bbe3.jpg?1783942159",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "Essentially, Sphinx of Jwar Isle lets you play with the top card of your library revealed only to you. Knowing what that card is becomes part of the information you have access to, just like you can look at the cards in your hand. You may look at the top card of your library whenever you want, even if you don't have priority. This action doesn't use the stack."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If the top card of your library changes during the process of casting a spell or activating an ability, you can't look at the new top card until the process of casting the spell or activating the ability ends (all targets are chosen, all costs are paid, and so on)."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Sphinx of Lost Truths
+{
+    "name": "Sphinx of Lost Truths",
+    "manaCost": "{3}{U}{U}",
+    "typeLine": "Creature — Sphinx",
+    "oracleText": "Kicker {1}{U} (You may pay an additional {1}{U} as you cast this spell.)\nFlying\nWhen this creature enters, draw three cards. Then if it wasn't kicked, discard three cards.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 5
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Kicker",
+            "manaCost": "{1}{U}"
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Sphinx of Lost Truths:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 3
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Not",
+                                    "condition": "WasKicked"
+                                }
+                            },
+                            "then": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromZone",
+                                            "zone": "Hand"
+                                        },
+                                        "storeAs": "hand"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "hand",
+                                        "selection": {
+                                            "type": "ChooseExactly",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 3
+                                            }
+                                        },
+                                        "storeSelected": "discarded",
+                                        "prompt": "Choose 3 cards to discard"
+                                    },
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "discarded",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Graveyard"
+                                        },
+                                        "moveType": "Discard"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "69",
+        "rarity": "RARE",
+        "artist": "Shelly Wan",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/9/d97b61b6-bf80-4326-a646-a1985e0b50d7.jpg?1783942160",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "Sphinx of Lost Truths behaves differently than other cards with kicker. Its \"enters\" ability always triggers, and it checks whether it wasn't kicked. When an unkicked Sphinx of Lost Truths enters, you draw three cards, then discard three cards. When a kicked Sphinx of Lost Truths enters, you draw three cards."
+            }
+        ]
     },
     "colorIdentityOverride": [
         "BLUE"
@@ -10492,6 +11458,69 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Trapfinder's Trick
+{
+    "name": "Trapfinder's Trick",
+    "manaCost": "{1}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "Target player reveals their hand and discards all Trap cards.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "RevealHand",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Hand",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "filter": "Trap"
+                    },
+                    "storeAs": "gathered1"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "gathered1",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "moveType": "Discard"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "73",
+        "artist": "Philip Straub",
+        "flavorText": "\"At some point, every trapfinder will lose a hunk of flesh. It's just a question of how much—and whether it'll grow back.\"\n—Arhana, Kazandu trapfinder",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/c/0c9dfda7-c034-478e-a52a-e4a272c7d160.jpg?1783942159"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
