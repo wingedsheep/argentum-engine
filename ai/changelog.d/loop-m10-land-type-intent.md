@@ -1,0 +1,1 @@
+- #5079 The AI reads land-type-setting Auras (Spreading Seas, Phantasmal Terrain, Convincing Mirage) as mana denial and rates them above a blank Aura

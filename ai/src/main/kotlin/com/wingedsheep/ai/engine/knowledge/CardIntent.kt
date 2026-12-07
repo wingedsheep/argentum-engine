@@ -733,6 +733,17 @@ enum class IntentTag {
      * recognised". A symmetric grant ("each player may …") helps the opponent as much and earns none.
      */
     OFF_TURN_PLAY,
+
+    /**
+     * Sets an opponent's land to another land type — Spreading Seas's "enchanted land is an
+     * Island", Phantasmal Terrain's and Convincing Mirage's "enchanted land is the chosen type".
+     * The land loses its other land types and the abilities its rules text gives it (CR 305.7), so
+     * it taps for the wrong colour, and a utility land is stripped. Like a lock it moves no
+     * permanent: its payoff is the colour of mana the opponent no longer has, which no board
+     * simulation sees, so without the tag the static read as "abilities not recognised". The enchant
+     * slot is aimed at an opponent's land by the polarity reader; this tag says what the card is for.
+     */
+    MANA_DENIAL,
 }
 
 /** When a card's payoff happens — the axis the hold policy reasons about. */
