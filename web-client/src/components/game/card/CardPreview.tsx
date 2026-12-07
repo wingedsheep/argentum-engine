@@ -14,7 +14,7 @@ import { useCombatFocusBounds } from '../../combat/combatFocusBounds'
 import { useHasHover } from '@/hooks/useHasHover.ts'
 import { usePreferences } from '@/store/preferencesStore'
 import { ManaCost, AbilityText } from '../../ui/ManaSymbols'
-import { buildActionOptions, handCostRange, playLadderOptions } from '@/utils/actionOptions.ts'
+import { buildActionOptions, handCostRange, playCostRange, playLadderOptions } from '@/utils/actionOptions.ts'
 import { parseManaCost, totalManaNeeded } from '@/utils/manaCost.ts'
 import { castOfferFace } from '@/utils/castFace.ts'
 
@@ -83,10 +83,14 @@ export function CardPreview() {
 
   // The badge on the image: the span of prices for playing the card, anchored on the printed cost so
   // the reduced/increased tint means "cheaper or dearer than the card says" rather than "these two
-  // options differ". Only for cards in hand, where a price is something the player can act on.
+  // options differ". For cards in hand, and for cards the player may play from another zone (exiled
+  // by Vulcan Mind-Meld, a flashback card in the graveyard) — the same cards whose board tile carries
+  // the cost badge, so the preview never shows the printed cost where the tile shows the real price.
   const manaCostInfo = useMemo(() => {
-    if (!isInHand || !card?.manaCost) return null
-    const range = handCostRange(card, actionOptions)
+    if (!card?.manaCost) return null
+    // Outside the hand only an offered play prices the card; `castCost` is a hand-only figure.
+    const range = isInHand ? handCostRange(card, actionOptions) : playCostRange(actionOptions)
+    if (!isInHand && !range) return null
     if (!range) return { cost: card.manaCost, floor: null, isReduced: false, isIncreased: false }
     // Tint judged on the cheapest way to play it — see the matching note in GameCard.
     const printedMana = totalManaNeeded(parseManaCost(card.manaCost))
