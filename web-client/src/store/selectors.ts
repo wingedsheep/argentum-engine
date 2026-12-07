@@ -1094,6 +1094,22 @@ export function useGhostCards(playerId: EntityId | null): readonly ClientCard[] 
       if (playable) ghostCardIds.add(otherTopId)
     }
 
+    // 2c. Cards in *another* player's hand you may play (Sen Triplets' "you may play lands and cast
+    // spells from that player's hand this turn") — the server only offers a cast or land play on a
+    // card there when a permission reaches that hand.
+    for (const zone of gameState.zones) {
+      if (zone.zoneId.zoneType !== ZoneType.HAND || zone.zoneId.ownerId === playerId) continue
+      if (!zone.cardIds || zone.cardIds.length === 0) continue
+      const otherHandCardIds = new Set(zone.cardIds)
+      for (const actionInfo of legalActions) {
+        const action = actionInfo.action
+        if (action.type !== 'CastSpell' && action.type !== 'PlayLand') continue
+        if (!otherHandCardIds.has(action.cardId)) continue
+        if (actionInfo.isAffordable === false) continue
+        ghostCardIds.add(action.cardId)
+      }
+    }
+
     // 3. Exile cards playable via Mind's Desire-like effects
     // Check ALL exile zones because cards like Kheru Spellsnatcher exile opponent's spells
     // (cards stay in their owner's exile zone but are playable by the Spellsnatcher's controller)

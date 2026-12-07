@@ -1492,6 +1492,20 @@ class CastPermissionUtils(
         if (abilityIsManaAbility && !state.manaAbilitySourceAllowed(activatingPlayerId, sourceId, predicateEvaluator)) return true
         val projected = state.projectedState
         val sourceOnBattlefield = sourceId in state.getBattlefield()
+        fun forbids(sa: PlayersCantActivateAbilities, granterId: EntityId, controller: EntityId): Boolean {
+            if (!sa.abilities.covers(abilityIsManaAbility, abilityIsLoyaltyAbility)) return false
+            if (!sourceOnBattlefield && !sa.anyZone) return false
+            if (!affectedPlayerMatches(sa.affected, controller, activatingPlayerId, state, granterId)) return false
+            val condition = sa.condition
+            if (condition != null) {
+                val ctx = EffectContext(sourceId = granterId, controllerId = controller)
+                if (!conditionEvaluator.evaluate(state, condition, ctx)) return false
+            }
+            return predicateEvaluator.matches(
+                state, projected, sourceId, sa.permanentFilter,
+                PredicateContext(controllerId = activatingPlayerId)
+            )
+        }
         for (permanentId in state.getBattlefield()) {
             val container = state.getEntity(permanentId) ?: continue
             if (container.has<FaceDownComponent>()) continue
@@ -1499,25 +1513,20 @@ class CastPermissionUtils(
                 ?.let { cardRegistry.getCard(it.cardDefinitionId) } ?: continue
             for (sa in cardDef.liveStaticAbilities(state, permanentId)) {
                 if (sa !is PlayersCantActivateAbilities) continue
-                if (!sa.abilities.covers(abilityIsManaAbility, abilityIsLoyaltyAbility)) continue
-                if (!sourceOnBattlefield && !sa.anyZone) continue
                 val controller = projected.getController(permanentId)
                     ?: container.get<ControllerComponent>()?.playerId
                     ?: continue
-                if (!affectedPlayerMatches(sa.affected, controller, activatingPlayerId, state, permanentId)) continue
-                val condition = sa.condition
-                if (condition != null) {
-                    val ctx = EffectContext(sourceId = permanentId, controllerId = controller)
-                    if (!conditionEvaluator.evaluate(state, condition, ctx)) continue
-                }
-                if (predicateEvaluator.matches(
-                        state, projected, sourceId, sa.permanentFilter,
-                        PredicateContext(controllerId = activatingPlayerId)
-                    )
-                ) {
-                    return true
-                }
+                if (forbids(sa, permanentId, controller)) return true
             }
+        }
+        // A prohibition granted onto a *player* for a duration — Sen Triplets' "this turn, that
+        // player can't … activate abilities" is `PlayersCantActivateAbilities(affected = You)`
+        // held by the target opponent, so the holder is its "you". Only player-anchored grants are
+        // read here; no card grants this prohibition onto a permanent.
+        for (grant in state.grantedStaticAbilities) {
+            val sa = grant.ability as? PlayersCantActivateAbilities ?: continue
+            if (grant.entityId !in state.turnOrder) continue
+            if (forbids(sa, grant.entityId, grant.entityId)) return true
         }
         return false
     }

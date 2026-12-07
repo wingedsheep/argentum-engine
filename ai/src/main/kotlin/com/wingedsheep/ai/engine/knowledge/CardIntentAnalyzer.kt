@@ -3571,6 +3571,18 @@ object CardIntentAnalyzer {
             else if (ability is PreventActivatedAbilities && StatePredicate.IsSource in ability.filter.statePredicates &&
                 hitsAnotherPermanent(effect.target)
             ) setOf(IntentTag.TAPPER)
+            // Sen Triplets: a turn-long grant onto a target opponent — "that player can't …
+            // activate abilities" (the holder is the static's "you") and "plays with their hand
+            // revealed" — and, to us, "you may play lands and cast spells from that player's hand":
+            // their cards played as ours, read as the extra cards a play-from-top permission is.
+            else if (ability is com.wingedsheep.sdk.scripting.PlayersCantActivateAbilities && ability.affected == Player.You &&
+                bansAnOpponent(effect.target)
+            ) setOf(IntentTag.ACTIVATION_LOCK)
+            else if (ability is com.wingedsheep.sdk.scripting.PlayWithHandRevealed && bansAnOpponent(effect.target)) {
+                setOf(IntentTag.HIDDEN_INFO)
+            } else if (ability is com.wingedsheep.sdk.scripting.PlayFromHandOf && bansAnOpponent(ability.handOwner)) {
+                setOf(IntentTag.DRAW)
+            }
             // An evasion static handed out — "gains \"This creature can't be blocked.\"" (Surge
             // Engine), "can't be blocked by creatures with power 2 or less this turn" (Chomping
             // Kavu) — is the evasion the printed static is.

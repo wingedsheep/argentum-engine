@@ -291,7 +291,10 @@ internal class CastValidator(
         val playerId = action.playerId
         val cardId = action.cardId
         val routes: List<Pair<CastSourceRoute, () -> Boolean>> = listOf(
-            CastSourceRoute.HAND to { cardId in state.getZone(ZoneKey(playerId, Zone.HAND)) },
+            CastSourceRoute.HAND to {
+                cardId in state.getZone(ZoneKey(playerId, Zone.HAND)) ||
+                    com.wingedsheep.engine.legalactions.utils.HandPlayGrants.isInOpenHand(state, playerId, cardId)
+            },
             CastSourceRoute.TOP_OF_LIBRARY to { zoneResolver.isOnTopOfLibraryWithPermission(state, playerId, cardId) },
             CastSourceRoute.EXILE_PERMISSION to { zoneResolver.isInExileWithPlayPermission(state, playerId, cardId) },
             CastSourceRoute.SELF_ZONE_PERMISSION to { zoneResolver.hasMayCastSelfFromZonePermission(state, playerId, cardId, action) },

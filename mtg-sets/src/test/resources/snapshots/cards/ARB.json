@@ -2408,6 +2408,110 @@
     ]
 }
 
+// Sen Triplets
+{
+    "name": "Sen Triplets",
+    "manaCost": "{2}{W}{U}{B}",
+    "typeLine": "Legendary Artifact Creature — Human Wizard",
+    "oracleText": "At the beginning of your upkeep, choose target opponent. This turn, that player can't cast spells or activate abilities and plays with their hand revealed. You may play lands and cast spells from that player's hand this turn.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Sen Triplets:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "CantCastSpells",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "GrantStaticAbility",
+                            "ability": {
+                                "type": "PlayersCantActivateAbilities",
+                                "affected": "You"
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "GrantStaticAbility",
+                            "ability": "PlayWithHandRevealed",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "GrantStaticAbility",
+                            "ability": {
+                                "type": "PlayFromHandOf",
+                                "handOwner": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "target": "Controller"
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetOpponent",
+                    "id": "t0"
+                },
+                "descriptionOverride": "At the beginning of your upkeep, choose target opponent. This turn, that player can't cast spells or activate abilities and plays with their hand revealed. You may play lands and cast spells from that player's hand this turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "109",
+        "rarity": "MYTHIC",
+        "artist": "Greg Staples",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/1/418f8ecb-544b-430c-8ae9-61aaaf2dfba6.jpg?1783942417",
+        "rulings": [
+            {
+                "date": "2020-08-07",
+                "text": "The target opponent can't activate any abilities, including mana abilities."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "Triggered abilities use the word \"when,\" \"whenever,\" or \"at.\" They're often written as \"[Trigger condition], [effect].\" Triggered abilities are unaffected by Sen Triplets."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "Abilities that create replacement effects, such as a permanent entering the battlefield tapped or with counters on it, are unaffected by Sen Triplets. Abilities that apply \"as [this creature] enters the battlefield\" are also replacement effects and are unaffected."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "You can't activate abilities of cards in the target opponent's hand."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "Sen Triplets doesn't allow you to play more than one land during your turn or change when you may cast spells from the target opponent's hand."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE",
+        "BLACK"
+    ]
+}
+
 // Sewn-Eye Drake
 {
     "name": "Sewn-Eye Drake",

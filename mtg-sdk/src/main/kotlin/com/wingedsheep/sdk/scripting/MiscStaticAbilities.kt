@@ -968,6 +968,49 @@ data object PlayersPlayWithHandsRevealed : StaticAbility {
 }
 
 /**
+ * The **holder** plays with their hand revealed (to all players) — "that player plays with their
+ * hand revealed this turn" (Sen Triplets). Visibility-only; it grants no other game effect.
+ *
+ * The self-scoped sibling of [OpponentsPlayWithHandsRevealed] (opens every opponent's hand to its
+ * controller) and [PlayersPlayWithHandsRevealed] (opens every hand to everyone): neither can name
+ * one player's hand, and a resolved effect that reveals a target player's hand for a duration has
+ * nothing else to grant. It is granted onto that player — `Effects.GrantStaticAbility(
+ * PlayWithHandRevealed, target = thatPlayer)` — whose grant then lasts the effect's duration.
+ */
+@SerialName("PlayWithHandRevealed")
+@Serializable
+data object PlayWithHandRevealed : StaticAbility {
+    override val description: String = "You play with your hand revealed."
+}
+
+/**
+ * The holder may play lands and cast spells from [handOwner]'s hand — "You may play lands and
+ * cast spells from that player's hand this turn" (Sen Triplets). The hand sibling of
+ * [PlayFromTopWithAlternativeCost], whose `libraryOwner` names the library it opens the same way.
+ *
+ * Only *where* the card may be played from changes: normal timing and the land-play allowance
+ * still apply (CR 305.2 / 307.1 — the card's ruling: "doesn't allow you to play more than one land
+ * during your turn or change when you may cast spells"), the holder pays every cost and controls
+ * the spell and the permanent it becomes. Abilities of the cards in that hand (cycling, channel)
+ * are not opened to the holder.
+ *
+ * Neither [MayPlayCardsFromExile] (its zones mean the holder's own graveyard/sideboard, or any
+ * exile — a hand is always its owner's) nor [PlayFromTopWithAlternativeCost] (one top card, an
+ * alternative cost) takes another player's whole hand.
+ *
+ * @property handOwner Whose hand opens, read relative to the holder. A granted copy names a target
+ *   player and is pinned to a concrete [EffectTarget.SpecificEntity] when the grant resolves.
+ */
+@SerialName("PlayFromHandOf")
+@Serializable
+data class PlayFromHandOf(
+    val handOwner: EffectTarget,
+) : StaticAbility {
+    override val description: String =
+        "You may play lands and cast spells from ${handOwner.description}'s hand."
+}
+
+/**
  * You may cast this card from specified zones (e.g., graveyard, exile).
  * This is an intrinsic property of the card, checked when the card is in a matching zone.
  * Used for Squee, the Immortal (graveyard + exile).

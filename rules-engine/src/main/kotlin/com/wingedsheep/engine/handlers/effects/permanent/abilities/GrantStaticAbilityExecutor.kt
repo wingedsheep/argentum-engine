@@ -122,6 +122,11 @@ class GrantStaticAbilityExecutor : EffectExecutor<GrantStaticAbilityEffect> {
             val baked = ResolutionFilterBaker.bakePlayer(ability.libraryOwner, context, state)
             if (baked == ability.libraryOwner) ability else ability.copy(libraryOwner = baked)
         }
+        // Sen Triplets: "that player's hand" is the target opponent, fixed as the grant resolves.
+        is com.wingedsheep.sdk.scripting.PlayFromHandOf -> {
+            val baked = ResolutionFilterBaker.bakePlayer(ability.handOwner, context, state)
+            if (baked == ability.handOwner) ability else ability.copy(handOwner = baked)
+        }
         // Vines of Vastwood: "spells and abilities your opponents control can't target that
         // creature this turn" — a lock the caster holds, pinned to the creature the spell targeted.
         // The spell (and its targets) are gone by the time a later spell picks targets.
