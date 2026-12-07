@@ -3,6 +3,7 @@ package com.wingedsheep.ai.engine
 import com.wingedsheep.ai.engine.knowledge.DeckSynergy
 import com.wingedsheep.ai.engine.knowledge.SynergyAxes
 import com.wingedsheep.ai.engine.knowledge.SynergyAxis
+import com.wingedsheep.mtg.sets.definitions.arb.cards.KnotvinePaladin
 import com.wingedsheep.mtg.sets.definitions.roe.cards.PennonBlade
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
@@ -65,6 +66,14 @@ class CreatureCountSynergyAxesTest : FunSpec({
             DynamicAmounts.battlefield(Player.You, GameObjectFilter.Creature, excludeSelf = true).count(), "Test Others"
         )
         SynergyAxes.of(other).rewards shouldContain SynergyAxis.CREATURES_ENTER
+    }
+
+    test("an \"untapped creatures you control\" count (Knotvine Paladin) still reads the wide board") {
+        SynergyAxes.of(KnotvinePaladin).rewards shouldContain SynergyAxis.CREATURES_ENTER
+        val tapped = drawPer(
+            DynamicAmounts.battlefield(Player.You, GameObjectFilter.Creature.tapped()).count(), "Test Tapped Count"
+        )
+        SynergyAxes.of(tapped).rewards shouldNotContain SynergyAxis.CREATURES_ENTER
     }
 
     test("a creature-token count rewards the token makers instead") {
