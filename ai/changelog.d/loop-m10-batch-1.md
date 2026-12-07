@@ -1,3 +1,3 @@
-- #TBD The AI reads a card taken from another player's library onto its battlefield (Sphinx Ambassador) as a free permanent
-- #TBD The AI reads "destroy one of the chosen targets at random" (Capricious Efreet) as removal, harmful to every target, and risks its cheapest own permanent
-- #TBD The AI reads "your opponents play with their hands revealed" (Telepathy, Seer's Vision) as hidden information
+- #5078 The AI reads a card taken from another player's library onto its battlefield (Sphinx Ambassador) as a free permanent
+- #5078 The AI reads "destroy one of the chosen targets at random" (Capricious Efreet) as removal, harmful to every target, and risks its cheapest own permanent
+- #5078 The AI reads "your opponents play with their hands revealed" (Telepathy, Seer's Vision) as hidden information
