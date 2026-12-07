@@ -1098,8 +1098,14 @@ object CardIntentAnalyzer {
                     ?: hostTaxSuffer(leaf)?.let { readingLeaves(it, requirements) } ?: listOf(leaf)
                 is ChooseActionEffect -> punisherChoiceLeaves(leaf, requirements) ?: listOf(leaf)
                 is AnyPlayerMayPayEffect -> opponentOfferLeaves(leaf, requirements) ?: listOf(leaf)
+                // "Tap target creature unless its controller pays 2 life" (Vectis Dominator),
+                // "counter target black spell unless its controller pays {B} or {3}" (Thrull Wizard):
+                // a tax the target's controller pays to buy the target out. Like an opponent's mana
+                // tax, the card is for the suffer; the payment only discounts how often it lands.
                 is PayOrSufferEffect -> opponentPunisherLeaves(leaf, requirements)
-                    ?: hostTaxSuffer(leaf)?.let { readingLeaves(it, requirements) } ?: listOf(leaf)
+                    ?: hostTaxSuffer(leaf)?.let { readingLeaves(it, requirements) }
+                    ?: leaf.suffer.takeIf { leaf.player == EffectTarget.TargetController }?.let { readingLeaves(it, requirements) }
+                    ?: listOf(leaf)
                 else -> listOf(leaf)
             }
         }

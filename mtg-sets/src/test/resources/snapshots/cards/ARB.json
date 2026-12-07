@@ -196,6 +196,181 @@
     ]
 }
 
+// Ardent Plea
+{
+    "name": "Ardent Plea",
+    "manaCost": "{1}{W}{U}",
+    "typeLine": "Enchantment",
+    "oracleText": "Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)\nCascade (When you cast this spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)",
+    "keywords": [
+        "EXALTED",
+        "CASCADE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ardent Plea:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": "Cascade",
+                "descriptionOverride": "Cascade"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "1",
+        "rarity": "UNCOMMON",
+        "artist": "Chippy",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/d/9d521737-ee07-4387-bc07-5ced53db374d.jpg?1783942443"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
+    ]
+}
+
+// Arsenal Thresher
+{
+    "name": "Arsenal Thresher",
+    "manaCost": "{2}{W/B}{U}",
+    "typeLine": "Artifact Creature — Construct",
+    "oracleText": "As this creature enters, you may reveal any number of other artifact cards from your hand. This creature enters with a +1/+1 counter on it for each card revealed this way.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "EntersWithRevealCounters",
+                "filter": "artifact",
+                "countersPerReveal": 1
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "131",
+        "artist": "Ralph Horsley",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/6/f63c72f4-fbce-41c5-a46f-bfe4d1833965.jpg?1783942412"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE",
+        "BLACK"
+    ]
+}
+
+// Aven Mimeomancer
+{
+    "name": "Aven Mimeomancer",
+    "manaCost": "{1}{W}{U}",
+    "typeLine": "Creature — Bird Wizard",
+    "oracleText": "Flying\nAt the beginning of your upkeep, you may put a feather counter on target creature. If you do, that creature has base power and toughness 3/1 and has flying for as long as it has a feather counter on it.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Aven Mimeomancer:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "AddCounters",
+                                "counterType": "FEATHER",
+                                "count": 1,
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            {
+                                "type": "SetBaseStats",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "power": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                },
+                                "toughness": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "duration": {
+                                    "type": "WhileAffectedHasCounter",
+                                    "counterType": "FEATHER"
+                                }
+                            },
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "FLYING",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "duration": {
+                                    "type": "WhileAffectedHasCounter",
+                                    "counterType": "FEATHER"
+                                }
+                            }
+                        ]
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2",
+        "rarity": "RARE",
+        "artist": "Jesper Ejsing",
+        "flavorText": "\"If the skies are our only refuge, I will see all of us take wing.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/9/49876185-e23d-4137-8612-1347da3a1df6.jpg?1783942442",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "The effect from the ability overwrites other effects that set power and/or toughness if and only if those effects existed before the ability resolved. It will not overwrite effects that modify power or toughness (whether from a static ability, counters, or a resolved spell or ability), nor will it overwrite effects that set power and toughness which come into existence after the ability resolves. Effects that switch the creature's power and toughness are always applied after any other power or toughness changing effects, including this one, regardless of the order in which they are created."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "If the second ability affects a creature, it doesn't cause that creature to lose any of its abilities. It just gives that creature flying as well."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "The affected creature remains 3/1 and has flying as long as it has a feather counter on it. The effect continues even if Aven Mimeomancer leaves the battlefield."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "If all feather counters on a creature are moved to a different creature, the ability doesn't follow them. The first creature stops being affected by the ability because it no longer has a feather counter on it. The second creature is not affected by the ability because Aven Mimeomancer didn't target it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
+    ]
+}
+
 // Bant Sojourners
 {
     "name": "Bant Sojourners",
@@ -734,6 +909,86 @@
     ]
 }
 
+// Cloven Casting
+{
+    "name": "Cloven Casting",
+    "manaCost": "{5}{U}{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever you cast a multicolored instant or sorcery spell, you may pay {1}. If you do, copy that spell. You may choose new targets for the copy.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Cloven Casting:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "Or",
+                                "predicates": [
+                                    "IsInstant",
+                                    "IsSorcery"
+                                ]
+                            },
+                            "IsMulticolored"
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{1}"
+                        }
+                    },
+                    "then": {
+                        "type": "CopyTargetSpell",
+                        "target": "TriggeringEntity"
+                    },
+                    "descriptionOverride": "Pay {1}? If you do, copy that spell. You may choose new targets for the copy."
+                },
+                "descriptionOverride": "Whenever you cast a multicolored instant or sorcery spell, you may pay {1}. If you do, copy that spell. You may choose new targets for the copy."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "86",
+        "rarity": "RARE",
+        "artist": "Vance Kovacs",
+        "flavorText": "\"Let us flee to the deep jungle. Our city is no longer safe—and I suspect neither is the fallback retreat.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/6/c62ee3ea-8b85-4b14-87ae-7fca1d98b98b.jpg?1783942423",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "This ability triggers only once for each multicolored instant or sorcery spell you cast. You can't use a single Cloven Casting to copy the same spell twice."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "You can copy the spell that caused Cloven Casting's ability to trigger even if it's been countered by the time that ability resolves."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "The copy will have the same targets as the spell it's copying unless you choose new ones. You may change any number of the targets, including all of them or none of them. The new targets must be legal."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "If a modal spell is copied, the copy will have the same mode as the original."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "Abilities that trigger when a spell is cast (such as this ability or cascade) won't trigger when you create a copy this way."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "RED"
+    ]
+}
+
 // Colossal Might
 {
     "name": "Colossal Might",
@@ -788,6 +1043,77 @@
     "colorIdentityOverride": [
         "RED",
         "GREEN"
+    ]
+}
+
+// Crystallization
+{
+    "name": "Crystallization",
+    "manaCost": "{G/U}{W}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature can't attack or block.\nWhen enchanted creature becomes the target of a spell or ability, exile that creature.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Crystallization:1",
+                "trigger": {
+                    "type": "BecomesTargetEvent",
+                    "targetFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            "IsAttachedToBySource"
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": "TriggeringEntity",
+                    "destination": "Exile"
+                },
+                "descriptionOverride": "When enchanted creature becomes the target of a spell or ability, exile that creature."
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "CantAttack",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "AttachedTo"
+                }
+            },
+            {
+                "type": "CantBlock",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "AttachedTo"
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "144",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/d/cd0e9e1b-bd37-43a7-abd3-4582315a268d.jpg?1783942408",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "When the enchanted creature becomes the target of a spell or ability, Crystallization's last ability will trigger. When that ability resolves, that creature will be exiled, even if Crystallization has left the battlefield or is enchanting a different creature by that time. If Crystallization is still enchanting the same creature, Crystallization will then be put into its owner's graveyard as a state-based action."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "BLUE",
+        "WHITE"
     ]
 }
 
@@ -1316,6 +1642,63 @@
     ]
 }
 
+// Enigma Sphinx
+{
+    "name": "Enigma Sphinx",
+    "manaCost": "{4}{W}{U}{B}",
+    "typeLine": "Artifact Creature — Sphinx",
+    "oracleText": "Flying\nWhen this creature is put into your graveyard from the battlefield, put it into your library third from the top.\nCascade (When you cast this spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING",
+        "CASCADE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Enigma Sphinx:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "own:you",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": "Self",
+                    "destination": "Library",
+                    "fromZone": "Graveyard",
+                    "positionFromTop": {
+                        "type": "Fixed",
+                        "amount": 2
+                    }
+                },
+                "descriptionOverride": "When this creature is put into your graveyard from the battlefield, put it into your library third from the top."
+            },
+            {
+                "id": "Enigma Sphinx:2",
+                "trigger": "CastThisSpellEvent",
+                "effect": "Cascade",
+                "descriptionOverride": "Cascade"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "106",
+        "rarity": "RARE",
+        "artist": "Chris Rahn",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/f/7fcfe9da-4c82-4476-8e83-24297fe5c176.jpg?1783942417"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE",
+        "BLACK"
+    ]
+}
+
 // Enlisted Wurm
 {
     "name": "Enlisted Wurm",
@@ -1546,6 +1929,31 @@
         "WHITE",
         "BLUE",
         "BLACK"
+    ]
+}
+
+// Ethercaste Knight
+{
+    "name": "Ethercaste Knight",
+    "manaCost": "{W}{U}",
+    "typeLine": "Artifact Creature — Human Knight",
+    "oracleText": "Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 3
+    },
+    "keywords": [
+        "EXALTED"
+    ],
+    "metadata": {
+        "collectorNumber": "3",
+        "artist": "Steven Belledin",
+        "flavorText": "\"We coat ourselves in steel every day. What is etherium but the next logical step?\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/9/094a235d-a5b8-434e-b4b0-c982da45a54d.jpg?1783942443"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
     ]
 }
 
@@ -1880,6 +2288,66 @@
     ]
 }
 
+// Finest Hour
+{
+    "name": "Finest Hour",
+    "manaCost": "{2}{G}{W}{U}",
+    "typeLine": "Enchantment",
+    "oracleText": "Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)\nWhenever a creature you control attacks alone, if it's the first combat phase of the turn, untap that creature. After this phase, there is an additional combat phase.",
+    "keywords": [
+        "EXALTED"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Finest Hour:1",
+                "trigger": {
+                    "type": "AttackEvent",
+                    "filter": "creature ctrl:you",
+                    "requires": [
+                        "AttacksAlone"
+                    ]
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "TapUntap",
+                            "target": "TriggeringEntity",
+                            "tap": false
+                        },
+                        "AddCombatPhase"
+                    ]
+                },
+                "interveningIf": "IsFirstCombatPhaseOfTurn",
+                "descriptionOverride": "Whenever a creature you control attacks alone, if it's the first combat phase of the turn, untap that creature. After this phase, there is an additional combat phase."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "126",
+        "rarity": "RARE",
+        "artist": "Michael Komarck",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/3/d3bb726e-e561-4a14-913d-afde1964c64a.jpg?1783942413",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "Finest Hour's second ability has an \"intervening 'if' clause.\" The ability won't trigger at all unless it's the first combat phase of the turn."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "Unlike other similar cards, Finest Hour doesn't create a main phase in between the two combat phases. The second combat phase will begin immediately after the current one ends."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "WHITE",
+        "BLUE"
+    ]
+}
+
 // Firewild Borderpost
 {
     "name": "Firewild Borderpost",
@@ -2077,6 +2545,74 @@
         "BLACK",
         "RED",
         "GREEN"
+    ]
+}
+
+// Glassdust Hulk
+{
+    "name": "Glassdust Hulk",
+    "manaCost": "{3}{W}{U}",
+    "typeLine": "Artifact Creature — Golem",
+    "oracleText": "Whenever another artifact you control enters, this creature gets +1/+1 until end of turn and can't be blocked this turn.\nCycling {W/U} ({W/U}, Discard this card: Draw a card.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 4
+    },
+    "keywordAbilities": [
+        {
+            "type": "Cycling",
+            "cost": "{W/U}"
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Glassdust Hulk:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "artifact ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "OTHER",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ModifyStats",
+                            "powerModifier": {
+                                "type": "Fixed",
+                                "amount": 1
+                            },
+                            "toughnessModifier": {
+                                "type": "Fixed",
+                                "amount": 1
+                            },
+                            "target": "Self"
+                        },
+                        {
+                            "type": "GrantKeyword",
+                            "keyword": "CANT_BE_BLOCKED",
+                            "target": "Self"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "7",
+        "artist": "Franz Vohwinkel",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/9/397e6ff5-f5ee-4963-9942-4aa25f5eb64a.jpg?1783942442",
+        "rulings": [
+            {
+                "date": "2020-08-07",
+                "text": "Once a creature has blocked Glassdust Hulk, resolving its triggered ability won't cause it to become unblocked."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
     ]
 }
 
@@ -3005,6 +3541,62 @@
     "colorIdentityOverride": [
         "BLACK",
         "BLUE"
+    ]
+}
+
+// Knight of New Alara
+{
+    "name": "Knight of New Alara",
+    "manaCost": "{2}{G}{W}",
+    "typeLine": "Creature — Human Knight",
+    "oracleText": "Each other multicolored creature you control gets +1/+1 for each of its colors.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantDynamicStats",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            "IsMulticolored"
+                        ],
+                        "controllerPredicate": "ControlledByYou"
+                    },
+                    "excludeSelf": true
+                },
+                "powerBonus": {
+                    "type": "EntityProperty",
+                    "entity": "AffectedEntity",
+                    "numericProperty": "ColorCount"
+                },
+                "toughnessBonus": {
+                    "type": "EntityProperty",
+                    "entity": "AffectedEntity",
+                    "numericProperty": "ColorCount"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "70",
+        "rarity": "RARE",
+        "artist": "Chris Rahn",
+        "flavorText": "\"I embrace all of Alara, Grixis as much as Bant. Let my former home call me traitor. I do this not for accolades, but because it is right.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/d/0d3fc235-d0d7-41f8-b35a-6e08761f7fa4.jpg?1783942427",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "For example, a white creature gets no bonus. A white and blue creature gets +2/+2. A white, blue, and black creature gets +3/+3, and so on."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "WHITE"
     ]
 }
 
@@ -5010,6 +5602,31 @@
     ]
 }
 
+// Sigiled Behemoth
+{
+    "name": "Sigiled Behemoth",
+    "manaCost": "{4}{G}{W}",
+    "typeLine": "Creature — Beast",
+    "oracleText": "Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 4
+    },
+    "keywords": [
+        "EXALTED"
+    ],
+    "metadata": {
+        "collectorNumber": "79",
+        "artist": "Donato Giancola",
+        "flavorText": "\"Do not mistake a behemoth's assistance for subservience.\"\n—Mayael the Anima",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/0/e0195ee6-c5d9-402e-8339-2caa50c4e46b.jpg?1783942425"
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "WHITE"
+    ]
+}
+
 // Singe-Mind Ogre
 {
     "name": "Singe-Mind Ogre",
@@ -5348,6 +5965,121 @@
     ]
 }
 
+// Sovereigns of Lost Alara
+{
+    "name": "Sovereigns of Lost Alara",
+    "manaCost": "{4}{W}{U}",
+    "typeLine": "Creature — Spirit",
+    "oracleText": "Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)\nWhenever a creature you control attacks alone, you may search your library for an Aura card that could enchant that creature, put it onto the battlefield attached to that creature, then shuffle.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 5
+    },
+    "keywords": [
+        "EXALTED"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Sovereigns of Lost Alara:1",
+                "trigger": {
+                    "type": "AttackEvent",
+                    "filter": "creature ctrl:you",
+                    "requires": [
+                        "AttacksAlone"
+                    ]
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Library",
+                                    "filter": {
+                                        "cardPredicates": [
+                                            "IsEnchantment",
+                                            {
+                                                "type": "HasSubtype",
+                                                "subtype": "Aura"
+                                            },
+                                            {
+                                                "type": "CouldAttachTo",
+                                                "reference": "TriggeringEntity"
+                                            }
+                                        ]
+                                    }
+                                },
+                                "storeAs": "gathered0",
+                                "search": true
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "gathered0",
+                                "selection": {
+                                    "type": "ChooseUpTo",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeSelected": "selected1",
+                                "prompt": "Search for an Aura card that could enchant the attacking creature"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "selected1",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Battlefield"
+                                },
+                                "attachTo": "TriggeringEntity"
+                            },
+                            "ShuffleLibrary",
+                            "EmitLibrarySearchedEvent"
+                        ]
+                    },
+                    "descriptionOverride": "Whenever a creature you control attacks alone, you may search your library for an Aura card that could enchant that creature, put it onto the battlefield attached to that creature, then shuffle."
+                },
+                "descriptionOverride": "Whenever a creature you control attacks alone, you may search your library for an Aura card that could enchant that creature, put it onto the battlefield attached to that creature, then shuffle."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "12",
+        "rarity": "RARE",
+        "artist": "Donato Giancola",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/d/2d2a9e7e-649f-457b-aba7-9c74c2704adf.jpg?1783942440",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "Any Aura card you find with Sovereigns of Lost Alara's second ability must be able to enchant the attacking creature as it currently exists. You need to check the Aura's enchant ability as well as any effects, such as protection, that would make it illegal to attach that Aura to the attacking creature. For example, if the attacking creature were an artifact creature with protection from blue, you could find an Aura with \"enchant artifact,\" but you could not find a blue Aura."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "If the attacking creature has left the battlefield by the time Sovereigns of Lost Alara's second ability resolves, you can't put an Aura onto the battlefield this way. You may still choose to search your library just to shuffle it."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "If you choose to search your library but no applicable Aura card is left in your deck (or you choose not to find one), then nothing enters and you simply shuffle your library."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "The attacking creature is not targeted by either this ability or the Aura, so a creature with shroud can be enchanted this way."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
+    ]
+}
+
 // Spellbound Dragon
 {
     "name": "Spellbound Dragon",
@@ -5618,6 +6350,65 @@
     "colorIdentityOverride": [
         "RED",
         "WHITE"
+    ]
+}
+
+// Tainted Sigil
+{
+    "name": "Tainted Sigil",
+    "manaCost": "{1}{W}{B}",
+    "typeLine": "Artifact",
+    "oracleText": "{T}, Sacrifice this artifact: You gain life equal to the total life lost by all players this turn. (Damage causes loss of life.)",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Tainted Sigil:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        "CostTap",
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "TurnTracking",
+                        "player": "Each",
+                        "tracker": "LIFE_LOST_AMOUNT"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "83",
+        "rarity": "UNCOMMON",
+        "artist": "Chippy",
+        "flavorText": "Sigils corrupted by outsiders do not lose their power, only their purity.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/b/abcf3694-d6b0-459d-8c3a-1532237b487a.jpg?1783942424",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "Tainted Sigil's ability counts the life lost by all players, including you."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "When Tainted Sigil's ability resolves, it checks how much life each player lost over the course of the turn, then it totals that number and you gain that much life in one shot. It doesn't matter how a player lost life or what caused it. It also doesn't matter if Tainted Sigil wasn't on the battlefield when some or all of the life was lost."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "If you lose enough life to lower your life total to 0 or less, you'll lose the game as a state-based actions before you activate Tainted Sigil's ability."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "Tainted Sigil's ability checks only whether life was lost. It doesn't care whether life was also gained. For example, say one player lost 4 life during the turn and no one else lost any, but that same player also gained 6 life that turn. That player has a higher life total than they started the turn with — but Tainted Sigil's ability counts only the life loss, so you'll gain 4 life."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLACK"
     ]
 }
 
@@ -6285,6 +7076,68 @@
     ]
 }
 
+// Vectis Dominator
+{
+    "name": "Vectis Dominator",
+    "manaCost": "{1}{W}{B}",
+    "typeLine": "Artifact Creature — Human Wizard",
+    "oracleText": "{T}: Tap target creature unless its controller pays 2 life.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Vectis Dominator:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomPayLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 2
+                            }
+                        }
+                    },
+                    "suffer": {
+                        "type": "TapUntap",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "player": "TargetController",
+                    "consequenceDescription": "tap that creature"
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{T}: Tap target creature unless its controller pays 2 life."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "84",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "flavorText": "\"I appreciate the artistry of the telemins, but the creatures of the other worlds provide a much more dramatic performance.\"\n—Ennor, mentalist",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/c/1cfb7589-a53e-4580-bd92-641fd4785934.jpg?1783942424"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLACK"
+    ]
+}
+
 // Vedalken Ghoul
 {
     "name": "Vedalken Ghoul",
@@ -6793,5 +7646,73 @@
     "colorIdentityOverride": [
         "BLUE",
         "GREEN"
+    ]
+}
+
+// Zealous Persecution
+{
+    "name": "Zealous Persecution",
+    "manaCost": "{W}{B}",
+    "typeLine": "Instant",
+    "oracleText": "Until end of turn, creatures you control get +1/+1 and creatures your opponents control get -1/-1.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        }
+                    },
+                    "body": {
+                        "type": "ModifyStats",
+                        "powerModifier": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "toughnessModifier": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "target": "IterationEntity"
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature ctrl:opponent"
+                        }
+                    },
+                    "body": {
+                        "type": "ModifyStats",
+                        "powerModifier": {
+                            "type": "Fixed",
+                            "amount": -1
+                        },
+                        "toughnessModifier": {
+                            "type": "Fixed",
+                            "amount": -1
+                        },
+                        "target": "IterationEntity"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "85",
+        "rarity": "UNCOMMON",
+        "artist": "Christopher Moeller",
+        "flavorText": "\"Jharic returned from Grixis changed, a haunted look in her eyes. She destroyed them with an unholy glee that made me shudder.\"\n—Knight-Captain Wyhorn",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/7/07d8ae46-14ec-4878-ba8a-a47d4508c6d7.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLACK"
     ]
 }

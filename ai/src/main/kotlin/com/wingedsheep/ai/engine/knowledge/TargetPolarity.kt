@@ -613,9 +613,18 @@ object TargetPolarityAnalyzer {
         // "Put an awakening counter on each of them. Each of those lands is an 8/8 … for as long as
         // it has an awakening counter on it" (Liege of the Tangle): a counter an animation of the
         // same target lasts as long as ([Duration.WhileAffectedHasCounter]) is that animation's
-        // lease, not a second thing done to the target — the animation alone reads the slot.
-        val leases = targetLeaves(effect).filterIsInstance<BecomeCreatureEffect>().mapNotNullTo(HashSet()) { animate ->
-            (animate.duration as? Duration.WhileAffectedHasCounter)?.let { it.counterType to animate.target }
+        // lease, not a second thing done to the target — the animation alone reads the slot. So is a
+        // base P/T or keyword the target keeps while it bears the counter ("put a feather counter on
+        // target creature … that creature has base power and toughness 3/1 and has flying for as long
+        // as it has a feather counter on it", Aven Mimeomancer): what the counter leases reads the slot.
+        val leases = targetLeaves(effect).mapNotNullTo(HashSet()) { leaf ->
+            val (duration, leased) = when (leaf) {
+                is BecomeCreatureEffect -> leaf.duration to leaf.target
+                is SetBaseStatsEffect -> leaf.duration to leaf.target
+                is GrantKeywordEffect -> leaf.duration to leaf.target
+                else -> return@mapNotNullTo null
+            }
+            (duration as? Duration.WhileAffectedHasCounter)?.let { it.counterType to leased }
         }
         for (leaf in targetLeaves(effect)) {
             if (blinks.any { it === leaf }) continue
@@ -1258,6 +1267,11 @@ object TargetPolarityAnalyzer {
             // "Unless an opponent pays {2}, gain control of target artifact" (Scarwood Bandits): an
             // opponent's tax on our payoff. Paid or not, the slots are the suffer's, read as it reads them.
             leaf is PayOrSufferEffect && leaf.player.isAnOpponent() -> readings(leaf.suffer).takeIf { it.isNotEmpty() }
+            // "Tap target creature unless its controller pays 2 life" (Vectis Dominator), "counter
+            // target black spell unless its controller pays {B} or {3}" (Thrull Wizard): the target's
+            // controller buys the target out of the suffer, so paid or not the suffer is what is done
+            // to the target — its slots read as the suffer reads them.
+            leaf is PayOrSufferEffect && leaf.player == EffectTarget.TargetController -> readings(leaf.suffer).takeIf { it.isNotEmpty() }
             leaf is ChooseActionEffect && !EffectWalker.choosesOwnBranch(leaf) && leaf.player.isSlot() ->
                 leaf.choices.flatMap { readings(it.effect) }.takeIf { hurts(it, leaf.player) }
             else -> null
@@ -2277,6 +2291,10 @@ object TargetPolarityAnalyzer {
         is CounterEffect ->
             if (leaf.targetSource == CounterTargetSource.Chosen) TargetPolarity.HARMFUL else null
         is ExileTargetSpellEffect -> TargetPolarity.HARMFUL
+        // "Counter target black spell unless its controller pays {B} or {3}" (Thrull Wizard): the
+        // spell's controller buys it out of the suffer, so the slot reads as the suffer's own does.
+        is PayOrSufferEffect -> if (leaf.player != EffectTarget.TargetController) null else
+            targetLeaves(leaf.suffer).mapNotNull(::implicitTargetPolarity).distinct().singleOrNull()
         // "Return target spell to its owner's hand" (Failure, Reprieve, Hullbreaker Horror): the
         // spell is undone and its mana spent for nothing — a tempo counter, only worth aiming at
         // an opposing spell.
