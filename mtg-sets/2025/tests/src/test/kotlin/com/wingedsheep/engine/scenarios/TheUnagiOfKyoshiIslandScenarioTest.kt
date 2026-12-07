@@ -5,7 +5,7 @@ import com.wingedsheep.engine.core.SelectManaSourcesDecision
 import com.wingedsheep.engine.state.components.battlefield.DamageComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
-import com.wingedsheep.mtg.sets.definitions.dom.cards.Divination
+import com.wingedsheep.mtg.sets.definitions.m10.cards.Divination
 import com.wingedsheep.mtg.sets.definitions.tla.cards.TheUnagiOfKyoshiIsland
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword

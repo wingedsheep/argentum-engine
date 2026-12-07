@@ -49,6 +49,64 @@
     ]
 }
 
+// Acolyte of Xathrid
+{
+    "name": "Acolyte of Xathrid",
+    "manaCost": "{B}",
+    "typeLine": "Creature — Human Cleric",
+    "oracleText": "{1}{B}, {T}: Target player loses 1 life.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Acolyte of Xathrid:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}{B}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "LoseLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "83",
+        "artist": "Chris Rahn",
+        "flavorText": "Like all priests, she gives her blessings only to those truly worthy of them.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/b/4b0b14d4-41de-42ac-9894-77bbcebaabfc.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Act of Treason
 {
     "name": "Act of Treason",
@@ -555,6 +613,80 @@
     ]
 }
 
+// Bramble Creeper
+{
+    "name": "Bramble Creeper",
+    "manaCost": "{4}{G}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "Whenever this creature attacks, it gets +5/+0 until end of turn.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Bramble Creeper:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 5
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "171",
+        "artist": "Carl Critchlow",
+        "flavorText": "\"I've seen the fully grown ones tear a baloth to gory ribbons in seconds.\"\n—Kivi, thornberry harvester",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/4/74148e2e-ac21-414a-9b6c-410988d7fdd0.jpg"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Burst of Speed
+{
+    "name": "Burst of Speed",
+    "manaCost": "{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Creatures you control gain haste until end of turn. (They can attack and {T} even if they just came under your control.)",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": {
+                "type": "IterationSpace.Group",
+                "filter": {
+                    "baseFilter": "creature ctrl:you"
+                }
+            },
+            "body": {
+                "type": "GrantKeyword",
+                "keyword": "HASTE",
+                "target": "IterationEntity"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "129",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "flavorText": "Great generals inspire by example. Goblin chieftains inspire by electrifying the barracks.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/c/dc8c7aa0-2067-4513-a658-ed866279e671.jpg"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Captain of the Watch
 {
     "name": "Captain of the Watch",
@@ -869,6 +1001,75 @@
     ]
 }
 
+// Disorient
+{
+    "name": "Disorient",
+    "manaCost": "{3}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Target creature gets -7/-0 until end of turn.",
+    "script": {
+        "spellEffect": {
+            "type": "ModifyStats",
+            "powerModifier": {
+                "type": "Fixed",
+                "amount": -7
+            },
+            "toughnessModifier": {
+                "type": "Fixed",
+                "amount": 0
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "48",
+        "artist": "John Matson",
+        "flavorText": "\"If it has a brain, even a primitive one, we can most surely scramble it.\"\n—Garild, merfolk mage",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/7/17965a3c-92b4-4f01-b076-e40c567eed33.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Divination
+{
+    "name": "Divination",
+    "manaCost": "{2}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "Draw two cards.",
+    "script": {
+        "spellEffect": {
+            "type": "DrawCards",
+            "count": {
+                "type": "Fixed",
+                "amount": 2
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "49",
+        "artist": "Howard Lyon",
+        "flavorText": "\"The key to unlocking this puzzle is within you.\"\n—Doriel, mentor of Mistral Isle",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/1/3102cec9-1cdc-4946-a2dd-caf04eaa8b97.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Divine Verdict
 {
     "name": "Divine Verdict",
@@ -1170,6 +1371,43 @@
     ]
 }
 
+// Dread Warlock
+{
+    "name": "Dread Warlock",
+    "manaCost": "{1}{B}{B}",
+    "typeLine": "Creature — Human Wizard Warlock",
+    "oracleText": "This creature can't be blocked except by black creatures.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "CantBeBlockedExceptBy",
+                "blockerFilter": {
+                    "cardPredicates": [
+                        "IsCreature",
+                        {
+                            "type": "HasColor",
+                            "color": "BLACK"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "94",
+        "artist": "Daarken",
+        "flavorText": "\"I don't know who to pity more: those who flee from my presence or the damned who can withstand it.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/f/4f964660-c2db-4995-bb16-65383362cf19.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Drowned Catacomb
 {
     "name": "Drowned Catacomb",
@@ -1307,6 +1545,61 @@
     ]
 }
 
+// Emerald Oryx
+{
+    "name": "Emerald Oryx",
+    "manaCost": "{3}{G}",
+    "typeLine": "Creature — Antelope",
+    "oracleText": "Forestwalk (This creature can't be blocked as long as defending player controls a Forest.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "keywords": [
+        "FORESTWALK"
+    ],
+    "metadata": {
+        "collectorNumber": "179",
+        "artist": "Daren Bader",
+        "flavorText": "After the oryx dies, its flesh returns to the earth, but its emerald bones remain as a tribute to the forest.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/0/10bf14b5-31d0-42e3-a319-2622b489f7c4.jpg"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Entangling Vines
+{
+    "name": "Entangling Vines",
+    "manaCost": "{3}{G}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant tapped creature\nEnchanted creature doesn't untap during its controller's untap step.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "DOESNT_UNTAP"
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature tapped"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "181",
+        "artist": "Thomas M. Baxa",
+        "flavorText": "Every living thing has roots in nature. Sometimes nature gets its roots into you.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/7/f717a468-696c-4a84-b943-75046138f2bf.jpg"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Essence Scatter
 {
     "name": "Essence Scatter",
@@ -1382,6 +1675,69 @@
     "colorIdentityOverride": [
         "RED"
     ]
+}
+
+// Gargoyle Castle
+{
+    "name": "Gargoyle Castle",
+    "manaCost": "",
+    "typeLine": "Land",
+    "oracleText": "{T}: Add {C}.\n{5}, {T}, Sacrifice this land: Create a 3/4 colorless Gargoyle artifact creature token with flying.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Gargoyle Castle:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddColorlessMana",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Gargoyle Castle:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{5}"
+                            }
+                        },
+                        "CostTap",
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 3,
+                    "toughness": 4,
+                    "colors": [],
+                    "creatureTypes": [
+                        "Gargoyle"
+                    ],
+                    "keywords": [
+                        "FLYING"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/a/f/af3aa149-00fa-4932-b004-f64c8b5d3ca7.jpg?1783942345",
+                    "artifactToken": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "225",
+        "rarity": "RARE",
+        "artist": "Paul Bonner",
+        "flavorText": "Most knew of the tower's wizard and gargoyle. Few realized which was guardian and which was master.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/b/ab512e43-894e-40af-ab8a-f33f258dd885.jpg"
+    }
 }
 
 // Glacial Fortress
@@ -1662,6 +2018,47 @@
     "colorIdentityOverride": []
 }
 
+// Great Sable Stag
+{
+    "name": "Great Sable Stag",
+    "manaCost": "{1}{G}{G}",
+    "typeLine": "Creature — Elk",
+    "oracleText": "This spell can't be countered.\nProtection from blue and from black (This creature can't be blocked, targeted, dealt damage, or enchanted by anything blue or black.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywordAbilities": [
+        {
+            "type": "Protection",
+            "scope": {
+                "type": "ProtectionScope.Color",
+                "color": "BLUE"
+            }
+        },
+        {
+            "type": "Protection",
+            "scope": {
+                "type": "ProtectionScope.Color",
+                "color": "BLACK"
+            }
+        }
+    ],
+    "script": {
+        "cantBeCountered": true
+    },
+    "metadata": {
+        "collectorNumber": "186",
+        "rarity": "RARE",
+        "artist": "Matt Cavotta",
+        "flavorText": "Ineffable and incorruptible.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/5/451c8a79-1e8a-437d-836f-31155914c551.jpg"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Griffin Sentinel
 {
     "name": "Griffin Sentinel",
@@ -1888,6 +2285,55 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Kalonian Behemoth
+{
+    "name": "Kalonian Behemoth",
+    "manaCost": "{5}{G}{G}",
+    "typeLine": "Creature — Beast",
+    "oracleText": "Shroud (This creature can't be the target of spells or abilities.)",
+    "creatureStats": {
+        "power": 9,
+        "toughness": 9
+    },
+    "keywords": [
+        "SHROUD"
+    ],
+    "metadata": {
+        "collectorNumber": "188",
+        "rarity": "RARE",
+        "artist": "Daarken",
+        "flavorText": "\"Do not fire upon it—it is bad luck. And a waste of arrows.\"\n—Alera Benath, Kalonian ranger",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/7/77064471-d0c1-4988-8c47-f767bf9635f3.jpg"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Kelinore Bat
+{
+    "name": "Kelinore Bat",
+    "manaCost": "{2}{B}",
+    "typeLine": "Creature — Bat",
+    "oracleText": "Flying",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "metadata": {
+        "collectorNumber": "101",
+        "artist": "Dave Kendall",
+        "flavorText": "The nesting bats of Kelinore sleep soundly while the sun passes, nestled among their grisly collections.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/4/542b3ec9-7800-4dea-bf39-b51a11b58339.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -2222,6 +2668,30 @@
     ]
 }
 
+// Mist Leopard
+{
+    "name": "Mist Leopard",
+    "manaCost": "{3}{G}",
+    "typeLine": "Creature — Cat",
+    "oracleText": "Shroud (This creature can't be the target of spells or abilities.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "keywords": [
+        "SHROUD"
+    ],
+    "metadata": {
+        "collectorNumber": "193",
+        "artist": "John Matson",
+        "flavorText": "\"I can't claim to hunt all creatures. There are some things in the jungle that simply can't be hunted.\"\n—Garruk Wildspeaker",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/f/3f3a26c7-e028-4741-803d-6384925b8500.jpg"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Mold Adder
 {
     "name": "Mold Adder",
@@ -2277,6 +2747,44 @@
         "artist": "Matt Cavotta",
         "flavorText": "The more you struggle against its coils, the tighter they get.",
         "imageUri": "https://cards.scryfall.io/normal/front/a/2/a216a729-6283-4c2b-90fe-ec8f3b9c570f.jpg?1782715707"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Nature's Spiral
+{
+    "name": "Nature's Spiral",
+    "manaCost": "{1}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Return target permanent card from your graveyard to your hand.",
+    "script": {
+        "spellEffect": {
+            "type": "MoveToZone",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "destination": "Hand"
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "permanent own:you",
+                    "zone": "Graveyard"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "196",
+        "rarity": "UNCOMMON",
+        "artist": "Terese Nielsen",
+        "flavorText": "Like nature, the fern spirals back on itself, eternally seeking its own center.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/9/59f9d732-c112-4a80-8b28-a9f036e9b04a.jpg"
     },
     "colorIdentityOverride": [
         "GREEN"
@@ -2535,6 +3043,43 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Rhox Pikemaster
+{
+    "name": "Rhox Pikemaster",
+    "manaCost": "{2}{W}{W}",
+    "typeLine": "Creature — Rhino Soldier",
+    "oracleText": "First strike (This creature deals combat damage before creatures without first strike.)\nOther Soldier creatures you control have first strike.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "FIRST_STRIKE"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "FIRST_STRIKE",
+                "filter": {
+                    "baseFilter": "creature Soldier ctrl:you",
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "26",
+        "rarity": "UNCOMMON",
+        "artist": "Steve Prescott",
+        "flavorText": "When the rhoxes charge, everyone else knows which way to run.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/3/b3684a28-e819-4909-912e-dec4a9cf1b11.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -2831,6 +3376,53 @@
     ]
 }
 
+// Serpent of the Endless Sea
+{
+    "name": "Serpent of the Endless Sea",
+    "manaCost": "{4}{U}",
+    "typeLine": "Creature — Serpent",
+    "oracleText": "Serpent of the Endless Sea's power and toughness are each equal to the number of Islands you control.\nThis creature can't attack unless defending player controls an Island.",
+    "creatureStats": {
+        "power": {
+            "type": "Dynamic",
+            "source": {
+                "type": "AggregateBattlefield",
+                "player": "You",
+                "filter": "land Island"
+            }
+        },
+        "toughness": {
+            "type": "Dynamic",
+            "source": {
+                "type": "AggregateBattlefield",
+                "player": "You",
+                "filter": "land Island"
+            }
+        }
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "CantAttackUnless",
+                "condition": {
+                    "type": "Exists",
+                    "player": "DefendingPlayer",
+                    "zone": "Battlefield",
+                    "filter": "land Island"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "70",
+        "artist": "Kieran Yanner",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/5/f525d734-7e19-4c1e-a5c2-097b718df7c4.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Siege Mastodon
 {
     "name": "Siege Mastodon",
@@ -3087,6 +3679,52 @@
     ]
 }
 
+// Soul Bleed
+{
+    "name": "Soul Bleed",
+    "manaCost": "{2}{B}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nAt the beginning of the upkeep of enchanted creature's controller, that player loses 1 life.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Soul Bleed:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ATTACHED",
+                "effect": {
+                    "type": "LoseLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": "TriggeringPlayer"
+                    }
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "113",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "flavorText": "Whether the end comes swift or slow, it always comes too soon.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/4/54800a5a-33fe-4291-a7b4-a1eb256dfa8f.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Stampeding Rhino
 {
     "name": "Stampeding Rhino",
@@ -3257,6 +3895,53 @@
     ]
 }
 
+// Vampire Aristocrat
+{
+    "name": "Vampire Aristocrat",
+    "manaCost": "{2}{B}",
+    "typeLine": "Creature — Vampire Rogue Noble",
+    "oracleText": "Sacrifice a creature: This creature gets +2/+2 until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Vampire Aristocrat:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomSacrifice",
+                        "filter": "creature"
+                    }
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "117",
+        "artist": "Austin Hsu",
+        "flavorText": "\"I admit, I am a creature of the city. The sights, the nightly excitement, the abundance of fine drink . . .\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/b/9bac0b9c-0077-44c8-8982-4e7b7e7ad398.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Vampire Nocturnus
 {
     "name": "Vampire Nocturnus",
@@ -3372,6 +4057,148 @@
     ]
 }
 
+// Veteran Armorsmith
+{
+    "name": "Veteran Armorsmith",
+    "manaCost": "{W}{W}",
+    "typeLine": "Creature — Human Soldier",
+    "oracleText": "Other Soldier creatures you control get +0/+1.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 0,
+                "toughnessBonus": 1,
+                "filter": {
+                    "baseFilter": "creature Soldier ctrl:you",
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "38",
+        "artist": "Michael Komarck",
+        "flavorText": "\"Courage is a proud and gleaming shield. It does not bend or hide from sight. To fight with courage, we must forge in steel.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/2/42f506b5-2e24-47fd-a41e-1e834ce48cd1.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Veteran Swordsmith
+{
+    "name": "Veteran Swordsmith",
+    "manaCost": "{2}{W}",
+    "typeLine": "Creature — Human Soldier",
+    "oracleText": "Other Soldier creatures you control get +1/+0.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 1,
+                "toughnessBonus": 0,
+                "filter": {
+                    "baseFilter": "creature Soldier ctrl:you",
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "39",
+        "artist": "Michael Komarck",
+        "flavorText": "\"Truth is a straight, keen edge. There are no soft angles or rounded edges. To fight for truth, we must forge in steel.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/5/c50e0950-e1ef-4c5c-b758-e707ef026d54.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Viashino Spearhunter
+{
+    "name": "Viashino Spearhunter",
+    "manaCost": "{2}{R}",
+    "typeLine": "Creature — Lizard Warrior",
+    "oracleText": "First strike (This creature deals combat damage before creatures without first strike.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "FIRST_STRIKE"
+    ],
+    "metadata": {
+        "collectorNumber": "161",
+        "artist": "Carl Critchlow",
+        "flavorText": "Viashino lack the majesty of their draconic ancestors, but they lash out with equal rage and twice the spite.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/3/232226ab-918c-49b6-9f5b-fa0e0a1ba1d3.jpg"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Wall of Faith
+{
+    "name": "Wall of Faith",
+    "manaCost": "{3}{W}",
+    "typeLine": "Creature — Wall",
+    "oracleText": "Defender (This creature can't attack.)\n{W}: This creature gets +0/+1 until end of turn.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 5
+    },
+    "keywords": [
+        "DEFENDER"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Wall of Faith:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{W}"
+                    }
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "40",
+        "artist": "Martina Pilcerova",
+        "flavorText": "\"This is a fine suit, armorsmith. I will be safe from harm. If only you could forge rings to mail the rest of my people . . .\"\n—Lord Hilneth",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/5/05f30f77-75ea-4145-a4a1-106cc547f482.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Wall of Frost
 {
     "name": "Wall of Frost",
@@ -3446,6 +4273,57 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Yawning Fissure
+{
+    "name": "Yawning Fissure",
+    "manaCost": "{4}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Each opponent sacrifices a land of their choice.",
+    "script": {
+        "spellEffect": {
+            "type": "ForceSacrifice",
+            "filter": "land",
+            "target": {
+                "type": "PlayerRef",
+                "player": "EachOpponent"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "164",
+        "artist": "Véronique Meignaud",
+        "flavorText": "The mapmaker scowled. He sighed, unrolled his parchment, and painted a large black blob where the Eternal Meadow was once marked.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/a/fa364a1c-14e4-4dda-aa1f-edb879a64a2d.jpg"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Zephyr Sprite
+{
+    "name": "Zephyr Sprite",
+    "manaCost": "{U}",
+    "typeLine": "Creature — Faerie",
+    "oracleText": "Flying",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "metadata": {
+        "collectorNumber": "82",
+        "artist": "Kev Walker",
+        "flavorText": "\"I've never understood why so many beings lumber around on the ground. There are three dimensions, yet they use only two.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/2/b256f91a-e797-41d7-82a6-3dcd691bbeed.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 

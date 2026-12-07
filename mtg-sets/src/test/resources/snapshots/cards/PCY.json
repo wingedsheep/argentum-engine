@@ -821,6 +821,47 @@
     ]
 }
 
+// Panic Attack
+{
+    "name": "Panic Attack",
+    "manaCost": "{2}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Up to three target creatures can't block this turn.",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": "IterationSpace.Targets",
+            "body": {
+                "type": "CantBlockTargetCreatures",
+                "target": {
+                    "type": "ContextTarget",
+                    "index": 0
+                }
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "count": 3,
+                "optional": true,
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "98",
+        "artist": "Mike Ploog",
+        "flavorText": "Sometimes everyone decides to go for help at the same time.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/9/89ec751c-08b5-4afb-bc08-8b2735b24f59.jpg"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Pit Raptor
 {
     "name": "Pit Raptor",

@@ -1,4 +1,4 @@
-package com.wingedsheep.mtg.sets.definitions.dom.cards
+package com.wingedsheep.mtg.sets.definitions.m10.cards
 
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.card
@@ -29,9 +29,9 @@ val NaturesSpiral = card("Nature's Spiral") {
 
     metadata {
         rarity = Rarity.UNCOMMON
-        collectorNumber = "175"
-        artist = "Florian de Gesincourt"
-        flavorText = "\"As Argoth's last defenders fell to Urza's juggernauts, Titania said, 'Nature cannot be destroyed, only changed.'\""
-        imageUri = "https://cards.scryfall.io/normal/front/6/6/6666b95e-80de-4bf7-bae6-8a7e991b38ad.jpg?1562736933"
+        collectorNumber = "196"
+        artist = "Terese Nielsen"
+        flavorText = "Like nature, the fern spirals back on itself, eternally seeking its own center."
+        imageUri = "https://cards.scryfall.io/normal/front/5/9/59f9d732-c112-4a80-8b28-a9f036e9b04a.jpg"
     }
 }
