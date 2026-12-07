@@ -133,6 +133,7 @@ import com.wingedsheep.sdk.scripting.effects.SacrificeTargetEffect
 import com.wingedsheep.sdk.scripting.effects.SetBaseStatsEffect
 import com.wingedsheep.sdk.scripting.effects.SetCreatureSubtypesEffect
 import com.wingedsheep.sdk.scripting.effects.SetLifeTotalEffect
+import com.wingedsheep.sdk.scripting.effects.SkipNextTurnEffect
 import com.wingedsheep.sdk.scripting.effects.SkipStepOrPhaseEffect
 import com.wingedsheep.sdk.scripting.effects.SkipUntapEffect
 import com.wingedsheep.sdk.scripting.effects.ScryEffect
@@ -728,6 +729,10 @@ object AiReadingAudit {
                 // Damage confined to our creatures is a drawback, not offensive removal.
                 // Polarity still reads the harm; simulation prices the damaged board.
                 (leaf is DealDamageEffect && TargetPolarityAnalyzer.targetsOwnSide(leaf.target, reqs)) ||
+                // "Skip your next turn" (Meditate, Magosi, the Waterveil's eon counter) is the price of
+                // what it rides with; an opponent's skip reads as an extra turn (CardIntentAnalyzer).
+                (leaf is SkipNextTurnEffect &&
+                    (leaf.target == EffectTarget.Controller || leaf.target == EffectTarget.PlayerRef(Player.You))) ||
                 // So are harmful counters confined to our creatures (Defiant Greatmaw's two -1/-1).
                 (leaf is AddCountersEffect && CardIntentAnalyzer.harmsOwnTarget(leaf.counterType, leaf.target, reqs)) ||
                 (leaf is AddDynamicCountersEffect && CardIntentAnalyzer.harmsOwnTarget(leaf.counterType, leaf.target, reqs)) ||

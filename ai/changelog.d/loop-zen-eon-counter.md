@@ -1,0 +1,1 @@
+- #5071 Reads "skip your next turn" as the price of what it rides with (Magosi, the Waterveil, Meditate), and an opponent skipping their next turn (Ral Zarek, Guest Lecturer) as an extra turn for us

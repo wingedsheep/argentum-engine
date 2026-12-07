@@ -1049,6 +1049,13 @@ value class CounterType(val name: String) {
         val BLAZE = CounterType("BLAZE")
 
         /**
+         * Eon counter (ZEN — Magosi, the Waterveil). Passive store with no inherent rule: the land's
+         * "{U}, {T}: Put an eon counter on this land. Skip your next turn." banks one, and removing one
+         * (with returning the land to hand) is the cost of its extra-turn ability.
+         */
+        val EON = CounterType("EON")
+
+        /**
          * Filibuster counter (RTR — Azor's Elocutors). Passive tally with no inherent rule: the
          * creature's upkeep trigger adds one and wins the game at five, and each source that deals
          * damage to its controller removes one.
@@ -1242,6 +1249,7 @@ value class CounterType(val name: String) {
             CRYSTAL,
             MANIFESTATION,
             BLAZE,
+            EON,
             FILIBUSTER,
             EYEBALL,
         )

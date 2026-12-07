@@ -3297,6 +3297,11 @@ object CardIntentAnalyzer {
         // "Take an extra turn after this one": a whole turn for its controller, or for the player it
         // targets, who is the controller whenever it is cast to be played.
         is TakeExtraTurnEffect -> if (takesTheTurnOurselves(effect.target)) setOf(IntentTag.EXTRA_TURN) else emptySet()
+        // "Target opponent skips their next turn" (Ral Zarek, Guest Lecturer): a turn the opponent
+        // loses is one more of ours before theirs — an extra turn by another name. Our own skip
+        // (Meditate, Magosi, the Waterveil's eon counter) is the price of what it rides with, and
+        // [com.wingedsheep.ai.audit.AiReadingAudit] reads it as needing no intent.
+        is SkipNextTurnEffect -> if (bansAnOpponent(effect.target)) setOf(IntentTag.EXTRA_TURN) else emptySet()
         // "After this phase, there is an additional combat phase" (Relentless Assault, Aurelia),
         // "after the second main phase this turn" (World at War): phases are only ever added to the
         // active player's turn, so the extra attack is always the caster's own.
