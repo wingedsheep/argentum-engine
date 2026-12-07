@@ -5653,6 +5653,9 @@ object CardIntentAnalyzer {
                 pattern.to != Zone.BATTLEFIELD && pattern.from != Zone.BATTLEFIELD
 
             is EventPattern.DoorUnlockedEvent -> false
+            // "When you cast this spell" (cascade on Stormcaller's Boon) fires once, from the
+            // stack, before the permanent ever reaches the battlefield.
+            is EventPattern.CastThisSpellEvent -> false
             else -> true
         }
     }
