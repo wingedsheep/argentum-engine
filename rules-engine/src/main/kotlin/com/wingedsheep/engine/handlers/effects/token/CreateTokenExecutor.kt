@@ -451,6 +451,9 @@ class CreateTokenExecutor(
             // Devour's counters: multiplier × what this token sacrificed as it entered, placed
             // through the enters-with path so Hardened Scales and the counter trackers apply.
             if (devour != null && devoured > 0) {
+                newState = newState.updateEntity(tokenId) {
+                    it.with(com.wingedsheep.engine.state.components.battlefield.DevouredComponent(devoured))
+                }
                 val (devourState, events) = EntersWithReplacements.placeEntryCounters(
                     newState, tokenId, devour.counterType, devoured * devour.multiplier, tokenControllerId, tokenName,
                     predicateEvaluator = amountEvaluator.predicates, replacementSourceState = state

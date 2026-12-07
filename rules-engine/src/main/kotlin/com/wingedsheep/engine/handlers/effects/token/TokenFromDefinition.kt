@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.handlers.effects.token
 
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.state.components.battlefield.DevouredComponent
 import com.wingedsheep.engine.core.suspendForDecision
 import com.wingedsheep.engine.core.CardEntityFactory
 import com.wingedsheep.engine.core.DecisionContext
@@ -72,13 +73,13 @@ import com.wingedsheep.sdk.scripting.EntersWithDevour
 object TokenFromDefinition {
 
     /**
-     * @param devourCounters counters already earned by a Devour as-enters replacement (CR 702.82),
+     * @param devoured how many permanents a Devour as-enters replacement (CR 702.82) sacrificed,
      *   or `null` when devour has not been resolved yet. Devour asks its question *before* the
      *   token exists rather than after: a devour creature is typically a 0/0 (Famished Worldsire),
      *   so placing the token first and counting the sacrifices afterwards would leave a 0/0 on the
      *   battlefield across a player decision for state-based actions to bin. The first call
      *   therefore pauses on [DevourMintedTokenContinuation], and its resumer calls back in with
-     *   the multiplied count — placed alongside the token's printed enters-with counters, before
+     *   the sacrificed count — placed alongside the token's printed enters-with counters, before
      *   its ETB triggers can see it. A definition with no devour never pauses and this stays null.
      */
     fun mint(
@@ -87,14 +88,14 @@ object TokenFromDefinition {
         controllerId: EntityId,
         cardRegistry: CardRegistry,
         staticAbilityHandler: StaticAbilityHandler? = null,
-        devourCounters: Int? = null,
+        devoured: Int? = null,
         predicateEvaluator: PredicateEvaluator
     ): EffectResult {
         // A battlefield-entry replacement sends the token elsewhere instead (Hallowed Moonlight).
         // Judged first, on the token as it would enter: a token that never enters asks no
         // as-enters question (devour) and fires no ETB trigger. Skipped on the devour resume,
         // which was only reached because the token wasn't diverted.
-        val unplaced = if (devourCounters == null) {
+        val unplaced = if (devoured == null) {
             buildUnplaced(state, cardDef, controllerId, cardRegistry, staticAbilityHandler, predicateEvaluator)
         } else null
         if (unplaced != null) {
@@ -104,10 +105,10 @@ object TokenFromDefinition {
         }
 
         // As-enters: Devour (CR 702.82) and its variants, raised before the token is minted — see
-        // [devourCounters]. Skipped when the controller has nothing to sacrifice; devour then just
+        // [devoured]. Skipped when the controller has nothing to sacrifice; devour then just
         // adds no counters, which is also what choosing zero permanents does (CR 702.82a).
         val devour = cardDef.script.replacementEffects.filterIsInstance<EntersWithDevour>().firstOrNull()
-        if (devourCounters == null && devour != null) {
+        if (devoured == null && devour != null) {
             val candidates = PermanentEntryReplacements.devourSacrificeCandidates(
                 state, controllerId, devour, enteringId = null,
                 predicateEvaluator = predicateEvaluator
@@ -181,9 +182,10 @@ object TokenFromDefinition {
         // As-enters: the Devour counters earned by the sacrifice made before the mint. Routed
         // through the same helper as the printed enters-with counters so placement modifiers
         // (Hardened Scales, Solemnity) and the "a counter was placed this turn" tracker apply.
-        if (devour != null && devourCounters != null && devourCounters > 0) {
+        if (devour != null && devoured != null && devoured > 0) {
+            newState = newState.updateEntity(tokenId) { it.with(DevouredComponent(devoured)) }
             val (devourState, devourEvents) = EntersWithReplacements.placeEntryCounters(
-                newState, tokenId, devour.counterType, devourCounters, controllerId, cardDef.name,
+                newState, tokenId, devour.counterType, devoured * devour.multiplier, controllerId, cardDef.name,
                 predicateEvaluator = predicateEvaluator
             )
             newState = devourState

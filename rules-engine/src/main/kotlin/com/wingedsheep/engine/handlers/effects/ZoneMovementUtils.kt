@@ -656,6 +656,8 @@ object ZoneMovementUtils {
             // The number chosen as it entered (Nameless Race) belongs to *this* object; one
             // that leaves and returns chooses afresh as it enters (CR 400.7).
             .without<com.wingedsheep.engine.state.components.battlefield.EnteredWithValueComponent>()
+            // So does how many it devoured as it entered (CR 702.82b).
+            .without<com.wingedsheep.engine.state.components.battlefield.DevouredComponent>()
             // Likewise the accumulating "dealt damage to these players/planeswalkers this
             // game" memory (The Fallen): what comes back is a new object (CR 400.7).
             // ZoneTransitionService re-attaches it off the battlefield as last-known info.

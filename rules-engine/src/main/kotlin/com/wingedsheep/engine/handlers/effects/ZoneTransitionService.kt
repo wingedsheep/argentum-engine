@@ -977,6 +977,10 @@ class ZoneTransitionService(
             // the players it attacked lose if the Angel is removed in response.
             val preStripAttackRecord = newState.getEntity(entityId)
                 ?.get<com.wingedsheep.engine.state.components.combat.TimesAttackedThisTurnComponent>()
+            // And how many it devoured: Marrow Chomper's enters trigger still counts them if the
+            // Chomper is gone by the time the trigger resolves (CR 608.2h).
+            val preStripDevoured = newState.getEntity(entityId)
+                ?.get<com.wingedsheep.engine.state.components.battlefield.DevouredComponent>()
 
             // An exchanged text box ends with the object (CR 400.7). Before the copy revert, which
             // would otherwise carry the exchanged text onto the restored identity.
@@ -1048,6 +1052,9 @@ class ZoneTransitionService(
             if (preStripAttackRecord != null && actualDestZone != Zone.BATTLEFIELD) {
                 newState = newState.updateEntity(entityId) { c -> c.with(preStripAttackRecord) }
             }
+            if (preStripDevoured != null && actualDestZone != Zone.BATTLEFIELD) {
+                newState = newState.updateEntity(entityId) { c -> c.with(preStripDevoured) }
+            }
         } else {
             // Any further zone change makes a new object (CR 400.7): information about the old
             // battlefield incarnation must not survive it. No-op when the component is absent.
@@ -1059,6 +1066,7 @@ class ZoneTransitionService(
                 c.without<LastKnownPermanentComponent>()
                     .without<com.wingedsheep.engine.state.components.battlefield.DealtDamageToThisGameComponent>()
                     .without<com.wingedsheep.engine.state.components.combat.TimesAttackedThisTurnComponent>()
+                    .without<com.wingedsheep.engine.state.components.battlefield.DevouredComponent>()
                     .without<CountersComponent>()
             }
         }

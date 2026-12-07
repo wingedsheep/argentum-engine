@@ -2044,6 +2044,12 @@ class DynamicAmountEvaluator(
                     ?.get<com.wingedsheep.engine.state.components.battlefield.EnteredWithValueComponent>()
                     ?.value ?: 0
 
+            // How many it devoured as it entered (CR 702.82b); per-object state, LKI off the battlefield.
+            is EntityNumericProperty.DevouredCount ->
+                state.getEntity(entityId)
+                    ?.get<com.wingedsheep.engine.state.components.battlefield.DevouredComponent>()
+                    ?.count ?: 0
+
             is EntityNumericProperty.AttachmentCount -> {
                 val attachedIds = state.getEntity(entityId)?.get<AttachmentsComponent>()?.attachedIds ?: emptyList()
                 // Attachments live on the battlefield, so narrow by *projected* subtype (a continuous

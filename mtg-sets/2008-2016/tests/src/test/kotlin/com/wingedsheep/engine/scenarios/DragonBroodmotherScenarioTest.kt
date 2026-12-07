@@ -2,6 +2,7 @@ package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
+import com.wingedsheep.engine.state.components.battlefield.DevouredComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
@@ -53,6 +54,9 @@ class DragonBroodmotherScenarioTest : ScenarioTestBase() {
                 game.state.projectedState.getPower(dragon) shouldBe 3
                 game.state.projectedState.hasKeyword(dragon, Keyword.FLYING) shouldBe true
                 game.state.projectedState.getColors(dragon) shouldBe setOf(Color.RED.name, Color.GREEN.name)
+            }
+            withClue("the token records that it devoured one creature (CR 702.82b)") {
+                game.state.getEntity(dragon)!!.get<DevouredComponent>()?.count shouldBe 1
             }
         }
 
