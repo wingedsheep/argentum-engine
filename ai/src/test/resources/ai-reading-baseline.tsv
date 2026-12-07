@@ -6114,6 +6114,7 @@ Elvish Mariner
 Elvish Mystic
 Elvish Pathcutter
 Elvish Pioneer
+Elvish Piper
 Elvish Promenade
 Elvish Ranger
 Elvish Reclaimer
@@ -10166,6 +10167,7 @@ Infernal Reckoning
 Infernal Scarring
 Infernal Vessel
 Inferno
+Inferno Elemental
 Inferno Fist
 Inferno Hellion
 Inferno Jet
@@ -10564,6 +10566,7 @@ Jace, the Living Guildpact
 Jace, the Mind Sculptor	intent: Pipeline(TopOfLibrary→library); polarity: Pipeline(TopOfLibrary→library)
 Jace, the Perfected Mind
 Jack-o'-Lantern
+Jackal Familiar
 Jackal, Genius Geneticist
 Jackdaw Savior
 Jacked Rabbit
@@ -10894,7 +10897,7 @@ Karn, Argent Defender
 Karn, Gilded Guardian
 Karn, Legacy Reforged
 Karn, Living Legacy
-Karn, Scion of Urza	intent: Pipeline(exile→hand)
+Karn, Scion of Urza
 Karn, the Great Creator
 Karok Wrangler
 Karona's Zealot
@@ -11054,7 +11057,7 @@ Kheru Dreadmaw
 Kheru Goldkeeper
 Kheru Lich Lord
 Kheru Spellsnatcher
-Kianne, Dean of Substance	intent: Pipeline(TopOfLibrary|exile→exile|hand)
+Kianne, Dean of Substance
 Kibo, Uktabi Prince
 Kick in the Door
 Kickoff Celebrations
@@ -12116,6 +12119,7 @@ Lurking Deadeye
 Lurking Informant	intent: Pipeline(TopOfLibrary→graveyard|library)
 Lurking Lizards
 Lurking Nightstalker
+Lurking Predators
 Lurking Roper
 Lurrus of the Dream-Den
 Lush Oasis
@@ -12191,6 +12195,7 @@ Mage's Guile
 Mage-Ring Bully
 Mage-Ring Network
 Mage-Ring Responder
+Magebane Armor
 Magebane Lizard
 Mages' Contest	intent: OpenLifeBidEffect; polarity: OpenLifeBidEffect
 Mageta's Boon
@@ -12978,6 +12983,7 @@ Mirror Room // Fractured Realm
 Mirror Shield
 Mirror Universe
 Mirror Universe Intrusion
+Mirror of Fate
 Mirror of Galadriel
 Mirror-Mad Phantasm
 Mirror-Shield Hoplite
@@ -16175,6 +16181,7 @@ Regal Imperiosaur
 Regal Leosaur
 Regal Unicorn
 Regathan Firecat
+Regenerate
 Regeneration
 Regenesis
 Regent's Authority
@@ -19031,6 +19038,7 @@ Spell Shrivel
 Spell Snare
 Spell Stutter
 Spell Swindle
+Spellbook
 Spellbook Seeker
 Spellbook Vendor
 Spelleater Wolverine
