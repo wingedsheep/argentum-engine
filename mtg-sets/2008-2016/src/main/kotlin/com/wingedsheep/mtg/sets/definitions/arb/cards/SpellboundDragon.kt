@@ -27,7 +27,7 @@ val SpellboundDragon = card("Spellbound Dragon") {
     manaCost = "{3}{U}{R}"
     colorIdentity = "UR"
     typeLine = "Creature — Dragon"
-    power = 5
+    power = 3
     toughness = 5
     oracleText = "Flying\n" +
         "Whenever this creature attacks, draw a card, then discard a card. This creature gets +X/+0 " +

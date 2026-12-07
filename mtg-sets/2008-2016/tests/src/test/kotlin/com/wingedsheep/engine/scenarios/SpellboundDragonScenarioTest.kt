@@ -15,7 +15,7 @@ import io.kotest.matchers.shouldBe
  * This creature gets +X/+0 until end of turn, where X is the discarded card's mana value."
  *
  * Pins that X is read off the card actually discarded (already in the graveyard when the pump
- * applies): Force of Nature (mana value 5) makes it a 10/5, a land leaves it 5/5.
+ * applies): Force of Nature (mana value 5) makes it an 8/5, a land leaves it 3/5.
  */
 class SpellboundDragonScenarioTest : FunSpec({
 
@@ -54,10 +54,10 @@ class SpellboundDragonScenarioTest : FunSpec({
     }
 
     test("discarding a mana value 5 card gives +5/+0") {
-        attackAndDiscard(discardForce = true) shouldBe (10 to 5)
+        attackAndDiscard(discardForce = true) shouldBe (8 to 5)
     }
 
     test("discarding a land gives +0/+0") {
-        attackAndDiscard(discardForce = false) shouldBe (5 to 5)
+        attackAndDiscard(discardForce = false) shouldBe (3 to 5)
     }
 })

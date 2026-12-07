@@ -5355,7 +5355,7 @@
     "typeLine": "Creature — Dragon",
     "oracleText": "Flying\nWhenever this creature attacks, draw a card, then discard a card. This creature gets +X/+0 until end of turn, where X is the discarded card's mana value.",
     "creatureStats": {
-        "power": 5,
+        "power": 3,
         "toughness": 5
     },
     "keywords": [
