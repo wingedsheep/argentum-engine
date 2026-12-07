@@ -323,6 +323,17 @@ describe('playLadderOptions', () => {
     expect(new Set(cycles.map((o) => o.key)).size).toBe(2)
   })
 
+  it('offers each typecycling ability a card prints, labelled by its land type (Igneous Pouncer)', () => {
+    const options = buildActionOptions(card('{4}{B}{R}'), [
+      action({ manaCostString: '{4}{B}{R}' }),
+      action({ action: { type: 'TypecycleCard', variantIndex: 0 }, actionType: 'TypecycleCard', description: 'Swampcycling Igneous Pouncer', manaCostString: '{2}' }),
+      action({ action: { type: 'TypecycleCard', variantIndex: 1 }, actionType: 'TypecycleCard', description: 'Mountaincycling Igneous Pouncer', manaCostString: '{2}' }),
+    ])
+    const cycles = playLadderOptions(options).filter((o) => o.actionType === 'cycle')
+    expect(cycles.map((o) => o.label)).toEqual(['Swampcycling Igneous Pouncer', 'Mountaincycling Igneous Pouncer'])
+    expect(new Set(cycles.map((o) => o.key)).size).toBe(2)
+  })
+
   it('leaves a battlefield permanent\'s activated abilities off the "ways to play" list', () => {
     // Hovering a creature on the battlefield: its {2} tap ability is not a way to play the card, and
     // would read as a price for casting it.

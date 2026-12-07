@@ -282,6 +282,11 @@ export interface TypecycleCardAction {
   readonly playerId: EntityId
   readonly cardId: EntityId
   readonly paymentStrategy?: PaymentStrategy
+  /**
+   * Which of the card's typecycling abilities (0-based, printed order) — a card may print several
+   * (swampcycling and mountaincycling). Echoed back from the server's legal action.
+   */
+  readonly variantIndex?: number
 }
 
 /**

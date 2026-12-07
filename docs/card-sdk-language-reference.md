@@ -16759,7 +16759,10 @@ MacCready, Lamplight Mayor (granted).
   `manaValueAtMostX()` in a target filter (Webstrike Elite's "artifact or enchantment with mana value X").
   X-cost **typecycling** is not wired — no such card is printed.
 - `BasicLandcycling(cost)` — cycling that fetches a basic land type.
-- `Typecycling(type, cost)` — cycling that fetches a card type.
+- `Typecycling(type, cost)` — cycling that fetches a card type. A card may print several
+  (`keywordAbility(KeywordAbility.typecycling("Swamp", "{2}"))` plus `…("Mountain", "{2}")`, Igneous Pouncer):
+  each is its own activated ability, enumerated as its own `TypecycleCard` action whose `variantIndex` names it
+  (0-based, printed order), so the player picks which land type to fetch.
 - `GrantCyclingToCardsInHand(filter, cost)` — static: "Each creature card in your hand has cycling {1}{U}"
   (Rhet-Tomb Mystic, `filter = GameObjectFilter.Creature`). Reaches only the granter's controller's hand.
   `CyclingGrants.plainCyclingOptions` is the single read site for plain cycling — the enumerator and
@@ -22529,7 +22532,8 @@ Card authors rarely reference these directly; they are created/updated by the ma
   EffectTarget.TriggeringEntity, Duration.Permanent)` from a `Triggers.you.casts(...)` trigger (see
   `GrantReplacementEffect` → *aimed at a permanent spell on the stack*).
 - **Cycling / Typecycling / Basic landcycling** — `KeywordAbility.Cycling(cost)`, `Typecycling(type, cost)`,
-  `BasicLandcycling(cost)`; unified via `TypecyclingVariant(cost, searchFilter, description)` in `TypecycleCardHandler`.
+  `BasicLandcycling(cost)`; unified via `TypecyclingVariant(cost, searchFilter, description)` in `TypecycleCardHandler`;
+  `TypecycleCard.variantIndex` picks among a card's several typecycling abilities (`TypecycleCardHandler.typecyclingAbilities`).
   A plain cycling cost may contain `{X}`; `CycleCardHandler` announces it (CR 107.3a), resolves the cost via
   `ManaCost.withXAs(x)` so the ordinary payment path sees no X, and stamps it on `CardCycledEvent.xValue` for the
   cycling trigger. See the `Cycling(cost)` entry in §Keyword abilities for the full flow.

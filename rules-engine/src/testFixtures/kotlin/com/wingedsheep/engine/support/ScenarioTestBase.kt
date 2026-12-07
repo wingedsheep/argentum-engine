@@ -1125,14 +1125,14 @@ abstract class ScenarioTestBase : FunSpec() {
          * The player pays the typecycling cost, discards the card, and searches their
          * library for a card of the specified type.
          */
-        fun typecycleCard(playerNumber: Int, cardName: String): ExecutionResult {
+        fun typecycleCard(playerNumber: Int, cardName: String, variantIndex: Int = 0): ExecutionResult {
             val playerId = if (playerNumber == 1) player1Id else player2Id
             val hand = state.getHand(playerId)
             val cardId = hand.find { entityId ->
                 state.getEntity(entityId)?.get<CardComponent>()?.name == cardName
             } ?: error("Card '$cardName' not found in player $playerNumber's hand")
 
-            return execute(TypecycleCard(playerId, cardId))
+            return execute(TypecycleCard(playerId, cardId, variantIndex = variantIndex))
         }
 
         /**

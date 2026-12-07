@@ -21,6 +21,8 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import com.wingedsheep.engine.core.Outcome
+import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.scripting.KeywordAbility
 
 /**
  * Tests for TypecycleCardHandler via the Swampcycling ability on Twisted Abomination.
@@ -32,10 +34,72 @@ import com.wingedsheep.engine.core.Outcome
  */
 class TypecyclingTest : FunSpec({
 
+    // Two typecycling abilities on one card (Igneous Pouncer's shape), each its own ability.
+    val dualCycler = card("Test Dual Cycler") {
+        manaCost = "{4}{B}{R}"
+        typeLine = "Creature — Elemental"
+        power = 5
+        toughness = 1
+        keywordAbility(KeywordAbility.typecycling("Swamp", "{2}"))
+        keywordAbility(KeywordAbility.typecycling("Mountain", "{1}"))
+    }
+
     fun createDriver(): GameTestDriver {
         val driver = GameTestDriver()
         driver.registerCards(TestCards.all)
+        driver.registerCard(dualCycler)
         return driver
+    }
+
+    test("a card with two typecycling abilities offers each at its own cost") {
+        val driver = createDriver()
+        driver.initMirrorMatch(deck = Deck.of("Plains" to 40), startingLife = 20)
+        val activePlayer = driver.activePlayer!!
+        driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
+
+        val cycler = driver.putCardInHand(activePlayer, "Test Dual Cycler")
+        driver.giveColorlessMana(activePlayer, 1)
+
+        val actions = driver.legalActions(activePlayer).filter { (it.action as? TypecycleCard)?.cardId == cycler }
+        actions.map { it.description } shouldBe listOf("Swampcycling Test Dual Cycler", "Mountaincycling Test Dual Cycler")
+        actions.map { it.manaCostString } shouldBe listOf("{2}", "{1}")
+        // Only the {1} mountaincycling is affordable with one mana floating.
+        actions.map { it.affordable } shouldBe listOf(false, true)
+    }
+
+    test("the chosen variant's cost is paid and only its land type is searched") {
+        val driver = createDriver()
+        driver.initMirrorMatch(deck = Deck.of("Plains" to 40), startingLife = 20)
+        val activePlayer = driver.activePlayer!!
+        driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
+
+        val cycler = driver.putCardInHand(activePlayer, "Test Dual Cycler")
+        val swamp = driver.putCardOnTopOfLibrary(activePlayer, "Swamp")
+        val mountain = driver.putCardOnTopOfLibrary(activePlayer, "Mountain")
+        driver.giveColorlessMana(activePlayer, 1)
+
+        // Swampcycling costs {2}: one mana isn't enough.
+        driver.submit(TypecycleCard(activePlayer, cycler, variantIndex = 0)).error shouldNotBe null
+        driver.findCardInHand(activePlayer, "Test Dual Cycler") shouldBe cycler
+
+        driver.submit(TypecycleCard(activePlayer, cycler, variantIndex = 1)).error shouldBe null
+        val decision = driver.pendingDecision
+        decision.shouldBeInstanceOf<SelectCardsDecision>()
+        decision.options shouldContain mountain
+        decision.options shouldNotContain swamp
+    }
+
+    test("a variant index the card doesn't have is rejected") {
+        val driver = createDriver()
+        driver.initMirrorMatch(deck = Deck.of("Plains" to 40), startingLife = 20)
+        val activePlayer = driver.activePlayer!!
+        driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
+
+        val cycler = driver.putCardInHand(activePlayer, "Test Dual Cycler")
+        driver.giveColorlessMana(activePlayer, 2)
+
+        driver.submit(TypecycleCard(activePlayer, cycler, variantIndex = 2)).error shouldNotBe null
+        driver.findCardInHand(activePlayer, "Test Dual Cycler") shouldBe cycler
     }
 
     test("swampcycling pays cost, discards, and searches for a Swamp") {

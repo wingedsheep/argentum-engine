@@ -327,7 +327,10 @@ export function buildActionOptions(
   // per distinct cost — so this is a filter, not a find.
   const cycleActions = legalActions.filter((a) => a.action.type === 'CycleCard')
   const cycleAction = cycleActions[0] ?? null
-  const typecycleAction = legalActions.find((a) => a.action.type === 'TypecycleCard')
+  // A card can print several typecycling abilities (Igneous Pouncer: swampcycling and
+  // mountaincycling), one action each — so this is a filter, not a find.
+  const typecycleActions = legalActions.filter((a) => a.action.type === 'TypecycleCard')
+  const typecycleAction = typecycleActions[0] ?? null
   const plotAction = legalActions.find((a) => a.action.type === 'PlotCard')
   const foretellAction = legalActions.find((a) => a.action.type === 'ForetellCard')
   const suspendAction = legalActions.find((a) => a.action.type === 'SuspendCardFromHand')
@@ -563,16 +566,16 @@ export function buildActionOptions(
   })
 
   // 4b. Typecycling (e.g., Islandcycling, Swampcycling)
-  if (typecycleAction) {
+  typecycleActions.forEach((action, index) => {
     options.push({
-      key: 'typecycle',
-      label: typecycleAction.description,
-      manaCost: typecycleAction.manaCostString || null,
-      isAvailable: typecycleAction.isAffordable !== false,
-      action: typecycleAction,
+      key: index === 0 ? 'typecycle' : `typecycle-${index}`,
+      label: action.description,
+      manaCost: action.manaCostString || null,
+      isAvailable: action.isAffordable !== false,
+      action,
       actionType: 'cycle',
     })
-  }
+  })
 
   // 4c. Plot (CR 718) — sorcery-speed special action; sits alongside the cast option.
   if (plotAction) {
