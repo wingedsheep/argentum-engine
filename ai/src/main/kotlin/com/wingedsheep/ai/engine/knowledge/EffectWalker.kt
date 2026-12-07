@@ -274,6 +274,18 @@ object EffectWalker {
     }
 
     /**
+     * The spell's alternate effect for a cast that paid its optional additional cost — kicker or
+     * bargain's [CardScript.kickerSpellEffect], which replaces [CardScript.spellEffect] wholesale
+     * ("if this spell was kicked, it deals 5 damage to target player or planeswalker", Unstable
+     * Footing) — with the targets that cast declares. Kept out of [slots]: the rater sums those, and
+     * the two branches are alternatives, never both. A reader asking "does this card do X
+     * anywhere?" ([CardIntentAnalyzer]) adds it on top.
+     */
+    fun kickerSlot(script: CardScript): Slot? = script.kickerSpellEffect?.let {
+        Slot(it, Origin.SPELL, script.kickerTargetRequirements.ifEmpty { script.targetRequirements })
+    }
+
+    /**
      * Whether [trigger]'s triggering entity is always a creature an opponent controls: "whenever a
      * creature attacks you or a planeswalker you control" (Lost in the Woods) — only an opponent's
      * creature can attack us — or an attack or block trigger filtered to an opponent's creatures.

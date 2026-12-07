@@ -1,4 +1,4 @@
-package com.wingedsheep.mtg.sets.definitions.blc.cards
+package com.wingedsheep.mtg.sets.definitions.zen.cards
 
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.dsl.Conditions
@@ -19,16 +19,16 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * {2}{G}
  * Enchantment
  *
- * Whenever a creature you control attacks, you may put a quest counter on Beastmaster Ascension.
- * As long as Beastmaster Ascension has seven or more quest counters on it, creatures you
+ * Whenever a creature you control attacks, you may put a quest counter on this enchantment.
+ * As long as this enchantment has seven or more quest counters on it, creatures you
  * control get +5/+5.
  */
 val BeastmasterAscension = card("Beastmaster Ascension") {
     manaCost = "{2}{G}"
     colorIdentity = "G"
     typeLine = "Enchantment"
-    oracleText = "Whenever a creature you control attacks, you may put a quest counter on Beastmaster Ascension.\n" +
-        "As long as Beastmaster Ascension has seven or more quest counters on it, creatures you control get +5/+5."
+    oracleText = "Whenever a creature you control attacks, you may put a quest counter on this enchantment.\n" +
+        "As long as this enchantment has seven or more quest counters on it, creatures you control get +5/+5."
 
     triggeredAbility {
         trigger = Triggers.a(GameObjectFilter.Creature.youControl()).attacks()
@@ -53,9 +53,9 @@ val BeastmasterAscension = card("Beastmaster Ascension") {
 
     metadata {
         rarity = Rarity.RARE
-        collectorNumber = "118"
-        artist = "Justin Gerard"
-        imageUri = "https://cards.scryfall.io/normal/front/1/b/1bccf8a9-d135-431e-bcc0-15ab29f8f8cb.jpg?1721428757"
+        collectorNumber = "159"
+        artist = "Alex Horley-Orlandelli"
+        imageUri = "https://cards.scryfall.io/normal/front/0/2/02d7ea78-d539-4c34-8bb3-941353e3da46.jpg?1783942137"
 
         ruling("2009-10-01", "If you attack with multiple creatures, Beastmaster Ascension's first ability triggers multiple times.")
     }
