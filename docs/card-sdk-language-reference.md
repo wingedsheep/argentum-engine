@@ -17467,6 +17467,14 @@ answer it and would silently return `false`.
   on the battlefield, sacrifice this enchantment" state trigger.
 - `NoLandsOnBattlefield` — the land sibling of `NoCreaturesOnBattlefield`, same global shape. Used by
   Mana Vortex's "when there are no lands on the battlefield, sacrifice this enchantment" state trigger.
+- `EntityNumericProperty.DevouredCount` (via `DynamicAmount.EntityProperty(EffectTarget.Self, …)`)
+  — how many permanents this permanent devoured as it entered (CR 702.82b), recorded by every devour
+  entry path (a cast spell, a token created with `devour`, a token minted from a definition). Not its
+  counter count: Hardened Scales doesn't change it. Kept for that object's life on the battlefield and
+  as last-known information after it leaves, so an enters trigger still reads it if its source died in
+  response. **Marrow Chomper**: `Effects.GainLife(DynamicAmounts.propertyOf(EffectTarget.Self,
+  EntityNumericProperty.DevouredCount) * 2)` — "you gain 2 life for each creature it
+  devoured".
 - `EntityNumericProperty.ValueChosenAsEntered` (via `DynamicAmount.EntityProperty(EffectTarget.Self, …)`)
   — the number the controller chose as this permanent entered, kept for the permanent's whole life.
   Written by `PayAnyAmountOfLifeAsEntersEffect`, which is the ETB half of **Nameless Race**

@@ -801,6 +801,12 @@ object SynergyAxes {
         // A grant reaching only the opponent's creatures, or a curse's, gains us nothing.
         if (!curse && script.staticAbilities.any(::grantsOwnLifelink)) add(SynergyAxis.LIFEGAIN)
         if (script.additionalCosts.any(::sacrifices)) add(SynergyAxis.DEATH)
+        // Devour (CR 702.82) is a sacrifice outlet as the permanent enters: "you may sacrifice any
+        // number of creatures" (Marrow Chomper, Thorn-Thrash Viashino) dies our creatures as an
+        // additional sacrifice cost would. Devour land (Famished Worldsire) eats lands, not bodies.
+        if (script.replacementEffects.any { it is EntersWithDevour && couldBeCreature(it.sacrificeFilter) }) {
+            add(SynergyAxis.DEATH)
+        }
         // "As an additional cost, discard a card / X cards" bins our cards like a discard effect
         // (Nahiri's Wrath, Channeled Force, Tormenting Voice).
         if (script.additionalCosts.any(::discards)) add(SynergyAxis.GRAVEYARD)

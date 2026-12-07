@@ -1639,6 +1639,12 @@ class ModalAndCloneContinuationResumer(
             newState = placedState
             events.addAll(placedEvents)
         }
+        // How many it devoured (CR 702.82b) — "for each creature it devoured" (Marrow Chomper).
+        if (sacrificed.isNotEmpty()) {
+            newState = newState.updateEntity(spellId) {
+                it.with(com.wingedsheep.engine.state.components.battlefield.DevouredComponent(sacrificed.size))
+            }
+        }
 
         // Complete the permanent entry.
         val spellContainer = newState.getEntity(spellId)
@@ -1696,7 +1702,7 @@ class ModalAndCloneContinuationResumer(
             staticAbilityHandler = com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler(
                 services.cardRegistry
             ),
-            devourCounters = response.selectedCards.size * continuation.multiplier,
+            devoured = response.selectedCards.size,
             predicateEvaluator = services.predicateEvaluator
         ).toExecutionResult()
 

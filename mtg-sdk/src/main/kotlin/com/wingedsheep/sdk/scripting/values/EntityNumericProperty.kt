@@ -173,6 +173,18 @@ sealed interface EntityNumericProperty {
         override val description: String = "the amount chosen as it entered"
     }
 
+    /**
+     * How many permanents the entity devoured as it entered (CR 702.82b) — Marrow Chomper's "you
+     * gain 2 life for each creature it devoured". Zero for a permanent that devoured nothing or has
+     * no devour. Belongs to that one object (a permanent that leaves and returns devours afresh),
+     * and survives its leaving as last-known information for a trigger that outlives it.
+     */
+    @SerialName("DevouredCount")
+    @Serializable
+    data object DevouredCount : EntityNumericProperty {
+        override val description: String = "the number of creatures it devoured"
+    }
+
     /** The number of [counterType] counters on the entity — of every kind when `null`. */
     @SerialName("CounterCount")
     @Serializable

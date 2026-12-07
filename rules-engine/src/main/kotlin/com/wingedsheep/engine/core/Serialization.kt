@@ -670,6 +670,7 @@ val engineSerializersModule = SerializersModule {
         subclass(DealtCombatDamageToPlayersThisTurnComponent::class)
         subclass(DealtDamageToThisGameComponent::class)
         subclass(EnteredWithValueComponent::class)
+        subclass(com.wingedsheep.engine.state.components.battlefield.DevouredComponent::class)
         subclass(TimestampComponent::class)
         subclass(BattlefieldEntryTimestampComponent::class)
         subclass(AbilityActivatedEverComponent::class)
