@@ -605,9 +605,21 @@ sealed interface Modification {
      * keyword, static, triggered and non-mana activated ability goes, but the object's mana
      * abilities (CR 605.1a) stay — read through
      * [com.wingedsheep.engine.mechanics.layers.ProjectedState.hasLostManaAbilities].
+     *
+     * [rulesTextOnly] is the ability half of a land-type-setting effect (CR 305.7): the land loses
+     * the abilities generated from its rules text (and its old land types' mana abilities), but
+     * keeps the Layer 6 grants of other effects whatever their timestamps — a "target land gains
+     * indestructible until end of turn" that resolved before a Blood Moon entered survives it. The
+     * projector realises it by collecting such a removal at [RULES_TEXT_REMOVAL_TIMESTAMP], so it
+     * applies first in Layer 6, and the timestamp-aware readers
+     * ([com.wingedsheep.engine.mechanics.layers.ProjectedState.lostAllAbilitiesAfter]) see every
+     * grant as gained after it.
      */
     @Serializable
-    data class RemoveAllAbilities(val exceptManaAbilities: Boolean = false) : Modification {
+    data class RemoveAllAbilities(
+        val exceptManaAbilities: Boolean = false,
+        val rulesTextOnly: Boolean = false,
+    ) : Modification {
         override val layer get() = Layer.ABILITY
     }
 
@@ -1027,3 +1039,14 @@ internal data class MutableProjectedValues(
 
 /** Whether this is a "can't have or gain [keyword]" prohibition ([Modification.RemoveKeyword.prohibitsGain]). */
 internal fun Modification.isKeywordProhibition(): Boolean = this is Modification.RemoveKeyword && prohibitsGain
+
+/**
+ * The Layer-6 timestamp a CR 305.7 rules-text ability removal
+ * ([Modification.RemoveAllAbilities] with `rulesTextOnly`) is collected at: earlier than any
+ * real timestamp, so it applies before every ability grant and none of them counts as undone by it.
+ */
+const val RULES_TEXT_REMOVAL_TIMESTAMP: Long = Long.MIN_VALUE
+
+/** [timestamp], or [RULES_TEXT_REMOVAL_TIMESTAMP] when this is a CR 305.7 rules-text removal. */
+internal fun Modification.collectionTimestamp(timestamp: Long): Long =
+    if (this is Modification.RemoveAllAbilities && rulesTextOnly) RULES_TEXT_REMOVAL_TIMESTAMP else timestamp

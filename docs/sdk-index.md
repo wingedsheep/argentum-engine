@@ -2069,7 +2069,7 @@ Families:
 - `SetColors(colors: Set<Color>, filter: GroupFilter, offBattlefield: Player?)` — "filter are colors" — a Layer 5 color-*setting* effect (CR 613.1e): the affected objects' colors become exactly colors, replacing whatever they were; an empty set is "are colorless".
 - `SetEnchantedLandType(landType: String)` — Enchanted land becomes a specific basic land type.
 - `SetEnchantedLandTypeFromChosen` — Enchanted land becomes the basic land type chosen as the source entered (resolved from the source's `CastChoicesComponent`).
-- `SetLandTypesForGroup(filter: GroupFilter, landTypes: Set<String>)` — Sets the basic land type(s) of a *group* of lands, replacing all of their existing land subtypes and stripping the abilities those subtypes / their rules text granted (CR 305.7).
+- `SetLandTypesForGroup(filter: GroupFilter, landTypes: Set<String>)` — Sets the basic land type(s) of a *group* of lands, replacing all of their existing land subtypes and stripping the abilities those subtypes / their rules text granted (CR 305.7) — not abilities oth…
 - `SetMaximumHandSize(player: Player, amount: DynamicAmount)` — Set the maximum hand size of a scoped set of players to a dynamic value.
 - `SetName(name: String, filter: GroupFilter)` — Sets the affected permanent's name to a fixed string, overriding its printed name.
 - `SkipStepOrPhase(part: TurnPart, player: Player)` — player skips every part for as long as this static applies — "Skip your draw step." (Colfenor's Plans, Necrodominance; player = Player.You) and "Players skip their untap steps." (Stasis; Player.Each).

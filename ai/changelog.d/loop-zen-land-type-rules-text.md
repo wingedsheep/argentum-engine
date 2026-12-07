@@ -1,0 +1,1 @@
+- #5070 Reads "enchanted land is an Island" Auras (Spreading Seas, Sea's Claim, Phantasmal Terrain) as a curse on the land they enchant, aiming them at the opponent's lands.

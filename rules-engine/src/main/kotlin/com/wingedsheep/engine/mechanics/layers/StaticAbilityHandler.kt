@@ -638,6 +638,11 @@ class StaticAbilityHandler(
             is AnimateLandGroup -> convertAnimateLandGroup(ability)
             is GrantAdditionalTypesToGroup -> convertGrantAdditionalTypesToGroup(ability)
             is SetLandTypesForGroup -> convertSetLandTypesForGroup(ability)
+            // "Enchanted land is an [type]" / "... is the chosen type" (CR 305.7): Layer 4 replaces
+            // every land subtype; Layer 6 strips the land's rules-text abilities, keeping granted
+            // ones. The chosen type is resolved at projection time from the Aura's CastChoicesComponent.
+            is SetEnchantedLandType -> enchantedLandTypeEffects(Modification.SetBasicLandTypes(setOf(ability.landType)))
+            is SetEnchantedLandTypeFromChosen -> enchantedLandTypeEffects(Modification.SetBasicLandTypesFromChosen)
             is TransformPermanent -> convertTransformPermanent(ability)
             // A CompositeStaticAbility is one printed ability whose single effect spans several
             // layers (CR 613.6): flatten its component abilities. The shared groupId is stamped by
@@ -722,10 +727,23 @@ class StaticAbilityHandler(
     }
 
     /**
+     * "Enchanted land is an [type]" / "is the chosen type" (CR 305.7): Layer 4 [setTypes] replaces
+     * the enchanted land's land types; Layer 6 strips its rules-text abilities, keeping granted ones.
+     */
+    private fun enchantedLandTypeEffects(setTypes: Modification): List<ContinuousEffectData> = listOf(
+        ContinuousEffectData(modification = setTypes, affectsFilter = AffectsFilter.AttachedPermanent),
+        ContinuousEffectData(
+            modification = Modification.RemoveAllAbilities(rulesTextOnly = true),
+            affectsFilter = AffectsFilter.AttachedPermanent
+        ),
+    )
+
+    /**
      * Convert SetLandTypesForGroup to two continuous effects, realizing CR 305.7 for a whole
      * group of lands (Blood Moon / Magus of the Moon / Zhao's "nonbasic lands are Mountains").
      * - Layer 4 (TYPE): SetBasicLandTypes replaces every old land type (CR 205.3i) with the new ones.
-     * - Layer 6 (ABILITY): RemoveAllAbilities strips the lands' printed abilities. The new type's
+     * - Layer 6 (ABILITY): a rules-text RemoveAllAbilities strips the lands' printed abilities and
+     *   keeps those other effects grant (Chromatic Lantern under Blood Moon). The new type's
      *   intrinsic mana ability (Mountain → "{T}: Add {R}") is derived from the projected subtypes
      *   by IntrinsicManaAbilities and survives the ability suppression, so the lands still tap for
      *   the appropriate color.
@@ -737,8 +755,11 @@ class StaticAbilityHandler(
                 modification = Modification.SetBasicLandTypes(ability.landTypes),
                 affectsFilter = filter
             ),
+            // Setting basic land types strips only rules-text abilities (CR 305.7); the empty set
+            // is Lithoform Blight's explicit "loses all land types and abilities", a timestamped
+            // removal that also takes abilities granted before it.
             ContinuousEffectData(
-                modification = Modification.RemoveAllAbilities(),
+                modification = Modification.RemoveAllAbilities(rulesTextOnly = ability.landTypes.isNotEmpty()),
                 affectsFilter = filter
             ),
         )
@@ -1088,23 +1109,6 @@ class StaticAbilityHandler(
                     affectsFilter = AffectsFilter.AttachedPermanent
                 )
             }
-            is SetEnchantedLandType -> {
-                // "Enchanted land is an [type]" - Layer 4 type-changing effect
-                // Replaces all basic land subtypes with the specified type (Rule 305.7)
-                ContinuousEffectData(
-                    modification = Modification.SetBasicLandTypes(setOf(ability.landType)),
-                    affectsFilter = AffectsFilter.AttachedPermanent
-                )
-            }
-            is SetEnchantedLandTypeFromChosen -> {
-                // "Enchanted land is the chosen type" - Layer 4 type-changing effect.
-                // The chosen type is resolved at projection time from the source's
-                // CastChoicesComponent; replaces all basic land subtypes (Rule 305.7).
-                ContinuousEffectData(
-                    modification = Modification.SetBasicLandTypesFromChosen,
-                    affectsFilter = AffectsFilter.AttachedPermanent
-                )
-            }
             is GrantLandwalkOfChosenType -> {
                 // "Enchanted creature has landwalk of the chosen type" - Layer 6 ability-adding.
                 // The landwalk keyword is resolved at projection time from the source's
@@ -1319,6 +1323,8 @@ class StaticAbilityHandler(
             is AnimateLandGroup,
             is GrantAdditionalTypesToGroup,
             is SetLandTypesForGroup,
+            is SetEnchantedLandType,
+            is SetEnchantedLandTypeFromChosen,
             is TransformPermanent,
             is CompositeStaticAbility,
 

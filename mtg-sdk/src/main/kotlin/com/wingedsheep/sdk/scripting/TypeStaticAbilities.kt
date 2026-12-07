@@ -483,8 +483,9 @@ data class CantBeTurnedFaceUp(
 
 /**
  * Enchanted land becomes a specific basic land type.
- * Used for auras like Sea's Claim: "Enchanted land is an Island."
- * This replaces all existing land subtypes with the specified type (Rule 305.7).
+ * Used for auras like Sea's Claim / Spreading Seas: "Enchanted land is an Island."
+ * This replaces all existing land subtypes with the specified type and strips the abilities the
+ * land's rules text generates, keeping abilities other effects grant it (Rule 305.7).
  *
  * @property landType The basic land type to set (e.g., "Island", "Plains")
  */
@@ -502,9 +503,9 @@ data class SetEnchantedLandType(
  * Enchanted land becomes the basic land type chosen as the source entered (resolved from the
  * source's `CastChoicesComponent`). Used for auras like Phantasmal Terrain:
  * "As this Aura enters, choose a basic land type. Enchanted land is the chosen type."
- * This replaces all existing land subtypes with the chosen type (Rule 305.7). The
- * chosen-value counterpart to [SetEnchantedLandType], mirroring [GrantChosenColor]'s
- * relationship to [GrantColor]. If the source has no chosen land type, no change is applied.
+ * This replaces all existing land subtypes with the chosen type and strips the land's
+ * rules-text abilities, keeping granted ones (Rule 305.7). The chosen-value counterpart to
+ * [SetEnchantedLandType], mirroring [GrantChosenColor]'s relationship to [GrantColor]. If the source has no chosen land type, no change is applied.
  */
 @SerialName("SetEnchantedLandTypeFromChosen")
 @Serializable
@@ -547,7 +548,8 @@ data class GrantAdditionalTypesToGroup(
 
 /**
  * Sets the basic land type(s) of a *group* of lands, replacing all of their existing land
- * subtypes and stripping the abilities those subtypes / their rules text granted (CR 305.7).
+ * subtypes and stripping the abilities those subtypes / their rules text granted (CR 305.7) —
+ * not abilities other effects grant them.
  * The group counterpart of the single-target [SetEnchantedLandType], and the "set/replace"
  * counterpart of [GrantAdditionalTypesToGroup] (which *adds* types and keeps abilities).
  *
@@ -559,8 +561,9 @@ data class GrantAdditionalTypesToGroup(
  * This lowers to two continuous effects (see `StaticAbilityHandler.convertSetLandTypesForGroup`):
  * - Layer 4 (TYPE): [com.wingedsheep.engine.mechanics.layers.Modification.SetBasicLandTypes] —
  *   removes every old land type (CR 205.3i) and adds [landTypes] (CR 305.7).
- * - Layer 6 (ABILITY): [com.wingedsheep.engine.mechanics.layers.Modification.RemoveAllAbilities] —
- *   removes the lands' printed abilities. The new basic land type's intrinsic mana ability
+ * - Layer 6 (ABILITY): [com.wingedsheep.engine.mechanics.layers.Modification.RemoveAllAbilities]
+ *   with `rulesTextOnly` when [landTypes] is non-empty — removes the lands' printed abilities, not
+ *   granted ones (an empty [landTypes] is a full, timestamped removal; see below). The new basic land type's intrinsic mana ability
  *   (e.g. "{T}: Add {R}" for Mountain) is *not* removed: it is derived from the projected
  *   subtypes by `IntrinsicManaAbilities`, which takes priority over ability suppression.
  *

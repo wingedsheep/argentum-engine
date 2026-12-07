@@ -3131,7 +3131,7 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
 
 - `AddCardType(type, target, duration)` — add a card type (e.g. become an artifact). Also takes a **supertype** — `AddCardType("LEGENDARY", …)` for "it becomes a legendary Spider Hero" (Origin of Spider-Man) — because the layer projection stores supertypes in the same type set; there is no separate `AddSupertype`.
 - `AddSubtype(subtype, target, duration)` — add a subtype temporarily.
-- `SetLandType(landType, target, duration, fromChosenValueKey)` — target land *becomes* the basic land type, **replacing** its existing land subtypes (Rule 305.7); pass `fromChosenValueKey` to read the type from a preceding `ChooseOption(OptionType.BASIC_LAND_TYPE)`. One-shot counterpart to the `SetEnchantedLandType` aura static ability. (Dream Thrush)
+- `SetLandType(landType, target, duration, fromChosenValueKey)` — target land *becomes* the basic land type, **replacing** its existing land subtypes and stripping its rules-text abilities, not granted ones (Rule 305.7); pass `fromChosenValueKey` to read the type from a preceding `ChooseOption(OptionType.BASIC_LAND_TYPE)`. One-shot counterpart to the `SetEnchantedLandType` aura static ability. (Dream Thrush)
 - `ChooseColorForTarget(target)` — target picks a color; stored in context.
 - `BecomeChosenManaColor(target)` — adopt the previously chosen color.
 - `ChangeColor(colors, target, duration)` — replace colors with the given set.
@@ -11656,20 +11656,22 @@ staticAbility {
 - `AddCreatureTypeByCounter` — subtype based on counters present.
 - `SetEnchantedLandType(landType)` — "Enchanted land is an Island" — replaces the enchanted
   land's land types (every one, basic or not — `Subtype.ALL_LAND_TYPES`, CR 205.3i) with a fixed
-  type (Rule 305.7). (Sea's Claim)
+  type and strips the abilities the land's rules text generates (Rule 305.7) — abilities other
+  effects grant it stay, whatever their timestamps. (Sea's Claim, Spreading Seas)
 - `SetLandTypesForGroup(filter, landTypes)` — the **group** counterpart of `SetEnchantedLandType`
   (and the "set/replace" counterpart of `GrantAdditionalTypesToGroup`, which *adds* and keeps
   abilities): "[filter] are [types]. (They lose all other land types and abilities and have the new
   type's mana ability.)" Realizes CR 305.7 over a whole group of lands as two continuous effects —
   Layer 4 `SetBasicLandTypes` (remove every land type — Desert, Gate, Urza's… too — keeping non-land
-  subtypes, then add the new ones) + Layer 6 `RemoveAllAbilities`
-  (strip printed abilities). The new type's **intrinsic** mana ability (Mountain → "{T}: Add {R}")
+  subtypes, then add the new ones) + Layer 6 `RemoveAllAbilities(rulesTextOnly = true)`
+  (strip printed abilities; abilities other effects grant the lands stay whatever their timestamps —
+  the removal is collected ahead of every Layer 6 grant). The new type's **intrinsic** mana ability (Mountain → "{T}: Add {R}")
   is derived from the projected subtype by `IntrinsicManaAbilities` and survives the ability
   suppression, so the lands still tap for the appropriate color. Gate behind a
   `ConditionalStaticAbility` for conditional variants. Blood Moon / Magus of the Moon
   (`filter = GroupFilter(GameObjectFilter.NonbasicLand)`, `landTypes = setOf("Mountain")`); Zhao,
   the Moon Slayer gates the same on `Conditions.SourceCounterCountAtLeast(CounterType.CONQUEROR, 1)`.
-  An **empty** `landTypes` is "loses all land types and abilities": pair it with
+  An **empty** `landTypes` is "loses all land types and abilities" — a full, timestamped removal: pair it with
   `filter = GroupFilter(GameObjectFilter.Land, scope = Scope.AttachedTo)` and `GrantActivatedAbility` for the replacement mana
   abilities (granted abilities survive the wipe). (Lithoform Blight)
 - `LoseAllAbilities(filter = attachedCreature(), exceptManaAbilities = false)` — Layer 6: the
@@ -11682,7 +11684,8 @@ staticAbility {
   else `hasLostAllAbilities`. An object entering while a battlefield static would strip it has
   already lost its own "enters tapped", "enters with", "as this enters" and "enters as a copy"
   replacements and its enters triggers (CR 614.12) — this also holds under Blood Moon.
-- `SetEnchantedLandTypeFromChosen` — "Enchanted land is the chosen type" — same, but reads the
+- `SetEnchantedLandTypeFromChosen` — "Enchanted land is the chosen type" — same (types and
+  rules-text abilities), but reads the
   type from the source's `ChosenLandTypeComponent` (paired with
   `EntersWithChoice(ChoiceType.BASIC_LAND_TYPE)`). Chosen-value counterpart to
   `SetEnchantedLandType`, mirroring `GrantChosenColor`/`GrantColor`. (Phantasmal Terrain)
