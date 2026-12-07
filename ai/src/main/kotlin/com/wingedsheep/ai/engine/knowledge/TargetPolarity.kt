@@ -89,6 +89,7 @@ import com.wingedsheep.sdk.scripting.effects.LoseGameEffect
 import com.wingedsheep.sdk.scripting.effects.LoseLifeEffect
 import com.wingedsheep.sdk.scripting.effects.PayOrSufferEffect
 import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.CardsInZonesCantBeTargeted
 import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.sdk.scripting.effects.AdaptAsThoughNoCountersEffect
 import com.wingedsheep.sdk.scripting.effects.AdaptEffect
@@ -4087,7 +4088,7 @@ object TargetPolarityAnalyzer {
         // "Enchanted creature can't be the target of spells or abilities your opponents control"
         // (Canopy Cover): a zone lock scoped to the permanent this Aura is attached to — a shield
         // for the host, like hexproof or shroud. A lock on anything else isn't about the host.
-        is com.wingedsheep.sdk.scripting.CardsInZonesCantBeTargeted ->
+        is CardsInZonesCantBeTargeted ->
             if (Zone.BATTLEFIELD in static.zones && static.spellFilter == null &&
                 StatePredicate.IsAttachedToBySource in static.filter.statePredicates
             ) TargetPolarity.BENEFICIAL else null
@@ -4157,7 +4158,7 @@ object TargetPolarityAnalyzer {
  * for any other grant.
  */
 private fun pinnedTargetLockSlot(ability: StaticAbility): EffectTarget? {
-    val lock = ability as? com.wingedsheep.sdk.scripting.CardsInZonesCantBeTargeted ?: return null
+    val lock = ability as? CardsInZonesCantBeTargeted ?: return null
     if (lock.sourceController != Player.EachOpponent || Zone.BATTLEFIELD !in lock.zones) return null
     return lock.filter.statePredicates.firstNotNullOfOrNull {
         ((it as? StatePredicate.IsEntity)?.reference)
