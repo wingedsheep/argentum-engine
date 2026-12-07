@@ -2342,7 +2342,7 @@ object TargetPolarityAnalyzer {
         // this turn is dealt to any target instead" (Harm's Way), "the next time a source of your
         // choice would deal damage to target creature this turn, that damage is dealt to you
         // instead" (Jade Monolith), "the next 1 damage that would be dealt to this creature this turn
-        // is dealt to target creature you control instead" (Zealous Inquisitor). A shield keyed to
+        // is dealt to target creature instead" (Zealous Inquisitor). A shield keyed to
         // one targeted source ("by target attacking creature", Shimian Night Stalker; "by target
         // sorcery spell", Reverberation) is aimed at a threat: theirs.
         if (leaf is RedirectDamageFromChosenSourceEffect) return listOfNotNull(

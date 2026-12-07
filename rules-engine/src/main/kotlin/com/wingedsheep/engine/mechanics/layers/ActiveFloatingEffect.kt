@@ -650,12 +650,13 @@ sealed interface SerializableModification {
         val amount: Int? = null,
         val scope: RedirectScope = RedirectScope.NEXT_INSTANCE,
         /**
-         * When set the shield protects **every permanent matching this filter** rather than a fixed
-         * list of entities — Blood of the Martyr's "any creature", Ascent of the Worthy's "creatures
-         * you control" ("you" being the shield's controller). Matched against projected state at
-         * damage time, so a permanent that entered after the shield was created is covered and a
-         * player never is. An empty `affectedEntities` otherwise means "anything", players included,
-         * which is not what this wants.
+         * When set the shield also protects **every permanent matching this filter**, in addition to
+         * the listed `affectedEntities` — Blood of the Martyr's "any creature", Ascent of the Worthy's
+         * "creatures you control" ("you" being the shield's controller), Gideon's Sacrifice's and
+         * Harm's Way's "you and/or permanents you control" (the player listed, the permanents
+         * filtered). Matched against projected state at damage time, so a permanent that entered
+         * after the shield was created is covered; a player is covered only when listed. Without a
+         * filter an empty `affectedEntities` means "anything", players included.
          */
         val protectedFilter: com.wingedsheep.sdk.scripting.GameObjectFilter? = null,
         /**

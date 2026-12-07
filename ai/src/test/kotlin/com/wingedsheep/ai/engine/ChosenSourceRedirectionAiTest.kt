@@ -1,6 +1,8 @@
 package com.wingedsheep.ai.engine
 
 import com.wingedsheep.ai.audit.AiReadingAudit
+import com.wingedsheep.ai.engine.knowledge.TargetPolarity
+import com.wingedsheep.ai.engine.knowledge.TargetPolarityAnalyzer
 import com.wingedsheep.engine.core.CardsSelectedResponse
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.support.ScenarioTestBase
@@ -25,6 +27,13 @@ class ChosenSourceRedirectionAiTest : ScenarioTestBase() {
                 val reading = AiReadingAudit.read(cardRegistry.requireCard(card))
                 withClue("$card: $reading") { reading.readFully shouldBe true }
             }
+        }
+
+        test("a redirection shield's destination is a harmful slot") {
+            TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard("Harm's Way")) shouldBe listOf(TargetPolarity.HARMFUL)
+            val inquisitor = cardRegistry.requireCard("Zealous Inquisitor")
+            TargetPolarityAnalyzer.forAbility(inquisitor, inquisitor.script.activatedAbilities.single()) shouldBe
+                listOf(TargetPolarity.HARMFUL)
         }
 
         test("Harm's Way names their Lightning Bolt on the stack as the source") {
