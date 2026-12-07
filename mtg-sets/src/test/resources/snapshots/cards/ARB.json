@@ -473,6 +473,60 @@
     ]
 }
 
+// Blitz Hellion
+{
+    "name": "Blitz Hellion",
+    "manaCost": "{3}{R}{G}",
+    "typeLine": "Creature — Hellion",
+    "oracleText": "Trample, haste\nAt the beginning of the end step, this creature's owner shuffles it into their library.",
+    "creatureStats": {
+        "power": 7,
+        "toughness": 7
+    },
+    "keywords": [
+        "TRAMPLE",
+        "HASTE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Blitz Hellion:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": "Self",
+                    "destination": "Library",
+                    "placement": "Shuffled",
+                    "fromZone": "Battlefield"
+                },
+                "descriptionOverride": "At the beginning of the end step, this creature's owner shuffles it into their library."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "49",
+        "rarity": "RARE",
+        "artist": "Anthony S. Waters",
+        "flavorText": "Alarans commemorated its appearances with new holidays bearing names like the Great Cataclysm and the Fall of Ilson Gate.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/b/0b4a16be-ab3b-4020-9f26-631c0ee6730a.jpg?1783942431",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "Blitz Hellion's last ability triggers at the end of each turn in which it's on the battlefield. If it's not on the battlefield by the time this ability resolves, nothing happens. Blitz Hellion stays wherever it is, and its owner doesn't shuffle their library."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "GREEN"
+    ]
+}
+
 // Bloodbraid Elf
 {
     "name": "Bloodbraid Elf",
@@ -1146,6 +1200,62 @@
     "colorIdentityOverride": [
         "BLACK",
         "BLUE"
+    ]
+}
+
+// Dragon Appeasement
+{
+    "name": "Dragon Appeasement",
+    "manaCost": "{3}{B}{R}{G}",
+    "typeLine": "Enchantment",
+    "oracleText": "Skip your draw step.\nWhenever you sacrifice a creature, you may draw a card.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Dragon Appeasement:1",
+                "trigger": {
+                    "type": "PermanentsSacrificedEvent",
+                    "filter": "creature",
+                    "perPermanent": true
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "SkipStepOrPhase",
+                "part": "DRAW_STEP"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "115",
+        "rarity": "UNCOMMON",
+        "artist": "Paul Bonner",
+        "flavorText": "\"Look there—they carry that one upon a sedan chair. It must be their leader. Wait . . . Oh! Perhaps not.\"\n—Kaeda, aven scout",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/b/3bb8fb53-000a-4a04-afdf-38f2cd052c72.jpg?1783942416",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "Dragon Appeasement itself doesn't allow you to sacrifice any creatures. Its last ability triggers whenever you sacrifice a creature because some other spell, ability, or cost instructed you to."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED",
+        "GREEN"
     ]
 }
 
@@ -1897,6 +2007,79 @@
     ]
 }
 
+// Giant Ambush Beetle
+{
+    "name": "Giant Ambush Beetle",
+    "manaCost": "{3}{B/G}{R}",
+    "typeLine": "Creature — Insect",
+    "oracleText": "Haste\nWhen this creature enters, you may have target creature block it this turn if able.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 3
+    },
+    "keywords": [
+        "HASTE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Giant Ambush Beetle:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "ForceBlock",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "137",
+        "rarity": "UNCOMMON",
+        "artist": "Carl Critchlow",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/f/0f6782d0-5399-4853-ae6f-0d05372dbf34.jpg?1783942409",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "You decide whether to have the targeted creature block Giant Ambush Beetle this turn if able at the time the \"enters\" ability resolves, not at the time Giant Ambush Beetle attacks."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "Deciding to have the targeted creature block doesn't force you to attack with Giant Ambush Beetle that turn. If Giant Ambush Beetle doesn't attack, the targeted creature is free to block whichever creature its controller chooses, or block no creatures at all."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "If you choose to have the targeted creature block but that creature isn't able to block Giant Ambush Beetle (for example, because the targeted creature can block only creatures with flying), the requirement to block does nothing. The targeted creature is free to block whichever creature its controller chooses, or block no creatures at all."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "Tapped creatures, creatures that can't block as the result of an effect, creatures with unpaid costs to block (such as those from War Cadence), and creatures that aren't controlled by the defending player are exempt from effects that would require them to block. Such creatures can be targeted by Giant Ambush Beetle's ability, but the requirement to block does nothing."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED",
+        "GREEN"
+    ]
+}
+
 // Gloryscale Viashino
 {
     "name": "Gloryscale Viashino",
@@ -2474,6 +2657,181 @@
     ]
 }
 
+// Jund Sojourners
+{
+    "name": "Jund Sojourners",
+    "manaCost": "{B}{R}{G}",
+    "typeLine": "Creature — Lizard Shaman",
+    "oracleText": "When you cycle this card and when this creature dies, you may have it deal 1 damage to any target.\nCycling {2}{R} ({2}{R}, Discard this card: Draw a card.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "keywordAbilities": [
+        {
+            "type": "Cycling",
+            "cost": "{2}{R}"
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Jund Sojourners:1",
+                "trigger": "CycleEvent",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "AnyTarget",
+                    "id": "t0"
+                },
+                "descriptionOverride": "When you cycle this card, you may have it deal 1 damage to any target."
+            },
+            {
+                "id": "Jund Sojourners:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t1"
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "AnyTarget",
+                    "id": "t1"
+                },
+                "descriptionOverride": "When this creature dies, you may have it deal 1 damage to any target."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "116",
+        "artist": "John Avon",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/9/893c08b2-1391-4aaf-b79c-d1125b232f73.jpg?1783942416"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED",
+        "GREEN"
+    ]
+}
+
+// Karrthus, Tyrant of Jund
+{
+    "name": "Karrthus, Tyrant of Jund",
+    "manaCost": "{4}{B}{R}{G}",
+    "typeLine": "Legendary Creature — Dragon",
+    "oracleText": "Flying, haste\nWhen Karrthus enters, gain control of all Dragons, then untap all Dragons.\nOther Dragon creatures you control have haste.",
+    "creatureStats": {
+        "power": 7,
+        "toughness": 7
+    },
+    "keywords": [
+        "FLYING",
+        "HASTE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Karrthus, Tyrant of Jund:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Group",
+                                "filter": {
+                                    "baseFilter": "permanent Dragon"
+                                }
+                            },
+                            "body": {
+                                "type": "GainControl",
+                                "target": "IterationEntity"
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Group",
+                                "filter": {
+                                    "baseFilter": "permanent Dragon"
+                                }
+                            },
+                            "body": {
+                                "type": "TapUntap",
+                                "target": "IterationEntity",
+                                "tap": false
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "When Karrthus enters, gain control of all Dragons, then untap all Dragons."
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "HASTE",
+                "filter": {
+                    "baseFilter": "creature Dragon ctrl:you",
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "117",
+        "rarity": "MYTHIC",
+        "artist": "Dave Kendall",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/9/7956a90f-e27b-4d5a-bc23-70e878b2dfeb.jpg?1783942417",
+        "rulings": [
+            {
+                "date": "2020-08-07",
+                "text": "When the triggered ability resolves, you'll untap all Dragons, including the ones you already control."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "The control-change effect of Karrthus's triggered ability lasts indefinitely. It doesn't wear off during the cleanup step, and it doesn't expire if Karrthus leaves the battlefield. In a multiplayer game, it does expire if you leave the game."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED",
+        "GREEN"
+    ]
+}
+
 // Kathari Bomber
 {
     "name": "Kathari Bomber",
@@ -2698,6 +3056,96 @@
     "colorIdentityOverride": [
         "GREEN",
         "WHITE"
+    ]
+}
+
+// Lavalanche
+{
+    "name": "Lavalanche",
+    "manaCost": "{X}{B}{R}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Lavalanche deals X damage to target player or planeswalker and each creature that player or that planeswalker's controller controls.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "DealDamage",
+                    "amount": "XValue",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": {
+                                "anyOf": [
+                                    {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "controllerPredicate": {
+                                            "type": "ControlledByReferencedPlayer",
+                                            "target": {
+                                                "type": "BoundVariable",
+                                                "name": "t0"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "controllerPredicate": {
+                                            "type": "ControlledByReferencedPlayer",
+                                            "target": "TargetController"
+                                        }
+                                    }
+                                ]
+                            },
+                            "excludeTarget": true
+                        }
+                    },
+                    "body": {
+                        "type": "DealDamage",
+                        "amount": "XValue",
+                        "target": "IterationEntity"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayerOrPlaneswalker",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "118",
+        "rarity": "RARE",
+        "artist": "Steve Argyle",
+        "flavorText": "Alara's burning blood cannot be contained by mere earth and stone.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/4/749981d6-78e7-4f53-80a8-f211e61bd532.jpg?1783942416",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "If the targeted player has become an illegal target by the time Lavalanche resolves, Lavalanche doesn't resolve. Nothing will be dealt damage."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "Because Lavalanche doesn't target any creatures, it will deal damage to creatures with shroud. Any damage it would deal to creatures with appropriate protection abilities will still be prevented, however."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED",
+        "GREEN"
     ]
 }
 
@@ -2953,6 +3401,53 @@
     "colorIdentityOverride": [
         "BLACK",
         "RED"
+    ]
+}
+
+// Lord of Extinction
+{
+    "name": "Lord of Extinction",
+    "manaCost": "{3}{B}{G}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "Lord of Extinction's power and toughness are each equal to the number of cards in all graveyards.",
+    "creatureStats": {
+        "power": {
+            "type": "Dynamic",
+            "source": {
+                "type": "Count",
+                "player": "Each",
+                "zone": "Graveyard"
+            }
+        },
+        "toughness": {
+            "type": "Dynamic",
+            "source": {
+                "type": "Count",
+                "player": "Each",
+                "zone": "Graveyard"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "91",
+        "rarity": "MYTHIC",
+        "artist": "Izzy",
+        "flavorText": "The forlorn cries of the dead combine to make its laugh.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/b/fbf60d69-fc68-4b23-a9e8-9d310c00a865.jpg?1783942420",
+        "rulings": [
+            {
+                "date": "2018-12-07",
+                "text": "The ability that defines Lord of Extinction's power and toughness works in all zones, not just the battlefield. If Lord of Extinction is in your graveyard, it will count itself."
+            },
+            {
+                "date": "2018-12-07",
+                "text": "If an instant or sorcery spell deals damage to Lord of Extinction or lowers its toughness, that spell is put into its owner's graveyard before state-based actions are performed. That card will raise Lord of Extinction's toughness before the game checks to see if it dies."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "GREEN"
     ]
 }
 
@@ -3525,6 +4020,88 @@
     ]
 }
 
+// Morbid Bloom
+{
+    "name": "Morbid Bloom",
+    "manaCost": "{4}{B}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Exile target creature card from a graveyard, then create X 1/1 green Saproling creature tokens, where X is the exiled card's toughness.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "StoreNumber",
+                    "name": "toughness",
+                    "amount": {
+                        "type": "EntityProperty",
+                        "entity": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "numericProperty": "Toughness"
+                    }
+                },
+                {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Exile",
+                    "fromZone": "Graveyard"
+                },
+                {
+                    "type": "CreateToken",
+                    "count": {
+                        "type": "VariableReference",
+                        "variableName": "toughness"
+                    },
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "GREEN"
+                    ],
+                    "creatureTypes": [
+                        "Saproling"
+                    ]
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature",
+                    "zone": "Graveyard"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "94",
+        "rarity": "UNCOMMON",
+        "artist": "Trevor Claxton",
+        "flavorText": "\"From the damned I make my garden.\"\n—Jorshu of Clan Nel Toth",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/8/684ebc3a-e3b4-4dee-92ff-4a85556e0571.jpg?1783942421",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "If the targeted card is removed from the graveyard before Morbid Bloom resolves, the spell doesn't resolve. You won't get any Saproling tokens."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "If a creature card has \"*\" in its toughness, the ability that defines \"*\" works in all zones. The value of X is equal to the toughness of the targeted creature card as it last existed in the graveyard."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "GREEN"
+    ]
+}
+
 // Mycoid Shepherd
 {
     "name": "Mycoid Shepherd",
@@ -3908,6 +4485,78 @@
     "colorIdentityOverride": [
         "GREEN",
         "WHITE"
+    ]
+}
+
+// Predatory Advantage
+{
+    "name": "Predatory Advantage",
+    "manaCost": "{3}{R}{G}",
+    "typeLine": "Enchantment",
+    "oracleText": "At the beginning of each opponent's end step, if that player didn't cast a creature spell this turn, create a 2/2 green Lizard creature token.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Predatory Advantage:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END",
+                    "player": "EachOpponent"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 2,
+                    "toughness": 2,
+                    "colors": [
+                        "GREEN"
+                    ],
+                    "creatureTypes": [
+                        "Lizard"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/8/3/83790fd3-f371-494c-97a2-3aa469a399f1.jpg?1783942408"
+                },
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "SpellsCastThisTurn",
+                        "player": "TriggeringPlayer",
+                        "filter": "creature"
+                    },
+                    "operator": "EQ",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 0
+                    }
+                },
+                "descriptionOverride": "At the beginning of each opponent's end step, if that player didn't cast a creature spell this turn, create a 2/2 green Lizard creature token."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "58",
+        "rarity": "RARE",
+        "artist": "Raymond Swanland",
+        "flavorText": "Those who forget their past are doomed to be eaten by it.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/9/595ae3af-cc28-407a-a045-a6d71cd6be60.jpg?1783942429",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "Predatory Advantage's ability has an \"intervening 'if' clause.\" That means (1) the ability won't trigger at all unless the opponent whose turn it is didn't cast a creature spell that turn, and (2) the ability will do nothing unless the opponent whose turn it is still hasn't cast a creature spell by the time it resolves."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "Predatory Advantage checks whether a player cast a creature spell, not whether a creature entered the battlefield under that player's control. If that player cast a creature spell but you countered it, for example, you won't get a Lizard token that turn."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "In a Two-Headed Giant game, Predatory Advantage's ability triggers twice at the end of the opposing team's turn: once for each player. If neither of those players cast a creature spell that turn, you'll get two Lizards. If one of those players cast a creature spell but the other didn't, you'll get one Lizard."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "GREEN"
     ]
 }
 
@@ -4442,6 +5091,144 @@
     ]
 }
 
+// Skyclaw Thrash
+{
+    "name": "Skyclaw Thrash",
+    "manaCost": "{3}{U}{R}",
+    "typeLine": "Artifact Creature — Lizard Warrior",
+    "oracleText": "Whenever this creature attacks, flip a coin. If you win the flip, this creature gets +1/+1 and gains flying until end of turn.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Skyclaw Thrash:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "FlipCoin",
+                    "wonEffect": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "ModifyStats",
+                                "powerModifier": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "toughnessModifier": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "target": "Self"
+                            },
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "FLYING",
+                                "target": "Self"
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "89",
+        "rarity": "UNCOMMON",
+        "artist": "Jaime Jones",
+        "flavorText": "Their newfound wings shined elegantly and functioned partially.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/a/fafde9c4-57c0-4ae5-a4db-38aae434ddcd.jpg?1783942423",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "If you lose the flip, nothing happens. Skyclaw Thrash continues to attack as normal."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "RED"
+    ]
+}
+
+// Slave of Bolas
+{
+    "name": "Slave of Bolas",
+    "manaCost": "{3}{U/R}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Gain control of target creature. Untap that creature. It gains haste until end of turn. Sacrifice it at the beginning of the next end step.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GainControl",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "TapUntap",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "tap": false
+                },
+                {
+                    "type": "GrantKeyword",
+                    "keyword": "HASTE",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "CreateDelayedTrigger",
+                    "step": "END",
+                    "effect": {
+                        "type": "SacrificeTarget",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "136",
+        "rarity": "UNCOMMON",
+        "artist": "Steve Argyle",
+        "flavorText": "Nicol Bolas doesn't distinguish between servants and victims.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/f/6fc177ec-dcd5-409d-a278-d84c3e6d28fa.jpg?1783942410",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "If you don't control the targeted creature when the \"at end of turn\" ability resolves, it won't be sacrificed. If it's still on the battlefield but under another player's control, the ability won't try to have you sacrifice it again at the end of the turn after that."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK",
+        "RED"
+    ]
+}
+
 // Soul Manipulation
 {
     "name": "Soul Manipulation",
@@ -4558,6 +5345,106 @@
     "colorIdentityOverride": [
         "BLUE",
         "BLACK"
+    ]
+}
+
+// Spellbound Dragon
+{
+    "name": "Spellbound Dragon",
+    "manaCost": "{3}{U}{R}",
+    "typeLine": "Creature — Dragon",
+    "oracleText": "Flying\nWhenever this creature attacks, draw a card, then discard a card. This creature gets +X/+0 until end of turn, where X is the discarded card's mana value.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 5
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Spellbound Dragon:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        },
+                        {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherCards",
+                                    "source": {
+                                        "type": "FromZone",
+                                        "zone": "Hand"
+                                    },
+                                    "storeAs": "gathered0"
+                                },
+                                {
+                                    "type": "SelectFromCollection",
+                                    "from": "gathered0",
+                                    "selection": {
+                                        "type": "ChooseExactly",
+                                        "count": {
+                                            "type": "Fixed",
+                                            "amount": 1
+                                        }
+                                    },
+                                    "storeSelected": "selected1",
+                                    "prompt": "Choose a card to discard"
+                                },
+                                {
+                                    "type": "MoveCollection",
+                                    "from": "selected1",
+                                    "destination": {
+                                        "type": "ToZone",
+                                        "zone": "Graveyard"
+                                    },
+                                    "moveType": "Discard"
+                                },
+                                {
+                                    "type": "ModifyStats",
+                                    "powerModifier": {
+                                        "type": "StoredCardManaValue",
+                                        "collectionName": "selected1"
+                                    },
+                                    "toughnessModifier": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    },
+                                    "target": "Self"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "descriptionOverride": "Whenever this creature attacks, draw a card, then discard a card. This creature gets +X/+0 until end of turn, where X is the discarded card's mana value."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "90",
+        "rarity": "RARE",
+        "artist": "Jesper Ejsing",
+        "flavorText": "A king in Jund, a serf in Esper.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/5/551518b7-1b71-4fa6-8828-5ae08eab1887.jpg?1783942421",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "You'll discard a card even if some other effect replaces the draw."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "RED"
     ]
 }
 
@@ -5011,6 +5898,82 @@
     ]
 }
 
+// Thraximundar
+{
+    "name": "Thraximundar",
+    "manaCost": "{4}{U}{B}{R}",
+    "typeLine": "Legendary Creature — Zombie Assassin",
+    "oracleText": "Haste\nWhenever Thraximundar attacks, defending player sacrifices a creature of their choice.\nWhenever a player sacrifices a creature, you may put a +1/+1 counter on Thraximundar.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 6
+    },
+    "keywords": [
+        "HASTE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Thraximundar:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "ForceSacrifice",
+                    "filter": "creature",
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": "DefendingPlayer"
+                    }
+                },
+                "descriptionOverride": "Whenever Thraximundar attacks, defending player sacrifices a creature of their choice."
+            },
+            {
+                "id": "Thraximundar:2",
+                "trigger": {
+                    "type": "PermanentsSacrificedEvent",
+                    "filter": "creature",
+                    "sacrificedBy": "Each",
+                    "perPermanent": true
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AddCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "count": 1,
+                        "target": "Self"
+                    },
+                    "descriptionOverride": "Whenever a player sacrifices a creature, you may put a +1/+1 counter on Thraximundar."
+                },
+                "descriptionOverride": "Whenever a player sacrifices a creature, you may put a +1/+1 counter on Thraximundar."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "113",
+        "rarity": "MYTHIC",
+        "artist": "Raymond Swanland",
+        "flavorText": "His name means \"he who paints the earth red.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/c/3c1a69e5-d099-4b13-8072-f341430f31a1.jpg?1783942417",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "Thraximundar's middle ability resolves during the declare attackers step. The defending player sacrifices a creature before it would get a chance to block."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "Thraximundar's last ability triggers whenever any player (including you) sacrifices a creature for any reason. It doesn't trigger only when a creature is sacrificed due to its middle ability. Note that Thraximundar itself doesn't allow you to sacrifice any creatures."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK",
+        "RED"
+    ]
+}
+
 // Time Sieve
 {
     "name": "Time Sieve",
@@ -5141,6 +6104,134 @@
     },
     "colorIdentityOverride": [
         "WHITE",
+        "BLUE"
+    ]
+}
+
+// Unscythe, Killer of Kings
+{
+    "name": "Unscythe, Killer of Kings",
+    "manaCost": "{U}{B}{B}{R}",
+    "typeLine": "Legendary Artifact — Equipment",
+    "oracleText": "Equipped creature gets +3/+3 and has first strike.\nWhenever a creature dealt damage by equipped creature this turn dies, you may exile that card. If you do, create a 2/2 black Zombie creature token.\nEquip {2}",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Unscythe, Killer of Kings:1",
+                "trigger": "CreatureDealtDamageBySourceDiesEvent",
+                "binding": "ATTACHED",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.DoAction",
+                            "action": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "Entity",
+                                            "entity": "TriggeringEntity"
+                                        },
+                                        "storeAs": "gathered0"
+                                    },
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "gathered0",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Exile"
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        "then": {
+                            "type": "CreateToken",
+                            "power": 2,
+                            "toughness": 2,
+                            "colors": [
+                                "BLACK"
+                            ],
+                            "creatureTypes": [
+                                "Zombie"
+                            ],
+                            "imageUri": "https://cards.scryfall.io/normal/front/f/7/f7a49477-b7b5-4f0e-885f-e1d2b580c52e.jpg?1789754539"
+                        }
+                    }
+                },
+                "descriptionOverride": "Whenever a creature dealt damage by equipped creature this turn dies, you may exile that card. If you do, create a 2/2 black Zombie creature token."
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Unscythe, Killer of Kings:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{2}"
+                    }
+                },
+                "effect": {
+                    "type": "AttachEquipment",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "creature you control"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        },
+                        "id": "creature you control"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isEquipAbility": true
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 3,
+                "toughnessBonus": 3
+            },
+            {
+                "type": "GrantKeyword",
+                "keyword": "FIRST_STRIKE"
+            }
+        ]
+    },
+    "equipCost": "{2}",
+    "metadata": {
+        "collectorNumber": "114",
+        "rarity": "RARE",
+        "artist": "Karl Kopinski",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/c/cc647ef4-1f17-4b8b-a312-60d548347d12.jpg?1783942416",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "Whenever a creature is put into a graveyard from the battlefield, check whether that creature had been dealt damage this turn by the creature that Unscythe is currently attached to. If so, Unscythe's second ability will trigger. This is true even if Unscythe wasn't attached to the creature at the time it dealt that damage. Only the currently equipped creature is checked, not any creatures that Unscythe may have been attached to earlier in the turn."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "Unscythe's second ability cares about any damage, not just combat damage."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "If Unscythe's second ability triggers, but the creature that was put into a graveyard is somehow removed from the graveyard in response (or it was a token), it won't be able to be exiled with Unscythe's ability. You won't get a Zombie token."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED",
         "BLUE"
     ]
 }
@@ -5306,6 +6397,101 @@
     "colorIdentityOverride": [
         "BLACK",
         "RED"
+    ]
+}
+
+// Vengeful Rebirth
+{
+    "name": "Vengeful Rebirth",
+    "manaCost": "{4}{R}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Return target card from your graveyard to your hand. If you return a nonland card to your hand this way, Vengeful Rebirth deals damage equal to that card's mana value to any target.\nExile Vengeful Rebirth.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "Entity",
+                        "entity": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "storeAs": "entities0"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "entities0",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Hand"
+                    },
+                    "storeMovedAs": "moved1"
+                },
+                {
+                    "type": "FilterCollection",
+                    "from": "moved1",
+                    "filter": "nonland",
+                    "storeMatching": "matching2"
+                },
+                {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "ManaValueSumOfCollection",
+                        "collectionName": "matching2"
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "own:you",
+                    "zone": "Graveyard"
+                },
+                "id": "t0"
+            },
+            {
+                "type": "AnyTarget",
+                "id": "t1"
+            }
+        ],
+        "selfExileOnResolve": true
+    },
+    "metadata": {
+        "collectorNumber": "62",
+        "rarity": "UNCOMMON",
+        "artist": "Vance Kovacs",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/0/80a504fb-b3ce-40f9-8fcb-86d5ad038e5d.jpg?1783942429",
+        "rulings": [
+            {
+                "date": "2018-12-07",
+                "text": "You can return a land card to your hand with Vengeful Rebirth. It just won't deal any damage to the target permanent or player if you do."
+            },
+            {
+                "date": "2018-12-07",
+                "text": "If the target permanent or player becomes an illegal target but the target card in your graveyard doesn't, Vengeful Rebirth will still return that card from your graveyard to your hand, but it won't deal any damage. Vengeful Rebirth will then be exiled."
+            },
+            {
+                "date": "2018-12-07",
+                "text": "If the target card in your graveyard becomes an illegal target but the target permanent or player doesn't, Vengeful Rebirth won't return that card to your hand and it won't deal any damage (because you didn't return a nonland card to your hand this way). Vengeful Rebirth will still be exiled."
+            },
+            {
+                "date": "2018-12-07",
+                "text": "If both targets are illegal, Vengeful Rebirth doesn't resolve. It will be put into your graveyard."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "GREEN"
     ]
 }
 
