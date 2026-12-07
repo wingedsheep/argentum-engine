@@ -580,6 +580,7 @@ Analyze the Pollen
 Anara, Wolvid Familiar
 Anarchist
 Anarchy
+Anathemancer
 Anax and Cymede
 Anax, Hardened in the Forge
 Ancestor Dragon
@@ -901,6 +902,7 @@ Archfiend's Vessel
 Archghoul of Thraben
 Archipelagore
 Architect of the Untamed
+Architects of Will
 Archive Arbiter
 Archive Dragon
 Archive Trap
@@ -2450,6 +2452,7 @@ Brain Freeze
 Brain Maggot
 Brain Weevil
 Brain in a Jar
+Brainbite
 Braingeyser
 Brainspoil
 Brainstorm
@@ -4875,6 +4878,7 @@ Defiler of Dreams
 Defiler of Faith
 Defiler of Flesh
 Defiler of Instinct
+Defiler of Souls
 Defiler of Vigor
 Defiling Tears
 Deflecting Palm
@@ -4940,6 +4944,7 @@ Demonic Vigor
 Demonlord Belzenlok	intent: ExileFromTopRepeatingEffect
 Demonlord of Ashmouth
 Demonmail Hauberk
+Demonspine Whip
 Demotion
 Demystify
 Den Protector
@@ -6484,6 +6489,7 @@ Ethereal Guidance
 Ethereal Haze
 Ethereal Usher
 Ethereal Whiskergill
+Etherium Abomination
 Etherium Astrolabe
 Etherium Pteramander
 Etherium Sculptor
@@ -10026,6 +10032,7 @@ Illusionist's Gambit	timing: ForEach>GrantStaticAbilityEffect
 Illusionist's Stratagem
 Illusory Ambusher
 Illusory Angel
+Illusory Demon
 Illusory Gains
 Illusory Wrappings
 Illustrious Historian
@@ -10943,6 +10950,7 @@ Kastral, the Windcrested
 Katara, Bending Prodigy
 Katara, Water Tribe's Hope	timing: ForEach>SetBaseStatsEffect
 Katara, the Fearless
+Kathari Bomber
 Kathari Remnant
 Katilda, Dawnhart Martyr
 Katilda, Dawnhart Prime
@@ -11719,6 +11727,7 @@ Library Larcenist
 Library of Alexandria
 Library of Leng
 Lich
+Lich Lord of Unx
 Lich's Caress
 Lich's Mastery	intent: ForceExileMultiZoneEffect
 Lich's Relic
@@ -12900,6 +12909,7 @@ Mind Control
 Mind Drain
 Mind Drill Assailant
 Mind Flayer
+Mind Funeral
 Mind Grind
 Mind Knives
 Mind Meanderer
@@ -13614,7 +13624,7 @@ Natural End
 Natural Obsolescence
 Natural Order
 Natural Reclamation
-Natural Selection	intent: Pipeline(TopOfLibrary→library); polarity: Pipeline(TopOfLibrary→library)
+Natural Selection
 Natural Spring
 Natural State
 Naturalize
@@ -13714,6 +13724,7 @@ Nemata, Grove Guardian
 Nemata, Primeval Warden
 Nemesis Trap
 Nemesis of Mortals
+Nemesis of Reason
 Neoform
 Neonate's Rush
 Nephalia Academy
@@ -17252,6 +17263,7 @@ Sanguine Statuette
 Sanguine Syphoner
 Sanitarium Skeleton
 Sanitation Automaton
+Sanity Gnawers
 Sapling Nursery
 Sapphire Drake
 Sapphire Leech
@@ -18404,6 +18416,7 @@ Sin, Spira's Punishment
 Sindbad
 Sinew Dancer
 Sinew Sliver
+Singe-Mind Ogre
 Singing Bell Strike
 Singing Tree
 Single Combat
@@ -18978,6 +18991,7 @@ Soulless Jailer
 Soulless One
 Soulless Revival
 Soulmender
+Soulquake
 Soulreaper of Mogis
 Souls of the Lost
 Soulscour
@@ -21041,6 +21055,7 @@ Thought Distortion
 Thought Erasure
 Thought Gorger
 Thought Harvester
+Thought Hemorrhage
 Thought Monitor
 Thought Prison
 Thought Scour
