@@ -35,6 +35,23 @@ data class EnteringAttackDefenderContinuation(
 ) : AnswerContinuation
 
 /**
+ * Resume after the controller chose what the next token created with devour
+ * ([com.wingedsheep.sdk.scripting.effects.CreateTokenEffect.devour], CR 702.82) sacrifices as it
+ * enters — see [com.wingedsheep.engine.handlers.effects.token.DevourTokenChooser].
+ *
+ * The token does not exist yet: the resumer appends the picks to [EffectContext.entryDevourPicks]
+ * and executes [effect] again from the top, asking for the next token or, once every token has
+ * its answer, creating them all — each token's picks sacrificed as it enters, and the token
+ * entering with its devour counters.
+ */
+@Serializable
+data class DevourEnteringTokenContinuation(
+    val effect: Effect,
+    val context: EffectContext,
+    val controllerId: EntityId,
+) : AnswerContinuation
+
+/**
  * Resume after the controller chose what a creature that entered **tapped and attacking** through a
  * global replacement (`PermanentsEnterTapped.attackDefender` — Kira Nerys, Firebrand) is attacking
  * (CR 508.4). Raised by [com.wingedsheep.engine.handlers.effects.EnteringAttackChoice] from the

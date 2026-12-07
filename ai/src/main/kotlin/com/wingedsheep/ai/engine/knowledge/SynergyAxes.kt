@@ -909,7 +909,13 @@ object SynergyAxes {
 
     private fun leafFeeds(leaf: Any): Set<SynergyAxis> = when (leaf) {
         // A creature token is a body that enters and a body to sacrifice.
-        is CreateTokenEffect, is CreateTokenCopyOfSourceEffect, is CreateTokenCopyOfTargetEffect ->
+        // A token created with devour (Dragon Broodmother) also enters with +1/+1 counters, like a
+        // printed devour creature (see [entersWithPlusCounters]).
+        is CreateTokenEffect ->
+            if (leaf.devour?.let(::entersWithPlusCounters) == true)
+                setOf(SynergyAxis.TOKENS, SynergyAxis.CREATURES_ENTER, SynergyAxis.DEATH, SynergyAxis.PLUS_COUNTERS)
+            else setOf(SynergyAxis.TOKENS, SynergyAxis.CREATURES_ENTER, SynergyAxis.DEATH)
+        is CreateTokenCopyOfSourceEffect, is CreateTokenCopyOfTargetEffect ->
             setOf(SynergyAxis.TOKENS, SynergyAxis.CREATURES_ENTER, SynergyAxis.DEATH)
         // Populate-style copies a chosen permanent; only a creature copy is a body (Calix copies enchantments).
         is CreateTokenCopyOfChosenPermanentEffect ->

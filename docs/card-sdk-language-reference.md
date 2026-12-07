@@ -3295,7 +3295,7 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   counters, abilities, tapped state and cleanup riders. Event-scoped additions (Peregrin Took's
   Food) and attached-copy replacement choices apply once to the whole batch, including across
   a paused decision. Use this for “create [token] and [token]”; `then` creates separate events.
-- `CreateToken(p, t, colors?, creatureTypes, keywords?, count?, controller?, imageUri?, name?, legendary?, tapped?, artifactToken?, enchantmentToken?, staticAbilities?, exileAtStep?, sacrificeAtStep?, attacking?, attackDefender?, attackedPlayer?, triggeredAbilitiesOf?)` — make N creature tokens.
+- `CreateToken(p, t, colors?, creatureTypes, keywords?, count?, controller?, imageUri?, name?, legendary?, tapped?, artifactToken?, enchantmentToken?, staticAbilities?, exileAtStep?, sacrificeAtStep?, attacking?, attackDefender?, attackedPlayer?, triggeredAbilitiesOf?, devour?)` — make N creature tokens.
   `triggeredAbilitiesOf: List<CollectionSlot>` creates the token "with all triggered abilities of the exiled
   cards" (The Book of Vile Darkness: `listOf(gather(CardSource.Entity(Self)), gather(CardSource.ExiledAsCost))`).
   Every triggered ability declared by the definitions of the cards in those collections (keyword-derived
@@ -3330,6 +3330,15 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   Hatchery) is `numericKeywords = listOf(KeywordAbility.toxic(1))`. They land on the same components a card's
   printed numeric keywords do, so the token's toxic reaches combat damage, `withKeyword(TOXIC)` and
   `KeywordValue(TOXIC)`.
+  `devour: EntersWithDevour?` creates the token "with devour N" (**Dragon Broodmother**: `devour =
+  EntersWithDevour(multiplier = 2)`). Devour is an as-enters replacement (CR 702.82), so the engine asks each
+  token's controller what to sacrifice *before* any token exists — one question per token in creation order
+  (`DevourEnteringTokenContinuation`, mirroring the CR 508.4 defender questions), each token's picks sacrificed as
+  it enters — so tokens created together can't devour each other, a doubled event asks twice (and devouring the
+  creature that doubled it doesn't shrink it), and a 0/0 devourer never sits on the battlefield without its
+  counters. A token diverted elsewhere (Hallowed Moonlight) sacrifices nothing. Each token enters with `multiplier × sacrificed`
+  counters through the enters-with placement path (Hardened Scales applies) and shows `Keyword.DEVOUR`. With
+  nothing left to sacrifice the remaining tokens enter without a question.
   `sacrificeAtStep: Step?` arms a delayed trigger that sacrifices each created token at the beginning of the next
   step of that kind — the "create …, sacrifice it at the beginning of the next end step" rider (Harried Dronesmith
   passes `Step.END`; because its ability triggers at the beginning of combat on the controller's own turn, "your
@@ -21432,9 +21441,9 @@ The priority groups are (CR 616.1a–f):
   entering permanent gains `multiplier × count` counters of `counterType` (default `+1/+1`). Pair
   with `KeywordAbility.Devour(multiplier, sacrificeFilter, variant)` so the rules text renders. The
   `variant` parameter is a textual tag only — `""` for plain Devour, `"land"` for the EOE
-  "Devour land N" wording. **Scope today:** only the stack-spell entry path is wired; reanimation and
-  token entries skip Devour (which is fine for printed cards — Devour creatures all cost real mana to
-  cast).
+  "Devour land N" wording. **Entry paths:** a permanent spell resolving from the stack, a token minted
+  from a card definition (`TokenFromDefinition.mint`), and a token created with devour inline
+  (`CreateToken(devour = …)`, Dragon Broodmother). Reanimation and other non-cast entries skip it.
 - `EntersWithExileCounters(filter, sourceZone, maxCards, counterType, countersPerCard, anyPlayersZone, destination, allOrNone)` — as the
   permanent resolves from the stack, its controller may select up to the dynamic `maxCards` matching
   cards from their `sourceZone` (graveyard by default). The selected cards move to exile linked to the

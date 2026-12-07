@@ -7,6 +7,7 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.EnterTappedReplacements
 import com.wingedsheep.engine.handlers.effects.EntersWithReplacements
+import com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements
 import com.wingedsheep.engine.state.Component
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
@@ -60,6 +61,14 @@ class CreateTokenExecutor(
 
     override val effectType: KClass<CreateTokenEffect> = CreateTokenEffect::class
 
+    /** Moves a devour token's sacrifices to the graveyard (CR 702.82) — built only when one devours. */
+    private val devourZones by lazy {
+        com.wingedsheep.engine.handlers.effects.ZoneTransitionService(
+            requireNotNull(cardRegistry) { "Devour on a created token needs the card registry" },
+            amountEvaluator.predicates
+        )
+    }
+
     override fun execute(
         state: GameState,
         effect: CreateTokenEffect,
@@ -90,11 +99,14 @@ class CreateTokenExecutor(
         // CR 508.4 defender answers belong to the first player still owed tokens; once that
         // player's tokens exist, the next player starts without any.
         var defenderAnswers = context.entryAttackDefenders
+        // Devour answers (CR 702.82) likewise belong to the first player still owed tokens.
+        var devourAnswers = context.entryDevourPicks
         for (tokenControllerId in tokenControllerIds) {
             if (tokenControllerId.value in alreadyCreatedFor) continue
             val done = tokenControllerIds.takeWhile { it != tokenControllerId }.joinToString(",") { it.value }
             val playerContext = if (done.isEmpty()) context else context.copy(
                 entryAttackDefenders = defenderAnswers,
+                entryDevourPicks = devourAnswers,
                 pipeline = context.pipeline.copy(
                     chosenValues = context.pipeline.chosenValues + mapOf(
                         FAN_OUT_DONE_KEY to done,
@@ -112,6 +124,7 @@ class CreateTokenExecutor(
             allEvents.addAll(result.events)
             allCreatedTokens.addAll(result.updatedCollections[CREATED_TOKENS].orEmpty())
             defenderAnswers = emptyList()
+            devourAnswers = emptyList()
         }
         return EffectResult(
             state = currentState,
@@ -298,6 +311,18 @@ class CreateTokenExecutor(
                 )
         } else null
 
+        // Devour (CR 702.82): what each token sacrifices as it enters, asked one token at a time
+        // before any exists — see DevourTokenChooser. Null when the token has no devour.
+        val devour = effect.devour
+        val devourPicks = if (devour == null) null
+            else DevourTokenChooser.devourPicks(state, context, tokenControllerId, count, devour, amountEvaluator.predicates)
+                ?: return DevourTokenChooser.pause(
+                    state, rootEffect, context, tokenControllerId, count, tokenName, devour, amountEvaluator.predicates
+                )
+        val tokenKeywords = if (devour != null) effect.keywords + Keyword.DEVOUR else effect.keywords
+        val devourEvents = mutableListOf<com.wingedsheep.engine.core.GameEvent>()
+        val devourSacrificeEvents = mutableListOf<com.wingedsheep.engine.core.GameEvent>()
+
         val attackingPlayer = com.wingedsheep.engine.mechanics.combat.CombatDefenders.isAttackingPlayer(state, tokenControllerId)
         val donatedTriggers = donatedTriggeredAbilities(state, effect, context)
 
@@ -317,7 +342,7 @@ class CreateTokenExecutor(
                 manaCost = ManaCost.ZERO,
                 typeLine = tokenTypeLine,
                 baseStats = CreatureStats(tokenPower, tokenToughness),
-                baseKeywords = effect.keywords,
+                baseKeywords = tokenKeywords,
                 colors = effectiveColors,
                 ownerId = tokenControllerId,
                 imageUri = resolvedImageUri,
@@ -386,6 +411,22 @@ class CreateTokenExecutor(
                 divertedEvents.add(diverted.event)
                 return@repeat
             }
+            // Devour (CR 702.82): the token's picks are sacrificed as it enters — not when it is
+            // diverted elsewhere, since devour only replaces entering the battlefield. A pick that
+            // has left or changed control since the question devours nothing.
+            val picked = devourPicks?.getOrNull(indexInBatch).orEmpty()
+            val devoured = if (devour == null || picked.isEmpty()) 0 else {
+                val stillThere = PermanentEntryReplacements.devourSacrificeCandidates(
+                    newState, tokenControllerId, devour, enteringId = tokenId, predicateEvaluator = amountEvaluator.predicates
+                ).toSet()
+                val sacrificed = picked.filter { it in stillThere }
+                val (afterSacrifice, sacrificeEvents) = PermanentEntryReplacements.sacrificeForDevour(
+                    newState, devourZones, tokenControllerId, sacrificed
+                )
+                newState = afterSacrifice
+                devourSacrificeEvents.addAll(sacrificeEvents)
+                sacrificed.size
+            }
             // A planeswalker or battle now being attacked is stamped as such (CR 506.4).
             if (defenderId != null) {
                 newState = com.wingedsheep.engine.mechanics.combat.AttackedPermanents.markAttacked(newState, defenderId)
@@ -407,12 +448,22 @@ class CreateTokenExecutor(
                 newState, tokenId, preCreationState = state, controllerId = tokenControllerId,
                 initialCounters = effect.initialCounters, predicateEvaluator = amountEvaluator.predicates
             )
+            // Devour's counters: multiplier × what this token sacrificed as it entered, placed
+            // through the enters-with path so Hardened Scales and the counter trackers apply.
+            if (devour != null && devoured > 0) {
+                val (devourState, events) = EntersWithReplacements.placeEntryCounters(
+                    newState, tokenId, devour.counterType, devoured * devour.multiplier, tokenControllerId, tokenName,
+                    predicateEvaluator = amountEvaluator.predicates, replacementSourceState = state
+                )
+                newState = devourState
+                devourEvents.addAll(events)
+            }
         }
 
         // Apply "enters with counters" replacement effects from other battlefield permanents
         // (e.g., Gev, Scaled Scorch granting +1/+1 counters to tokens entering under your control).
         // A token that entered as a copy of a card (a granted entry copy) has that card's own too.
-        val counterEvents = mutableListOf<com.wingedsheep.engine.core.GameEvent>()
+        val counterEvents = devourEvents
         for (tokenId in createdTokens) {
             val enteredAsCopy = newState.getEntity(tokenId)
                 ?.has<com.wingedsheep.engine.state.components.identity.CopyOfComponent>() == true
@@ -576,7 +627,7 @@ class CreateTokenExecutor(
         // haste until end of turn").
         return EffectResult(
             state = newState,
-            events = divertedEvents + events + counterEvents + additionalEvents,
+            events = devourSacrificeEvents + divertedEvents + events + counterEvents + additionalEvents,
             updatedCollections = mapOf(CREATED_TOKENS to createdTokens)
         )
     }
