@@ -1,1 +1,1 @@
-- #PR The AI now counts an "untapped creatures you control" amount (Knotvine Paladin) as a go-wide payoff when drafting and building decks, pairing it with the creatures it already reads as feeding a wide board
+- #5088 The AI now counts an "untapped creatures you control" amount (Knotvine Paladin) as a go-wide payoff when drafting and building decks, pairing it with the creatures it already reads as feeding a wide board
