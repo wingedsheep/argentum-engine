@@ -11624,7 +11624,7 @@ Lethal Exploit	polarity: ModifyStatsEffect; timing: ModifyStatsEffect
 Lethal Scheme
 Lethal Sting
 Lethal Throwdown
-Lethal Vapors	intent: SkipNextTurnEffect
+Lethal Vapors
 Lethargy Trap
 Letter of Acceptance
 Leveler
@@ -12207,6 +12207,7 @@ Magnificent End
 Magnify
 Magnifying Glass
 Magnigoth Sentry
+Magosi, the Waterveil
 Magus of the Bazaar
 Magus of the Order
 Magus of the Wheel
@@ -15776,7 +15777,7 @@ Rakshasa's Bargain
 Rakshasa's Disdain
 Rakshasa's Secret
 Ral Zarek
-Ral Zarek, Guest Lecturer	intent: FlipCoinsEffect; intent: SkipNextTurnEffect; polarity: SkipNextTurnEffect
+Ral Zarek, Guest Lecturer	polarity: SkipNextTurnEffect
 Ral and the Implicit Maze
 Ral's Dispersal
 Ral's Outburst
