@@ -482,8 +482,8 @@ object SynergyAxes {
     /**
      * A reflective walk for an amount counting the creatures we control — `creaturesYouControl()`,
      * or a battlefield count over plain creatures (or creature tokens) we control, "other" ones
-     * included. A count narrowed further (a creature type — [CreatureTypeSynergy]'s reading — power,
-     * tapped) asks for something the plain axis doesn't feed, and a count on the small side of a
+     * included, untapped ones too. A count narrowed further (a creature type — [CreatureTypeSynergy]'s
+     * reading — power, tapped) asks for something the plain axis doesn't feed, and a count on the small side of a
      * comparison ("if you control no creatures", "if an opponent controls more creatures than you")
      * rewards a *narrow* board, so both stay out.
      */
@@ -529,7 +529,9 @@ object SynergyAxes {
         }
 
         private fun countAxis(filter: GameObjectFilter): Set<SynergyAxis> {
-            if (filter.statePredicates.isNotEmpty() || filter.anyOf.isNotEmpty()) return emptySet()
+            // "Untapped creatures you control" (Knotvine Paladin) still grows with the wide board —
+            // a creature is untapped by default; any other state (tapped, attacking) narrows it.
+            if (filter.statePredicates.any { it != StatePredicate.IsUntapped } || filter.anyOf.isNotEmpty()) return emptySet()
             return when (filter.cardPredicates.toSet()) {
                 setOf(CardPredicate.IsCreature) -> setOf(SynergyAxis.CREATURES_ENTER)
                 setOf(CardPredicate.IsCreature, CardPredicate.IsToken) -> setOf(SynergyAxis.TOKENS)

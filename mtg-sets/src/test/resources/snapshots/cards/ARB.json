@@ -77,6 +77,80 @@
     ]
 }
 
+// Bant Sureblade
+{
+    "name": "Bant Sureblade",
+    "manaCost": "{G/U}{W}",
+    "typeLine": "Creature — Human Soldier",
+    "oracleText": "As long as you control another multicolored permanent, this creature gets +1/+1 and has first strike.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 1,
+                    "toughnessBonus": 1,
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Battlefield",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsPermanent",
+                            "IsMulticolored"
+                        ]
+                    },
+                    "excludeSelf": true
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantKeyword",
+                    "keyword": "FIRST_STRIKE",
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Battlefield",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsPermanent",
+                            "IsMulticolored"
+                        ]
+                    },
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "143",
+        "artist": "Michael Komarck",
+        "flavorText": "Soldiers who fought through Grixis learned to hit first, recite the prayer of Asha later.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/6/162feb2b-e641-4338-bcf1-1f7e7a11bb9d.jpg?1783942409"
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "BLUE",
+        "WHITE"
+    ]
+}
+
 // Behemoth Sledge
 {
     "name": "Behemoth Sledge",
@@ -878,6 +952,80 @@
     ]
 }
 
+// Esper Stormblade
+{
+    "name": "Esper Stormblade",
+    "manaCost": "{W/B}{U}",
+    "typeLine": "Artifact Creature — Vedalken Wizard",
+    "oracleText": "As long as you control another multicolored permanent, this creature gets +1/+1 and has flying.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 1,
+                    "toughnessBonus": 1,
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Battlefield",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsPermanent",
+                            "IsMulticolored"
+                        ]
+                    },
+                    "excludeSelf": true
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantKeyword",
+                    "keyword": "FLYING",
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Battlefield",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsPermanent",
+                            "IsMulticolored"
+                        ]
+                    },
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "132",
+        "artist": "Matt Stewart",
+        "flavorText": "Stormcallers came to appreciate the novelty of Jund's volcanic updrafts.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/6/e60ac6f0-fdec-4e2c-86c6-02d36c7bbaf5.jpg?1783942412"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE",
+        "BLACK"
+    ]
+}
+
 // Ethersworn Shieldmage
 {
     "name": "Ethersworn Shieldmage",
@@ -991,6 +1139,80 @@
     ]
 }
 
+// Fieldmist Borderpost
+{
+    "name": "Fieldmist Borderpost",
+    "manaCost": "{1}{W}{U}",
+    "typeLine": "Artifact",
+    "oracleText": "You may pay {1} and return a basic land you control to its owner's hand rather than pay this spell's mana cost.\nThis artifact enters tapped.\n{T}: Add {W} or {U}.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Fieldmist Borderpost:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddMana",
+                    "color": "WHITE"
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Fieldmist Borderpost:2",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddMana",
+                    "color": "BLUE"
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ],
+        "replacementEffects": [
+            "EntersTapped"
+        ],
+        "selfAlternativeCost": {
+            "manaCost": "{1}",
+            "additionalCosts": [
+                {
+                    "type": "AdditionalAtom",
+                    "atom": {
+                        "type": "AtomReturnToHand",
+                        "filter": "basicland"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "5",
+        "artist": "Michael Bruinsma",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/6/9650a717-b1e4-4cd2-894d-766f6b311369.jpg?1783942442",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "Casting this card by paying its alternative cost doesn't change when you can cast it. You can cast it only at the normal time you could cast an artifact spell. It also doesn't change the spell's mana cost or mana value. The only difference is the cost you actually pay."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "Effects that increase or reduce the cost to cast this card will apply to whichever cost you chose to pay."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "To satisfy the alternative cost, you may return any basic land you control to its owner's hand, regardless of that land's subtype or whether it's tapped."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "As you cast a spell, you get a chance to activate mana abilities before you pay that spell's costs. Therefore, you may tap a basic land for mana, then both spend that mana and return that land to your hand to pay this card's alternative cost. (Of course, you can return a different basic land instead.)"
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
+    ]
+}
+
 // Filigree Angel
 {
     "name": "Filigree Angel",
@@ -1043,6 +1265,80 @@
     "colorIdentityOverride": [
         "WHITE",
         "BLUE"
+    ]
+}
+
+// Firewild Borderpost
+{
+    "name": "Firewild Borderpost",
+    "manaCost": "{1}{R}{G}",
+    "typeLine": "Artifact",
+    "oracleText": "You may pay {1} and return a basic land you control to its owner's hand rather than pay this spell's mana cost.\nThis artifact enters tapped.\n{T}: Add {R} or {G}.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Firewild Borderpost:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddMana",
+                    "color": "RED"
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Firewild Borderpost:2",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddMana",
+                    "color": "GREEN"
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ],
+        "replacementEffects": [
+            "EntersTapped"
+        ],
+        "selfAlternativeCost": {
+            "manaCost": "{1}",
+            "additionalCosts": [
+                {
+                    "type": "AdditionalAtom",
+                    "atom": {
+                        "type": "AtomReturnToHand",
+                        "filter": "basicland"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "54",
+        "artist": "Jean-Sébastien Rossbach",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/b/eb37a8bd-6b6c-47f3-b7a0-5a20fa2d507c.jpg?1783942430",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "Casting this card by paying its alternative cost doesn't change when you can cast it. You can cast it only at the normal time you could cast an artifact spell. It also doesn't change the spell's mana cost or mana value. The only difference is the cost you actually pay."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "Effects that increase or reduce the cost to cast this card will apply to whichever cost you chose to pay."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "To satisfy the alternative cost, you may return any basic land you control to its owner's hand, regardless of that land's subtype or whether it's tapped."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "As you cast a spell, you get a chance to activate mana abilities before you pay that spell's costs. Therefore, you may tap a basic land for mana, then both spend that mana and return that land to your hand to pay this card's alternative cost. (Of course, you can return a different basic land instead.)"
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "GREEN"
     ]
 }
 
@@ -1231,6 +1527,79 @@
     },
     "colorIdentityOverride": [
         "GREEN",
+        "RED"
+    ]
+}
+
+// Grixis Grimblade
+{
+    "name": "Grixis Grimblade",
+    "manaCost": "{U/R}{B}",
+    "typeLine": "Creature — Zombie Warrior",
+    "oracleText": "As long as you control another multicolored permanent, this creature gets +1/+1 and has deathtouch. (Any amount of damage it deals to a creature is enough to destroy that creature.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 1,
+                    "toughnessBonus": 1,
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Battlefield",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsPermanent",
+                            "IsMulticolored"
+                        ]
+                    },
+                    "excludeSelf": true
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantKeyword",
+                    "keyword": "DEATHTOUCH",
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Battlefield",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsPermanent",
+                            "IsMulticolored"
+                        ]
+                    },
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "134",
+        "artist": "Trevor Claxton",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/d/9dbcb812-15ad-4878-9968-cfa65a352703.jpg?1783942412"
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK",
         "RED"
     ]
 }
@@ -1493,6 +1862,80 @@
     ]
 }
 
+// Jund Hackblade
+{
+    "name": "Jund Hackblade",
+    "manaCost": "{B/G}{R}",
+    "typeLine": "Creature — Goblin Berserker",
+    "oracleText": "As long as you control another multicolored permanent, this creature gets +1/+1 and has haste.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 1,
+                    "toughnessBonus": 1,
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Battlefield",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsPermanent",
+                            "IsMulticolored"
+                        ]
+                    },
+                    "excludeSelf": true
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantKeyword",
+                    "keyword": "HASTE",
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Battlefield",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsPermanent",
+                            "IsMulticolored"
+                        ]
+                    },
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "138",
+        "artist": "Dan Dos Santos",
+        "flavorText": "The knights were halfway through their precombat rites before they realized the foul brute meant to start without them.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/1/61e3b73a-598b-4854-b811-2fd40fbce2d0.jpg?1783942410"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED",
+        "GREEN"
+    ]
+}
+
 // Kathari Remnant
 {
     "name": "Kathari Remnant",
@@ -1542,6 +1985,57 @@
     "colorIdentityOverride": [
         "BLACK",
         "BLUE"
+    ]
+}
+
+// Knotvine Paladin
+{
+    "name": "Knotvine Paladin",
+    "manaCost": "{G}{W}",
+    "typeLine": "Creature — Human Knight",
+    "oracleText": "Whenever this creature attacks, it gets +1/+1 until end of turn for each untapped creature you control.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Knotvine Paladin:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "creature untapped"
+                    },
+                    "toughnessModifier": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "creature untapped"
+                    },
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "71",
+        "rarity": "RARE",
+        "artist": "Matt Stewart",
+        "flavorText": "\"He is part of a new breed of guardian, one who embraces the best of both his world and ours.\"\n—Mayael the Anima",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/7/a715673f-77f1-46d6-91ae-01fb3af54760.jpg?1783942427",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "The number of untapped creatures you control is counted as the ability resolves, and the bonus is locked in at that time. By this point, other attacking creatures will already be tapped (unless they have vigilance)."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "WHITE"
     ]
 }
 
@@ -2063,6 +2557,80 @@
     ]
 }
 
+// Mistvein Borderpost
+{
+    "name": "Mistvein Borderpost",
+    "manaCost": "{1}{U}{B}",
+    "typeLine": "Artifact",
+    "oracleText": "You may pay {1} and return a basic land you control to its owner's hand rather than pay this spell's mana cost.\nThis artifact enters tapped.\n{T}: Add {U} or {B}.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Mistvein Borderpost:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddMana",
+                    "color": "BLUE"
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Mistvein Borderpost:2",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddMana",
+                    "color": "BLACK"
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ],
+        "replacementEffects": [
+            "EntersTapped"
+        ],
+        "selfAlternativeCost": {
+            "manaCost": "{1}",
+            "additionalCosts": [
+                {
+                    "type": "AdditionalAtom",
+                    "atom": {
+                        "type": "AtomReturnToHand",
+                        "filter": "basicland"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "27",
+        "artist": "Pete Venters",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/9/7974a0de-6c14-431d-bfdb-2e76a1778ad0.jpg?1783942437",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "Casting this card by paying its alternative cost doesn't change when you can cast it. You can cast it only at the normal time you could cast an artifact spell. It also doesn't change the spell's mana cost or mana value. The only difference is the cost you actually pay."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "Effects that increase or reduce the cost to cast this card will apply to whichever cost you chose to pay."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "To satisfy the alternative cost, you may return any basic land you control to its owner's hand, regardless of that land's subtype or whether it's tapped."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "As you cast a spell, you get a chance to activate mana abilities before you pay that spell's costs. Therefore, you may tap a basic land for mana, then both spend that mana and return that land to your hand to pay this card's alternative cost. (Of course, you can return a different basic land instead.)"
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK"
+    ]
+}
+
 // Monstrous Carabid
 {
     "name": "Monstrous Carabid",
@@ -2158,6 +2726,79 @@
         "imageUri": "https://cards.scryfall.io/normal/front/8/3/8331079e-0193-4243-9db9-ec7762a27633.jpg"
     },
     "colorIdentityOverride": [
+        "GREEN",
+        "WHITE"
+    ]
+}
+
+// Naya Hushblade
+{
+    "name": "Naya Hushblade",
+    "manaCost": "{R/W}{G}",
+    "typeLine": "Creature — Elf Rogue",
+    "oracleText": "As long as you control another multicolored permanent, this creature gets +1/+1 and has shroud. (It can't be the target of spells or abilities.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 1,
+                    "toughnessBonus": 1,
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Battlefield",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsPermanent",
+                            "IsMulticolored"
+                        ]
+                    },
+                    "excludeSelf": true
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantKeyword",
+                    "keyword": "SHROUD",
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Battlefield",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsPermanent",
+                            "IsMulticolored"
+                        ]
+                    },
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "141",
+        "artist": "Jason Chan",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/e/5eed1b7f-0672-4066-9e21-c5252f6dc482.jpg?1783942409"
+    },
+    "colorIdentityOverride": [
+        "RED",
         "GREEN",
         "WHITE"
     ]
@@ -2299,6 +2940,58 @@
     ]
 }
 
+// Pale Recluse
+{
+    "name": "Pale Recluse",
+    "manaCost": "{4}{G}{W}",
+    "typeLine": "Creature — Spider",
+    "oracleText": "Reach (This creature can block creatures with flying.)\nForestcycling {2}, plainscycling {2} ({2}, Discard this card: Search your library for a Forest or Plains card, reveal it, put it into your hand, then shuffle.)",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 5
+    },
+    "keywords": [
+        "REACH"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Cycling",
+            "cost": "{2}",
+            "searchFilter": {
+                "cardPredicates": [
+                    {
+                        "type": "HasSubtype",
+                        "subtype": "Forest"
+                    }
+                ]
+            },
+            "displayPrefix": "Forestcycling"
+        },
+        {
+            "type": "Cycling",
+            "cost": "{2}",
+            "searchFilter": {
+                "cardPredicates": [
+                    {
+                        "type": "HasSubtype",
+                        "subtype": "Plains"
+                    }
+                ]
+            },
+            "displayPrefix": "Plainscycling"
+        }
+    ],
+    "metadata": {
+        "collectorNumber": "74",
+        "artist": "Cyril Van Der Haegen",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/3/13fad19c-fd45-45cf-b58c-82cdcdf49b06.jpg?1783942425"
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "WHITE"
+    ]
+}
+
 // Putrid Leech
 {
     "name": "Putrid Leech",
@@ -2353,6 +3046,83 @@
     ]
 }
 
+// Qasali Pridemage
+{
+    "name": "Qasali Pridemage",
+    "manaCost": "{G}{W}",
+    "typeLine": "Creature — Cat Wizard",
+    "oracleText": "Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)\n{1}, Sacrifice this creature: Destroy target artifact or enchantment.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "EXALTED"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Qasali Pridemage:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}"
+                            }
+                        },
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "artifact|enchantment"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "75",
+        "artist": "Chris Rahn",
+        "flavorText": "An elder in one pride, of the Sigiled caste in another.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/5/75256550-bbe0-499d-909e-af10691749c2.jpg?1792506075",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "If you declare exactly one creature as an attacker, each exalted ability on each permanent you control (including, perhaps, the attacking creature itself) will trigger."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "You must attack with exactly one creature for exalted abilities to trigger. Exalted abilities won't trigger if you attack a player with one creature and a planeswalker with another, for example, or if you attack with two creatures but one is removed from combat."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Some effects put creatures onto the battlefield attacking. Since those creatures were never declared as attackers, they're ignored by exalted abilities. They won't cause exalted abilities to trigger. If any exalted abilities have already triggered (because exactly one creature was declared as an attacker), those abilities will resolve as normal even though there may now be multiple attackers."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "WHITE"
+    ]
+}
+
 // Rhox Brute
 {
     "name": "Rhox Brute",
@@ -2371,6 +3141,58 @@
     "colorIdentityOverride": [
         "RED",
         "GREEN"
+    ]
+}
+
+// Sanctum Plowbeast
+{
+    "name": "Sanctum Plowbeast",
+    "manaCost": "{4}{W}{U}",
+    "typeLine": "Artifact Creature — Beast",
+    "oracleText": "Defender\nPlainscycling {2}, islandcycling {2} ({2}, Discard this card: Search your library for a Plains or Island card, reveal it, put it into your hand, then shuffle.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 6
+    },
+    "keywords": [
+        "DEFENDER"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Cycling",
+            "cost": "{2}",
+            "searchFilter": {
+                "cardPredicates": [
+                    {
+                        "type": "HasSubtype",
+                        "subtype": "Plains"
+                    }
+                ]
+            },
+            "displayPrefix": "Plainscycling"
+        },
+        {
+            "type": "Cycling",
+            "cost": "{2}",
+            "searchFilter": {
+                "cardPredicates": [
+                    {
+                        "type": "HasSubtype",
+                        "subtype": "Island"
+                    }
+                ]
+            },
+            "displayPrefix": "Islandcycling"
+        }
+    ],
+    "metadata": {
+        "collectorNumber": "10",
+        "artist": "Anthony Francisco",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/3/73887514-7644-4b2b-8c67-4b7e64150478.jpg?1783942441"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
     ]
 }
 
@@ -3024,6 +3846,55 @@
     ]
 }
 
+// Valley Rannet
+{
+    "name": "Valley Rannet",
+    "manaCost": "{4}{R}{G}",
+    "typeLine": "Creature — Beast",
+    "oracleText": "Mountaincycling {2}, forestcycling {2} ({2}, Discard this card: Search your library for a Mountain or Forest card, reveal it, put it into your hand, then shuffle.)",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 3
+    },
+    "keywordAbilities": [
+        {
+            "type": "Cycling",
+            "cost": "{2}",
+            "searchFilter": {
+                "cardPredicates": [
+                    {
+                        "type": "HasSubtype",
+                        "subtype": "Mountain"
+                    }
+                ]
+            },
+            "displayPrefix": "Mountaincycling"
+        },
+        {
+            "type": "Cycling",
+            "cost": "{2}",
+            "searchFilter": {
+                "cardPredicates": [
+                    {
+                        "type": "HasSubtype",
+                        "subtype": "Forest"
+                    }
+                ]
+            },
+            "displayPrefix": "Forestcycling"
+        }
+    ],
+    "metadata": {
+        "collectorNumber": "61",
+        "artist": "Dave Allsop",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/0/2027335a-224b-411d-a59f-f4ad39b38a69.jpg?1783942428"
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "GREEN"
+    ]
+}
+
 // Vedalken Ghoul
 {
     "name": "Vedalken Ghoul",
@@ -3062,6 +3933,80 @@
     "colorIdentityOverride": [
         "BLUE",
         "BLACK"
+    ]
+}
+
+// Veinfire Borderpost
+{
+    "name": "Veinfire Borderpost",
+    "manaCost": "{1}{B}{R}",
+    "typeLine": "Artifact",
+    "oracleText": "You may pay {1} and return a basic land you control to its owner's hand rather than pay this spell's mana cost.\nThis artifact enters tapped.\n{T}: Add {B} or {R}.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Veinfire Borderpost:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddMana",
+                    "color": "BLACK"
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Veinfire Borderpost:2",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddMana",
+                    "color": "RED"
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ],
+        "replacementEffects": [
+            "EntersTapped"
+        ],
+        "selfAlternativeCost": {
+            "manaCost": "{1}",
+            "additionalCosts": [
+                {
+                    "type": "AdditionalAtom",
+                    "atom": {
+                        "type": "AtomReturnToHand",
+                        "filter": "basicland"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "48",
+        "artist": "Ralph Horsley",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/5/75ad0cc1-66bd-43c3-a296-c36cf9a64e85.jpg?1783942432",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "Casting this card by paying its alternative cost doesn't change when you can cast it. You can cast it only at the normal time you could cast an artifact spell. It also doesn't change the spell's mana cost or mana value. The only difference is the cost you actually pay."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "Effects that increase or reduce the cost to cast this card will apply to whichever cost you chose to pay."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "To satisfy the alternative cost, you may return any basic land you control to its owner's hand, regardless of that land's subtype or whether it's tapped."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "As you cast a spell, you get a chance to activate mana abilities before you pay that spell's costs. Therefore, you may tap a basic land for mana, then both spend that mana and return that land to your hand to pay this card's alternative cost. (Of course, you can return a different basic land instead.)"
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
     ]
 }
 
@@ -3262,6 +4207,80 @@
         "GREEN",
         "WHITE",
         "BLUE"
+    ]
+}
+
+// Wildfield Borderpost
+{
+    "name": "Wildfield Borderpost",
+    "manaCost": "{1}{G}{W}",
+    "typeLine": "Artifact",
+    "oracleText": "You may pay {1} and return a basic land you control to its owner's hand rather than pay this spell's mana cost.\nThis artifact enters tapped.\n{T}: Add {G} or {W}.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Wildfield Borderpost:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddMana",
+                    "color": "GREEN"
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Wildfield Borderpost:2",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddMana",
+                    "color": "WHITE"
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ],
+        "replacementEffects": [
+            "EntersTapped"
+        ],
+        "selfAlternativeCost": {
+            "manaCost": "{1}",
+            "additionalCosts": [
+                {
+                    "type": "AdditionalAtom",
+                    "atom": {
+                        "type": "AtomReturnToHand",
+                        "filter": "basicland"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "80",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/0/90a788e7-f3c8-41cc-9f1a-2e9f58aabc0e.jpg?1783942424",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "Casting this card by paying its alternative cost doesn't change when you can cast it. You can cast it only at the normal time you could cast an artifact spell. It also doesn't change the spell's mana cost or mana value. The only difference is the cost you actually pay."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "Effects that increase or reduce the cost to cast this card will apply to whichever cost you chose to pay."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "To satisfy the alternative cost, you may return any basic land you control to its owner's hand, regardless of that land's subtype or whether it's tapped."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "As you cast a spell, you get a chance to activate mana abilities before you pay that spell's costs. Therefore, you may tap a basic land for mana, then both spend that mana and return that land to your hand to pay this card's alternative cost. (Of course, you can return a different basic land instead.)"
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "WHITE"
     ]
 }
 
