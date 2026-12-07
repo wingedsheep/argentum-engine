@@ -1,0 +1,87 @@
+{
+  "Bituminous Blast": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Crystallization": [
+    "removal",
+    "creature-removal"
+  ],
+  "Deadshot Minotaur": [
+    "removal",
+    "creature-removal"
+  ],
+  "Deathbringer Thoctar": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Defiler of Souls": [
+    "removal",
+    "creature-removal"
+  ],
+  "Fight to the Death": [
+    "removal",
+    "creature-removal"
+  ],
+  "Intimidation Bolt": [
+    "removal",
+    "creature-removal"
+  ],
+  "Jund Sojourners": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Lavalanche": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Maelstrom Pulse": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Qasali Pridemage": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Sangrite Backlash": [
+    "removal",
+    "creature-removal"
+  ],
+  "Slave of Bolas": [
+    "removal",
+    "creature-removal"
+  ],
+  "Stun Sniper": [
+    "removal",
+    "creature-removal"
+  ],
+  "Terminate": [
+    "removal",
+    "creature-removal"
+  ],
+  "Thraximundar": [
+    "removal",
+    "creature-removal"
+  ],
+  "Vengeful Rebirth": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Vithian Renegades": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Zealous Persecution": [
+    "removal",
+    "creature-removal"
+  ]
+}

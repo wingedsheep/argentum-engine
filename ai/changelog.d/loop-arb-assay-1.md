@@ -1,0 +1,1 @@
+- #5082 Drafts and builds Alara Reborn decks from a first-party pick-rating and removal table instead of guessing every ARB card from the effect heuristic
