@@ -435,6 +435,15 @@ data class EffectContext(
      */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val entryAttackDefenders: List<EntityId> = emptyList(),
+    /**
+     * How many permanents each token this one instruction creates devoured (CR 702.82), in creation
+     * order — the answers to a token's [com.wingedsheep.sdk.scripting.effects.CreateTokenEffect.devour]
+     * question. Filled one answer at a time by
+     * [com.wingedsheep.engine.core.DevourEnteringTokenContinuation], which sacrifices the picks,
+     * before any token exists.
+     */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val entryDevourCounts: List<Int> = emptyList(),
     /** Prepared "as this enters, choose …" answers, stamped on each entrant as it arrives. */
     val entryChoices: Map<EntityId, com.wingedsheep.engine.handlers.effects.EntryChoiceAnswers> = emptyMap(),
     /** Answers belong to this one discard instruction, including explicit declines. */

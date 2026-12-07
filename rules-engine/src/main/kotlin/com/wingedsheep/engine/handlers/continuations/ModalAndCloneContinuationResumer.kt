@@ -46,6 +46,7 @@ class ModalAndCloneContinuationResumer(
         resumer(KeywordActionOrderContinuation::class, ::resumeKeywordActionOrder),
         resumer(EffectCopyAuraEntryContinuation::class, ::resumeEffectCopyAuraEntry),
         resumer(EnteringAttackDefenderContinuation::class, ::resumeEnteringAttackDefender),
+        resumer(com.wingedsheep.engine.core.DevourEnteringTokenContinuation::class, ::resumeDevourEnteringToken),
         resumer(com.wingedsheep.engine.core.EnteringAttackChoiceContinuation::class, ::resumeEnteringAttackChoice),
         resumer(CloneAuraEntryContinuation::class, ::resumeCloneAuraEntry),
         resumer(CloneEntersContinuation::class, ::resumeCloneEnters),
@@ -95,6 +96,30 @@ class ModalAndCloneContinuationResumer(
         val result = services.effectExecutorRegistry.execute(state, continuation.effect, context)
         if (result.outcome !is Outcome.Done) return result.toExecutionResult()
         return checkForMore(result.stateWithOutputsHandedOn(), result.events)
+    }
+
+    /**
+     * Sacrifice what the controller picked for the next devour token (CR 702.82), record how many
+     * it devoured and run the creating effect again: it asks for the following token, or creates
+     * every token — each entering with its own devour counters — once all are answered.
+     */
+    private fun resumeDevourEnteringToken(
+        state: GameState, continuation: com.wingedsheep.engine.core.DevourEnteringTokenContinuation,
+        response: DecisionResponse, checkForMore: CheckForMore,
+    ): ExecutionResult {
+        if (response !is CardsSelectedResponse) return ExecutionResult.error(state, "Expected card selection response for devour")
+        val (afterSacrifice, sacrificeEvents) = sacrificeForDevour(
+            state, continuation.controllerId, response.selectedCards
+        )
+        val context = continuation.context.copy(
+            entryDevourCounts = continuation.context.entryDevourCounts + response.selectedCards.size
+        )
+        val result = services.effectExecutorRegistry.execute(afterSacrifice, continuation.effect, context)
+        if (result.outcome is Outcome.Paused) {
+            return ExecutionResult.propagatePause(result.state, sacrificeEvents + result.events)
+        }
+        if (result.outcome !is Outcome.Done) return result.toExecutionResult()
+        return checkForMore(result.stateWithOutputsHandedOn(), sacrificeEvents + result.events)
     }
 
     /**

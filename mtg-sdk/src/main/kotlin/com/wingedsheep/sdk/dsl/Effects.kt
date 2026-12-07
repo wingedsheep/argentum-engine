@@ -3542,11 +3542,13 @@ object Effects {
             com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender.JOIN_SOURCE,
         attackedPlayer: EffectTarget? = null,
         triggeredAbilitiesOf: List<CollectionSlot> = emptyList(),
+        devour: com.wingedsheep.sdk.scripting.EntersWithDevour? = null,
     ): CreateTokenEffect = CreateToken(
         DynamicAmount.Fixed(count), power, toughness, colors, creatureTypes, keywords, controller, imageUri,
         name, legendary, tapped, artifactToken, enchantmentToken, staticAbilities, exileAtStep,
         sacrificeAtStep, attacking, triggeredAbilities, activatedAbilities, dynamicPower, dynamicToughness,
         initialCounters, stampCreator, numericKeywords, attackDefender, attackedPlayer, triggeredAbilitiesOf,
+        devour,
     )
 
     /**
@@ -3570,6 +3572,8 @@ object Effects {
      * @param triggeredAbilitiesOf "… and all triggered abilities of the exiled cards" (The Book of
      *   Vile Darkness): the token is created with every triggered ability of the cards in these
      *   collections, as copiable values — see [CreateTokenEffect.triggeredAbilitiesOf].
+     * @param devour "a … token with devour 2" (Dragon Broodmother): each token's controller may
+     *   sacrifice permanents as it enters for counters — see [CreateTokenEffect.devour].
      */
     fun CreateToken(
         count: DynamicAmount,
@@ -3600,6 +3604,7 @@ object Effects {
             com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender.JOIN_SOURCE,
         attackedPlayer: EffectTarget? = null,
         triggeredAbilitiesOf: List<CollectionSlot> = emptyList(),
+        devour: com.wingedsheep.sdk.scripting.EntersWithDevour? = null,
     ): CreateTokenEffect = CreateTokenEffect(
         count = count, power = power, toughness = toughness, colors = colors,
         creatureTypes = creatureTypes, keywords = keywords, name = name, imageUri = imageUri,
@@ -3610,7 +3615,7 @@ object Effects {
         activatedAbilities = activatedAbilities, exileAtStep = exileAtStep,
         sacrificeAtStep = sacrificeAtStep, initialCounters = initialCounters, stampCreator = stampCreator,
         numericKeywords = numericKeywords, attackDefender = attackDefender, attackedPlayer = attackedPlayer,
-        triggeredAbilitiesOf = triggeredAbilitiesOf.map { it.key },
+        triggeredAbilitiesOf = triggeredAbilitiesOf.map { it.key }, devour = devour,
     )
 
     /**

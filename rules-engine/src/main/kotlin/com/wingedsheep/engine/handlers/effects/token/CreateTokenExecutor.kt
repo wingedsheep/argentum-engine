@@ -90,11 +90,14 @@ class CreateTokenExecutor(
         // CR 508.4 defender answers belong to the first player still owed tokens; once that
         // player's tokens exist, the next player starts without any.
         var defenderAnswers = context.entryAttackDefenders
+        // Devour answers (CR 702.82) likewise belong to the first player still owed tokens.
+        var devourAnswers = context.entryDevourCounts
         for (tokenControllerId in tokenControllerIds) {
             if (tokenControllerId.value in alreadyCreatedFor) continue
             val done = tokenControllerIds.takeWhile { it != tokenControllerId }.joinToString(",") { it.value }
             val playerContext = if (done.isEmpty()) context else context.copy(
                 entryAttackDefenders = defenderAnswers,
+                entryDevourCounts = devourAnswers,
                 pipeline = context.pipeline.copy(
                     chosenValues = context.pipeline.chosenValues + mapOf(
                         FAN_OUT_DONE_KEY to done,
@@ -112,6 +115,7 @@ class CreateTokenExecutor(
             allEvents.addAll(result.events)
             allCreatedTokens.addAll(result.updatedCollections[CREATED_TOKENS].orEmpty())
             defenderAnswers = emptyList()
+            devourAnswers = emptyList()
         }
         return EffectResult(
             state = currentState,
@@ -298,6 +302,17 @@ class CreateTokenExecutor(
                 )
         } else null
 
+        // Devour (CR 702.82): what each token sacrifices as it enters, asked one token at a time
+        // before any exists — see DevourTokenChooser. Null when the token has no devour.
+        val devour = effect.devour
+        val devouredCounts = if (devour == null) null
+            else DevourTokenChooser.devouredCounts(state, context, tokenControllerId, count, devour, amountEvaluator.predicates)
+                ?: return DevourTokenChooser.pause(
+                    state, rootEffect, context, tokenControllerId, count, tokenName, devour, amountEvaluator.predicates
+                )
+        val tokenKeywords = if (devour != null) effect.keywords + Keyword.DEVOUR else effect.keywords
+        val devourEvents = mutableListOf<com.wingedsheep.engine.core.GameEvent>()
+
         val attackingPlayer = com.wingedsheep.engine.mechanics.combat.CombatDefenders.isAttackingPlayer(state, tokenControllerId)
         val donatedTriggers = donatedTriggeredAbilities(state, effect, context)
 
@@ -317,7 +332,7 @@ class CreateTokenExecutor(
                 manaCost = ManaCost.ZERO,
                 typeLine = tokenTypeLine,
                 baseStats = CreatureStats(tokenPower, tokenToughness),
-                baseKeywords = effect.keywords,
+                baseKeywords = tokenKeywords,
                 colors = effectiveColors,
                 ownerId = tokenControllerId,
                 imageUri = resolvedImageUri,
@@ -407,12 +422,23 @@ class CreateTokenExecutor(
                 newState, tokenId, preCreationState = state, controllerId = tokenControllerId,
                 initialCounters = effect.initialCounters, predicateEvaluator = amountEvaluator.predicates
             )
+            // Devour's counters: multiplier × what this token sacrificed as it entered, placed
+            // through the enters-with path so Hardened Scales and the counter trackers apply.
+            val devoured = devouredCounts?.getOrNull(indexInBatch) ?: 0
+            if (devour != null && devoured > 0) {
+                val (devourState, events) = EntersWithReplacements.placeEntryCounters(
+                    newState, tokenId, devour.counterType, devoured * devour.multiplier, tokenControllerId, tokenName,
+                    predicateEvaluator = amountEvaluator.predicates, replacementSourceState = state
+                )
+                newState = devourState
+                devourEvents.addAll(events)
+            }
         }
 
         // Apply "enters with counters" replacement effects from other battlefield permanents
         // (e.g., Gev, Scaled Scorch granting +1/+1 counters to tokens entering under your control).
         // A token that entered as a copy of a card (a granted entry copy) has that card's own too.
-        val counterEvents = mutableListOf<com.wingedsheep.engine.core.GameEvent>()
+        val counterEvents = devourEvents
         for (tokenId in createdTokens) {
             val enteredAsCopy = newState.getEntity(tokenId)
                 ?.has<com.wingedsheep.engine.state.components.identity.CopyOfComponent>() == true
