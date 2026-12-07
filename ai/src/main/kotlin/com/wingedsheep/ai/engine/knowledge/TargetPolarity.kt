@@ -71,6 +71,7 @@ import com.wingedsheep.sdk.scripting.effects.DrawCardsEffect
 import com.wingedsheep.sdk.scripting.effects.ForEachEffect
 import com.wingedsheep.sdk.scripting.effects.GrantCantBeBlockedByChosenColorEffect
 import com.wingedsheep.sdk.scripting.effects.SelectFromCollectionEffect
+import com.wingedsheep.sdk.scripting.effects.SelectionMode
 import com.wingedsheep.sdk.scripting.effects.RemoveFromCombatEffect
 import com.wingedsheep.sdk.scripting.effects.IterationSpace
 import com.wingedsheep.sdk.scripting.effects.CantCastSpellsEffect
@@ -1983,7 +1984,22 @@ object TargetPolarityAnalyzer {
      * returning what it moved to the battlefield (a pipeline blink).
      */
     internal fun removesChosenTargets(move: MoveCollectionEffect, effect: Effect): Boolean =
-        move.from in allChosenTargets(effect) && removesForGood(move, effect)
+        (move.from in allChosenTargets(effect) || move.from in randomPicksOfChosenTargets(effect)) &&
+            removesForGood(move, effect)
+
+    /**
+     * The collections [effect] picks **at random** out of its own chosen targets — "choose target
+     * nonland permanent you control and up to two target nonland permanents you don't control.
+     * Destroy one of them at random" (Capricious Efreet). No player picks among them, so every
+     * chosen target may be the one moved: each slot is acted on as if the move named it alone.
+     */
+    private fun randomPicksOfChosenTargets(effect: Effect): Set<String> {
+        val chosen = allChosenTargets(effect)
+        if (chosen.isEmpty()) return emptySet()
+        return EffectWalker.leaves(effect).filterIsInstance<SelectFromCollectionEffect>()
+            .filter { it.from in chosen && it.selection is SelectionMode.Random }
+            .mapTo(HashSet()) { it.storeSelected }
+    }
 
     /**
      * "Destroy all Auras attached to target land" (Street Sweeper): [gather] collects what is

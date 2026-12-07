@@ -1053,8 +1053,14 @@ object CardIntentAnalyzer {
                 // "Destroy another target creature. If a creature is destroyed this way, …" (Noxious
                 // Gearhulk) moves the gathered chosen target itself, to track what left: read as the
                 // single-target destroy or exile it amounts to, with its own-side checks above.
+                // Over several permanent slots of which only one can reach other players'
+                // permanents ("choose target nonland permanent you control and up to two target
+                // nonland permanents you don't control. Destroy one of them at random", Capricious
+                // Efreet), it is the removal aimed at that slot: our own one is the price.
                 is MoveCollectionEffect -> {
-                    val slot = TargetPolarityAnalyzer.permanentSlots(requirements).singleOrNull()
+                    val slots = TargetPolarityAnalyzer.permanentSlots(requirements)
+                    val slot = slots.singleOrNull()
+                        ?: slots.filterNot { TargetPolarityAnalyzer.isOwnSide(requirements[it]) }.singleOrNull()
                     val zone = (leaf.destination as? CardDestination.ToZone)?.zone
                     if (slot != null && zone != null && TargetPolarityAnalyzer.removesChosenTargets(leaf, effect)) {
                         readingLeaves(
@@ -2156,13 +2162,20 @@ object CardIntentAnalyzer {
      * A land-only gather is an extra land drop, [IntentTag.RAMP]. Anything else is a permanent that
      * skipped its mana cost — the payoff [IntentTag.FREE_SPELL] names for a spell cast for free.
      * A face-down move (manifest) is a 2/2, not the card, and stays unread.
+     *
+     * A gather from **another player's library** moved onto our battlefield ("search that player's
+     * library for a card … you may put it onto the battlefield under your control", Sphinx
+     * Ambassador) reads the same: the card is ours for free. It is no tutor — the search is of their
+     * library, not ours ([searchesOwnZones]) — and no disruption alone, since what it takes we play.
      */
     private fun handToBattlefieldTags(root: Effect): Set<IntentTag> {
         val leaves = readingLeaves(root)
         val fromHand = HashMap<String, Boolean>()
         for (leaf in leaves) {
             val source = (leaf as? GatherCardsEffect)?.source as? CardSource.FromZone ?: continue
-            if (source.zone == Zone.HAND && source.player == Player.You) fromHand[leaf.storeAs] = isLandOnly(source.filter)
+            val ownHand = source.zone == Zone.HAND && source.player == Player.You
+            val theirLibrary = source.zone == Zone.LIBRARY && source.player != Player.You
+            if (ownHand || theirLibrary) fromHand[leaf.storeAs] = isLandOnly(source.filter)
         }
         if (fromHand.isEmpty()) return emptySet()
         do {
@@ -2176,7 +2189,7 @@ object CardIntentAnalyzer {
             val move = leaf as? MoveCollectionEffect ?: return@flatMapTo emptySet()
             val landOnly = fromHand[move.from] ?: return@flatMapTo emptySet()
             val to = move.destination as? CardDestination.ToZone ?: return@flatMapTo emptySet()
-            if (move.faceDown != null || to.zone != Zone.BATTLEFIELD || to.player != Player.You) emptySet()
+            if (move.faceDown != null || to.zone != Zone.BATTLEFIELD || to.player != Player.You || move.underOwnersControl) emptySet()
             else setOf(if (landOnly) IntentTag.RAMP else IntentTag.FREE_SPELL)
         }
     }
@@ -5230,9 +5243,11 @@ object CardIntentAnalyzer {
         // Honor Guard, Hushbringer) and its opponents-only form (Elesh Norn, Mother of Machines).
         is SuppressZoneChangeTriggers -> setOf(IntentTag.TRIGGER_LOCK)
         // "You may look at face-down creatures you don't control any time" (Keeper of the Lens),
-        // "…at the top card of your library any time" (Lens of Clarity): information, nothing more.
+        // "…at the top card of your library any time" (Lens of Clarity), "your opponents play with
+        // their hands revealed" (Telepathy, Seer's Vision): information, nothing more. The
+        // every-player form (Revelation) shows our hand as much as theirs and earns no tag.
         is LookAtFaceDownCreatures, is LookAtTopOfLibrary,
-        is MayLookAtLinkedExile -> setOf(IntentTag.HIDDEN_INFO)
+        is MayLookAtLinkedExile, com.wingedsheep.sdk.scripting.OpponentsPlayWithHandsRevealed -> setOf(IntentTag.HIDDEN_INFO)
         // "You may cast creature spells from the top of your library" (Garruk's Horde, Elven Chorus),
         // "…play lands and cast spells from the top of your library" (Future Sight, Courser of
         // Kruphix's lands): every card played off the top is one we never had to draw — a standing

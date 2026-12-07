@@ -654,6 +654,95 @@
     ]
 }
 
+// Burning Inquiry
+{
+    "name": "Burning Inquiry",
+    "manaCost": "{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Each player draws three cards, then discards three cards at random.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "Each"
+                    },
+                    "body": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 3
+                        }
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "Each"
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Hand"
+                                },
+                                "storeAs": "hand"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "hand",
+                                "selection": {
+                                    "type": "Random",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 3
+                                    }
+                                },
+                                "storeSelected": "discarded"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "discarded",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Graveyard"
+                                },
+                                "moveType": "Discard"
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "128",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "flavorText": "Jariad burned the midnight oil, burned through scroll after scroll, and then burned down his laboratory.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/4/a448bc9e-f5db-4507-ac40-7d8ee3598585.jpg?1783942375",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "First the player whose turn it is draws three cards, then each other player in turn order does so. Then the active player randomly chooses the three cards they will discard, then each other player in turn order does so. Then all the cards are discarded at the same time."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "Each player must discard three cards, even a player that (for some reason) didn't actually draw three cards."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Burst of Speed
 {
     "name": "Burst of Speed",
@@ -681,6 +770,116 @@
         "artist": "Zoltan Boros & Gabor Szikszai",
         "flavorText": "Great generals inspire by example. Goblin chieftains inspire by electrifying the barracks.",
         "imageUri": "https://cards.scryfall.io/normal/front/d/c/dc8c7aa0-2067-4513-a658-ed866279e671.jpg"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Capricious Efreet
+{
+    "name": "Capricious Efreet",
+    "manaCost": "{4}{R}{R}",
+    "typeLine": "Creature — Efreet",
+    "oracleText": "At the beginning of your upkeep, choose target nonland permanent you control and up to two target nonland permanents you don't control. Destroy one of them at random.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Capricious Efreet:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": "ChosenTargets",
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "Random",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected1"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Destroy"
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "nonland permanent ctrl:you"
+                    },
+                    "id": "t0"
+                },
+                "additionalTargetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "count": 2,
+                        "optional": true,
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsNonland",
+                                    "IsPermanent"
+                                ],
+                                "controllerPredicate": {
+                                    "type": "ControllerNot",
+                                    "predicate": "ControlledByYou"
+                                }
+                            }
+                        },
+                        "id": "t1"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "131",
+        "rarity": "RARE",
+        "artist": "Justin Sweet",
+        "flavorText": "\"You wish for great destruction? It is done, my master.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/d/3d844b29-3b5e-4824-befc-affe6aac6d87.jpg?1783942375",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "If Capricious Efreet is the only nonland permanent you control when its ability triggers, you'll have to target it."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "You may target zero, one, or two nonland permanents you don't control."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "You target between one and three permanents as you put the ability on the stack. You don't randomly choose which one will be destroyed until the ability resolves. If one of those permanents has become an illegal target by then, you randomly choose between the remaining ones."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "As the ability resolves, there is no time to react between the time a permanent is chosen at random and the time it's destroyed. If you want to put a regeneration shield on one of those permanents, or sacrifice it for some effect, or anything else, you must do so before the ability resolves (and before you know which one of the permanents will be chosen at random)."
+            }
+        ]
     },
     "colorIdentityOverride": [
         "RED"
@@ -897,6 +1096,46 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Convincing Mirage
+{
+    "name": "Convincing Mirage",
+    "manaCost": "{1}{U}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant land\nAs this Aura enters, choose a basic land type.\nEnchanted land is the chosen type.",
+    "script": {
+        "staticAbilities": [
+            "SetEnchantedLandTypeFromChosen"
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithChoice",
+                "choiceType": "BASIC_LAND_TYPE"
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "land"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "46",
+        "artist": "Ryan Pancoast",
+        "flavorText": "\"Where are we? You must learn to ask more useful questions than that.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/b/fb757102-4636-46ae-b202-c2095aeb187c.jpg?1783942394",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "The affected land loses its existing land types and any abilities printed on it. It becomes the chosen basic land type and now has the ability to tap to add one mana of the appropriate color. Convincing Mirage's ability doesn't change the affected land's name or whether it's legendary or basic."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -2084,6 +2323,66 @@
     ]
 }
 
+// Guardian Seraph
+{
+    "name": "Guardian Seraph",
+    "manaCost": "{2}{W}{W}",
+    "typeLine": "Creature — Angel",
+    "oracleText": "Flying\nIf a source an opponent controls would deal damage to you, prevent 1 of that damage.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "PreventDamage",
+                "amount": {
+                    "type": "Fixed",
+                    "amount": 1
+                },
+                "appliesTo": {
+                    "type": "DamageEvent",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "You"
+                    },
+                    "source": {
+                        "controllerPredicate": "ControlledByOpponent"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "13",
+        "rarity": "RARE",
+        "artist": "Paul Bonner",
+        "flavorText": "Her gaze prevents the petty sins and her sword punishes the rest.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/8/a84613ce-9b59-4ef6-8c76-5b208ff9de88.jpg?1783942402",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "This ability prevents 1 damage from each source an opponent controls each time that source would deal damage to you. It prevents 1 of any damage, not just combat damage."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "Spells and permanents have controllers, but cards that aren't on the stack or the battlefield don't. If a source without a controller (such as a cycled Jund Sojourners, for example) would deal damage to you, 1 of that damage is prevented if an opponent owns that source."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "The effects from multiple Guardian Seraphs are cumulative."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Harm's Way
 {
     "name": "Harm's Way",
@@ -2144,6 +2443,91 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Hive Mind
+{
+    "name": "Hive Mind",
+    "manaCost": "{5}{U}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever a player casts an instant or sorcery spell, each other player copies that spell. Each of those players may choose new targets for their copy.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Hive Mind:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "Or",
+                                "predicates": [
+                                    "IsInstant",
+                                    "IsSorcery"
+                                ]
+                            }
+                        ]
+                    },
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "ActivePlayerFirst"
+                    },
+                    "body": {
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.WhenCondition",
+                            "condition": {
+                                "type": "Not",
+                                "condition": {
+                                    "type": "PlayerIs",
+                                    "subject": "You",
+                                    "player": "TriggeringPlayer"
+                                }
+                            }
+                        },
+                        "then": {
+                            "type": "CopyTargetSpell",
+                            "target": "TriggeringEntity"
+                        }
+                    }
+                },
+                "descriptionOverride": "Whenever a player casts an instant or sorcery spell, each other player copies that spell. Each of those players may choose new targets for their copy."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "54",
+        "rarity": "RARE",
+        "artist": "Steve Argyle",
+        "flavorText": "\"All consciousness is one, separated only by a thin veil of the physical.\"\n—Jace Beleren",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/8/88d50518-5cfc-45de-a125-acabf97b8743.jpg?1783942393",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "Hive Mind's effect is mandatory. Each other player must copy the spell whether they want to or not."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If a player casts an instant or sorcery spell, Hive Mind's ability triggers and is put on the stack on top of that spell. Hive Mind's ability will resolve first. When it does, it creates a number of copies of that spell equal to the number of players in the game minus one. First the player whose turn it is (or, if that's the player who cast the original spell, the player to that player's left) puts their copy on the stack, choosing new targets for it if they like. Then each other player in turn order does the same. The last copy put on the stack will be the first one that resolves. (Note that the very last thing to happen is that the original spell resolves.)"
+            },
+            {
+                "date": "2009-10-01",
+                "text": "The copies that Hive Mind's ability creates are created on the stack, so they're not \"cast.\" Abilities that trigger when a player casts a spell (like Hive Mind's ability itself) won't trigger."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If a copy says that it affects \"you,\" it affects the controller of the copy, not the controller of the original spell. Similarly, if a copy says that it affects an \"opponent,\" it affects an opponent of the copy's controller, not an opponent of the original spell's controller."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -2310,6 +2694,42 @@
     ]
 }
 
+// Illusionary Servant
+{
+    "name": "Illusionary Servant",
+    "manaCost": "{1}{U}{U}",
+    "typeLine": "Creature — Illusion",
+    "oracleText": "Flying\nWhen this creature becomes the target of a spell or ability, sacrifice it.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Illusionary Servant:1",
+                "trigger": "BecomesTargetEvent",
+                "effect": {
+                    "type": "SacrificeTarget",
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "57",
+        "artist": "Dave Kendall",
+        "flavorText": "\"Illusion is a handy but fragile medium. Use it only in a pinch, or against the dim-witted.\"\n—Jace Beleren",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/2/b2348f3e-8c08-4250-95a9-fc5ed63cd725.jpg?1783942392"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Indestructibility
 {
     "name": "Indestructibility",
@@ -2425,6 +2845,70 @@
         "artist": "Terese Nielsen",
         "flavorText": "The spoils of war are not measured only in gold and silver.",
         "imageUri": "https://cards.scryfall.io/normal/front/f/0/f0d881c1-24e7-4ce7-8ab1-474cb040ddd7.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Lightwielder Paladin
+{
+    "name": "Lightwielder Paladin",
+    "manaCost": "{3}{W}{W}",
+    "typeLine": "Creature — Human Knight",
+    "oracleText": "First strike (This creature deals combat damage before creatures without first strike.)\nWhenever this creature deals combat damage to a player, you may exile target black or red permanent that player controls.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "FIRST_STRIKE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Lightwielder Paladin:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "destination": "Exile"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "permanent black|red ctrl:triggering-player"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "19",
+        "rarity": "RARE",
+        "artist": "D. Alexander Gregory",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/e/8e4146a2-08a2-4a9c-b208-a2d02c68e713.jpg?1783942401",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "Lands are colorless (even if their frames have some colored elements to them). You can't target a Swamp, a Mountain, or any other land with Lightwielder Paladin's ability (unless some other effect has turned that land black or red)."
+            }
+        ]
     },
     "colorIdentityOverride": [
         "WHITE"
@@ -3788,6 +4272,133 @@
     ]
 }
 
+// Sphinx Ambassador
+{
+    "name": "Sphinx Ambassador",
+    "manaCost": "{5}{U}{U}",
+    "typeLine": "Creature — Sphinx",
+    "oracleText": "Flying\nWhenever this creature deals combat damage to a player, search that player's library for a card, then that player chooses a card name. If you searched for a creature card that doesn't have that name, you may put it onto the battlefield under your control. Then that player shuffles.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Sphinx Ambassador:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Library",
+                                "player": "TriggeringPlayer"
+                            },
+                            "storeAs": "gathered0",
+                            "search": true
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected1",
+                            "prompt": "Search that player's library for a card"
+                        },
+                        {
+                            "type": "ChooseOption",
+                            "optionType": "CARD_NAME",
+                            "storeAs": "cardName2",
+                            "prompt": "Choose a card name",
+                            "chooser": "TriggeringPlayer"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "selected1",
+                            "filter": {
+                                "cardPredicates": [
+                                    "IsCreature",
+                                    {
+                                        "type": "Not",
+                                        "predicate": {
+                                            "type": "NameEqualsChosen",
+                                            "variableName": "cardName2"
+                                        }
+                                    }
+                                ]
+                            },
+                            "storeMatching": "matching3"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "matching3",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected4",
+                            "prompt": "You may put the creature card you found onto the battlefield under your control"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected4",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            }
+                        },
+                        {
+                            "type": "ShuffleLibrary",
+                            "target": {
+                                "type": "PlayerRef",
+                                "player": "TriggeringPlayer"
+                            }
+                        },
+                        "EmitLibrarySearchedEvent"
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "73",
+        "rarity": "MYTHIC",
+        "artist": "Jim Murray",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/0/b0937274-d5cb-4790-8c10-804f537c5581.jpg?1783942388",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "You may search for any card, not just a creature card. Of course, if you choose a noncreature card, you won't be able to put it onto the battlefield no matter what card the player names."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "After the player names a card, check if the card you chose has that name. If it doesn't, but it's a creature card, you may put it onto the battlefield. If you don't want to put that card onto the battlefield, it's not a creature card, or it does have the name the player said, it simply stays in that player's library without ever being revealed. The player then shuffles their library, including that card."
+            }
+        ]
+    }
+}
+
 // Stampeding Rhino
 {
     "name": "Stampeding Rhino",
@@ -3955,6 +4566,72 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Undead Slayer
+{
+    "name": "Undead Slayer",
+    "manaCost": "{2}{W}",
+    "typeLine": "Creature — Human Cleric",
+    "oracleText": "{W}, {T}: Exile target Skeleton, Vampire, or Zombie.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Undead Slayer:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{W}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Exile"
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "permanent Skeleton|Vampire|Zombie"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{W}, {T}: Exile target Skeleton, Vampire, or Zombie."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "37",
+        "rarity": "UNCOMMON",
+        "artist": "Eric Fortune",
+        "flavorText": "\"My motive is not vengeance but mercy. I deliver the soulless back to their severed souls.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/4/3439568c-606e-4b95-b4fc-4d31e12ff30a.jpg?1783942397",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "Undead Slayer's ability must target a permanent (not a card in the graveyard) with at least one of the listed creature types."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -4333,6 +5010,91 @@
         "artist": "rk post",
         "flavorText": "The battle was over, but the carnage continued for days.",
         "imageUri": "https://cards.scryfall.io/normal/front/2/c/2c6cc262-ba0c-4cca-ae9c-24a1824753e4.jpg?1783942377"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Xathrid Demon
+{
+    "name": "Xathrid Demon",
+    "manaCost": "{3}{B}{B}{B}",
+    "typeLine": "Creature — Demon",
+    "oracleText": "Flying, trample\nAt the beginning of your upkeep, sacrifice a creature other than this creature, then each opponent loses life equal to the sacrificed creature's power. If you can't sacrifice a creature, tap this creature and you lose 7 life.",
+    "creatureStats": {
+        "power": 7,
+        "toughness": 7
+    },
+    "keywords": [
+        "FLYING",
+        "TRAMPLE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Xathrid Demon:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Exists",
+                            "player": "You",
+                            "zone": "Battlefield",
+                            "filter": "creature",
+                            "excludeSelf": true
+                        }
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "Sacrifice",
+                                "filter": "creature",
+                                "excludeSource": true
+                            },
+                            {
+                                "type": "LoseLife",
+                                "amount": "TotalPowerSacrificedThisWay",
+                                "target": {
+                                    "type": "PlayerRef",
+                                    "player": "EachOpponent"
+                                }
+                            }
+                        ]
+                    },
+                    "otherwise": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "TapUntap",
+                                "target": "Self"
+                            },
+                            {
+                                "type": "LoseLife",
+                                "amount": {
+                                    "type": "Fixed",
+                                    "amount": 7
+                                },
+                                "target": "Controller"
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "122",
+        "rarity": "MYTHIC",
+        "artist": "Wayne Reynolds",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/5/059e8ead-f295-4ca7-a309-6768e6e765cf.jpg?1783942376"
     },
     "colorIdentityOverride": [
         "BLACK"

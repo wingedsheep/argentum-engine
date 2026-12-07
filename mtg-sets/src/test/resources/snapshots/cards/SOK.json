@@ -312,3 +312,70 @@
         "GREEN"
     ]
 }
+
+// Twincast
+{
+    "name": "Twincast",
+    "manaCost": "{U}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Copy target instant or sorcery spell. You may choose new targets for the copy.",
+    "script": {
+        "spellEffect": {
+            "type": "CopyTargetSpell",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "instant|sorcery",
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "60",
+        "rarity": "RARE",
+        "artist": "Christopher Moeller",
+        "flavorText": "Sometimes you have to search for inspiration, and sometimes it's right there in front of you.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/a/1a367559-1d84-4f6f-9e6e-ff90de420389.jpg?1783944159",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Twincast can copy any instant or sorcery spell, not just one with targets."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "The copy is created on the stack, so it's not \"cast.\" Abilities that trigger when a player casts a spell won't trigger. The copy will resolve before the original spell does."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "The copy will have the same targets as the spell it's copying unless you choose new ones. You may change any number of the targets, including all of them or none of them. If, for one of the targets, you can't choose a new legal target, then it remains unchanged (even if the current target is illegal)."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If the spell that's copied is modal (that is, it says \"Choose one —\" or the like), the copy will have the same mode. A different mode can't be chosen."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If the spell that's copied has an X whose value was determined as it was cast, the copy will have the same value of X."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If the spell has damage divided as it was cast, the division can't be changed, although the targets receiving that damage still can. The same is true of spells that distribute counters."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "You can't choose to pay any alternative or additional costs for the copy. However, effects based on any alternative or additional costs that were paid for the original spell are copied as though those same costs were paid for the copy."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
