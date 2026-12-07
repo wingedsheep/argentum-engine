@@ -41,6 +41,18 @@ class LibraryTopPipelineReadingAiTest : ScenarioTestBase() {
             }
         }
 
+        test("a target player's library top only put back in any order is card selection, aimed at either side") {
+            for (name in listOf("Architects of Will", "Natural Selection")) withClue(name) {
+                tagsOf(name) shouldContain IntentTag.CARD_SELECTION
+            }
+            val architects = cardRegistry.requireCard("Architects of Will").script.triggeredAbilities.first()
+            TargetPolarityAnalyzer.forRequirements(architects.effect, architects.allTargetRequirements) shouldBe
+                listOf(TargetPolarity.FLEXIBLE)
+            val selection = cardRegistry.requireCard("Natural Selection").script.spellEffect!!
+            val selectionTargets = cardRegistry.requireCard("Natural Selection").script.targetRequirements
+            TargetPolarityAnalyzer.forRequirements(selection, selectionTargets) shouldBe listOf(TargetPolarity.FLEXIBLE)
+        }
+
         test("a target player's library top taken away hurts them; handing some back makes it either-way") {
             val maralen = cardRegistry.requireCard("Maralen, Fae Ascendant").script.triggeredAbilities.first()
             TargetPolarityAnalyzer.forRequirements(maralen.effect, maralen.allTargetRequirements) shouldBe

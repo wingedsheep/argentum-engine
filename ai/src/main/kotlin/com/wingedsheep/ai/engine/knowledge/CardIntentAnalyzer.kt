@@ -1658,6 +1658,7 @@ object CardIntentAnalyzer {
         if (revealsAnotherHand(readingLeaves(root))) add(IntentTag.HIDDEN_INFO)
         if (looksAtLibraryTop(readingLeaves(root))) add(IntentTag.HIDDEN_INFO)
         if (selectsOwnLibraryTop(readingLeaves(root))) add(IntentTag.CARD_SELECTION)
+        if (reordersTargetLibraryTop(readingLeaves(root))) add(IntentTag.CARD_SELECTION)
         if (EffectWalker.blinkMoves(root).isNotEmpty()) add(IntentTag.PROTECTION)
         if (reshufflesItselfIntoPlay(root)) add(IntentTag.PROTECTION)
         // "Exile up to two target creatures you control, then return those cards to the battlefield"
@@ -2280,6 +2281,34 @@ object CardIntentAnalyzer {
         if (Zone.LIBRARY !in zones || zones.any { it != Zone.LIBRARY && it != Zone.GRAVEYARD }) return false
         return leaves.any { it is SelectFromCollectionEffect && it.from in ours } ||
             moves.any { it.order == CardOrder.ControllerChooses || it.order == CardOrder.OwnerChooses }
+    }
+
+    /**
+     * "Look at the top three cards of target player's library, then put them back in any order"
+     * (Architects of Will, Natural Selection): a gather off a *target* player's library top whose
+     * every move puts the cards back on top of that same library in an order someone chooses. No
+     * card changes zone; the library is only arranged — scry's card flow ([IntentTag.CARD_SELECTION])
+     * on ourselves, setting up our draws, and the same arranging on an opponent, burying what they want.
+     *
+     * Internal so the reading audit can skip such a pipeline the way it skips a scry leaf, and
+     * [TargetPolarityAnalyzer] can read its player slot as usable on either side.
+     */
+    internal fun reordersTargetLibraryTop(leaves: List<Effect>): Boolean {
+        val targeted = setOf(Player.TargetPlayer, Player.TargetOpponent)
+        val gathers = leaves.filterIsInstance<GatherCardsEffect>().filter {
+            val top = it.source as? CardSource.TopOfLibrary
+            top != null && top.player in targeted && !top.isMill && !top.isScry && !top.isSurveil
+        }
+        if (gathers.isEmpty()) return false
+        return gathers.all { gather ->
+            val player = (gather.source as CardSource.TopOfLibrary).player
+            val moves = leaves.filterIsInstance<MoveCollectionEffect>().filter { it.from == gather.storeAs }
+            moves.isNotEmpty() && moves.all { move ->
+                val to = move.destination as? CardDestination.ToZone
+                to != null && to.zone == Zone.LIBRARY && to.player == player && to.placement == ZonePlacement.Top &&
+                    (move.order == CardOrder.ControllerChooses || move.order == CardOrder.OwnerChooses)
+            } && leaves.none { it is SelectFromCollectionEffect && it.from == gather.storeAs }
+        }
     }
 
     /**

@@ -762,6 +762,13 @@ object TargetPolarityAnalyzer {
                 val top = leaf.source as? CardSource.TopOfLibrary
                 if (top != null) {
                     val slot = playerSlotOf(top.player, requirements)
+                    // "Look at the top three cards of target player's library, then put them back in
+                    // any order" (Architects of Will, Natural Selection): nothing changes zone, the
+                    // library is only arranged — our draws set up, or an opponent's buried. Either side.
+                    if (CardIntentAnalyzer.reordersTargetLibraryTop(EffectWalker.payoffLeaves(effect))) {
+                        slot?.let { perSlot[it] += TargetPolarity.FLEXIBLE }
+                        continue
+                    }
                     // "Look at the top card of target player's library" (Merfolk Observer, Mishra's
                     // Bauble) moves nothing: information, read like a look at their hand — only
                     // worth having about someone else.

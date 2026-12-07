@@ -1,0 +1,1 @@
+- #TBD The AI reads "look at the top N cards of target player's library and put them back in any order" (Architects of Will, Natural Selection) as card selection whose target can be either player — itself to set up draws, an opponent to bury their best cards
