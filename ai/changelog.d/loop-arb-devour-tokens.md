@@ -1,1 +1,1 @@
-- #TBD The AI reads a token created with devour (Dragon Broodmother) as feeding the +1/+1-counter synergy axis, like a printed devour creature
+- #5085 The AI reads a token created with devour (Dragon Broodmother) as feeding the +1/+1-counter synergy axis, like a printed devour creature
