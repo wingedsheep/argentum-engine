@@ -727,14 +727,8 @@ class StaticAbilityHandler(
     }
 
     /**
-     * Convert SetLandTypesForGroup to two continuous effects, realizing CR 305.7 for a whole
-     * group of lands (Blood Moon / Magus of the Moon / Zhao's "nonbasic lands are Mountains").
-     * - Layer 4 (TYPE): SetBasicLandTypes replaces every old land type (CR 205.3i) with the new ones.
-     * - Layer 6 (ABILITY): a rules-text RemoveAllAbilities strips the lands' printed abilities and
-     *   keeps those other effects grant (Chromatic Lantern under Blood Moon). The new type's
-     *   intrinsic mana ability (Mountain → "{T}: Add {R}") is derived from the projected subtypes
-     *   by IntrinsicManaAbilities and survives the ability suppression, so the lands still tap for
-     *   the appropriate color.
+     * "Enchanted land is an [type]" / "is the chosen type" (CR 305.7): Layer 4 [setTypes] replaces
+     * the enchanted land's land types; Layer 6 strips its rules-text abilities, keeping granted ones.
      */
     private fun enchantedLandTypeEffects(setTypes: Modification): List<ContinuousEffectData> = listOf(
         ContinuousEffectData(modification = setTypes, affectsFilter = AffectsFilter.AttachedPermanent),
@@ -744,6 +738,16 @@ class StaticAbilityHandler(
         ),
     )
 
+    /**
+     * Convert SetLandTypesForGroup to two continuous effects, realizing CR 305.7 for a whole
+     * group of lands (Blood Moon / Magus of the Moon / Zhao's "nonbasic lands are Mountains").
+     * - Layer 4 (TYPE): SetBasicLandTypes replaces every old land type (CR 205.3i) with the new ones.
+     * - Layer 6 (ABILITY): a rules-text RemoveAllAbilities strips the lands' printed abilities and
+     *   keeps those other effects grant (Chromatic Lantern under Blood Moon). The new type's
+     *   intrinsic mana ability (Mountain → "{T}: Add {R}") is derived from the projected subtypes
+     *   by IntrinsicManaAbilities and survives the ability suppression, so the lands still tap for
+     *   the appropriate color.
+     */
     private fun convertSetLandTypesForGroup(ability: SetLandTypesForGroup): List<ContinuousEffectData> {
         val filter = convertGroupFilter(ability.filter)
         return listOf(

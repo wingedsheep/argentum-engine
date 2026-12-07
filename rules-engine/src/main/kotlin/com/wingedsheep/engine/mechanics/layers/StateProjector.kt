@@ -1171,12 +1171,12 @@ class StateProjector {
             // the effect resolved) — the pre-layer set above reads base control and types only.
             val dynamicGroup = floating.effect.dynamicGroupFilter
             if (validAffectedEntities.isNotEmpty() || dynamicGroup != null) {
+                val modification = floating.effect.modification.toModification()
                 effects.add(
                     ContinuousEffect(
                         sourceId = floating.sourceId ?: EntityId("floating-${floating.id}"),
-                        timestamp = floating.effect.modification.toModification()
-                            .collectionTimestamp(floating.timestamp),
-                        modification = floating.effect.modification.toModification(),
+                        timestamp = modification.collectionTimestamp(floating.timestamp),
+                        modification = modification,
                         affectedEntities = validAffectedEntities,
                         affectsFilter = dynamicGroup?.let { AffectsFilter.Generic(it) },
                         // A conditional clause inside a durational grant ("becomes a creature with

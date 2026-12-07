@@ -608,10 +608,12 @@ sealed interface Modification {
      *
      * [rulesTextOnly] is the ability half of a land-type-setting effect (CR 305.7): the land loses
      * the abilities generated from its rules text (and its old land types' mana abilities), but
-     * keeps every ability another effect grants it, whatever that effect's timestamp — Chromatic
-     * Lantern's "{T}: Add one mana of any color" survives a Blood Moon that entered later. The
+     * keeps the Layer 6 grants of other effects whatever their timestamps — a "target land gains
+     * indestructible until end of turn" that resolved before a Blood Moon entered survives it. The
      * projector realises it by collecting such a removal at [RULES_TEXT_REMOVAL_TIMESTAMP], so it
-     * applies first in Layer 6 and every grant counts as gained after it.
+     * applies first in Layer 6, and the timestamp-aware readers
+     * ([com.wingedsheep.engine.mechanics.layers.ProjectedState.lostAllAbilitiesAfter]) see every
+     * grant as gained after it.
      */
     @Serializable
     data class RemoveAllAbilities(
