@@ -935,6 +935,7 @@ Ardent Dustspeaker
 Ardent Electromancer
 Ardent Elementalist
 Ardent Militia
+Ardent Plea
 Ardent Recruit
 Ardent Soldier
 Ardenvale Paladin
@@ -1038,6 +1039,7 @@ Arrogant Vampire
 Arrow Storm
 Arrow Volley Trap
 Arrows of Justice
+Arsenal Thresher
 Arterial Flow
 Artful Dodge
 Artful Maneuver
@@ -1295,6 +1297,7 @@ Aven Heartstabber
 Aven Initiate
 Aven Interrupter	intent: ExileTargetSpellEffect
 Aven Liberator
+Aven Mimeomancer
 Aven Mindcensor
 Aven Redeemer
 Aven Reedstalker
@@ -3652,6 +3655,7 @@ Cloudspire Skycycle
 Cloudsteel Kirin
 Cloudstone Curio
 Cloudthresher
+Cloven Casting
 Clutch of Currents
 Clutch of Undeath
 Clutch of the Undercity
@@ -4313,6 +4317,7 @@ Crystal Vein
 Crystalline Entity
 Crystalline Giant
 Crystalline Nautilus
+Crystallization
 Cuboid Colony
 Cubwarden
 Cudgel Troll
@@ -6305,6 +6310,7 @@ Engulfing Slagwurm
 Enhanced Awareness
 Enhanced Surveillance
 Enigma Drake
+Enigma Sphinx
 Enigmatic Incarnation
 Enlarge
 Enlightened Ascetic
@@ -6484,6 +6490,7 @@ Eternal of Harsh Truths
 Eternity Snare
 Eternity Vessel
 Ether
+Ethercaste Knight
 Ethereal Absolution
 Ethereal Ambush
 Ethereal Armor
@@ -7120,6 +7127,7 @@ Finale of Revelation
 Finch Formation
 Find // Finality
 Find the Path
+Finest Hour
 Finishing Blow
 Finneas, Ace Archer
 Firdoch Core
@@ -8224,6 +8232,7 @@ Glass Casket
 Glass Golem
 Glass of the Guildpact
 Glassblower's Puzzleknot
+Glassdust Hulk
 Glasses of Urza	intent: LookAtTargetHandEffect
 Glasspool Mimic
 Glasswing Grace
@@ -11232,6 +11241,7 @@ Knight of Grace
 Knight of Infamy
 Knight of Malice
 Knight of Meadowgrain
+Knight of New Alara
 Knight of New Benalia
 Knight of Obligation
 Knight of Sorrows
@@ -14816,7 +14826,7 @@ Permafrost Trap
 Permeating Mass
 Pernicious Deed
 Perpetual Timepiece
-Perplex	intent: PayOrSufferEffect; polarity: PayOrSufferEffect
+Perplex
 Perplexing Chimera
 Perplexing Test
 Persistent Constrictor
@@ -18307,6 +18317,7 @@ Sigil of Sleep	polarity: Aura>MoveToZoneEffect
 Sigil of Valor
 Sigil of the Empty Throne
 Sigil of the New Dawn
+Sigiled Behemoth
 Sigiled Contender
 Sigiled Sentinel
 Sigiled Skink
@@ -19019,6 +19030,7 @@ Southern Air Temple
 Southern Elephant
 Sovereign Okinec Ahau
 Sovereign's Bite
+Sovereigns of Lost Alara
 Sower of Chaos
 Sower of Temptation
 Sowing Mycospawn
@@ -20286,6 +20298,7 @@ Tainted Isle
 Tainted Observer
 Tainted Peak
 Tainted Remedy
+Tainted Sigil
 Tainted Strike
 Tainted Treats
 Tainted Well
@@ -21181,7 +21194,7 @@ Throwing Knife
 Thrull Champion
 Thrull Parasite
 Thrull Retainer
-Thrull Wizard	intent: PayOrSufferEffect; polarity: PayOrSufferEffect
+Thrull Wizard
 Thrumming Hivepool
 Thrummingbird
 Thrun, Breaker of Silence
@@ -22398,6 +22411,7 @@ Vaultborn Tyrant
 Vaultbreaker
 Vaultguard Trooper
 Vayne's Treachery
+Vectis Dominator
 Vectis Silencers
 Vector Asp
 Vector, Imperial Capital
@@ -23913,6 +23927,7 @@ Zealous Display
 Zealous Guardian
 Zealous Inquisitor	timing: RedirectNextDamageEffect
 Zealous Lorecaster
+Zealous Persecution
 Zealous Strike
 Zefram Cochrane, Warp Pioneer
 Zegana, Utopian Speaker
