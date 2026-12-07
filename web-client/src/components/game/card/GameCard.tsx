@@ -1846,34 +1846,6 @@ function GameCardImpl({
         </div>
       )}
 
-      {/* Stun counter badge */}
-      {battlefield && getStunCounters(card) > 0 && (
-        <div style={{
-          ...styles.stunCounterBadge,
-          fontSize: responsive.badges.counterTextFontSize,
-          padding: responsive.badges.badgePadding,
-        }}>
-          <i className={`ms ms-${counterManaClass.STUN}`} style={{ fontSize: responsive.badges.counterIconFontSize }} />
-          <span style={{ fontWeight: 700 }}>
-            {getStunCounters(card)}
-          </span>
-        </div>
-      )}
-
-      {/* Shield counter badge (CR 122.1c) */}
-      {battlefield && getShieldCounters(card) > 0 && (
-        <div style={{
-          ...styles.shieldCounterBadge,
-          fontSize: responsive.badges.counterTextFontSize,
-          padding: responsive.badges.badgePadding,
-        }}>
-          <i className={`ms ms-${counterManaClass.SHIELD}`} style={{ fontSize: responsive.badges.counterIconFontSize }} />
-          <span style={{ fontWeight: 700 }}>
-            {getShieldCounters(card)}
-          </span>
-        </div>
-      )}
-
       {/* Finality counter badge */}
       {battlefield && getFinalityCounters(card) > 0 && (
         <div style={{
@@ -2327,7 +2299,13 @@ function GameCardImpl({
         // marker beside the name.
         const showDfc = battlefield && !faceDown && card.isDoubleFaced && !isLandscapePrint
         const showHeaderRow = showToken || showRingBearer || showGrantedColors || showDfc
-        if (!showHeaderRow && !showCopyOf && !card.isPlotted && !card.isPrepared && !card.isPreparedSpell && !showKeywords) return null
+        // Stun and shield counters live in this stack rather than as their own absolutely
+        // positioned badges: they share the top-left corner with the keyword icons, and as
+        // separate layers the (higher) keyword stack painted over them.
+        const stunCount = battlefield ? getStunCounters(card) : 0
+        const shieldCount = battlefield ? getShieldCounters(card) : 0
+        const showCornerCounters = stunCount > 0 || shieldCount > 0
+        if (!showHeaderRow && !showCornerCounters && !showCopyOf && !card.isPlotted && !card.isPrepared && !card.isPreparedSpell && !showKeywords) return null
         const markerSize = responsive.badges.ptFontSize * 1.7
         return (
           <div style={{ ...styles.cornerStack, top: responsive.badges.badgeInset, left: responsive.badges.badgeInset }}>
@@ -2409,6 +2387,39 @@ function GameCardImpl({
                     {card.grantedColors.map((c) => (
                       <ManaSymbol key={c} symbol={ColorSymbols[c]} size={responsive.badges.ptFontSize * 1.25} />
                     ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Stun (can't untap — CR 122.1d) and shield (CR 122.1c) counters, above the keyword
+                icons so neither hides the other. */}
+            {showCornerCounters && (
+              <div style={styles.cornerStackRow}>
+                {stunCount > 0 && (
+                  <div
+                    title={`${stunCount} stun counter${stunCount === 1 ? '' : 's'}`}
+                    style={{
+                      ...styles.stunCounterBadge,
+                      fontSize: responsive.badges.counterTextFontSize,
+                      padding: responsive.badges.badgePadding,
+                    }}
+                  >
+                    <i className={`ms ms-${counterManaClass.STUN}`} style={{ fontSize: responsive.badges.counterIconFontSize }} />
+                    <span style={{ fontWeight: 700 }}>{stunCount}</span>
+                  </div>
+                )}
+                {shieldCount > 0 && (
+                  <div
+                    title={`${shieldCount} shield counter${shieldCount === 1 ? '' : 's'}`}
+                    style={{
+                      ...styles.shieldCounterBadge,
+                      fontSize: responsive.badges.counterTextFontSize,
+                      padding: responsive.badges.badgePadding,
+                    }}
+                  >
+                    <i className={`ms ms-${counterManaClass.SHIELD}`} style={{ fontSize: responsive.badges.counterIconFontSize }} />
+                    <span style={{ fontWeight: 700 }}>{shieldCount}</span>
                   </div>
                 )}
               </div>
