@@ -3375,6 +3375,11 @@ object TargetPolarityAnalyzer {
             // Equipment comes home to be cast and equipped again — the granted ability's own price,
             // never a cost to the creature holding it, so it doesn't sway who the ability serves.
             if (returnsGranterToHand(leaf)) continue
+            // "{T}: This creature deals damage equal to its power to target creature. That creature
+            // deals damage equal to its power to this creature" (Predatory Urge's grant, Tracker): the
+            // blow the bitten creature strikes back at the holder is the bite's own price, as a fight's
+            // return damage is — the ability serves whoever aims the bite.
+            if (isBiteReturnBlow(leaf, payoff)) continue
             // "At the beginning of your upkeep, sacrifice this creature" (Necrotic Plague, Instill
             // Furor's "if it didn't attack"): a trigger the holder can't decline that throws the
             // holder away — removal on a delay, never something its controller wants.
@@ -3460,6 +3465,19 @@ object TargetPolarityAnalyzer {
         if (group.baseFilter.anyOf.isNotEmpty() || group.baseFilter.controllerPredicate != ControllerPredicate.ControlledByYou) return false
         val body = EffectWalker.payoffLeaves(leaf.body)
         return body.isNotEmpty() && body.all { it is TapUntapEffect && !it.tap && it.target == EffectTarget.IterationEntity }
+    }
+
+    /**
+     * The return blow of a bite: damage to the holder ([EffectTarget.Self]) dealt by a target slot
+     * that another leaf of the same ability has the holder damage first.
+     */
+    private fun isBiteReturnBlow(leaf: Effect, payoff: List<Effect>): Boolean {
+        if (leaf !is DealDamageEffect || leaf.target != EffectTarget.Self) return false
+        val biter = leaf.damageSource?.takeIf { it.isSlot() } ?: return false
+        return payoff.any {
+            it !== leaf && it is DealDamageEffect && it.target == biter &&
+                (it.damageSource == null || it.damageSource == EffectTarget.Self)
+        }
     }
 
     private fun returnsGranterToHand(leaf: Effect): Boolean =

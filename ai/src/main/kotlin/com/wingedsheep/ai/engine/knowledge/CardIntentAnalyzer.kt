@@ -117,6 +117,7 @@ import com.wingedsheep.sdk.scripting.effects.TransformEffect
 import com.wingedsheep.sdk.scripting.targets.TargetOpponent
 import com.wingedsheep.sdk.scripting.targets.TargetOther
 import com.wingedsheep.sdk.scripting.targets.TargetPlayer
+import com.wingedsheep.sdk.scripting.targets.TargetPlayerOrPlaneswalker
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
@@ -436,7 +437,8 @@ object CardIntentAnalyzer {
         // origin discounts [EffectWalker.slots] carries are the rater's concern, not this one's.
         // One walk per script: a slot's effect can be built fresh by each [EffectWalker.slots] call
         // ([EffectWalker.readableEffect]), so the turn-ahead roots must come from the same list.
-        val slots = scripts.associateWith { EffectWalker.slots(it) }
+        // The kicked branch too (Unstable Footing): it is what the card does when paid for.
+        val slots = scripts.associateWith { EffectWalker.slots(it) + listOfNotNull(EffectWalker.kickerSlot(it)) }
         val roots = scripts.flatMap { script ->
             slots.getValue(script).map { it.effect } +
                 script.stateTriggeredAbilities.map { it.effect } +
@@ -457,7 +459,7 @@ object CardIntentAnalyzer {
         var expiringGroupPump = false
         // Hand selection reads gated interiors too — see [gateInteriorLeaves] for why only here.
         val handLeaves = scripts.flatMap { script ->
-            EffectWalker.slots(script).map { it.effect } +
+            slots.getValue(script).map { it.effect } +
                 script.stateTriggeredAbilities.map { it.effect }
         }.flatMap { gateInteriorLeaves(it) }
         var gathersLibraryTop = false
@@ -863,6 +865,10 @@ object CardIntentAnalyzer {
                         listOf(leaf.copy(target = EffectTarget.PlayerRef(Player.TargetOpponent)))
                     slotOf(leaf.target, requirements) is TargetPlayer ->
                         listOf(leaf.copy(target = EffectTarget.PlayerRef(Player.TargetPlayer)))
+                    // "Target player or planeswalker" (Skullcrack, Unstable Footing's kicker): a clock
+                    // on the player as much as an answer to their planeswalker — read as both.
+                    slotOf(leaf.target, requirements) is TargetPlayerOrPlaneswalker ->
+                        listOf(leaf, leaf.copy(target = EffectTarget.PlayerRef(Player.TargetPlayer)))
                     else -> listOf(leaf)
                 }
                 // "Put two -1/-1 counters on target creature you control" (Defiant Greatmaw, Exemplar

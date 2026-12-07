@@ -1,4 +1,4 @@
-package com.wingedsheep.mtg.sets.definitions.ltr.cards
+package com.wingedsheep.mtg.sets.definitions.zen.cards
 
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Filters
@@ -34,10 +34,10 @@ val TrailblazersBoots = card("Trailblazer's Boots") {
     equipAbility("{2}")
 
     metadata {
-        rarity = Rarity.RARE
-        collectorNumber = "398"
-        flavorText = "\"Not idly do the leaves of Lórien fall.\"\n—Aragorn"
-        artist = "Alexander Gering"
-        imageUri = "https://cards.scryfall.io/normal/front/3/6/36ee958c-ae8c-49bd-9d85-0128ca19901c.jpg?1778748786"
+        rarity = Rarity.UNCOMMON
+        collectorNumber = "208"
+        flavorText = "It's much easier to list the places they *haven't* been."
+        artist = "Zoltan Boros & Gabor Szikszai"
+        imageUri = "https://cards.scryfall.io/normal/front/a/f/afeb5a30-016a-465f-bdf0-e2df2d1bef8c.jpg?1783942125"
     }
 }
