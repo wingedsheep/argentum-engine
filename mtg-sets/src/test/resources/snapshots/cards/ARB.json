@@ -2441,7 +2441,8 @@
                             "type": "GrantStaticAbility",
                             "ability": {
                                 "type": "PlayersCantActivateAbilities",
-                                "affected": "You"
+                                "affected": "You",
+                                "anyZone": true
                             },
                             "target": {
                                 "type": "BoundVariable",

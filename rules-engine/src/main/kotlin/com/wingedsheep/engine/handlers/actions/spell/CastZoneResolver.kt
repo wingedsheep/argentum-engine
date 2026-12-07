@@ -688,7 +688,9 @@ class CastZoneResolver(
         playerId: EntityId,
         cardId: EntityId
     ): CardDefinition? {
-        val inHand = cardId in state.getZone(ZoneKey(playerId, Zone.HAND))
+        // A hand: the caster's own, or another player's opened by a PlayFromHandOf (Sen Triplets).
+        val inHand = cardId in state.getZone(ZoneKey(playerId, Zone.HAND)) ||
+            com.wingedsheep.engine.legalactions.utils.HandPlayGrants.isInOpenHand(state, playerId, cardId)
         if (!inHand && !isInExileWithPlayPermission(state, playerId, cardId)) return null
         val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: return null
         val back = ModalDfcCasts.castFace(cardRegistry.getCard(cardComponent.cardDefinitionId)) ?: return null

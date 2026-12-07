@@ -404,7 +404,10 @@ internal class CastValidator(
 
         // Memory Vessel: "they can't play cards from their hand" — hand-scoped, so casts from
         // exile/graveyard granted by a may-play permission still resolve.
-        if (source.inHand && state.getEntity(action.playerId)?.has<PlayerCantPlayFromHandComponent>() == true) {
+        // Another player's hand opened by a PlayFromHandOf (Sen Triplets) is not "their hand".
+        if (source.inHand && action.cardId in state.getHand(action.playerId) &&
+            state.getEntity(action.playerId)?.has<PlayerCantPlayFromHandComponent>() == true
+        ) {
             return "You can't play cards from your hand"
         }
 

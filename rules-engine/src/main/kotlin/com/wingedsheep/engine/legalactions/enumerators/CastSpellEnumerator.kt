@@ -103,7 +103,10 @@ class CastSpellEnumerator(
         // exile/graveyard casts (those are enumerated by CastFromZoneEnumerator /
         // ZoneActivatedAbilityEnumerator). Another player's hand the player may play from (Sen
         // Triplets' PlayFromHandOf) is not "their hand", and is walked the same way as their own.
-        val openHands = com.wingedsheep.engine.legalactions.utils.HandPlayGrants.cardsInOpenHands(state, playerId)
+        // Avatar's Wrath's "can't cast spells from anywhere other than their hands" shuts another
+        // player's hand too (CastPermissionUtils' hand-only rule reads the caster's own hand).
+        val openHands = if (context.restrictedToHandCasting) emptyList()
+        else com.wingedsheep.engine.legalactions.utils.HandPlayGrants.cardsInOpenHands(state, playerId)
         val hand = if (context.cantPlayCardsFromHand) openHands
         else if (openHands.isEmpty()) state.getHand(playerId)
         else state.getHand(playerId) + openHands

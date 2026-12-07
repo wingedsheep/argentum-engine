@@ -39,7 +39,7 @@ val SenTriplets = card("Sen Triplets") {
         trigger = Triggers.you.beginningOf(Step.UPKEEP)
         val opponent = target(Targets.Opponent)
         effect = Effects.CantCastSpells(opponent) then
-            Effects.GrantStaticAbility(PlayersCantActivateAbilities(affected = Player.You), target = opponent) then
+            Effects.GrantStaticAbility(PlayersCantActivateAbilities(affected = Player.You, anyZone = true), target = opponent) then
             Effects.GrantStaticAbility(PlayWithHandRevealed, target = opponent) then
             Effects.GrantStaticAbility(PlayFromHandOf(handOwner = opponent), target = EffectTarget.Controller)
         description = "At the beginning of your upkeep, choose target opponent. This turn, that player " +

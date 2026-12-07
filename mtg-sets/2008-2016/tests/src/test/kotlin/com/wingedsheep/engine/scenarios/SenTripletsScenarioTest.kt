@@ -3,12 +3,15 @@ package com.wingedsheep.engine.scenarios
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.PlayLand
+import com.wingedsheep.engine.core.TypecycleCard
+import com.wingedsheep.engine.legalactions.utils.HandPlayGrants
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.engine.view.ClientStateTransformer
+import com.wingedsheep.mtg.sets.definitions.arb.cards.IgneousPouncer
 import com.wingedsheep.mtg.sets.definitions.arb.cards.SenTriplets
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Step
@@ -28,7 +31,7 @@ class SenTripletsScenarioTest : FunSpec({
 
     fun newGame(): Game {
         val driver = GameTestDriver()
-        driver.registerCards(TestCards.all + SenTriplets)
+        driver.registerCards(TestCards.all + SenTriplets + IgneousPouncer)
         driver.initMirrorMatch(deck = Deck.of("Swamp" to 40), skipMulligans = true, startingPlayer = 0)
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
         val you = driver.activePlayer!!
@@ -61,9 +64,9 @@ class SenTripletsScenarioTest : FunSpec({
             }
         }
 
-    fun visibleTo(driver: GameTestDriver, viewer: EntityId, cardId: EntityId): Boolean =
+    fun visibleTo(driver: GameTestDriver, viewer: EntityId, cardId: EntityId, spectator: Boolean = false): Boolean =
         cardId in ClientStateTransformer(driver.cardRegistry, predicateEvaluator = PredicateEvaluator(cardRegistry = null))
-            .transform(driver.state, viewingPlayerId = viewer).cards
+            .transform(driver.state, viewingPlayerId = viewer, isSpectator = spectator).cards
 
     test("you see the opponent's hand and may cast a spell from it with your mana; the permanent is yours") {
         val game = newGame()
@@ -133,35 +136,56 @@ class SenTripletsScenarioTest : FunSpec({
         driver.legalActions(game.opponent).any { (it.action as? ActivateAbility)?.sourceId == swamp } shouldBe false
     }
 
-    test("the opponent's hand is revealed to every player, and only you hold the play permission") {
+    test("the ban reaches abilities of cards in the opponent's hand: no typecycling") {
+        val game = newGame()
+        val driver = game.driver
+        val pouncer = driver.putCardInHand(game.opponent, "Igneous Pouncer")
+        resolveUpkeepTrigger(game)
+        driver.giveMana(game.opponent, Color.BLACK, 2)
+        driver.passPriority(game.you)
+        driver.state.priorityPlayerId shouldBe game.opponent
+
+        driver.legalActions(game.opponent).any { (it.action as? TypecycleCard)?.cardId == pouncer } shouldBe false
+        driver.submitExpectFailure(TypecycleCard(game.opponent, pouncer))
+        // Nor may you activate it from their hand: only playing lands and casting spells opens.
+        driver.legalActions(game.you).any { (it.action as? TypecycleCard)?.cardId == pouncer } shouldBe false
+    }
+
+    test("the opponent's hand is revealed publicly, and only you hold the play permission") {
         val game = newGame()
         val driver = game.driver
         val card = driver.putCardInHand(game.opponent, "Grizzly Bears")
-        resolveUpkeepTrigger(game)
-        visibleTo(driver, game.you, card) shouldBe true
-        visibleTo(driver, game.opponent, card) shouldBe true
-        // Only you hold the permission: the opponent gains nothing over your hand.
         val yours = driver.putCardInHand(game.you, "Grizzly Bears")
-        (yours in playableCardIds(driver, game.opponent)) shouldBe false
+        visibleTo(driver, game.you, card, spectator = true) shouldBe false
+
+        resolveUpkeepTrigger(game)
+        // Public: a spectator sees it too — but not your own hand, which is still hidden.
+        visibleTo(driver, game.you, card, spectator = true) shouldBe true
+        visibleTo(driver, game.opponent, yours, spectator = true) shouldBe false
+        HandPlayGrants.openHandOwners(driver.state, game.you) shouldBe listOf(game.opponent)
+        HandPlayGrants.openHandOwners(driver.state, game.opponent) shouldBe emptyList()
     }
 
     test("everything outlasts Sen Triplets and ends with the turn") {
         val game = newGame()
         val driver = game.driver
         val swamp = driver.putLandOnBattlefield(game.opponent, "Swamp")
-        val courser = driver.putCardInHand(game.opponent, "Centaur Courser")
+        val bolt = driver.putCardInHand(game.opponent, "Lightning Bolt")
         resolveUpkeepTrigger(game)
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN, game.you)
         driver.moveToGraveyard(game.triplets)
 
-        visibleTo(driver, game.you, courser) shouldBe true
-        driver.giveMana(game.you, Color.GREEN, 3)
-        (courser in playableCardIds(driver, game.you)) shouldBe true
+        visibleTo(driver, game.you, bolt) shouldBe true
+        driver.giveMana(game.you, Color.RED, 1)
+        (bolt in playableCardIds(driver, game.you)) shouldBe true
 
-        // Into the opponent's turn: every grant expired at cleanup.
+        // Into the opponent's upkeep: every grant expired at cleanup. An instant would be
+        // castable here, so only the permission's end keeps it from you.
         driver.passPriorityUntil(Step.UPKEEP, game.opponent)
-        visibleTo(driver, game.you, courser) shouldBe false
-        (courser in playableCardIds(driver, game.you)) shouldBe false
+        driver.giveMana(game.you, Color.RED, 1)
+        visibleTo(driver, game.you, bolt) shouldBe false
+        HandPlayGrants.openHandOwners(driver.state, game.you) shouldBe emptyList()
+        (bolt in playableCardIds(driver, game.you)) shouldBe false
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN, game.opponent)
         driver.legalActions(game.opponent).any { (it.action as? ActivateAbility)?.sourceId == swamp } shouldBe true
     }

@@ -14968,8 +14968,9 @@ concerns — the `ClientStateTransformer` reveals the top card for `PlayFromTopO
   hand. (**Sen Triplets**:
   `Effects.GrantStaticAbility(PlayFromHandOf(handOwner = opponent), target = EffectTarget.Controller)`)
 - A turn-long activation ban on one player composes from the static too: grant
-  `PlayersCantActivateAbilities(affected = Player.You)` onto that player — the holder is its "you",
-  and the default `abilities = ALL` includes mana abilities (Sen Triplets' "that player can't …
+  `PlayersCantActivateAbilities(affected = Player.You, anyZone = true)` onto that player — the holder
+  is its "you", `anyZone` reaches cycling and other abilities of cards in hand or graveyard, and the
+  default `abilities = ALL` includes mana abilities (Sen Triplets' "that player can't …
   activate abilities", ruling: "including mana abilities").
 
 > Multiple lord effects on one card → multiple `staticAbility { }` blocks.
