@@ -1,2 +1,2 @@
-- #TBD Reads "unless its controller pays" taxes on a target (Vectis Dominator, Thrull Wizard) as their suffer: aims the tap/counter at opposing creatures and spells, and knows the ability is a tapper/counterspell
-- #TBD Reads a counter that leases a base P/T or keyword grant (Aven Mimeomancer's feather counter) as the grant it leases, aiming it at its own creatures
+- #5093 Reads "unless its controller pays" taxes on a target (Vectis Dominator, Thrull Wizard) as their suffer: aims the tap/counter at opposing creatures and spells, and knows the ability is a tapper/counterspell
+- #5093 Reads a counter that leases a base P/T or keyword grant (Aven Mimeomancer's feather counter) as the grant it leases, aiming it at its own creatures
