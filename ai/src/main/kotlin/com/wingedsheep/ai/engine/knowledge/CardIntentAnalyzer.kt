@@ -4445,6 +4445,9 @@ object CardIntentAnalyzer {
     private fun namesAPlayer(target: EffectTarget): Boolean = when (target) {
         is EffectTarget.PlayerRef, is EffectTarget.ControllerOfPipelineTarget, EffectTarget.Controller, EffectTarget.TargetController,
         EffectTarget.ControllerOfTriggeringEntity, EffectTarget.ControllerOfDamageSource -> true
+        // "… to the player or planeswalker it's attacking" (Hellrider, Mage Slayer): the defender an
+        // attacker was declared against — a clock on the opponent, never an answer to a creature.
+        is EffectTarget.AttackedBy -> true
         else -> false
     }
 

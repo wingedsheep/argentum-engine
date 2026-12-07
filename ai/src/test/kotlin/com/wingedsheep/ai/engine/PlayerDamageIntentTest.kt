@@ -35,6 +35,15 @@ class PlayerDamageIntentTest : ScenarioTestBase() {
             self.tags shouldNotContain IntentTag.REMOVAL
         }
 
+        test("damage to the player or planeswalker an attacker is attacking is a clock, not removal") {
+            // Mage Slayer's "it deals damage equal to its power to the player or planeswalker it's attacking".
+            for (name in listOf("Mage Slayer", "Hellrider")) {
+                val intent = CardIntentAnalyzer.analyze(cardRegistry.getCard(name)!!)
+                intent.tags shouldContain IntentTag.DAMAGE_TO_PLAYERS
+                intent.tags shouldNotContain IntentTag.REMOVAL
+            }
+        }
+
         test("a symmetric life loss drains the opponents too, while losing only our own life does not") {
             // Rabid Bloodsucker's "when this creature enters, each player loses 2 life".
             CardIntentAnalyzer.analyze(cardRegistry.getCard("Rabid Bloodsucker")!!).tags shouldContain

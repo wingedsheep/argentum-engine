@@ -71,6 +71,7 @@ import com.wingedsheep.sdk.scripting.effects.CreateDelayedTriggerEffect
 import com.wingedsheep.sdk.scripting.effects.DealDamageEffect
 import com.wingedsheep.sdk.scripting.effects.DealDamagePerEntityInZoneEffect
 import com.wingedsheep.sdk.scripting.effects.CantAttackEffect
+import com.wingedsheep.sdk.scripting.effects.CantAttackGroupEffect
 import com.wingedsheep.sdk.scripting.effects.CantBlockEffect
 import com.wingedsheep.sdk.scripting.effects.EachPermanentBecomesCopyOfTargetEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
@@ -884,7 +885,11 @@ object AiReadingAudit {
             // the removal's window (CardIntentAnalyzer withholds the trick reading from it).
             val ridesOnRemoval = (leaf is MarkExileOnDeathEffect || expiring is EachPermanentBecomesCopyOfTargetEffect ||
                 (leaf is ForEachEffect && expiring is ModifyStatsEffect && grantsFightThisTurn(leaf.body)) ||
-                expiring is CantBlockEffect || expiring is CantAttackEffect || expiring is RemoveAllAbilitiesEffect) && removal
+                expiring is CantBlockEffect || expiring is CantAttackEffect || expiring is RemoveAllAbilitiesEffect ||
+                // "… deals 3 damage to target creature. Other creatures can't attack this turn"
+                // (Intimidation Bolt): removal's window, minus our own turn before we attack, where
+                // HoldPolicy refuses it (ForcedAttackWindow.benchesOwnAttackNow).
+                expiring is CantAttackGroupEffect) && removal
             // "This land becomes a copy of target creature you control until end of turn. The legend
             // rule doesn't apply to permanents you control this turn" (Hall of Echoes): the waiver only
             // keeps a copied legend alive beside its original, so it lasts exactly as long as the copy
