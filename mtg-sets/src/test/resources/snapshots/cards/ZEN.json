@@ -14163,6 +14163,83 @@
     ]
 }
 
+// World Queller
+{
+    "name": "World Queller",
+    "manaCost": "{3}{W}{W}",
+    "typeLine": "Creature — Avatar",
+    "oracleText": "At the beginning of your upkeep, you may choose a card type. If you do, each player sacrifices a permanent of their choice of that type.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "World Queller:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "ChooseOption",
+                                "optionType": "CARD_TYPE",
+                                "storeAs": "chosen0"
+                            },
+                            {
+                                "type": "ForceSacrifice",
+                                "filter": {
+                                    "cardPredicates": [
+                                        "IsPermanent",
+                                        {
+                                            "type": "CardTypeEqualsChosen",
+                                            "variableName": "chosen0"
+                                        }
+                                    ]
+                                },
+                                "target": {
+                                    "type": "PlayerRef",
+                                    "player": "Each"
+                                }
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "39",
+        "rarity": "RARE",
+        "artist": "James Paick",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/3/134ff41d-1645-4d3a-94b6-e13a30dedb8e.jpg?1783942168",
+        "rulings": [
+            {
+                "date": "2013-07-01",
+                "text": "You may choose any card type. Choosing anything other than artifact, battle, creature, enchantment, kindred, land, or planeswalker will result in no permanents being sacrificed, though, since these are the only types permanents can have."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "You don't choose a card type until the ability resolves. Once you choose a type, it's too late for players to respond."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "First you choose which permanent you'll sacrifice (if you control any of the chosen type), then each other player in turn order does the same, then all chosen permanents are sacrificed at the same time."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Zektar Shrine Expedition
 {
     "name": "Zektar Shrine Expedition",

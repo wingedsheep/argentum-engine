@@ -37,6 +37,8 @@ data class SacrificeContinuation(
     val count: Int = 1,
     val chosen: List<SacrificeChoice> = emptyList(),
     val perPlayerCounts: Map<EntityId, Int> = emptyMap(),
+    /** The pipeline's chosen values ("a permanent of that type"), re-read for the players still to choose. */
+    val chosenValues: Map<String, String> = emptyMap(),
     val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
 ) : AnswerContinuation
 

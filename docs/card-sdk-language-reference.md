@@ -4338,6 +4338,10 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   Lanius, Zodiark, Pox Plague's sacrifice stage. Every count is read before anyone sacrifices and the
   sacrifices stay one event; don't wrap a single-player edict in `ForEachPlayer` for this, which
   sacrifices player by player.
+  The filter is matched with the pipeline's chosen values in scope, for every player in turn (the
+  sacrifice continuation carries them), so "choose a card type. Each player sacrifices a permanent of
+  that type" (World Queller) is `Effects.Pipeline { val type = chooseOption(OptionType.CARD_TYPE);
+  run(Effects.Sacrifice(Permanent.ofChosenCardTypeFromVariable(type), 1, PlayerRef(Player.Each))) }`.
 - `Effects.SacrificeOwn(filter, count?)` (= `SacrificeEffect(filter, count)`) — the bare imperative,
   "Sacrifice a creature.": the **ability's controller** sacrifices and no player is named. Distinct
   from `Effects.Sacrifice`, which is the edict and names the player who must sacrifice — writing the
