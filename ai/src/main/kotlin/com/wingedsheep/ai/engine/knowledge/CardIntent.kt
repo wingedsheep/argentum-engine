@@ -439,7 +439,10 @@ enum class IntentTag {
     /** Makes a player discard. */
     DISCARD,
 
-    /** Returns cards from a graveyard, or onto our battlefield from the pile a permanent exiled. */
+    /**
+     * Returns cards from a graveyard, or from our own exile (Mirror of Fate), or onto our battlefield
+     * from the pile a permanent exiled.
+     */
     RECURSION,
 
     /** Creates tokens. */

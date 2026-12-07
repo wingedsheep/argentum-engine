@@ -2771,6 +2771,109 @@
     ]
 }
 
+// Inferno Elemental
+{
+    "name": "Inferno Elemental",
+    "manaCost": "{4}{R}{R}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "Whenever this creature blocks or becomes blocked by a creature, this creature deals 3 damage to that creature.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Inferno Elemental:1",
+                "trigger": {
+                    "type": "BlocksOrBecomesBlockedByEvent",
+                    "partnerFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ]
+                    }
+                },
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 3
+                    },
+                    "target": "TriggeringEntity"
+                },
+                "descriptionOverride": "Whenever this creature blocks or becomes blocked by a creature, this creature deals 3 damage to that creature."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "142",
+        "rarity": "UNCOMMON",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "flavorText": "\"Those who wish to invade our monastery, please take it up with my servant.\"\n—Chandra Nalaar",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/3/53f05a58-a801-483a-8648-8685a4eaa773.jpg?1783942372",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "Inferno Elemental's ability will trigger for each creature it blocks or becomes blocked by."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "The 3 damage that Inferno Elemental deals as a result of its ability is not combat damage. Inferno Elemental will still deal its combat damage as normal (unless all the creatures that blocked or were blocked by it have left the battlefield by the time the combat damage step begins)."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Jackal Familiar
+{
+    "name": "Jackal Familiar",
+    "manaCost": "{R}",
+    "typeLine": "Creature — Jackal",
+    "oracleText": "This creature can't attack or block alone.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "CantAttackUnlessCoAttacker",
+                "coAttackerFilter": {
+                    "cardPredicates": [
+                        "IsCreature"
+                    ]
+                }
+            },
+            {
+                "type": "CantBlockUnlessCoBlocker",
+                "coBlockerFilter": {
+                    "cardPredicates": [
+                        "IsCreature"
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "143",
+        "artist": "Alex Horley-Orlandelli",
+        "flavorText": "\"Let the gray-hairs keep their ravens and drakes. My familiar will be a reflection of me: bloodthirsty, with a predator's instinct.\"\n—Taivang, barbarian warlord",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/a/0a47a2dc-f7f2-4103-9ebe-8cd8b83915ae.jpg?1783942372",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "Once Jackal Familiar has been legally declared as an attacking or blocking creature, how many other creatures it's attacking or blocking with no longer matters."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Kalonian Behemoth
 {
     "name": "Kalonian Behemoth",
@@ -2913,6 +3016,188 @@
     "colorIdentityOverride": [
         "WHITE"
     ]
+}
+
+// Lurking Predators
+{
+    "name": "Lurking Predators",
+    "manaCost": "{4}{G}{G}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever an opponent casts a spell, reveal the top card of your library. If it's a creature card, put it onto the battlefield. Otherwise, you may put that card on the bottom of your library.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Lurking Predators:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "player": "EachOpponent"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeAs": "gathered0",
+                            "revealed": true
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "gathered0",
+                            "filter": "creature",
+                            "storeMatching": "matching1",
+                            "storeNonMatching": "rest1"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "matching1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            }
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "rest1",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected3",
+                            "selectedLabel": "Put on bottom",
+                            "remainderLabel": "Leave on top"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected3",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Library",
+                                "placement": "Bottom"
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Whenever an opponent casts a spell, reveal the top card of your library. If it's a creature card, put it onto the battlefield. Otherwise, you may put that card on the bottom of your library."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "190",
+        "rarity": "RARE",
+        "artist": "Mike Bierek",
+        "flavorText": "All are prey to the eyes of the wild.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/8/e864c824-89a1-41f6-9481-83b2284471e0.jpg?1783942361",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "If an opponent casts a spell, this ability triggers and is put on the stack on top of that spell. This ability will resolve (meaning that a revealed creature card will enter) before the spell resolves."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "You must put the revealed card onto the battlefield if it's a creature card. If it's not a creature card and you don't put it on the bottom of your library, it stops being revealed and simply remains on top of your library."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "A \"creature card\" is any card with the type creature, even if it has other types such as artifact, enchantment, or land. Older cards of type summon are also creature cards."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Magebane Armor
+{
+    "name": "Magebane Armor",
+    "manaCost": "{3}",
+    "typeLine": "Artifact — Equipment",
+    "oracleText": "Equipped creature gets +2/+4 and loses flying.\nPrevent all noncombat damage that would be dealt to equipped creature.\nEquip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Magebane Armor:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{2}"
+                    }
+                },
+                "effect": {
+                    "type": "AttachEquipment",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "creature you control"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        },
+                        "id": "creature you control"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isEquipAbility": true
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 2,
+                "toughnessBonus": 4
+            },
+            {
+                "type": "RemoveKeywordStatic",
+                "keyword": "FLYING"
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "PreventDamage",
+                "appliesTo": {
+                    "type": "DamageEvent",
+                    "recipient": {
+                        "type": "RecipientObject",
+                        "filter": {
+                            "statePredicates": [
+                                "IsAttachedToBySource"
+                            ]
+                        }
+                    },
+                    "damageType": "DamageNonCombat"
+                }
+            }
+        ]
+    },
+    "equipCost": "{2}",
+    "metadata": {
+        "collectorNumber": "214",
+        "rarity": "RARE",
+        "artist": "Izzy",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/5/95b0f586-a100-4817-93f8-1ee2df39ce03.jpg?1783942356",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "Magebane Armor causes the equipped creature to lose flying at the time it became equipped. Any ability that grants that creature flying that starts to work later (such as a Jump that resolves later, or a Levitation that comes under your control later) will work normally."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
 }
 
 // Magma Phoenix
@@ -3213,6 +3498,110 @@
     "colorIdentityOverride": [
         "BLUE"
     ]
+}
+
+// Mirror of Fate
+{
+    "name": "Mirror of Fate",
+    "manaCost": "{5}",
+    "typeLine": "Artifact",
+    "oracleText": "{T}, Sacrifice this artifact: Choose up to seven face-up exiled cards you own. Exile all the cards from your library, then put the chosen cards on top of your library.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Mirror of Fate:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        "CostTap",
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Exile",
+                                "filter": {
+                                    "statePredicates": [
+                                        "IsFaceUp"
+                                    ],
+                                    "controllerPredicate": "OwnedByYou"
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 7
+                                }
+                            },
+                            "storeSelected": "selected1",
+                            "prompt": "Choose up to seven face-up exiled cards to put on top of your library",
+                            "selectedLabel": "Put on top",
+                            "remainderLabel": "Leave in exile"
+                        },
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Library"
+                            },
+                            "storeAs": "gathered2"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered2",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile"
+                            }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Library",
+                                "placement": "Top"
+                            },
+                            "order": "ControllerChooses"
+                        }
+                    ]
+                },
+                "descriptionOverride": "Choose up to seven face-up exiled cards you own. Exile your library, then put the chosen cards on top of it."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "215",
+        "rarity": "RARE",
+        "artist": "Alan Pollack",
+        "flavorText": "As the glass shattered, forgotten realities and dead memories came flooding back.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/8/08b480c8-d899-4e63-b0e2-f4bec3a3ca4f.jpg?1783942356",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "You don't choose the exiled cards until Mirror of Fate's ability resolves. It doesn't matter how they wound up in the exile zone."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "Exiled cards are face up by default; they're face down only if the effect that exiled them said so. For example, the cards from your library that Mirror of Fate exiles are exiled face up."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "You choose the order that the chosen cards are put on top of your library. You don't have to show anyone else that order."
+            }
+        ]
+    }
 }
 
 // Mist Leopard
@@ -3587,6 +3976,41 @@
         "rarity": "MYTHIC",
         "artist": "Jim Murray",
         "imageUri": "https://cards.scryfall.io/normal/front/8/a/8a530d1e-2aff-4684-8f21-743a73f285ff.jpg"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Regenerate
+{
+    "name": "Regenerate",
+    "manaCost": "{1}{G}",
+    "typeLine": "Instant",
+    "oracleText": "Regenerate target creature. (The next time that creature would be destroyed this turn, instead tap it, remove it from combat, and heal all damage on it.)",
+    "script": {
+        "spellEffect": {
+            "type": "Regenerate",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "202",
+        "artist": "Rebecca Guay",
+        "flavorText": "\"This wound shall be like the chills of winter: swiftly forgotten when spring shoots rise.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/a/9a1026f4-b11a-48aa-9191-e0bb51c515a6.jpg?1783942358"
     },
     "colorIdentityOverride": [
         "GREEN"
@@ -5013,6 +5437,40 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Windstorm
+{
+    "name": "Windstorm",
+    "manaCost": "{X}{G}",
+    "typeLine": "Instant",
+    "oracleText": "Windstorm deals X damage to each creature with flying.",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": {
+                "type": "IterationSpace.Group",
+                "filter": {
+                    "baseFilter": "creature kw:flying"
+                }
+            },
+            "body": {
+                "type": "DealDamage",
+                "amount": "XValue",
+                "target": "IterationEntity"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "205",
+        "rarity": "UNCOMMON",
+        "artist": "Rob Alexander",
+        "flavorText": "\"We don't like interlopers and thieves cluttering our skies.\" —Dionus, elvish archdruid",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/e/ee3768ec-bb3b-44dc-9fa3-7cb3d3ee9f8c.jpg?1783942358"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 

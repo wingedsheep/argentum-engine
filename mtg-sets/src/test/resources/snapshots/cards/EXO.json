@@ -847,6 +847,32 @@
     ]
 }
 
+// Spellbook
+{
+    "name": "Spellbook",
+    "manaCost": "{0}",
+    "typeLine": "Artifact — Book",
+    "oracleText": "You have no maximum hand size.",
+    "script": {
+        "staticAbilities": [
+            "NoMaximumHandSize"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "138",
+        "rarity": "UNCOMMON",
+        "artist": "Ciruelo",
+        "flavorText": "\"Everything the wise woman learned she wrote in a book, and when the pages were black with ink, she took white ink and began again.\"\n—Karn, silver golem",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/3/33fb104c-f8ca-4da2-8f1f-8fe6f291407e.jpg?1783946498",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "If multiple effects modify your hand size, apply them in timestamp order. For example, if you put Null Profusion (an enchantment that says your maximum hand size is two) onto the battlefield and then put Spellbook onto the battlefield, you'll have no maximum hand size. However, if those permanents entered in the opposite order, your maximum hand size would be two."
+            }
+        ]
+    }
+}
+
 // Standing Troops
 {
     "name": "Standing Troops",

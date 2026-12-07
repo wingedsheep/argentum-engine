@@ -683,6 +683,23 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Devotion', inPlay: 'Gods and devotion payoffs reward heavy commitment to one or two colours, making splashes costlier.' },
     ],
   },
+  M10: {
+    tagline: 'The core set that rewrote the rules: a classic, creature-driven format with Lightning Bolt and Doom Blade at common, Baneslayer Angel at mythic and five planeswalkers on top.',
+    setting: 'A core set gathered from across the Multiverse, led by Ajani, Chandra, Garruk, Jace and Liliana.',
+    gameplay: 'Games are straightforward and creature-driven, decided by curve, combat tricks and the removal at common. White and blue race in the air with Griffins, Drakes and Serra Angel, red and green ramp into Craw Wurms and Enormous Baloth, and black grinds with Gravedigger and Doom Blade. Fireball, Consume Spirit and the rare Dragons and Demons end long games.',
+    tips: [
+      'Removal like Lightning Bolt, Doom Blade, Pacifism and Assassinate is plentiful at common: pick it early.',
+      'Lifelink and deathtouch matter on the battlefield: a lifelinker gains life as it deals damage, and a deathtouch blocker trades with anything.',
+      'X spells like Fireball and Consume Spirit scale into the late game, so a deck with them can afford to play defence early.',
+    ],
+    tryIf: 'classic core-set Limited with clean colour-pair decks',
+    power: 3, speed: 3, complexity: 2,
+    themes: ['flyers', 'bigThings', 'aggro'],
+    mechanics: [
+      { name: 'Lifelink', inPlay: 'A lifelink creature gains you life as it deals damage, which swings races in your favour.' },
+      { name: 'X spells', inPlay: 'Fireball, Consume Spirit and Earthquake scale with your mana, so they are removal early and a finisher late.' },
+    ],
+  },
   M11: {
     tagline: 'A classic core set where fliers, wurms and plentiful common removal decide games, Jace\'s Erasure turns card draw into a mill plan, and five Titans loom over the late game.',
     setting: 'A core set gathered from across the Multiverse, led by Ajani, Chandra, Garruk, Jace and Liliana.',

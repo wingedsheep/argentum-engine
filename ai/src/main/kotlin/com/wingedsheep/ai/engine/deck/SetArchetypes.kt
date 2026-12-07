@@ -1637,6 +1637,26 @@ object SetArchetypes {
                     "Trade creatures early and turn each death into Eldrazi Spawn with Pawn of Ulamog, add more with Corpsehatch, and use the extra mana to reach big Eldrazi. A grindy midrange deck that wins the long game."),
             )
         ),
+        "M10" to SetSynergies(
+            setCode = "M10",
+            setName = "Magic 2010",
+            archetypes = listOf(
+                Archetype("Fliers", listOf(Color.WHITE, Color.BLUE),
+                    "Take to the air with Stormfront Pegasus, Griffin Sentinel, Snapping Drake, Wind Drake and Serra Angel, and keep ground attackers out of the way with Pacifism, Ice Cage and Sleep. A tempo deck that races in the sky while the ground stays stalled."),
+                Archetype("Control", listOf(Color.BLUE, Color.BLACK),
+                    "Answer threats with Doom Blade, Assassinate, Deathmark, Essence Scatter and Mind Control, refill with Sign in Blood and Divination, and finish with Consume Spirit or Air Elemental. A patient control deck that wins once the opponent runs out of threats."),
+                Archetype("Aggro", listOf(Color.BLACK, Color.RED),
+                    "Attack early with Child of Night, Goblin Piker, Raging Goblin and Vampire Aristocrat, and clear blockers with Lightning Bolt, Doom Blade and Seismic Strike before Lava Axe finishes the job. A fast deck that keeps the opponent on the back foot."),
+                Archetype("Big Creatures", listOf(Color.RED, Color.GREEN),
+                    "Ramp with Llanowar Elves, Borderland Ranger and Rampant Growth into Craw Wurm, Stampeding Rhino and Enormous Baloth, and burn away blockers with Lightning Bolt and Fireball. A stompy midrange deck that wins on the ground."),
+                Archetype("Go Wide", listOf(Color.GREEN, Color.WHITE),
+                    "Fill the board with efficient bodies like Silvercoat Lion, Elite Vanguard, Centaur Courser and Runeclaw Bear, then push the whole team through with Glorious Charge or Overrun. A go-wide deck whose crowd of creatures outnumbers every blocker."),
+                Archetype("Burn Tempo", listOf(Color.BLUE, Color.RED),
+                    "Ping with Prodigal Pyromancer and Sparkmage Apprentice, burn with Lightning Bolt and Fireball, and stall with Wall of Frost and Unsummon while fliers chip in. A tempo deck that wins with spells as much as creatures."),
+                Archetype("Graveyard Value", listOf(Color.BLACK, Color.GREEN),
+                    "Trade creatures freely with Deadly Recluse, Giant Spider and Acidic Slime, then get them back with Gravedigger, Disentomb and Rise from the Grave. A grindy midrange deck that gets two uses out of every creature."),
+            )
+        ),
         "M11" to SetSynergies(
             setCode = "M11",
             setName = "Magic 2011",

@@ -751,6 +751,22 @@ class SetArchetypesTest : StringSpec({
         synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
     }
 
+    "Magic 2010 models its colour pairs as core-set archetypes" {
+        val synergies = SetArchetypes.getForSet("M10")!!
+
+        synergies.setName shouldBe "Magic 2010"
+        synergies.archetypes.associate { it.name to it.colors.toSet() } shouldBe mapOf(
+            "Fliers" to setOf(Color.WHITE, Color.BLUE),
+            "Control" to setOf(Color.BLUE, Color.BLACK),
+            "Aggro" to setOf(Color.BLACK, Color.RED),
+            "Big Creatures" to setOf(Color.RED, Color.GREEN),
+            "Go Wide" to setOf(Color.GREEN, Color.WHITE),
+            "Burn Tempo" to setOf(Color.BLUE, Color.RED),
+            "Graveyard Value" to setOf(Color.BLACK, Color.GREEN),
+        )
+        synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
+    }
+
     "Core Set 2019 exposes one archetype per gold signpost uncommon" {
         val synergies = SetArchetypes.getForSet("M19")!!
 

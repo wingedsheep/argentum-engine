@@ -1,4 +1,4 @@
-package com.wingedsheep.mtg.sets.definitions.ktk.cards
+package com.wingedsheep.mtg.sets.definitions.m10.cards
 
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.DynamicAmounts
@@ -29,9 +29,9 @@ val Windstorm = card("Windstorm") {
 
     metadata {
         rarity = Rarity.UNCOMMON
-        collectorNumber = "157"
-        artist = "Jonas De Ro"
-        flavorText = "\"When the last dragon fell, its spirit escaped as a roar into the wind.\" —Temur tale"
-        imageUri = "https://cards.scryfall.io/normal/front/1/5/154dc31c-ac9d-4b78-b92b-e7bacc532915.jpg?1562782948"
+        collectorNumber = "205"
+        artist = "Rob Alexander"
+        flavorText = "\"We don't like interlopers and thieves cluttering our skies.\" —Dionus, elvish archdruid"
+        imageUri = "https://cards.scryfall.io/normal/front/e/e/ee3768ec-bb3b-44dc-9fa3-7cb3d3ee9f8c.jpg?1783942358"
     }
 }
