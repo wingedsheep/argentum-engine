@@ -1446,6 +1446,7 @@ Ballroom Brawlers
 Ballyrush Banneret
 Balm of Restoration
 Balmor, Battlemage Captain
+Baloth Cage Trap
 Baloth Gorger
 Baloth Null
 Baloth Prime
@@ -8094,6 +8095,7 @@ Gift of the Viper
 Gifted Aetherborn
 Gifts Ungiven
 Gigantic Big Bear
+Gigantiform
 Gigantoad
 Gigantomancer
 Gigantoplasm
@@ -8632,6 +8634,7 @@ Grapeshot Catapult
 Grapple with Death
 Grapple with the Past
 Grappler Spider
+Grappling Hook
 Grappling Kraken
 Grappling Sundew
 Grasp of Darkness
@@ -10697,6 +10700,7 @@ Joo Dee, One of Many
 Jor Kadeen, First Goldwarden
 Jor Kadeen, the Prevailer
 Joraga Auxiliary
+Joraga Bard
 Joraga Invocation
 Joraga Treespeaker
 Joraga Visionary
@@ -13829,6 +13833,7 @@ Nirkana Assassin
 Nirkana Cutthroat
 Nirkana Revenant
 Nishoba Brawler
+Nissa Revane
 Nissa of Shadowed Boughs	intent: AddCountersToCollectionEffect; intent: Pipeline(FromMultipleZones→battlefield)
 Nissa's Chosen
 Nissa's Defeat
@@ -15182,6 +15187,7 @@ Predator, Flagship
 Predatory Nightstalker
 Predatory Rampage
 Predatory Sliver
+Predatory Urge
 Predatory Wurm
 Predictive Preparations
 Preeminent Captain
@@ -15235,6 +15241,7 @@ Priest of the Wakening Sun
 Priests of Norn
 Primal Adversary
 Primal Amulet
+Primal Bellow
 Primal Boost
 Primal Clay
 Primal Cocoon
@@ -15578,6 +15585,7 @@ Quest for Ancient Secrets
 Quest for Pure Flame
 Quest for Renewal
 Quest for Ula's Temple
+Quest for the Gemblades
 Quest for the Goblin Lord
 Quest for the Gravelord
 Quest for the Holy Relic
@@ -16185,6 +16193,7 @@ Relic Axe
 Relic Bane
 Relic Barrier
 Relic Bind
+Relic Crush
 Relic Golem
 Relic Putrescence
 Relic Robber
@@ -20170,6 +20179,7 @@ Tainted Wood
 Taj-Nar Swordsmith
 Tajic, Blade of the Legion
 Tajic, Legion's Edge
+Tajuru Archer
 Tajuru Beastmaster
 Tajuru Blightblade
 Tajuru Paragon
@@ -21162,6 +21172,7 @@ Timber Wolves
 Timberland Ancient
 Timberland Guide
 Timberland Ruins
+Timbermaw Larva
 Timberpack Wolf
 Timberwatch Elf
 Time Ebb
@@ -21690,6 +21701,7 @@ Turncoat Kunoichi
 Turntimber Ascetic
 Turntimber Basilisk
 Turntimber Grove
+Turntimber Ranger
 Turntimber Symbiosis	intent: MoveToZoneEffect
 Turret Ogre
 Turtle Blimp
@@ -22010,6 +22022,7 @@ Unsparing Boltcaster
 Unspeakable Symbol
 Unstable Amulet
 Unstable Experiment
+Unstable Footing
 Unstable Glyphbridge	intent: CantAttackGroupEffect
 Unstable Hulk
 Unstable Mutation
