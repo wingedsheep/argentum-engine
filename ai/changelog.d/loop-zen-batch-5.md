@@ -1,2 +1,2 @@
-- #TBD Reads an Aura's granted bite ("deals damage equal to its power to target creature; that creature deals damage back", Predatory Urge) as repeatable removal for the creature's controller instead of an unrecognised ability
-- #TBD Reads a kicker spell's kicked-only effect (Unstable Footing's 5 damage) and reads damage to "target player or planeswalker" (Skullcrack) as damage to players rather than creature removal
+- #5072 Reads an Aura's granted bite ("deals damage equal to its power to target creature; that creature deals damage back", Predatory Urge) as repeatable removal for the creature's controller instead of an unrecognised ability
+- #5072 Reads a kicker spell's kicked-only effect (Unstable Footing's 5 damage) and reads damage to "target player or planeswalker" (Skullcrack) as damage to players rather than creature removal
