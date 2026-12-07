@@ -1,0 +1,1 @@
+- #5081 The AI reads "no maximum hand size" (Spellbook, Reliquary Tower, Praetor's Counsel) as lifting its hand size instead of an unrecognised ability

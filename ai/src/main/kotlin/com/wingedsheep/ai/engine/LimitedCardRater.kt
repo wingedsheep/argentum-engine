@@ -1128,6 +1128,8 @@ object LimitedCardRater {
         // Turning one opponent's land into the wrong basic type strands a colour now and then in a
         // two-colour Limited deck, but costs a card for one land: a little under a pump.
         IntentTag.MANA_DENIAL to 0.2,
+        // No maximum hand size: Limited hands rarely pass seven, so it is worth about a discard shield.
+        IntentTag.NO_HAND_SIZE_LIMIT to 0.1,
         IntentTag.CARD_SELECTION to 0.15,
         IntentTag.LIFEGAIN to 0.1,
     )

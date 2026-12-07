@@ -747,6 +747,16 @@ enum class IntentTag {
      * slot is aimed at an opponent's land by the polarity reader; this tag says what the card is for.
      */
     MANA_DENIAL,
+
+    /**
+     * Lifts its controller's maximum hand size — Spellbook's and Reliquary Tower's "you have no
+     * maximum hand size" static, Praetor's Counsel's and Enter the Infinite's one-shot grant
+     * ([com.wingedsheep.sdk.scripting.effects.RemoveMaximumHandSizeEffect]). Its payoff is the cards
+     * the cleanup step would have discarded, which no board simulation sees, so without the tag the
+     * static read as "abilities not recognised". In Limited a hand rarely passes seven: a rider worth
+     * very little on its own, and only a grant that covers its controller earns the tag.
+     */
+    NO_HAND_SIZE_LIMIT,
 }
 
 /** When a card's payoff happens — the axis the hold policy reasons about. */

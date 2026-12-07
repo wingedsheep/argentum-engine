@@ -3482,6 +3482,14 @@ object CardIntentAnalyzer {
 
         is AddManaEffect, is AddColorlessManaEffect, is AddDynamicManaEffect,
         is AddManaOfChoiceEffect, is PlayAdditionalLandsEffect -> setOf(IntentTag.RAMP)
+        // "You have no maximum hand size for the rest of the game" (Praetor's Counsel, Tamiyo the
+        // Moon Sage's −8 emblem), "…until your next turn" (Enter the Infinite): the static's one-shot form.
+        is RemoveMaximumHandSizeEffect ->
+            if (effect.target == EffectTarget.Controller || effect.target == EffectTarget.PlayerRef(Player.You)) {
+                setOf(IntentTag.NO_HAND_SIZE_LIMIT)
+            } else {
+                emptySet()
+            }
         // "The next spell you cast this turn costs {1} less" (Hardened Berserker, Peerless Samurai),
         // "spells you cast this turn cost {X} less" (Will, Scion of Peace): a discount on our own
         // spells, as the static form reads. The tax mirror aimed at the opponents ("your opponents'
@@ -5257,6 +5265,10 @@ object CardIntentAnalyzer {
         // Convincing Mirage): the opponent's land taps for the wrong colour — mana denial.
         is com.wingedsheep.sdk.scripting.SetEnchantedLandType,
         com.wingedsheep.sdk.scripting.SetEnchantedLandTypeFromChosen -> setOf(IntentTag.MANA_DENIAL)
+        // "You have no maximum hand size" (Spellbook, Reliquary Tower), "Players have…" (Folio of
+        // Fancies): its controller keeps every card past seven. An opponents-only grant is no gain.
+        is com.wingedsheep.sdk.scripting.NoMaximumHandSize ->
+            if (includesYou(static.player)) setOf(IntentTag.NO_HAND_SIZE_LIMIT) else emptySet()
         // "You may look at face-down creatures you don't control any time" (Keeper of the Lens),
         // "…at the top card of your library any time" (Lens of Clarity), "your opponents play with
         // their hands revealed" (Telepathy, Seer's Vision): information, nothing more. The
