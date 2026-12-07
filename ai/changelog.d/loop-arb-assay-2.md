@@ -1,1 +1,1 @@
-- #TBD A permanent's own "when you cast this spell" trigger (cascade on Stormcaller's Boon) no longer reads as a repeatable battlefield engine, so the AI stops overvaluing such permanents in play.
+- #5083 A permanent's own "when you cast this spell" trigger (cascade on Stormcaller's Boon) no longer reads as a repeatable battlefield engine, so the AI stops overvaluing such permanents in play.
