@@ -120,6 +120,7 @@ Acidic Slime
 Aclazotz, Deepest Betrayal
 Acolyte of Aclazotz
 Acolyte of Affliction
+Acolyte of Xathrid
 Acolyte of the Inferno
 Acolyte's Reward
 Acquired Mutation
@@ -2452,6 +2453,7 @@ Brainstorm
 Brainsurge
 Brainwash
 Bramble Armor
+Bramble Creeper
 Bramble Elemental
 Bramble Familiar
 Bramble Wurm
@@ -2745,6 +2747,7 @@ Burrowing
 Burrowing Razormaw
 Burst Lightning
 Burst of Energy
+Burst of Speed
 Burst of Strength
 Bury in Books
 Bushi Tenderfoot	intent: FlipEffect
@@ -5205,6 +5208,7 @@ Dismiss
 Dismiss into Dream
 Dismissive Pyromancer
 Disorder
+Disorient
 Disowned Ancestor
 Dispatch
 Dispel
@@ -5537,6 +5541,7 @@ Dread Slaver	intent: AddColorEffect; intent: AddCreatureTypeEffect; intent: Move
 Dread Statuary
 Dread Summons
 Dread Wanderer
+Dread Warlock
 Dread of Night
 Dreadbore
 Dreadbringer Lampads
@@ -6155,6 +6160,7 @@ Embrace Oblivion
 Embrace the Paradox
 Emerald Dragonfly
 Emerald Medallion
+Emerald Oryx
 Emerge Unscathed
 Emerge from the Cocoon
 Emergence Zone
@@ -6299,6 +6305,7 @@ Ent's Fury
 Ent-Draught Basin
 Entangler	polarity: Aura>CanBlockAnyNumber
 Entangling Trap
+Entangling Vines
 Enter the Avatar State	timing: AddCreatureTypeEffect; timing: GrantKeywordEffect
 Enter the Enigma
 Enter the God-Eternals
@@ -7790,6 +7797,7 @@ Garenbrig Squire
 Gargadon
 Gargantuan Leech
 Gargos, Vicious Watcher
+Gargoyle Castle
 Gargoyle Sentinel
 Garland, Knight of Cornelia
 Garna, Bloodfist of Keld
@@ -8721,6 +8729,7 @@ Great Hall of Starnheim
 Great Hall of the Biblioplex
 Great Hall of the Citadel
 Great Hart
+Great Sable Stag
 Great Teacher's Decree
 Great Train Heist	polarity: CreateDelayedTriggerEffect
 Great Ugly-Looking Goblin
@@ -10812,6 +10821,7 @@ Kalastria Highborn
 Kalastria Nightwatch
 Kalitas, Bloodchief of Ghet
 Kalitas, Traitor of Ghet
+Kalonian Behemoth
 Kalonian Hydra
 Kalonian Tusker
 Kalonian Twingrove
@@ -10977,6 +10987,7 @@ Keldon Raider
 Keldon Strike Team
 Keldon Warcaller	intent: AddCountersEffect; polarity: AddCountersEffect
 Keldon Warlord
+Kelinore Bat
 Kellan Joins Up	intent: MakePlottedEffect; intent: Pipeline(hand→exile)
 Kellan's Lightblades
 Kellan, Daring Traveler
@@ -13002,6 +13013,7 @@ Misleading Motes
 Misshapen Fiend
 Mission Briefing	intent: GrantMayPlayFromExileEffect; intent: Pipeline(graveyard→?)
 Mist Intruder
+Mist Leopard
 Mist Raven
 Mist-Cloaked Herald
 Mist-Syndicate Naga
@@ -14539,6 +14551,7 @@ Palladium Myr
 Panacea
 Pang Tong, "Young Phoenix"
 Panharmonicon
+Panic Attack
 Panic Spellbomb
 Panicked Altisaur
 Panicked Bystander
@@ -16453,6 +16466,7 @@ Rhox Faithmender
 Rhox Maulers
 Rhox Meditant
 Rhox Oracle
+Rhox Pikemaster
 Rhox Pummeler
 Rhox War Monk
 Rhuk, Hexgold Nabber
@@ -17760,6 +17774,7 @@ Serpent Skin
 Serpent Specialist
 Serpent Warrior
 Serpent of Yawning Depths
+Serpent of the Endless Sea
 Serpent of the Pass
 Serpent's Gift
 Serpent's Pass
@@ -18832,6 +18847,7 @@ Sorin, Vengeful Bloodlord
 Sorrow's Path	combat: SwapBlockingAssignmentsEffect; intent: SwapBlockingAssignmentsEffect; polarity: SwapBlockingAssignmentsEffect
 Sosuke, Son of Seshiro
 Sothera, the Supervoid
+Soul Bleed
 Soul Burn
 Soul Collector	intent: MoveToZoneEffect
 Soul Conduit
@@ -22181,6 +22197,7 @@ Valor's Flagship
 Valorous Charge
 Valorous Stance
 Valorous Steed
+Vampire Aristocrat
 Vampire Bats
 Vampire Champion
 Vampire Cutthroat
@@ -22387,6 +22404,7 @@ Vesuvan Drifter
 Vesuvan Duplimancy
 Veteran Adventurer
 Veteran Armorer
+Veteran Armorsmith
 Veteran Beastrider
 Veteran Bodyguard
 Veteran Cathar
@@ -22396,6 +22414,7 @@ Veteran Guardmouse
 Veteran Ice Climber
 Veteran Motorist
 Veteran Survivor
+Veteran Swordsmith
 Veteran Warleader
 Veteran of the Depths
 Veteran's Powerblade
@@ -22428,6 +22447,7 @@ Viashino Shanktail
 Viashino Skeleton
 Viashino Slasher
 Viashino Slaughtermaster
+Viashino Spearhunter
 Viashino Warrior
 Vibrance
 Vibranium Energy Daggers
@@ -22812,6 +22832,7 @@ Wall of Distortion
 Wall of Dust
 Wall of Earth
 Wall of Essence
+Wall of Faith
 Wall of Fire
 Wall of Forgotten Pharaohs
 Wall of Frost
@@ -23687,6 +23708,7 @@ Yawgmoth Demon
 Yawgmoth's Agenda
 Yawgmoth's Vile Offering
 Yawgmoth, Thran Physician
+Yawning Fissure
 Ydwen Efreet	intent: CantBlockEffect; intent: RemoveFromCombatEffect
 Year of Hell
 Yellow Scarves Cavalry
@@ -23801,6 +23823,7 @@ Zephyr Scribe
 Zephyr Sentinel
 Zephyr Singer
 Zephyr Spirit
+Zephyr Sprite
 Zephyr Winder
 Zero Point Ballad
 Zero, Incorporeal Sensate	intent: ExileAndGrantOwnerPlayPermissionEffect; intent: LookAtTargetHandEffect; intent: Pipeline(hand→?)
