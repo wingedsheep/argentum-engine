@@ -333,6 +333,29 @@ class ChosenSourceDamageRedirectionTest : ScenarioTestBase() {
             val phased = game.state.updateEntity(giant) { it.with(com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent(game.player2Id)) }
             redirect(phased, giant, game.findPermanent("Grizzly Bears")!!).redirectTo shouldBe null
         }
+        fun installCapped(game: TestGame, amount: Int = 2) {
+            val effect = Effects.RedirectDamageFromChosenSource(EffectTarget.Controller, EffectTarget.ContextTarget(0),
+                amount = amount, protectedFilter = com.wingedsheep.sdk.scripting.GameObjectFilter.Permanent.youControl())
+            game.state = RedirectDamageFromChosenSourceExecutor().execute(game.state, effect as RedirectDamageFromChosenSourceEffect,
+                EffectContext(sourceId = null, controllerId = game.player1Id, targets = listOf(ChosenTarget.Player(game.player2Id)))).state
+            game.selectCards(listOf(game.findPermanent("Hill Giant")!!)).error shouldBe null
+        }
+        test("a capped shield covers you and your permanents and is spent across instances") {
+            val game = board(); installCapped(game)
+            val giant = game.findPermanent("Hill Giant")!!; val bear = game.findPermanent("Grizzly Bears")!!
+            val first = redirect(game.state, giant, bear, amount = 1)
+            first.redirectTo shouldBe game.player2Id; first.amount shouldBe 1
+            val second = redirect(first.state, giant, game.player1Id, amount = 3)
+            second.redirectTo shouldBe game.player2Id; second.amount shouldBe 1
+            second.state.floatingEffects.none { it.effect.modification is SerializableModification.RedirectNextDamage } shouldBe true
+        }
+        test("a capped shield ignores other sources and permanents you don't control") {
+            val game = board(); installCapped(game)
+            val giant = game.findPermanent("Hill Giant")!!
+            redirect(game.state, game.findPermanent("Mountain")!!, game.player1Id).redirectTo shouldBe null
+            redirect(game.state, giant, giant).redirectTo shouldBe null
+            redirect(game.state, giant, game.player2Id).redirectTo shouldBe null
+        }
         test("cleanup expires an unused shield") {
             val game = board(); install(game)
             game.passUntilPhase(Phase.BEGINNING, Step.UPKEEP)

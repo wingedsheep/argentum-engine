@@ -2,6 +2,7 @@ package com.wingedsheep.ai.engine
 
 import com.wingedsheep.engine.core.DeflectDamageSourceChoiceContinuation
 import com.wingedsheep.engine.core.PreventDamageFromChosenSourceContinuation
+import com.wingedsheep.engine.core.RedirectDamageSourceContinuation
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
@@ -14,7 +15,9 @@ import com.wingedsheep.sdk.model.EntityId
  * [com.wingedsheep.sdk.scripting.effects.PreventDamageEffect] asks as it resolves
  * ([PreventDamageFromChosenSourceContinuation]: Mourner's Shield, Burrenton Forge-Tender, Samite
  * Ministration, the Circles of Protection) and the reflecting form asks too
- * ([DeflectDamageSourceChoiceContinuation]: Deflecting Palm, Eye for an Eye).
+ * ([DeflectDamageSourceChoiceContinuation]: Deflecting Palm, Eye for an Eye), and a chosen-source
+ * redirection asks the same ([RedirectDamageSourceContinuation]: Harm's Way, Jade Monolith, Beacon
+ * of Destiny).
  *
  * Each of them is bought against a **threat**, so the source to name is the one most likely to deal
  * damage before the shield wears off — not the card worth keeping most, which is what the generic
@@ -30,7 +33,8 @@ import com.wingedsheep.sdk.model.EntityId
 internal object DamageSourceChoice {
 
     fun isSourceChoice(answer: Any?): Boolean =
-        answer is PreventDamageFromChosenSourceContinuation || answer is DeflectDamageSourceChoiceContinuation
+        answer is PreventDamageFromChosenSourceContinuation || answer is DeflectDamageSourceChoiceContinuation ||
+            answer is RedirectDamageSourceContinuation
 
     fun choose(state: GameState, decision: SelectCardsDecision, playerId: EntityId): List<EntityId>? {
         if (decision.options.isEmpty() || decision.maxSelections < 1) return null

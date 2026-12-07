@@ -86,6 +86,7 @@ import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.events.DamageType
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.effects.PreventDamageEffect
+import com.wingedsheep.sdk.scripting.effects.RedirectDamageFromChosenSourceEffect
 import com.wingedsheep.sdk.scripting.effects.PreventionSourceFilter
 import com.wingedsheep.sdk.scripting.effects.PreventionDirection
 import com.wingedsheep.sdk.scripting.effects.SetBaseStatsEffect
@@ -1837,6 +1838,12 @@ internal object ExpiringGrantWindow {
                 grantsTapActivationToTarget(leaf) ->
                     payoffs += Payoff(PayoffKind.ACTIVATION, (leaf as GrantActivatedAbilityEffect).target)
                 isShield(leaf) -> payoffs += Payoff(PayoffKind.SHIELD, (leaf as PreventDamageEffect).target)
+                // "The next time a source of your choice would deal damage to you this turn, that
+                // damage is dealt to this creature instead" (Beacon of Destiny, Jade Monolith): a
+                // shield over the one recipient it protects, spent only if damage comes at it.
+                leaf is RedirectDamageFromChosenSourceEffect && leaf.duration == Duration.EndOfTurn &&
+                    leaf.protectedFilter == null ->
+                    payoffs += Payoff(PayoffKind.SHIELD, leaf.protectedTarget)
                 // "This turn, each creature you control enters with an additional +1/+1 counter on
                 // it" (Zameck Guildmage): see [PayoffKind.ENTRY]. It lands on no permanent.
                 countersEntriesThisTurn(leaf) -> payoffs += Payoff(PayoffKind.ENTRY, null)

@@ -1,0 +1,54 @@
+package com.wingedsheep.ai.engine
+
+import com.wingedsheep.ai.audit.AiReadingAudit
+import com.wingedsheep.engine.core.CardsSelectedResponse
+import com.wingedsheep.engine.core.SelectCardsDecision
+import com.wingedsheep.engine.support.ScenarioTestBase
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+
+/**
+ * "The next 2 damage that a source of your choice would deal to you and/or permanents you control
+ * this turn is dealt to any target instead" (Harm's Way) and its uncapped kin (Jade Monolith, Beacon
+ * of Destiny): a redirection shield keyed to a source named on resolution.
+ *
+ * Reading: the shield is protection, its "any target" is where the damage lands (an opponent's
+ * side), and it is timed like a prevention shield. Choice: the source named is the threat the shield
+ * was raised against — the opposing spell on the stack — not the card worth keeping most.
+ */
+class ChosenSourceRedirectionAiTest : ScenarioTestBase() {
+    init {
+        test("the chosen-source redirections read fully") {
+            for (card in listOf("Harm's Way", "Jade Monolith", "Beacon of Destiny")) {
+                val reading = AiReadingAudit.read(cardRegistry.requireCard(card))
+                withClue("$card: $reading") { reading.readFully shouldBe true }
+            }
+        }
+
+        test("Harm's Way names their Lightning Bolt on the stack as the source") {
+            val game = scenario()
+                .withPlayers("Alice", "Bob")
+                .withActivePlayer(2)
+                .withCardOnBattlefield(1, "Grizzly Bears")
+                .withCardOnBattlefield(1, "Shivan Dragon")
+                .withLandsOnBattlefield(1, "Plains", 1)
+                .withCardInHand(1, "Harm's Way")
+                .withCardOnBattlefield(2, "Hill Giant")
+                .withLandsOnBattlefield(2, "Mountain", 1)
+                .withCardInHand(2, "Lightning Bolt")
+                .build()
+            game.castSpell(2, "Lightning Bolt", game.findPermanent("Grizzly Bears")!!).error shouldBe null
+            val bolt = game.state.stack.last()
+            game.passPriority().error shouldBe null
+            game.castSpell(1, "Harm's Way", game.findPermanent("Hill Giant")!!).error shouldBe null
+            game.passPriority().error shouldBe null
+            game.passPriority().error shouldBe null
+
+            val decision = game.state.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>()
+            val response = AIPlayer.create(cardRegistry, game.player1Id, AiProfile.LIVE).respondToDecision(game.state, decision)
+            response.shouldBeInstanceOf<CardsSelectedResponse>().selectedCards shouldContainExactly listOf(bolt)
+        }
+    }
+}

@@ -243,7 +243,11 @@ data class RedirectDamageSourceContinuation(
     val redirectToRef: com.wingedsheep.engine.state.ObjectRef?,
     val duration: com.wingedsheep.sdk.scripting.Duration,
     val choices: List<com.wingedsheep.engine.handlers.effects.combat.ChosenDamageSource>,
-    val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment()
+    val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
+    /** "The next N damage": the shield's capacity; null redirects the source's next instance. */
+    val amount: Int? = null,
+    /** Permanents covered alongside [protectedId] ("you and/or permanents you control"). */
+    val protectedFilter: com.wingedsheep.sdk.scripting.GameObjectFilter? = null,
 ) : AnswerContinuation
 
 @Serializable

@@ -1,0 +1,1 @@
+- #PR The AI now names the threatening source (an opposing spell on the stack, then an attacker) for chosen-source redirection shields (Harm's Way, Jade Monolith, Beacon of Destiny) instead of its own most valuable card, aims their redirected damage at the opponent's side, and reads them as protection
