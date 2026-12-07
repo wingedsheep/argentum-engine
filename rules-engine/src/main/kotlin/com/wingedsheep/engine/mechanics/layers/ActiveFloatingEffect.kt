@@ -856,6 +856,14 @@ sealed interface SerializableModification {
     @Serializable
     data object RemoveAllAbilities : SerializableModification
 
+    /**
+     * The ability half of "target land becomes [basic land type]" (CR 305.7): the land loses the
+     * abilities its rules text generates, but keeps abilities other effects grant it. Lowers to
+     * [Modification.RemoveAllAbilities] with `rulesTextOnly`.
+     */
+    @Serializable
+    data object RemoveRulesTextAbilities : SerializableModification
+
     /** A chosen-source shield leaving a fixed remainder of its next qualifying damage instance. */
     @Serializable
     data class PreventNextDamageLeavingAmount(
@@ -1117,4 +1125,5 @@ fun SerializableModification.toModification(): Modification = when (this) {
     // OverrideImage is display-only - it changes no characteristic, read directly by ClientStateTransformer
     is SerializableModification.OverrideImage -> Modification.NoOp
     is SerializableModification.RemoveAllAbilities -> Modification.RemoveAllAbilities()
+    is SerializableModification.RemoveRulesTextAbilities -> Modification.RemoveAllAbilities(rulesTextOnly = true)
 }

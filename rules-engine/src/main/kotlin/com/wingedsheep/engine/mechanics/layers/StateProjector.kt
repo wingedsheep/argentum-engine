@@ -956,7 +956,7 @@ class StateProjector {
                     }
                     val collected = ContinuousEffect(
                         sourceId = entityId,
-                        timestamp = sourceTimestamp,
+                        timestamp = effect.modification.collectionTimestamp(sourceTimestamp),
                         modification = effect.modification,
                         affectedEntities = filterResolver.resolveAffectedEntities(state, entityId, effectiveFilter, projectedValues),
                         sourceCondition = effect.sourceCondition,
@@ -1174,7 +1174,8 @@ class StateProjector {
                 effects.add(
                     ContinuousEffect(
                         sourceId = floating.sourceId ?: EntityId("floating-${floating.id}"),
-                        timestamp = floating.timestamp,
+                        timestamp = floating.effect.modification.toModification()
+                            .collectionTimestamp(floating.timestamp),
                         modification = floating.effect.modification.toModification(),
                         affectedEntities = validAffectedEntities,
                         affectsFilter = dynamicGroup?.let { AffectsFilter.Generic(it) },

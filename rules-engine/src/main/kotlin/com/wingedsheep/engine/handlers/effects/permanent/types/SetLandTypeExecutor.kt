@@ -14,7 +14,8 @@ import kotlin.reflect.KClass
  * Executor for [SetLandTypeEffect].
  * Sets a target land's basic land subtype via a Layer 4 floating effect, replacing
  * all existing land subtypes (Rule 305.7). Unlike [AddSubtypeExecutor], the land
- * loses its old land types and the mana abilities they granted.
+ * loses its old land types and the abilities its rules text generates (a Layer 6 rules-text
+ * removal); abilities other effects grant it stay.
  */
 class SetLandTypeExecutor : EffectExecutor<SetLandTypeEffect> {
 
@@ -42,6 +43,14 @@ class SetLandTypeExecutor : EffectExecutor<SetLandTypeEffect> {
         val newState = state.addFloatingEffect(
             layer = Layer.TYPE,
             modification = SerializableModification.SetBasicLandTypes(setOf(landType)),
+            affectedEntities = setOf(targetId),
+            duration = effect.duration,
+            context = context
+        ).addFloatingEffect(
+            // CR 305.7: the land loses the abilities its rules text generates — not ones other
+            // effects grant it.
+            layer = Layer.ABILITY,
+            modification = SerializableModification.RemoveRulesTextAbilities,
             affectedEntities = setOf(targetId),
             duration = effect.duration,
             context = context
