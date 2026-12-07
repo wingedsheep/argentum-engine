@@ -1,1 +1,1 @@
-- #TBD Reads returning cards from its own exile to its library, hand or battlefield (Mirror of Fate) as recursion
+- #5080 Reads returning cards from its own exile to its library, hand or battlefield (Mirror of Fate) as recursion
