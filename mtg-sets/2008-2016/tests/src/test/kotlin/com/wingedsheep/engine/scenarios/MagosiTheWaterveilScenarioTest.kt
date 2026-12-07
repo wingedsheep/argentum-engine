@@ -76,7 +76,7 @@ class MagosiTheWaterveilScenarioTest : ScenarioTestBase() {
             game.passUntilPhase(Phase.ENDING, Step.END)
             game.passUntilPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
             withClue("the player takes the extra turn") { game.state.activePlayerId shouldBe game.player1Id }
-            game.state.turnNumber shouldNotBe 1
+            withClue("turn 2 is the extra turn — the opponent got no turn in between") { game.state.turnNumber shouldBe 2 }
         }
 
         test("the extra-turn ability can't be activated without an eon counter") {
