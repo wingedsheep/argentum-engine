@@ -12,6 +12,7 @@ import com.wingedsheep.engine.core.GameEvent as EngineGameEvent
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.replacement.PendingReplacementRider
+import com.wingedsheep.sdk.scripting.CardsInZonesCantBeTargeted
 import com.wingedsheep.sdk.scripting.RegenerateInsteadOfDestruction
 import com.wingedsheep.sdk.scripting.ReplaceDestructionWith
 import com.wingedsheep.engine.registry.CardRegistry
@@ -427,6 +428,27 @@ object ZoneMovementUtils {
         } else {
             state.copy(floatingEffects = updatedEffects)
         }
+    }
+
+    /**
+     * A player-held targeting lock pinned to the leaving object at resolution — Vines of
+     * Vastwood's "spells and abilities your opponents control can't target that creature this
+     * turn" — names that object only (CR 400.7): returned, it is a new object the lock never saw.
+     * A lock whose filter can now match nothing is dropped, so it stops showing on its holder.
+     */
+    fun unpinPlayerTargetLocks(state: GameState, entityId: EntityId): GameState {
+        if (state.grantedStaticAbilities.none { it.ability is CardsInZonesCantBeTargeted }) return state
+        var changed = false
+        val updated = state.grantedStaticAbilities.mapNotNull { grant ->
+            val lock = grant.ability as? CardsInZonesCantBeTargeted ?: return@mapNotNull grant
+            if (grant.entityId !in state.turnOrder) return@mapNotNull grant
+            val filter = ResolutionFilterBaker.unpin(lock.filter, entityId)
+            if (filter == lock.filter) return@mapNotNull grant
+            changed = true
+            if (filter.statePredicates.any { it == StatePredicate.Or(emptyList()) }) null
+            else grant.copy(ability = lock.copy(filter = filter))
+        }
+        return if (changed) state.copy(grantedStaticAbilities = updated) else state
     }
 
     /**

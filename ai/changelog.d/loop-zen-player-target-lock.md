@@ -1,0 +1,1 @@
+- #5073 The AI reads a "target creature can't be the target of spells or abilities your opponents control this turn" lock (Vines of Vastwood) as a shield, aiming it at its own creature.

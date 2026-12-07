@@ -20,6 +20,7 @@ import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.LoseAllAbilities
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.assertions.withClue
@@ -159,11 +160,36 @@ class CardsInZonesCantBeTargetedTest : FunSpec({
         }
     }
 
+    // Vines of Vastwood's shape: a player-held lock pinned to the spell's own target as it resolves.
+    val vines = card("Test Pinned Vines") {
+        manaCost = "{1}"
+        typeLine = "Instant"
+        spell {
+            val t = target(TargetFilter.Creature)
+            effect = Effects.GrantStaticAbility(
+                CardsInZonesCantBeTargeted(
+                    zones = setOf(Zone.BATTLEFIELD),
+                    filter = GameObjectFilter.Any.withStatePredicate(StatePredicate.IsEntity(t)),
+                    sourceController = Player.EachOpponent
+                ),
+                EffectTarget.Controller
+            )
+        }
+    }
+    val bounce = card("Test Seal Bounce") {
+        manaCost = "{1}"
+        typeLine = "Instant"
+        spell {
+            val t = target(TargetFilter.Creature)
+            effect = Effects.ReturnToHand(t)
+        }
+    }
+
     fun driver() = GameTestDriver().also {
         it.registerCards(
             TestCards.all + listOf(
                 seal, creatureSeal, exileSeal, silencer, raise, crypt, murder, landWard, stoneRain,
-                shield, blueMurder, blueFlashbackMurder, pinger, spellWard
+                shield, blueMurder, blueFlashbackMurder, pinger, spellWard, vines, bounce
             )
         )
         it.initMirrorMatch(Deck.of("Forest" to 40), skipMulligans = true, startingPlayer = 0)
@@ -444,5 +470,43 @@ class CardsInZonesCantBeTargetedTest : FunSpec({
         val spell = d.putCardInHand(d.player1, raise.name)
         d.giveColorlessMana(d.player1, 1)
         d.castSpellWithTargets(d.player1, spell, d.graveTarget(d.player1, bear)).error shouldBe null
+    }
+
+    test("a lock pinned to the spell's target covers that creature only, for the caster's opponents") {
+        val d = driver()
+        val pinned = d.putCreatureOnBattlefield(d.player1, "Grizzly Bears")
+        val other = d.putCreatureOnBattlefield(d.player1, "Grizzly Bears")
+        val spell = d.putCardInHand(d.player1, vines.name)
+        d.giveColorlessMana(d.player1, 1)
+        d.castSpell(d.player1, spell, listOf(pinned)).error shouldBe null
+        d.bothPass()
+
+        val lock = d.state.grantedStaticAbilities.single { it.entityId == d.player1 }.ability as CardsInZonesCantBeTargeted
+        withClue("the target is baked to its id as the spell resolves") {
+            lock.filter.statePredicates shouldBe listOf(StatePredicate.IsEntity(EffectTarget.SpecificEntity(pinned)))
+        }
+        d.passPriority(d.player1)
+        val murderSpell = d.putCardInHand(d.player2, murder.name)
+        d.giveColorlessMana(d.player2, 1)
+        d.offeredTargets(d.player2) { it is CastSpell && it.cardId == murderSpell }.let { offered ->
+            offered.contains(pinned) shouldBe false
+            offered.contains(other) shouldBe true
+        }
+        d.castSpell(d.player2, murderSpell, listOf(pinned)).error shouldNotBe null
+    }
+
+    test("a pinned lock ends when its creature leaves the battlefield (CR 400.7)") {
+        val d = driver()
+        val pinned = d.putCreatureOnBattlefield(d.player1, "Grizzly Bears")
+        val spell = d.putCardInHand(d.player1, vines.name)
+        val bounceSpell = d.putCardInHand(d.player1, bounce.name)
+        d.giveColorlessMana(d.player1, 2)
+        d.castSpell(d.player1, spell, listOf(pinned)).error shouldBe null
+        d.bothPass()
+        d.castSpell(d.player1, bounceSpell, listOf(pinned)).error shouldBe null
+        d.bothPass()
+
+        d.getHand(d.player1).contains(pinned) shouldBe true
+        d.state.grantedStaticAbilities.none { it.ability is CardsInZonesCantBeTargeted } shouldBe true
     }
 })

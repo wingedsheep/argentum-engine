@@ -89,6 +89,7 @@ import com.wingedsheep.sdk.scripting.effects.LoseGameEffect
 import com.wingedsheep.sdk.scripting.effects.LoseLifeEffect
 import com.wingedsheep.sdk.scripting.effects.PayOrSufferEffect
 import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.CardsInZonesCantBeTargeted
 import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.sdk.scripting.effects.AdaptAsThoughNoCountersEffect
 import com.wingedsheep.sdk.scripting.effects.AdaptEffect
@@ -2586,11 +2587,18 @@ object TargetPolarityAnalyzer {
             // own triggers, so it is aimed at a creature of yours.
             // "Its activated abilities can't be activated" handed to the target itself (detain's
             // second half): a lock on what it holds, aimed at the opponent's permanent.
-            is GrantStaticAbilityEffect -> when {
-                leaf.ability is AdditionalSourceTriggers -> leaf.target to TargetPolarity.BENEFICIAL
-                (leaf.ability as? PreventActivatedAbilities)?.filter?.statePredicates?.contains(StatePredicate.IsSource) == true ->
-                    leaf.target to TargetPolarity.HARMFUL
-                else -> return emptyList()
+            // "Target creature can't be the target of spells or abilities your opponents control
+            // this turn" (Vines of Vastwood): a lock the caster holds, pinned to the slot it names
+            // — a shield for that creature, like a one-turn hexproof.
+            is GrantStaticAbilityEffect -> {
+                val shielded = pinnedTargetLockSlot(leaf.ability)
+                when {
+                    leaf.ability is AdditionalSourceTriggers -> leaf.target to TargetPolarity.BENEFICIAL
+                    shielded != null -> shielded to TargetPolarity.BENEFICIAL
+                    (leaf.ability as? PreventActivatedAbilities)?.filter?.statePredicates?.contains(StatePredicate.IsSource) == true ->
+                        leaf.target to TargetPolarity.HARMFUL
+                    else -> return emptyList()
+                }
             }
             // Only a creature with a prepare spell can become prepared, and its controller is the
             // one who may cast that spell (Hexhaven Dueling Arena); unpreparing takes it away.
@@ -4080,7 +4088,7 @@ object TargetPolarityAnalyzer {
         // "Enchanted creature can't be the target of spells or abilities your opponents control"
         // (Canopy Cover): a zone lock scoped to the permanent this Aura is attached to — a shield
         // for the host, like hexproof or shroud. A lock on anything else isn't about the host.
-        is com.wingedsheep.sdk.scripting.CardsInZonesCantBeTargeted ->
+        is CardsInZonesCantBeTargeted ->
             if (Zone.BATTLEFIELD in static.zones && static.spellFilter == null &&
                 StatePredicate.IsAttachedToBySource in static.filter.statePredicates
             ) TargetPolarity.BENEFICIAL else null
@@ -4142,4 +4150,18 @@ object TargetPolarityAnalyzer {
         Keyword.WITHER, Keyword.INFECT, Keyword.PERSIST, Keyword.UNDYING, Keyword.MYRIAD,
         Keyword.CHANGELING,
     )
+}
+
+/**
+ * The target slot a granted "can't be the target of spells or abilities your opponents control"
+ * lock is pinned to (Vines of Vastwood's `IsEntity(<its target>)`, positional or named), or null
+ * for any other grant.
+ */
+private fun pinnedTargetLockSlot(ability: StaticAbility): EffectTarget? {
+    val lock = ability as? CardsInZonesCantBeTargeted ?: return null
+    if (lock.sourceController != Player.EachOpponent || Zone.BATTLEFIELD !in lock.zones) return null
+    return lock.filter.statePredicates.firstNotNullOfOrNull {
+        ((it as? StatePredicate.IsEntity)?.reference)
+            ?.takeIf { ref -> ref is EffectTarget.ContextTarget || ref is EffectTarget.BoundVariable }
+    }
 }
