@@ -1713,11 +1713,9 @@ export const styles: Record<string, React.CSSProperties> = {
     fontWeight: 700,
     zIndex: 5,
   } as React.CSSProperties,
-  // Stun counter badge (prevents untapping)
+  // Stun / shield counter chips. Flow items inside `cornerStack` (top-left, above the keyword
+  // icons) — not absolutely positioned, so the keyword stack can't paint over them.
   stunCounterBadge: {
-    position: 'absolute',
-    top: 4,
-    left: 4,
     backgroundColor: 'rgba(100, 40, 20, 0.95)',
     borderRadius: 4,
     border: '1px solid rgba(255, 140, 40, 0.6)',
@@ -1726,15 +1724,8 @@ export const styles: Record<string, React.CSSProperties> = {
     gap: 2,
     color: '#ff9030',
     fontWeight: 700,
-    zIndex: 5,
   } as React.CSSProperties,
-  // Finality counter badge (reanimated permanents — exiled instead of dying)
-  // Offset one slot down the left edge from stunCounterBadge (top: 4): a stunned permanent can
-  // also carry a shield counter, and both need to stay readable at once.
   shieldCounterBadge: {
-    position: 'absolute',
-    top: 32,
-    left: 4,
     backgroundColor: 'rgba(30, 60, 100, 0.95)',
     borderRadius: 4,
     border: '1px solid rgba(120, 180, 255, 0.7)',
@@ -1743,8 +1734,8 @@ export const styles: Record<string, React.CSSProperties> = {
     gap: 2,
     color: '#90c0ff',
     fontWeight: 700,
-    zIndex: 5,
   } as React.CSSProperties,
+  // Finality counter badge (reanimated permanents — exiled instead of dying)
   finalityCounterBadge: {
     position: 'absolute',
     bottom: 34,
