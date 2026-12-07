@@ -1,14 +1,13 @@
 package com.wingedsheep.ai.engine
 
 import com.wingedsheep.ai.audit.AiCardRating
+import com.wingedsheep.ai.engine.knowledge.CardIntent
 import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.IntentTag
-import com.wingedsheep.ai.puzzles.AiPuzzle
-import com.wingedsheep.ai.puzzles.PuzzleCategory
-import com.wingedsheep.ai.puzzles.PuzzleRunner
 import com.wingedsheep.engine.support.ScenarioTestBase
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 
 /**
@@ -16,12 +15,11 @@ import io.kotest.matchers.shouldBe
  * and Enter the Infinite's one-shot grant — reads as [IntentTag.NO_HAND_SIZE_LIMIT]. Unread,
  * Spellbook was "abilities not recognised" and an unreadable permanent.
  *
- * The decision it backs: holding nine cards with mana to spare, the AI casts Spellbook rather
- * than discarding down at cleanup.
+ * What it changes is valuation, not a choice: the board evaluator prices Spellbook in play as a
+ * static effect rather than the unreadable-permanent floor. (Spellbook costs {0}, so the AI casts
+ * it with or without the tag; a cast puzzle proves nothing.)
  */
 class NoMaximumHandSizeReadingAiTest : ScenarioTestBase() {
-    private val runner by lazy { PuzzleRunner(cardRegistry) { scenario() } }
-
     private fun card(name: String) = cardRegistry.getCard(name)!!
 
     init {
@@ -35,24 +33,9 @@ class NoMaximumHandSizeReadingAiTest : ScenarioTestBase() {
             AiCardRating.of(card("Spellbook"), listOf("M10")).intent.unrecognised shouldBe false
         }
 
-        test("with a full hand the AI casts Spellbook instead of discarding at cleanup") {
-            val result = runner.run(
-                AiPuzzle(
-                    id = "no-maximum-hand-size", category = PuzzleCategory.NON_CREATURE_VALUATION,
-                    expectation = "Cast Spellbook with eight other cards in hand",
-                    aiSeat = 1,
-                    position = { s ->
-                        var b = s.withPlayers()
-                            .withLandsOnBattlefield(1, "Island", 1)
-                            .withCardInHand(1, "Spellbook")
-                        repeat(8) { b = b.withCardInHand(1, "Shivan Dragon") }
-                        b.build()
-                    },
-                    check = { shouldCast("Spellbook") },
-                ),
-                AiProfile.LIVE,
-            )
-            withClue("chose ${result.move}: ${result.failure}") { result.passed shouldBe true }
+        test("Spellbook on the battlefield is valued as a static effect, not an unreadable permanent") {
+            CardIntentAnalyzer.analyzeInPlay(card("Spellbook")).staticPriorValue shouldBeGreaterThan
+                CardIntent.UNKNOWN.staticPriorValue
         }
     }
 }
