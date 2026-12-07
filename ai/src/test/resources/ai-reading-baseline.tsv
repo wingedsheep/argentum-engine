@@ -2047,6 +2047,7 @@ Blisterpod
 Blisterspit Gremlin
 Blisterstick Shaman
 Blitz Automaton
+Blitz Hellion
 Blitz Leech
 Blitz of the Thunder-Raptor
 Blitzball
@@ -5445,6 +5446,7 @@ Drag the Canal
 Drag to the Bottom
 Drag to the Roots
 Drag to the Underworld
+Dragon Appeasement
 Dragon Bell Monk
 Dragon Blood
 Dragon Breath
@@ -8064,6 +8066,7 @@ Ghoultree
 Ghyrson Starn, Kelermorph
 Giada, Font of Hope
 Giant Adephage
+Giant Ambush Beetle
 Giant Beaver
 Giant Caterpillar
 Giant Cindermaw
@@ -10796,6 +10799,7 @@ Jump
 Jump Scare
 Jund Battlemage
 Jund Hackblade
+Jund Sojourners
 June, Bounty Hunter
 Jungle Barrier
 Jungle Creeper
@@ -10937,6 +10941,7 @@ Karona's Zealot
 Karona, False God	intent: GainControlByActivePlayerEffect
 Karoo Meerkat
 Karplusan Forest
+Karrthus, Tyrant of Jund
 Karsus Depthguard
 Karumonix, the Rat King
 Kashi-Tribe Reaver
@@ -11571,6 +11576,7 @@ Lavaclaw Reaches
 Lavacore Elemental
 Lavafume Invoker
 Lavakin Brawler
+Lavalanche
 Lavaleaper
 Lavamancer's Skill
 Lavaspur Boots
@@ -12011,6 +12017,7 @@ Lord Skitter's Butcher
 Lord Skitter, Sewer King
 Lord Xander, the Collector
 Lord of Atlantis
+Lord of Extinction
 Lord of Shatterskull Pass
 Lord of the Accursed
 Lord of the Forsaken
@@ -13298,6 +13305,7 @@ Moorland Haunt
 Moorland Inquisitor
 Morale
 Moraug, Fury of Akoum
+Morbid Bloom
 Morbid Curiosity
 Morbid Hunger
 Morbid Opportunist
@@ -15269,6 +15277,7 @@ Predator's Howl
 Predator's Rapport
 Predator's Strike
 Predator, Flagship
+Predatory Advantage
 Predatory Nightstalker
 Predatory Rampage
 Predatory Sliver
@@ -18580,6 +18589,7 @@ Skyclave Sentinel
 Skyclave Shade	intent: GrantMayPlayFromExileEffect; intent: Pipeline(graveyard→?)
 Skyclave Shadowcat
 Skyclave Squid
+Skyclaw Thrash
 Skycloud Egg
 Skycloud Expanse
 Skycoach Conductor
@@ -18662,6 +18672,7 @@ Slaughter Specialist
 Slaughter the Strong
 Slaughter-Priest of Mogis
 Slaughterhorn
+Slave of Bolas
 Slavering Branchsnapper
 Slavering Nulls
 Slay
@@ -19104,6 +19115,7 @@ Spell Swindle
 Spellbook
 Spellbook Seeker
 Spellbook Vendor
+Spellbound Dragon
 Spelleater Wolverine
 Spellgorger Weird
 Spellgyre
@@ -21117,6 +21129,7 @@ Thrashing Mossdog
 Thrashing Mudspawn
 Thrashing Wumpus
 Thrasios, Triton Hero
+Thraximundar
 Thraxodemon
 Threadbind Clique
 Threaten
@@ -22124,6 +22137,7 @@ Unruly Catapult
 Unruly Mob
 Unscrupulous Agent
 Unscrupulous Contractor
+Unscythe, Killer of Kings
 Unseal the Necropolis
 Unseen Walker
 Unsettling Twins
@@ -22434,6 +22448,7 @@ Vengeful Pharaoh
 Vengeful Possession
 Vengeful Reaper
 Vengeful Rebel
+Vengeful Rebirth
 Vengeful Strangler
 Vengeful Townsfolk
 Vengeful Tracker
