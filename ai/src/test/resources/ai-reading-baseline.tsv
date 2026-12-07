@@ -1491,6 +1491,7 @@ Banshee
 Banshee's Blade
 Bant Battlemage
 Bant Charm
+Bant Sojourners
 Bar the Door
 Bar the Gate
 Barad-dûr
@@ -2527,6 +2528,7 @@ Breath Weapon
 Breath of Darigaaz
 Breath of Fury
 Breath of Life
+Breath of Malfegor
 Breathe Your Last
 Breathstealer
 Bred for the Hunt
@@ -2954,6 +2956,7 @@ Captive Audience
 Captive Weird
 Capture Sphere
 Capture of Jingzhou
+Captured Sunlight
 Captured by the Consulate
 Caradora, Heart of Alacria
 Carapace Forger
@@ -3177,6 +3180,7 @@ Cerebral Eruption
 Ceremonial Groundbreaker
 Ceremonial Knife
 Ceremonious Rejection
+Cerodon Yearling
 Certain Death
 Cerulean Drake
 Cerulean Sphinx
@@ -3730,6 +3734,7 @@ Colossal Grave-Reaver	intent: Pipeline(?→battlefield)
 Colossal Growth
 Colossal Heroics
 Colossal Majesty
+Colossal Might
 Colossal Plow
 Colossal Rattlewurm
 Colossal Skyturtle
@@ -4594,6 +4599,7 @@ Dauntless Bodyguard
 Dauntless Cathar
 Dauntless Dismantler
 Dauntless Dourbark
+Dauntless Escort
 Dauntless Onslaught
 Dauntless River Marshal
 Dauntless Scrapbot
@@ -4698,6 +4704,7 @@ Deadly Rollick
 Deadly Visit
 Deadly Wanderings
 Deadpool, Trading Card
+Deadshot Minotaur
 Deafening Clarion
 Deafening Silence
 Deal Gone Bad
@@ -4733,6 +4740,7 @@ Deathbloom Ritualist
 Deathbloom Thallid
 Deathbonnet Sprout
 Deathbringer Regent
+Deathbringer Thoctar
 Deathcap Cultivator
 Deathcap Glade
 Deathcap Marionette
@@ -4916,6 +4924,7 @@ Demonic Appetite
 Demonic Attorney	intent: ForEach>Pipeline(TopOfLibrary→ante)
 Demonic Bargain
 Demonic Counsel
+Demonic Dread
 Demonic Embrace
 Demonic Gifts
 Demonic Hordes	intent: PayOrSufferEffect
@@ -4938,6 +4947,7 @@ Denethor, Ruling Steward
 Denizen of the Deep
 Dennick, Pious Apprentice
 Deny Existence
+Deny Reality
 Deny the Divine
 Denzilore Fatehold
 Depala, Pilot Exemplar
@@ -6414,6 +6424,7 @@ Esper Charm
 Esper Cormorants
 Esper Origins
 Esper Sentinel	intent: GatedEffect
+Esper Sojourners
 Esquire of the King
 Essence Anchor
 Essence Backlash
@@ -6474,7 +6485,9 @@ Etherium Astrolabe
 Etherium Pteramander
 Etherium Sculptor
 Ethersworn Adjudicator
+Ethersworn Shieldmage
 Ethersworn Sphinx
+Etherwrought Page
 Etrata, Deadly Fugitive	intent: Pipeline(TopOfLibrary→battlefield)
 Etrata, the Silencer
 Eumidian Hatchery
@@ -8292,6 +8305,7 @@ Glory Seeker
 Glory-Bound Initiate
 Glorybringer
 Gloryheath Lynx
+Gloryscale Viashino
 Glowcap Lantern
 Glowering Rogon
 Glowing Anemone
@@ -8500,6 +8514,7 @@ Gods Willing
 Gods' Hall Guardian
 Godsend
 Godtoucher
+Godtracker of Jund
 Gogo, Master of Mimicry
 Goham Djinn
 Gohn, Town of Ruin
@@ -8594,6 +8609,7 @@ Gorehorn Raider
 Goremand
 Goretusk Firebeast
 Gorex, the Tombshell
+Gorger Wurm
 Gorging Vulture
 Gorgon Flail
 Gorgon's Head
@@ -8842,6 +8858,7 @@ Grist, Voracious Larva
 Gristle Glutton
 Grixis Battlemage
 Grixis Charm
+Grixis Sojourners
 Grizzled Angler
 Grizzled Leotau
 Grizzled Outcasts
@@ -10917,6 +10934,7 @@ Kastral, the Windcrested
 Katara, Bending Prodigy
 Katara, Water Tribe's Hope	timing: ForEach>SetBaseStatsEffect
 Katara, the Fearless
+Kathari Remnant
 Katilda, Dawnhart Martyr
 Katilda, Dawnhart Prime
 Katsumasa, the Animator	timing: AddCardTypeEffect
@@ -11625,6 +11643,7 @@ Leonardo, Leader in Blue
 Leonardo, Sewer Samurai
 Leonin Abunas
 Leonin Arbiter
+Leonin Armorguard
 Leonin Battlemage
 Leonin Bladetrap
 Leonin Den-Guard
@@ -11759,6 +11778,7 @@ Lightning Javelin
 Lightning Mare
 Lightning Mauler
 Lightning Prowess
+Lightning Reaver
 Lightning Rift
 Lightning Runner
 Lightning Shrieker
@@ -12173,6 +12193,7 @@ Madame Web, Clairvoyant
 Madcap Experiment
 Madcap Skills
 Maddening Cacophony
+Madrush Cyclops
 Maelstrom Artisan
 Maelstrom Colossus
 Maelstrom Muse
@@ -12197,6 +12218,7 @@ Mage-Ring Network
 Mage-Ring Responder
 Magebane Armor
 Magebane Lizard
+Magefire Wings
 Mages' Contest	intent: OpenLifeBidEffect; polarity: OpenLifeBidEffect
 Mageta's Boon
 Maggot Therapy
@@ -12428,6 +12450,7 @@ Marina Vendrell's Grimoire
 Marionette Apprentice
 Marionette Master
 Mariposa Military Base
+Marisi's Twinclaws
 Marisi, Breaker of the Coil	intent: ForEach>GoadEffect
 Marit Lage's Slumber
 Maritime Guard
@@ -12493,6 +12516,7 @@ Mask of Griselbrand
 Mask of Immolation
 Mask of Law and Grace
 Mask of Memory
+Mask of Riddles
 Mask of the Jadecrafter
 Masked Admirers
 Masked Bandits
@@ -12746,6 +12770,7 @@ Mesmeric Orb
 Mesmerizing Benthid
 Mesmerizing Dose
 Messenger Drake
+Messenger Falcons
 Messenger Hawk
 Messenger's Speed
 Metal Fatigue
@@ -13198,6 +13223,7 @@ Monoist Sentry
 Monomania
 Monoskelion
 Mons's Goblin Raiders
+Monstrous Carabid
 Monstrous Emergence
 Monstrous Growth
 Monstrous Onslaught
@@ -13429,6 +13455,7 @@ Mutual Destruction
 Muxus, Goblin Grandee
 Mwonvuli Beast Tracker
 My Precious
+Mycoid Shepherd
 Mycologist
 Mycosynth Fiend
 Mycosynth Lattice
@@ -13596,6 +13623,7 @@ Navigator's Compass	intent: AddSubtypeEffect; intent: ChooseOptionEffect; polari
 Navigator's Ruin
 Naya Battlemage
 Naya Charm
+Naya Sojourners
 Nazar, the Velvet Fang
 Nazgûl
 Near-Death Experience
@@ -14124,6 +14152,7 @@ Odunos River Trawler
 Of One Mind
 Offender at Large
 Offer Immortality
+Offering to Asha
 Officious Interrogation
 Offspring's Revenge	polarity: MoveToZoneEffect
 Oggyar Battle-Seer
@@ -15519,6 +15548,7 @@ Putrefax
 Putrefy
 Putrid Goblin
 Putrid Imp
+Putrid Leech
 Putrid Pals
 Putrid Raptor
 Pygmy Allosaurus
