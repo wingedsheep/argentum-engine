@@ -1658,7 +1658,7 @@ Bazaar Trader
 Bazaar of Baghdad
 Beacon Behemoth
 Beacon Bolt
-Beacon of Destiny	intent: RedirectDamageFromChosenSourceEffect; timing: RedirectDamageFromChosenSourceEffect
+Beacon of Destiny
 Beacon of Immortality
 Beaming Defiance
 Beamsaw Prospector
@@ -2097,7 +2097,7 @@ Blood Tithe
 Blood Tribute
 Blood Vassal
 Blood for Bones
-Blood of the Martyr	timing: RedirectNextDamageEffect
+Blood of the Martyr
 Blood on the Snow
 Blood-Chin Fanatic
 Blood-Chin Rager
@@ -8083,7 +8083,7 @@ Gideon's Memorial
 Gideon's Phalanx
 Gideon's Reproach
 Gideon's Resolve
-Gideon's Sacrifice	timing: RedirectNextDamageEffect
+Gideon's Sacrifice
 Gideon's Triumph
 Gideon, Ally of Zendikar
 Gideon, Champion of Justice	polarity: AddDynamicCountersEffect
@@ -8183,7 +8183,7 @@ Glamorous Outlaw
 Glarb, Calamity's Augur
 Glare of Heresy
 Glare of Subdual
-Glarecaster	polarity: RedirectNextDamageEffect; timing: RedirectNextDamageEffect
+Glarecaster	timing: RedirectNextDamageEffect
 Glarewielder
 Glaring Aegis
 Glaring Fleshraker
@@ -9145,6 +9145,7 @@ Hardened Tactician
 Hardlight Containment
 Hardy Veteran
 Hare Apparent
+Harm's Way
 Harmattan Efreet
 Harmless Assault
 Harmless Offering
@@ -10571,7 +10572,7 @@ Jade Guardian
 Jade Idol
 Jade Leech
 Jade Mage
-Jade Monolith	intent: RedirectDamageFromChosenSourceEffect; polarity: RedirectDamageFromChosenSourceEffect; timing: RedirectDamageFromChosenSourceEffect
+Jade Monolith
 Jade Orb of Dragonkind
 Jade Seedstones
 Jade Statue
@@ -10889,7 +10890,7 @@ Karn, Living Legacy
 Karn, Scion of Urza	intent: Pipeline(exile→hand)
 Karn, the Great Creator
 Karok Wrangler
-Karona's Zealot	polarity: RedirectNextDamageEffect
+Karona's Zealot
 Karona, False God	intent: GainControlByActivePlayerEffect
 Karoo Meerkat
 Karplusan Forest
@@ -13941,7 +13942,7 @@ Nourish
 Nova Chaser	intent: EmitChampionedEventEffect
 Nova Cleric
 Nova Hellkite
-Nova Pentacle	intent: RedirectDamageFromChosenSourceEffect; polarity: RedirectDamageFromChosenSourceEffect; timing: RedirectDamageFromChosenSourceEffect
+Nova Pentacle
 Novablast Wurm
 Novel Nunchaku
 Novice Dissector
@@ -15978,7 +15979,7 @@ Razaketh, the Foulblooded
 Raze the Effigy
 Raze to the Ground
 Razia's Purification
-Razia, Boros Archangel	polarity: RedirectNextDamageEffect; timing: RedirectNextDamageEffect
+Razia, Boros Archangel	timing: RedirectNextDamageEffect
 Razor Barrier
 Razor Boomerang
 Razor Golem
@@ -16419,7 +16420,7 @@ Revenge of the Hunted
 Revenge of the Rats
 Reverberate
 Reverberating Summons
-Reverberation	polarity: RedirectNextDamageEffect; timing: RedirectNextDamageEffect
+Reverberation
 Revered Dead
 Revered Elder
 Reverent Hoplite
@@ -18027,7 +18028,7 @@ Shigeki, Jukai Visionary
 Shiko, Paragon of the Way
 Shilgengar, Sire of Famine
 Shimatsu the Bloodcloaked
-Shimian Night Stalker	polarity: RedirectNextDamageEffect; timing: RedirectNextDamageEffect
+Shimian Night Stalker	timing: RedirectNextDamageEffect
 Shimian Specter
 Shimmer Dragon
 Shimmer Myr
@@ -22263,7 +22264,7 @@ Varolz, the Scar-Striped
 Varragoth, Bloodsky Sire	polarity: ForEachEffect
 Vash, Freelance Archaeologist
 Vassal Soul
-Vassal's Duty	polarity: RedirectNextDamageEffect; timing: RedirectNextDamageEffect
+Vassal's Duty	timing: RedirectNextDamageEffect
 Vastlands Scavenger
 Vastwood Animist
 Vastwood Fortification
@@ -23797,7 +23798,7 @@ Zealot's Conviction
 Zealous Conscripts
 Zealous Display
 Zealous Guardian
-Zealous Inquisitor	polarity: RedirectNextDamageEffect; timing: RedirectNextDamageEffect
+Zealous Inquisitor	timing: RedirectNextDamageEffect
 Zealous Lorecaster
 Zealous Strike
 Zefram Cochrane, Warp Pioneer
