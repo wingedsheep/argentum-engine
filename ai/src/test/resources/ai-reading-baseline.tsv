@@ -904,6 +904,7 @@ Archive Arbiter
 Archive Dragon
 Archive Trap
 Archivist
+Archmage Ascension
 Archmage Emeritus
 Archmage of Runes
 Archmage's Newt
@@ -4007,6 +4008,7 @@ Corsair Captain
 Corsairs of Umbar
 Coruscation Mage
 Cosi's Ravager
+Cosi's Trickster
 Cosima, God of the Voyage	intent: GrantTriggeredAbilityEffect
 Cosmic Cube
 Cosmic Epiphany
@@ -6444,6 +6446,7 @@ Eternal Warrior
 Eternal Witness
 Eternal of Harsh Truths
 Eternity Snare
+Eternity Vessel
 Ether
 Ethereal Absolution
 Ethereal Ambush
@@ -8555,6 +8558,7 @@ Gollum, Scheming Guide	intent: OpponentGuessesTopCardKindEffect
 Gollum, Silent Slinker
 Golos, Tireless Pilgrim
 Goma Fada Vanguard
+Gomazoa
 Gone Missing
 Gongaga, Reactor Town
 Gonti's Aether Heart
@@ -11011,6 +11015,7 @@ Khaaaaaaaaaaaannn!
 Khabál Ghoul
 Khalni Ambush
 Khalni Garden
+Khalni Gem
 Khalni Heart Expedition
 Khalni Hydra
 Khan, Despot by Design
@@ -11620,6 +11625,7 @@ Lethal Scheme
 Lethal Sting
 Lethal Throwdown
 Lethal Vapors	intent: SkipNextTurnEffect
+Lethargy Trap
 Letter of Acceptance
 Leveler
 Leviathan
@@ -11836,6 +11842,7 @@ Living Phone
 Living Plane
 Living Tempest
 Living Totem
+Living Tsunami
 Living Twister
 Living Wall
 Livonya Silone
@@ -11955,6 +11962,7 @@ Lorehold Excavation
 Lorehold Pledgemage
 Lorehold, the Historian
 Lorescale Coatl
+Lorthos, the Tidemaker
 Los Diablos Missile Base
 Lose Calm
 Lose Hope
@@ -12034,6 +12042,7 @@ Luke Cage, Power Man
 Lukka, Bound to Ruin
 Lukka, Coppercoat Outcast	intent: GrantMayPlayFromExileEffect; intent: Pipeline(TopOfLibrary→exile)
 Lull
+Lullmage Mentor
 Lullmage's Domination
 Lullmage's Familiar
 Lumaret's Favor
@@ -15564,6 +15573,7 @@ Queen's Bay Paladin
 Queen's Bay Soldier
 Queen's Commission
 Quench
+Quest for Ancient Secrets
 Quest for Pure Flame
 Quest for Renewal
 Quest for Ula's Temple
@@ -17531,6 +17541,7 @@ Searing Spear
 Searing Spear Askari
 Searing Wind
 Searslicer Goblin
+Seascape Aerialist
 Seashell Cameo
 Seaside Citadel
 Seaside Haven
@@ -19008,6 +19019,8 @@ Sphinx of Enlightenment
 Sphinx of False Conclusions
 Sphinx of Foresight
 Sphinx of Forgotten Lore
+Sphinx of Jwar Isle
+Sphinx of Lost Truths
 Sphinx of Magosi
 Sphinx of New Prahv
 Sphinx of Uthuun
@@ -21449,6 +21462,7 @@ Transporter Malfunction
 Transpose
 Trap Digger	intent: AddCountersEffect; polarity: AddCountersEffect
 Trap Essence	polarity: AddCountersEffect; polarity: CounterEffect
+Trapfinder's Trick
 Trapjaw Tyrant
 Trapmaker's Snare
 Trapped in the Screen
@@ -23139,6 +23153,7 @@ Whip of Erebos
 Whipcorder
 Whipflare
 Whipgrass Entangler	combat: GrantAttackBlockTaxPerCreatureTypeEffect; intent: GrantAttackBlockTaxPerCreatureTypeEffect; polarity: GrantAttackBlockTaxPerCreatureTypeEffect; timing: GrantAttackBlockTaxPerCreatureTypeEffect
+Whiplash Trap
 Whiplash Wordsmith
 Whiplash, Vengeful Engineer
 Whippoorwill	intent: CantBeRegeneratedEffect; intent: DamageToTargetCantBePreventedThisTurnEffect; intent: GrantReplacementEffectEffect; timing: GrantReplacementEffectEffect
