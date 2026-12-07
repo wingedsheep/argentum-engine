@@ -13452,6 +13452,94 @@
     "colorIdentityOverride": []
 }
 
+// Vines of Vastwood
+{
+    "name": "Vines of Vastwood",
+    "manaCost": "{G}",
+    "typeLine": "Instant",
+    "oracleText": "Kicker {G} (You may pay an additional {G} as you cast this spell.)\nTarget creature can't be the target of spells or abilities your opponents control this turn. If this spell was kicked, that creature gets +4/+4 until end of turn.",
+    "keywordAbilities": [
+        {
+            "type": "Kicker",
+            "manaCost": "{G}"
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GrantStaticAbility",
+                    "ability": {
+                        "type": "CardsInZonesCantBeTargeted",
+                        "zones": [
+                            "Battlefield"
+                        ],
+                        "filter": {
+                            "statePredicates": [
+                                {
+                                    "type": "IsEntity",
+                                    "reference": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    }
+                                }
+                            ]
+                        },
+                        "sourceController": "EachOpponent"
+                    },
+                    "target": "Controller"
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": "WasKicked"
+                    },
+                    "then": {
+                        "type": "ModifyStats",
+                        "powerModifier": {
+                            "type": "Fixed",
+                            "amount": 4
+                        },
+                        "toughnessModifier": {
+                            "type": "Fixed",
+                            "amount": 4
+                        },
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "193",
+        "artist": "Christopher Moeller",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/8/e8bd8b10-de86-4bb6-b49f-6ccb5297c81c.jpg?1783942129",
+        "rulings": [
+            {
+                "date": "2013-04-15",
+                "text": "This is not the same as hexproof. If, for example, you target one of your opponent's creatures, your opponents won't be able to target their own creature with spells or abilities."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Warren Instigator
 {
     "name": "Warren Instigator",

@@ -12,6 +12,8 @@ import com.wingedsheep.engine.mechanics.targeting.ControllerHexproof
 import com.wingedsheep.engine.mechanics.targeting.ControllerShroud
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.engine.state.faceDownDisplayName
 import com.wingedsheep.engine.view.Visibility
 import com.wingedsheep.engine.state.components.battlefield.*
@@ -79,7 +81,7 @@ internal class PlayerActiveEffectsProjector(
             designations(state, playerId, container, audience) +
             attackRequirements(container) +
             attackTaxGrants(state, playerId) +
-            targetLockGrants(state, playerId) +
+            targetLockGrants(state, playerId, audience) +
             blockRestrictions(container) +
             pendingSpellRiders(state, playerId) +
             emblemsAndDelayedTriggers(state, playerId, container, audience)
@@ -826,17 +828,18 @@ internal class PlayerActiveEffectsProjector(
      * can't be the targets of blue or black spells your opponents control this turn" (Display of
      * Dominance). The player holds it, so it shows on them rather than on any one permanent.
      */
-    private fun targetLockGrants(state: GameState, playerId: EntityId): List<ClientPlayerEffect> =
+    private fun targetLockGrants(state: GameState, playerId: EntityId, audience: Audience): List<ClientPlayerEffect> =
         state.grantedStaticAbilities.filter {
             it.entityId == playerId && it.ability is CardsInZonesCantBeTargeted &&
                 GrantDurationGate.holds(state, it.entityId, it.sourceId, it.duration)
         }
             .mapIndexed { index, grant ->
                 val lock = grant.ability as CardsInZonesCantBeTargeted
+                val text = pinnedLockDescription(state, playerId, lock, audience) ?: lock.description
                 val description = if (grant.duration is Duration.Permanent) {
-                    lock.description
+                    text
                 } else {
-                    "${lock.description} ${grant.duration.description}".trimEnd()
+                    "$text ${grant.duration.description}".trimEnd()
                 }
                 ClientPlayerEffect(
                     effectId = "target_lock_${grant.sourceId?.value ?: "none"}_$index",
@@ -845,6 +848,32 @@ internal class PlayerActiveEffectsProjector(
                     icon = "shield"
                 )
             }
+
+    /**
+     * A lock pinned at resolution to one object (Vines of Vastwood's "that creature") reads its
+     * filter as an entity id; name the object instead (masked for a face-down one), and name the
+     * holder rather than "your", since the badge is read from both seats. Null for every other lock.
+     */
+    private fun pinnedLockDescription(
+        state: GameState,
+        holderId: EntityId,
+        lock: CardsInZonesCantBeTargeted,
+        audience: Audience
+    ): String? {
+        val pinned = lock.filter.statePredicates.firstNotNullOfOrNull {
+            ((it as? StatePredicate.IsEntity)?.reference as? EffectTarget.SpecificEntity)?.entityId
+        } ?: return null
+        val name = state.getEntity(pinned)?.get<CardComponent>()?.name
+            ?.let { audience.name(state, pinned, it) } ?: return null
+        val sources = when (val spells = lock.spellFilter) {
+            null -> "spells or abilities"
+            GameObjectFilter.Any -> "spells"
+            else -> "${spells.description} spells"
+        }
+        val holder = state.getEntity(holderId)?.get<PlayerComponent>()?.name ?: "its holder"
+        val scope = if (lock.sourceController == Player.EachOpponent) " $holder's opponents control" else ""
+        return "$name can't be the target of $sources$scope"
+    }
 
     /** A per-combat cap on how many creatures this player may block with (Mirri, Weatherlight Duelist). */
     private fun blockRestrictions(container: ComponentContainer): List<ClientPlayerEffect> {

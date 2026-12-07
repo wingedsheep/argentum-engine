@@ -11950,6 +11950,26 @@ staticAbility {
   `UntargetableByRules.zoneLocks` reads player-held grants beside the battlefield's statics; the grant ends
   with its duration.
 
+  The granted lock may name the spell's own target: `filter = GameObjectFilter.Any.withStatePredicate(
+  StatePredicate.IsEntity(t))` is pinned to that object's id as the grant resolves
+  (`ResolutionFilterBaker`), so it outlives the spell. Vines of Vastwood's "target creature can't be the
+  target of spells or abilities your opponents control this turn" — not hexproof, since "your opponents"
+  are the caster's: cast on an opponent's creature, that opponent can't target their own creature.
+  The pinned lock is dropped when its creature leaves the battlefield (a returned creature is a new
+  object, CR 400.7), and its player badge names the creature.
+
+  ```kotlin
+  val creature = target(TargetFilter.Creature)
+  effect = Effects.GrantStaticAbility(
+      CardsInZonesCantBeTargeted(
+          zones = setOf(Zone.BATTLEFIELD),
+          filter = GameObjectFilter.Any.withStatePredicate(StatePredicate.IsEntity(creature)),
+          sourceController = Player.EachOpponent
+      ),
+      EffectTarget.Controller
+  )
+  ```
+
   A permanent's own "this creature can't be the target of black or red spells your opponents control"
   (Fiendslayer Paladin) is the same lock printed on it and narrowed to itself with
   `filter = GameObjectFilter.Any.withStatePredicate(StatePredicate.IsSource)` (`IsSource` is the lock's

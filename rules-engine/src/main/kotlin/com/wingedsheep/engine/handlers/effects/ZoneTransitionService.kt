@@ -1016,6 +1016,7 @@ class ZoneTransitionService(
             newState = newState.copy(
                 grantedStaticAbilities = newState.grantedStaticAbilities.filter { it.entityId != entityId }
             )
+            newState = ZoneMovementUtils.unpinPlayerTargetLocks(newState, entityId)
 
             // Re-attach LinkedExileComponent on any non-battlefield destination so LTB triggers
             // that reference it (like Seam Rip's return effect or Champion of the Clachan's
