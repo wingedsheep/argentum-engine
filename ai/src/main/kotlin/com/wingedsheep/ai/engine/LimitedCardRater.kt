@@ -1125,6 +1125,9 @@ object LimitedCardRater {
         // Flash for a spell type, or lands untapped on the opponent's turn: flexibility that wins a
         // combat or two in Limited, but casts nothing on its own — a little under a pump.
         IntentTag.OFF_TURN_PLAY to 0.2,
+        // Turning one opponent's land into the wrong basic type strands a colour now and then in a
+        // two-colour Limited deck, but costs a card for one land: a little under a pump.
+        IntentTag.MANA_DENIAL to 0.2,
         IntentTag.CARD_SELECTION to 0.15,
         IntentTag.LIFEGAIN to 0.1,
     )

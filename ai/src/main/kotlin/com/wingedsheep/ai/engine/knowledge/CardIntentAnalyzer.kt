@@ -5242,6 +5242,10 @@ object CardIntentAnalyzer {
         // "Creatures entering the battlefield don't cause abilities to trigger" (Torpor Orb, Tocatli
         // Honor Guard, Hushbringer) and its opponents-only form (Elesh Norn, Mother of Machines).
         is SuppressZoneChangeTriggers -> setOf(IntentTag.TRIGGER_LOCK)
+        // "Enchanted land is an Island" (Spreading Seas), "…is the chosen type" (Phantasmal Terrain,
+        // Convincing Mirage): the opponent's land taps for the wrong colour — mana denial.
+        is com.wingedsheep.sdk.scripting.SetEnchantedLandType,
+        com.wingedsheep.sdk.scripting.SetEnchantedLandTypeFromChosen -> setOf(IntentTag.MANA_DENIAL)
         // "You may look at face-down creatures you don't control any time" (Keeper of the Lens),
         // "…at the top card of your library any time" (Lens of Clarity), "your opponents play with
         // their hands revealed" (Telepathy, Seer's Vision): information, nothing more. The
@@ -5904,6 +5908,7 @@ object CardIntentAnalyzer {
         IntentTag.COUNTERSPELL,
         IntentTag.DISCARD,
         IntentTag.TAPPER,
+        IntentTag.MANA_DENIAL,
     )
 
     private val EVASION_KEYWORDS = setOf(

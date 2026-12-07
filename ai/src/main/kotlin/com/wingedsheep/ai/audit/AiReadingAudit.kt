@@ -1038,6 +1038,7 @@ object AiReadingAudit {
         IntentTag.FREE_SPELL -> "casts a spell without paying its mana cost"
         IntentTag.HIDDEN_INFO -> "lets its controller look at hidden cards"
         IntentTag.OFF_TURN_PLAY -> "lets its controller cast spells or have mana on an opponent's turn"
+        IntentTag.MANA_DENIAL -> "turns an opponent's land into another land type"
         IntentTag.IMPULSE -> "exiles cards to play this turn"
         IntentTag.COST_REDUCER -> "makes your spells or abilities cheaper"
         else -> tag.name.lowercase(Locale.ROOT).replace('_', ' ')
