@@ -1,0 +1,1 @@
+- #5087 Reads Sen Triplets' turn-long grants: an activation ban and hand reveal on the target opponent, and casting from that player's hand as extra cards

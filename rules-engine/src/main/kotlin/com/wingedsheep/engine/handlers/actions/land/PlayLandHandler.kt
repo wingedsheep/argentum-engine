@@ -127,7 +127,10 @@ class PlayLandHandler(
         // Check card is in hand, on top of library with PlayFromTopOfLibrary, in exile with MayPlayPermission,
         // or in graveyard with MayPlayPermanentsFromGraveyard permission (Muldrotha)
         val handZone = ZoneKey(action.playerId, Zone.HAND)
-        val inHand = action.cardId in state.getZone(handZone)
+        val inOwnHand = action.cardId in state.getZone(handZone)
+        // Another player's hand the player may play from (Sen Triplets) is still a hand.
+        val inHand = inOwnHand ||
+            com.wingedsheep.engine.legalactions.utils.HandPlayGrants.isInOpenHand(state, action.playerId, action.cardId)
         val onTopOfLibrary = !inHand && isOnTopOfLibraryWithPermission(state, action.playerId, action.cardId)
         val mayPlayFromExile = !inHand && !onTopOfLibrary && isInExileWithPlayPermission(state, action.playerId, action.cardId)
         // Lands exiled with a permanent granting "you may play cards exiled with this" (Valgavoth).
@@ -153,7 +156,7 @@ class PlayLandHandler(
 
         // Memory Vessel: "they can't play cards from their hand" — hand-scoped, so a land granted
         // a may-play permission from exile/graveyard still resolves.
-        if (inHand && state.getEntity(action.playerId)?.has<PlayerCantPlayFromHandComponent>() == true) {
+        if (inOwnHand && state.getEntity(action.playerId)?.has<PlayerCantPlayFromHandComponent>() == true) {
             return "You can't play cards from your hand"
         }
         // "… and can't play it" on this very hand object (Firestorm Phoenix).
@@ -213,8 +216,11 @@ class PlayLandHandler(
         // The top of another player's library, under Xanathar, Guild Kingpin's permission.
         val otherLibraryOwner = if (action.cardId in state.getZone(libraryZone)) null else
             state.turnOrder.firstOrNull { pid -> action.cardId in state.getZone(ZoneKey(pid, Zone.LIBRARY)) }
+        // Another player's hand, under Sen Triplets' permission.
+        val otherHandOwner = if (action.cardId in state.getZone(handZone)) null else
+            state.turnOrder.firstOrNull { pid -> action.cardId in state.getZone(ZoneKey(pid, Zone.HAND)) }
         val fromZone = when {
-            action.cardId in state.getZone(handZone) -> Zone.HAND
+            action.cardId in state.getZone(handZone) || otherHandOwner != null -> Zone.HAND
             action.cardId in state.getZone(libraryZone) || otherLibraryOwner != null -> Zone.LIBRARY
             exileOwner != null -> Zone.EXILE
             action.cardId in state.getZone(graveyardZone) -> Zone.GRAVEYARD
@@ -225,6 +231,8 @@ class PlayLandHandler(
             ZoneKey(exileOwner, Zone.EXILE)
         } else if (fromZone == Zone.LIBRARY && otherLibraryOwner != null) {
             ZoneKey(otherLibraryOwner, Zone.LIBRARY)
+        } else if (fromZone == Zone.HAND && otherHandOwner != null) {
+            ZoneKey(otherHandOwner, Zone.HAND)
         } else {
             ZoneKey(action.playerId, fromZone)
         }

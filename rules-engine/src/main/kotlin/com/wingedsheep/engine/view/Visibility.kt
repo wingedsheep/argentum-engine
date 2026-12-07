@@ -27,6 +27,7 @@ import com.wingedsheep.sdk.scripting.LookAtTopOfLibrary
 import com.wingedsheep.engine.legalactions.utils.LibraryTopGrants
 import com.wingedsheep.sdk.scripting.OpponentsPlayWithHandsRevealed
 import com.wingedsheep.sdk.scripting.PlayersPlayWithHandsRevealed
+import com.wingedsheep.sdk.scripting.PlayWithHandRevealed
 import com.wingedsheep.sdk.scripting.PlayFromTopOfLibrary
 import com.wingedsheep.sdk.scripting.PlayersRevealTopOfLibrary
 import com.wingedsheep.sdk.scripting.RevealTopOfLibrary
@@ -56,7 +57,7 @@ class Visibility(
     ): Boolean = when (zoneKey.zoneType) {
         Zone.LIBRARY -> false
         // A symmetric reveal is public, so spectators receive it too.
-        Zone.HAND -> debugMode || revealsAllHands(state) || (!isSpectator && (
+        Zone.HAND -> debugMode || revealsAllHands(state) || playsWithHandRevealed(state, zoneKey.ownerId) || (!isSpectator && (
             zoneKey.ownerId == viewingPlayerId ||
                 state.actorFor(zoneKey.ownerId) == viewingPlayerId ||
                 zoneKey.ownerId in state.teammatesOf(viewingPlayerId) ||
@@ -371,6 +372,14 @@ class Visibility(
 
     private fun revealsOpponentHandsTo(state: GameState, playerId: EntityId): Boolean =
         hasActiveStaticAbility(state, playerId) { it is OpponentsPlayWithHandsRevealed }
+
+    /**
+     * Whether [handOwnerId] plays with their own hand revealed to everyone — a
+     * [PlayWithHandRevealed] they hold, printed on a permanent they control or granted onto them
+     * for a duration (Sen Triplets' "that player … plays with their hand revealed").
+     */
+    private fun playsWithHandRevealed(state: GameState, handOwnerId: EntityId): Boolean =
+        hasActiveStaticAbility(state, handOwnerId) { it is PlayWithHandRevealed }
 
     /**
      * Whether every hand is face up to everyone: *any* player controls a symmetric

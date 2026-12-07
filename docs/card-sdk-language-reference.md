@@ -14956,6 +14956,22 @@ concerns — the `ClientStateTransformer` reveals the top card for `PlayFromTopO
 - `PlayersPlayWithHandsRevealed` — the symmetric sibling (as `PlayersRevealTopOfLibrary` is of
   `RevealTopOfLibrary`): whoever controls it, *every* player's hand is visible to every other player,
   the controller's own included. Visibility-only, same seam. (**Revelation**)
+- `PlayWithHandRevealed` — the self-scoped third reading: the *holder* plays with their own hand
+  revealed to everyone (spectators included). Visibility-only, same seam. A resolved "that player
+  plays with their hand revealed this turn" grants it onto that player:
+  `Effects.GrantStaticAbility(PlayWithHandRevealed, target = opponent)`. (**Sen Triplets**)
+- `PlayFromHandOf(handOwner)` — the holder may play lands and cast spells from `handOwner`'s hand,
+  the hand sibling of `PlayFromTopWithAlternativeCost.libraryOwner`. Normal timing, normal costs and
+  the land-play allowance all still apply; the holder controls the spell and the permanent. Abilities
+  of cards in that hand are not opened. Granted to the controller with `handOwner` naming a target
+  player, pinned at grant resolution. The client shows the playable cards as ghost cards beside your
+  hand. (**Sen Triplets**:
+  `Effects.GrantStaticAbility(PlayFromHandOf(handOwner = opponent), target = EffectTarget.Controller)`)
+- A turn-long activation ban on one player composes from the static too: grant
+  `PlayersCantActivateAbilities(affected = Player.You, anyZone = true)` onto that player — the holder
+  is its "you", `anyZone` reaches cycling and other abilities of cards in hand or graveyard, and the
+  default `abilities = ALL` includes mana abilities (Sen Triplets' "that player can't …
+  activate abilities", ruling: "including mana abilities").
 
 > Multiple lord effects on one card → multiple `staticAbility { }` blocks.
 

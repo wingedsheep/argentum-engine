@@ -98,12 +98,19 @@ class CastSpellEnumerator(
         val state = context.state
         val playerId = context.playerId
 
-        val hand = state.getHand(playerId)
-
         // Memory Vessel: "they can't play cards from their hand." Every card iterated here is in
-        // the hand zone, so a blanket skip enforces the restriction without touching exile/graveyard
-        // casts (those are enumerated by CastFromZoneEnumerator / ZoneActivatedAbilityEnumerator).
-        if (context.cantPlayCardsFromHand) return result
+        // a hand zone, so skipping the player's own hand enforces the restriction without touching
+        // exile/graveyard casts (those are enumerated by CastFromZoneEnumerator /
+        // ZoneActivatedAbilityEnumerator). Another player's hand the player may play from (Sen
+        // Triplets' PlayFromHandOf) is not "their hand", and is walked the same way as their own.
+        // Avatar's Wrath's "can't cast spells from anywhere other than their hands" shuts another
+        // player's hand too (CastPermissionUtils' hand-only rule reads the caster's own hand).
+        val openHands = if (context.restrictedToHandCasting) emptyList()
+        else com.wingedsheep.engine.legalactions.utils.HandPlayGrants.cardsInOpenHands(state, playerId)
+        val hand = if (context.cantPlayCardsFromHand) openHands
+        else if (openHands.isEmpty()) state.getHand(playerId)
+        else state.getHand(playerId) + openHands
+        if (hand.isEmpty()) return result
 
         // A card whose only legal cast right now is a flash-carrying granted alternative cost
         // (Primal Prayers) runs the whole primary-face path below, and everything that path added

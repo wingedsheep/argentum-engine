@@ -27,6 +27,11 @@ class PlayLandEnumerator : ActionEnumerator {
                 result.addAll(landPlays(context, cardId, cardComponent))
             }
         }
+        // Lands from another player's hand the player may play from (Sen Triplets).
+        for (cardId in com.wingedsheep.engine.legalactions.utils.HandPlayGrants.cardsInOpenHands(state, playerId)) {
+            val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: continue
+            result.addAll(landPlays(context, cardId, cardComponent))
+        }
 
         // Lands from graveyard (Muldrotha, Crucible of Worlds)
         if (context.castPermissionUtils.hasGraveyardPlayPermissionForType(state, playerId, "LAND")) {
