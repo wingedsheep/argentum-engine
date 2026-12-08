@@ -629,6 +629,25 @@ data class IgnoreStaticEffect(
 ) : GameAction
 
 /**
+ * Player pays a delayed trigger's stop cost to remove it before it triggers (CR 116.2c) — "unless
+ * that player or that planeswalker's controller pays {U} before that step" (Quenchable Fire, on
+ * [com.wingedsheep.sdk.scripting.effects.CreateDelayedTriggerEffect.stopCost]).
+ *
+ * A special action: it doesn't use the stack and can't be responded to, and the player keeps
+ * priority. Legal any time the named payer has priority while the trigger is still waiting.
+ *
+ * @property playerId The player paying
+ * @property delayedTriggerId The waiting delayed trigger's id
+ */
+@Serializable
+@SerialName("StopDelayedTrigger")
+data class StopDelayedTrigger(
+    override val playerId: EntityId,
+    val delayedTriggerId: String,
+    val paymentStrategy: PaymentStrategy = PaymentStrategy.AutoPay
+) : GameAction
+
+/**
  * Player pays {3} to put their revealed companion from outside the game into their hand
  * (CR 702.139a, 116.2g).
  *

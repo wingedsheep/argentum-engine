@@ -2,11 +2,11 @@ package com.wingedsheep.mtg.sets.definitions.arn.cards
 
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Step
-import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.effects.DelayedTriggerStopCost
 import com.wingedsheep.sdk.scripting.effects.DelayedTriggerTiming
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.references.Player
@@ -23,14 +23,14 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *
  * Modelled as: on damage, schedule a one-shot delayed trigger that fires at the
  * start of the damaged player's NEXT draw step. The damaged player is captured
- * via the new [CreateDelayedTriggerEffect.fireOnPlayer] axis, which both gates
- * the firing step to that player's turn and re-exposes them as
- * `Player.TriggeringPlayer` to the inner [PayOrSufferEffect] — so the same
- * player chooses to pay {1} or lose 1 life when the trigger resolves.
+ * via [CreateDelayedTriggerEffect.fireOnPlayer], which both gates the firing step
+ * to that player's turn and re-exposes them as `Player.TriggeringPlayer` to the
+ * inner LoseLife.
  *
- * The 2004 ruling "people commonly pay during upkeep" survives: the player gets
- * a single pay-or-suffer decision once the trigger lands on the stack at the
- * start of their draw step, before that step's turn-based draw.
+ * "Unless they pay {1} before that draw step" is the trigger's
+ * [DelayedTriggerStopCost]: the damaged player may pay {1} as a special action any
+ * time they have priority before it triggers (CR 116.2c) — "people commonly pay
+ * during upkeep" (2004 ruling). Once it has triggered, paying no longer helps.
  */
 val NafsAsp = card("Nafs Asp") {
     manaCost = "{G}"
@@ -48,10 +48,10 @@ val NafsAsp = card("Nafs Asp") {
             step = Step.DRAW,
             fireOnPlayer = EffectTarget.PlayerRef(Player.TriggeringPlayer),
             timing = DelayedTriggerTiming.CURRENT_TURN_OR_LATER,
-            effect = Effects.PayOrSuffer(
-                cost = Costs.pay.Mana(ManaCost.parse("{1}")),
-                suffer = Effects.LoseLife(1, EffectTarget.PlayerRef(Player.TriggeringPlayer)),
-                player = EffectTarget.PlayerRef(Player.TriggeringPlayer)
+            effect = Effects.LoseLife(1, EffectTarget.PlayerRef(Player.TriggeringPlayer)),
+            stopCost = DelayedTriggerStopCost(
+                ManaCost.parse("{1}"),
+                payer = EffectTarget.PlayerRef(Player.TriggeringPlayer)
             )
         )
     }

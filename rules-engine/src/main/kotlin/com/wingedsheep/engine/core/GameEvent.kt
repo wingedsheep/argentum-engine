@@ -1693,6 +1693,19 @@ data class StaticEffectIgnoredEvent(
 ) : GameEvent
 
 /**
+ * A player took the CR 116.2c special action: paid [cost] to stop [sourceName]'s delayed triggered
+ * ability before it triggered (Quenchable Fire's {U}). The trigger is gone.
+ */
+@Serializable
+@SerialName("DelayedTriggerStoppedEvent")
+data class DelayedTriggerStoppedEvent(
+    val playerId: EntityId,
+    val sourceId: EntityId,
+    val sourceName: String,
+    val cost: String,
+) : GameEvent
+
+/**
  * A creature became renowned (CR 702.112b) — its renown trigger resolved with the intervening-`if`
  * still holding.
  *

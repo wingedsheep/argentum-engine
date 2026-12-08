@@ -54,6 +54,7 @@ val engineSerializersModule = SerializersModule {
         subclass(TypecycleCard::class)
         subclass(UnlockRoomDoor::class)
         subclass(IgnoreStaticEffect::class)
+        subclass(StopDelayedTrigger::class)
     }
 
     // GameEvent hierarchy
@@ -112,6 +113,7 @@ val engineSerializersModule = SerializersModule {
         subclass(CaseSolvedEvent::class)
         subclass(CompanionPutIntoHandEvent::class)
         subclass(StaticEffectIgnoredEvent::class)
+        subclass(DelayedTriggerStoppedEvent::class)
         subclass(BecameRenownedEvent::class)
         subclass(BecameMonstrousEvent::class)
         subclass(PermanentAttachedEvent::class)

@@ -5134,10 +5134,12 @@ object Effects {
         targetRequirement: TargetRequirement? = null,
         additionalTargetRequirements: List<TargetRequirement> = emptyList(),
         fireOnPlayer: EffectTarget? = null,
-        carryCollections: List<String> = emptyList()
+        carryCollections: List<String> = emptyList(),
+        stopCost: com.wingedsheep.sdk.scripting.effects.DelayedTriggerStopCost? = null
     ): Effect = com.wingedsheep.sdk.scripting.effects.CreateDelayedTriggerEffect(
         step, effect, trigger, watchedTarget, watchedRecipient, expiry, fireOnce, repeatAtEachMatchingStep,
-        timing, stepScope, targetRequirement, additionalTargetRequirements, fireOnPlayer, carryCollections
+        timing, stepScope, targetRequirement, additionalTargetRequirements, fireOnPlayer, carryCollections,
+        stopCost
     )
 
     /**

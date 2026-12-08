@@ -970,7 +970,15 @@ data class CreateDelayedTriggerEffect(
      * entity ids are copied onto the delayed trigger when it is created and seeded back into the
      * pipeline its effect resolves in, under the same names. Empty by default: nothing is carried.
      */
-    val carryCollections: List<String> = emptyList()
+    val carryCollections: List<String> = emptyList(),
+    /**
+     * A cost a player may pay to stop this delayed trigger before it triggers — "… at the
+     * beginning of your next upkeep step *unless that player or that planeswalker's controller
+     * pays {U} before that step*" (Quenchable Fire). Paying is a special action (CR 116.2c), taken
+     * any time the payer has priority while the trigger is still waiting, and removes it. Null
+     * (the default): nobody can stop it. See [DelayedTriggerStopCost].
+     */
+    val stopCost: DelayedTriggerStopCost? = null
 ) : Effect {
     init {
         require(stepScope != DelayedTriggerStepScope.ANY_MAIN_PHASE || step?.isMainPhase == true) {
@@ -990,6 +998,23 @@ data class CreateDelayedTriggerEffect(
         return if (newEffect !== effect) copy(effect = newEffect) else this
     }
 }
+
+/**
+ * The CR 116.2c special action on a [CreateDelayedTriggerEffect]: [payer] may pay [cost], any time
+ * they have priority before the delayed trigger triggers, to remove it — "unless that player or that
+ * planeswalker's controller pays {U} before that step" (Quenchable Fire). Once it has triggered,
+ * paying no longer stops it; paying once removes it, so the action is taken at most once.
+ *
+ * @property cost The mana the payer spends.
+ * @property payer Who may pay, baked when the delayed trigger is created. A player names that
+ *   player; a permanent names whoever controls it when the action is taken ("that planeswalker's
+ *   controller"), and nobody once that object has left the battlefield.
+ */
+@Serializable
+data class DelayedTriggerStopCost(
+    val cost: ManaCost,
+    val payer: EffectTarget,
+)
 
 /**
  * Expiry rule for an event-based delayed triggered ability.

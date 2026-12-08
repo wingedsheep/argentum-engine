@@ -163,6 +163,9 @@ object MeaningfulActionFilter {
         // response (e.g. crewing during the opponent's declare-attackers window). Saddle is
         // sorcery-speed and deliberately absent.
         "CrewVehicle",
+        // Paying to stop a waiting delayed trigger (CR 116.2c, Quenchable Fire's {U}) is a special
+        // action taken any time you have priority, and its window closes when the trigger fires.
+        "StopDelayedTrigger",
     )
 
     /** Combat steps the engine auto-skips when no creatures are attacking (CR 508.8). */
