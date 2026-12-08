@@ -574,6 +574,42 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  ARB: {
+    setCode: 'ARB',
+    setName: 'Alara Reborn',
+    archetypes: [
+      {
+        name: 'Bant Exalted',
+        colors: ['G', 'W', 'U'],
+        keyCard: 'Flurry of Wings',
+        description: 'Exalted creatures like Ethercaste Knight and Sigiled Behemoth power up a lone attacker, while Enlisted Wurm cascades into a second spell. A midrange deck that attacks with one huge creature a turn.',
+      },
+      {
+        name: 'Esper Artifacts',
+        colors: ['W', 'U', 'B'],
+        keyCard: 'Etherwrought Page',
+        description: 'Evasive artifact creatures and Thopter Foundry\'s fliers hold the skies while Etherwrought Page drains every turn and Architects of Will digs for answers. A patient control deck that wins in the air.',
+      },
+      {
+        name: 'Grixis Control',
+        colors: ['U', 'B', 'R'],
+        keyCard: 'Slave of Bolas',
+        description: 'Slave of Bolas, Bituminous Blast and Anathemancer clear the board while Illusory Demon and Kathari Remnant hold the skies and Drastic Revelation refills the hand. A removal-heavy control deck that wins with fliers.',
+      },
+      {
+        name: 'Jund Cascade',
+        colors: ['B', 'R', 'G'],
+        keyCard: 'Bloodbraid Elf',
+        description: 'Cascade spells like Bloodbraid Elf hand out a free spell, and devour creatures like Marrow Chomper and Dragon Broodmother eat spare bodies to grow. An aggressive midrange deck that wins on raw card advantage.',
+      },
+      {
+        name: 'Naya Giants',
+        colors: ['R', 'G', 'W'],
+        keyCard: 'Gloryscale Viashino',
+        description: 'Big ground creatures like Valley Rannet and Enlisted Wurm, with Behemoth Sledge and Gloryscale Viashino turning every multicolored spell into a bigger attack. A stompy deck that wins on the ground.',
+      },
+    ],
+  },
   FRF: {
     setCode: 'FRF',
     setName: 'Fate Reforged',

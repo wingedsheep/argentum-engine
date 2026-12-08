@@ -280,6 +280,22 @@ object SetArchetypes {
                     "Ferocious abilities activate when you control a creature with power 4 or greater. Ramp into the biggest threats in the format."),
             )
         ),
+        "ARB" to SetSynergies(
+            setCode = "ARB",
+            setName = "Alara Reborn",
+            archetypes = listOf(
+                Archetype("Bant Exalted", listOf(Color.GREEN, Color.WHITE, Color.BLUE),
+                    "Exalted creatures like Ethercaste Knight and Sigiled Behemoth power up a lone attacker, while Enlisted Wurm cascades into a second spell. A midrange deck that attacks with one huge creature a turn."),
+                Archetype("Esper Artifacts", listOf(Color.WHITE, Color.BLUE, Color.BLACK),
+                    "Evasive artifact creatures and Thopter Foundry's fliers hold the skies while Etherwrought Page drains every turn and Architects of Will digs for answers. A patient control deck that wins in the air."),
+                Archetype("Grixis Control", listOf(Color.BLUE, Color.BLACK, Color.RED),
+                    "Slave of Bolas, Bituminous Blast and Anathemancer clear the board while Illusory Demon and Kathari Remnant hold the skies and Drastic Revelation refills the hand. A removal-heavy control deck that wins with fliers."),
+                Archetype("Jund Cascade", listOf(Color.BLACK, Color.RED, Color.GREEN),
+                    "Cascade spells like Bloodbraid Elf hand out a free spell, and devour creatures like Marrow Chomper and Dragon Broodmother eat spare bodies to grow. An aggressive midrange deck that wins on raw card advantage."),
+                Archetype("Naya Giants", listOf(Color.RED, Color.GREEN, Color.WHITE),
+                    "Big ground creatures like Valley Rannet and Enlisted Wurm, with Behemoth Sledge and Gloryscale Viashino turning every multicolored spell into a bigger attack. A stompy deck that wins on the ground."),
+            )
+        ),
         "FRF" to SetSynergies(
             setCode = "FRF",
             setName = "Fate Reforged",

@@ -452,6 +452,26 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Clash', inPlay: 'Both players reveal their top card for a bonus, which also lets you send bad draws to the bottom.' },
     ],
   },
+  ARB: {
+    tagline: 'Every card is gold. Cascade hands out free spells, shard decks of three colours fight over the same packs, and games swing on who lands the bigger two-for-one.',
+    setting: 'Alara, where five shards of one broken plane have crashed back together and Nicol Bolas is pulling the strings.',
+    gameplay: 'With no mono-coloured cards, every pick commits you to a pair, and most decks settle into one of the five shards with a light splash. Borderposts, landcyclers and cycling keep three colours running smoothly. Cascade creatures like Bloodbraid Elf and Enlisted Wurm cast a second spell for free, so midrange boards fill fast and card advantage decides most games. Removal is plentiful but expensive (Terminate, Bituminous Blast, Zealous Persecution), and fliers and exalted attackers break the ground stalls.',
+    tips: [
+      'Commit to a shard early: every card is gold, so a late colour switch costs far more than in a normal set.',
+      'Cascade is card advantage on a stick; prefer cheap spells in a cascade deck so the free spell is never a blank.',
+      'Take borderposts and landcyclers: they fix your mana and fill the curve without costing a real card.',
+    ],
+    tryIf: 'three-colour decks, gold cards and free spells from cascade',
+    power: 4, speed: 3, complexity: 3,
+    themes: ['multicolor', 'bigThings'],
+    mechanics: [
+      { name: 'Cascade', inPlay: 'Casting the spell also casts a cheaper card off your library for free, so cascade cards are always two-for-ones.' },
+      { name: 'Exalted', inPlay: 'A lone attacker grows for each exalted permanent you control, so Bant decks attack with one creature a turn.' },
+      { name: 'Devour', inPlay: 'Creatures eat your spare bodies as they enter to grow, turning tokens and chump blockers into one big threat.' },
+      { name: 'Unearth', inPlay: 'Grixis creatures return from the graveyard for one hasty attack, so trading them off is never a full loss.' },
+      { name: 'Landcycling', inPlay: 'Big creatures cycle for the basic land you need early and stay real threats late, smoothing three-colour mana.' },
+    ],
+  },
   ROE: {
     tagline: 'The Eldrazi rise: games are slow and defensive, with levelers, Spawn tokens and walls buying time until someone casts an enormous colourless monster.',
     setting: 'Zendikar as the Eldrazi titans break free from their prison and devour the plane.',

@@ -184,6 +184,8 @@ class AiReadingByAbilityTest : FunSpec({
     test("a return to hand chosen among its controller's own permanents needs no intent, and a bounce that reaches others reads as removal") {
         AiReadingAudit.read(card("Azorius Chancery")).readFully shouldBe true
         AiReadingAudit.read(card("Whitemane Lion")).readFully shouldBe true
+        // "Put a creature you control on top of its owner's library": the same own-side drawback, sent to the library.
+        AiReadingAudit.read(card("Nulltread Gargantuan")).readFully shouldBe true
         // "Return all attacking creatures to their owner's hand": a bounce-all, read as a sweeper.
         AiReadingAudit.audit(card("Aetherize")).map { it.key } shouldNotContain "intent: Pipeline(BattlefieldMatching→hand)"
         CardIntentAnalyzer.analyze(card("Aetherize")).tags shouldContain IntentTag.SWEEPER
