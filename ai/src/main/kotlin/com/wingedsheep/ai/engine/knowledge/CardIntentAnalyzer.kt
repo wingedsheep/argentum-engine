@@ -5333,6 +5333,13 @@ object CardIntentAnalyzer {
         // every-player form (Revelation) shows our hand as much as theirs and earns no tag.
         is LookAtFaceDownCreatures, is LookAtTopOfLibrary,
         is MayLookAtLinkedExile, com.wingedsheep.sdk.scripting.OpponentsPlayWithHandsRevealed -> setOf(IntentTag.HIDDEN_INFO)
+        // "Play with the top card of your library revealed" (Skill Borrower, Conspicuous Snoop,
+        // Vampire Nocturnus): its controller always knows the next draw — information, like Lens of
+        // Clarity's peek, even though the opponent sees it too.
+        com.wingedsheep.sdk.scripting.RevealTopOfLibrary -> setOf(IntentTag.HIDDEN_INFO)
+        // "Has all activated abilities of …" cards in graveyards, exile or on top of the library
+        // (Necrotic Ooze, Skill Borrower, Myr Welder): abilities borrowed from cards off the board.
+        is com.wingedsheep.sdk.scripting.HasAllActivatedAbilitiesOfCards -> setOf(IntentTag.BORROWED_ABILITIES)
         // "You may cast creature spells from the top of your library" (Garruk's Horde, Elven Chorus),
         // "…play lands and cast spells from the top of your library" (Future Sight, Courser of
         // Kruphix's lands): every card played off the top is one we never had to draw — a standing

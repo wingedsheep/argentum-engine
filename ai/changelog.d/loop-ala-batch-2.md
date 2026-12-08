@@ -1,0 +1,1 @@
+- #5110 Cards that borrow activated abilities from cards off the battlefield (Skill Borrower, Necrotic Ooze, Conspicuous Snoop) and play with the top card revealed now read as such instead of 'abilities not recognised'

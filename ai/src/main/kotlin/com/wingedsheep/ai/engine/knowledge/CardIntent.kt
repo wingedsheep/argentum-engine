@@ -770,6 +770,15 @@ enum class IntentTag {
      * very little on its own, and only a grant that covers its controller earns the tag.
      */
     NO_HAND_SIZE_LIMIT,
+
+    /**
+     * Has the activated abilities of other cards — Necrotic Ooze's "all activated abilities of all
+     * creature cards in all graveyards", Skill Borrower's and Conspicuous Snoop's "of the top card of
+     * your library", Myr Welder's imprinted cards. What it gains depends on cards outside the
+     * battlefield, which no board simulation sees, so without the tag the static read as "abilities
+     * not recognised". Often nothing in Limited, now and then a strong engine: a little under a pump.
+     */
+    BORROWED_ABILITIES,
 }
 
 /** When a card's payoff happens — the axis the hold policy reasons about. */
