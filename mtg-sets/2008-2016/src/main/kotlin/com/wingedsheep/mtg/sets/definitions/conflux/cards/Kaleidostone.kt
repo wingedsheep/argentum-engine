@@ -17,7 +17,7 @@ import com.wingedsheep.sdk.scripting.TimingRule
  */
 val Kaleidostone = card("Kaleidostone") {
     manaCost = "{2}"
-    colorIdentity = ""
+    colorIdentity = "WUBRG"
     typeLine = "Artifact"
     oracleText = "When this artifact enters, draw a card.\n{5}, {T}, Sacrifice this artifact: Add {W}{U}{B}{R}{G}."
 

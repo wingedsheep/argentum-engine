@@ -1753,7 +1753,13 @@
         "flavorText": "Once broken, who knows what worlds might grow from its shards?",
         "imageUri": "https://cards.scryfall.io/normal/front/7/9/79826f7f-e46b-489d-8fcb-1712d36e8f60.jpg?1783942462"
     },
-    "colorIdentityOverride": []
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE",
+        "BLACK",
+        "RED",
+        "GREEN"
+    ]
 }
 
 // Kederekt Parasite
