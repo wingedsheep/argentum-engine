@@ -2157,6 +2157,20 @@ internal object ExpiringGrantWindow {
             CardIntentAnalyzer.exilesEnteringCreatures(effect.replacement)
 
     /**
+     * Whether [effect] grants, until end of turn, a battlefield-entry controller redirect toward us
+     * — "if a creature would enter under an opponent's control this turn, it enters under your
+     * control instead" (Gather Specimens), or the token form (Crafty Cutpurse). Read like the entry
+     * exile above: raised before anything enters it leaves the simulated board as it was, and raised
+     * in response to an opponent's creature spell, reanimation or token maker, simulating that
+     * object's resolution prices the permanent it hands us. No window of its own to hold for. For
+     * the AI card-reading audit.
+     */
+    fun stealsEntriesThisTurn(effect: Effect): Boolean =
+        effect is GrantReplacementEffectEffect && effect.duration == Duration.EndOfTurn &&
+            (effect.replacement as? com.wingedsheep.sdk.scripting.RedirectEntryController)?.wouldBeController ==
+            com.wingedsheep.sdk.scripting.references.Player.EachOpponent
+
+    /**
      * Whether [effect] grants, until end of turn, "permanents enter tapped" (Due Respect). Read like
      * the entry exile above: raised before anything enters it leaves the simulated board as it was,
      * and raised in response to a creature spell or token maker, simulating that object's

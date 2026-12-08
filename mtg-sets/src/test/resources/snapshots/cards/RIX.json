@@ -2308,7 +2308,14 @@
                 },
                 "effect": {
                     "type": "GrantReplacementEffect",
-                    "replacement": "RedirectTokenCreationController"
+                    "replacement": {
+                        "type": "RedirectEntryController",
+                        "appliesTo": {
+                            "type": "ZoneChangeEvent",
+                            "filter": "token",
+                            "to": "Battlefield"
+                        }
+                    }
                 }
             }
         ]

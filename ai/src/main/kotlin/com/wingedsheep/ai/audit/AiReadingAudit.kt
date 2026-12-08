@@ -485,6 +485,9 @@ object AiReadingAudit {
                             ExpiringGrantWindow.exilesEntriesThisTurn(leaf) ||
                             // "Permanents enter tapped this turn" (Due Respect) the same way.
                             ExpiringGrantWindow.tapsEntriesThisTurn(leaf) ||
+                            // "Creatures that would enter under an opponent's control enter under
+                            // yours this turn" (Gather Specimens) the same way.
+                            ExpiringGrantWindow.stealsEntriesThisTurn(leaf) ||
                             // The same shield on each player in turn (Commencement of Festivities'
                             // "prevent all combat damage that would be dealt to players this turn"):
                             // a ForEach over players whose body is only that shield. The same over
@@ -576,6 +579,7 @@ object AiReadingAudit {
                         // An entry-exile shield needs no hold (Mistcaller) — see exilesEntriesThisTurn.
                         ExpiringGrantWindow.exilesEntriesThisTurn(it) ||
                         ExpiringGrantWindow.tapsEntriesThisTurn(it) ||
+                        ExpiringGrantWindow.stealsEntriesThisTurn(it) ||
                         // A forced attack (Goblin Diplomats): HoldPolicy rewards it on their turn before
                         // they attack and refuses it on ours ([ForcedAttackWindow]).
                         (it is MustAttackGroupEffect && ForcedAttackWindow.forcesThisTurn(it))
@@ -1052,6 +1056,7 @@ object AiReadingAudit {
         IntentTag.DRAW_LOCK -> "caps how many cards opponents can draw each turn"
         IntentTag.CAST_CAP -> "caps how many spells opponents can cast each turn"
         IntentTag.TOKEN_THEFT -> "takes the tokens opponents would create"
+        IntentTag.ENTRY_THEFT -> "takes the creatures opponents would put onto the battlefield"
         IntentTag.DISCARD_SHIELD -> "puts cards an effect makes its controller discard back on their library"
         IntentTag.GAME_WIN -> "makes an opponent lose the game outright"
         IntentTag.GAME_END_DENIAL -> "stops its controller winning, or its opponents losing, while it is out"

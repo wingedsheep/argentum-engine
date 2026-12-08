@@ -1685,7 +1685,7 @@ class StaticAbilityHandler(
             is com.wingedsheep.sdk.scripting.RepeatKeywordAction,
             is com.wingedsheep.sdk.scripting.ReplaceKeywordAction,
             // Token creation:
-            is com.wingedsheep.sdk.scripting.RedirectTokenCreationController,
+            is com.wingedsheep.sdk.scripting.RedirectEntryController,
             is com.wingedsheep.sdk.scripting.ReplaceTokenCreationWithAttachedCopy,
             is com.wingedsheep.sdk.scripting.MultiplyTokenCreation,
             is com.wingedsheep.sdk.scripting.ModifyTokenCount,

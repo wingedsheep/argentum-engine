@@ -101,9 +101,10 @@ class CreateTokenCopyOfTargetExecutor(
         // target (e.g. "Target player creates a token …" — Echocasting Symposium) puts the token
         // under that player's control instead. A named player who resolves to nobody creates nothing.
         val wouldBeControllerId = wouldBeController(state, effect, context) ?: return EffectResult.success(state)
-        // "Created under your control instead" (Crafty Cutpurse) before any other token replacement.
+        // "Created under your control instead" (Crafty Cutpurse, Gather Specimens) before any other
+        // token replacement, judged on the copied object's copiable values.
         val controllerId = when (val redirect = TokenCreationReplacementHelper.redirectController(
-            state, wouldBeControllerId, context, effect, amountEvaluator.predicates
+            state, wouldBeControllerId, targetCard, context, effect, amountEvaluator.predicates
         )) {
             is TokenControllerRedirect.Resolved -> redirect.controllerId
             is TokenControllerRedirect.Ask -> return redirect.result

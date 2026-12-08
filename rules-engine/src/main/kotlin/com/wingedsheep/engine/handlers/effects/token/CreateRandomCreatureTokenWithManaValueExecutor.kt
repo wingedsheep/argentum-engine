@@ -69,16 +69,22 @@ class CreateRandomCreatureTokenWithManaValueExecutor(
             return EffectResult.success(state)
         }
 
-        // "Created under your control instead" (Crafty Cutpurse) before any other token
-        // replacement — asked, if at all, before the random pick so the re-run draws the same card.
-        val tokenControllerId = when (val redirect = TokenCreationReplacementHelper.redirectController(
-            state, context.controllerId, context, effect, amountEvaluator.predicates
-        )) {
-            is TokenControllerRedirect.Resolved -> redirect.controllerId
-            is TokenControllerRedirect.Ask -> return redirect.result
-        }
-
         val (chosen, stateAfterPick) = state.nextRandom { pick(candidates) }
+
+        // "Created under your control instead" (Crafty Cutpurse, Gather Specimens) before any other
+        // token replacement, judged on the creature picked. A question pauses on the state *before*
+        // the pick, so the re-run after the answer draws the same creature from the same seed.
+        val tokenControllerId = com.wingedsheep.engine.core.CardEntityFactory.create(chosen, ownerId = context.controllerId)
+            .get<com.wingedsheep.engine.state.components.identity.CardComponent>()
+            ?.let { wouldBe ->
+                when (val redirect = TokenCreationReplacementHelper.redirectController(
+                    stateAfterPick, context.controllerId, wouldBe, context, effect, amountEvaluator.predicates,
+                    pauseState = state,
+                )) {
+                    is TokenControllerRedirect.Resolved -> redirect.controllerId
+                    is TokenControllerRedirect.Ask -> return redirect.result
+                }
+            } ?: context.controllerId
 
         // "If one or more tokens would be created under your control, that many … are created
         // instead" (Holo-Engineer). A question about the substitute pauses on the state *before*

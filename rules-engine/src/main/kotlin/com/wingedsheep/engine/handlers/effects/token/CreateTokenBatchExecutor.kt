@@ -65,14 +65,28 @@ class CreateTokenBatchExecutor(
         check(!TokenCreationBatch.active(context)) { "Token creation batches cannot nest" }
         val wouldBeController = effect.controller?.let { context.resolvePlayerTarget(it, state) }
             ?: if (effect.controller == null) context.controllerId else return EffectResult.success(state)
-        // One event, one redirect (Crafty Cutpurse) — before the count replacements below, and the
-        // groups then run under the new controller without redirecting again.
-        val controller = when (val redirect = TokenCreationReplacementHelper.redirectController(
-            state, wouldBeController, context, effect, amountEvaluator.predicates
-        )) {
-            is TokenControllerRedirect.Resolved -> redirect.controllerId
-            is TokenControllerRedirect.Ask -> return redirect.result
+        // "Created under your control instead" (Crafty Cutpurse, Gather Specimens) — before the
+        // count replacements below, and the groups then run under the new controller without
+        // redirecting again. A redirect's filter judges each kind of token on its own ("if a
+        // creature would enter": a Treasure and a Soldier of one batch can part ways), so each group
+        // is redirected; groups that end up under different players are separate creation events,
+        // each run as a batch of its own.
+        val redirected = effect.groups.map { group ->
+            val prospective = prospectiveToken(state, group, context, wouldBeController)
+            if (prospective == null) wouldBeController
+            else when (val redirect = TokenCreationReplacementHelper.redirectController(
+                state, wouldBeController, prospective, context, effect, amountEvaluator.predicates
+            )) {
+                is TokenControllerRedirect.Resolved -> redirect.controllerId
+                is TokenControllerRedirect.Ask -> return redirect.result
+            }
         }
+        if (redirected.distinct().size > 1) {
+            val parts = effect.groups.indices.groupBy { redirected[it] }.values
+                .map { indices -> effect.copy(groups = indices.map { effect.groups[it] }) }
+            return executeEffect(state, CompositeEffect(parts), context)
+        }
+        val controller = redirected.first()
         val counts = effect.groups.map {
             when (it) {
                 is CreateTokenEffect -> amountEvaluator.evaluate(state, it.count, context).coerceAtLeast(0)
@@ -108,12 +122,7 @@ class CreateTokenBatchExecutor(
         // asks once for all of it, before any group is created; every group then reads the answer.
         if (totalCount > 0) {
             for (group in groups) {
-                val prospective = when (group) {
-                    is CreateTokenEffect -> creatureTokens.identity(state, group, context).prospective(group, controller)
-                    is CreatePredefinedTokenEffect -> cardRegistry.getCard(group.tokenType)
-                        ?.let { predefinedTokens.prospectiveToken(it, group, controller) }
-                    else -> null
-                } ?: continue
+                val prospective = prospectiveToken(state, group, context, controller) ?: continue
                 val lookup = TokenCreationReplacementHelper.findTokenSubstitution(
                     state, controller, prospective, amountEvaluator.predicates,
                     choices = context.pipeline.chosenValues,
@@ -146,5 +155,18 @@ class CreateTokenBatchExecutor(
             return finalized.copy(events = replacement.events + finalized.events)
         }
         return executeEffect(state, CompositeEffect(groups + finish), batchContext)
+    }
+
+    /** The would-be token one batch group creates, as replacements judge it. */
+    private fun prospectiveToken(
+        state: GameState,
+        group: Effect,
+        context: EffectContext,
+        controller: com.wingedsheep.sdk.model.EntityId,
+    ) = when (group) {
+        is CreateTokenEffect -> creatureTokens.identity(state, group, context).prospective(group, controller)
+        is CreatePredefinedTokenEffect -> cardRegistry.getCard(group.tokenType)
+            ?.let { predefinedTokens.prospectiveToken(it, group, controller) }
+        else -> null
     }
 }

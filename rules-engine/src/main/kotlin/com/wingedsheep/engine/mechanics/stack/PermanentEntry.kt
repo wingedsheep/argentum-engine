@@ -76,11 +76,14 @@ internal class PermanentEntry(
         // A resolving permanent spell enters under its controller's control (CR 608.3a) unless it
         // says otherwise:
         // "enters under the control of an opponent of your choice" was answered as it resolved,
-        // and the answer rides the stack object's as-enters choices.
+        // and the answer rides the stack object's as-enters choices; "if a creature would enter
+        // under an opponent's control, it enters under your control instead" (Gather Specimens)
+        // was settled as it started to resolve, before those choices were asked.
         val controllerId = com.wingedsheep.engine.handlers.effects.ChosenEntryController.of(
             cardDef,
             state.getEntity(spellId)?.get<com.wingedsheep.engine.state.components.battlefield.CastChoicesComponent>()?.chosen,
-        ) ?: spellComponent.casterId
+        ) ?: state.getEntity(spellId)?.get<EntryControllerComponent>()?.playerId
+            ?: spellComponent.casterId
         // A cast-this-way entry rider frozen on this spell at cast time (The Tomb of Aclazotz,
         // Kaldring, the Rimestaff).
         // Captured before the `updateEntity` block below strips it; applied on entry further down.
@@ -272,6 +275,7 @@ internal class PermanentEntry(
             // stack was frozen into entryKeywordGrants and is granted to the permanent instead.
             .without<com.wingedsheep.engine.state.components.stack.SpellGrantedKeywordsComponent>()
             .without<com.wingedsheep.engine.state.components.stack.CastThisWayEntryRiderComponent>()
+            .without<EntryControllerComponent>()
             // The crew/saddle record outlives the permanent as last-known information; a recast
             // card is a new object nothing has crewed (CR 400.7).
             .without<CrewSaddleContributorsComponent>()

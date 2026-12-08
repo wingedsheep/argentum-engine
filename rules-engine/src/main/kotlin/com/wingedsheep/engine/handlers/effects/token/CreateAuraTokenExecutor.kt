@@ -57,7 +57,16 @@ class CreateAuraTokenExecutor(
         // "Created under your control instead" (Crafty Cutpurse) before any other token
         // replacement; the Role's "you control" checks below then read the new controller.
         val tokenControllerId = when (val redirect = TokenCreationReplacementHelper.redirectController(
-            state, context.controllerId, context, effect, zones.predicateEvaluator
+            state, context.controllerId,
+            CardComponent(
+                cardDefinitionId = effect.tokenName,
+                name = effect.tokenName,
+                manaCost = ManaCost.ZERO,
+                typeLine = cardDef.typeLine,
+                colors = cardDef.colorIdentityOverride ?: cardDef.colors,
+                ownerId = context.controllerId,
+            ),
+            context, effect, zones.predicateEvaluator
         )) {
             is TokenControllerRedirect.Resolved -> redirect.controllerId
             is TokenControllerRedirect.Ask -> return redirect.result

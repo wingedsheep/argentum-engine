@@ -920,6 +920,7 @@ val engineSerializersModule = SerializersModule {
         subclass(SpellGrantedKeywordsComponent::class)
         subclass(SpellCopyTokenRidersComponent::class)
         subclass(CastThisWayEntryRiderComponent::class)
+        subclass(EntryControllerComponent::class)
 
         // Continuous effects
         subclass(ContinuousEffectSourceComponent::class)

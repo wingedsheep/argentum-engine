@@ -57,9 +57,13 @@ class CreateTokenCopyOfSourceExecutor(
         effect: CreateTokenCopyOfSourceEffect,
         context: EffectContext
     ): EffectResult {
-        // "Created under your control instead" (Crafty Cutpurse) before any other token replacement.
-        val controllerId = when (val redirect = TokenCreationReplacementHelper.redirectController(
-            state, context.controllerId, context, effect, predicateEvaluator
+        // "Created under your control instead" (Crafty Cutpurse, Gather Specimens) before any other
+        // token replacement, judged on the copy's characteristics. No source to copy, no tokens.
+        val sourceCard = copySource(state, context)?.copiableCardComponent()
+        val controllerId = if (sourceCard == null) context.controllerId
+        else when (val redirect = TokenCreationReplacementHelper.redirectController(
+            state, context.controllerId, sourceCopyCharacteristics(sourceCard, effect, context, context.controllerId),
+            context, effect, predicateEvaluator
         )) {
             is TokenControllerRedirect.Resolved -> redirect.controllerId
             is TokenControllerRedirect.Ask -> return redirect.result
