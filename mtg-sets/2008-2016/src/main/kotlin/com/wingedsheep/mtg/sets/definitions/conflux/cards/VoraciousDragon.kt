@@ -56,8 +56,8 @@ val VoraciousDragon = card("Voracious Dragon") {
 
     metadata {
         rarity = Rarity.RARE
-        collectorNumber = "56"
+        collectorNumber = "75"
         artist = "Dominick Domingo"
-        imageUri = "https://cards.scryfall.io/normal/front/f/b/fbda3a22-2aff-49db-8779-38551142b860.jpg?1783941338"
+        imageUri = "https://cards.scryfall.io/normal/front/7/a/7a2ab319-bad8-4695-b56c-3654ba3389c5.jpg?1783942476"
     }
 }
