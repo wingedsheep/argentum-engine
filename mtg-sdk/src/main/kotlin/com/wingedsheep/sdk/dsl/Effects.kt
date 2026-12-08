@@ -533,13 +533,23 @@ object Effects {
         LoseLifeEffect(amount, target)
 
     /**
+     * Lose life and publish the total life actually lost as pipeline number [storeLostAs], for a
+     * later step's "for each 1 life lost this way" (`DynamicAmount.VariableReference(storeLostAs)`).
+     * Blood Tyrant: `Composite(LoseLife(1, EachPlayer, storeLostAs = "lost"),
+     * AddDynamicCounters(+1/+1, VariableReference("lost"), Self))`.
+     */
+    fun LoseLife(amount: Int, target: EffectTarget, storeLostAs: String): Effect =
+        LoseLifeEffect(DynamicAmount.Fixed(amount), target, storeLostAs = storeLostAs)
+
+    /**
      * Lose dynamic life amount. Default target is target opponent.
      */
     fun LoseLife(
         amount: DynamicAmount,
         target: EffectTarget = EffectTarget.PlayerRef(Player.TargetOpponent),
-        origin: LifeLossOrigin = LifeLossOrigin.EFFECT
-    ): Effect = LoseLifeEffect(amount, target, origin)
+        origin: LifeLossOrigin = LifeLossOrigin.EFFECT,
+        storeLostAs: String? = null
+    ): Effect = LoseLifeEffect(amount, target, origin, storeLostAs)
 
     /**
      * Life drain: each player in [from] loses [amount] life, then [to] gains life equal to

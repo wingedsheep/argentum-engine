@@ -38,13 +38,20 @@ data class GainLifeEffect(
 /**
  * Lose life effect.
  * "You lose X life" or "Target player loses X life"
+ *
+ * [storeLostAs] publishes the total life *actually* lost by every player in [target] — after
+ * `ModifyLifeLoss` replacements, and 0 for a player whose loss was prevented or turned into a
+ * gain — as a pipeline number, so a later step of the same resolution can read "the life lost
+ * this way" through `DynamicAmount.VariableReference(storeLostAs)` (Blood Tyrant: "each player
+ * loses 1 life. Put a +1/+1 counter on this creature for each 1 life lost this way").
  */
 @SerialName("LoseLife")
 @Serializable
 data class LoseLifeEffect(
     val amount: DynamicAmount,
     val target: EffectTarget = EffectTarget.PlayerRef(Player.TargetOpponent),
-    val origin: LifeLossOrigin = LifeLossOrigin.EFFECT
+    val origin: LifeLossOrigin = LifeLossOrigin.EFFECT,
+    val storeLostAs: String? = null
 ) : Effect {
     /** Convenience constructor for fixed amounts */
     constructor(amount: Int, target: EffectTarget = EffectTarget.PlayerRef(Player.TargetOpponent))
