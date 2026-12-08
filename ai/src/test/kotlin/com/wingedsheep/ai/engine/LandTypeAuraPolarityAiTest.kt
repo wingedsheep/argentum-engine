@@ -17,7 +17,11 @@ import io.kotest.matchers.shouldBe
  * a curse on what it enchants. Unread, the enchant slot read UNKNOWN and fell back to the removal
  * ranking with a "can't tell if this Aura helps or hurts" gap.
  *
- * The decision it changes: Spreading Seas goes on the opponent's Treetop Village, never on our own land.
+ * Several basic types at once (Lush Growth's "Mountain, Forest, and Plains") tap for several colours
+ * instead — fixing, a gift to the land's controller.
+ *
+ * The decisions it changes: Spreading Seas goes on the opponent's Treetop Village, never on our own
+ * land; Lush Growth goes on our own land.
  */
 class LandTypeAuraPolarityAiTest : ScenarioTestBase() {
     private val runner by lazy { PuzzleRunner(cardRegistry) { scenario() } }
@@ -26,7 +30,7 @@ class LandTypeAuraPolarityAiTest : ScenarioTestBase() {
         val result = runner.run(
             AiPuzzle(
                 id = "land-type-aura", category = PuzzleCategory.NON_CREATURE_VALUATION,
-                expectation = "Put a land-type-setting Aura on the opponent's utility land",
+                expectation = "Aim a land-type-setting Aura at the side it helps",
                 aiSeat = 1, position = position, check = check,
             ),
             AiProfile.LIVE,
@@ -56,6 +60,25 @@ class LandTypeAuraPolarityAiTest : ScenarioTestBase() {
             }) {
                 shouldCast("Spreading Seas")
                 shouldTarget("Treetop Village")
+            }
+        }
+
+        test("an Aura that makes the enchanted land several basic types is a gift to its host") {
+            val aura = cardRegistry.getCard("Lush Growth")!!
+            TargetPolarityAnalyzer.forSpell(aura) shouldBe listOf(TargetPolarity.BENEFICIAL)
+            AiReadingAudit.read(aura).readFully shouldBe true
+        }
+
+        test("Lush Growth goes on our own land, not on the opponent's") {
+            decide({ s ->
+                s.withPlayers()
+                    .withLandsOnBattlefield(1, "Forest", 2)
+                    .withCardInHand(1, "Lush Growth")
+                    .withLandsOnBattlefield(2, "Swamp", 2)
+                    .build()
+            }) {
+                shouldCast("Lush Growth")
+                shouldTarget("Forest")
             }
         }
     }

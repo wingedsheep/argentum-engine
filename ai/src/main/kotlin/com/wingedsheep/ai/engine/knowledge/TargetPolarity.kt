@@ -36,6 +36,7 @@ import com.wingedsheep.sdk.scripting.GrantProtectionFromToGroup
 import com.wingedsheep.sdk.scripting.LoseAllAbilities
 import com.wingedsheep.sdk.scripting.SetEnchantedLandType
 import com.wingedsheep.sdk.scripting.SetEnchantedLandTypeFromChosen
+import com.wingedsheep.sdk.scripting.SetLandTypesForGroup
 import com.wingedsheep.sdk.scripting.CantAttack
 import com.wingedsheep.sdk.scripting.CantAttackOrBlockUnlessPay
 import com.wingedsheep.sdk.scripting.CantBlock
@@ -4208,6 +4209,16 @@ object TargetPolarityAnalyzer {
         // loses its other land types, their colours and its printed abilities (CR 305.7) — colour
         // screw and a stripped utility land on the opponent's side of the table.
         is SetEnchantedLandType, SetEnchantedLandTypeFromChosen -> TargetPolarity.HARMFUL
+        // The same overwrite as a group static on the host ("Enchanted land is a Mountain, Forest,
+        // and Plains", Lush Growth): one type is Spreading Seas' colour screw, but several basic
+        // types tap for several colours — fixing for whoever's land it enchants, a basic only gains.
+        // "Loses all land types" (no types, Lithoform Blight) reads through what else it grants.
+        is SetLandTypesForGroup -> when {
+            !reachesHost(static.filter) || static.landTypes.isEmpty() -> null
+            static.landTypes.size == 1 -> TargetPolarity.HARMFUL
+            static.landTypes.all { it in Subtype.ALL_BASIC_LAND_TYPES } -> TargetPolarity.BENEFICIAL
+            else -> null
+        }
         // "Whenever enchanted land is tapped for mana, its controller adds an additional {G}{G}"
         // (Overgrowth, Wild Growth, Fertile Ground): the bonus goes to the land's controller, so
         // it is ramp for whoever's land it enchants. No filter: it only ever reads the host.
