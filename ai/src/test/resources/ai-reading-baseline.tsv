@@ -1484,6 +1484,7 @@ Banefire
 Baneful Omen
 Banehound
 Baneslayer Angel
+Banewasp Affliction
 Banewhip Punisher
 Banish from Edoras
 Banish into Fable
@@ -4013,6 +4014,7 @@ Corpse Appraiser
 Corpse Blockade
 Corpse Churn
 Corpse Cobble
+Corpse Connoisseur
 Corpse Cur
 Corpse Explosion
 Corpse Harvester
@@ -4168,7 +4170,7 @@ Crazed Goblin
 Crazed Skirge
 Creakwood Safewright
 Creative Outburst
-Creature Bond	polarity: Aura>DealDamageEffect
+Creature Bond
 Creeperhulk
 Creeping Bloodsucker
 Creeping Chill
@@ -4955,6 +4957,7 @@ Demon of Loathing
 Demon's Disciple
 Demon's Due
 Demon's Grasp
+Demon's Herald
 Demon's Horn
 Demonic Appetite
 Demonic Attorney	intent: ForEach>Pipeline(TopOfLibrary→ante)
@@ -5654,6 +5657,7 @@ Dredging Claw
 Dreg Mangler
 Dreg Reaver
 Dreg Recycler
+Dregscape Zombie
 Drey Keeper
 Drider
 Drift of Phantasms
@@ -10120,6 +10124,7 @@ Immolating Glare
 Immolating Souleater
 Immolation
 Immolation Shaman
+Immortal Coil
 Immortal Phoenix
 Immortal Servitude
 Imodane's Recruiter
@@ -13061,6 +13066,7 @@ Miner's Guidewing
 Mines of Moria
 Mineshaft Spider
 Minimus Containment
+Minion Reflector
 Minion of the Mighty
 Minion's Return	polarity: Aura>MoveToZoneEffect
 Minister of Inquiries
@@ -15810,6 +15816,7 @@ Quicksmith Rebel
 Quicksmith Spy
 Quiet Contemplation
 Quiet Purity
+Quietus Spike
 Quill-Blade Laureate
 Quill-Slinger Boggart
 Quilled Charger
@@ -16396,6 +16403,7 @@ Relic Seeker
 Relic Sloth
 Relic Vial
 Relic of Legends
+Relic of Progenitus
 Relic of Sauron
 Relic's Roar	polarity: AddSubtypeEffect; timing: AddSubtypeEffect; timing: BecomeCreatureEffect
 Relief Captain
@@ -16511,6 +16519,7 @@ Resolute Survivors
 Resolute Watchdog
 Resonating Lute
 Resounding Roar
+Resounding Scream
 Resounding Silence
 Resounding Thunder
 Resounding Wave
@@ -17278,6 +17287,7 @@ Salvage Drone
 Salvage Scout
 Salvage Scuttler
 Salvage Slasher
+Salvage Titan
 Salvaged Manaworker
 Salvager of Ruin
 Salvager of Secrets
@@ -18414,6 +18424,7 @@ Sighted-Caste Sorcerer
 Sightless Brawler
 Sightless Ghoul
 Sigil Captain
+Sigil of Distinction
 Sigil of Sleep	polarity: Aura>MoveToZoneEffect
 Sigil of Valor
 Sigil of the Empty Throne
@@ -20530,6 +20541,7 @@ Taoist Mystic
 Tapestry Warden
 Tapestry of the Ages
 Tapping at the Window
+Tar Fiend
 Tar Pitcher
 Tar Snare
 Taranika, Akroan Veteran
@@ -22134,6 +22146,7 @@ Undead Augur
 Undead Butler
 Undead Executioner
 Undead Gladiator
+Undead Leotau
 Undead Minotaur
 Undead Servant
 Undead Slayer
@@ -22552,6 +22565,7 @@ Veil of Assimilation
 Veil of Summer	timing: ForEach>GrantEvasionKeywordEffect; timing: GrantEvasionKeywordEffect
 Veilborn Ghoul
 Veiled Shade
+Vein Drinker
 Vein Ripper
 Veinfire Borderpost
 Veloheart Bike
@@ -22806,6 +22820,7 @@ Visage Bandit
 Visage of Bolas
 Visage of Dread
 Visara the Dreadful
+Viscera Dragger
 Viscera Seer
 Viscerid Deepwalker
 Viscid Lemures
