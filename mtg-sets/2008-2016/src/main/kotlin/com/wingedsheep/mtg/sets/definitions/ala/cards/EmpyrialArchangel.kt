@@ -17,8 +17,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * All damage that would be dealt to you is dealt to this creature instead.
  *
  * The Palisade Giant shape, controller half only: a static [RedirectDamage] to
- * [EffectTarget.Self] for damage to the controller ([Recipient.You]). Redirection keeps the
- * damage's combat status, so combat damage aimed at you lands on the Archangel as combat damage.
+ * [EffectTarget.Self] for damage to the controller ([Recipient.You]).
  */
 val EmpyrialArchangel = card("Empyrial Archangel") {
     manaCost = "{4}{G}{W}{W}{U}"
