@@ -1,1 +1,1 @@
-- #TBD The AI reads an Aura that makes the enchanted land several basic types (Lush Growth) as colour fixing for its own land, not removal.
+- #5113 The AI reads an Aura that makes the enchanted land several basic types (Lush Growth) as colour fixing for its own land, not removal.
