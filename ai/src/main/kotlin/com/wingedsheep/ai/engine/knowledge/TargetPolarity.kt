@@ -3219,6 +3219,10 @@ object TargetPolarityAnalyzer {
         if (animates) readings += TargetPolarity.BENEFICIAL
         for (ability in card.script.triggeredAbilities) readings += hostDamageTriggerReadings(ability)
         for (ability in card.script.triggeredAbilities) readings += hostStepTriggerReadings(ability)
+        // A death drain on the host's controller is a curse when it is the whole Aura (Banewasp
+        // Affliction), and the price of a gift beside one (Impending Doom's "+3/+3 … when enchanted
+        // creature dies, this Aura deals 3 damage to that creature's controller").
+        for (ability in card.script.triggeredAbilities) prices += hostDeathCurseReadings(ability)
         for (ability in card.script.triggeredAbilities) readings += hostTapTriggerReadings(ability)
         for (ability in card.script.triggeredAbilities) readings += hostAttackCopyReadings(ability)
         for (ability in card.script.triggeredAbilities) readings += hostCopySourceReadings(ability)
@@ -3850,6 +3854,28 @@ object TargetPolarityAnalyzer {
                 is GainLifeEffect -> TargetPolarity.BENEFICIAL.takeIf {
                     dealsDamage && leaf.target == EffectTarget.Controller
                 }
+                else -> null
+            }
+        }
+    }
+
+    /**
+     * What an attachment's "when enchanted creature dies" trigger does to the dead host's controller,
+     * named [EffectTarget.ControllerOfTriggeringEntity]: burning or draining that player (Creature
+     * Bond's "this Aura deals damage equal to that creature's toughness to the creature's
+     * controller", Banewasp Affliction's "that creature's controller loses life equal to its
+     * toughness") is a curse on the host's side, so the Aura belongs on an opponent's creature —
+     * unless a gift beside it makes it that gift's price (Impending Doom).
+     */
+    private fun hostDeathCurseReadings(ability: TriggeredAbility): List<TargetPolarity> {
+        if (ability.binding != TriggerBinding.ATTACHED) return emptyList()
+        val dies = ability.trigger as? EventPattern.ZoneChangeEvent ?: return emptyList()
+        if (dies.from != Zone.BATTLEFIELD || dies.to != Zone.GRAVEYARD) return emptyList()
+        val hostController = EffectTarget.ControllerOfTriggeringEntity
+        return EffectWalker.payoffLeaves(ability.effect).mapNotNull { leaf ->
+            when (leaf) {
+                is LoseLifeEffect -> TargetPolarity.HARMFUL.takeIf { leaf.target == hostController }
+                is DealDamageEffect -> TargetPolarity.HARMFUL.takeIf { leaf.target == hostController }
                 else -> null
             }
         }

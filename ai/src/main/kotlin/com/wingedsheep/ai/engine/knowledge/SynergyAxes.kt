@@ -1020,6 +1020,8 @@ object SynergyAxes {
     ): Boolean {
         fun isOpponent(player: Player): Boolean = when (player) {
             in CardIntentAnalyzer.OPPONENT_PLAYERS -> true
+            // "Exile all graveyards" (Relic of Progenitus) takes every opponent's cards along with ours.
+            Player.Each -> true
             Player.You -> youAreAnOpponent
             is Player.ContextPlayer -> requirements.getOrNull(player.index) is TargetOpponent
             is Player.BoundVariable -> requirements.firstOrNull { it.id == player.name } is TargetOpponent

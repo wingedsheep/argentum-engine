@@ -1,0 +1,1 @@
+- #TBD Auras that drain or burn the enchanted creature's controller when it dies (Banewasp Affliction, Creature Bond) go on an opponent's creature, and "exile all graveyards" (Relic of Progenitus) counts as stocking a processor's exile

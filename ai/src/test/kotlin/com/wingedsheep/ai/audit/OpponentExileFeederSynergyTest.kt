@@ -31,6 +31,10 @@ class OpponentExileFeederSynergyTest : FunSpec({
         SynergyAxes.of(named("Shimian Specter")).feeds shouldContain SynergyAxis.OPPONENT_EXILE
     }
 
+    test("exiling every player's graveyard feeds opponent exile") {
+        SynergyAxes.of(named("Relic of Progenitus")).feeds shouldContain SynergyAxis.OPPONENT_EXILE
+    }
+
     test("exiling our own library top feeds nothing of theirs") {
         val ownTop = card("Own Library Exile Probe") {
             manaCost = "{1}"
