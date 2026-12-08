@@ -287,13 +287,13 @@ object SetArchetypes {
                 Archetype("Bant Exalted", listOf(Color.GREEN, Color.WHITE, Color.BLUE),
                     "Exalted creatures like Ethercaste Knight and Sigiled Behemoth power up a lone attacker, while Enlisted Wurm cascades into a second spell. A midrange deck that attacks with one huge creature a turn."),
                 Archetype("Esper Artifacts", listOf(Color.WHITE, Color.BLUE, Color.BLACK),
-                    "Evasive artifact creatures and Thopter Foundry's fliers hold the skies while Etherwrought Page drains every turn and Architects of Will digs for answers. A patient control deck that wins in the air."),
+                    "Evasive artifact creatures and Thopter Foundry's fliers hold the skies while Etherwrought Page gains life or drains a little every upkeep and Architects of Will digs for answers. A patient control deck that wins in the air."),
                 Archetype("Grixis Control", listOf(Color.BLUE, Color.BLACK, Color.RED),
-                    "Slave of Bolas, Bituminous Blast and Anathemancer clear the board while Illusory Demon and Kathari Remnant hold the skies and Drastic Revelation refills the hand. A removal-heavy control deck that wins with fliers."),
+                    "Slave of Bolas, Bituminous Blast and Terminate clear the board while Illusory Demon and Kathari Remnant hold the skies and Drastic Revelation refills the hand. A removal-heavy control deck that wins with fliers."),
                 Archetype("Jund Cascade", listOf(Color.BLACK, Color.RED, Color.GREEN),
-                    "Cascade spells like Bloodbraid Elf hand out a free spell, and devour creatures like Marrow Chomper and Dragon Broodmother eat spare bodies to grow. An aggressive midrange deck that wins on raw card advantage."),
+                    "Cascade spells like Bloodbraid Elf hand out a free spell, devour creatures like Marrow Chomper eat spare bodies to grow, and Dragon Broodmother makes Dragons that devour too. An aggressive midrange deck that wins on raw card advantage."),
                 Archetype("Naya Giants", listOf(Color.RED, Color.GREEN, Color.WHITE),
-                    "Big ground creatures like Valley Rannet and Enlisted Wurm, with Behemoth Sledge and Gloryscale Viashino turning every multicolored spell into a bigger attack. A stompy deck that wins on the ground."),
+                    "Big ground creatures like Valley Rannet and Enlisted Wurm, with Gloryscale Viashino turning every multicolored spell into a bigger attack and Behemoth Sledge adding lifelink and trample. A stompy deck that wins on the ground."),
             )
         ),
         "FRF" to SetSynergies(

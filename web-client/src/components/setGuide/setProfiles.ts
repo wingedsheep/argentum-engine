@@ -455,7 +455,7 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
   ARB: {
     tagline: 'Every card is gold. Cascade hands out free spells, shard decks of three colours fight over the same packs, and games swing on who lands the bigger two-for-one.',
     setting: 'Alara, where five shards of one broken plane have crashed back together and Nicol Bolas is pulling the strings.',
-    gameplay: 'With no mono-coloured cards, every pick commits you to a pair, and most decks settle into one of the five shards with a light splash. Borderposts, landcyclers and cycling keep three colours running smoothly. Cascade creatures like Bloodbraid Elf and Enlisted Wurm cast a second spell for free, so midrange boards fill fast and card advantage decides most games. Removal is plentiful but expensive (Terminate, Bituminous Blast, Zealous Persecution), and fliers and exalted attackers break the ground stalls.',
+    gameplay: 'With no mono-coloured cards, every pick commits you to a pair, and most decks settle into one of the five shards with a light splash. Borderposts, landcyclers and cycling keep three colours running smoothly. Cascade creatures like Bloodbraid Elf and Enlisted Wurm cast a second spell for free, so midrange boards fill fast and card advantage decides most games. Removal is plentiful and cheap (Terminate, Zealous Persecution), and Bituminous Blast cascades into a two-for-one, and fliers and exalted attackers break the ground stalls.',
     tips: [
       'Commit to a shard early: every card is gold, so a late colour switch costs far more than in a normal set.',
       'Cascade is card advantage on a stick; prefer cheap spells in a cascade deck so the free spell is never a blank.',
