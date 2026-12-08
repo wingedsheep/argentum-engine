@@ -251,8 +251,12 @@ object PermanentEntryReplacements {
         zones: com.wingedsheep.engine.handlers.effects.ZoneTransitionService,
         controllerId: EntityId,
         sacrificed: List<EntityId>,
-    ): Pair<GameState, List<GameEvent>> {
-        if (sacrificed.isEmpty()) return state to emptyList()
+    ): DevourSacrifice {
+        if (sacrificed.isEmpty()) return DevourSacrifice(state, emptyList(), emptyList())
+        // What it devoured, as each last existed on the battlefield (CR 608.2h) — so "if it devoured
+        // a Goblin" reads the creature types the sacrificed permanents had, not their graveyard cards.
+        val devoured = com.wingedsheep.engine.state.components.stack
+            .captureEntitySnapshots(sacrificed, state)
         val events = mutableListOf<GameEvent>()
         val names = sacrificed.map { id ->
             state.getEntity(id)?.get<CardComponent>()?.name ?: "Unknown"
@@ -265,8 +269,15 @@ object PermanentEntryReplacements {
             newState = result.state
             events.addAll(result.events)
         }
-        return newState to events
+        return DevourSacrifice(newState, events, devoured)
     }
+
+    /** The result of a devour sacrifice: the state after it, its events, and what was devoured. */
+    data class DevourSacrifice(
+        val state: GameState,
+        val events: List<GameEvent>,
+        val devoured: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot>,
+    )
 
     fun onEnterRunEffectFor(cardDef: CardDefinition?): OnEnterRun? =
         cardDef?.script?.replacementEffects

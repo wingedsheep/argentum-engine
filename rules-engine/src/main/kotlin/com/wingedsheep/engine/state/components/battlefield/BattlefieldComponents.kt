@@ -2002,14 +2002,19 @@ data class CastFromTopOfLibraryUsesThisTurnComponent(
 ) : Component
 
 /**
- * How many permanents this permanent devoured as it entered (CR 702.82b: "the number of creatures
- * the permanent devoured" is the number sacrificed this way) — read by
- * [com.wingedsheep.sdk.scripting.values.EntityNumericProperty.DevouredCount] for Marrow Chomper's
- * "you gain 2 life for each creature it devoured". Absent means it devoured nothing.
+ * The permanents this permanent devoured as it entered (CR 702.82b: "the number of creatures the
+ * permanent devoured" is the number sacrificed this way), each as it last existed on the
+ * battlefield — read by [com.wingedsheep.sdk.scripting.values.EntityNumericProperty.DevouredCount]
+ * for Marrow Chomper's "you gain 2 life for each creature it devoured", and through its filter for
+ * Voracious Dragon's "twice the number of Goblins it devoured". Absent means it devoured nothing.
  *
  * A fact about this object only: stripped when it leaves the battlefield and re-enters as a new
  * object (CR 400.7), but re-attached off the battlefield as last-known information so an enters
  * trigger that resolves after its source died still reads the count (CR 608.2h).
  */
 @Serializable
-data class DevouredComponent(val count: Int) : Component
+data class DevouredComponent(
+    val devoured: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot>,
+) : Component {
+    val count: Int get() = devoured.size
+}

@@ -415,17 +415,17 @@ class CreateTokenExecutor(
             // diverted elsewhere, since devour only replaces entering the battlefield. A pick that
             // has left or changed control since the question devours nothing.
             val picked = devourPicks?.getOrNull(indexInBatch).orEmpty()
-            val devoured = if (devour == null || picked.isEmpty()) 0 else {
+            val devoured = if (devour == null || picked.isEmpty()) emptyList() else {
                 val stillThere = PermanentEntryReplacements.devourSacrificeCandidates(
                     newState, tokenControllerId, devour, enteringId = tokenId, predicateEvaluator = amountEvaluator.predicates
                 ).toSet()
                 val sacrificed = picked.filter { it in stillThere }
-                val (afterSacrifice, sacrificeEvents) = PermanentEntryReplacements.sacrificeForDevour(
+                val sacrifice = PermanentEntryReplacements.sacrificeForDevour(
                     newState, devourZones, tokenControllerId, sacrificed
                 )
-                newState = afterSacrifice
-                devourSacrificeEvents.addAll(sacrificeEvents)
-                sacrificed.size
+                newState = sacrifice.state
+                devourSacrificeEvents.addAll(sacrifice.events)
+                sacrifice.devoured
             }
             // A planeswalker or battle now being attacked is stamped as such (CR 506.4).
             if (defenderId != null) {
@@ -450,12 +450,12 @@ class CreateTokenExecutor(
             )
             // Devour's counters: multiplier × what this token sacrificed as it entered, placed
             // through the enters-with path so Hardened Scales and the counter trackers apply.
-            if (devour != null && devoured > 0) {
+            if (devour != null && devoured.isNotEmpty()) {
                 newState = newState.updateEntity(tokenId) {
                     it.with(com.wingedsheep.engine.state.components.battlefield.DevouredComponent(devoured))
                 }
                 val (devourState, events) = EntersWithReplacements.placeEntryCounters(
-                    newState, tokenId, devour.counterType, devoured * devour.multiplier, tokenControllerId, tokenName,
+                    newState, tokenId, devour.counterType, devoured.size * devour.multiplier, tokenControllerId, tokenName,
                     predicateEvaluator = amountEvaluator.predicates, replacementSourceState = state
                 )
                 newState = devourState

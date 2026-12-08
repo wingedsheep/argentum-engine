@@ -2045,10 +2045,18 @@ class DynamicAmountEvaluator(
                     ?.value ?: 0
 
             // How many it devoured as it entered (CR 702.82b); per-object state, LKI off the battlefield.
-            is EntityNumericProperty.DevouredCount ->
-                state.getEntity(entityId)
+            // A filter is matched against each devoured permanent as it last existed (CR 608.2h).
+            is EntityNumericProperty.DevouredCount -> {
+                val devoured = state.getEntity(entityId)
                     ?.get<com.wingedsheep.engine.state.components.battlefield.DevouredComponent>()
-                    ?.count ?: 0
+                    ?.devoured.orEmpty()
+                val filter = property.filter
+                if (filter == null) devoured.size
+                else {
+                    val predicateContext = PredicateContext.fromEffectContext(context)
+                    devoured.count { predicateEvaluator.matchesSnapshot(state, it, filter, predicateContext) }
+                }
+            }
 
             is EntityNumericProperty.AttachmentCount -> {
                 val attachedIds = state.getEntity(entityId)?.get<AttachmentsComponent>()?.attachedIds ?: emptyList()
