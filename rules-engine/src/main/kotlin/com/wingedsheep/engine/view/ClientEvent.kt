@@ -500,6 +500,22 @@ sealed interface ClientEvent {
         }
     ) : ClientEvent
 
+    /** A player paid to stop a delayed triggered ability before it triggered (CR 116.2c, Quenchable Fire). */
+    @Serializable
+    @SerialName("delayedTriggerStopped")
+    data class DelayedTriggerStopped(
+        val playerId: EntityId,
+        val sourceId: EntityId,
+        val sourceName: String,
+        val cost: String,
+        val isYours: Boolean? = null,
+        override val description: String = when (isYours) {
+            true -> "You paid $cost to stop $sourceName's delayed trigger"
+            false -> "Opponent paid $cost to stop $sourceName's delayed trigger"
+            null -> "A player paid $cost to stop $sourceName's delayed trigger"
+        }
+    ) : ClientEvent
+
     /** A creature became renowned (CR 702.112b) — its renown payoffs are now switched on. */
     @Serializable
     @SerialName("permanentRenowned")
@@ -1528,6 +1544,14 @@ object ClientEventTransformer {
             )
 
             is StaticEffectIgnoredEvent -> ClientEvent.StaticEffectIgnored(
+                playerId = event.playerId,
+                sourceId = event.sourceId,
+                sourceName = event.sourceName,
+                cost = event.cost,
+                isYours = event.playerId == viewingPlayerId
+            )
+
+            is DelayedTriggerStoppedEvent -> ClientEvent.DelayedTriggerStopped(
                 playerId = event.playerId,
                 sourceId = event.sourceId,
                 sourceName = event.sourceName,

@@ -137,6 +137,16 @@ data class DelayedTriggeredAbility(
      * Handed to the firing trigger as [TriggerContext.capturedEntitySnapshots].
      */
     val capturedEntitySnapshots: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot> = emptyList(),
+    /**
+     * The CR 116.2c stop cost, baked from
+     * [com.wingedsheep.sdk.scripting.effects.CreateDelayedTriggerEffect.stopCost]: [stopPayerId] may
+     * pay it, while this trigger is still waiting, to remove it (Quenchable Fire's {U}). Null when
+     * nobody can stop it. [stopPayerId] is a player, or a permanent whose current controller pays
+     * ([stopPayerObject] pins that object, CR 400.7) — see [stopPayerFor].
+     */
+    val stopCost: com.wingedsheep.sdk.core.ManaCost? = null,
+    val stopPayerId: EntityId? = null,
+    val stopPayerObject: com.wingedsheep.engine.state.ObjectRef? = null,
     val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment()
 )
 
@@ -152,4 +162,19 @@ fun DelayedTriggeredAbility.carriedPipelineFor(state: com.wingedsheep.engine.sta
             bindings.filter { b -> b.objectRef?.let { state.isCurrentObject(it) } == true }.map { it.entityId }
         }
     )
+}
+
+/**
+ * The player who may pay this delayed trigger's [DelayedTriggeredAbility.stopCost] now (CR 116.2c),
+ * or null when nobody can: no stop cost, or the payer named a permanent that is no longer the same
+ * object on the battlefield. A permanent's payer is its *current* controller ("that planeswalker's
+ * controller").
+ */
+fun DelayedTriggeredAbility.stopPayerFor(state: com.wingedsheep.engine.state.GameState): EntityId? {
+    if (stopCost == null) return null
+    val named = stopPayerId ?: return null
+    if (named in state.turnOrder) return named
+    if (stopPayerObject?.let(state::isCurrentObject) != true) return null
+    if (named !in state.getBattlefield()) return null
+    return state.projectedState.getController(named)
 }

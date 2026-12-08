@@ -11380,6 +11380,18 @@ Dominant back faces that "stay" instead self-exile on their final chapter, dodgi
     chapter III, Fatal Fissure); the list carries the rest for a trigger that targets more than once
     — Feral Encounter's "target creature you control deals damage equal to its power to up to one
     target creature you don't control", where the *spell* takes no targets at all.
+  - `stopCost: DelayedTriggerStopCost(cost, payer)` — "… unless [payer] pays [cost] before that
+    step": the CR 116.2c special action. `payer` is baked at scheduling; a player names that player,
+    a permanent names whoever controls it when the action is taken (nobody once that object has
+    left the battlefield). While the trigger waits, the payer is offered a `StopDelayedTrigger`
+    legal action any time they have priority (listed unaffordable without the mana); paying spends
+    `cost` without using the stack, keeps their priority, and removes the trigger — so it is taken
+    at most once, and once the trigger has triggered there is nothing to pay for. **Quenchable
+    Fire**: `val v = target(Targets.PlayerOrPlaneswalker); DealDamage(3, v) then
+    CreateDelayedTrigger(step = UPKEEP, fireOnPlayer = PlayerRef(You), timing = NEXT_TURN, effect =
+    DealDamage(3, v), stopCost = DelayedTriggerStopCost(ManaCost.parse("{U}"), payer = v))`. Not a
+    "pay or suffer" choice made as the trigger resolves (Nafs Asp's `PayOrSuffer`): the payment
+    happens before, at the payer's chosen moment.
   - `repeatAtEachMatchingStep = true` keeps a step-based delayed trigger resident after it fires,
     repeating at every matching step until `expiry` removes it. The default is `false`, preserving
     the one-shot "at the beginning of the next ..." shape. Pair with

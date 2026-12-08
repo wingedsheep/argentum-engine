@@ -1,0 +1,1 @@
+- #<pr> The AI counts a waiting "next upkeep/draw step" burn or life loss (Quenchable Fire, Nafs Asp) as life already lost, so it pays to stop one (CR 116.2c) and credits its own.

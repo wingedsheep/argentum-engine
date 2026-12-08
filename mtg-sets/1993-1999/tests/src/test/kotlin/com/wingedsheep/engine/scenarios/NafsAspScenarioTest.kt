@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.DeclareAttackers
+import com.wingedsheep.engine.core.StopDelayedTrigger
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
@@ -16,7 +17,7 @@ import io.kotest.matchers.shouldBe
  * Covers the new [com.wingedsheep.sdk.scripting.effects.CreateDelayedTriggerEffect.fireOnPlayer]
  * axis end-to-end: the damaged player is captured at schedule time, the delayed trigger
  * is gated to fire only on *that* player's draw step (not Nafs Asp's controller's), and
- * the pay-or-suffer decision is presented to the damaged player.
+ * only the damaged player may pay {1} (a CR 116.2c special action) to stop it before it triggers.
  */
 class NafsAspScenarioTest : ScenarioTestBase() {
 
@@ -64,7 +65,7 @@ class NafsAspScenarioTest : ScenarioTestBase() {
                 withClue("Player1's life must not move — target is the damaged player, not the controller") {
                     game.getLifeTotal(1) shouldBe p1LifeBefore
                 }
-                withClue("Player2 has no mana sources, so the delayed trigger's pay-or-suffer auto-suffers") {
+                withClue("Player2 couldn't pay {1}, so the bite lands") {
                     game.getLifeTotal(2) shouldBe lifeAfterCombat - 1
                 }
                 withClue("The delayed trigger fires only once") {
@@ -100,7 +101,7 @@ class NafsAspScenarioTest : ScenarioTestBase() {
                     game.state.delayedTriggers.size shouldBe 1
                 }
 
-                // Advance one more step to DRAW — trigger fires and suffer auto-resolves.
+                // Advance one more step to DRAW — the trigger fires and resolves.
                 game.passUntilPhase(Phase.BEGINNING, Step.DRAW)
                 game.resolveStack()
 
@@ -110,12 +111,10 @@ class NafsAspScenarioTest : ScenarioTestBase() {
                 }
             }
 
-            test("damaged player loses 1 life when they CAN pay but decline (regression: trigger context survives the YesNo continuation)") {
+            test("the damaged player may pay {1} during their upkeep, as a special action, to stop the bite") {
                 val builder = scenario()
                     .withPlayers("Player1", "Player2")
                     .withCardOnBattlefield(1, "Nafs Asp")
-                    // Untapped Forest on P2 so ManaSolver.canPay({1}) returns true and the
-                    // YesNoDecision is actually presented (rather than the auto-suffer shortcut).
                     .withCardOnBattlefield(2, "Forest")
                     .withActivePlayer(1)
                 repeat(5) {
@@ -128,31 +127,54 @@ class NafsAspScenarioTest : ScenarioTestBase() {
                 game.declareAttackers(mapOf("Nafs Asp" to 2)).error shouldBe null
                 game.passUntilPhase(Phase.COMBAT, Step.END_COMBAT)
                 game.resolveStack()
-
                 val lifeAfterCombat = game.getLifeTotal(2)
 
-                // Advance into P2's draw step. The trigger resolves and presents a YesNo
-                // decision to P2 ("Pay {1} or accept consequence?"). resolveStack stops on
-                // the pending decision rather than auto-answering.
-                game.passUntilPhase(Phase.BEGINNING, Step.DRAW)
-                game.resolveStack()
-
-                withClue("Trigger resolved → P2 sees the pay-or-suffer decision") {
-                    game.hasPendingDecision() shouldBe true
+                withClue("Nafs Asp's controller is never offered the payment") {
+                    game.getLegalActions(1).none { it.action is StopDelayedTrigger } shouldBe true
                 }
 
-                // P2 declines to pay {1}. The suffer (LoseLife on the triggering player)
-                // must fire — regression for the bug where the continuation rebuilt
-                // EffectContext without triggeringPlayerId, fizzling the LoseLife.
-                game.answerYesNo(false)
-                game.resolveStack()
+                // "People commonly pay during upkeep" (2004 ruling).
+                game.passUntilPhase(Phase.BEGINNING, Step.UPKEEP)
+                game.state.priorityPlayerId shouldBe game.player2Id
+                val offer = game.getLegalActions(2).single { it.action is StopDelayedTrigger }
+                offer.description shouldBe "Pay {1}: stop Nafs Asp's delayed trigger"
+                game.execute(offer.action).error shouldBe null
 
-                withClue("P2 declined to pay {1}, so the suffer's LoseLife on the triggering player resolves and drops life by 1") {
-                    game.getLifeTotal(2) shouldBe lifeAfterCombat - 1
-                }
-                withClue("Trigger fully consumed; no further bite scheduled") {
+                withClue("Paid: the delayed trigger is gone") {
                     game.state.delayedTriggers.size shouldBe 0
                 }
+                game.passUntilPhase(Phase.BEGINNING, Step.DRAW)
+                game.resolveStack()
+                withClue("No bite at the draw step") {
+                    game.getLifeTotal(2) shouldBe lifeAfterCombat
+                }
+            }
+
+            test("with the mana open but not paid before the draw step, the bite lands and can no longer be paid off") {
+                val builder = scenario()
+                    .withPlayers("Player1", "Player2")
+                    .withCardOnBattlefield(1, "Nafs Asp")
+                    .withCardOnBattlefield(2, "Forest")
+                    .withActivePlayer(1)
+                repeat(5) {
+                    builder.withCardInLibrary(1, "Mountain")
+                    builder.withCardInLibrary(2, "Forest")
+                }
+                val game = builder.build()
+
+                game.passUntilPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
+                game.declareAttackers(mapOf("Nafs Asp" to 2)).error shouldBe null
+                game.passUntilPhase(Phase.COMBAT, Step.END_COMBAT)
+                game.resolveStack()
+                val lifeAfterCombat = game.getLifeTotal(2)
+
+                game.passUntilPhase(Phase.BEGINNING, Step.DRAW)
+                withClue("Triggered: nothing left to pay for") {
+                    game.state.delayedTriggers.size shouldBe 0
+                    game.getLegalActions(2).none { it.action is StopDelayedTrigger } shouldBe true
+                }
+                game.resolveStack()
+                game.getLifeTotal(2) shouldBe lifeAfterCombat - 1
             }
 
             test("damaging a player twice schedules two bites that both resolve on their next draw step (ruling: pay or suffer twice)") {
@@ -195,7 +217,7 @@ class NafsAspScenarioTest : ScenarioTestBase() {
                 }
 
                 // Advance to P2's draw step: both bites fire and, with no mana to pay {1},
-                // both auto-suffer — P2 loses 1 life per bite.
+                // P2 loses 1 life per bite.
                 game.passUntilPhase(Phase.BEGINNING, Step.DRAW)
                 game.resolveStack()
 

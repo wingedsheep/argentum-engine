@@ -26,6 +26,7 @@ import com.wingedsheep.sdk.scripting.effects.CreateTokenEffect
 import com.wingedsheep.sdk.scripting.effects.DelayedTriggerExpiry
 import com.wingedsheep.sdk.scripting.effects.DelayedTriggerTiming
 import com.wingedsheep.sdk.scripting.effects.DealDamagePerEntityInZoneEffect
+import com.wingedsheep.sdk.scripting.effects.DealDamageEffect
 import com.wingedsheep.sdk.scripting.effects.DrawCardsEffect
 import com.wingedsheep.sdk.scripting.effects.DrawUpToEffect
 import com.wingedsheep.sdk.scripting.references.Player
@@ -116,7 +117,8 @@ class CreateDelayedTriggerExecutor(
             )
         ) else context
         val resolvedEffect = resolveContextTargets(effect.effect, bakingContext, state, bound, snapshots,
-            lateBoundTriggering = effect.trigger != null || effect.watchedTarget != null || effect.fireOnPlayer != null)
+            lateBoundTriggering = effect.trigger != null || effect.watchedTarget != null || effect.fireOnPlayer != null,
+            ownTargets = effect.targetRequirement != null)
 
         // Bake any chosen-value references in the trigger's filter into concrete predicates.
         // Long List of the Ents (LTR) needs "when you cast a creature spell of the type just
@@ -227,6 +229,14 @@ class CreateDelayedTriggerExecutor(
             resolved
         }
 
+        // CR 116.2c: who may pay to stop this trigger — "that player or that planeswalker's
+        // controller". Baked now, while the creating context still knows the target; a permanent
+        // is pinned as the object it is now, and its controller is read when the action is taken.
+        val stopPayerId = effect.stopCost?.let { stop ->
+            context.resolvePlayerTarget(stop.payer, state) ?: context.resolveTarget(stop.payer)
+        }
+        val stopPayerObject = stopPayerId?.takeIf { it !in state.turnOrder }?.let(state::objectRef)
+
         val (delayedTriggerId, stateWithRoutingId) = state.newRoutingId()
         val delayedTrigger = DelayedTriggeredAbility(
             id = delayedTriggerId,
@@ -262,6 +272,9 @@ class CreateDelayedTriggerExecutor(
             additionalTargetRequirements = effect.additionalTargetRequirements,
             fireOnPlayerId = fireOnPlayerId,
             capturedEntitySnapshots = snapshots.toList(),
+            stopCost = stopPayerId?.let { effect.stopCost?.cost },
+            stopPayerId = stopPayerId,
+            stopPayerObject = stopPayerObject,
             carriedCollections = effect.carryCollections.associateWith { name ->
                 (context.pipeline.storedCollections[name] ?: emptyList()).map { id ->
                     CapturedObjectBinding(id, state.objectRef(id))
@@ -582,6 +595,7 @@ class CreateDelayedTriggerExecutor(
         bound: MutableList<CapturedObjectBinding>,
         snapshots: MutableList<EntitySnapshot>,
         lateBoundTriggering: Boolean,
+        ownTargets: Boolean,
     ): Effect {
         return when (effect) {
             is MoveToZoneEffect -> {
@@ -741,6 +755,19 @@ class CreateDelayedTriggerExecutor(
             }
             // "Its controller may draw up to two cards at the beginning of the next turn's upkeep"
             // (Arcane Denial): the drawing player is named through this resolution's targets.
+            // "It deals an additional 3 damage to that player or planeswalker at the beginning of
+            // your next upkeep" (Quenchable Fire): the chosen target is gone with the spell's
+            // context by then. A permanent is bound to the object it is now (CR 400.7). A delayed
+            // trigger that chooses its own targets as it fires names those instead ([ownTargets]).
+            is DealDamageEffect -> {
+                val chosen = !ownTargets && (effect.target is EffectTarget.ContextTarget ||
+                    effect.target is EffectTarget.BoundVariable || effect.target is EffectTarget.PipelineTarget)
+                val resolvedId = if (chosen) bakedId(effect.target, context) else null
+                if (resolvedId != null) {
+                    bind(resolvedId, state, bound)
+                    effect.copy(target = EffectTarget.SpecificEntity(resolvedId))
+                } else effect
+            }
             is DrawCardsEffect -> {
                 val target = bakedPlayer(effect.target, context, state)
                 if (target !== effect.target) effect.copy(target = target) else effect
@@ -750,7 +777,7 @@ class CreateDelayedTriggerExecutor(
                 if (target !== effect.target) effect.copy(target = target) else effect
             }
             is CompositeEffect -> effect.copy(
-                effects = effect.effects.map { resolveContextTargets(it, context, state, bound, snapshots, lateBoundTriggering) }
+                effects = effect.effects.map { resolveContextTargets(it, context, state, bound, snapshots, lateBoundTriggering, ownTargets) }
             )
             // "Flip a coin at the beginning of the next end step. If you lose the flip, sacrifice
             // that creature" (Goblin Kites) — the flip happens when the delayed trigger fires, but
@@ -758,17 +785,17 @@ class CreateDelayedTriggerExecutor(
             // effect gets. Without this the branch keeps an unresolvable ContextTarget and does
             // nothing when the trigger resolves.
             is FlipCoinEffect -> effect.copy(
-                wonEffect = effect.wonEffect?.let { resolveContextTargets(it, context, state, bound, snapshots, lateBoundTriggering) },
-                lostEffect = effect.lostEffect?.let { resolveContextTargets(it, context, state, bound, snapshots, lateBoundTriggering) },
+                wonEffect = effect.wonEffect?.let { resolveContextTargets(it, context, state, bound, snapshots, lateBoundTriggering, ownTargets) },
+                lostEffect = effect.lostEffect?.let { resolveContextTargets(it, context, state, bound, snapshots, lateBoundTriggering, ownTargets) },
             )
             // Every gate kind — "you may", "if [condition]", "you may pay … if you do", "[action].
             // If you do", … — is resolved when the delayed trigger fires, but the objects its
             // branches name were chosen now. Bake both branches and any effect the gate itself
             // carries (a MayPay cost, a DoAction action), whatever the gate kind.
             is GatedEffect -> {
-                val gate = resolveGateContextTargets(effect.gate, context, state, bound, snapshots, lateBoundTriggering)
-                val then = resolveContextTargets(effect.then, context, state, bound, snapshots, lateBoundTriggering)
-                val otherwise = effect.otherwise?.let { resolveContextTargets(it, context, state, bound, snapshots, lateBoundTriggering) }
+                val gate = resolveGateContextTargets(effect.gate, context, state, bound, snapshots, lateBoundTriggering, ownTargets)
+                val then = resolveContextTargets(effect.then, context, state, bound, snapshots, lateBoundTriggering, ownTargets)
+                val otherwise = effect.otherwise?.let { resolveContextTargets(it, context, state, bound, snapshots, lateBoundTriggering, ownTargets) }
                 if (gate !== effect.gate || then !== effect.then || otherwise !== effect.otherwise) {
                     effect.copy(gate = gate, then = then, otherwise = otherwise)
                 } else effect
@@ -788,14 +815,15 @@ class CreateDelayedTriggerExecutor(
         bound: MutableList<CapturedObjectBinding>,
         snapshots: MutableList<EntitySnapshot>,
         lateBoundTriggering: Boolean,
+        ownTargets: Boolean,
     ): Gate =
         when (gate) {
             is Gate.MayPay -> {
-                val cost = resolveContextTargets(gate.cost, context, state, bound, snapshots, lateBoundTriggering)
+                val cost = resolveContextTargets(gate.cost, context, state, bound, snapshots, lateBoundTriggering, ownTargets)
                 if (cost !== gate.cost) gate.copy(cost = cost) else gate
             }
             is Gate.DoAction -> {
-                val action = resolveContextTargets(gate.action, context, state, bound, snapshots, lateBoundTriggering)
+                val action = resolveContextTargets(gate.action, context, state, bound, snapshots, lateBoundTriggering, ownTargets)
                 if (action !== gate.action) gate.copy(action = action) else gate
             }
             is Gate.MayDecide,

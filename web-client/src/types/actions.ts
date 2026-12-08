@@ -33,6 +33,7 @@ export type GameAction =
   | ConcedeAction
   | UnlockRoomDoorAction
   | IgnoreStaticEffectAction
+  | StopDelayedTriggerAction
 
 // =============================================================================
 // Priority Actions
@@ -486,6 +487,14 @@ export interface IgnoreStaticEffectAction {
   readonly type: 'IgnoreStaticEffect'
   readonly playerId: EntityId
   readonly sourceId: EntityId
+  readonly paymentStrategy?: PaymentStrategy
+}
+
+/** Pay a waiting delayed trigger's stop cost so it never triggers (CR 116.2c, Quenchable Fire). */
+export interface StopDelayedTriggerAction {
+  readonly type: 'StopDelayedTrigger'
+  readonly playerId: EntityId
+  readonly delayedTriggerId: string
   readonly paymentStrategy?: PaymentStrategy
 }
 

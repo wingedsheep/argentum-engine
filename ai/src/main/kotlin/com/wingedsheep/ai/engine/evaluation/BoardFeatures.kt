@@ -36,7 +36,10 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.CardsInZonesCantBeTargeted
 import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.sdk.scripting.predicates.StatePredicate
+import com.wingedsheep.sdk.scripting.effects.DealDamageEffect
 import com.wingedsheep.sdk.scripting.effects.DrawCardsEffect
+import com.wingedsheep.sdk.scripting.effects.LoseLifeEffect
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
@@ -62,8 +65,15 @@ object LifeDifferential : BoardFeature {
         }
     }
 
-    private fun sideLifeValue(state: GameState, side: List<EntityId>): Double =
-        state.lifePoolsOf(side).sumOf { lifeValue(it) }
+    private fun sideLifeValue(state: GameState, side: List<EntityId>): Double {
+        val pools = state.lifePoolsOf(side)
+        if (state.delayedTriggers.isEmpty()) return pools.sumOf { lifeValue(it) }
+        // A waiting step-based burn or drain is life already spent: the step will come. Pricing it
+        // here is what makes paying to stop one (CR 116.2c — Quenchable Fire's {U}) read as worth
+        // the mana, and what credits the caster with the second half of the spell.
+        val pending = side.sumOf { pendingDelayedLifeLoss(state, it) }
+        return if (pools.size == 1) lifeValue(pools[0] - pending) else pools.sumOf { lifeValue(it) } - pending
+    }
 
     /**
      * Public so a consumer that wants to price *anticipated* life loss can charge it at exactly
@@ -2090,3 +2100,27 @@ class OneShotMana(private val intents: IntentCatalog) : BoardFeature {
         }
     }
 }
+
+/**
+ * Life [playerId] is already owed to a waiting step-based delayed trigger — "it deals an additional
+ * 3 damage to that player at the beginning of your next upkeep" (Quenchable Fire), "that player
+ * loses 1 life at the beginning of their next draw step" (Nafs Asp). Fixed amounts only, aimed at
+ * the player by a baked id or as the player the trigger fires for. An event-based one may never fire,
+ * so it is not counted.
+ */
+internal fun pendingDelayedLifeLoss(state: GameState, playerId: EntityId): Int =
+    state.delayedTriggers.sumOf { delayed ->
+        if (delayed.fireAtStep == null) return@sumOf 0
+        fun aimsAtPlayer(target: EffectTarget): Boolean = when (target) {
+            is EffectTarget.SpecificEntity -> target.entityId == playerId
+            EffectTarget.PlayerRef(Player.TriggeringPlayer) -> delayed.fireOnPlayerId == playerId
+            else -> false
+        }
+        EffectWalker.payoffLeaves(delayed.effect).sumOf { leaf ->
+            when (leaf) {
+                is DealDamageEffect -> if (aimsAtPlayer(leaf.target)) (leaf.amount as? DynamicAmount.Fixed)?.amount ?: 0 else 0
+                is LoseLifeEffect -> if (aimsAtPlayer(leaf.target)) (leaf.amount as? DynamicAmount.Fixed)?.amount ?: 0 else 0
+                else -> 0
+            }
+        }
+    }

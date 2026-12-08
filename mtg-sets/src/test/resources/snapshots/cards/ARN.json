@@ -3174,26 +3174,12 @@
                     "type": "CreateDelayedTrigger",
                     "step": "DRAW",
                     "effect": {
-                        "type": "PayOrSuffer",
-                        "cost": {
-                            "type": "PayAtom",
-                            "atom": {
-                                "type": "AtomMana",
-                                "cost": "{1}"
-                            }
+                        "type": "LoseLife",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 1
                         },
-                        "suffer": {
-                            "type": "LoseLife",
-                            "amount": {
-                                "type": "Fixed",
-                                "amount": 1
-                            },
-                            "target": {
-                                "type": "PlayerRef",
-                                "player": "TriggeringPlayer"
-                            }
-                        },
-                        "player": {
+                        "target": {
                             "type": "PlayerRef",
                             "player": "TriggeringPlayer"
                         }
@@ -3201,6 +3187,13 @@
                     "fireOnPlayer": {
                         "type": "PlayerRef",
                         "player": "TriggeringPlayer"
+                    },
+                    "stopCost": {
+                        "cost": "{1}",
+                        "payer": {
+                            "type": "PlayerRef",
+                            "player": "TriggeringPlayer"
+                        }
                     }
                 }
             }
