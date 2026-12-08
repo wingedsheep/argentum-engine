@@ -21,6 +21,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  */
 val SalvageSlasher = card("Salvage Slasher") {
     manaCost = "{1}{B}"
+    colorIdentity = "B"
     typeLine = "Artifact Creature — Human Rogue"
     power = 1
     toughness = 1

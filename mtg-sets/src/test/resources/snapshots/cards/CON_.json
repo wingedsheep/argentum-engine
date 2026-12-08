@@ -4369,7 +4369,10 @@
         "artist": "Anthony Francisco",
         "flavorText": "Esper artificers never imagined that one day their scraps would be pressed against their soft and fragile throats.",
         "imageUri": "https://cards.scryfall.io/normal/front/0/9/095b0fd1-7445-4dba-bb90-ddd5f5ee8573.jpg?1783942482"
-    }
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
 }
 
 // Scarland Thrinax
