@@ -118,7 +118,7 @@ class CreateDelayedTriggerExecutor(
         ) else context
         val resolvedEffect = resolveContextTargets(effect.effect, bakingContext, state, bound, snapshots,
             lateBoundTriggering = effect.trigger != null || effect.watchedTarget != null || effect.fireOnPlayer != null,
-            ownTargets = effect.targetRequirement != null)
+            ownTargets = effect.targetRequirement != null || effect.additionalTargetRequirements.isNotEmpty())
 
         // Bake any chosen-value references in the trigger's filter into concrete predicates.
         // Long List of the Ents (LTR) needs "when you cast a creature spell of the type just

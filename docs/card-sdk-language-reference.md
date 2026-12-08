@@ -11389,9 +11389,10 @@ Dominant back faces that "stay" instead self-exile on their final chapter, dodgi
     at most once, and once the trigger has triggered there is nothing to pay for. **Quenchable
     Fire**: `val v = target(Targets.PlayerOrPlaneswalker); DealDamage(3, v) then
     CreateDelayedTrigger(step = UPKEEP, fireOnPlayer = PlayerRef(You), timing = NEXT_TURN, effect =
-    DealDamage(3, v), stopCost = DelayedTriggerStopCost(ManaCost.parse("{U}"), payer = v))`. Not a
-    "pay or suffer" choice made as the trigger resolves (Nafs Asp's `PayOrSuffer`): the payment
-    happens before, at the payer's chosen moment.
+    DealDamage(3, v), stopCost = DelayedTriggerStopCost(ManaCost.parse("{U}"), payer = v))`. Nafs Asp's
+    "loses 1 life at the beginning of their next draw step unless they pay {1} before that draw
+    step" is the same shape with `payer = PlayerRef(TriggeringPlayer)`. Not a `PayOrSuffer` choice
+    made as the trigger resolves: the payment happens before, at the payer's chosen moment.
   - `repeatAtEachMatchingStep = true` keeps a step-based delayed trigger resident after it fires,
     repeating at every matching step until `expiry` removes it. The default is `false`, preserving
     the one-shot "at the beginning of the next ..." shape. Pair with

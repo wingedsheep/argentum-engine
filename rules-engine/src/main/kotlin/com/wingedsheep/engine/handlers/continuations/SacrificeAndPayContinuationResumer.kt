@@ -863,7 +863,7 @@ class SacrificeAndPayContinuationResumer(
 
         // Create context for executing the suffer effect, preserving targets AND the original
         // trigger context. Without the latter, effects like LoseLifeEffect(1, PlayerRef(TriggeringPlayer))
-        // (Nafs Asp's bite when the damaged player declines to pay {1}) silently fizzle.
+        // (a triggered "that player loses 1 life unless they pay {1}" declined) silently fizzle.
         //
         // The suffer effect belongs to the triggered ability, so it resolves under the ability's
         // controller — not [playerId], which is the player who declined to pay. The two diverge

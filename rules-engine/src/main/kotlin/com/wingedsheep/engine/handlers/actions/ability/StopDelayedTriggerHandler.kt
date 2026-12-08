@@ -20,7 +20,7 @@ import kotlin.reflect.KClass
  *
  * - **Timing** (CR 116.2c): any time the payer has priority, for as long as the trigger waits. Once
  *   it has triggered it has left [GameState.delayedTriggers], so the offer is gone (ruling).
- * - **No stack** (CR 116.1): it can't be responded to, and the payer keeps priority.
+ * - **No stack** (CR 116.1): it can't be responded to, and the payer keeps priority (CR 116.3).
  * - **Once**: paying removes the trigger, so there is nothing left to pay for.
  */
 class StopDelayedTriggerHandler(
@@ -48,7 +48,7 @@ class StopDelayedTriggerHandler(
         val stopped = paidState.removeDelayedTriggers(setOf(trigger.id))
         val events = paymentEvents +
             DelayedTriggerStoppedEvent(action.playerId, trigger.sourceId, trigger.sourceName, cost.toString())
-        // A special action: no stack, and priority stays with the player (CR 116.1).
+        // A special action: no stack, and priority stays with the player (CR 116.1, 116.3).
         return ExecutionResult.success(stopped.tick(), events)
     }
 

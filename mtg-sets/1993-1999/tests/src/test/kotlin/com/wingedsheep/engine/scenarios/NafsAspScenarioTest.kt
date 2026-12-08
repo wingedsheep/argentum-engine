@@ -229,6 +229,40 @@ class NafsAspScenarioTest : ScenarioTestBase() {
                 }
             }
 
+            test("two bites are paid for separately: paying one leaves the other, and only it lands") {
+                val builder = scenario()
+                    .withPlayers("Player1", "Player2")
+                    .withCardOnBattlefield(1, "Nafs Asp")
+                    .withCardOnBattlefield(1, "Nafs Asp")
+                    .withCardOnBattlefield(2, "Forest")
+                    .withActivePlayer(1)
+                repeat(5) {
+                    builder.withCardInLibrary(1, "Mountain")
+                    builder.withCardInLibrary(2, "Forest")
+                }
+                val game = builder.build()
+
+                game.passUntilPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
+                val asps = game.findAllPermanents("Nafs Asp")
+                game.execute(DeclareAttackers(game.player1Id, asps.associateWith { game.player2Id })).error shouldBe null
+                game.passUntilPhase(Phase.COMBAT, Step.END_COMBAT)
+                game.resolveStack()
+                val lifeAfterCombat = game.getLifeTotal(2)
+
+                game.passUntilPhase(Phase.BEGINNING, Step.UPKEEP)
+                val offers = game.getLegalActions(2).filter { it.action is StopDelayedTrigger }
+                offers.size shouldBe 2
+                game.execute(offers.first().action).error shouldBe null
+
+                withClue("One bite paid off; the other still waits, and the Forest is spent") {
+                    game.state.delayedTriggers.size shouldBe 1
+                    game.getLegalActions(2).single { it.action is StopDelayedTrigger }.isAffordable shouldBe false
+                }
+                game.passUntilPhase(Phase.BEGINNING, Step.DRAW)
+                game.resolveStack()
+                game.getLifeTotal(2) shouldBe lifeAfterCombat - 1
+            }
+
             test("no delayed trigger when Nafs Asp deals no damage to a player this turn") {
                 val builder = scenario()
                     .withPlayers("Player1", "Player2")

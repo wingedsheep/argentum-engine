@@ -66,13 +66,14 @@ object LifeDifferential : BoardFeature {
     }
 
     private fun sideLifeValue(state: GameState, side: List<EntityId>): Double {
-        val pools = state.lifePoolsOf(side)
-        if (state.delayedTriggers.isEmpty()) return pools.sumOf { lifeValue(it) }
+        if (state.delayedTriggers.isEmpty()) return state.lifePoolsOf(side).sumOf { lifeValue(it) }
         // A waiting step-based burn or drain is life already spent: the step will come. Pricing it
         // here is what makes paying to stop one (CR 116.2c — Quenchable Fire's {U}) read as worth
         // the mana, and what credits the caster with the second half of the spell.
-        val pending = side.sumOf { pendingDelayedLifeLoss(state, it) }
-        return if (pools.size == 1) lifeValue(pools[0] - pending) else pools.sumOf { lifeValue(it) } - pending
+        // One value per pool (CR 810.4): a shared Two-Headed Giant total owes every teammate's debt.
+        return side.groupBy { state.teamLifeOwnerOf(it) }.entries.sumOf { (owner, members) ->
+            lifeValue(state.lifeTotal(owner) - members.sumOf { pendingDelayedLifeLoss(state, it) })
+        }
     }
 
     /**
