@@ -9,8 +9,10 @@ import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.scripting.effects.CantAttackGroupEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.MustAttackGroupEffect
+import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
 
 /**
  * "Does casting this forced attack now make an opponent attack this turn?" — the one window an
@@ -79,6 +81,26 @@ object ForcedAttackWindow {
             EffectWalker.leaves(effect).filterIsInstance<MustAttackGroupEffect>().any {
                 it.duration == Duration.EndOfTurn && it.filter.baseFilter.controllerPredicate == null
             }
+
+    /**
+     * Whether [effect], resolved now on our own turn before attackers are declared, keeps our own
+     * attack home: "other creatures can't attack this turn" (Intimidation Bolt) binds every
+     * creature, ours included, while a creature of ours could still attack. The rider is meant for
+     * the opponent's attack; cast after ours is declared, or on their turn, it costs us nothing —
+     * the can't-attack twin of [bindsOwnAttackNow].
+     */
+    fun benchesOwnAttackNow(state: GameState, playerId: EntityId, effect: Effect): Boolean {
+        if (!state.isActiveTurnFor(playerId) || state.step !in BEFORE_THEIR_ATTACK) return false
+        val benchesOurs = EffectWalker.leaves(effect).filterIsInstance<CantAttackGroupEffect>().any {
+            it.duration == Duration.EndOfTurn &&
+                it.filter.baseFilter.controllerPredicate.let { c -> c == null || c == ControllerPredicate.ControlledByYou }
+        }
+        if (!benchesOurs) return false
+        val projected = state.projectedState
+        return projected.getBattlefieldControlledBy(playerId).any {
+            !projected.hasKeyword(it, Keyword.DEFENDER) && couldAttackUnforced(state, projected, it)
+        }
+    }
 
     /**
      * Whether an attack requirement for the turn on [creature] ("target creature attacks this turn

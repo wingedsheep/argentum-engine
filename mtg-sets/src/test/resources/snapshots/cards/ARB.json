@@ -1529,6 +1529,44 @@
     ]
 }
 
+// Double Negative
+{
+    "name": "Double Negative",
+    "manaCost": "{U}{U}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Counter up to two target spells.",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": "IterationSpace.Targets",
+            "body": "Counter"
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "count": 2,
+                "optional": true,
+                "filter": {
+                    "baseFilter": {},
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "87",
+        "rarity": "UNCOMMON",
+        "artist": "Paolo Parente",
+        "flavorText": "They feared each other for their differences but were absolutely terrified at their similarities.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/c/2c7e3c58-3cda-4891-8b3d-33bb21568cf5.jpg?1783942422"
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "RED"
+    ]
+}
+
 // Dragon Appeasement
 {
     "name": "Dragon Appeasement",
@@ -1639,6 +1677,91 @@
     "colorIdentityOverride": [
         "RED",
         "GREEN"
+    ]
+}
+
+// Drastic Revelation
+{
+    "name": "Drastic Revelation",
+    "manaCost": "{2}{U}{B}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Discard your hand. Draw seven cards, then discard three cards at random.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Hand"
+                    },
+                    "storeAs": "discardedHand"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "discardedHand",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard"
+                    },
+                    "moveType": "Discard"
+                },
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 7
+                    }
+                },
+                {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand"
+                            },
+                            "storeAs": "hand"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "hand",
+                            "selection": {
+                                "type": "Random",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                }
+                            },
+                            "storeSelected": "discarded"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "discarded",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Discard"
+                        }
+                    ]
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "111",
+        "rarity": "UNCOMMON",
+        "artist": "Trevor Claxton",
+        "flavorText": "Every disaster holds mystery, for lack of a sane witness.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/0/90f1f430-d6a5-4380-95f2-9e0fc9e81597.jpg?1783942416"
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK",
+        "RED"
     ]
 }
 
@@ -2230,6 +2353,62 @@
     "colorIdentityOverride": [
         "WHITE",
         "BLUE"
+    ]
+}
+
+// Fight to the Death
+{
+    "name": "Fight to the Death",
+    "manaCost": "{R}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Destroy all blocking creatures and all blocked creatures.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "BattlefieldMatching",
+                        "filter": {
+                            "cardPredicates": [
+                                "IsCreature"
+                            ],
+                            "statePredicates": [
+                                {
+                                    "type": "StateOr",
+                                    "predicates": [
+                                        "IsBlocking",
+                                        "IsBlocked"
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "storeAs": "destroyAll_gathered"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "destroyAll_gathered",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard"
+                    },
+                    "moveType": "Destroy"
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "97",
+        "rarity": "RARE",
+        "artist": "Michael Komarck",
+        "flavorText": "When a battlefield falls silent, it's rarely due to a cease-fire.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/5/5552ca9b-0245-4f91-9646-a5b5443863a2.jpg"
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "WHITE"
     ]
 }
 
@@ -2932,6 +3111,86 @@
     ]
 }
 
+// Identity Crisis
+{
+    "name": "Identity Crisis",
+    "manaCost": "{2}{W}{W}{B}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Exile all cards from target player's hand and graveyard.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Hand",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "gathered0",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Exile",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                },
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Graveyard",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "storeAs": "gathered2"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "gathered2",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Exile",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "81",
+        "rarity": "RARE",
+        "artist": "Thomas M. Baxa",
+        "flavorText": "\"To join our ranks, one must be pure. To be pure, one must be blessed by etherium. To be blessed, one must forget oneself.\"\n—Ethersworn prayer",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/3/930d0de1-39af-4b08-81a3-2cca8aae5d40.jpg?1783942424"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "WHITE"
+    ]
+}
+
 // Igneous Pouncer
 {
     "name": "Igneous Pouncer",
@@ -3017,6 +3276,73 @@
     "colorIdentityOverride": [
         "BLUE",
         "BLACK"
+    ]
+}
+
+// Intimidation Bolt
+{
+    "name": "Intimidation Bolt",
+    "manaCost": "{1}{R}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Intimidation Bolt deals 3 damage to target creature. Other creatures can't attack this turn.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 3
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "CantAttackGroup",
+                    "filter": {
+                        "baseFilter": "creature",
+                        "excludeTarget": true
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "99",
+        "rarity": "UNCOMMON",
+        "artist": "Michael Bruinsma",
+        "flavorText": "For hours afterward, all they could see was the grisly silhouette of their master, screaming.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/7/17e4fb54-9f31-4d75-b4ab-7b11f745b807.jpg?1783942420",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "If the targeted creature has become an illegal target by the time Intimidation Bolt resolves, Intimidation Bolt doesn't resolve. Creatures will still be able to attack that turn."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "If the targeted creature survives the damage, it can attack this turn, but no other creatures can. If the targeted creature is destroyed, no creatures can attack this turn, including creatures that enter later on."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "For the second part of Intimidation Bolt's effect to do anything, it must be cast before attackers are declared."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "WHITE"
     ]
 }
 
@@ -4122,6 +4448,42 @@
     ]
 }
 
+// Maelstrom Nexus
+{
+    "name": "Maelstrom Nexus",
+    "manaCost": "{W}{U}{B}{R}{G}",
+    "typeLine": "Enchantment",
+    "oracleText": "The first spell you cast each turn has cascade. (When you cast your first spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Maelstrom Nexus:1",
+                "trigger": {
+                    "type": "NthSpellCastEvent",
+                    "nthSpell": 1,
+                    "player": "You"
+                },
+                "binding": "ANY",
+                "effect": "Cascade",
+                "descriptionOverride": "Cascade"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "130",
+        "rarity": "MYTHIC",
+        "artist": "Steven Belledin",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/2/425b3c5b-de65-46b2-b26d-347cc31beb4c.jpg?1783942412"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE",
+        "BLACK",
+        "RED",
+        "GREEN"
+    ]
+}
+
 // Maelstrom Pulse
 {
     "name": "Maelstrom Pulse",
@@ -4186,6 +4548,85 @@
     },
     "colorIdentityOverride": [
         "BLACK",
+        "GREEN"
+    ]
+}
+
+// Mage Slayer
+{
+    "name": "Mage Slayer",
+    "manaCost": "{1}{R}{G}",
+    "typeLine": "Artifact — Equipment",
+    "oracleText": "Whenever equipped creature attacks, it deals damage equal to its power to the player or planeswalker it's attacking.\nEquip {3}",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Mage Slayer:1",
+                "trigger": "AttackEvent",
+                "binding": "ATTACHED",
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "EntityProperty",
+                        "entity": "TriggeringEntity",
+                        "numericProperty": "Power"
+                    },
+                    "target": "AttackedBy",
+                    "damageSource": "TriggeringEntity"
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Mage Slayer:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{3}"
+                    }
+                },
+                "effect": {
+                    "type": "AttachEquipment",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "creature you control"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        },
+                        "id": "creature you control"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isEquipAbility": true
+            }
+        ]
+    },
+    "equipCost": "{3}",
+    "metadata": {
+        "collectorNumber": "57",
+        "rarity": "UNCOMMON",
+        "artist": "Lars Grant-West",
+        "flavorText": "\"When the wielder is strong enough, any sword will do.\"\n—Kresh the Bloodbraided",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/d/2d0bfe8c-120c-4c4b-8709-efe40e26a35c.jpg?1783942429",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "This ability triggers and resolves in the declare attackers step. The creature will still deal its combat damage as normal later on during the combat phase."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "When the equipped creature attacks, the first ability will trigger. When that ability resolves, that creature will deal damage equal to its power to player or planeswalker it's attacking, even if Mage Slayer has left the battlefield or is equipping a different creature by that time."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED",
         "GREEN"
     ]
 }
@@ -4921,6 +5362,107 @@
     ]
 }
 
+// Necromancer's Covenant
+{
+    "name": "Necromancer's Covenant",
+    "manaCost": "{3}{W}{B}{B}",
+    "typeLine": "Enchantment",
+    "oracleText": "When this enchantment enters, exile all creature cards from target player's graveyard, then create a 2/2 black Zombie creature token for each card exiled this way.\nZombies you control have lifelink.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Necromancer's Covenant:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Graveyard",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "filter": "creature"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "storeMovedAs": "moved1"
+                        },
+                        {
+                            "type": "CreateToken",
+                            "count": {
+                                "type": "DistinctEntitiesInCollections",
+                                "collections": [
+                                    "moved1"
+                                ]
+                            },
+                            "power": 2,
+                            "toughness": 2,
+                            "colors": [
+                                "BLACK"
+                            ],
+                            "creatureTypes": [
+                                "Zombie"
+                            ],
+                            "imageUri": "https://cards.scryfall.io/normal/front/f/7/f7a49477-b7b5-4f0e-885f-e1d2b580c52e.jpg?1789754539"
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetPlayer",
+                    "id": "t0"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "LIFELINK",
+                "filter": {
+                    "baseFilter": "creature Zombie ctrl:you"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "82",
+        "rarity": "RARE",
+        "artist": "Thomas M. Baxa",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/0/10e39147-6261-4e49-b6f2-28584582489f.jpg?1783942424",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "The Zombie tokens are put onto the battlefield under your control."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "Necromancer's Covenant grants lifelink to all Zombies you control, not just the tokens put onto the battlefield with its first ability."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "WHITE"
+    ]
+}
+
 // Nemesis of Reason
 {
     "name": "Nemesis of Reason",
@@ -5283,6 +5825,72 @@
     ]
 }
 
+// Retaliator Griffin
+{
+    "name": "Retaliator Griffin",
+    "manaCost": "{1}{R}{G}{W}",
+    "typeLine": "Creature — Griffin",
+    "oracleText": "Flying\nWhenever a source an opponent controls deals damage to you, you may put that many +1/+1 counters on this creature.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Retaliator Griffin:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "You"
+                    },
+                    "sourceFilter": "ctrl:opponent"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AddDynamicCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "amount": {
+                            "type": "ContextProperty",
+                            "key": "TRIGGER_DAMAGE_AMOUNT"
+                        },
+                        "target": "Self"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "123",
+        "rarity": "RARE",
+        "artist": "Jesper Ejsing",
+        "flavorText": "For every eye, an eye. For every tooth, a tooth. Griffins are nothing if not fair.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/8/289adeb9-952d-437e-aa66-358a780dc083.jpg?1783942415",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "If the source of the damage is a permanent, Retaliator Griffin checks whether an opponent controls that permanent at the time that damage is dealt. If the permanent has left the battlefield by then, its last known information is used. If the source of the damage is a spell, whether it's controlled by an opponent is obvious. If the source of the damage is a card in some other zone (such as a cycled Jund Sojourners), Retaliator Griffin checks whether the card's owner, rather than its controller, is an opponent."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "If Retaliator Griffin is dealt lethal damage at the same time that you're dealt damage by a source an opponent controls, Retaliator Griffin will be put into a graveyard before it would receive any counters. Its ability will still trigger, but it will do nothing when it resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "GREEN",
+        "WHITE"
+    ]
+}
+
 // Rhox Brute
 {
     "name": "Rhox Brute",
@@ -5301,6 +5909,99 @@
     "colorIdentityOverride": [
         "RED",
         "GREEN"
+    ]
+}
+
+// Sages of the Anima
+{
+    "name": "Sages of the Anima",
+    "manaCost": "{3}{G}{U}",
+    "typeLine": "Creature — Elf Wizard",
+    "oracleText": "If you would draw a card, instead reveal the top three cards of your library. Put all creature cards revealed this way into your hand and the rest on the bottom of your library in any order.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 4
+    },
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "ReplaceDrawWith",
+                "replacementEffect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                }
+                            },
+                            "storeAs": "looked"
+                        },
+                        {
+                            "type": "RevealCollection",
+                            "from": "looked"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "looked",
+                            "filter": "creature",
+                            "storeMatching": "kept",
+                            "storeNonMatching": "rest"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "kept",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "rest",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Library",
+                                "placement": "Bottom"
+                            },
+                            "order": "ControllerChooses"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "103",
+        "rarity": "RARE",
+        "artist": "Kev Walker",
+        "flavorText": "Godtrackers found new pantheons of beast-gods beyond Naya's borders.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/9/f98a21af-cd1a-4438-a4c2-0c92ad92efef.jpg?1783942419",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "If an effect would cause you to draw multiple cards, each individual draw is replaced by Sages of the Anima's effect. Process the draws one at a time."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "If there are fewer than three cards in your library, you'll reveal all of them."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "This effect is mandatory. Even if there are no more creature cards in your library, you have to do this instead of drawing a card."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "If two or more replacement effects would apply to a card-drawing event, the player who's drawing the card chooses what order to apply them. It's possible that after applying one of them, the others will no longer be applicable because the player would no longer draw a card."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "BLUE"
     ]
 }
 
@@ -5599,6 +6300,129 @@
         "BLUE",
         "BLACK",
         "RED"
+    ]
+}
+
+// Sigil Captain
+{
+    "name": "Sigil Captain",
+    "manaCost": "{1}{G}{W}{W}",
+    "typeLine": "Creature — Rhino Soldier",
+    "oracleText": "Whenever a creature you control enters, if that creature is 1/1, put two +1/+1 counters on it.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Sigil Captain:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 2,
+                    "target": "TriggeringEntity"
+                },
+                "interveningIf": {
+                    "type": "EntityMatches",
+                    "entity": "TriggeringEntity",
+                    "filter": "creature pow=1 tou=1"
+                },
+                "descriptionOverride": "Whenever a creature you control enters, if that creature is 1/1, put two +1/+1 counters on it."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "77",
+        "rarity": "UNCOMMON",
+        "artist": "Howard Lyon",
+        "flavorText": "\"One sigil awarded for valor, the other awarded for surviving Hellkite's Pass.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/7/f767f262-57fd-4479-b719-189942ddfd9e.jpg?1783942425",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "Sigil Captain's ability has an \"intervening 'if' clause.\" That means (1) the ability won't trigger at all unless the creature that enters under your control is 1/1, and (2) the ability will do nothing unless that creature is still 1/1 at the time the ability resolves."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "For that reason, two Sigil Captains don't work well together. When a 1/1 creature enters under your control, the abilities of both Sigil Captains will trigger. When the first resolves, two +1/+1 counters are put on the 1/1 creature. When the second resolves, it will do nothing because the creature that entered is now 3/3."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "Sigil Captain's ability checks a creature's initial power and toughness upon being put on the battlefield, so it will take into account counters that it enters with and static abilities that may give it a continuous power boost once it's on the battlefield (such as the one on Glorious Anthem). After the creature is already on the battlefield, changing its power and toughness to 1/1 with a spell, activated ability, or triggered ability won't allow this ability to trigger; it's too late by then."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "If, for some reason, Sigil Captain enters as a 1/1 creature (due to a pair of Engineered Plagues, for example), it will cause its own ability to trigger."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "WHITE"
+    ]
+}
+
+// Sigil of the Nayan Gods
+{
+    "name": "Sigil of the Nayan Gods",
+    "manaCost": "{1}{G}{W}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature gets +1/+1 for each creature you control.\nCycling {G/W} ({G/W}, Discard this card: Draw a card.)",
+    "keywordAbilities": [
+        {
+            "type": "Cycling",
+            "cost": "{G/W}"
+        }
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantDynamicStats",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "AttachedTo"
+                },
+                "powerBonus": {
+                    "type": "AggregateBattlefield",
+                    "player": "You",
+                    "filter": "creature"
+                },
+                "toughnessBonus": {
+                    "type": "AggregateBattlefield",
+                    "player": "You",
+                    "filter": "creature"
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "78",
+        "artist": "Warren Mahy",
+        "flavorText": "As the elves learned the hymns of angels, the knights learned the roars of titans.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/8/a856dec4-fe4f-477c-9300-e9de86d3cc95.jpg?1783942424",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "Sigil of the Nayan Gods's ability counts the number of creatures you control, regardless of who controls the creature the Aura is enchanting. If you control the creature it's enchanting, the bonus will include that creature too."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "WHITE"
     ]
 }
 
@@ -6177,6 +7001,52 @@
     "colorIdentityOverride": [
         "BLUE",
         "RED"
+    ]
+}
+
+// Spellbreaker Behemoth
+{
+    "name": "Spellbreaker Behemoth",
+    "manaCost": "{1}{R}{G}{G}",
+    "typeLine": "Creature — Beast",
+    "oracleText": "This spell can't be countered.\nCreature spells you control with power 5 or greater can't be countered.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantCantBeCountered",
+                "filter": "creature pow>=5 ctrl:you"
+            }
+        ],
+        "cantBeCountered": true
+    },
+    "metadata": {
+        "collectorNumber": "60",
+        "rarity": "RARE",
+        "artist": "Jason Chan",
+        "flavorText": "\"Some think its immunity to countermagic evolved because of the constant mage attacks on Naya. I think it just ate a bunch of wizards.\"\n—Broka, drumhunter",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/1/a197e3f2-e69f-4716-9979-a304a87506c3.jpg?1783942428",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "Any spells or abilities that would counter Spellbreaker Behemoth or (once it's on the battlefield) a creature spell you control with power 5 or greater can still be cast or activated and will still resolve. They just won't counter that spell. Any other effects they have will happen as normal."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "Effects that affect a creature's power (such as the one from Glorious Anthem, for example) apply only to creatures on the battlefield, not to creature spells on the stack."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "If a creature card has \"*\" in its power, the ability that defines \"*\" works in all zones, including the stack."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "GREEN"
     ]
 }
 
@@ -7024,6 +7894,68 @@
         "BLACK",
         "RED",
         "BLUE"
+    ]
+}
+
+// Uril, the Miststalker
+{
+    "name": "Uril, the Miststalker",
+    "manaCost": "{2}{R}{G}{W}",
+    "typeLine": "Legendary Creature — Beast",
+    "oracleText": "Hexproof (This creature can't be the target of spells or abilities your opponents control.)\nUril gets +2/+2 for each Aura attached to it.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "HEXPROOF"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantDynamicStats",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "Self"
+                },
+                "powerBonus": {
+                    "type": "Multiply",
+                    "amount": {
+                        "type": "EntityProperty",
+                        "entity": "Self",
+                        "numericProperty": {
+                            "type": "AttachmentCount",
+                            "kind": "AURA"
+                        }
+                    },
+                    "multiplier": 2
+                },
+                "toughnessBonus": {
+                    "type": "Multiply",
+                    "amount": {
+                        "type": "EntityProperty",
+                        "entity": "Self",
+                        "numericProperty": {
+                            "type": "AttachmentCount",
+                            "kind": "AURA"
+                        }
+                    },
+                    "multiplier": 2
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "124",
+        "rarity": "MYTHIC",
+        "artist": "Jaime Jones",
+        "flavorText": "It strides through the whitecover, mists in which even gargantuans can hide.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/1/11e22185-47d0-465b-8181-afe194af5cac.jpg"
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "RED",
+        "WHITE"
     ]
 }
 

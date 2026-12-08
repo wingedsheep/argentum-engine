@@ -1,0 +1,2 @@
+- #5094 Holds a removal spell carrying "other creatures can't attack this turn" (Intimidation Bolt) until after its own attack instead of casting it precombat and keeping its attackers home
+- #5094 Reads damage to the player or planeswalker an attacker is attacking (Mage Slayer, Hellrider) as damage to players, not repeatable removal

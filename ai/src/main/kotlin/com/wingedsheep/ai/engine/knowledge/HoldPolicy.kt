@@ -279,6 +279,12 @@ class HoldPolicy(
             ) {
                 return TimingVerdict.NoWindow
             }
+            // "Other creatures can't attack this turn" (Intimidation Bolt) cast on our own turn before
+            // we attack keeps our own attackers home: the board score sees the removal, not the
+            // attack it costs. After our attack is declared, or on their turn, the rider is free.
+            if (resolves != null && resolves.any { ForcedAttackWindow.benchesOwnAttackNow(state, playerId, it) }) {
+                return TimingVerdict.NoWindow
+            }
             // A cantrip's combat lever where it buys nothing (Stun at their end step): the draw
             // comes just the same when the instant is cast in the lever's window. Patience's
             // releases still let it go as a plain cantrip.

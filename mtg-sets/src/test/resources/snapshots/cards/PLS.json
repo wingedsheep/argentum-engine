@@ -1201,6 +1201,59 @@
     "colorIdentityOverride": []
 }
 
+// Meddling Mage
+{
+    "name": "Meddling Mage",
+    "manaCost": "{W}{U}",
+    "typeLine": "Creature — Human Wizard",
+    "oracleText": "As this creature enters, choose a nonland card name.\nSpells with the chosen name can't be cast.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "PlayersCantCastSpells",
+                "affected": "Each",
+                "spellFilter": {
+                    "cardPredicates": [
+                        "NameEqualsChosenComponent"
+                    ]
+                }
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithChoice",
+                "choiceType": "CARD_NAME",
+                "cardNamePool": "NONLAND"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "116",
+        "rarity": "RARE",
+        "artist": "Christopher Moeller",
+        "flavorText": "Meddling mages chant so loudly that no one can get a spell in edgewise.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/7/176f84c6-aa5e-449c-bd2b-cc91a898f0c7.jpg?1783945604",
+        "rulings": [
+            {
+                "date": "2020-08-07",
+                "text": "No one can cast spells or activate abilities between the time a card is named and the time that Meddling Mage's ability begins to apply."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "Spells with the chosen name that somehow happen to already be on the stack when Meddling Mage enters the battlefield aren't affected by Meddling Mage's ability."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
+    ]
+}
+
 // Morgue Toad
 {
     "name": "Morgue Toad",
