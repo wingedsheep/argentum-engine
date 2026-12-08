@@ -12,6 +12,7 @@ import com.wingedsheep.ai.engine.knowledge.IntentTag
 import com.wingedsheep.ai.engine.knowledge.TargetPolarity
 import com.wingedsheep.ai.engine.knowledge.TargetPolarityAnalyzer
 import com.wingedsheep.ai.engine.knowledge.TargetlessEntry
+import com.wingedsheep.ai.engine.knowledge.statsSign
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
@@ -885,6 +886,12 @@ object AiReadingAudit {
             // the removal's window (CardIntentAnalyzer withholds the trick reading from it).
             val ridesOnRemoval = (leaf is MarkExileOnDeathEffect || expiring is EachPermanentBecomesCopyOfTargetEffect ||
                 (leaf is ForEachEffect && expiring is ModifyStatsEffect && grantsFightThisTurn(leaf.body)) ||
+                // "Creatures your opponents control get -1/-1 until end of turn. Those creatures
+                // attack this turn if able" (Suicidal Charge): a stat loss walked over a group is a
+                // sweeper, and ExpiringGrantWindow.holds leaves a group shrink to the removal's
+                // timing — whatever rides beside it on the same members.
+                (leaf is ForEachEffect && leaf.space is IterationSpace.Group && expiring is ModifyStatsEffect &&
+                    statsSign(expiring.powerModifier, expiring.toughnessModifier) == AmountSign.LOSS) ||
                 expiring is CantBlockEffect || expiring is CantAttackEffect || expiring is RemoveAllAbilitiesEffect ||
                 // "… deals 3 damage to target creature. Other creatures can't attack this turn"
                 // (Intimidation Bolt): removal's window, minus our own turn before we attack, where

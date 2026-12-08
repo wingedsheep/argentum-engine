@@ -1,0 +1,91 @@
+{
+  "Banefire": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Celestial Purge": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Dark Temper": [
+    "removal",
+    "creature-removal"
+  ],
+  "Drag Down": [
+    "removal",
+    "creature-removal"
+  ],
+  "Ethersworn Adjudicator": [
+    "removal",
+    "creature-removal",
+    "enchantment-removal"
+  ],
+  "Fiery Fall": [
+    "removal",
+    "creature-removal"
+  ],
+  "Filigree Fracture": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Fleshformer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Giltspire Avenger": [
+    "removal",
+    "creature-removal"
+  ],
+  "Ignite Disorder": [
+    "removal",
+    "creature-removal"
+  ],
+  "Malfegor": [
+    "removal",
+    "creature-removal"
+  ],
+  "Martial Coup": [
+    "removal",
+    "creature-removal"
+  ],
+  "Nicol Bolas, Planeswalker": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Path to Exile": [
+    "removal",
+    "creature-removal"
+  ],
+  "Sacellum Archers": [
+    "removal",
+    "creature-removal"
+  ],
+  "Scattershot Archer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Suicidal Charge": [
+    "removal",
+    "creature-removal"
+  ],
+  "Volcanic Fallout": [
+    "removal",
+    "creature-removal"
+  ],
+  "Wretched Banquet": [
+    "removal",
+    "creature-removal"
+  ],
+  "Yoke of the Damned": [
+    "removal",
+    "creature-removal"
+  ]
+}
