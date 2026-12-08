@@ -59,6 +59,30 @@
     ]
 }
 
+// Akrasan Squire
+{
+    "name": "Akrasan Squire",
+    "manaCost": "{W}",
+    "typeLine": "Creature — Human Soldier",
+    "oracleText": "Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "EXALTED"
+    ],
+    "metadata": {
+        "collectorNumber": "1",
+        "artist": "Todd Lockwood",
+        "flavorText": "Bant's armies are primarily composed of members of the Mortar caste, loyal commoners who haven't yet earned a sigil.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/9/59fdc045-b938-4321-aec3-51685cbbaa52.jpg?1783942584"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Algae Gharial
 {
     "name": "Algae Gharial",
@@ -106,6 +130,119 @@
     "colorIdentityOverride": [
         "GREEN"
     ]
+}
+
+// Angel's Herald
+{
+    "name": "Angel's Herald",
+    "manaCost": "{W}",
+    "typeLine": "Creature — Human Cleric",
+    "oracleText": "{2}{W}, {T}, Sacrifice a green creature, a white creature, and a blue creature: Search your library for a card named Empyrial Archangel, put it onto the battlefield, then shuffle.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Angel's Herald:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}{W}"
+                            }
+                        },
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomSacrifice",
+                                "filter": "creature green"
+                            }
+                        },
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomSacrifice",
+                                "filter": "creature white"
+                            }
+                        },
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomSacrifice",
+                                "filter": "creature blue"
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Library",
+                                "filter": "name:Empyrial Archangel"
+                            },
+                            "storeAs": "searchable",
+                            "search": true
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "searchable",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "found",
+                            "prompt": "Search your library for a card named Empyrial Archangel to put onto the battlefield",
+                            "selectedLabel": "Put onto the battlefield"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "found",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            }
+                        },
+                        "ShuffleLibrary",
+                        "EmitLibrarySearchedEvent"
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2",
+        "rarity": "UNCOMMON",
+        "artist": "Greg Staples",
+        "flavorText": "Rigorous faith and belief are rewarded on occasion, and richly so.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/6/36197ed0-4382-4de3-8359-73cb74edc78b.jpg?1783942584",
+        "rulings": [
+            {
+                "date": "2008-10-01",
+                "text": "To activate the ability, you must sacrifice three different creatures. You can't sacrifice just one three-colored creature, for example."
+            },
+            {
+                "date": "2008-10-01",
+                "text": "You may sacrifice multicolored creatures as part of the cost of the search ability. If you sacrifice a multicolored creature this way, specify which part of the cost that creature is satisfying."
+            },
+            {
+                "date": "2008-10-01",
+                "text": "You may sacrifice the Herald itself to help pay for the cost of its ability."
+            }
+        ]
+    }
 }
 
 // Angelic Benediction
@@ -496,6 +633,62 @@
     "colorIdentityOverride": [
         "GREEN",
         "BLUE",
+        "WHITE"
+    ]
+}
+
+// Battlegrace Angel
+{
+    "name": "Battlegrace Angel",
+    "manaCost": "{3}{W}{W}",
+    "typeLine": "Creature — Angel",
+    "oracleText": "Flying\nExalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)\nWhenever a creature you control attacks alone, it gains lifelink until end of turn.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING",
+        "EXALTED"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Battlegrace Angel:1",
+                "trigger": {
+                    "type": "AttackEvent",
+                    "filter": "creature ctrl:you",
+                    "requires": [
+                        "AttacksAlone"
+                    ]
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "GrantKeyword",
+                    "keyword": "LIFELINK",
+                    "target": "TriggeringEntity"
+                },
+                "descriptionOverride": "Whenever a creature you control attacks alone, it gains lifelink until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "6",
+        "rarity": "RARE",
+        "artist": "Matt Stewart",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/9/b9be1142-3ba8-4915-9541-757e59ed046c.jpg?1783942583",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "Battlegrace Angel could cause a creature to have multiple instances of lifelink. If a creature has multiple instances of lifelink, they are redundant. You'll still only gain life equal to the damage dealt."
+            },
+            {
+                "date": "2008-10-01",
+                "text": "If you attack with multiple creatures, but then all but one are removed from combat, your exalted abilities won't trigger."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
         "WHITE"
     ]
 }
@@ -924,6 +1117,55 @@
     ]
 }
 
+// Call to Heel
+{
+    "name": "Call to Heel",
+    "manaCost": "{1}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Return target creature to its owner's hand. Its controller draws a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Hand"
+                },
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": "TargetController"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "32",
+        "artist": "Randy Gallegos",
+        "flavorText": "On Bant, a sigil is both a prize of honor and a bond of duty. The one who bears it may be called to fulfill that charge at any moment.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/2/0206c951-e38f-43ae-b4d2-0c71b6ccf8b1.jpg?1783942577"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Cathartic Adept
 {
     "name": "Cathartic Adept",
@@ -1084,6 +1326,43 @@
     ]
 }
 
+// Coma Veil
+{
+    "name": "Coma Veil",
+    "manaCost": "{4}{U}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant artifact or creature\nEnchanted permanent doesn't untap during its controller's untap step.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "DOESNT_UNTAP"
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature|artifact"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "36",
+        "artist": "Dan Murayama Scott",
+        "flavorText": "Etherium does not know sleep. Only magic can teach it the resting state of cold steel.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/d/2d5b820c-fd07-4e1f-9451-da9267347acd.jpg?1783942575",
+        "rulings": [
+            {
+                "date": "2008-10-01",
+                "text": "Coma Veil may target and may enchant an untapped artifact or creature."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Courier's Capsule
 {
     "name": "Courier's Capsule",
@@ -1126,6 +1405,167 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Covenant of Minds
+{
+    "name": "Covenant of Minds",
+    "manaCost": "{4}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "Reveal the top three cards of your library. Target opponent may choose to put those cards into your hand. If they don't, put those cards into your graveyard and draw five cards.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "TopOfLibrary",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 3
+                        }
+                    },
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "RevealCollection",
+                    "from": "gathered0"
+                },
+                {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "MoveCollection",
+                                "from": "gathered0",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Hand"
+                                }
+                            }
+                        ]
+                    },
+                    "otherwise": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "MoveCollection",
+                                "from": "gathered0",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Graveyard"
+                                }
+                            },
+                            {
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 5
+                                }
+                            }
+                        ]
+                    },
+                    "decisionMaker": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "descriptionOverride": "Put the three revealed cards into Covenant of Minds's caster's hand? If you don't, they go to the graveyard and that player draws five cards."
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetOpponent",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "38",
+        "rarity": "RARE",
+        "artist": "Dan Seagrave",
+        "flavorText": "Before signing anything on Grixis, always read the fine print.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/e/6ef9a534-8938-4f73-aa62-dd4d81a18cc1.jpg?1783942574",
+        "rulings": [
+            {
+                "date": "2008-10-01",
+                "text": "The targeted opponent has two options: Let you have the three revealed cards or let you have five unknown cards. Note that if the opponent goes with the first option, you put cards into your hand rather than draw them (in case something like Hoofprints of the Stag cares about that), but if the opponent goes with the second option, you actually draw cards."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Cradle of Vitality
+{
+    "name": "Cradle of Vitality",
+    "manaCost": "{3}{W}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever you gain life, you may pay {1}{W}. If you do, put a +1/+1 counter on target creature for each 1 life you gained.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Cradle of Vitality:1",
+                "trigger": "LifeGainEvent",
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{1}{W}"
+                        }
+                    },
+                    "then": {
+                        "type": "AddDynamicCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "amount": {
+                            "type": "ContextProperty",
+                            "key": "TRIGGER_LIFE_GAINED"
+                        },
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "Whenever you gain life, you may pay {1}{W}. If you do, put a +1/+1 counter on target creature for each 1 life you gained."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "7",
+        "rarity": "RARE",
+        "artist": "Trevor Hairsine",
+        "flavorText": "Naya's trees grow tall and sturdy. Their foliage intertwines to form dewcups, rainwater pools where the elves gather to celebrate life.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/5/c5e54ce5-b496-4669-af2b-04a41ba20423.jpg?1783942583",
+        "rulings": [
+            {
+                "date": "2008-10-01",
+                "text": "You choose a target when the ability triggers. You don't choose whether to pay {1}{W} until the ability resolves."
+            },
+            {
+                "date": "2008-10-01",
+                "text": "Cradle of Vitality triggers just once for each life-gaining event, whether it's 1 life from Deathgreeter or 8 life from Soul's Grace. You pay the cost just once, but the targeted creature will get a number of counters equal to the amount of life you gained."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -1603,6 +2043,122 @@
     ]
 }
 
+// Elspeth, Knight-Errant
+{
+    "name": "Elspeth, Knight-Errant",
+    "manaCost": "{2}{W}{W}",
+    "typeLine": "Legendary Planeswalker — Elspeth",
+    "oracleText": "+1: Create a 1/1 white Soldier creature token.\n+1: Target creature gets +3/+3 and gains flying until end of turn.\n−8: You get an emblem with \"Artifacts, creatures, enchantments, and lands you control have indestructible.\"",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Elspeth, Knight-Errant:1",
+                "cost": {
+                    "type": "CostLoyalty",
+                    "change": 1
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "WHITE"
+                    ],
+                    "creatureTypes": [
+                        "Soldier"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/9/2/927580e6-353a-46bb-ac05-52a5fa78a959.jpg?1783942526"
+                },
+                "timing": "SorcerySpeed",
+                "isPlaneswalkerAbility": true,
+                "descriptionOverride": "Create a 1/1 white Soldier creature token."
+            },
+            {
+                "id": "Elspeth, Knight-Errant:2",
+                "cost": {
+                    "type": "CostLoyalty",
+                    "change": 1
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ModifyStats",
+                            "powerModifier": {
+                                "type": "Fixed",
+                                "amount": 3
+                            },
+                            "toughnessModifier": {
+                                "type": "Fixed",
+                                "amount": 3
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "GrantKeyword",
+                            "keyword": "FLYING",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isPlaneswalkerAbility": true,
+                "descriptionOverride": "Target creature gets +3/+3 and gains flying until end of turn."
+            },
+            {
+                "id": "Elspeth, Knight-Errant:3",
+                "cost": {
+                    "type": "CostLoyalty",
+                    "change": -8
+                },
+                "effect": {
+                    "type": "CreatePermanentEmblem",
+                    "groupFilter": {
+                        "baseFilter": "artifact|creature|enchantment|land ctrl:you"
+                    },
+                    "grantedKeywords": [
+                        "INDESTRUCTIBLE"
+                    ],
+                    "emblemDescription": "Artifacts, creatures, enchantments, and lands you control have indestructible."
+                },
+                "timing": "SorcerySpeed",
+                "isPlaneswalkerAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "9",
+        "rarity": "MYTHIC",
+        "artist": "Volkan Baǵa",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/4/44c52e52-2b1c-4ca8-ab6d-20d97a342704.jpg?1783942583",
+        "rulings": [
+            {
+                "date": "2013-07-01",
+                "text": "Lethal damage and effects that say \"destroy\" won't cause a permanent with indestructible to be put into the graveyard. However, a permanent with indestructible can be put into the graveyard for a number of reasons. The most likely reasons are if it's sacrificed, if it's a creature whose toughness is 0 or less, or if it's an Aura that's either unattached or attached to something illegal."
+            }
+        ]
+    },
+    "startingLoyalty": 4,
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Elvish Visionary
 {
     "name": "Elvish Visionary",
@@ -1639,6 +2195,49 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Empyrial Archangel
+{
+    "name": "Empyrial Archangel",
+    "manaCost": "{4}{G}{W}{W}{U}",
+    "typeLine": "Creature — Angel",
+    "oracleText": "Flying\nShroud (This creature can't be the target of spells or abilities.)\nAll damage that would be dealt to you is dealt to this creature instead.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 8
+    },
+    "keywords": [
+        "FLYING",
+        "SHROUD"
+    ],
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "RedirectDamage",
+                "redirectTo": "Self",
+                "appliesTo": {
+                    "type": "DamageEvent",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "You"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "166",
+        "rarity": "MYTHIC",
+        "artist": "Greg Staples",
+        "flavorText": "Her wings are the prayers of the devoted; her sword, the despair of the vile.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/3/43b789ea-df50-49a5-bd64-3b74b4042f83.jpg?1783942546"
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "WHITE",
+        "BLUE"
     ]
 }
 
@@ -1933,6 +2532,51 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Ethersworn Canonist
+{
+    "name": "Ethersworn Canonist",
+    "manaCost": "{1}{W}",
+    "typeLine": "Artifact Creature — Human Cleric",
+    "oracleText": "Each player who has cast a nonartifact spell this turn can't cast additional nonartifact spells.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "RestrictSpellsCastPerTurn",
+                "affected": "Each",
+                "spellFilter": {
+                    "cardPredicates": [
+                        "IsNonartifact"
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "10",
+        "rarity": "RARE",
+        "artist": "Izzy",
+        "flavorText": "\"The noble work of our order is to infuse all life on Esper with etherium. Our goal will be reached more rapidly if new life is . . . suppressed.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/a/2aebe7a8-b982-4be4-83ca-3594e8f606b4.jpg?1783942583",
+        "rulings": [
+            {
+                "date": "2020-08-07",
+                "text": "Each turn, each player can cast any number of artifact spells plus a maximum of one nonartifact spell."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "Ethersworn Canonist takes into account spells that were cast earlier in the turn before Ethersworn Canonist entered the battlefield, including any spells that are somehow still on the stack. However, any spells on the stack as Ethersworn Canonist enters the battlefield have already been cast by that point, so they're not affected by it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -2829,6 +3473,44 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Invincible Hymn
+{
+    "name": "Invincible Hymn",
+    "manaCost": "{6}{W}{W}",
+    "typeLine": "Sorcery",
+    "oracleText": "Count the number of cards in your library. Your life total becomes that number.",
+    "script": {
+        "spellEffect": {
+            "type": "SetLifeTotal",
+            "amount": {
+                "type": "Count",
+                "player": "You",
+                "zone": "Library"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "14",
+        "rarity": "RARE",
+        "artist": "Matt Stewart",
+        "flavorText": "Bantians believe those who are born into the highest caste and live a life of discipline and virtue can ascend to become angels.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/1/712c64bc-ba0c-4bab-9329-54805f4efa8a.jpg?1783942581",
+        "rulings": [
+            {
+                "date": "2008-10-01",
+                "text": "Invincible Hymn checks the number of cards in your library just once: when it resolves. It doesn't continuously modify your life total as your library size changes."
+            },
+            {
+                "date": "2008-10-01",
+                "text": "For your life total to become the appropriate number, you actually gain or lose the necessary amount of life. For example, if your life total is 20 and your library has thirty-two cards in it when Invincible Hymn resolves, Invincible Hymn will cause you to gain 12 life. Other cards that interact with life gain or life loss will interact with Invincible Hymn accordingly."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -5386,6 +6068,72 @@
     ]
 }
 
+// Scourglass
+{
+    "name": "Scourglass",
+    "manaCost": "{3}{W}{W}",
+    "typeLine": "Artifact",
+    "oracleText": "{T}, Sacrifice this artifact: Destroy all permanents except for artifacts and lands. Activate only during your upkeep.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Scourglass:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        "CostTap",
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "filter": "nonland permanent nonartifact"
+                            },
+                            "storeAs": "destroyAll_gathered"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "destroyAll_gathered",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Destroy"
+                        }
+                    ]
+                },
+                "restrictions": [
+                    {
+                        "type": "ActivationAll",
+                        "restrictions": [
+                            "OnlyDuringYourTurn",
+                            {
+                                "type": "DuringStep",
+                                "step": "UPKEEP"
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "25",
+        "rarity": "RARE",
+        "artist": "Matt Cavotta",
+        "flavorText": "\"Soon I will sleep, eyes closing to a world tarnished with flesh, and then wake to a polished vision.\"\n—Sharuum",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/8/b8993b57-3060-45ca-80ed-3366784ec61d.jpg?1783942579"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Seaside Citadel
 {
     "name": "Seaside Citadel",
@@ -5665,6 +6413,75 @@
     ]
 }
 
+// Sighted-Caste Sorcerer
+{
+    "name": "Sighted-Caste Sorcerer",
+    "manaCost": "{1}{W}",
+    "typeLine": "Creature — Human Wizard Sorcerer",
+    "oracleText": "Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)\n{U}: This creature gains shroud until end of turn. (It can't be the target of spells or abilities.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "EXALTED"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Sighted-Caste Sorcerer:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{U}"
+                    }
+                },
+                "effect": {
+                    "type": "GrantKeyword",
+                    "keyword": "SHROUD",
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "26",
+        "artist": "Chris Rahn",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/0/d07e2d4c-a33b-42b1-9576-2269d137a868.jpg?1783942578"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
+    ]
+}
+
+// Sigiled Paladin
+{
+    "name": "Sigiled Paladin",
+    "manaCost": "{W}{W}",
+    "typeLine": "Creature — Human Knight",
+    "oracleText": "First strike\nExalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FIRST_STRIKE",
+        "EXALTED"
+    ],
+    "metadata": {
+        "collectorNumber": "27",
+        "rarity": "UNCOMMON",
+        "artist": "Greg Staples",
+        "flavorText": "Each sigil marks the recognition of a great deed and signifies a duty owed to the one who granted it.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/b/4b22520d-c495-4528-9b24-4aa19e046a9e.jpg?1783942579"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Skeletal Kathari
 {
     "name": "Skeletal Kathari",
@@ -5716,6 +6533,45 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Soul's Grace
+{
+    "name": "Soul's Grace",
+    "manaCost": "{1}{W}",
+    "typeLine": "Instant",
+    "oracleText": "You gain life equal to target creature's power.",
+    "script": {
+        "spellEffect": {
+            "type": "GainLife",
+            "amount": {
+                "type": "EntityProperty",
+                "entity": {
+                    "type": "BoundVariable",
+                    "name": "t0"
+                },
+                "numericProperty": "Power"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "28",
+        "artist": "Christopher Moeller",
+        "flavorText": "An avatar he sculpts of fellowship and light.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/d/3d2e8701-f2c3-4cc1-ac81-ba1987d80fec.jpg?1783942578"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 

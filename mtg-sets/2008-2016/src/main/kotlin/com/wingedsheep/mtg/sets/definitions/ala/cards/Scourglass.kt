@@ -6,7 +6,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.ActivationRestriction
-import com.wingedsheep.sdk.scripting.filters.unified.GameObjectFilter
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 
 /**
  * Scourglass — Shards of Alara #25 (canonical printing)
