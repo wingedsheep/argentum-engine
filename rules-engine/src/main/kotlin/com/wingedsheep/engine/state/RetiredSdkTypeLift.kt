@@ -2,7 +2,9 @@ package com.wingedsheep.engine.state
 
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.TurnPart
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
+import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.ProtectionScope
 import com.wingedsheep.sdk.scripting.SkipStepOrPhase
@@ -159,6 +161,23 @@ internal object RetiredSdkTypeLift {
                     put("rider", JsonObject(mapOf("type" to JsonPrimitive("MakesSpellUncounterable"))))
                     old["spellFilter"]?.let { put("spellFilter", it) }
                 }
+            )
+        },
+        // ReplacementEffect — the token-only controller redirect (Crafty Cutpurse), now the general
+        // entry redirect filtered to tokens; the old event's controller is the would-be controller.
+        "RedirectTokenCreationController" to { old ->
+            JsonObject(
+                mapOf(
+                    "type" to JsonPrimitive("RedirectEntryController"),
+                    "appliesTo" to encode(
+                        EventPattern.serializer(),
+                        EventPattern.ZoneChangeEvent(filter = GameObjectFilter.Token, to = Zone.BATTLEFIELD),
+                    ),
+                    "wouldBeController" to (
+                        (old["appliesTo"] as? JsonObject)?.get("controller")
+                            ?: encode(Player.serializer(), Player.EachOpponent)
+                        ),
+                )
             )
         },
         // StaticAbility — the toughness-only base setter, now the null-power half of the fixed one

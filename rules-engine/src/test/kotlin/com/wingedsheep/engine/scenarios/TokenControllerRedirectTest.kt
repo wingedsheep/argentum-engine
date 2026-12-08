@@ -15,6 +15,7 @@ import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.tokens.PredefinedTokens
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -23,7 +24,8 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.MultiplyTokenCreation
-import com.wingedsheep.sdk.scripting.RedirectTokenCreationController
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.RedirectEntryController
 import com.wingedsheep.sdk.scripting.ReplaceTokenCreationWithAttachedCopy
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
@@ -37,8 +39,8 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 
 /**
- * [RedirectTokenCreationController] — "each token that would be created under an opponent's
- * control is created under your control instead" (Crafty Cutpurse). The rulings are the spec:
+ * [RedirectEntryController] filtered to tokens — "each token that would be created under an
+ * opponent's control is created under your control instead" (Crafty Cutpurse). The rulings are the spec:
  *
  * - The new controller is also the owner.
  * - It applies before every other token replacement: an opponent's doubler no longer applies, the
@@ -56,9 +58,13 @@ import io.kotest.matchers.types.shouldBeInstanceOf
  */
 class TokenControllerRedirectTest : FunSpec({
 
+    fun tokenRedirect() = RedirectEntryController(
+        EventPattern.ZoneChangeEvent(filter = GameObjectFilter.Token, to = Zone.BATTLEFIELD)
+    )
+
     val redirector = card("Test Token Redirector") {
         typeLine = "Enchantment"
-        replacementEffect(RedirectTokenCreationController())
+        replacementEffect(tokenRedirect())
     }
     val doubler = card("Test Redirect Doubler") {
         typeLine = "Enchantment"
@@ -72,7 +78,7 @@ class TokenControllerRedirectTest : FunSpec({
         triggeredAbility {
             trigger = Triggers.self.enters()
             effect = Effects.GrantReplacementEffect(
-                RedirectTokenCreationController(), EffectTarget.Self, Duration.EndOfTurn
+                tokenRedirect(), EffectTarget.Self, Duration.EndOfTurn
             )
         }
     }

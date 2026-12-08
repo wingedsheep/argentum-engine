@@ -73,6 +73,19 @@ class RetiredSdkTypeLiftTest : FunSpec({
         }
     }
 
+    test("the token-only controller redirect becomes a token-filtered RedirectEntryController") {
+        val expected = com.wingedsheep.sdk.scripting.RedirectEntryController(
+            com.wingedsheep.sdk.scripting.EventPattern.ZoneChangeEvent(filter = GameObjectFilter.Token, to = Zone.BATTLEFIELD)
+        )
+        val replacement = com.wingedsheep.sdk.scripting.ReplacementEffect.serializer()
+        val oldEvent = json.encodeToJsonElement(
+            com.wingedsheep.sdk.scripting.EventPattern.serializer(),
+            com.wingedsheep.sdk.scripting.EventPattern.TokenCreationEvent(controller = Player.EachOpponent),
+        )
+        lifted(replacement, old("RedirectTokenCreationController", "appliesTo" to oldEvent)) shouldBe expected
+        lifted(replacement, old("RedirectTokenCreationController")) shouldBe expected
+    }
+
     test("the name-not-shared predicates become a negated SharesNameWithYourCard") {
         lifted(CardPredicate.serializer(), old("NameNotSharedWithControlledToken")) shouldBe
             CardPredicate.Not(CardPredicate.SharesNameWithYourCard(GameObjectFilter.Token, excludeSelf = false))

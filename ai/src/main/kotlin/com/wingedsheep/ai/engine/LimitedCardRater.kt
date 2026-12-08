@@ -1100,6 +1100,9 @@ object LimitedCardRater {
         // Stealing the opponent's tokens for a turn pays off only when they make some — a flash
         // response to a token spell, or a turn they'd have made Treasure or Clues anyway.
         IntentTag.TOKEN_THEFT to 0.2,
+        // Stealing the opponent's next creature pays off only in response to one — a flash
+        // answer to a creature spell is a two-for-one swing, held up at six mana.
+        IntentTag.ENTRY_THEFT to 0.4,
         // Undoing an opponent's discard spell pays only against one — a sideboard-grade rider in
         // Limited, where few decks discard: priced like the trigger lock.
         IntentTag.DISCARD_SHIELD to 0.1,

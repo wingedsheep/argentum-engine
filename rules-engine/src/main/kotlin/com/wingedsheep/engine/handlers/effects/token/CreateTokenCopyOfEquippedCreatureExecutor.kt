@@ -70,9 +70,10 @@ class CreateTokenCopyOfEquippedCreatureExecutor(
         val equippedCard = equippedContainer.copiableCardComponent()
             ?: return EffectResult.success(state)
 
-        // "Created under your control instead" (Crafty Cutpurse) before any other token replacement.
+        // "Created under your control instead" (Crafty Cutpurse, Gather Specimens) before any other
+        // token replacement, judged on the copied creature's copiable values.
         val controllerId = when (val redirect = TokenCreationReplacementHelper.redirectController(
-            state, context.controllerId, context, effect, predicateEvaluator
+            state, context.controllerId, equippedCard, context, effect, predicateEvaluator
         )) {
             is TokenControllerRedirect.Resolved -> redirect.controllerId
             is TokenControllerRedirect.Ask -> return redirect.result

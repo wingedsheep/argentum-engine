@@ -211,56 +211,102 @@ data class ModifyTokenCount(
 }
 
 /**
- * "Each token that would be created under an opponent's control is created under your control
- * instead" (Crafty Cutpurse). Tokens of a creation event [appliesTo] matches — read relative to
- * this replacement's controller, so the default `Player.EachOpponent` means "under an opponent of
- * yours" — are created under this replacement's controller instead, and that player is also their
- * owner (a token's owner is the player under whose control it was created).
+ * Redirects who an object enters under: "if a <filter> object would enter under <wouldBeController>'s
+ * control, it enters under your control instead" (Crafty Cutpurse, Gather Specimens). Two printed shapes:
+ * - Crafty Cutpurse — `RedirectEntryController(EventPattern.ZoneChangeEvent(filter =
+ *   GameObjectFilter.Token, to = Zone.BATTLEFIELD))`: "each token that would be created under an
+ *   opponent's control is created under your control instead" (a token's creation is its entry,
+ *   and its owner is the player it is created under);
+ * - Gather Specimens — `RedirectEntryController(EventPattern.ZoneChangeEvent(filter =
+ *   GameObjectFilter.Creature, to = Zone.BATTLEFIELD))`: "if a creature would enter the battlefield
+ *   under an opponent's control this turn, it enters under your control instead".
  *
- * The closest existing types are [ReplaceTokenCreationWithToken], which swaps the tokens'
- * *characteristics* and keeps the player, and [MultiplyTokenCreation] / [ModifyTokenCount], which
- * change only the *count*: neither has a "who" axis, and giving either one would make a
- * controller change mean a different thing per field. The player the tokens are created for is
- * the axis every other token replacement keys on, so it is its own replacement, applied first.
+ * [appliesTo] must be a `ZoneChangeEvent` to the battlefield; its `filter` is matched against the
+ * entering object's characteristics as it would enter (a token's would-be characteristics, a
+ * resolving spell's, a face-down entrant as a 2/2 nameless creature). [wouldBeController] is read
+ * relative to this replacement's controller, so the default `Player.EachOpponent` means "under an
+ * opponent of yours".
  *
- * The engine applies it before every other token replacement — doublers, additional tokens,
- * substitutions and attached-copy offers then judge the event under the new controller (the
- * Crafty Cutpurse ruling: an opponent's Anointed Procession no longer applies, yours does). It
- * changes only who the tokens are created under: tokens already on the battlefield are untouched,
- * "tapped and attacking" tokens whose new controller isn't an attacking player enter tapped but
- * not attacking, and delayed triggers the creating effect sets up stay with that effect's
- * controller. When several apply, the would-be controller picks one, the new would-be controller
- * then picks among the rest, and each applies at most once — so two players' redirects cancel out.
+ * "Whose entry" is that separate field, not a controller predicate on the filter (the way Imposing
+ * Sovereign spells "under an opponent's control"): the filter judges the entrant's characteristics,
+ * which don't change as redirects chain, while the player it would enter under does — after one
+ * redirect hands it on, the next redirect is judged against the *new* would-be controller. So `init`
+ * rejects a filter carrying a controller predicate (it would be read against the original player, or
+ * never match — `youControl()`), and every `ZoneChangeEvent` field the engine doesn't read for an
+ * entry (`from`, `excludeTo`, the sacrifice / craft / emerge flags) rather than silently ignore it.
  *
- * `appliesTo.tokenFilter` isn't read yet (filtered events are skipped, as by the count
- * replacements); nothing prints a filtered redirect.
+ * The closest existing types: [EntersWithChoice] with `chosenOpponentControls` (Captive Audience —
+ * read by the engine's `ChosenEntryController`) decides who a *specific card* enters under as one
+ * of its own as-enters choices, made by its would-be controller; this is a *global* replacement
+ * that watches every entry and hands it to its own controller. `GainControl` is a layer-2 control
+ * change of a permanent already on the battlefield, so it would let "enters under an opponent's
+ * control" triggers and the entry record see the original controller first — the rulings say the
+ * object never entered under that player at all.
  *
- * Usually granted for the turn: `Effects.GrantReplacementEffect(RedirectTokenCreationController(),
+ * The engine applies it before every other replacement that modifies how the object enters — token
+ * doublers and substitutions, devour, "as enters" choices (Clone's copy choice, a chosen color) and
+ * "creatures you control enter with" are all judged under the new controller. It changes only who
+ * the object enters under: objects already on the battlefield are untouched, and delayed triggers
+ * the putting effect sets up stay with that effect's controller. Each applies at most once, so two
+ * opposing players' redirects cancel out. When several apply to a token being created, the would-be
+ * controller picks one and the new would-be controller picks among the rest (the Crafty Cutpurse
+ * ruling); for every other entry (a resolving spell, a card put onto or played to the battlefield)
+ * the engine applies them in grant (timestamp) order instead of asking. That differs from the
+ * printed rulings only with three or more players and redirects from two or more of them.
+ *
+ * Usually granted for the turn: `Effects.GrantReplacementEffect(RedirectEntryController(...),
  * EffectTarget.Self, Duration.EndOfTurn)`.
  */
-@SerialName("RedirectTokenCreationController")
+@SerialName("RedirectEntryController")
 @Serializable
-data class RedirectTokenCreationController(
-    override val appliesTo: EventPattern = EventPattern.TokenCreationEvent(
-        controller = Player.EachOpponent
-    )
+data class RedirectEntryController(
+    override val appliesTo: EventPattern = EventPattern.ZoneChangeEvent(to = Zone.BATTLEFIELD),
+    val wouldBeController: Player = Player.EachOpponent
 ) : ReplacementEffect {
     init {
-        require((appliesTo as? EventPattern.TokenCreationEvent)?.controller != Player.You) {
-            "RedirectTokenCreationController can't apply to your own tokens (Player.You): they're already " +
-                "created under your control — use Player.EachOpponent or another player"
+        require((appliesTo as? EventPattern.ZoneChangeEvent)?.to == Zone.BATTLEFIELD) {
+            "RedirectEntryController applies to entering the battlefield: appliesTo must be " +
+                "EventPattern.ZoneChangeEvent(to = Zone.BATTLEFIELD)"
+        }
+        require(wouldBeController != Player.You) {
+            "RedirectEntryController can't apply to your own entries (Player.You): they already " +
+                "enter under your control — use Player.EachOpponent or another player"
+        }
+        val event = appliesTo as EventPattern.ZoneChangeEvent
+        require(!event.filter.hasControllerPredicate()) {
+            "RedirectEntryController's filter judges the entrant's characteristics only — say whose " +
+                "entry it is with wouldBeController, not a controller predicate on the filter"
+        }
+        require(
+            event.from == null && event.excludeTo == null && !event.excludeSacrifice &&
+                !event.requireCraftMaterial && !event.requireEmergeSacrifice
+        ) {
+            "RedirectEntryController watches every battlefield entry: from, excludeTo and the " +
+                "sacrifice / craft / emerge flags of its ZoneChangeEvent aren't read"
         }
     }
 
+    private fun GameObjectFilter.hasControllerPredicate(): Boolean =
+        controllerPredicate != null || anyOf.any { it.hasControllerPredicate() }
+
+    /** The objects this redirect watches — matched against each entrant as it would enter. */
+    val filter: GameObjectFilter
+        get() = (appliesTo as EventPattern.ZoneChangeEvent).filter
+
     override val description: String
         get() {
-            val whose = when (val player = (appliesTo as? EventPattern.TokenCreationEvent)?.controller) {
-                null, Player.EachOpponent -> "an opponent's"
+            val whose = when (wouldBeController) {
+                Player.EachOpponent -> "an opponent's"
                 Player.Any,
                 Player.Each -> "any player's"
-                else -> "${player.description}'s"
+                else -> "${wouldBeController.description}'s"
             }
-            return "Each token that would be created under $whose control is created under your control instead"
+            return if (filter == GameObjectFilter.Token) {
+                "Each token that would be created under $whose control is created under your control instead"
+            } else {
+                "If ${describeObjectForEvent(filter)} would enter the battlefield under $whose control, " +
+                    "it enters under your control instead"
+            }
         }
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {

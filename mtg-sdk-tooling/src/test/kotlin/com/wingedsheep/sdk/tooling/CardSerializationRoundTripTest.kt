@@ -382,8 +382,10 @@ class CardSerializationRoundTripTest : DescribeSpec({
             deserialized.script.replacementEffects.size shouldBe 2
         }
 
-        it("should round-trip a granted RedirectTokenCreationController (Crafty Cutpurse)") {
-            val redirect = RedirectTokenCreationController()
+        it("should round-trip a granted token-filtered RedirectEntryController (Crafty Cutpurse)") {
+            val redirect = RedirectEntryController(
+                EventPattern.ZoneChangeEvent(filter = GameObjectFilter.Token, to = Zone.BATTLEFIELD)
+            )
             val card = card("Crafty Cutpurse") {
                 manaCost = "{3}{U}"
                 typeLine = "Creature — Human Pirate"
@@ -396,13 +398,34 @@ class CardSerializationRoundTripTest : DescribeSpec({
             }
 
             val serialized = CardLoader.toJson(card)
-            serialized shouldContain "RedirectTokenCreationController"
+            serialized shouldContain "RedirectEntryController"
 
             val deserialized = CardLoader.fromJson(serialized)
             deserialized.script.triggeredAbilities.single().effect shouldBe
                 card.script.triggeredAbilities.single().effect
             redirect.description shouldBe
                 "Each token that would be created under an opponent's control is created under your control instead"
+        }
+
+        it("should round-trip a granted creature-filtered RedirectEntryController (Gather Specimens)") {
+            val redirect = RedirectEntryController(
+                EventPattern.ZoneChangeEvent(filter = GameObjectFilter.Creature, to = Zone.BATTLEFIELD)
+            )
+            val card = card("Gather Specimens") {
+                manaCost = "{3}{U}{U}{U}"
+                typeLine = "Instant"
+                spell {
+                    effect = Effects.GrantReplacementEffect(redirect, EffectTarget.Self, Duration.EndOfTurn)
+                }
+            }
+
+            val serialized = CardLoader.toJson(card)
+            serialized shouldContain "RedirectEntryController"
+
+            val deserialized = CardLoader.fromJson(serialized)
+            deserialized.script.spellEffect shouldBe card.script.spellEffect
+            redirect.description shouldBe
+                "If a creature would enter the battlefield under an opponent's control, it enters under your control instead"
         }
     }
 

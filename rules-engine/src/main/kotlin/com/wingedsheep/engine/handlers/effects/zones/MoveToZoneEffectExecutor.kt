@@ -145,10 +145,21 @@ class MoveToZoneEffectExecutor(
 
         // Resolve controller override for "under your control" effects
         val controllerOverride = effect.controllerOverride
-        val controllerId = if (controllerOverride != null && effect.destination == Zone.BATTLEFIELD) {
+        val wouldBeControllerId = if (controllerOverride != null && effect.destination == Zone.BATTLEFIELD) {
             context.resolveTarget(controllerOverride, state) ?: ownerId
         } else {
             ownerId
+        }
+        // "If a creature would enter under an opponent's control, it enters under your control
+        // instead" (Gather Specimens) applies before every other entry replacement, so the entry
+        // questions below are asked of — and judged under — the player it really enters under.
+        val controllerId = if (effect.destination != Zone.BATTLEFIELD || currentZone.zoneType == Zone.BATTLEFIELD) {
+            wouldBeControllerId
+        } else {
+            com.wingedsheep.engine.handlers.effects.EntryControllerRedirects.resolveCard(
+                state, targetId, wouldBeControllerId, cardRegistry, zones.predicateEvaluator,
+                faceDown = effect.faceDown != null, faceDownMode = effect.faceDown, entersWith = effect.entersWith,
+            )
         }
 
         // "<Cards> can't enter the battlefield" (Worms of the Earth, Soulless Jailer). The card simply
@@ -484,7 +495,12 @@ class MoveToZoneEffectExecutor(
             else -> state.getEntity(entityId)
                 ?.get<com.wingedsheep.engine.state.components.combat.AttackingComponent>()?.defenderId
         }
-        if (defender == null || !state.projectedState.isCreature(entityId)) {
+        // CR 506.3b: one put onto the battlefield attacking under a player who isn't attacking
+        // (an entry Gather Specimens redirected) enters, but is never attacking.
+        val enteredUnder = state.projectedState.getController(entityId) ?: controllerId
+        if (defender == null || !state.projectedState.isCreature(entityId) ||
+            !com.wingedsheep.engine.mechanics.combat.CombatDefenders.isAttackingPlayer(state, enteredUnder)
+        ) {
             return state.updateEntity(entityId) {
                 it.without<com.wingedsheep.engine.state.components.combat.AttackingComponent>()
             }

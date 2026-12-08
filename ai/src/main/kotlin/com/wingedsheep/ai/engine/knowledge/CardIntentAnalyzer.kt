@@ -94,7 +94,7 @@ import com.wingedsheep.sdk.scripting.PlayersCantGetCounters
 import com.wingedsheep.sdk.scripting.RestrictCardsDrawnPerTurn
 import com.wingedsheep.sdk.scripting.RestrictSpellsCastPerTurn
 import com.wingedsheep.sdk.scripting.CantReceiveCounters
-import com.wingedsheep.sdk.scripting.RedirectTokenCreationController
+import com.wingedsheep.sdk.scripting.RedirectEntryController
 import com.wingedsheep.sdk.scripting.TriggerBinding
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.GrantActivatedAbility
@@ -3716,14 +3716,17 @@ object CardIntentAnalyzer {
             else emptySet()
 
         // "Each token that would be created under an opponent's control this turn is created under
-        // your control instead" (Crafty Cutpurse): the opponent's tokens become ours for the turn.
-        // Only a redirect toward its controller from the opponents' side reads; other granted
-        // replacement kinds are still unread.
+        // your control instead" (Crafty Cutpurse): the opponent's tokens become ours for the turn;
+        // "if a creature would enter under an opponent's control this turn, it enters under your
+        // control instead" (Gather Specimens): so do their creatures. Only a redirect toward its
+        // controller from the opponents' side reads; other granted replacement kinds are still unread.
         is GrantReplacementEffectEffect -> when (val replacement = effect.replacement) {
-            is RedirectTokenCreationController ->
-                if ((replacement.appliesTo as? com.wingedsheep.sdk.scripting.EventPattern.TokenCreationEvent)
-                        ?.controller == com.wingedsheep.sdk.scripting.references.Player.EachOpponent
-                ) setOf(IntentTag.TOKEN_THEFT) else emptySet()
+            is RedirectEntryController -> when {
+                replacement.wouldBeController != com.wingedsheep.sdk.scripting.references.Player.EachOpponent -> emptySet()
+                replacement.filter == com.wingedsheep.sdk.scripting.GameObjectFilter.Token ->
+                    setOf(IntentTag.TOKEN_THEFT)
+                else -> setOf(IntentTag.ENTRY_THEFT)
+            }
             // "Until end of turn, if a creature would enter and it wasn't cast, exile it instead"
             // (Hallowed Moonlight, Mistcaller): a reanimation, flicker or token answered as it happens.
             is RedirectZoneChange ->

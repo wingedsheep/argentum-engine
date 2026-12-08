@@ -7,8 +7,9 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.EventPattern
-import com.wingedsheep.sdk.scripting.RedirectTokenCreationController
-import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.scripting.RedirectEntryController
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -20,7 +21,9 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * When this creature enters, each token that would be created under an opponent's control this
  * turn is created under your control instead.
  *
- * The trigger grants a [RedirectTokenCreationController] for the turn. The grant lives on the game
+ * The trigger grants a [RedirectEntryController] filtered to tokens for the turn — a token's
+ * creation is its entry, so "created under your control instead" is "enters under your control
+ * instead". The grant lives on the game
  * state, not on Cutpurse, so it keeps working after Cutpurse leaves the battlefield. The engine
  * applies it before every other token replacement, which is what the first ruling asks for: an
  * opponent's Anointed Procession no longer doubles the tokens, and yours does.
@@ -39,8 +42,8 @@ val CraftyCutpurse = card("Crafty Cutpurse") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         effect = Effects.GrantReplacementEffect(
-            replacement = RedirectTokenCreationController(
-                appliesTo = EventPattern.TokenCreationEvent(controller = Player.EachOpponent)
+            replacement = RedirectEntryController(
+                appliesTo = EventPattern.ZoneChangeEvent(filter = GameObjectFilter.Token, to = Zone.BATTLEFIELD)
             ),
             target = EffectTarget.Self,
             duration = Duration.EndOfTurn,

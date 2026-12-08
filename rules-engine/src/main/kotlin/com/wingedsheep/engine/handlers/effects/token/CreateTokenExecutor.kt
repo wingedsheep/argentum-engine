@@ -206,13 +206,15 @@ class CreateTokenExecutor(
         val delayedController =
             (if (TokenCreationBatch.active(context)) TokenCreationBatch.wouldBeController(context) else null)
                 ?: delayedTriggerControllerId
-        // "Created under your control instead" (Crafty Cutpurse) comes before every other token
-        // replacement, so the doublers and substitutions below judge the event under the new
-        // controller. Substitutes belong to an event already redirected, and a batch redirected
-        // the whole event before its groups run.
+        val identity = identity(state, effect, context)
+        // "Created under your control instead" (Crafty Cutpurse, Gather Specimens) comes before
+        // every other token replacement, so the doublers and substitutions below judge the event
+        // under the new controller. Substitutes belong to an event already redirected, and a batch
+        // redirected each of its token kinds before its groups run.
         val tokenControllerId = if (substituted || TokenCreationBatch.active(context)) wouldBeControllerId
         else when (val redirect = TokenCreationReplacementHelper.redirectController(
-            state, wouldBeControllerId, context, rootEffect, amountEvaluator.predicates
+            state, wouldBeControllerId, identity.prospective(effect, wouldBeControllerId),
+            context, rootEffect, amountEvaluator.predicates
         )) {
             is TokenControllerRedirect.Resolved -> redirect.controllerId
             is TokenControllerRedirect.Ask -> return redirect.result
@@ -237,7 +239,6 @@ class CreateTokenExecutor(
         )
         if (replacementResult != null) return replacementResult
 
-        val identity = identity(state, effect, context)
         val effectiveColors = identity.colors
         val effectiveCreatureTypes = identity.creatureTypes
         val tokenName = identity.name

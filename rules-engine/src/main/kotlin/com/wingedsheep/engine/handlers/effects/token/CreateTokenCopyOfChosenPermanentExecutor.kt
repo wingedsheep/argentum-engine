@@ -124,14 +124,14 @@ class CreateTokenCopyOfChosenPermanentExecutor(
             effect: CreateTokenCopyOfChosenPermanentEffect,
             context: EffectContext,
         ): EffectResult {
-            if (state.getEntity(chosenId)?.copiableCardComponent() == null) return EffectResult.success(state)
+            val chosenCard = state.getEntity(chosenId)?.copiableCardComponent() ?: return EffectResult.success(state)
             // "Created under your control instead" (Crafty Cutpurse) before any other token
             // replacement. A redirect question re-runs [effect] with the chosen permanent remembered.
             val remembered = context.copy(pipeline = context.pipeline.copy(
                 chosenValues = context.pipeline.chosenValues + (CHOSEN_PERMANENT_KEY to chosenId.value)
             ))
             val tokenControllerId = when (val redirect = TokenCreationReplacementHelper.redirectController(
-                state, controllerId, remembered, effect, predicateEvaluator
+                state, controllerId, chosenCard, remembered, effect, predicateEvaluator
             )) {
                 is TokenControllerRedirect.Resolved -> redirect.controllerId
                 is TokenControllerRedirect.Ask -> return redirect.result

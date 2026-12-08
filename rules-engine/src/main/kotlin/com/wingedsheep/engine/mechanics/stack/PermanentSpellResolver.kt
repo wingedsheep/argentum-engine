@@ -42,12 +42,16 @@ internal class PermanentSpellResolver(
      * resolution; its continuation resumer completes the entry.
      */
     fun resolvePermanentSpell(
-        state: GameState,
+        resolvingState: GameState,
         spellId: EntityId,
         spellComponent: SpellOnStackComponent,
         cardComponent: CardComponent?
     ): ExecutionResult {
-        val controllerId = spellComponent.casterId
+        // "If a creature would enter under an opponent's control, it enters under your control
+        // instead" (Gather Specimens) applies before every other replacement that modifies how it
+        // enters — so it is settled first, and the new controller answers the questions below.
+        val state = stampEntryController(resolvingState, spellId, spellComponent)
+        val controllerId = entryController(state, spellId, spellComponent)
         val ownerId = cardComponent?.ownerId ?: controllerId
 
         val cardDef = cardComponent?.cardDefinitionId?.let { cardRegistry.getCard(it) }
@@ -57,7 +61,7 @@ internal class PermanentSpellResolver(
         // ordered by the controller (CR 616.1), which comes down to choosing the copy applied last.
         // A face-down spell is modified too, becoming a copy under its face-down status (CR 708.10).
         if (cardComponent != null) {
-            val granted = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.find(state, spellId, predicateEvaluator)
+            val granted = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.find(state, spellId, predicateEvaluator, controllerId)
             if (granted != null) {
                 if (granted.needsOrder) {
                     return state.suspendForDecision(
@@ -75,6 +79,25 @@ internal class PermanentSpellResolver(
         }
         return resolveRemainingEntry(state, spellId, spellComponent, cardComponent)
     }
+
+    /**
+     * Record on the resolving spell the player a [com.wingedsheep.sdk.scripting.RedirectEntryController]
+     * makes it enter under, judged on the spell as it would enter (a face-down spell as a 2/2
+     * creature). No-op when nothing redirects it, or when it was already recorded.
+     */
+    private fun stampEntryController(state: GameState, spellId: EntityId, spellComponent: SpellOnStackComponent): GameState {
+        if (state.getEntity(spellId)?.has<EntryControllerComponent>() != false) return state
+        val redirected = com.wingedsheep.engine.handlers.effects.EntryControllerRedirects.resolveCard(
+            state, spellId, spellComponent.casterId, cardRegistry, predicateEvaluator,
+            faceDown = spellComponent.castFaceDown,
+        )
+        if (redirected == spellComponent.casterId) return state
+        return state.updateEntity(spellId) { it.with(EntryControllerComponent(redirected)) }
+    }
+
+    /** Who the resolving spell enters under, before an as-enters opponent choice (Captive Audience). */
+    private fun entryController(state: GameState, spellId: EntityId, spellComponent: SpellOnStackComponent): EntityId =
+        state.getEntity(spellId)?.get<EntryControllerComponent>()?.playerId ?: spellComponent.casterId
 
     /**
      * Finish resolving a permanent spell once its EntersOnlyIfPaid question is answered: [paid], the
@@ -130,6 +153,7 @@ internal class PermanentSpellResolver(
         val name = newState.getEntity(spellId)?.get<CardComponent>()?.name ?: "Unknown"
         newState = newState.updateEntity(spellId) { c ->
             c.without<SpellOnStackComponent>()
+                .without<EntryControllerComponent>()
                 .without<com.wingedsheep.engine.state.components.identity.TextReplacementComponent>()
                 .without<TargetsComponent>()
                 .without<com.wingedsheep.engine.state.components.identity.AfterResolveDestinationComponent>()
@@ -167,8 +191,13 @@ internal class PermanentSpellResolver(
         spellId: EntityId,
         choice: com.wingedsheep.engine.handlers.effects.copy.EntryCopyChoice,
     ): ExecutionResult {
-        val granted = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.find(state, spellId, predicateEvaluator)
-            ?: return resolveAfterEntryCopy(state, spellId)
+        // Judged under the player it enters under — a Gather Specimens redirect was recorded on the
+        // spell before the copy question, so "creatures you control enter as a copy" reads that player.
+        val entrantController = state.getEntity(spellId)?.get<SpellOnStackComponent>()
+            ?.let { entryController(state, spellId, it) }
+        val granted = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.find(
+            state, spellId, predicateEvaluator, entrantController
+        ) ?: return resolveAfterEntryCopy(state, spellId)
         val copied = com.wingedsheep.engine.handlers.effects.copy.EffectCopyEntry.apply(state, spellId, granted.chosen(choice))
         return resolveAfterEntryCopy(
             com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.spend(copied, granted), spellId)
@@ -200,7 +229,7 @@ internal class PermanentSpellResolver(
         cardComponent: CardComponent?,
         entryPaid: Boolean = false,
     ): ExecutionResult {
-        val controllerId = spellComponent.casterId
+        val controllerId = entryController(state, spellId, spellComponent)
         val ownerId = cardComponent?.ownerId ?: controllerId
         val cardDef = cardComponent?.cardDefinitionId?.let { cardRegistry.getCard(it) }
         // A battlefield-entry replacement that sends it elsewhere instead — Hallowed Moonlight's

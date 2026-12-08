@@ -1,0 +1,1 @@
+- #5108 The AI now reads "if a creature would enter under an opponent's control, it enters under your control instead" (Gather Specimens) as stealing the opponent's next creature, and rates the card for it in draft and deckbuilding

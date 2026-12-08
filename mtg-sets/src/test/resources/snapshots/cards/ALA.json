@@ -2235,6 +2235,37 @@
     ]
 }
 
+// Gather Specimens
+{
+    "name": "Gather Specimens",
+    "manaCost": "{3}{U}{U}{U}",
+    "typeLine": "Instant",
+    "oracleText": "If a creature would enter the battlefield under an opponent's control this turn, it enters under your control instead.",
+    "script": {
+        "spellEffect": {
+            "type": "GrantReplacementEffect",
+            "replacement": {
+                "type": "RedirectEntryController",
+                "appliesTo": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature",
+                    "to": "Battlefield"
+                }
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "45",
+        "rarity": "RARE",
+        "artist": "Michael Bruinsma",
+        "flavorText": "\"It's free to do whatever it wants. I've merely told it what that is.\"\n—Xorin, Architect of Will",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/b/bbadf982-f22e-4f4f-b5c9-ac387f25c15f.jpg?1783942574"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Gift of the Gargantuan
 {
     "name": "Gift of the Gargantuan",

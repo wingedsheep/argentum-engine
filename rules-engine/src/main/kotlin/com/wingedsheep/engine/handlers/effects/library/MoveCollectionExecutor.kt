@@ -188,10 +188,17 @@ class MoveCollectionExecutor(
             }.associateWith { id ->
                 val owner = state.getEntity(id)?.get<OwnerComponent>()?.playerId
                     ?: state.getEntity(id)?.get<CardComponent>()?.ownerId ?: context.controllerId
-                if (effect.underOwnersControl) owner else when (destination) {
+                val wouldBe = if (effect.underOwnersControl) owner else when (destination) {
                     is CardDestination.ToZone -> resolvePlayer(destination.player, context, state) ?: context.controllerId
                     is CardDestination.ToZoneExiledFrom -> context.controllerId
                 }
+                // "If a creature would enter under an opponent's control, it enters under your
+                // control instead" (Gather Specimens) comes before every entry question below, so
+                // they're asked of the player it really enters under; the move re-resolves it.
+                com.wingedsheep.engine.handlers.effects.EntryControllerRedirects.resolveCard(
+                    state, id, wouldBe, cardRegistry, predicateEvaluator,
+                    entersWith = effect.entersWith,
+                )
             }
             com.wingedsheep.engine.handlers.effects.copy.EffectCopyEntry.prepare(
                 state, effect, context, entrants, cardRegistry, predicateEvaluator
@@ -374,7 +381,12 @@ class MoveCollectionExecutor(
         for ((index, cardId) in cards.withIndex()) {
             if (cardId !in newState.getBattlefield()) continue
             val defender = defenders.getOrNull(index)
-            newState = if (defender == null || !newState.projectedState.isCreature(cardId)) {
+            // CR 506.3b: entering under a player who isn't attacking (an entry Gather Specimens
+            // redirected), it enters but is never attacking.
+            val enteredUnder = newState.projectedState.getController(cardId)
+            newState = if (defender == null || !newState.projectedState.isCreature(cardId) ||
+                (enteredUnder != null && !CombatDefenders.isAttackingPlayer(newState, enteredUnder))
+            ) {
                 newState.updateEntity(cardId) { it.without<AttackingComponent>() }
             } else {
                 AttackedPermanents.markAttacked(

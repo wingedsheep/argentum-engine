@@ -807,6 +807,19 @@ data class CastThisWayEntryRiderComponent(
 ) : Component
 
 /**
+ * The player a resolving permanent spell enters under when that isn't its controller — a
+ * [com.wingedsheep.sdk.scripting.RedirectEntryController] ("if a creature would enter the
+ * battlefield under an opponent's control, it enters under your control instead" — Gather
+ * Specimens) applied to it. Stamped as the spell starts to resolve, *before* its as-enters
+ * questions, so the new controller answers them (Clone's copy choice, devour, a chosen color) and
+ * every enters-with replacement judges the entry under that player; `PermanentEntry` places it there.
+ * Stripped as the spell becomes a permanent (or goes elsewhere instead).
+ */
+@Serializable
+@SerialName("com.wingedsheep.engine.state.components.stack.EntryControllerComponent")
+data class EntryControllerComponent(val playerId: EntityId) : Component
+
+/**
  * Cipher (CR 702.99a): the resolving spell's controller chose to exile it encoded on [creatureId].
  * Stamped by [com.wingedsheep.engine.handlers.effects.stack.EncodeOnCreatureExecutor] as the last
  * step of the spell's resolution; `NonPermanentSpellResolver` reads it as the spell leaves the stack

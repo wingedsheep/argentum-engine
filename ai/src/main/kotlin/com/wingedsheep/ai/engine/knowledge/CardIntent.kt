@@ -646,6 +646,19 @@ enum class IntentTag {
     TOKEN_THEFT,
 
     /**
+     * Takes the creatures an opponent would put onto the battlefield — Gather Specimens' "if a
+     * creature would enter the battlefield under an opponent's control this turn, it enters under
+     * your control instead": their creature spells, reanimation and creature tokens arrive on our
+     * side.
+     *
+     * The [TOKEN_THEFT] sibling for a redirect that isn't limited to tokens. Like it, it takes
+     * nothing on its own — its payoff is the opponent's next creature, which a flash response to a
+     * creature spell secures — so it is neither a removal nor a control-change read, which would
+     * count a creature that may never come.
+     */
+    ENTRY_THEFT,
+
+    /**
      * Shields its controller's hand against effect discards — Library of Leng's "if an effect causes
      * you to discard a card, … you may put it on top of your library instead", Nephalia Academy's
      * opponent-caused, revealed form ([DiscardShields]). The card it saves comes back as the next

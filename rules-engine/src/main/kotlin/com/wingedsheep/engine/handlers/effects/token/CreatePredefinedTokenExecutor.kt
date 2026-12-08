@@ -79,7 +79,8 @@ class CreatePredefinedTokenExecutor(
         // replacement; a batch already redirected its whole event.
         val tokenControllerId = if (TokenCreationBatch.active(context)) wouldBeControllerId
         else when (val redirect = TokenCreationReplacementHelper.redirectController(
-            state, wouldBeControllerId, context, rootEffect, amountEvaluator.predicates
+            state, wouldBeControllerId, prospectiveToken(cardDef, effect, wouldBeControllerId),
+            context, rootEffect, amountEvaluator.predicates
         )) {
             is TokenControllerRedirect.Resolved -> redirect.controllerId
             is TokenControllerRedirect.Ask -> return redirect.result
