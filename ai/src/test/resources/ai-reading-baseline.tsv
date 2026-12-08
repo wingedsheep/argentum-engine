@@ -773,6 +773,7 @@ Aphetto Grifter
 Aphetto Runecaster
 Aphetto Vulture
 Apocalypse Demon
+Apocalypse Hydra
 Apocalypse Runner
 Apostle of Invasion
 Apostle of Purifying Light
@@ -2137,6 +2138,7 @@ Bloodforged Battle-Axe
 Bloodfray Giant
 Bloodghast
 Bloodgift Demon
+Bloodhall Ooze
 Bloodhall Priest
 Bloodhaze Wolverine
 Bloodhunter Bat
@@ -4446,6 +4448,7 @@ Cyclops Tyrant
 Cyclops of Eternal Fury
 Cyclops of One-Eyed Pass
 Cylian Elf
+Cylian Sunsinger
 Cynette, Jelly Drover
 Cynical Loner
 Cystbearer
@@ -4563,6 +4566,7 @@ Dark Ritual
 Dark Salvation
 Dark Sphere
 Dark Supplicant
+Dark Temper
 Dark Tutelage
 Dark Withering
 Dark-Dweller Oracle
@@ -5523,6 +5527,7 @@ Dragonscale General
 Dragonsguard Elite
 Dragonshift
 Dragonskull Summit
+Dragonsoul Knight
 Dragonspark Reactor
 Dragonspeaker Shaman
 Dragonstalker
@@ -6629,6 +6634,7 @@ Experimental Frenzy
 Experimental Overload
 Experimental Synthesizer
 Expert-Level Safe
+Exploding Borders
 Exploration
 Exploration Broodship
 Exploratory Mission
@@ -7115,6 +7121,7 @@ Filigree Angel
 Filigree Attendant
 Filigree Crawler
 Filigree Familiar
+Filigree Fracture
 Filigree Sages
 Fill with Fright
 Filter Out
@@ -8495,6 +8502,7 @@ Goblin Pyromancer
 Goblin Rabblemaster
 Goblin Raider
 Goblin Rally
+Goblin Razerunners
 Goblin Recruiter
 Goblin Replica
 Goblin Researcher	intent: GrantMayPlayFromExileEffect; intent: Pipeline(TopOfLibrary→exile)
@@ -9435,6 +9443,7 @@ Hellion Eruption
 Hellish Sideswipe
 Hellkite Charger
 Hellkite Courser
+Hellkite Hatchling
 Hellkite Igniter
 Hellkite Overlord
 Hellkite Punisher
@@ -9442,6 +9451,7 @@ Hellkite Tyrant
 Hellkite Whelp
 Hellraiser Goblin
 Hellrider
+Hellspark Elemental
 Hellspur Brute
 Hellspur Posse Boss
 Helm of Chatzuk	intent: GrantKeywordEffect; polarity: GrantKeywordEffect
@@ -12906,6 +12916,7 @@ Might Beyond Reason
 Might Makes Right
 Might Sliver
 Might Weaver
+Might of Alara
 Might of Murasa
 Might of Oaks
 Might of the Ancestors
@@ -18069,6 +18080,7 @@ Shapers' Sanctuary
 Shapesharer
 Shapeshifter	intent: ChooseNumberForSourceEffect
 Sharae of Numbing Depths
+Shard Convergence
 Shard of Broken Glass
 Shardless Agent
 Shardless Outlander
@@ -19038,6 +19050,7 @@ Soul of Zendikar
 Soul of the Harvest
 Soul of the Rapids
 Soul's Attendant
+Soul's Majesty
 Soul's Might
 Soul-Guide Gryff
 Soul-Guide Lantern	intent: ExileOpponentsGraveyardsEffect
@@ -19374,6 +19387,7 @@ Spontaneous Artist
 Spontaneous Combustion
 Spontaneous Flight
 Spontaneous Mutation
+Spore Burst
 Spore Cloud
 Spore Crawler
 Spore Flower
@@ -23066,6 +23080,7 @@ Wanderguard Sentry	intent: LookAtTargetHandEffect
 Wandering Archaic
 Wandering Champion
 Wandering Fumarole
+Wandering Goblins
 Wandering Mind
 Wandering Musicians
 Wandering Ones
