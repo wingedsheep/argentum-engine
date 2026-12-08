@@ -178,11 +178,18 @@ sealed interface EntityNumericProperty {
      * gain 2 life for each creature it devoured". Zero for a permanent that devoured nothing or has
      * no devour. Belongs to that one object (a permanent that leaves and returns devours afresh),
      * and survives its leaving as last-known information for a trigger that outlives it.
+     *
+     * [filter] narrows the count to the devoured permanents that matched it as they last existed
+     * on the battlefield — Voracious Dragon's "twice the number of Goblins it devoured" is
+     * `DevouredCount(GameObjectFilter.Any.withSubtype("Goblin"))`. `null` counts every one.
      */
     @SerialName("DevouredCount")
     @Serializable
-    data object DevouredCount : EntityNumericProperty {
-        override val description: String = "the number of creatures it devoured"
+    data class DevouredCount(
+        val filter: com.wingedsheep.sdk.scripting.GameObjectFilter? = null,
+    ) : EntityNumericProperty {
+        override val description: String
+            get() = "the number of ${filter?.description?.let { "${it}s" } ?: "creatures"} it devoured"
     }
 
     /** The number of [counterType] counters on the entity — of every kind when `null`. */

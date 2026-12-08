@@ -1620,7 +1620,8 @@ class ModalAndCloneContinuationResumer(
         val events = mutableListOf<GameEvent>()
 
         // Sacrifice the chosen permanents.
-        val (afterSacrifice, sacrificeEvents) = com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements.sacrificeForDevour(newState, services.zones, controllerId, sacrificed)
+        val devour = com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements.sacrificeForDevour(newState, services.zones, controllerId, sacrificed)
+        val (afterSacrifice, sacrificeEvents) = devour.state to devour.events
         newState = afterSacrifice
         events.addAll(sacrificeEvents)
 
@@ -1639,10 +1640,10 @@ class ModalAndCloneContinuationResumer(
             newState = placedState
             events.addAll(placedEvents)
         }
-        // How many it devoured (CR 702.82b) — "for each creature it devoured" (Marrow Chomper).
-        if (sacrificed.isNotEmpty()) {
+        // What it devoured (CR 702.82b) — "for each creature it devoured" (Marrow Chomper).
+        if (devour.devoured.isNotEmpty()) {
             newState = newState.updateEntity(spellId) {
-                it.with(com.wingedsheep.engine.state.components.battlefield.DevouredComponent(sacrificed.size))
+                it.with(com.wingedsheep.engine.state.components.battlefield.DevouredComponent(devour.devoured))
             }
         }
 
@@ -1690,9 +1691,10 @@ class ModalAndCloneContinuationResumer(
                 state, "Card definition not found: ${continuation.cardDefinitionId}"
             )
 
-        val (afterSacrifice, sacrificeEvents) = com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements.sacrificeForDevour(
+        val devour = com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements.sacrificeForDevour(
             state, services.zones, continuation.controllerId, response.selectedCards
         )
+        val (afterSacrifice, sacrificeEvents) = devour.state to devour.events
 
         val minted = com.wingedsheep.engine.handlers.effects.token.TokenFromDefinition.mint(
             state = afterSacrifice,
@@ -1702,7 +1704,7 @@ class ModalAndCloneContinuationResumer(
             staticAbilityHandler = com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler(
                 services.cardRegistry
             ),
-            devoured = response.selectedCards.size,
+            devoured = devour.devoured,
             predicateEvaluator = services.predicateEvaluator
         ).toExecutionResult()
 

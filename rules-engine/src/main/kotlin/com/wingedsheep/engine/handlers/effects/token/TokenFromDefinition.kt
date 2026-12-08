@@ -73,13 +73,13 @@ import com.wingedsheep.sdk.scripting.EntersWithDevour
 object TokenFromDefinition {
 
     /**
-     * @param devoured how many permanents a Devour as-enters replacement (CR 702.82) sacrificed,
+     * @param devoured the permanents a Devour as-enters replacement (CR 702.82) sacrificed,
      *   or `null` when devour has not been resolved yet. Devour asks its question *before* the
      *   token exists rather than after: a devour creature is typically a 0/0 (Famished Worldsire),
      *   so placing the token first and counting the sacrifices afterwards would leave a 0/0 on the
      *   battlefield across a player decision for state-based actions to bin. The first call
      *   therefore pauses on [DevourMintedTokenContinuation], and its resumer calls back in with
-     *   the sacrificed count — placed alongside the token's printed enters-with counters, before
+     *   the sacrificed permanents' snapshots — placed alongside the token's printed enters-with counters, before
      *   its ETB triggers can see it. A definition with no devour never pauses and this stays null.
      */
     fun mint(
@@ -88,7 +88,7 @@ object TokenFromDefinition {
         controllerId: EntityId,
         cardRegistry: CardRegistry,
         staticAbilityHandler: StaticAbilityHandler? = null,
-        devoured: Int? = null,
+        devoured: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot>? = null,
         predicateEvaluator: PredicateEvaluator
     ): EffectResult {
         // A battlefield-entry replacement sends the token elsewhere instead (Hallowed Moonlight).
@@ -182,10 +182,10 @@ object TokenFromDefinition {
         // As-enters: the Devour counters earned by the sacrifice made before the mint. Routed
         // through the same helper as the printed enters-with counters so placement modifiers
         // (Hardened Scales, Solemnity) and the "a counter was placed this turn" tracker apply.
-        if (devour != null && devoured != null && devoured > 0) {
+        if (devour != null && !devoured.isNullOrEmpty()) {
             newState = newState.updateEntity(tokenId) { it.with(DevouredComponent(devoured)) }
             val (devourState, devourEvents) = EntersWithReplacements.placeEntryCounters(
-                newState, tokenId, devour.counterType, devoured * devour.multiplier, controllerId, cardDef.name,
+                newState, tokenId, devour.counterType, devoured.size * devour.multiplier, controllerId, cardDef.name,
                 predicateEvaluator = predicateEvaluator
             )
             newState = devourState

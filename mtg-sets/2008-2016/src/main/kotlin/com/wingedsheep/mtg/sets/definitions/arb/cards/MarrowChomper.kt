@@ -41,7 +41,7 @@ val MarrowChomper = card("Marrow Chomper") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         effect = Effects.GainLife(
-            DynamicAmounts.propertyOf(EffectTarget.Self, EntityNumericProperty.DevouredCount) * 2
+            DynamicAmounts.propertyOf(EffectTarget.Self, EntityNumericProperty.DevouredCount()) * 2
         )
     }
 
