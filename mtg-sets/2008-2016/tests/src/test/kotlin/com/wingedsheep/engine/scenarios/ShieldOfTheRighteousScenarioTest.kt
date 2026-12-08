@@ -71,7 +71,7 @@ class ShieldOfTheRighteousScenarioTest : ScenarioTestBase() {
             game.doesntUntap("Grizzly Bears") shouldBe true
         }
 
-        test("another creature blocking doesn't trigger, and the equipped creature has vigilance") {
+        test("the equipped creature being blocked doesn't trigger, and it has vigilance") {
             val game = scenario()
                 .withPlayers()
                 .withCardOnBattlefield(1, "Grizzly Bears")
