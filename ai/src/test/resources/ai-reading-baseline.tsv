@@ -459,6 +459,7 @@ Alesha's Vanguard
 Alesha, Who Laughs at Fate
 Alesha, Who Smiles at Death
 Alexi's Cloak
+Algae Gharial
 Alhammarret's Archive
 Alhammarret, High Arbiter
 Ali Baba
@@ -3085,6 +3086,7 @@ Cathar's Companion
 Cathar's Shield
 Cathars' Crusade
 Catharsis
+Cathartic Adept
 Cathartic Parting
 Cathartic Pyre
 Cathartic Reunion
@@ -4773,6 +4775,7 @@ Deathcurse Ogre
 Deathforge Shaman
 Deathgaze Cockatrice
 Deathgorge Scavenger
+Deathgreeter
 Deathgrip
 Deathknell Berserker
 Deathlace
@@ -12686,6 +12689,7 @@ Maximize Altitude
 Maximize Velocity
 Maximum Carnage	intent: ForEach>GoadEffect
 Maximum Overdrive
+Mayael the Anima
 Mayael's Aria
 Mayhem Devil
 Mayhem Patrol
@@ -15617,6 +15621,7 @@ Punish the Enemy
 Punishing Fire
 Punishing Punch
 Punk Frogs
+Puppet Conjurer
 Puppet Crafting
 Puppet Master	intent: Pipeline(Entity→hand); polarity: Aura>ConditionalOnCollectionEffect; polarity: Aura>GatherCardsEffect; polarity: Aura>MoveCollectionEffect
 Pure Energy
@@ -16854,6 +16859,7 @@ Rockface Village
 Rockfall Vale
 Rockshard Elemental
 Rockslide Ambush
+Rockslide Elemental
 Rockslide Sorcerer
 Rocksteady, Crash Courser
 Rocky Rebuke
@@ -17504,6 +17510,7 @@ Scattershot
 Scattershot Archer
 Scavenged Blade
 Scavenged Weaponry
+Scavenger Drake
 Scavenger Folk
 Scavenger Grounds
 Scavenger Regent
@@ -18090,6 +18097,7 @@ Shapeshifter	intent: ChooseNumberForSourceEffect
 Sharae of Numbing Depths
 Shard Convergence
 Shard of Broken Glass
+Sharding Sphinx
 Shardless Agent
 Shardless Outlander
 Shardmage's Rescue
@@ -19192,6 +19200,7 @@ Spell Rupture
 Spell Satchel
 Spell Shrivel
 Spell Snare
+Spell Snip
 Spell Stutter
 Spell Swindle
 Spellbook
