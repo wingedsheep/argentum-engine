@@ -1500,6 +1500,7 @@ Banshee
 Banshee's Blade
 Bant Battlemage
 Bant Charm
+Bant Panorama
 Bant Sojourners
 Bant Sureblade
 Bar the Door
@@ -4670,6 +4671,7 @@ Dawnhart Rejuvenator
 Dawnhart Wardens
 Dawning Angel
 Dawning Purist
+Dawnray Archer
 Dawnsire, Sunstar Dreadnought
 Dawnstrider
 Dawnstrike Paladin
@@ -6468,6 +6470,7 @@ Esper Battlemage
 Esper Charm
 Esper Cormorants
 Esper Origins
+Esper Panorama
 Esper Sentinel	intent: GatedEffect
 Esper Sojourners
 Esper Stormblade
@@ -6912,6 +6915,7 @@ Fatehold Chronologist
 Fates' Reversal
 Fateshaper Aspirant
 Fatespinner
+Fatestitcher
 Fathom Feeder
 Fathom Fleet Boarder
 Fathom Fleet Captain
@@ -8925,6 +8929,7 @@ Grixis Battlemage
 Grixis Charm
 Grixis Grimblade
 Grixis Illusionist
+Grixis Panorama
 Grixis Slavedriver
 Grixis Sojourners
 Grizzled Angler
@@ -10858,6 +10863,7 @@ Jump
 Jump Scare
 Jund Battlemage
 Jund Hackblade
+Jund Panorama
 Jund Sojourners
 June, Bounty Hunter
 Jungle Barrier
@@ -11017,6 +11023,7 @@ Katara, Water Tribe's Hope	timing: ForEach>SetBaseStatsEffect
 Katara, the Fearless
 Kathari Bomber
 Kathari Remnant
+Kathari Screecher
 Katilda, Dawnhart Martyr
 Katilda, Dawnhart Prime
 Katsumasa, the Animator	timing: AddCardTypeEffect
@@ -11060,6 +11067,7 @@ Kazuul's Fury
 Kazuul's Toll Collector
 Kazuul, Tyrant of the Cliffs
 Kederekt Creeper
+Kederekt Leviathan
 Kederekt Parasite
 Keen Buccaneer
 Keen Glidemaster
@@ -12783,6 +12791,7 @@ Memoricide
 Memories Returning
 Memory Deluge
 Memory Drain
+Memory Erosion
 Memory Guardian
 Memory Jar
 Memory Leak
@@ -13023,6 +13032,7 @@ Mindleech Mass
 Mindless Conscription
 Mindless Null
 Mindlink Mech
+Mindlock Orb
 Mindmelter
 Mindmoil
 Mindreaver
@@ -13731,6 +13741,7 @@ Navigator's Ruin
 Naya Battlemage
 Naya Charm
 Naya Hushblade
+Naya Panorama
 Naya Sojourners
 Nazar, the Velvet Fang
 Nazgûl
@@ -14587,6 +14598,7 @@ Outnumber
 Outpace Oblivion
 Outpost Siege
 Outrageous Robbery
+Outrider of Jhess
 Outwit
 Ovalchase Daredevil
 Ovalchase Dragster
@@ -18598,6 +18610,7 @@ Skemfar Elderhall
 Skemfar Shadowsage
 Skewer Slinger
 Skewer the Critics
+Skill Borrower
 Skilled Animator
 Skilled Battlecarver
 Skillful Lunge
@@ -19263,6 +19276,7 @@ Sphinx of the Steel Wind
 Sphinx's Approach
 Sphinx's Decree
 Sphinx's Disciple
+Sphinx's Herald
 Sphinx's Insight
 Sphinx's Revelation
 Sphinx's Tutelage
@@ -19654,6 +19668,7 @@ Steel Wall
 Steel Wrecking Ball
 Steelbane Hydra
 Steelburr Champion
+Steelclad Serpent
 Steelclad Spirit
 Steelclaw Lance
 Steelfin Whale
