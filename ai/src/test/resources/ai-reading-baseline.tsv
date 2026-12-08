@@ -5402,6 +5402,7 @@ Dosan the Falling Leaf
 Dose of Dawnglow
 Double Down
 Double Major
+Double Negative
 Double Vision
 Doublecast
 Doubling Chant
@@ -5550,6 +5551,7 @@ Drannith Healer
 Drannith Magistrate
 Drannith Ruins
 Drannith Stinger
+Drastic Revelation
 Draugr Necromancer
 Draugr Recruiter
 Draugr Thought-Thief	intent: Pipeline(TopOfLibrary→graveyard|library)
@@ -7094,6 +7096,7 @@ Fight On!
 Fight Rigging	intent: Pipeline(TopOfLibrary→exile|library)
 Fight as One
 Fight or Flight
+Fight to the Death
 Fight with Fire
 Fighter Class
 Fighting Drake
@@ -9999,6 +10002,7 @@ Icon of Ancestry
 Icy Blast
 Icy Manipulator
 Icy Reception
+Identity Crisis
 Identity Echo
 Identity Thief
 Idol of Endurance
@@ -10346,6 +10350,7 @@ Interpret the Signs
 Interstellar Effigy
 Inti, Seneschal of the Sun
 Intimidation
+Intimidation Bolt
 Intimidation Campaign
 Intimidation Tactics
 Into Thin Air
@@ -12233,6 +12238,7 @@ Madrush Cyclops
 Maelstrom Artisan
 Maelstrom Colossus
 Maelstrom Muse
+Maelstrom Nexus
 Maelstrom Pulse	polarity: Pipeline(BattlefieldMatching|ChosenTargets→graveyard); polarity: StoreCardNameEffect
 Maelstrom Wanderer
 Maelstrom of the Spirit Dragon
@@ -12246,6 +12252,7 @@ Magda, the Hoardmaster
 Mage Duel
 Mage Hunter
 Mage Hunters' Onslaught
+Mage Slayer
 Mage Tower Referee
 Mage's Attendant
 Mage's Guile
@@ -12672,6 +12679,7 @@ Mechanized Warfare
 Mechanozoa
 Mechtitan Core
 Meddle	intent: ChangeSpellTargetEffect; polarity: ChangeSpellTargetEffect
+Meddling Mage
 Meddling Youths
 Medic's Kitesail
 Meditate
@@ -13689,6 +13697,7 @@ Necrogen Rotpriest
 Necrogen Scudder
 Necrogen Spellbomb
 Necromancer's Assistant
+Necromancer's Covenant
 Necromancer's Stockpile
 Necromantic Summons
 Necromantic Thirst	polarity: Aura>MoveToZoneEffect
@@ -16463,6 +16472,7 @@ Resupply
 Resurgent Belief
 Resurrected Cultist
 Resurrection
+Retaliator Griffin
 Retched Wretch
 Retraction Helix
 Retreat to Coralhelm
@@ -17148,6 +17158,7 @@ Sage's Row Denizen
 Sage's Row Savant
 Sage-Eye Avengers
 Sage-Eye Harrier
+Sages of the Anima
 Sagittars' Volley
 Sagu Archer
 Sagu Mauler
@@ -18313,9 +18324,11 @@ Sight Beyond Sight
 Sight of the Scalelords
 Sightless Brawler
 Sightless Ghoul
+Sigil Captain
 Sigil of Sleep	polarity: Aura>MoveToZoneEffect
 Sigil of Valor
 Sigil of the Empty Throne
+Sigil of the Nayan Gods
 Sigil of the New Dawn
 Sigiled Behemoth
 Sigiled Contender
@@ -19128,6 +19141,7 @@ Spellbook
 Spellbook Seeker
 Spellbook Vendor
 Spellbound Dragon
+Spellbreaker Behemoth
 Spelleater Wolverine
 Spellgorger Weird
 Spellgyre
@@ -22224,6 +22238,7 @@ Urge to Feed
 Urgent Exorcism
 Urgent Necropsy	intent: Pipeline(ChosenTargets→graveyard)
 Urgoros, the Empty One
+Uril, the Miststalker
 Urn of Godfire
 Uro, Titan of Nature's Wrath
 Ursapine
