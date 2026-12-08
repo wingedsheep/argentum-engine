@@ -248,11 +248,15 @@ class ObjectTriggerSubject internal constructor(
     /**
      * "blocks". [attackerFilter] constrains the blocked attacker ("blocks a creature with flying");
      * [minBlockedAttackers] is "blocks two or more creatures" (Lairwatch Giant), a single trigger
-     * per combat. Both are [Triggers.self]-only — the detector's shared branch can't honour them.
+     * per combat, [Triggers.self]-only. With [attackerFilter] the trigger fires once **per matching
+     * blocked attacker**, with that attacker as the triggering entity ("that creature") — under
+     * [Triggers.self] (Skystinger) or [Triggers.attached] ("whenever equipped creature blocks a
+     * creature, that creature doesn't untap…", Shield of the Righteous; pass
+     * `GameObjectFilter.Creature` for "a creature").
      */
     fun blocks(attackerFilter: GameObjectFilter? = null, minBlockedAttackers: Int = 1): TriggerSpec {
-        require(attackerFilter == null || binding == TriggerBinding.SELF) {
-            "attackerFilter is only supported with TriggerBinding.SELF"
+        require(attackerFilter == null || binding == TriggerBinding.SELF || binding == TriggerBinding.ATTACHED) {
+            "attackerFilter is only supported with TriggerBinding.SELF or TriggerBinding.ATTACHED"
         }
         require(minBlockedAttackers >= 1) { "minBlockedAttackers must be at least 1" }
         require(minBlockedAttackers == 1 || binding == TriggerBinding.SELF) {

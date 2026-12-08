@@ -6303,6 +6303,102 @@
     ]
 }
 
+// Shield of the Righteous
+{
+    "name": "Shield of the Righteous",
+    "manaCost": "{W}{U}",
+    "typeLine": "Artifact — Equipment",
+    "oracleText": "Equipped creature gets +0/+2 and has vigilance.\nWhenever equipped creature blocks a creature, that creature doesn't untap during its controller's next untap step.\nEquip {2}",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Shield of the Righteous:1",
+                "trigger": {
+                    "type": "BlockEvent",
+                    "attackerFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ]
+                    }
+                },
+                "binding": "ATTACHED",
+                "effect": {
+                    "type": "GrantKeyword",
+                    "keyword": "DOESNT_UNTAP",
+                    "target": "TriggeringEntity",
+                    "duration": "UntilAfterAffectedControllersNextUntap"
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Shield of the Righteous:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{2}"
+                    }
+                },
+                "effect": {
+                    "type": "AttachEquipment",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "creature you control"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        },
+                        "id": "creature you control"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isEquipAbility": true
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 0,
+                "toughnessBonus": 2
+            },
+            {
+                "type": "GrantKeyword",
+                "keyword": "VIGILANCE"
+            }
+        ]
+    },
+    "equipCost": "{2}",
+    "metadata": {
+        "collectorNumber": "11",
+        "rarity": "UNCOMMON",
+        "artist": "David Palumbo",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/e/9e6474b6-1e1a-4c29-8f01-1cabf729b34f.jpg?1783942441",
+        "rulings": [
+            {
+                "date": "2009-05-01",
+                "text": "When the equipped creature blocks a creature, Shield of the Righteous's second ability doesn't tap the blocked creature (in case it happens to be untapped due to vigilance, for example). It just causes that creature to not untap during its controller's next untap step."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "If the blocked creature is already untapped at the time its controller's next untap step begins, this ability has no effect. It won't apply at some later time when that creature is tapped."
+            },
+            {
+                "date": "2009-05-01",
+                "text": "Shield of the Righteous's second ability doesn't track the blocked creature's controller. If that creature changes controllers before its old controller's next untap step, this ability will prevent it from untapping during its new controller's next untap step."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
+    ]
+}
+
 // Sigil Captain
 {
     "name": "Sigil Captain",

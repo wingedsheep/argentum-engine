@@ -1479,8 +1479,9 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
      * Binding ANY + filter = "whenever a [filter] blocks" — fires once per matching blocker.
      *
      * [attackerFilter] restricts the blocked attacker (e.g. "blocks a creature with flying").
-     * When set with SELF binding, fires once per blocked attacker matching the filter and
-     * sets TriggerContext.triggeringEntityId to that attacker. Skystinger pattern.
+     * When set with SELF or ATTACHED binding, fires once per blocked attacker matching the filter
+     * and sets TriggerContext.triggeringEntityId to that attacker (Skystinger; with ATTACHED the
+     * blocker is the equipped/enchanted creature — Shield of the Righteous).
      *
      * [minBlockedAttackers] raises the bar to "blocks *N or more* creatures" (Lairwatch Giant),
      * the blocking-side mirror of [CreaturesAttackYourOpponentEvent.minAttackers]. It fires **once**

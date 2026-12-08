@@ -259,11 +259,13 @@ class AttachmentTriggerDetector(
                     // which the ATTACHED path must not skip.
                     trigger.requires.all { matcher.matchesAttackPredicate(it, event, attachedEntityId, state) }
             }
-            // "Whenever enchanted creature blocks" (Imprison). Unfiltered only — the DSL rejects an
-            // attacker filter or a blocked-attacker count off the SELF binding — so the host
-            // being among this declaration's new blockers is the whole match.
+            // "Whenever enchanted creature blocks" (Imprison). The DSL rejects a blocked-attacker
+            // count off the SELF binding, and "blocks a [filter]" fans out per attacker in the main
+            // loop (TriggerIndex keeps it out of this path), so the host being among this
+            // declaration's new blockers is the whole match.
             is EventPattern.BlockEvent -> {
-                event is BlockingRelationshipsEvent && attachedEntityId in event.newBlockers
+                trigger.attackerFilter == null &&
+                    event is BlockingRelationshipsEvent && attachedEntityId in event.newBlockers
             }
             // "Whenever enchanted creature attacks or blocks" — Triggers.or over attached atoms.
             is EventPattern.AnyOf -> trigger.events.any {
