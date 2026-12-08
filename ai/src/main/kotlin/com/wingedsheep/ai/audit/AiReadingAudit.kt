@@ -1068,6 +1068,7 @@ object AiReadingAudit {
         IntentTag.OFF_TURN_PLAY -> "lets its controller cast spells or have mana on an opponent's turn"
         IntentTag.MANA_DENIAL -> "turns an opponent's land into another land type"
         IntentTag.NO_HAND_SIZE_LIMIT -> "gives its controller no maximum hand size"
+        IntentTag.BORROWED_ABILITIES -> "has the activated abilities of cards off the battlefield"
         IntentTag.IMPULSE -> "exiles cards to play this turn"
         IntentTag.COST_REDUCER -> "makes your spells or abilities cheaper"
         else -> tag.name.lowercase(Locale.ROOT).replace('_', ' ')

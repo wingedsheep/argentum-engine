@@ -1133,6 +1133,9 @@ object LimitedCardRater {
         IntentTag.MANA_DENIAL to 0.2,
         // No maximum hand size: Limited hands rarely pass seven, so it is worth about a discard shield.
         IntentTag.NO_HAND_SIZE_LIMIT to 0.1,
+        // Abilities borrowed from graveyards or the library top: often nothing in a Limited deck,
+        // now and then a repeatable engine — a little under a pump.
+        IntentTag.BORROWED_ABILITIES to 0.2,
         IntentTag.CARD_SELECTION to 0.15,
         IntentTag.LIFEGAIN to 0.1,
     )
