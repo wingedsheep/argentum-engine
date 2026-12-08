@@ -1,3 +1,3 @@
-- #TBD The AI reads a bribery counter (Gwafa Hazid, Profiteer) as a curse and aims it at an opponent's creature
-- #TBD The AI reads "target land becomes the basic land type of your choice" (Grixis Illusionist) as an either-way land-type change, fixing its own colours
-- #TBD The AI times a self type change beside a self pump (Paragon of the Amesha) as the end-of-turn pump it rides on
+- #5103 The AI reads a bribery counter (Gwafa Hazid, Profiteer) as a curse and aims it at an opponent's creature
+- #5103 The AI reads "target land becomes the basic land type of your choice" (Grixis Illusionist) as an either-way land-type change, fixing its own colours
+- #5103 The AI times a self type change beside a self pump (Paragon of the Amesha) as the end-of-turn pump it rides on
