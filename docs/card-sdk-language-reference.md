@@ -2041,6 +2041,12 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
 - `LoseLife(amount, target)` — target loses life. The dynamic overload also accepts
   `origin = LifeLossOrigin.RADIATION` to distinguish loss from the inherent radiation ability;
   the default `EFFECT` preserves existing definitions and ordinary life-loss triggers.
+  `storeLostAs = "name"` (both overloads) publishes the total life *actually* lost by every player
+  in `target` — after `ModifyLifeLoss` replacements, 0 for a prevented loss or one turned into a
+  gain — as a pipeline number, so a later step of the same resolution reads "for each 1 life lost
+  this way" through `DynamicAmounts.storedNumber("name")`. **Blood Tyrant**: `LoseLife(1,
+  PlayerRef(Player.Each), storeLostAs = "lifeLost") then AddDynamicCounters(PLUS_ONE_PLUS_ONE,
+  storedNumber("lifeLost"), Self)`. When the follow-up is a life gain, use `DrainLife` instead.
 - `DrainLife(amount, from = EachOpponent, to = Controller, amountPerLoser = false)` — each player in `from` loses `amount`
   life, then `to` gains life equal to the total *actually* lost (each loss honors `ModifyLifeLoss`
   replacements) as a single life-gain event — "Each opponent loses X life. You gain life equal to

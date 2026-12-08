@@ -14,6 +14,9 @@ import kotlin.reflect.KClass
 /**
  * Executor for LoseLifeEffect.
  * "You lose X life" or "Target player loses X life"
+ *
+ * With [LoseLifeEffect.storeLostAs], the summed life actually lost (each player's old minus new
+ * life, floored at 0 — a loss turned into a gain lost nothing) is published as a pipeline number.
  */
 class LoseLifeExecutor(
     private val amountEvaluator: DynamicAmountEvaluator
@@ -35,6 +38,7 @@ class LoseLifeExecutor(
 
         var newState = state
         val events = mutableListOf<EngineGameEvent>()
+        var totalLost = 0
 
         for (playerId in playerIds) {
             val (updatedState, event) = DamageUtils.loseLife(
@@ -45,9 +49,14 @@ class LoseLifeExecutor(
                 predicateEvaluator = amountEvaluator.predicates
             )
             newState = updatedState
-            if (event != null) events.add(event)
+            if (event != null) {
+                totalLost += (event.oldLife - event.newLife).coerceAtLeast(0)
+                events.add(event)
+            }
         }
 
-        return EffectResult.success(newState, events)
+        val storeAs = effect.storeLostAs
+            ?: return EffectResult.success(newState, events)
+        return EffectResult(newState, events, updatedStoredNumbers = mapOf(storeAs to totalLost))
     }
 }
