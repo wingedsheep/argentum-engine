@@ -31,4 +31,8 @@ tasks.withType<Test>().configureEach {
         "argentum.scenario.rngSeed",
         System.getProperty("argentum.scenario.rngSeed") ?: "1",
     )
+    // The whole AI suite runs in one test JVM; at the shared 2g default it sat at the heap's edge,
+    // so one more scenario-backed test class tipped it into GC thrash (property-test timeouts,
+    // then OutOfMemoryError in PuzzleSuiteTest). Give it headroom.
+    if (System.getProperty("eclCollect") != "true") maxHeapSize = "3g"
 }
