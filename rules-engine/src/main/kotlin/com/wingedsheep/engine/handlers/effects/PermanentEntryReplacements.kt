@@ -256,7 +256,7 @@ object PermanentEntryReplacements {
         // What it devoured, as each last existed on the battlefield (CR 608.2h) — so "if it devoured
         // a Goblin" reads the creature types the sacrificed permanents had, not their graveyard cards.
         val devoured = com.wingedsheep.engine.state.components.stack
-            .captureEntitySnapshots(sacrificed, state.projectedState, state)
+            .captureEntitySnapshots(sacrificed, state)
         val events = mutableListOf<GameEvent>()
         val names = sacrificed.map { id ->
             state.getEntity(id)?.get<CardComponent>()?.name ?: "Unknown"

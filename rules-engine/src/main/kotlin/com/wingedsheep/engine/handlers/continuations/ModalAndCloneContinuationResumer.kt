@@ -1621,9 +1621,8 @@ class ModalAndCloneContinuationResumer(
 
         // Sacrifice the chosen permanents.
         val devour = com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements.sacrificeForDevour(newState, services.zones, controllerId, sacrificed)
-        val (afterSacrifice, sacrificeEvents) = devour.state to devour.events
-        newState = afterSacrifice
-        events.addAll(sacrificeEvents)
+        newState = devour.state
+        events.addAll(devour.events)
 
         // Place counters on the still-resolving spell entity. Devour counters go on the object
         // *as it enters* the battlefield (CR 702.82a), a placement under CR 122.6 — so the shared
@@ -1694,10 +1693,9 @@ class ModalAndCloneContinuationResumer(
         val devour = com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements.sacrificeForDevour(
             state, services.zones, continuation.controllerId, response.selectedCards
         )
-        val (afterSacrifice, sacrificeEvents) = devour.state to devour.events
 
         val minted = com.wingedsheep.engine.handlers.effects.token.TokenFromDefinition.mint(
-            state = afterSacrifice,
+            state = devour.state,
             cardDef = cardDef,
             controllerId = continuation.controllerId,
             cardRegistry = services.cardRegistry,
@@ -1713,10 +1711,10 @@ class ModalAndCloneContinuationResumer(
         if (minted.outcome is Outcome.Paused) {
             return ExecutionResult.propagatePause(
                 minted.state,
-                sacrificeEvents + minted.events
+                devour.events + minted.events
             )
         }
-        return checkForMore(minted.state, sacrificeEvents + minted.events)
+        return checkForMore(minted.state, devour.events + minted.events)
     }
 
 
