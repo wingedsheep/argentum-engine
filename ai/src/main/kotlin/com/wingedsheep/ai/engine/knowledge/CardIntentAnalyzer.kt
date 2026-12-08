@@ -5323,6 +5323,15 @@ object CardIntentAnalyzer {
         // Convincing Mirage): the opponent's land taps for the wrong colour — mana denial.
         is com.wingedsheep.sdk.scripting.SetEnchantedLandType,
         com.wingedsheep.sdk.scripting.SetEnchantedLandTypeFromChosen -> setOf(IntentTag.MANA_DENIAL)
+        // The same overwrite as a static on the enchanted land: one type is that mana denial, several
+        // basic types ("is a Mountain, Forest, and Plains", Lush Growth) tap for several colours —
+        // colour fixing on our own land, [IntentTag.RAMP] as Realmwright's chosen type is.
+        is com.wingedsheep.sdk.scripting.SetLandTypesForGroup -> when {
+            static.filter.scope != com.wingedsheep.sdk.scripting.filters.unified.Scope.AttachedTo || static.landTypes.isEmpty() -> emptySet()
+            static.landTypes.size == 1 -> setOf(IntentTag.MANA_DENIAL)
+            static.landTypes.all { it in com.wingedsheep.sdk.core.Subtype.ALL_BASIC_LAND_TYPES } -> setOf(IntentTag.RAMP)
+            else -> emptySet()
+        }
         // "You have no maximum hand size" (Spellbook, Reliquary Tower), "Players have…" (Folio of
         // Fancies): its controller keeps every card past seven. An opponents-only grant is no gain.
         is com.wingedsheep.sdk.scripting.NoMaximumHandSize ->
