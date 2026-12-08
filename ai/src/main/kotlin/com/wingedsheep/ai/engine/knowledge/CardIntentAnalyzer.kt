@@ -4495,7 +4495,7 @@ object CardIntentAnalyzer {
      * [leafTagsOf] reads it as. The reset is cast or triggered when behind, where it restores the
      * life lost; a format's starting total (40 in Commander) is the game's, never a hard-coded 20.
      *
-     * A dynamic total is left unread: "your life total becomes the number of permanents you
+     * So does one set to the size of its own library (Invincible Hymn). Any other dynamic total is left unread: "your life total becomes the number of permanents you
      * control" (Touch of the Eternal) is a heavy loss while the board is small and a stabiliser
      * only once the board outnumbers the life left — a gain or a loss by the position, which the
      * evaluator prices when the set resolves. Calling it life gain would draft it into lifegain
@@ -4506,6 +4506,11 @@ object CardIntentAnalyzer {
         return ours && when (val amount = effect.amount) {
             is DynamicAmount.Fixed -> amount.amount > STARTING_LIFE
             is DynamicAmount.StartingLifeTotal -> amount.player == Player.You
+            // "Your life total becomes the number of cards in your library" (Invincible Hymn): the
+            // library is the deck less what was drawn, so it stays at or above the starting total for
+            // most of a game — the stabiliser cast when behind, not a board-dependent swing.
+            is DynamicAmount.Count -> amount.player == Player.You && amount.zone == Zone.LIBRARY &&
+                amount.filter == GameObjectFilter.Any
             else -> false
         }
     }

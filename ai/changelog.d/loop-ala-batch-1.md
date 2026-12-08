@@ -1,0 +1,2 @@
+- #TBD The AI reads a target opponent who only decides a punisher gate between two payoffs of its own (Covenant of Minds) as an opponent-side slot, so it aims the spell at an opponent.
+- #TBD The AI reads "your life total becomes the number of cards in your library" (Invincible Hymn) as life gain, holding it as a stabiliser and drafting it into lifegain decks.
