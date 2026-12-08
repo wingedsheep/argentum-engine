@@ -244,7 +244,10 @@ class TriggerIndex(
             //   - BlocksOrBecomesBlockedByEvent, to compute the combat partner (Barrow-Blade)
             //   - BecomesUnblockedEvent, whose "isn't blocked" is a *negative* over the whole map
             //     (Farrel's Mantle)
+            //   - BlockEvent with an attackerFilter, to fire once per matching blocked attacker
+            //     (Shield of the Righteous)
             if (binding == TriggerBinding.ATTACHED &&
+                !(trigger is SdkGameEvent.BlockEvent && trigger.attackerFilter != null) &&
                 trigger !is SdkGameEvent.BecomesBlockedEvent &&
                 trigger !is SdkGameEvent.BlocksOrBecomesBlockedByEvent &&
                 trigger !is SdkGameEvent.BecomesUnblockedEvent

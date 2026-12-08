@@ -1893,14 +1893,22 @@ class TriggerDetector(
                     }
                     // For "whenever this creature blocks a [filter]" (BlockEvent with SELF binding +
                     // attackerFilter), create one trigger per blocked attacker matching the filter.
-                    // triggeringEntityId = the blocked attacker. Skystinger pattern.
-                    else if (trigger is EventPattern.BlockEvent && ability.binding == TriggerBinding.SELF &&
+                    // triggeringEntityId = the blocked attacker. Skystinger pattern. Under ATTACHED
+                    // ("whenever equipped creature blocks a creature", Shield of the Righteous) the
+                    // blocker is the host, but the trigger's source stays the attachment.
+                    else if (trigger is EventPattern.BlockEvent &&
+                        (ability.binding == TriggerBinding.SELF || ability.binding == TriggerBinding.ATTACHED) &&
                         trigger.attackerFilter != null &&
                         event is com.wingedsheep.engine.core.BlockingRelationshipsEvent) {
                         val attackerFilter = trigger.attackerFilter!!
+                        val blockerId = if (ability.binding == TriggerBinding.ATTACHED) {
+                            state.getEntity(entityId)
+                                ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
+                                ?.targetId ?: continue
+                        } else entityId
                         // CR 509.3b: a creature put onto the battlefield blocking never "blocks a creature".
-                        val blockedAttackerIds = if (entityId in event.enteredBlockers) emptyList()
-                            else event.blockers[entityId] ?: emptyList()
+                        val blockedAttackerIds = if (blockerId in event.enteredBlockers) emptyList()
+                            else event.blockers[blockerId] ?: emptyList()
                         for (attackerId in blockedAttackerIds) {
                             if (predicateEvaluator.matches(
                                     state, projected, attackerId, attackerFilter,

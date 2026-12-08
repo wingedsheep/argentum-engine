@@ -102,7 +102,10 @@ class TriggerMatcher(
         //     (Barrow-Blade)
         //   - BecomesUnblockedEvent, whose "isn't blocked" is a negative over the whole map
         //     (Farrel's Mantle)
+        //   - BlockEvent with an attackerFilter, to fire once per matching blocked attacker
+        //     (Shield of the Righteous)
         if (binding == TriggerBinding.ATTACHED &&
+            !(trigger is EventPattern.BlockEvent && trigger.attackerFilter != null) &&
             trigger !is EventPattern.BecomesBlockedEvent &&
             trigger !is EventPattern.BlocksOrBecomesBlockedByEvent &&
             trigger !is EventPattern.BecomesUnblockedEvent
@@ -217,12 +220,20 @@ class TriggerMatcher(
             }
             is EventPattern.BlockEvent -> {
                 if (event !is com.wingedsheep.engine.core.BlockingRelationshipsEvent) return false
-                if (binding != TriggerBinding.SELF) return true
+                // "Whenever equipped creature blocks a creature" — the host is the blocker.
+                val blockerId = when {
+                    binding == TriggerBinding.SELF -> sourceId
+                    binding == TriggerBinding.ATTACHED && trigger.attackerFilter != null ->
+                        state.getEntity(sourceId)
+                            ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
+                            ?.targetId ?: return false
+                    else -> return true
+                }
                 // CR 509.3a-b: a creature put onto the battlefield blocking never "blocks".
-                if (sourceId in event.enteredBlockers) return false
-                val added = event.blockers[sourceId].orEmpty().size
+                if (blockerId in event.enteredBlockers) return false
+                val added = event.blockers[blockerId].orEmpty().size
                 if (trigger.attackerFilter != null) return added > 0 &&
-                    (event.blockedCounts[sourceId] ?: 0) >= trigger.minBlockedAttackers
+                    (event.blockedCounts[blockerId] ?: 0) >= trigger.minBlockedAttackers
                 val before = event.previousBlockedCounts[sourceId] ?: 0
                 if (trigger.minBlockedAttackers == 1) sourceId in event.newBlockers
                 else before < trigger.minBlockedAttackers && (event.blockedCounts[sourceId] ?: 0) >= trigger.minBlockedAttackers

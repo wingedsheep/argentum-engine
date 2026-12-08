@@ -118,6 +118,13 @@ class TriggersSubjectVerbTest : DescribeSpec({
             }
         }
 
+        it("blocks takes an attacker filter under attached") {
+            val spec = Triggers.attached.blocks(attackerFilter = GameObjectFilter.Creature)
+            spec.binding shouldBe TriggerBinding.ATTACHED
+            (spec.event as EventPattern.BlockEvent).attackerFilter shouldBe GameObjectFilter.Creature
+            shouldThrow<IllegalArgumentException> { Triggers.attached.blocks(minBlockedAttackers = 2) }
+        }
+
         it("blocks keeps its SELF-only axes") {
             shouldThrow<IllegalArgumentException> {
                 Triggers.a(GameObjectFilter.Creature).blocks(attackerFilter = GameObjectFilter.Creature)

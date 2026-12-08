@@ -9589,7 +9589,8 @@ The shapes in this family, with their engine notes.
 
 - `Triggers.self.blocks()` — SELF, no filter.
 - `Triggers.attached.blocks()` — "whenever enchanted/equipped creature blocks", fired from the Aura/Equipment
-  (`AttachmentTriggerDetector`, the host among the declaration's new blockers); unfiltered only. With
+  (`AttachmentTriggerDetector`, the host among the declaration's new blockers). With an `attackerFilter`
+  (below) it is "whenever equipped creature blocks a [filter] creature", fanned out per blocked attacker. With
   `Triggers.or(Triggers.attached.attacks(), Triggers.attached.blocks())` it is "attacks or blocks" kept on the Aura,
   so "you" and "destroy this Aura" stay the Aura's (Imprison).
 - `Triggers.self.becomesBlocked()` — SELF, no filter.
@@ -9609,9 +9610,15 @@ The shapes in this family, with their engine notes.
   `Effects.GrantKeyword(DEATHTOUCH, EffectTarget.EquippedCreature)`.
 - `Triggers.<subject>.blocks(attackerFilter, minBlockedAttackers)` — `filter`
   constrains the blocker (ANY binding). `attackerFilter` constrains the blocked attacker — requires
-  SELF binding for "whenever this creature blocks a [filter]" (Skystinger);
+  SELF binding for "whenever this creature blocks a [filter]" (Skystinger), or ATTACHED for
+  "whenever equipped/enchanted creature blocks a [filter]" (the host is the blocker, the attachment
+  the source; pass `GameObjectFilter.Creature` for "blocks a creature");
   combining it with ANY is rejected (the ANY detector branch ignores `attackerFilter`).
-  `triggeringEntityId` is set to the blocked attacker in that case.
+  It fires once per matching blocked attacker, with `triggeringEntityId` set to that attacker —
+  Shield of the Righteous: `Triggers.attached.blocks(attackerFilter = GameObjectFilter.Creature)` +
+  `Effects.GrantKeyword(AbilityFlag.DOESNT_UNTAP, EffectTarget.TriggeringEntity,
+  Duration.UntilAfterAffectedControllersNextUntap())`. A creature put onto the battlefield blocking
+  never "blocks a creature" (`BlockingRelationshipsEvent.enteredBlockers` is skipped).
   `minBlockedAttackers` is the "blocks *N or more* creatures" bar (Lairwatch Giant) — the blocking
   mirror of `CreaturesAttackYourOpponentEvent(minAttackers)`. It fires **once** for the combat, not
   once per blocked attacker, and is SELF-only and incompatible with `attackerFilter` (both rejected
