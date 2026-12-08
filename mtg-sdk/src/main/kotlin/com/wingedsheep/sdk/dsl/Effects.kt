@@ -535,8 +535,8 @@ object Effects {
     /**
      * Lose life and publish the total life actually lost as pipeline number [storeLostAs], for a
      * later step's "for each 1 life lost this way" (`DynamicAmount.VariableReference(storeLostAs)`).
-     * Blood Tyrant: `Composite(LoseLife(1, EachPlayer, storeLostAs = "lost"),
-     * AddDynamicCounters(+1/+1, VariableReference("lost"), Self))`.
+     * Blood Tyrant: `LoseLife(1, PlayerRef(Player.Each), storeLostAs = "lost") then
+     * AddDynamicCounters(PLUS_ONE_PLUS_ONE, DynamicAmounts.storedNumber("lost"), Self)`.
      */
     fun LoseLife(amount: Int, target: EffectTarget, storeLostAs: String): Effect =
         LoseLifeEffect(DynamicAmount.Fixed(amount), target, storeLostAs = storeLostAs)

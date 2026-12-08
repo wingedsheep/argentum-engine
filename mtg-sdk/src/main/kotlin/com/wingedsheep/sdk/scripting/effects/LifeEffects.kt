@@ -42,7 +42,7 @@ data class GainLifeEffect(
  * [storeLostAs] publishes the total life *actually* lost by every player in [target] — after
  * `ModifyLifeLoss` replacements, and 0 for a player whose loss was prevented or turned into a
  * gain — as a pipeline number, so a later step of the same resolution can read "the life lost
- * this way" through `DynamicAmount.VariableReference(storeLostAs)` (Blood Tyrant: "each player
+ * this way" through `DynamicAmounts.storedNumber(storeLostAs)` (Blood Tyrant: "each player
  * loses 1 life. Put a +1/+1 counter on this creature for each 1 life lost this way").
  */
 @SerialName("LoseLife")
