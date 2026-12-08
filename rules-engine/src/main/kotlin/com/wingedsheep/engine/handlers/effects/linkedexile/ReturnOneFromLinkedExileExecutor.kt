@@ -169,6 +169,11 @@ class ReturnOneFromLinkedExileExecutor(
                 ))
             }
 
+            // "If a creature would enter under an opponent's control, it enters under your control
+            // instead" (Gather Specimens) — judged before it leaves exile, like every entry seam.
+            val entryControllerId = com.wingedsheep.engine.handlers.effects.EntryControllerRedirects.resolveCard(
+                state, cardId, ownerId, registry, evaluator,
+            )
             var newState = state.removeFromZone(currentZone, cardId)
             // The origin-zone stamp is only meaningful while the object sits in exile, and this
             // path reuses the entity id — drop it so the resulting permanent doesn't carry one.
@@ -178,8 +183,13 @@ class ReturnOneFromLinkedExileExecutor(
             }
             newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy
                 .applyBeforeEntry(newState, cardId, registry, evaluator)
+            if (entryControllerId != ownerId) {
+                newState = newState.updateEntity(cardId) {
+                    it.with(com.wingedsheep.engine.state.components.identity.ControllerComponent(entryControllerId))
+                }
+            }
             newState = com.wingedsheep.engine.handlers.effects.BattlefieldEntry
-                .place(newState, ownerId, cardId)
+                .place(newState, entryControllerId, cardId)
 
             val events = listOf(
                 ZoneChangeEvent(

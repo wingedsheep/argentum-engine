@@ -290,19 +290,10 @@ class PlayLandHandler(
             c.with(prior.copy(fromZones = prior.fromZones + fromZone))
         }
 
-        // "If a creature would enter under an opponent's control, it enters under your control
-        // instead" (Gather Specimens) catches a played land creature (Dryad Arbor) too — before
-        // every other entry replacement, so its own and global ones judge it under the new
-        // controller, who also answers its as-enters questions. The land drop and the land-played
-        // signal stay the playing player's.
-        val entryControllerId = com.wingedsheep.engine.handlers.effects.EntryControllerRedirects.resolveCard(
-            newState, action.cardId, action.playerId, cardRegistry, predicateEvaluator,
-        )
-
         // Add controller component first so projection sees the right controller when
         // BattlefieldEntry.place records the ETB-by-type for this player.
         newState = newState.updateEntity(action.cardId) { c ->
-            c.with(ControllerComponent(entryControllerId))
+            c.with(ControllerComponent(action.playerId))
         }
 
         // CR 712.12 — a modal double-faced card played as a land chooses a land face *before*
@@ -319,6 +310,19 @@ class PlayLandHandler(
                 newState, cardRegistry, action.cardId,
                 com.wingedsheep.engine.state.components.identity.DoubleFacedComponent.Face.BACK
             ) ?: return ExecutionResult.error(state, "Card has no back face to play")
+        }
+
+        // "If a creature would enter under an opponent's control, it enters under your control
+        // instead" (Gather Specimens) catches a played land creature (Dryad Arbor) too — judged on
+        // the face played (CR 712.12: a modal DFC's land face is chosen first), and before every
+        // other entry replacement, so its own and global ones judge it under the new
+        // controller, who also answers its as-enters questions. The land drop and the land-played
+        // signal stay the playing player's.
+        val entryControllerId = com.wingedsheep.engine.handlers.effects.EntryControllerRedirects.resolveCard(
+            newState, action.cardId, action.playerId, cardRegistry, predicateEvaluator,
+        )
+        if (entryControllerId != action.playerId) {
+            newState = newState.updateEntity(action.cardId) { c -> c.with(ControllerComponent(entryControllerId)) }
         }
 
         // A single-use grant ("play one of those cards") is spent for its whole group, from exile or

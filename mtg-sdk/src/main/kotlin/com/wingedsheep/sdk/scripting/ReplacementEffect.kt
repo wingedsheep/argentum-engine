@@ -227,6 +227,14 @@ data class ModifyTokenCount(
  * relative to this replacement's controller, so the default `Player.EachOpponent` means "under an
  * opponent of yours".
  *
+ * "Whose entry" is that separate field, not a controller predicate on the filter (the way Imposing
+ * Sovereign spells "under an opponent's control"): the filter judges the entrant's characteristics,
+ * which don't change as redirects chain, while the player it would enter under does — after one
+ * redirect hands it on, the next redirect is judged against the *new* would-be controller. So `init`
+ * rejects a filter carrying a controller predicate (it would be read against the original player, or
+ * never match — `youControl()`), and every `ZoneChangeEvent` field the engine doesn't read for an
+ * entry (`from`, `excludeTo`, the sacrifice / craft / emerge flags) rather than silently ignore it.
+ *
  * The closest existing types: [EntersWithChoice] with `chosenOpponentControls` (Captive Audience —
  * read by the engine's `ChosenEntryController`) decides who a *specific card* enters under as one
  * of its own as-enters choices, made by its would-be controller; this is a *global* replacement
@@ -239,9 +247,12 @@ data class ModifyTokenCount(
  * doublers and substitutions, devour, "as enters" choices (Clone's copy choice, a chosen color) and
  * "creatures you control enter with" are all judged under the new controller. It changes only who
  * the object enters under: objects already on the battlefield are untouched, and delayed triggers
- * the putting effect sets up stay with that effect's controller. When several apply, the would-be
- * controller picks one, the new would-be controller then picks among the rest, and each applies at
- * most once — so two opposing players' redirects cancel out.
+ * the putting effect sets up stay with that effect's controller. Each applies at most once, so two
+ * opposing players' redirects cancel out. When several apply to a token being created, the would-be
+ * controller picks one and the new would-be controller picks among the rest (the Crafty Cutpurse
+ * ruling); for every other entry (a resolving spell, a card put onto or played to the battlefield)
+ * the engine applies them in grant (timestamp) order instead of asking. That differs from the
+ * printed rulings only with three or more players and redirects from two or more of them.
  *
  * Usually granted for the turn: `Effects.GrantReplacementEffect(RedirectEntryController(...),
  * EffectTarget.Self, Duration.EndOfTurn)`.
@@ -261,7 +272,22 @@ data class RedirectEntryController(
             "RedirectEntryController can't apply to your own entries (Player.You): they already " +
                 "enter under your control — use Player.EachOpponent or another player"
         }
+        val event = appliesTo as EventPattern.ZoneChangeEvent
+        require(!event.filter.hasControllerPredicate()) {
+            "RedirectEntryController's filter judges the entrant's characteristics only — say whose " +
+                "entry it is with wouldBeController, not a controller predicate on the filter"
+        }
+        require(
+            event.from == null && event.excludeTo == null && !event.excludeSacrifice &&
+                !event.requireCraftMaterial && !event.requireEmergeSacrifice
+        ) {
+            "RedirectEntryController watches every battlefield entry: from, excludeTo and the " +
+                "sacrifice / craft / emerge flags of its ZoneChangeEvent aren't read"
+        }
     }
+
+    private fun GameObjectFilter.hasControllerPredicate(): Boolean =
+        controllerPredicate != null || anyOf.any { it.hasControllerPredicate() }
 
     /** The objects this redirect watches — matched against each entrant as it would enter. */
     val filter: GameObjectFilter

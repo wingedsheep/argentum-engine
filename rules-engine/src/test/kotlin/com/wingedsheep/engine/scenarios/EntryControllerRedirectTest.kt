@@ -1,6 +1,9 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.core.PlayLand
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.battlefield.TappedComponent
+import com.wingedsheep.engine.state.components.combat.AttackingComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
@@ -17,6 +20,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ChoiceType
@@ -111,9 +115,45 @@ class EntryControllerRedirectTest : FunSpec({
         )
     )
 
+    // "Creatures you control enter as a copy of this creature" (Essence of the Wild's shape).
+    val essence = card("Test Redirect Essence") {
+        manaCost = "{0}"
+        typeLine = "Creature — Avatar"
+        power = 6
+        toughness = 6
+        replacementEffect(
+            EntersAsCopy(
+                optional = false,
+                copyOf = EffectTarget.Self,
+                appliesTo = EventPattern.ZoneChangeEvent(filter = GameObjectFilter.Creature.youControl(), to = Zone.BATTLEFIELD),
+            )
+        )
+    }
+    // "Whenever this attacks, put a creature card from your hand onto the battlefield tapped and attacking."
+    val summoner = card("Test Redirect Summoner") {
+        manaCost = "{0}"
+        typeLine = "Creature — Human Soldier"
+        power = 2
+        toughness = 2
+        triggeredAbility {
+            trigger = Triggers.self.attacks()
+            effect = Patterns.Hand.putFromHand(filter = GameObjectFilter.Creature, count = 1, entersAttacking = true)
+        }
+    }
+    // A modal DFC whose front is a creature and whose back is a land.
+    val mammoth = CardDefinition.modalDoubleFacedLand(
+        frontFace = card("Test Redirect Mammoth") {
+            manaCost = "{0}"
+            typeLine = "Creature — Elephant"
+            power = 3
+            toughness = 3
+        },
+        backFace = card("Test Redirect Valley") { typeLine = "Land" },
+    )
+
     val testCards = listOf(
         gatherer, gather, greeter, relic, clone, chameleon, arbor, reanimate, manifest, soldierAndTreasure,
-        PredefinedTokens.Treasure
+        essence, summoner, mammoth, PredefinedTokens.Treasure
     )
 
     fun driver(): GameTestDriver = GameTestDriver().also { d ->
@@ -251,5 +291,41 @@ class EntryControllerRedirectTest : FunSpec({
         d.castAndResolve(d.player1, greeter.name)
         d.state.controllerOf(d.state.named(greeter.name).single()) shouldBe d.player1
         d.state.getBattlefield(d.player2).filter { it in d.state.named(greeter.name) }.shouldBeEmpty()
+    }
+
+    test("the redirecting player's \"creatures you control enter as a copy\" applies to a redirected spell") {
+        val d = driver()
+        d.putPermanentOnBattlefield(d.player2, gatherer.name)
+        d.putCreatureOnBattlefield(d.player2, essence.name)
+        d.castAndResolve(d.player1, greeter.name)
+        d.state.named(greeter.name).shouldBeEmpty()
+        val essences = d.state.named(essence.name)
+        essences.size shouldBe 2
+        essences.forEach { d.state.controllerOf(it) shouldBe d.player2 }
+    }
+
+    test("a creature put onto the battlefield attacking under a non-attacking player enters tapped, not attacking") {
+        val d = driver()
+        d.putPermanentOnBattlefield(d.player2, gatherer.name)
+        val attacker = d.putCreatureOnBattlefield(d.player1, summoner.name).also { d.removeSummoningSickness(it) }
+        val card = d.putCardInHand(d.player1, greeter.name)
+        d.passPriorityUntil(Step.DECLARE_ATTACKERS)
+        d.declareAttackers(d.player1, listOf(attacker), d.player2).error.shouldBeNull()
+        d.resolveStack()
+        if (d.pendingDecision != null) {
+            d.submitCardSelection(d.player1, listOf(card)).error.shouldBeNull()
+            d.resolveStack()
+        }
+        d.state.controllerOf(card) shouldBe d.player2
+        d.state.getEntity(card)!!.has<TappedComponent>() shouldBe true
+        d.state.getEntity(card)!!.has<AttackingComponent>() shouldBe false
+    }
+
+    test("a modal DFC played as its land face is judged by that face, not its creature front") {
+        val d = driver()
+        d.putPermanentOnBattlefield(d.player2, gatherer.name)
+        val mdfc = d.putCardInHand(d.player1, "Test Redirect Mammoth")
+        d.submit(PlayLand(d.player1, mdfc, asBackFace = true)).error.shouldBeNull()
+        d.state.controllerOf(mdfc) shouldBe d.player1
     }
 })

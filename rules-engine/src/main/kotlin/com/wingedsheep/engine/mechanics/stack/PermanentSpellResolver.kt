@@ -191,8 +191,13 @@ internal class PermanentSpellResolver(
         spellId: EntityId,
         choice: com.wingedsheep.engine.handlers.effects.copy.EntryCopyChoice,
     ): ExecutionResult {
-        val granted = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.find(state, spellId, predicateEvaluator)
-            ?: return resolveAfterEntryCopy(state, spellId)
+        // Judged under the player it enters under — a Gather Specimens redirect was recorded on the
+        // spell before the copy question, so "creatures you control enter as a copy" reads that player.
+        val entrantController = state.getEntity(spellId)?.get<SpellOnStackComponent>()
+            ?.let { entryController(state, spellId, it) }
+        val granted = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.find(
+            state, spellId, predicateEvaluator, entrantController
+        ) ?: return resolveAfterEntryCopy(state, spellId)
         val copied = com.wingedsheep.engine.handlers.effects.copy.EffectCopyEntry.apply(state, spellId, granted.chosen(choice))
         return resolveAfterEntryCopy(
             com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.spend(copied, granted), spellId)

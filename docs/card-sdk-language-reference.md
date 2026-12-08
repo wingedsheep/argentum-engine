@@ -21699,13 +21699,17 @@ The priority groups are (CR 616.1a–f):
   whose new controller isn't an attacking player enters tapped, not attacking
   (`CombatDefenders.isAttackingPlayer`); delayed triggers the putting effect sets up (exile / sacrifice
   at end step, unearth) keep that effect's player as controller, so a stolen Kiki-Jiki copy isn't
-  sacrificed. Objects already on the battlefield are untouched. Several redirects: the would-be
-  controller picks one, the new would-be controller picks among the rest, each applies once — for
-  tokens a `ChooseOptionDecision` (resumed by `TokenSubstitutionChoiceContinuation`, re-running the
-  creating effect) asked only when the order can change the final controller; two players' redirects in
-  a two-player game cancel out silently. Outside token creation no question is asked: with three or more
-  players and redirects whose order reaches different players, the first in `ActiveReplacements` order
-  applies first.
+  sacrificed; a creature put onto the battlefield attacking under a player who isn't attacking enters
+  tapped but never attacking (CR 506.3b). Objects already on the battlefield are untouched. Several
+  redirects each apply once, so two players' redirects in a two-player game cancel out silently. For
+  tokens the would-be controller picks one, the new would-be controller picks among the rest — a
+  `ChooseOptionDecision` (resumed by `TokenSubstitutionChoiceContinuation`, re-running the creating
+  effect) asked only when the order can change the final controller. Every other entry applies them in
+  grant (timestamp, `ActiveReplacements`) order without asking — this differs from the printed rulings
+  only with three or more players and redirects from two or more of them. The filter judges the
+  entrant's characteristics only: `init` rejects a filter with a controller predicate and any `from` /
+  `excludeTo` / sacrifice / craft / emerge field, because "whose entry" is `wouldBeController`, re-judged
+  at each step of a redirect chain.
 Copy effects read the public copiable values of a face-down source: an unnamed colorless 2/2
 creature with no mana cost, subtypes or printed abilities. Disguise and cloak contribute ward {2},
 which remains intrinsic on the face-up copy and subsequent copies. Face-down status, hidden

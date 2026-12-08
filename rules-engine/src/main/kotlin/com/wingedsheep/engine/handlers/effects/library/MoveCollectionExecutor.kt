@@ -381,7 +381,12 @@ class MoveCollectionExecutor(
         for ((index, cardId) in cards.withIndex()) {
             if (cardId !in newState.getBattlefield()) continue
             val defender = defenders.getOrNull(index)
-            newState = if (defender == null || !newState.projectedState.isCreature(cardId)) {
+            // CR 506.3b: entering under a player who isn't attacking (an entry Gather Specimens
+            // redirected), it enters but is never attacking.
+            val enteredUnder = newState.projectedState.getController(cardId)
+            newState = if (defender == null || !newState.projectedState.isCreature(cardId) ||
+                (enteredUnder != null && !CombatDefenders.isAttackingPlayer(newState, enteredUnder))
+            ) {
                 newState.updateEntity(cardId) { it.without<AttackingComponent>() }
             } else {
                 AttackedPermanents.markAttacked(

@@ -36,6 +36,11 @@ import com.wingedsheep.sdk.scripting.effects.FaceDownMode
  * own controller), that controller isn't already the redirect's, and its filter matches the
  * [Entrant] — the object as it would enter. Each applies at most once (CR 614.5), so in two-player
  * both players' redirects bring the entrant back to its original controller.
+ *
+ * Ordering is only asked for at token creation. At every other seam ([resolve]) several applicable
+ * redirects apply in [ActiveReplacements] (grant / timestamp) order rather than the would-be
+ * controller choosing (CR 616.1) — a known simplification that changes the outcome only with three
+ * or more players and redirects from two or more of them (Gather Specimens' "chooses one" ruling).
  */
 object EntryControllerRedirects {
 
@@ -153,11 +158,10 @@ object EntryControllerRedirects {
      * The player an object that would enter under [wouldBeControllerId] actually enters under.
      * [entrant] is built only if a redirect with a filter is active.
      *
-     * Without a question: when several redirects apply, the outcome is the same whichever the
-     * would-be controller applies first in every two-player game (a redirect is only ever a
-     * would-be controller's opponent's, and the next redirect would send it back); with three or
-     * more players and two or more redirects whose orders reach different players, the first
-     * applicable redirect in [ActiveReplacements] order is applied. Token creation asks instead
+     * Without a question: several applicable redirects apply in [ActiveReplacements] (grant /
+     * timestamp) order rather than the would-be controller choosing. In a two-player game the
+     * outcome is the same in every order; with three or more players and redirects from two or
+     * more of them it can differ from the would-be controller's choice. Token creation asks instead
      * (`TokenCreationReplacementHelper.redirectController`).
      */
     fun resolve(

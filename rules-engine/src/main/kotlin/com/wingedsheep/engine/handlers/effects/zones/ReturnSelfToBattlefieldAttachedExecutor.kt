@@ -49,7 +49,8 @@ import kotlin.reflect.KClass
  * a quiet no-op, not an error.
  */
 class ReturnSelfToBattlefieldAttachedExecutor(
-    private val cardRegistry: CardRegistry
+    private val cardRegistry: CardRegistry,
+    private val predicateEvaluator: com.wingedsheep.engine.handlers.PredicateEvaluator,
 ) : EffectExecutor<ReturnSelfToBattlefieldAttachedEffect> {
 
     override val effectType: KClass<ReturnSelfToBattlefieldAttachedEffect> =
@@ -96,7 +97,7 @@ class ReturnSelfToBattlefieldAttachedExecutor(
 
         // An explicit "under your control" wins; otherwise a player host keeps the Aura under the
         // ability's controller and an Aura on a permanent follows its host.
-        val newControllerId = effect.controllerOverride?.let { context.resolveTarget(it, state) }
+        val wouldBeControllerId = effect.controllerOverride?.let { context.resolveTarget(it, state) }
             ?: if (hostIsPlayer) {
                 context.controllerId
             } else {
@@ -115,6 +116,12 @@ class ReturnSelfToBattlefieldAttachedExecutor(
         // The name and definition to stamp are the *entering* face's, which the swap above may
         // have just changed.
         val enteringCard = newState.getEntity(sourceId)?.get<CardComponent>() ?: cardComponent
+
+        // "If a creature would enter under an opponent's control, it enters under your control
+        // instead" (Gather Specimens) — judged on the entering face, before it leaves its zone.
+        val newControllerId = com.wingedsheep.engine.handlers.effects.EntryControllerRedirects.resolveCard(
+            newState, sourceId, wouldBeControllerId, cardRegistry, predicateEvaluator,
+        )
 
         // Move from current zone to battlefield
         newState = newState.removeFromZone(currentZone, sourceId)

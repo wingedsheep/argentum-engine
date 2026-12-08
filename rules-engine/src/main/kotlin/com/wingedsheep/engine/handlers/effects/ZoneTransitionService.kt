@@ -1905,8 +1905,12 @@ class ZoneTransitionService(
                 updated = updated.with(TappedComponent)
             }
 
-            // Tapped and attacking
-            if (options.tappedAndAttacking) {
+            // Tapped and attacking — only for an attacking player: one put onto the battlefield
+            // attacking under the control of a player who isn't attacking (an entry redirected by
+            // Gather Specimens) enters tapped but is never attacking (CR 506.3b).
+            if (options.tappedAndAttacking &&
+                com.wingedsheep.engine.mechanics.combat.CombatDefenders.isAttackingPlayer(state, controllerId)
+            ) {
                 // CR 508.4: it attacks a defending player. Prefer one already defending in this
                 // combat, else the first opponent still in the game — never a teammate (Two-Headed
                 // Giant) or a player who has left.

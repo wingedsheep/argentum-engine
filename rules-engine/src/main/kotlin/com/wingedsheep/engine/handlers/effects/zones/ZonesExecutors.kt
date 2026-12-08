@@ -41,7 +41,7 @@ class ZonesExecutors(
         EmitExploitedEventExecutor(),
         ReturnCreaturesPutInGraveyardThisTurnExecutor(),
         ReturnSameNamedFromGraveyardExecutor(zones),
-        ReturnSelfToBattlefieldAttachedExecutor(cardRegistry),
+        ReturnSelfToBattlefieldAttachedExecutor(cardRegistry, zones.predicateEvaluator),
         PutOntoBattlefieldAsAuraExecutor(zones, cardRegistry),
         PutOntoBattlefieldAsNonAuraExecutor(zones, cardRegistry),
         PutOntoBattlefieldAttachedToChosenExecutor(zones, cardRegistry, targetFinder),

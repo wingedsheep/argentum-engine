@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.TokenComponent
@@ -7,6 +8,7 @@ import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.ala.cards.DragonFodder
+import com.wingedsheep.mtg.sets.definitions.conflux.cards.BrackwaterElemental
 import com.wingedsheep.mtg.sets.definitions.ala.cards.ElvishVisionary
 import com.wingedsheep.mtg.sets.definitions.ala.cards.GatherSpecimens
 import com.wingedsheep.mtg.sets.definitions.lea.cards.GrizzlyBears
@@ -37,7 +39,7 @@ class GatherSpecimensScenarioTest : FunSpec({
     fun driver(): GameTestDriver = GameTestDriver().apply {
         registerCards(
             TestCards.all + listOf(
-                GatherSpecimens, ElvishVisionary, GrizzlyBears, Zombify, DragonFodder, StrikeItRich,
+                GatherSpecimens, ElvishVisionary, GrizzlyBears, Zombify, DragonFodder, StrikeItRich, BrackwaterElemental,
                 PredefinedTokens.Treasure
             )
         )
@@ -147,5 +149,29 @@ class GatherSpecimensScenarioTest : FunSpec({
 
         d.cast(active, "Grizzly Bears", Color.GREEN, 2)
         d.controllerOf(d.named("Grizzly Bears").single()) shouldBe active
+    }
+
+    test("an opponent's unearthed creature enters under your control, and their end-step exile still exiles it") {
+        val d = driver()
+        val active = d.activePlayer!!
+        val gatherer = d.getOpponent(active)
+        d.gather(gatherer)
+
+        val elemental = d.putCardInGraveyard(active, "Brackwater Elemental")
+        d.giveMana(active, Color.BLUE, 3)
+        d.submit(
+            ActivateAbility(
+                playerId = active, sourceId = elemental,
+                abilityId = BrackwaterElemental.activatedAbilities.first().id,
+            )
+        ).error shouldBe null
+        d.resolveStack()
+        d.controllerOf(d.named("Brackwater Elemental").single()) shouldBe gatherer
+
+        // The delayed "exile it at the beginning of the next end step" stays the unearther's.
+        d.passPriorityUntil(Step.END)
+        d.resolveStack()
+        d.named("Brackwater Elemental").size shouldBe 0
+        d.getExileCardNames(active).contains("Brackwater Elemental") shouldBe true
     }
 })

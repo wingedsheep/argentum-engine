@@ -495,7 +495,12 @@ class MoveToZoneEffectExecutor(
             else -> state.getEntity(entityId)
                 ?.get<com.wingedsheep.engine.state.components.combat.AttackingComponent>()?.defenderId
         }
-        if (defender == null || !state.projectedState.isCreature(entityId)) {
+        // CR 506.3b: one put onto the battlefield attacking under a player who isn't attacking
+        // (an entry Gather Specimens redirected) enters, but is never attacking.
+        val enteredUnder = state.projectedState.getController(entityId) ?: controllerId
+        if (defender == null || !state.projectedState.isCreature(entityId) ||
+            !com.wingedsheep.engine.mechanics.combat.CombatDefenders.isAttackingPlayer(state, enteredUnder)
+        ) {
             return state.updateEntity(entityId) {
                 it.without<com.wingedsheep.engine.state.components.combat.AttackingComponent>()
             }
