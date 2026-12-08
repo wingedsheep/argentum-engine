@@ -35,11 +35,18 @@ import kotlinx.serialization.Serializable
  *           source never pays a restricted cast. Keep the filter to type-line predicates: those are
  *           what a unit of mana remembers about its source. `null` (the default) means mana from
  *           any source, which is every other alternative cost's shape.
+ * @property asThoughFlash The cast that pays this alternative may be made "as though it had flash"
+ *           (CR 702.8) — "you may cast this creature without paying its mana cost and as though it
+ *           had flash" (Qasali Ambusher). The flash belongs to this cast alone: the card's normal
+ *           cast keeps its own timing. The self-cost counterpart of
+ *           [GrantAlternativeCastingCost.asThoughFlash]. `false` (the default) leaves the
+ *           alternative at the spell's normal timing.
  */
 @Serializable
 data class SelfAlternativeCost(
     val manaCost: ManaCost,
     val additionalCosts: List<AdditionalCost> = emptyList(),
     val condition: Condition? = null,
-    val manaSources: GameObjectFilter? = null
+    val manaSources: GameObjectFilter? = null,
+    val asThoughFlash: Boolean = false
 )

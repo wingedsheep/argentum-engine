@@ -562,7 +562,13 @@ internal class CastValidator(
         val grantedAltCostFlash = action.useAlternativeCost && cardDef != null &&
             action.alternativeCostType == AlternativeCostType.GRANTED &&
             costCalculator.findAlternativeCastingCosts(state, action.playerId, cardDef).firstOrNull()?.asThoughFlash == true
-        if (!grantedFlash && !mayPlayFlash && !flashTimingKicker && !grantedAltCostFlash &&
+        // The card's own alternative cost with a flash rider (Qasali Ambusher: "you may cast this
+        // creature without paying its mana cost and as though it had flash"). Explicit
+        // `SELF_ALTERNATIVE` only, for the same reason as the granted rider above.
+        val selfAltCostFlash = action.useAlternativeCost && cardDef != null &&
+            action.alternativeCostType == AlternativeCostType.SELF_ALTERNATIVE &&
+            cardDef.script.selfAlternativeCost?.asThoughFlash == true
+        if (!grantedFlash && !mayPlayFlash && !flashTimingKicker && !grantedAltCostFlash && !selfAltCostFlash &&
             !isCastingForSneak(state, action, cardDef) &&
             !turnManager.canPlaySorcerySpeed(state, action.playerId)
         ) {
