@@ -3356,6 +3356,7 @@ Charmed Stray
 Charming Prince
 Charming Scoundrel
 Charnel Troll
+Charnelhoard Wurm
 Charred Foyer // Warped Space
 Chart a Course
 Chartooth Cougar
@@ -3862,6 +3863,7 @@ Cone of Flame
 Confirm Suspicions
 Confiscate
 Confiscation Coup
+Conflux
 Confounding Conundrum
 Confounding Riddle
 Confront the Past
@@ -6009,6 +6011,7 @@ Elder Cathar
 Elder Deep-Fiend
 Elder Gargaroth
 Elder Land Wurm	intent: RemoveKeywordEffect
+Elder Mastery
 Elder Owyn Lyons
 Elder Spawn
 Elder of Laurels
@@ -8191,6 +8194,7 @@ Gilt-Leaf Seer
 Gilt-Leaf Winnower
 Gilt-Leaf's Embrace
 Giltgrove Stalker
+Giltspire Avenger
 Gimli's Axe
 Gimli's Fury
 Gimli, Counter of Kills
@@ -12264,6 +12268,7 @@ Madcap Experiment
 Madcap Skills
 Maddening Cacophony
 Madrush Cyclops
+Maelstrom Archangel
 Maelstrom Artisan
 Maelstrom Colossus
 Maelstrom Muse
@@ -12430,6 +12435,7 @@ Mana Vapors
 Mana Vault
 Mana Vortex	intent: PayOrSufferEffect
 Manabarbs
+Manaforce Mace
 Manaform Hellkite
 Managorger Hydra
 Manakin
@@ -12727,6 +12733,7 @@ Meeting of the Five
 Megantic Sliver
 Megatog
 Megaton's Fate
+Meglonoth
 Megrim
 Mek'leth Berserker
 Melancholic Poet
@@ -16604,6 +16611,7 @@ Rhonas's Last Stand
 Rhonas's Monument
 Rhonas's Stalwart
 Rhovanion Rampager	intent: Pipeline(BattlefieldMatching→graveyard)
+Rhox Bodyguard
 Rhox Brute
 Rhox Faithmender
 Rhox Maulers
@@ -18710,6 +18718,7 @@ Skystreak Engineer
 Skystrike Officer
 Skyswimmer Koi
 Skyswirl Harrier
+Skyward Eye Prophets
 Skyward Spider
 Skywarp Skaab
 Skywatcher Adept
@@ -18811,6 +18820,7 @@ Slobad, Iron Goblin
 Slogurk, the Overslime
 Sludge Crawler
 Sludge Monster	intent: AddCountersEffect; polarity: AddCountersEffect
+Sludge Strider
 Sluiceway Scorpion
 Slum Reaper
 Slumbering Cerberus
@@ -22223,6 +22233,7 @@ Unspeakable Symbol
 Unstable Amulet
 Unstable Experiment
 Unstable Footing
+Unstable Frontier
 Unstable Glyphbridge	intent: CantAttackGroupEffect
 Unstable Hulk
 Unstable Mutation
