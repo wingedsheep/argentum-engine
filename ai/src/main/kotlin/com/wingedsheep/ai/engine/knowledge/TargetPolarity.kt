@@ -82,6 +82,7 @@ import com.wingedsheep.sdk.scripting.effects.GainLifeEffect
 import com.wingedsheep.sdk.scripting.effects.LookAtTargetHandEffect
 import com.wingedsheep.sdk.scripting.effects.LoseAllCreatureTypesEffect
 import com.wingedsheep.sdk.scripting.effects.SetCreatureSubtypesEffect
+import com.wingedsheep.sdk.scripting.effects.SetLandTypeEffect
 import com.wingedsheep.sdk.scripting.effects.AddSubtypeEffect
 import com.wingedsheep.sdk.scripting.effects.AddCardTypeEffect
 import com.wingedsheep.sdk.scripting.effects.ChangeColorEffect
@@ -2474,6 +2475,12 @@ object TargetPolarityAnalyzer {
             // small to fight with (a 0/1 or 1/1) is as often the setup for killing it: either side.
             is BecomeCreatureEffect -> if (baseStatsPolarity(leaf.power, leaf.toughness) != null)
                 leaf.target to TargetPolarity.FLEXIBLE else return emptyList()
+            // "Target land you control becomes the basic land type of your choice until end of turn"
+            // (Grixis Illusionist, Dream Thrush): fixing our own colours, or rewriting theirs so it
+            // taps for the wrong one or opens a landwalk (Slimy Kavu's Swamp). The land loses its
+            // old type's mana ability and gains the new one's (CR 305.7); which side that helps is
+            // the board's to say.
+            is SetLandTypeEffect -> leaf.target to TargetPolarity.FLEXIBLE
             // "Target creature blocks this turn if able" (Peema Aether-Seer, Culvert Ambusher):
             // takes the block choice away from its controller, dragging the creature into a block
             // it would not have made — the opponent's creature, like "can't block" above.
@@ -2940,6 +2947,9 @@ object TargetPolarityAnalyzer {
         // Petrification marks a creature Xathrid Gorgon has locked down (defender, no activations):
         // the counter itself does nothing, but it is only ever placed as part of that lock.
         CounterType.STUN, CounterType.FINALITY, CounterType.PETRIFICATION,
+        // A bribery counter is Gwafa Hazid's lock: "creatures with bribery counters on them can't
+        // attack or block". The draw handed to its controller is the price, not the payoff.
+        CounterType.BRIBERY,
         // Only ever put on a player, as a clock: "target opponent gets a poison counter".
         CounterType.POISON,
         // A blaze counter put on another permanent marks it to burn its controller each upkeep

@@ -304,6 +304,13 @@ value class CounterType(val name: String) {
         val AWAKENING = CounterType("AWAKENING")
 
         /**
+         * Bribery counter (CON — Gwafa Hazid, Profiteer). A pure marker with no inherent rule: the
+         * card's own static (`CantAttack` / `CantBlock` over creatures `withCounter(BRIBERY)`) keeps
+         * every marked creature out of combat, whoever's Gwafa put it there, while Gwafa is in play.
+         */
+        val BRIBERY = CounterType("BRIBERY")
+
+        /**
          * Incarnation counter (M21 — Nine Lives). A pure marker with no inherent rule: Nine Lives
          * puts one on itself each time it prevents damage to you, and its state trigger exiles it at
          * nine or more.
@@ -1252,6 +1259,7 @@ value class CounterType(val name: String) {
             EON,
             FILIBUSTER,
             EYEBALL,
+            BRIBERY,
         )
 
         /**
