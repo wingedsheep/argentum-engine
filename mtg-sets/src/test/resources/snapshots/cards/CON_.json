@@ -4792,6 +4792,59 @@
     ]
 }
 
+// Worldheart Phoenix
+{
+    "name": "Worldheart Phoenix",
+    "manaCost": "{3}{R}",
+    "typeLine": "Creature — Phoenix",
+    "oracleText": "Flying\nYou may cast this card from your graveyard by paying {W}{U}{B}{R}{G} rather than paying its mana cost. If you do, it enters with two +1/+1 counters on it.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "MayCastSelfFromZones",
+                "zones": [
+                    "Graveyard"
+                ],
+                "alternativeManaCost": "{W}{U}{B}{R}{G}"
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithCounters",
+                "count": 2,
+                "selfOnly": true,
+                "condition": {
+                    "type": "CastChoiceMade",
+                    "slot": "SELF_ZONE_COST_PAID"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "77",
+        "rarity": "RARE",
+        "artist": "Aleksi Briclot",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/3/73922629-5e85-451f-8ad6-4c8a60aab935.jpg?1783942477",
+        "rulings": [
+            {
+                "date": "2009-02-01",
+                "text": "Casting Worldheart Phoenix from your graveyard by paying its alternative cost doesn't change when you can cast it. You can cast it only at the normal time you could cast a creature spell."
+            },
+            {
+                "date": "2009-02-01",
+                "text": "If you cast Worldheart Phoenix this way, it is a spell and can be countered."
+            }
+        ]
+    }
+}
+
 // Zombie Outlander
 {
     "name": "Zombie Outlander",

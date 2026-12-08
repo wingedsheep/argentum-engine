@@ -459,6 +459,15 @@ internal class PermanentEntry(
                 com.wingedsheep.engine.state.components.battlefield.ChoiceValue.Flag
             )
         }
+        // A card's own priced cast-from-zone permission (Worldheart Phoenix's "by paying
+        // {W}{U}{B}{R}{G} rather than paying its mana cost"): durably mark the permanent so
+        // Conditions.SelfZoneCostWasPaid reads it for the permanent's whole life.
+        if (spellComponent.alternativeCost == com.wingedsheep.engine.core.AlternativeCostType.SELF_ZONE) {
+            bag = bag.withChoice(
+                com.wingedsheep.sdk.scripting.ChoiceSlot.SELF_ZONE_COST_PAID,
+                com.wingedsheep.engine.state.components.battlefield.ChoiceValue.Flag
+            )
+        }
         // A card's own alternative cost (CR 118.9): durably mark the permanent so
         // Conditions.SelfAlternativeCostWasPaid reads it for the permanent's whole life.
         if (spellComponent.alternativeCost == com.wingedsheep.engine.core.AlternativeCostType.SELF_ALTERNATIVE) {

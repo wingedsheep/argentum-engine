@@ -1047,6 +1047,8 @@ data class PlayFromHandOf(
  * a non-mana half ("and exiling four other cards from your graveyard", Squee, Dubious Monarch) is
  * [additionalCost]. Unlike escape (CR 702.138) the cast confers no "escaped" designation and the
  * card isn't exiled on resolution. Exclusive with [castUsing], whose ability names its own price.
+ * A cast through it is recorded as the `SELF_ZONE` alternative cost, so the printed "If you do, …"
+ * rider reads [com.wingedsheep.sdk.dsl.Conditions.SelfZoneCostWasPaid] (Worldheart Phoenix).
  *
  * [exileCastThisWay] is the instant/sorcery exile rider [MayCastFromGraveyard] carries, scoped to
  * this permission: "If you cast this card this way and it would be put into your graveyard, exile

@@ -1228,6 +1228,23 @@ object Conditions {
         CastChoiceMadeCondition(com.wingedsheep.sdk.scripting.ChoiceSlot.SURGE_CAST)
 
     /**
+     * "If you do" after "You may cast this card from your graveyard by paying {W}{U}{B}{R}{G} rather
+     * than paying its mana cost" — the spell was cast through the card's own priced cast-from-zone
+     * permission ([com.wingedsheep.sdk.scripting.MayCastSelfFromZones.alternativeManaCost], CR 118.9).
+     * False for a cast from hand and for a cast from the same zone through any *other* permission
+     * (Muldrotha, a graveyard-cast grant), which pays the printed mana cost. Pair it with an
+     * `EntersWithCounters(condition = …)` replacement for Worldheart Phoenix's "it enters with two
+     * +1/+1 counters on it".
+     *
+     * A facade over the durable choice-slot read
+     * ([com.wingedsheep.sdk.scripting.ChoiceSlot.SELF_ZONE_COST_PAID]): read from the spell on the
+     * stack while it resolves (a copy keeps the original's answer, CR 707.10), and from the flag
+     * stamped on the permanent a permanent spell becomes.
+     */
+    val SelfZoneCostWasPaid: ConditionInterface =
+        CastChoiceMadeCondition(com.wingedsheep.sdk.scripting.ChoiceSlot.SELF_ZONE_COST_PAID)
+
+    /**
      * If **evidence was collected** for this spell (CR 701.59c, Murders at Karlov Manor) — its
      * optional "you may collect evidence N" additional cost was declared as it was cast.
      *

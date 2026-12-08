@@ -960,6 +960,10 @@ object CardLinter {
         // its alternative cost and stamps the slot on the permanent it becomes (see PermanentEntry),
         // read by Conditions.SurgeCostWasPaid.
         "Surge" to listOf("SURGE_CAST"),
+        // A card's own priced cast-from-zone permission answers "cast this way" from its
+        // alternative cost (SELF_ZONE) and stamps the slot on the permanent (see PermanentEntry),
+        // read by Conditions.SelfZoneCostWasPaid.
+        "MayCastSelfFromZones" to listOf("SELF_ZONE_COST_PAID"),
         "BlightVariable" to listOf("BLIGHT_AMOUNT"),
         "BlightOrPay" to listOf("BLIGHT_AMOUNT"),
         // Resolution-time color choices: ChooseColorThen sets EffectContext.chosenColor for its
