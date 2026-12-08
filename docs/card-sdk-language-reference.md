@@ -1138,6 +1138,17 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
   preview), validation, auto/explicit/pool payment and the mana window all run inside the same
   restricted view (`ManaSourceRestrictedPayment`); mana it can't touch stays in the pool. Keep the
   filter to type-line predicates. Omit (null) for mana from any source.
+  Optional `asThoughFlash = true` is the "…and as though it had flash" rider (CR 702.8a) on the
+  alternative itself — **Qasali Ambusher**: "If a creature is attacking you and you control a Forest
+  and a Plains, you may cast this creature without paying its mana cost and as though it had flash"
+  is `SelfAlternativeCost(ManaCost.ZERO, condition = All(AnyPlayerControls(Creature.withStatePredicate(
+  IsAttackingPlayer(EffectTarget.Controller))), YouControl(Land.withSubtype("Forest")),
+  YouControl(Land.withSubtype("Plains"))), asThoughFlash = true)`. The flash belongs to that cast alone,
+  exactly like `GrantAlternativeCastingCost.asThoughFlash`: outside a sorcery-speed window the hand
+  enumerator offers only the `SELF_ALTERNATIVE` cast (every other variant of the card is pruned), and
+  `CastValidator.validateTiming` waives sorcery timing only for an explicit
+  `alternativeCostType = SELF_ALTERNATIVE` cast. The condition still gates it, so with no attacker the
+  card has no instant-speed cast at all.
 - `evoke` — pay evoke cost; creature is sacrificed at ETB. `KeywordAbility.Evoke(cost,
   additionalCost = null)` carries an optional non-mana part, paid alongside the mana only when evoke
   is the alternative cost chosen (`CastAdditionalCosts.owedAdditionalCosts`), like the bundled costs

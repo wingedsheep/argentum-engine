@@ -4404,6 +4404,71 @@
     ]
 }
 
+// Qasali Ambusher
+{
+    "name": "Qasali Ambusher",
+    "manaCost": "{1}{G}{W}",
+    "typeLine": "Creature — Cat Warrior",
+    "oracleText": "Reach\nIf a creature is attacking you and you control a Forest and a Plains, you may cast this creature without paying its mana cost and as though it had flash.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "keywords": [
+        "REACH"
+    ],
+    "script": {
+        "selfAlternativeCost": {
+            "manaCost": "",
+            "condition": {
+                "type": "All",
+                "conditions": [
+                    {
+                        "type": "Exists",
+                        "player": "Each",
+                        "zone": "Battlefield",
+                        "filter": {
+                            "cardPredicates": [
+                                "IsCreature"
+                            ],
+                            "statePredicates": [
+                                {
+                                    "type": "IsAttackingPlayer",
+                                    "player": "Controller"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "type": "Exists",
+                        "player": "You",
+                        "zone": "Battlefield",
+                        "filter": "land Forest"
+                    },
+                    {
+                        "type": "Exists",
+                        "player": "You",
+                        "zone": "Battlefield",
+                        "filter": "land Plains"
+                    }
+                ]
+            },
+            "asThoughFlash": true
+        }
+    },
+    "metadata": {
+        "collectorNumber": "184",
+        "rarity": "UNCOMMON",
+        "artist": "Kev Walker",
+        "flavorText": "The surprise of a battle cry can be as deadly as a blade.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/e/be4e1284-eea2-4fc4-99e4-ed53176939ba.jpg?1783942541"
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "WHITE"
+    ]
+}
+
 // Rakeclaw Gargantuan
 {
     "name": "Rakeclaw Gargantuan",

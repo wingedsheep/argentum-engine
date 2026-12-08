@@ -1,0 +1,1 @@
+- #PR The AI casts a card through its own free alternative cost at instant speed when that cost carries flash — Qasali Ambusher comes down mid-attack in time to block

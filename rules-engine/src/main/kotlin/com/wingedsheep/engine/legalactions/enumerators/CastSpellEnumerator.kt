@@ -112,24 +112,24 @@ class CastSpellEnumerator(
         else state.getHand(playerId) + openHands
         if (hand.isEmpty()) return result
 
-        // A card whose only legal cast right now is a flash-carrying granted alternative cost
-        // (Primal Prayers) runs the whole primary-face path below, and everything that path added
-        // other than the granted-cost cast is pruned once the card is done: those casts have no
-        // timing permission of their own.
-        var grantedAltFlashOnly: Pair<EntityId, Int>? = null
-        fun pruneGrantedAltFlashOnly() {
-            val (_, fromIndex) = grantedAltFlashOnly ?: return
-            val added = result.subList(fromIndex, result.size)
+        // A card whose only legal casts right now are flash-carrying alternative costs — a granted
+        // one (Primal Prayers) or the card's own (Qasali Ambusher) — runs the whole primary-face
+        // path below, and everything that path added other than those alternative casts is pruned
+        // once the card is done: those casts have no timing permission of their own.
+        var altFlashOnly: AltFlashOnly? = null
+        fun pruneAltFlashOnly() {
+            val only = altFlashOnly ?: return
+            val added = result.subList(only.fromIndex, result.size)
             added.removeAll { legal ->
                 val cast = legal.action as? CastSpell
-                cast == null || !cast.useAlternativeCost || cast.alternativeCostType != AlternativeCostType.GRANTED
+                cast == null || !cast.useAlternativeCost || cast.alternativeCostType !in only.flashTypes
             }
-            grantedAltFlashOnly = null
+            altFlashOnly = null
         }
 
         // --- Normal spell casting ---
         for (cardId in hand) {
-            pruneGrantedAltFlashOnly()
+            pruneAltFlashOnly()
             val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: continue
             if (cardComponent.typeLine.isLand) {
                 // A land's primary characteristics are *played*, not cast (PlayLandEnumerator
@@ -289,8 +289,12 @@ class CastSpellEnumerator(
                 context.costCalculator.alternativeCastingCostCovers(state, grant, cardDef)
             }
             if (!isInstant && !grantedFlash && !context.canPlaySorcerySpeed) {
-                if (coveringAltGrant?.asThoughFlash != true) continue
-                grantedAltFlashOnly = cardId to result.size
+                val flashTypes = buildSet {
+                    if (coveringAltGrant?.asThoughFlash == true) add(AlternativeCostType.GRANTED)
+                    if (cardDef.script.selfAlternativeCost?.asThoughFlash == true) add(AlternativeCostType.SELF_ALTERNATIVE)
+                }
+                if (flashTypes.isEmpty()) continue
+                altFlashOnly = AltFlashOnly(cardId, result.size, flashTypes)
             }
 
             // Check additional cost payability — each cost kind contributes its candidates to one
@@ -725,7 +729,7 @@ class CastSpellEnumerator(
             // had flash if X is 3 or less", Silver Scrutiny) caps the X the offer may carry — the
             // cast-time re-check rejects anything above it.
             val instantSpeedViaOwnCondition = !isInstant && !hasFlash && !context.canPlaySorcerySpeed &&
-                cardDef.script.conditionalFlash != null && grantedAltFlashOnly?.first != cardId
+                cardDef.script.conditionalFlash != null && altFlashOnly?.cardId != cardId
             val maxAffordableX = if (instantSpeedViaOwnCondition && affordableX != null) {
                 context.castPermissionUtils.maxFlashX(state, cardId, playerId, affordableX) ?: continue
             } else affordableX
@@ -854,7 +858,9 @@ class CastSpellEnumerator(
                         ?: selfAltCost.additionalCosts
                             .takeIf { it.isNotEmpty() && addlCostInfo == null && selfAltEffective.cmc == 0 && !selfAltEffective.hasX }
                             ?.joinToString(", ") { it.description.replaceFirstChar { c -> c.lowercaseChar() } }
-                        ?: selfAltEffective.toString(),
+                        // "…without paying its mana cost" (Qasali Ambusher, Once Upon a Time):
+                        // `ManaCost.ZERO` prints as nothing, so name it like any other free cast.
+                        ?: selfAltEffective.toString().ifEmpty { "Free" },
                 )
             } else null
 
@@ -1602,7 +1608,7 @@ class CastSpellEnumerator(
                 }
             }
         }
-        pruneGrantedAltFlashOnly()
+        pruneAltFlashOnly()
 
         // --- Kicker ---
         enumerateKicker(context, hand, result)
@@ -3600,6 +3606,12 @@ class CastSpellEnumerator(
         return true
     }
 }
+
+/**
+ * A hand card castable right now only through flash-carrying alternative costs: the casts added
+ * from [fromIndex] on that aren't one of [flashTypes] are pruned once the card is done.
+ */
+private class AltFlashOnly(val cardId: EntityId, val fromIndex: Int, val flashTypes: Set<AlternativeCostType>)
 
 /** A kicked (or otherwise optional-cost-declared) cast's price, by target count. */
 internal class KickedCastPricing(
