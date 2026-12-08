@@ -7,7 +7,6 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.SelfAlternativeCost
-import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -37,9 +36,7 @@ val QasaliAmbusher = card("Qasali Ambusher") {
     selfAlternativeCost = SelfAlternativeCost(
         manaCost = ManaCost.ZERO,
         condition = Conditions.All(
-            Conditions.AnyPlayerControls(
-                GameObjectFilter.Creature.withStatePredicate(StatePredicate.IsAttackingPlayer(EffectTarget.Controller))
-            ),
+            Conditions.AnyPlayerControls(GameObjectFilter.Creature.attackingPlayer(EffectTarget.Controller)),
             Conditions.YouControl(GameObjectFilter.Land.withSubtype("Forest")),
             Conditions.YouControl(GameObjectFilter.Land.withSubtype("Plains")),
         ),

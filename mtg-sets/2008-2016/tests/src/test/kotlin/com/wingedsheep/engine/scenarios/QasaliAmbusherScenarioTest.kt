@@ -2,9 +2,12 @@ package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.AlternativeCostType
 import com.wingedsheep.engine.core.CastSpell
+import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.ala.cards.QasaliAmbusher
+import com.wingedsheep.mtg.sets.definitions.m15.cards.AjaniSteadfast
+import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
@@ -20,7 +23,7 @@ import io.kotest.matchers.shouldNotBe
  */
 class QasaliAmbusherScenarioTest : FunSpec({
     fun driver(): GameTestDriver = GameTestDriver().also {
-        it.registerCards(TestCards.all + QasaliAmbusher)
+        it.registerCards(TestCards.all + QasaliAmbusher + AjaniSteadfast)
         it.initMirrorMatch(Deck.of("Island" to 40), skipMulligans = true, startingPlayer = 1)
     }
     fun GameTestDriver.castsOf(card: EntityId) =
@@ -72,6 +75,25 @@ class QasaliAmbusherScenarioTest : FunSpec({
         d.putPermanentOnBattlefield(d.player1, "Forest")
         val ambusher = d.putCardInHand(d.player1, "Qasali Ambusher")
         d.attackPlayer1()
+
+        d.castsOf(ambusher).shouldBeEmpty()
+    }
+
+    test("a creature attacking only your planeswalker opens no free cast") {
+        val d = driver()
+        d.putPermanentOnBattlefield(d.player1, "Forest")
+        d.putPermanentOnBattlefield(d.player1, "Plains")
+        val ajani = d.putPermanentOnBattlefield(d.player1, "Ajani Steadfast")
+        d.replaceState(d.state.updateEntity(ajani) { c ->
+            c.with((c.get<CountersComponent>() ?: CountersComponent()).withAdded(CounterType.LOYALTY, 4))
+        })
+        val ambusher = d.putCardInHand(d.player1, "Qasali Ambusher")
+        val bears = d.putCreatureOnBattlefield(d.player2, "Grizzly Bears")
+        d.removeSummoningSickness(bears)
+        d.passPriorityUntil(Step.DECLARE_ATTACKERS, d.player2)
+        d.declareAttackers(d.player2, mapOf(bears to ajani)).error shouldBe null
+        d.passPriority(d.player2)
+        d.priorityPlayer shouldBe d.player1
 
         d.castsOf(ambusher).shouldBeEmpty()
     }

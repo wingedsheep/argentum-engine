@@ -1141,8 +1141,8 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
   Optional `asThoughFlash = true` is the "…and as though it had flash" rider (CR 702.8a) on the
   alternative itself — **Qasali Ambusher**: "If a creature is attacking you and you control a Forest
   and a Plains, you may cast this creature without paying its mana cost and as though it had flash"
-  is `SelfAlternativeCost(ManaCost.ZERO, condition = All(AnyPlayerControls(Creature.withStatePredicate(
-  IsAttackingPlayer(EffectTarget.Controller))), YouControl(Land.withSubtype("Forest")),
+  is `SelfAlternativeCost(ManaCost.ZERO, condition = All(AnyPlayerControls(Creature.attackingPlayer(
+  EffectTarget.Controller)), YouControl(Land.withSubtype("Forest")),
   YouControl(Land.withSubtype("Plains"))), asThoughFlash = true)`. The flash belongs to that cast alone,
   exactly like `GrantAlternativeCastingCost.asThoughFlash`: outside a sorcery-speed window the hand
   enumerator offers only the `SELF_ALTERNATIVE` cast (every other variant of the card is pruned), and
