@@ -2446,6 +2446,7 @@ Bow of Nylea
 Bower Passage
 Brackish Blunder
 Brackish Trudge
+Brackwater Elemental
 Brad Boimler, Eager Ensign	intent: GrantCounterPlacementModifierEffect
 Braided Net
 Braids's Frightful Return
@@ -3948,6 +3949,7 @@ Contract from Below
 Contradict
 Control Magic
 Control of the Court
+Controlled Instincts
 Conundrum Sphinx
 Convalescent Care
 Convenient Target	intent: SuspectEffect
@@ -4082,6 +4084,7 @@ Courier's Capsule
 Courser of Kruphix
 Coursers' Accord
 Court Cleric
+Court Homunculus
 Court Street Denizen
 Court of Grace	intent: TakeDesignationEffect
 Courtly Provocateur
@@ -4435,7 +4438,7 @@ Cyclone Summoner
 Cyclonic Rift
 Cyclopean Mummy
 Cyclopean Snare
-Cyclopean Tomb	intent: ForEach>RecordSourceObjectsEffect; intent: Pipeline(ChosenTargets→?); intent: Pipeline(SourceLinkedBattlefield→?); intent: RecordSourceObjectsEffect; intent: SetLandTypeEffect; polarity: SetLandTypeEffect
+Cyclopean Tomb	intent: ForEach>RecordSourceObjectsEffect; intent: Pipeline(ChosenTargets→?); intent: Pipeline(SourceLinkedBattlefield→?); intent: RecordSourceObjectsEffect; intent: SetLandTypeEffect
 Cyclops Electromancer
 Cyclops Gladiator
 Cyclops Superconductor
@@ -5607,7 +5610,7 @@ Dream Leash
 Dream Seizer
 Dream Spoilers
 Dream Strix
-Dream Thrush	intent: ChooseOptionEffect; intent: SetLandTypeEffect; polarity: SetLandTypeEffect
+Dream Thrush	intent: SetLandTypeEffect
 Dream Trawler
 Dream Twist
 Dream's Grip
@@ -7662,6 +7665,7 @@ Frontline Heroism
 Frontline Medic
 Frontline Rebel
 Frontline Rush
+Frontline Sage
 Frontline Strategist
 Frontline War-Rager
 Frost Augur
@@ -7773,7 +7777,7 @@ Gaea's Bounty
 Gaea's Courser
 Gaea's Cradle
 Gaea's Gift
-Gaea's Liege	intent: SetLandTypeEffect; polarity: SetLandTypeEffect
+Gaea's Liege	intent: SetLandTypeEffect
 Gaea's Might
 Gaea's Protector
 Gaea's Revenge
@@ -8250,6 +8254,7 @@ Glassworks // Shattered Yard
 Glaze Fiend
 Gleam of Authority
 Gleam of Battle
+Gleam of Resistance
 Gleaming Barrier
 Gleaming Bastion
 Gleaming Geardrake
@@ -8893,6 +8898,7 @@ Gristle Glutton
 Grixis Battlemage
 Grixis Charm
 Grixis Grimblade
+Grixis Illusionist
 Grixis Slavedriver
 Grixis Sojourners
 Grizzled Angler
@@ -9063,6 +9069,7 @@ Guul Draz Overseer
 Guul Draz Specter
 Guul Draz Vampire
 Guy in the Chair
+Gwafa Hazid, Profiteer
 Gwaihir the Windlord
 Gwen Stacy	intent: GrantMayPlayFromExileEffect; intent: Pipeline(TopOfLibrary→exile)
 Gwendlyn Di Corci
@@ -11551,6 +11558,7 @@ Lantern Spirit
 Lantern of the Lost
 Lantern-Lit Graveyard
 Lapis Lazuli Talisman
+Lapse of Certainty
 Laquatus's Disdain
 Larder Zombie
 Large Bear
@@ -12280,6 +12288,7 @@ Magic Damper
 Magic Missile
 Magic Pot
 Magical Hack
+Magister Sphinx
 Magistrate's Scepter
 Magitek Armor
 Magitek Infantry
@@ -12510,6 +12519,7 @@ Marisi, Breaker of the Coil	intent: ForEach>GoadEffect
 Marit Lage's Slumber
 Maritime Guard
 Mark for Death
+Mark of Asylum
 Mark of Eviction
 Mark of Mutiny
 Mark of the Vampire
@@ -12699,7 +12709,7 @@ Meditate
 Meditation Pools
 Meditation Puzzle
 Medomai the Ageless
-Medomai's Prophecy	intent: ChooseOptionEffect
+Medomai's Prophecy
 Meek Attack
 Meekstone
 Meeting of Minds
@@ -13071,6 +13081,7 @@ Mirror of Fate
 Mirror of Galadriel
 Mirror-Mad Phantasm
 Mirror-Shield Hoplite
+Mirror-Sigil Sergeant
 Mirrorform
 Mirrorhall Mimic
 Mirrormade
@@ -13138,7 +13149,7 @@ Mistform Skyreaver	intent: BecomeCreatureTypeEffect; timing: BecomeCreatureTypeE
 Mistform Sliver
 Mistform Stalker	intent: BecomeCreatureTypeEffect; timing: BecomeCreatureTypeEffect
 Mistform Ultimus
-Mistform Wakecaster	intent: BecomeCreatureTypeEffect; intent: ChooseOptionEffect; intent: ForEach>SetCreatureSubtypesEffect; timing: BecomeCreatureTypeEffect; timing: ForEach>SetCreatureSubtypesEffect
+Mistform Wakecaster	intent: BecomeCreatureTypeEffect; intent: ForEach>SetCreatureSubtypesEffect; timing: BecomeCreatureTypeEffect; timing: ForEach>SetCreatureSubtypesEffect
 Mistform Wall	intent: BecomeCreatureTypeEffect; timing: BecomeCreatureTypeEffect
 Mistform Warchief	intent: BecomeCreatureTypeEffect; timing: BecomeCreatureTypeEffect
 Misthollow Griffin
@@ -13588,6 +13599,7 @@ Mythos of Nethroi
 Mythos of Snapdax
 Mythos of Vadrok
 Naban, Dean of Iteration
+Nacatl Hunt-Pride
 Nacatl Outlander
 Nacatl Savage
 Nacre Talisman
@@ -13680,7 +13692,7 @@ Nature's Way
 Nature's Will
 Nausea
 Nav Squad Commandos
-Navigator's Compass	intent: AddSubtypeEffect; intent: ChooseOptionEffect; polarity: AddSubtypeEffect; timing: AddSubtypeEffect
+Navigator's Compass	intent: AddSubtypeEffect; polarity: AddSubtypeEffect; timing: AddSubtypeEffect
 Navigator's Ruin
 Naya Battlemage
 Naya Charm
@@ -14685,6 +14697,7 @@ Paragon of Gathering Mists
 Paragon of Modernity
 Paragon of New Dawns
 Paragon of Open Graves
+Paragon of the Amesha
 Parallel Lives
 Parallel Thoughts
 Paralyze	intent: GatedEffect
@@ -14886,7 +14899,7 @@ Pet Sehlat
 Petals of Insight
 Peter Parker
 Peter Parker's Camera
-Petra Sphinx	intent: ChooseOptionEffect; intent: Pipeline(TopOfLibrary→graveyard|hand)
+Petra Sphinx	intent: Pipeline(TopOfLibrary→graveyard|hand)
 Petrified Field
 Petrified Hamlet
 Petrify
@@ -15104,7 +15117,7 @@ Pitiless Plunderer
 Pitiless Pontiff
 Pitiless Vizier
 Pixie Guide
-Pixie Illusionist	intent: ChooseOptionEffect; intent: SetLandTypeEffect; polarity: SetLandTypeEffect
+Pixie Illusionist
 Pixie Queen
 Pizza Face, Gastromancer
 Placid Rottentail
@@ -16681,7 +16694,7 @@ Ripscale Predator
 Riptide
 Riptide Biologist
 Riptide Chimera
-Riptide Chronologist	intent: ChooseOptionEffect; intent: ForEach>TapUntapEffect
+Riptide Chronologist	intent: ForEach>TapUntapEffect
 Riptide Crab
 Riptide Director
 Riptide Entrancer
@@ -18752,7 +18765,7 @@ Slimebind
 Slimefoot's Survey
 Slimefoot, the Stowaway
 Slimy Dualleech
-Slimy Kavu	intent: SetLandTypeEffect; polarity: SetLandTypeEffect
+Slimy Kavu	intent: SetLandTypeEffect
 Slimy Piper
 Sling-Gang Lieutenant
 Slingbow Trap
@@ -19489,7 +19502,7 @@ Stand // Deliver
 Stand Firm
 Stand Up for Yourself
 Stand or Fall
-Standardize	intent: ChooseOptionEffect; intent: ForEach>SetCreatureSubtypesEffect; timing: ForEach>SetCreatureSubtypesEffect
+Standardize	intent: ForEach>SetCreatureSubtypesEffect; timing: ForEach>SetCreatureSubtypesEffect
 Standing Stones
 Standing Troops
 Stangg
@@ -19811,7 +19824,7 @@ Stray from History
 Streaking Oilgorger
 Stream of Acid
 Stream of Life
-Streambed Aquitects	intent: SetLandTypeEffect; polarity: SetLandTypeEffect
+Streambed Aquitects	intent: SetLandTypeEffect
 Street Riot
 Street Spasm
 Street Sweeper
@@ -20555,6 +20568,7 @@ Tel-Jilad Justice
 Tel-Jilad Stylus
 Telekinesis
 Telekinetic Sliver
+Telemin Performance
 Telepathic Spies	intent: LookAtTargetHandEffect
 Telepathy
 Teleport
@@ -20680,7 +20694,7 @@ Teroh's Faithful
 Terra Eternal
 Terra Stomper
 Terra, Magical Adept
-Terraformer	intent: ChooseOptionEffect; intent: ForEach>SetLandTypeEffect
+Terraformer	intent: ForEach>SetLandTypeEffect
 Terrain Elemental
 Terrain Generator
 Terramorph
@@ -21024,7 +21038,7 @@ Thelon's Chant
 Thelon's Curse	intent: GatedEffect; intent: Pipeline(ControlledPermanents→?)
 Thelonite Druid
 Thelonite Hermit
-Thelonite Monk	intent: SetLandTypeEffect; polarity: SetLandTypeEffect
+Thelonite Monk	intent: SetLandTypeEffect
 Theoretical Necromancer
 Theorist's Proxy
 Theorist's Sanctum
@@ -21313,7 +21327,7 @@ Tidecaller Mentor
 Tideforce Elemental
 Tidehollow Strix
 Tidepool Turtle
-Tideshaper Mystic	intent: ChooseOptionEffect; intent: SetLandTypeEffect; polarity: SetLandTypeEffect
+Tideshaper Mystic	intent: SetLandTypeEffect
 Tidespout Tyrant
 Tidewater Minion	intent: RemoveKeywordEffect
 Tidings
@@ -22264,7 +22278,7 @@ Uril, the Miststalker
 Urn of Godfire
 Uro, Titan of Nature's Wrath
 Ursapine
-Ursine Champion	timing: SetCreatureSubtypesEffect
+Ursine Champion
 Uruk-hai Berserker
 Urza Assembles the Titans	intent: GrantLoyaltyActivationPermissionEffect
 Urza's Avenger
@@ -22982,7 +22996,7 @@ Walking Ballista
 Walking Bulwark
 Walking Corpse
 Walking Dead
-Walking Desecration	intent: ChooseOptionEffect; intent: ForEach>MarkMustAttackEffect
+Walking Desecration	intent: ForEach>MarkMustAttackEffect
 Walking Sarcophagus
 Walking Skyscraper
 Wall Crawl
@@ -23018,6 +23032,7 @@ Wall of Opposition
 Wall of Pine Needles
 Wall of Putrid Flesh
 Wall of Resurgence
+Wall of Reverence
 Wall of Runes
 Wall of Shadows
 Wall of Shields
@@ -23611,7 +23626,7 @@ Wisecrack
 Wish	intent: GrantMayPlayFromExileEffect; intent: Pipeline(sideboard→?)
 Wishclaw Talisman
 Wishcoin Crab
-Wishful Merfolk	intent: RemoveKeywordEffect; timing: SetCreatureSubtypesEffect
+Wishful Merfolk	intent: RemoveKeywordEffect
 Wishing Well
 Wispdrinker Vampire
 Wispmare
