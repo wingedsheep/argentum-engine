@@ -452,6 +452,25 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Clash', inPlay: 'Both players reveal their top card for a bonus, which also lets you send bad draws to the bottom.' },
     ],
   },
+  CON: {
+    tagline: 'The shards start to merge: domain rewards every basic land type you control, five-colour bombs tempt you to splash, and the gold cards pull each shard toward its neighbours.',
+    setting: 'Alara, as the five shards begin to collide and their colours bleed into one another.',
+    gameplay: 'Conflux is drafted alongside its shards, so most decks are three colours with a splash, and fixing (Armillary Sphere, Rupture Spire, Exotic Orchard, Knotvine Mystic) is picked early. Domain cards like Matca Rioters and Exploding Borders get stronger the more basic land types you play, so a greedy five-colour pile can work. Exalted still rewards Bant attacking with one creature, Esper fills the air with artifact creatures, and Grixis and Jund lean on unearth, devour and cheap removal such as Drag Down, Wretched Banquet and Volcanic Fallout, while white has Path to Exile.',
+    tips: [
+      'Take fixing highly: a deck that plays three or four basic land types gets the most from domain and from the gold cards.',
+      'Domain counts basic land types, not lands: a single Plains splashed into a green deck still adds one to Matca Rioters.',
+      'Volcanic Fallout and Banefire answer the fliers and big creatures that end most games, so save them for those.',
+    ],
+    tryIf: 'splashing every colour, mana fixing and domain',
+    power: 3, speed: 3, complexity: 3,
+    themes: ['multicolor', 'artifacts'],
+    mechanics: [
+      { name: 'Domain', inPlay: 'Cards count the basic land types among lands you control, so each new type you play makes them bigger or stronger.' },
+      { name: 'Exalted', inPlay: 'A lone attacker grows for each exalted permanent you control, so Bant decks attack with one creature a turn.' },
+      { name: 'Devour', inPlay: 'Creatures eat your spare bodies as they enter to grow, turning tokens and chump blockers into one big threat.' },
+      { name: 'Unearth', inPlay: 'Grixis creatures return from the graveyard for one hasty attack, so trading them off is never a full loss.' },
+    ],
+  },
   ARB: {
     tagline: 'Every card is gold. Cascade hands out free spells, shard decks of three colours fight over the same packs, and games swing on who lands the bigger two-for-one.',
     setting: 'Alara, where five shards of one broken plane have crashed back together and Nicol Bolas is pulling the strings.',

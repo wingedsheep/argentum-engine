@@ -574,6 +574,42 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  CON: {
+    setCode: 'CON',
+    setName: 'Conflux',
+    archetypes: [
+      {
+        name: 'Bant Exalted',
+        colors: ['G', 'W', 'U'],
+        keyCard: 'Skyward Eye Prophets',
+        description: 'Exalted creatures like Rhox Bodyguard, Aven Squire and Giltspire Avenger power up a lone attacker, while Skyward Eye Prophets turns its tap into a land or a card each turn. A midrange deck that attacks with one big creature a turn.',
+      },
+      {
+        name: 'Esper Artifacts',
+        colors: ['W', 'U', 'B'],
+        keyCard: 'Sludge Strider',
+        description: 'Artifact creatures like Esper Cormorants, Vectis Agents and Darklit Gargoyle fill the board while Sludge Strider drains a point each time one comes or goes. A patient deck that wins in the air.',
+      },
+      {
+        name: 'Grixis Control',
+        colors: ['U', 'B', 'R'],
+        keyCard: 'Elder Mastery',
+        description: 'Drag Down, Volcanic Fallout and Banefire clear the board while Elder Mastery strips the opponent\'s hand and Blood Tyrant drains the table. A removal-heavy control deck that wins late.',
+      },
+      {
+        name: 'Jund Sacrifice',
+        colors: ['B', 'R', 'G'],
+        keyCard: 'Scarland Thrinax',
+        description: 'Scarland Thrinax and devour creatures like Hellkite Hatchling eat spare bodies to grow, and Charnelhoard Wurm brings back whatever died. An aggressive midrange deck that trades creatures for counters.',
+      },
+      {
+        name: 'Naya Domain',
+        colors: ['R', 'G', 'W'],
+        keyCard: 'Knotvine Mystic',
+        description: 'Domain cards like Matca Rioters, Wandering Goblins and Exploding Borders grow with every basic land type you control, Knotvine Mystic fixes for them, and Meglonoth punishes every attacker it blocks. A stompy deck that splashes widely and wins on the ground.',
+      },
+    ],
+  },
   ARB: {
     setCode: 'ARB',
     setName: 'Alara Reborn',
