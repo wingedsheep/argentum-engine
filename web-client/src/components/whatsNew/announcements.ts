@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-con',
+    date: '2026-12-08',
+    kind: 'set',
+    setCode: 'CON',
+    title: 'Conflux is complete',
+    body:
+      "The shards of Alara start to merge: domain cards grow with every basic land type you control, five-colour bombs like Progenitus and Maelstrom Archangel tempt you to splash everything, and the gold cards pull each shard toward its neighbours. Bant swings with one exalted attacker, Esper fills the air with artifacts, Grixis and Jund grind with removal and devour, and the best decks are the ones that fix their mana.",
+    tryIf: 'splashing every colour, mana fixing and domain',
+  },
+  {
     id: 'set-arb',
     date: '2026-12-08',
     kind: 'set',

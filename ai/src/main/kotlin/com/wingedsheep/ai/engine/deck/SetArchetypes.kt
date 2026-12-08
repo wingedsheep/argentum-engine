@@ -280,6 +280,22 @@ object SetArchetypes {
                     "Ferocious abilities activate when you control a creature with power 4 or greater. Ramp into the biggest threats in the format."),
             )
         ),
+        "CON" to SetSynergies(
+            setCode = "CON",
+            setName = "Conflux",
+            archetypes = listOf(
+                Archetype("Bant Exalted", listOf(Color.GREEN, Color.WHITE, Color.BLUE),
+                    "Exalted creatures like Rhox Bodyguard, Aven Squire and Giltspire Avenger power up a lone attacker, while Skyward Eye Prophets turns its tap into a land or a card each turn. A midrange deck that attacks with one big creature a turn."),
+                Archetype("Esper Artifacts", listOf(Color.WHITE, Color.BLUE, Color.BLACK),
+                    "Artifact creatures like Esper Cormorants, Vectis Agents and Darklit Gargoyle fill the board while Sludge Strider drains a point each time one comes or goes. A patient deck that wins in the air."),
+                Archetype("Grixis Control", listOf(Color.BLUE, Color.BLACK, Color.RED),
+                    "Drag Down, Volcanic Fallout and Banefire clear the board while Elder Mastery strips the opponent's hand and Blood Tyrant drains the table. A removal-heavy control deck that wins late."),
+                Archetype("Jund Sacrifice", listOf(Color.BLACK, Color.RED, Color.GREEN),
+                    "Scarland Thrinax and devour creatures like Hellkite Hatchling eat spare bodies to grow, and Charnelhoard Wurm brings back whatever died. An aggressive midrange deck that trades creatures for counters."),
+                Archetype("Naya Domain", listOf(Color.RED, Color.GREEN, Color.WHITE),
+                    "Domain cards like Matca Rioters, Wandering Goblins and Exploding Borders grow with every basic land type you control, Knotvine Mystic fixes for them, and Meglonoth punishes every attacker it blocks. A stompy deck that splashes widely and wins on the ground."),
+            )
+        ),
         "ARB" to SetSynergies(
             setCode = "ARB",
             setName = "Alara Reborn",
