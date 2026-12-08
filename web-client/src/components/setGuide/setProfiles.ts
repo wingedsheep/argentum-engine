@@ -455,10 +455,10 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
   CON: {
     tagline: 'The shards start to merge: domain rewards every basic land type you control, five-colour bombs tempt you to splash, and the gold cards pull each shard toward its neighbours.',
     setting: 'Alara, as the five shards begin to collide and their colours bleed into one another.',
-    gameplay: 'Conflux is drafted alongside its shards, so most decks are three colours with a splash, and fixing (Armillary Sphere, Rupture Spire, Exotic Orchard, Knotvine Mystic) is picked early. Domain cards like Matca Rioters and Exploding Borders get stronger the more basic land types you play, so a greedy five-colour pile can work. Exalted still rewards Bant attacking with one creature, Esper fills the air with artifact creatures, and Grixis and Jund lean on unearth, devour and cheap removal such as Path to Exile, Drag Down and Volcanic Fallout.',
+    gameplay: 'Conflux is drafted alongside its shards, so most decks are three colours with a splash, and fixing (Armillary Sphere, Rupture Spire, Exotic Orchard, Knotvine Mystic) is picked early. Domain cards like Matca Rioters and Exploding Borders get stronger the more basic land types you play, so a greedy five-colour pile can work. Exalted still rewards Bant attacking with one creature, Esper fills the air with artifact creatures, and Grixis and Jund lean on unearth, devour and cheap removal such as Drag Down, Wretched Banquet and Volcanic Fallout, while white has Path to Exile.',
     tips: [
       'Take fixing highly: a deck that plays three or four basic land types gets the most from domain and from the gold cards.',
-      'Domain counts basic land types, not lands: one Plains is enough to turn on white for Matca Rioters.',
+      'Domain counts basic land types, not lands: a single Plains splashed into a green deck still adds one to Matca Rioters.',
       'Volcanic Fallout and Banefire answer the fliers and big creatures that end most games, so save them for those.',
     ],
     tryIf: 'splashing every colour, mana fixing and domain',
