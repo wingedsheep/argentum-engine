@@ -1,0 +1,141 @@
+{
+  "Agony Warp": [
+    "removal",
+    "creature-removal"
+  ],
+  "Ajani Vengeant": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Blister Beetle": [
+    "removal",
+    "creature-removal"
+  ],
+  "Blood Cultist": [
+    "removal",
+    "creature-removal"
+  ],
+  "Bloodpyre Elemental": [
+    "removal",
+    "creature-removal"
+  ],
+  "Bone Splinters": [
+    "removal",
+    "creature-removal"
+  ],
+  "Branching Bolt": [
+    "removal",
+    "creature-removal"
+  ],
+  "Caldera Hellion": [
+    "removal",
+    "creature-removal"
+  ],
+  "Cruel Ultimatum": [
+    "removal",
+    "creature-removal"
+  ],
+  "Dawnray Archer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Dispeller's Capsule": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Esper Charm": [
+    "removal",
+    "enchantment-removal"
+  ],
+  "Executioner's Capsule": [
+    "removal",
+    "creature-removal"
+  ],
+  "Fleshbag Marauder": [
+    "removal",
+    "creature-removal"
+  ],
+  "Grixis Charm": [
+    "removal",
+    "creature-removal"
+  ],
+  "Infest": [
+    "removal",
+    "creature-removal"
+  ],
+  "Jund Charm": [
+    "removal",
+    "creature-removal"
+  ],
+  "Magma Spray": [
+    "removal",
+    "creature-removal"
+  ],
+  "Naturalize": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Naya Charm": [
+    "removal",
+    "creature-removal"
+  ],
+  "Oblivion Ring": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Resounding Silence": [
+    "removal",
+    "creature-removal"
+  ],
+  "Resounding Thunder": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Scourglass": [
+    "removal",
+    "creature-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Skeletonize": [
+    "removal",
+    "creature-removal"
+  ],
+  "Soul's Fire": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Vein Drinker": [
+    "removal",
+    "creature-removal"
+  ],
+  "Violent Ultimatum": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Vithian Stinger": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Volcanic Submersion": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Where Ancients Tread": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ]
+}

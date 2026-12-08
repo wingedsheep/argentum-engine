@@ -934,7 +934,8 @@ object TargetPolarityAnalyzer {
         // chooses two of those cards" (Gifts Ungiven): the slot only names who decides a split of our
         // cards ([Chooser.TargetPlayer]). The decider works against us, so it is the opponent's side
         // — and an opponent slot can't name anyone else. Only when nothing else reads the slot.
-        // A target opponent who secretly chooses a number against us (Expert-Level Safe) is the same.
+        // A target opponent who secretly chooses a number against us (Expert-Level Safe) is the same,
+        // as is one who decides a punisher gate whose branches both pay us (Covenant of Minds).
         if (perSlot[0].isEmpty() && (decidedByTargetOpponent(leaves, requirements) || secretlyChoosesAgainstUs(effect, requirements))) {
             perSlot[0] += TargetPolarity.HARMFUL
         }
@@ -2229,14 +2230,18 @@ object TargetPolarityAnalyzer {
 
     /**
      * Whether [requirements]' first slot is a target opponent and some step of [leaves] has that
-     * player make the selection ([Chooser.TargetPlayer] resolves to the first target).
+     * player make the selection ([Chooser.TargetPlayer] resolves to the first target) — or decide a
+     * punisher gate between two payoffs of ours ("target opponent may choose to put those cards into
+     * your hand. If they don't, … draw five cards", Covenant of Minds), when neither branch names
+     * the slot itself.
      */
     private fun decidedByTargetOpponent(leaves: List<Effect>, requirements: List<TargetRequirement>): Boolean {
         val first = requirements.firstOrNull()?.let { (it as? TargetOther)?.baseRequirement ?: it }
         if (first !is TargetOpponent) return false
         return leaves.any {
             (it is SelectFromCollectionEffect && it.chooser == Chooser.TargetPlayer) ||
-                (it is ChoosePileEffect && it.chooser == Chooser.TargetPlayer)
+                (it is ChoosePileEffect && it.chooser == Chooser.TargetPlayer) ||
+                (it is GatedEffect && it.otherwise != null && it.decisionMaker?.let { decider -> slotOf(decider, requirements) } == 0)
         }
     }
 

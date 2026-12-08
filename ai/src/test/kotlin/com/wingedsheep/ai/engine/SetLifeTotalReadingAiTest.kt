@@ -56,6 +56,14 @@ class SetLifeTotalReadingAiTest : ScenarioTestBase() {
             SynergyAxes.of(touch).feeds shouldNotContain SynergyAxis.LIFEGAIN
         }
 
+        test("our own life total set to our library size reads as life gain") {
+            // Invincible Hymn: the library is the deck less what was drawn, at or above the
+            // starting total for most of a game — the stabiliser, drafted into lifegain.
+            val hymn = cardRegistry.requireCard("Invincible Hymn")
+            CardIntentAnalyzer.analyze(hymn).tags shouldContain IntentTag.LIFEGAIN
+            SynergyAxes.of(hymn).feeds shouldContain SynergyAxis.LIFEGAIN
+        }
+
         test("our own life total reset to our starting life total reads as life gain") {
             // Resolute Archangel's "if your life total is less than your starting life total, it
             // becomes equal to your starting life total", Oketra's Last Mercy: the format's total.
