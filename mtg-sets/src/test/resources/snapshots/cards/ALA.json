@@ -59,6 +59,55 @@
     ]
 }
 
+// Algae Gharial
+{
+    "name": "Algae Gharial",
+    "manaCost": "{3}{G}",
+    "typeLine": "Creature — Crocodile",
+    "oracleText": "Shroud (This creature can't be the target of spells or abilities.)\nWhenever another creature dies, you may put a +1/+1 counter on this creature.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "SHROUD"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Algae Gharial:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "OTHER",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AddCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "count": 1,
+                        "target": "Self"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "123",
+        "rarity": "UNCOMMON",
+        "artist": "Michael Ryan",
+        "flavorText": "It lurks just under the surface, using the algae-choked tar pits of Jund as both home and hunting blind.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/4/946e08b5-1c99-467c-abba-07ddede07a6c.jpg?1783942556"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Angelic Benediction
 {
     "name": "Angelic Benediction",
@@ -875,6 +924,74 @@
     ]
 }
 
+// Cathartic Adept
+{
+    "name": "Cathartic Adept",
+    "manaCost": "{U}",
+    "typeLine": "Creature — Human Wizard",
+    "oracleText": "{T}: Target player mills a card.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Cathartic Adept:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "isMill": true
+                            },
+                            "storeAs": "milled"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "milled",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "34",
+        "artist": "Carl Critchlow",
+        "flavorText": "\"Forget. Only then will there be space for hope between the pain and fear.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/e/8e63626d-f55c-4155-9712-511f591c0614.jpg?1783942576"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Cavern Thoctar
 {
     "name": "Cavern Thoctar",
@@ -1240,6 +1357,52 @@
         "artist": "Nils Hamm",
         "flavorText": "For the necromancer barons, killing and recruitment are one and the same.",
         "imageUri": "https://cards.scryfall.io/normal/front/4/d/4d59b5e5-fc16-4f1a-9f17-f42908473531.jpg?1782715970"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Deathgreeter
+{
+    "name": "Deathgreeter",
+    "manaCost": "{B}",
+    "typeLine": "Creature — Human Shaman",
+    "oracleText": "Whenever another creature dies, you may gain 1 life.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Deathgreeter:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "OTHER",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "GainLife",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "71",
+        "artist": "Dominick Domingo",
+        "flavorText": "\"The bones of allies grant wisdom. The bones of enemies grant strength. The bones of dragons grant life eternal.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/e/de74fa19-943e-4606-a793-ab5ccbe8db4a.jpg?1783942567"
     },
     "colorIdentityOverride": [
         "BLACK"
@@ -3292,6 +3455,100 @@
     ]
 }
 
+// Mayael the Anima
+{
+    "name": "Mayael the Anima",
+    "manaCost": "{R}{G}{W}",
+    "typeLine": "Legendary Creature — Elf Shaman",
+    "oracleText": "{3}{R}{G}{W}, {T}: Look at the top five cards of your library. You may put a creature card with power 5 or greater from among them onto the battlefield. Put the rest on the bottom of your library in any order.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Mayael the Anima:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{3}{R}{G}{W}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 5
+                                }
+                            },
+                            "storeAs": "looked"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "looked",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "filter": "creature pow>=5",
+                            "storeSelected": "kept",
+                            "storeRemainder": "rest",
+                            "prompt": "You may put a creature card with power 5 or greater from among them onto the battlefield",
+                            "showAllCards": true
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "kept",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "rest",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Library",
+                                "placement": "Bottom"
+                            },
+                            "order": "ControllerChooses"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "179",
+        "rarity": "MYTHIC",
+        "artist": "Jason Chan",
+        "flavorText": "The sacred Anima's eyes are blind to all but the grandest truths.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/1/316b1fd1-5ec4-4bdc-938b-cbace1bb3f42.jpg?1783942543"
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "GREEN",
+        "WHITE"
+    ]
+}
+
 // Metallurgeon
 {
     "name": "Metallurgeon",
@@ -4068,6 +4325,85 @@
     ]
 }
 
+// Puppet Conjurer
+{
+    "name": "Puppet Conjurer",
+    "manaCost": "{1}{B}",
+    "typeLine": "Artifact Creature — Human Wizard",
+    "oracleText": "{U}, {T}: Create a 0/1 blue Homunculus artifact creature token.\nAt the beginning of your upkeep, sacrifice a Homunculus.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Puppet Conjurer:2",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Sacrifice",
+                    "filter": "permanent Homunculus"
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Puppet Conjurer:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{U}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 0,
+                    "toughness": 1,
+                    "colors": [
+                        "BLUE"
+                    ],
+                    "creatureTypes": [
+                        "Homunculus"
+                    ],
+                    "artifactToken": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "82",
+        "rarity": "UNCOMMON",
+        "artist": "Steven Belledin",
+        "flavorText": "He scowls at his imperfect creation, then crushes it to scrap. He salvages the etherium and begins anew.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/c/cc6ee904-95ca-4ec3-ad7d-ee084aa0c00f.jpg?1783942565",
+        "rulings": [
+            {
+                "date": "2008-10-01",
+                "text": "The Homunculus you sacrifice due to the second ability isn't limited to being a Homunculus token put onto the battlefield by Puppet Conjurer."
+            },
+            {
+                "date": "2008-10-01",
+                "text": "If you control no Homunculi when the second ability resolves, nothing happens. There's no penalty for failing to sacrifice a Homunculus."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK"
+    ]
+}
+
 // Rakeclaw Gargantuan
 {
     "name": "Rakeclaw Gargantuan",
@@ -4639,6 +4975,55 @@
     ]
 }
 
+// Rockslide Elemental
+{
+    "name": "Rockslide Elemental",
+    "manaCost": "{2}{R}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "First strike\nWhenever another creature dies, you may put a +1/+1 counter on this creature.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "FIRST_STRIKE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Rockslide Elemental:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "OTHER",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AddCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "count": 1,
+                        "target": "Self"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "112",
+        "rarity": "UNCOMMON",
+        "artist": "Joshua Hagler",
+        "flavorText": "On Jund, even the landscape is a deadly hunter. Volcanoes, tar pits, and rock slides seem to prey upon the living.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/4/d4f26025-8777-41a2-a871-ea8d1af164ae.jpg?1783942558"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Sanctum Gargoyle
 {
     "name": "Sanctum Gargoyle",
@@ -4856,6 +5241,55 @@
     ]
 }
 
+// Scavenger Drake
+{
+    "name": "Scavenger Drake",
+    "manaCost": "{3}{B}",
+    "typeLine": "Creature — Drake",
+    "oracleText": "Flying\nWhenever another creature dies, you may put a +1/+1 counter on this creature.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Scavenger Drake:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "OTHER",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AddCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "count": 1,
+                        "target": "Self"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "85",
+        "rarity": "UNCOMMON",
+        "artist": "Trevor Claxton",
+        "flavorText": "Dragons consider drakes to be mockeries of their perfection, destroying them on sight.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/0/30b7806f-c28f-40d4-b79e-f5a7725db298.jpg?1783942564"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Seaside Citadel
 {
     "name": "Seaside Citadel",
@@ -4959,6 +5393,73 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Sharding Sphinx
+{
+    "name": "Sharding Sphinx",
+    "manaCost": "{4}{U}{U}",
+    "typeLine": "Artifact Creature — Sphinx",
+    "oracleText": "Flying\nWhenever an artifact creature you control deals combat damage to a player, you may create a 1/1 blue Thopter artifact creature token with flying.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Sharding Sphinx:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    },
+                    "sourceFilter": "artifact creature ctrl:you"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "CreateToken",
+                        "power": 1,
+                        "toughness": 1,
+                        "colors": [
+                            "BLUE"
+                        ],
+                        "creatureTypes": [
+                            "Thopter"
+                        ],
+                        "keywords": [
+                            "FLYING"
+                        ],
+                        "artifactToken": true
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "55",
+        "rarity": "RARE",
+        "artist": "Michael Bruinsma",
+        "flavorText": "Whether mechanical or biological, life finds a way to propagate itself.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/7/1722d394-ef72-4265-bc5b-eed7b91f5cb4.jpg?1783942571",
+        "rulings": [
+            {
+                "date": "2008-10-01",
+                "text": "If combat damage is dealt to players by multiple artifact creatures you control (including, perhaps, Sharding Sphinx itself), Sharding Sphinx's ability will trigger that many times. You'll get that many Thopter tokens. You'll get just one token per creature, no matter how much combat damage that creature dealt."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -5219,6 +5720,54 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Spell Snip
+{
+    "name": "Spell Snip",
+    "manaCost": "{2}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Counter target spell unless its controller pays {1}.\nCycling {2} ({2}, Discard this card: Draw a card.)",
+    "keywordAbilities": [
+        {
+            "type": "Cycling",
+            "cost": "{2}"
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "Counter",
+            "condition": {
+                "type": "CounterCondition.UnlessPaysMana",
+                "cost": "{1}"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {},
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "57",
+        "artist": "Michael Sutfin",
+        "flavorText": "\"Magic cast through a hand of flesh is just as weak as the flesh itself.\"\n—Lodus of the Ethersworn",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/6/d6870203-ece9-4fe0-912b-2dcf685f3eb0.jpg?1783942571",
+        "rulings": [
+            {
+                "date": "2008-10-01",
+                "text": "Cycling is an activated ability. Effects that interact with activated abilities (such as Stifle or Rings of Brighthearth) will interact with cycling. Effects that interact with spells (such as Remove Soul or Faerie Tauntings) will not."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
