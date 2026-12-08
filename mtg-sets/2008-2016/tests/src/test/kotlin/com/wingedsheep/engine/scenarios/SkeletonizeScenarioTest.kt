@@ -20,7 +20,7 @@ import io.kotest.matchers.shouldBe
 class SkeletonizeScenarioTest : ScenarioTestBase() {
 
     init {
-        test("a creature killed by the damage gives the caster a Skeleton that can regenerate") {
+        test("a creature killed by the damage gives the caster a Skeleton token") {
             val game = scenario()
                 .withPlayers()
                 .withCardInHand(1, "Skeletonize")
