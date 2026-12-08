@@ -715,6 +715,36 @@
     ]
 }
 
+// Cumber Stone
+{
+    "name": "Cumber Stone",
+    "manaCost": "{3}{U}",
+    "typeLine": "Artifact",
+    "oracleText": "Creatures your opponents control get -1/-0.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": -1,
+                "toughnessBonus": 0,
+                "filter": {
+                    "baseFilter": "creature ctrl:opponent"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "24",
+        "rarity": "UNCOMMON",
+        "artist": "Warren Mahy",
+        "flavorText": "\"The stone is more potent than ever. The flesh that creeps into our land will become even more slovenly and weak.\"\n—Niclavs, archmage of Esper",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/9/7963ff52-1897-4f62-a91d-b0eaf155fce9.jpg?1783942489"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Darklit Gargoyle
 {
     "name": "Darklit Gargoyle",
@@ -911,6 +941,86 @@
     "colorIdentityOverride": [
         "BLUE",
         "WHITE"
+    ]
+}
+
+// Esperzoa
+{
+    "name": "Esperzoa",
+    "manaCost": "{2}{U}",
+    "typeLine": "Artifact Creature — Jellyfish",
+    "oracleText": "Flying\nAt the beginning of your upkeep, return an artifact you control to its owner's hand.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Esperzoa:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "filter": "artifact",
+                                "player": "You"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected1",
+                            "prompt": "Return an artifact you control to its owner's hand",
+                            "useTargetingUI": true
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "At the beginning of your upkeep, return an artifact you control to its owner's hand."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "25",
+        "rarity": "UNCOMMON",
+        "artist": "Warren Mahy",
+        "flavorText": "The more metal it digests, the more its jelly will fetch on the alchemists' market.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/e/def637cb-40b2-4715-9b43-872c8f9aaabe.jpg?1783942489",
+        "rulings": [
+            {
+                "date": "2020-08-07",
+                "text": "When Esperzoa's ability resolves, if you control no other artifacts, you'll have to return Esperzoa itself."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -1565,6 +1675,87 @@
     ]
 }
 
+// Kaleidostone
+{
+    "name": "Kaleidostone",
+    "manaCost": "{2}",
+    "typeLine": "Artifact",
+    "oracleText": "When this artifact enters, draw a card.\n{5}, {T}, Sacrifice this artifact: Add {W}{U}{B}{R}{G}.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Kaleidostone:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "descriptionOverride": "When this artifact enters, draw a card."
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Kaleidostone:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{5}"
+                            }
+                        },
+                        "CostTap",
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddMana",
+                            "color": "WHITE"
+                        },
+                        {
+                            "type": "AddMana",
+                            "color": "BLUE"
+                        },
+                        {
+                            "type": "AddMana",
+                            "color": "BLACK"
+                        },
+                        {
+                            "type": "AddMana",
+                            "color": "RED"
+                        },
+                        {
+                            "type": "AddMana",
+                            "color": "GREEN"
+                        }
+                    ]
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true,
+                "descriptionOverride": "{5}, {T}, Sacrifice this artifact: Add {W}{U}{B}{R}{G}."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "137",
+        "artist": "Chippy",
+        "flavorText": "Once broken, who knows what worlds might grow from its shards?",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/9/79826f7f-e46b-489d-8fcb-1712d36e8f60.jpg?1783942462"
+    },
+    "colorIdentityOverride": []
+}
+
 // Kederekt Parasite
 {
     "name": "Kederekt Parasite",
@@ -1732,6 +1923,70 @@
     "colorIdentityOverride": [
         "GREEN",
         "WHITE"
+    ]
+}
+
+// Knotvine Mystic
+{
+    "name": "Knotvine Mystic",
+    "manaCost": "{R}{G}{W}",
+    "typeLine": "Creature — Elf Druid",
+    "oracleText": "{1}, {T}: Add {R}{G}{W}.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Knotvine Mystic:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddMana",
+                            "color": "RED"
+                        },
+                        {
+                            "type": "AddMana",
+                            "color": "GREEN"
+                        },
+                        {
+                            "type": "AddMana",
+                            "color": "WHITE"
+                        }
+                    ]
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true,
+                "descriptionOverride": "{1}, {T}: Add {R}{G}{W}."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "114",
+        "rarity": "UNCOMMON",
+        "artist": "Ariel Olivetti",
+        "flavorText": "The elves of Naya were the last to acknowledge the massive shift of mana in their world.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/6/f6372fa0-e9c8-45d0-a3b8-72eb191c6b26.jpg?1783942467"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "RED",
+        "GREEN"
     ]
 }
 
