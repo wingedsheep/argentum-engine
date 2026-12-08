@@ -1822,6 +1822,12 @@ internal object ExpiringGrantWindow {
                 // strip, watching the same creature the body is set on.
                 leaf is SetCreatureSubtypesEffect && leaf.duration == Duration.EndOfTurn && leaf.target in neutralized ->
                     watchRiders += leaf.target
+                // "Until end of turn, this creature becomes an Angel, gets +3/+3, and gains flying and
+                // lifelink" (Paragon of the Amesha): the source's own new creature type is gone at
+                // cleanup with the pump and grants beside it, and buys nothing they don't — so it
+                // rides on them, watching the source, and is timed as they are.
+                leaf is SetCreatureSubtypesEffect && leaf.duration == Duration.EndOfTurn && leaf.target == EffectTarget.Self ->
+                    watchRiders += leaf.target
                 leaf is ChangeColorEffect && leaf.duration == Duration.EndOfTurn && leaf.target in neutralized ->
                     watchRiders += leaf.target
                 // "Until end of turn, this land becomes a 2/1": a body that fights this turn or not at all.

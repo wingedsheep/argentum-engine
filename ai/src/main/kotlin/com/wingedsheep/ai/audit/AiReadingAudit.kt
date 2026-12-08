@@ -121,6 +121,7 @@ import com.wingedsheep.sdk.scripting.effects.RemoveAllCountersEffect
 import com.wingedsheep.sdk.scripting.effects.RemoveAllCountersOfTypeEffect
 import com.wingedsheep.sdk.scripting.effects.RemoveCountersEffect
 import com.wingedsheep.sdk.scripting.effects.RemoveKeywordEffect
+import com.wingedsheep.sdk.scripting.effects.ChooseOptionEffect
 import com.wingedsheep.sdk.scripting.effects.RemoveCountersFromAmongEffect
 import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
 import com.wingedsheep.sdk.scripting.predicates.StatePredicate
@@ -136,6 +137,7 @@ import com.wingedsheep.sdk.scripting.effects.SacrificeEffect
 import com.wingedsheep.sdk.scripting.effects.SacrificeTargetEffect
 import com.wingedsheep.sdk.scripting.effects.SetBaseStatsEffect
 import com.wingedsheep.sdk.scripting.effects.SetCreatureSubtypesEffect
+import com.wingedsheep.sdk.scripting.effects.SetLandTypeEffect
 import com.wingedsheep.sdk.scripting.effects.SetLifeTotalEffect
 import com.wingedsheep.sdk.scripting.effects.SkipNextTurnEffect
 import com.wingedsheep.sdk.scripting.effects.SkipStepOrPhaseEffect
@@ -736,6 +738,11 @@ object AiReadingAudit {
                 // Damage confined to our creatures is a drawback, not offensive removal.
                 // Polarity still reads the harm; simulation prices the damaged board.
                 (leaf is DealDamageEffect && TargetPolarityAnalyzer.targetsOwnSide(leaf.target, reqs)) ||
+                // "Target land you control becomes the basic land type of your choice until end of
+                // turn" (Grixis Illusionist, Pixie Illusionist): fixing our own colours. Like an
+                // untap of our own land, its payoff is the mana ability the land now has, which the
+                // simulation sees on the board — nothing to answer, nothing to tag.
+                (leaf is SetLandTypeEffect && TargetPolarityAnalyzer.targetsOwnSide(leaf.target, reqs)) ||
                 // "Skip your next turn" (Meditate, Magosi, the Waterveil's eon counter) is the price of
                 // what it rides with; an opponent's skip reads as an extra turn (CardIntentAnalyzer).
                 (leaf is SkipNextTurnEffect &&
@@ -828,7 +835,7 @@ object AiReadingAudit {
         if (sink.findings.size == before && tags.isNotEmpty()) {
             sink += Finding(Check.INTENT, read = true, reason = "knows what it's for: ${tags.sorted().joinToString(", ", transform = ::tagPhrase)}")
         } else if (sink.findings.size == before) {
-            sink += Finding(Check.INTENT, read = true, reason = "needs no intent: it only grows or puts counters on, shifts the P/T of, untaps, attaches, moves, transforms or animates or sacrifices its own source or permanents of its choosing, adds counters for its controller or removes them from itself or pays its own, moves counters of any kind or removes them from a target, damages a player, makes one lose life or sets their life total, mills one, returns its controller's own permanents to hand, pairs two of its controller's creatures for soulbond, damages only its controller's permanents, exiles cards from its controller's own graveyard, discards from its controller's own hand, imprints a card from its controller's own hand, is an unless-clause its payer suffers as an upkeep cost or life loss, or hands its exile pile back to the cards' owners")
+            sink += Finding(Check.INTENT, read = true, reason = "needs no intent: it only grows or puts counters on, shifts the P/T of, untaps, attaches, moves, transforms or animates or sacrifices its own source or permanents of its choosing, adds counters for its controller or removes them from itself or pays its own, moves counters of any kind or removes them from a target, damages a player, makes one lose life or sets their life total, mills one, returns its controller's own permanents to hand, pairs two of its controller's creatures for soulbond, damages only its controller's permanents, retypes its controller's own land, exiles cards from its controller's own graveyard, discards from its controller's own hand, imprints a card from its controller's own hand, is an unless-clause its payer suffers as an upkeep cost or life loss, or hands its exile pile back to the cards' owners")
         }
     }
 
@@ -948,7 +955,11 @@ object AiReadingAudit {
             // damage's own window — when to cast it is the burn's question.
             val ridesOnDividedDamage = expiring is CantCastSpellsEffect &&
                 leaves.any { it is DividedDamageEffect && it.storeDamagedAs != null }
-            if (isRead(leaf) || ridesOnRemoval || ridesOnCopy || spentWithCast || flashSpentWithCast || colourOnly || ridesOnGrant || ridesOnCounter || ridesOnDamage || ridesOnDividedDamage) {
+            // "Until end of turn, this creature becomes an Angel, gets +3/+3, and gains flying and
+            // lifelink" (Paragon of the Amesha): the source's own type change rides on the pump and
+            // grants beside it, so it is timed as the whole ability is.
+            val ridesOnSelfGrant = expiring is SetCreatureSubtypesEffect && expiring.target == EffectTarget.Self && isRead(effect)
+            if (isRead(leaf) || ridesOnRemoval || ridesOnCopy || spentWithCast || flashSpentWithCast || colourOnly || ridesOnGrant || ridesOnSelfGrant || ridesOnCounter || ridesOnDamage || ridesOnDividedDamage) {
                 sink += Finding(
                     Check.TIMING, read = true, reason = "knows when to spend this until-end-of-turn effect",
                     effectType = label, step = step(leaves, leaf)?.index?.plus(1), stepText = stepText(leaf),
@@ -1116,6 +1127,9 @@ object AiReadingAudit {
         (trigger.trigger as? EventPattern.ZoneChangeEvent)?.filter?.controllerPredicate == ControllerPredicate.ControlledByYou
 
     private fun needsNoIntent(leaf: Effect): Boolean {
+        // "Choose a basic land type" (Grixis Illusionist, Dream Thrush) only records a value the
+        // next step reads: it does nothing of its own, and what the ability is for is that step's reading.
+        if (leaf is ChooseOptionEffect) return true
         // Equip / fortify / reconfigure moves the source onto a host and does nothing of its own:
         // what the Equipment is *for* is the card's reading of its "equipped creature" statics
         // (CardIntentAnalyzer tags those), and which creature gets it is the polarity check.

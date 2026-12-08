@@ -61,6 +61,7 @@ class CounterTypeTest : DescribeSpec({
             CounterType.EON.printed shouldBe "eon"
             CounterType.FILIBUSTER.printed shouldBe "filibuster"
             CounterType.EYEBALL.printed shouldBe "eyeball"
+            CounterType.BRIBERY.printed shouldBe "bribery"
             CounterType.DESPAIR.printed shouldBe "despair"
         }
     }
@@ -140,7 +141,8 @@ class CounterTypeTest : DescribeSpec({
             CounterType.PROMOTION, CounterType.PREY, CounterType.UNITY,
             CounterType.VELOCITY, CounterType.FEEDING, CounterType.ISOLATION,
             CounterType.CRYSTAL, CounterType.MANIFESTATION, CounterType.BLAZE, CounterType.EON,
-            CounterType.FILIBUSTER, CounterType.EYEBALL, CounterType.AWAKENING)
+            CounterType.FILIBUSTER, CounterType.EYEBALL, CounterType.AWAKENING,
+            CounterType.BRIBERY)
 
         /** The values of the retired `object Counters` string constants, verbatim. */
         val LEGACY_SPELLINGS: Map<CounterType, String> = mapOf(
