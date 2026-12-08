@@ -236,6 +236,19 @@ enum class ChoiceSlot {
      */
     SURGE_CAST,
 
+    /**
+     * Whether the spell was cast through its **own priced cast-from-zone permission** —
+     * [com.wingedsheep.sdk.scripting.MayCastSelfFromZones.alternativeManaCost], "You may cast this
+     * card from your graveyard by paying {W}{U}{B}{R}{G} rather than paying its mana cost" (CR 118.9).
+     * False for a cast from the same zone through any *other* permission (Muldrotha, Lurrus, a
+     * graveyard-cast grant), which pays the printed cost. Stamped by the engine from the alternative
+     * cost the spell was cast for, never declared by the player. Read back through
+     * [com.wingedsheep.sdk.dsl.Conditions.SelfZoneCostWasPaid] for the "If you do, it enters with
+     * two +1/+1 counters on it" rider (Worldheart Phoenix), from the spell while it resolves (a copy
+     * keeps the original's answer, CR 707.10) and from the permanent a permanent spell becomes.
+     */
+    SELF_ZONE_COST_PAID,
+
     /** The X declared for a `blight X` additional cost when cast (e.g. Soul Immolation). */
     BLIGHT_AMOUNT,
 

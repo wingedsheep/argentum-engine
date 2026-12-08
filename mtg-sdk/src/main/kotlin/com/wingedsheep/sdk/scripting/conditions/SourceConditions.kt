@@ -545,6 +545,7 @@ data class CastChoiceMade(val slot: com.wingedsheep.sdk.scripting.ChoiceSlot) : 
         com.wingedsheep.sdk.scripting.ChoiceSlot.FORETOLD -> "if this spell was foretold"
         com.wingedsheep.sdk.scripting.ChoiceSlot.MADNESS_CAST -> "if this spell's madness cost was paid"
         com.wingedsheep.sdk.scripting.ChoiceSlot.SURGE_CAST -> "if its surge cost was paid"
+        com.wingedsheep.sdk.scripting.ChoiceSlot.SELF_ZONE_COST_PAID -> "if it was cast this way"
         else -> "if a ${slot.name.lowercase().replace('_', ' ')} was chosen"
     }
 }
