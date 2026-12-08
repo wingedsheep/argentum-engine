@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-arb',
+    date: '2026-12-08',
+    kind: 'set',
+    setCode: 'ARB',
+    title: 'Alara Reborn is complete',
+    body:
+      "The set where every card is gold: the five shards of Alara crash back together, and every pick is a pair or a whole shard. Cascade casts a second spell for free, Bant swings with one exalted attacker, Jund devours its own tokens, Grixis buries the board in removal and Naya smashes in with giants. Drafts and sealed pools are three-colour decks that trade two-for-ones all game.",
+    tryIf: 'three-colour decks, gold cards and free spells from cascade',
+  },
+  {
     id: 'set-m10',
     date: '2026-12-07',
     kind: 'set',

@@ -101,6 +101,27 @@ class SetArchetypesTest : StringSpec({
         synergies.archetypes.map { it.colors.toSet() } shouldContainExactly ALL_COLOR_PAIRS.toList()
     }
 
+    "Alara Reborn exposes its five shard archetypes, none tribal" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("arb"))
+
+        synergies.setName shouldBe "Alara Reborn"
+        synergies.archetypes.map { it.name } shouldContainExactly listOf(
+            "Bant Exalted",
+            "Esper Artifacts",
+            "Grixis Control",
+            "Jund Cascade",
+            "Naya Giants",
+        )
+        synergies.archetypes.map { it.colors.toSet() } shouldContainExactly listOf(
+            setOf(Color.GREEN, Color.WHITE, Color.BLUE),
+            setOf(Color.WHITE, Color.BLUE, Color.BLACK),
+            setOf(Color.BLUE, Color.BLACK, Color.RED),
+            setOf(Color.BLACK, Color.RED, Color.GREEN),
+            setOf(Color.RED, Color.GREEN, Color.WHITE),
+        )
+        synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
+    }
+
     "Fate Reforged exposes its five clan wedge archetypes, none tribal" {
         val synergies = requireNotNull(SetArchetypes.getForSet("frf"))
 

@@ -1623,10 +1623,11 @@ object AiReadingAudit {
 
     /**
      * Whether the pipeline labelled [label], made of [stages], needs no intent tag: one of
-     * [NO_INTENT_PIPELINES], or a return of its controller's own permanents to hand or their exile. An own-side exile
+     * [NO_INTENT_PIPELINES], or a return of its controller's own permanents to hand or library, or their exile. An own-side exile
      * is a drawback (Shaun takes back its tokens), not offensive removal. "Return a land
      * you control" (a karoo), "return a creature you control" (Whitemane Lion, Kazandu Stomper),
-     * "return each other creature you control" (Denizen of the Deep) choose on resolution among
+     * "return each other creature you control" (Denizen of the Deep), "put a creature you control on
+     * top of its owner's library" (Nulltread Gargantuan) choose on resolution among
      * their own permanents: no target, a drawback or a re-buy of an enters trigger the simulation
      * prices on the board, and a flash rescue in response to removal is the simulation's call on
      * their spell (AmbushWindow leaves that window alone) — like a Restoration Angel blinking our
@@ -1690,7 +1691,9 @@ object AiReadingAudit {
                 sources.all { it is CardSource.FromZone && it.zone == Zone.HAND && it.player == Player.You } &&
                 stages.filterIsInstance<MoveCollectionEffect>().let { moves -> moves.isNotEmpty() && moves.all { it.linkToSource } }
         }
-        if (label != "Pipeline(BattlefieldMatching→hand)" && label != "Pipeline(BattlefieldMatching→exile)") return false
+        if (label != "Pipeline(BattlefieldMatching→hand)" && label != "Pipeline(BattlefieldMatching→exile)" &&
+            label != "Pipeline(BattlefieldMatching→library)"
+        ) return false
         val sources = stages.filterIsInstance<GatherCardsEffect>().map { it.source }
         return sources.isNotEmpty() && sources.all { source ->
             source is CardSource.BattlefieldMatching &&
