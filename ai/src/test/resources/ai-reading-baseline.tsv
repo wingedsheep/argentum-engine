@@ -5659,11 +5659,13 @@ Dream Chisel
 Dream Coat	intent: ChangeColorToChosenEffect; polarity: Aura>ChangeColorToChosenEffect
 Dream Devourer
 Dream Eater
+Dream Fracture
 Dream Harvest
 Dream Leash
 Dream Seizer
 Dream Spoilers
 Dream Strix
+Dream Thief
 Dream Thrush	intent: SetLandTypeEffect
 Dream Trawler
 Dream Twist
@@ -9212,6 +9214,7 @@ Hall of Tagsin
 Hall of Triumph
 Hall of the Bandit Lord
 Hallar, the Firefletcher
+Hallowed Burial
 Hallowed Fountain
 Hallowed Haunting
 Hallowed Moonlight
@@ -9885,6 +9888,7 @@ Hostility
 Hot Dog Cart
 Hot Soup
 Hotfoot Gnome
+Hotheaded Giant
 Hotshot Investigators
 Hotshot Mechanic
 Hound Tamer
@@ -10410,6 +10414,7 @@ Inscription of Insight
 Inscription of Ruin
 Insectoid Exterminator
 Inside Information
+Inside Out
 Inside Source
 Insidious Fungus
 Insidious Roots
@@ -10490,6 +10495,7 @@ Intrude on the Mind
 Intruder Alarm	intent: ForEach>TapUntapEffect
 Intruding Soulrager
 Intrusive Packbeast
+Inundate
 Invade the City
 Invader Parasite
 Invading Manticore
@@ -12673,6 +12679,7 @@ Marshal of the Lost
 Marshal's Anthem
 Marshaling the Troops
 Marshals' Pathcruiser
+Marshdrinker Giant
 Marshmist Titan
 Martial Coup
 Martial Glory
@@ -13416,6 +13423,7 @@ Monoist Sentry
 Monomania
 Monoskelion
 Mons's Goblin Raiders
+Monstrify
 Monstrous Carabid
 Monstrous Emergence
 Monstrous Growth
@@ -17551,6 +17559,7 @@ Sauron, the Lidless Eye
 Sauron, the Necromancer
 Savaen Elves
 Savage Alliance
+Savage Conception
 Savage Gorger
 Savage Gorilla
 Savage Hunger
@@ -19034,6 +19043,7 @@ Smuggler's Surprise
 Sméagol, Helpful Guide
 Snake Umbra
 Snake of the Golden Grove
+Snakeform
 Snakeskin Veil
 Snap
 Snapcaster Mage
@@ -19196,6 +19206,7 @@ Soul Parry
 Soul Partition	intent: ExileAndGrantOwnerPlayPermissionEffect; polarity: ExileAndGrantOwnerPlayPermissionEffect
 Soul Ransom
 Soul Read
+Soul Reap
 Soul Salvage
 Soul Sear
 Soul Search
@@ -20503,6 +20514,7 @@ Synth Infiltrator
 Synthesizer Labship
 Syphon Essence
 Syphon Fuel
+Syphon Life
 Syphon Mind
 Syphon Sliver
 Syphon Soul
@@ -20584,6 +20596,7 @@ Takenuma, Abandoned Mire
 Takklemaggot	intent: PutOntoBattlefieldAsNonAuraEffect; intent: PutOntoBattlefieldAttachedToChosenEffect
 Tal Shiar Analyst
 Tal Shiar Operative
+Talara's Battalion
 Talarian Hook Spider
 Talas Air Ship
 Talas Explorer	intent: LookAtTargetHandEffect
@@ -21549,6 +21562,7 @@ Tigereye Cameo
 Tightening Coils
 Tigra, Feline Fury
 Tiller of Flesh
+Tilling Treefolk
 Tilonalli's Crown
 Tilonalli's Knight
 Tilonalli's Skinshifter
@@ -23703,6 +23717,7 @@ Wild-Field Scarecrow
 Wildborn Preserver
 Wildcall
 Wilderland Scrounger
+Wilderness Hypnotist
 Wilderness Reclamation
 Wildest Dreams
 Wildfield Borderpost
