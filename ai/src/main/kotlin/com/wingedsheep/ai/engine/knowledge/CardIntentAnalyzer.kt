@@ -3392,9 +3392,13 @@ object CardIntentAnalyzer {
         // "Creatures your opponents control lose hexproof and indestructible until end of turn"
         // (Bonds of Mortality), "target creature loses flying until end of turn": one keyword taken
         // off another permanent opens it to the fight or the removal it shrugged off — a combat
-        // enhancement for our side, as a cut to its power alone is. The source losing its own
-        // ("this creature loses defender") is a body, not a plan.
-        is RemoveKeywordEffect -> if (hitsAnotherPermanent(effect.target)) setOf(IntentTag.COMBAT_ENHANCEMENT) else emptySet()
+        // enhancement for our side, as a cut to its power alone is. The source losing one of its own
+        // keywords is a body, not a plan — except defender: "this creature loses defender until end
+        // of turn" (Loyal Gyrfalcon) opens an attack it didn't have, the granted haste's reading.
+        is RemoveKeywordEffect ->
+            if (hitsAnotherPermanent(effect.target) || effect.keyword == Keyword.DEFENDER.name) {
+                setOf(IntentTag.COMBAT_ENHANCEMENT)
+            } else emptySet()
 
         // "Untap target attacking creature an opponent controls and remove it from combat" (Spires
         // of Orazca, Labyrinth of Skophos): the attacker deals no damage and the blocker blocks
