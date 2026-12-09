@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.core.OrderedResponse
 import com.wingedsheep.engine.core.ReorderLibraryDecision
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
@@ -7,6 +8,7 @@ import com.wingedsheep.sdk.core.Step
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 
 /**
  * Sanity Grinding (EVE #29) — {U}{U}{U} Sorcery.
@@ -69,10 +71,18 @@ class SanityGrindingScenarioTest : ScenarioTestBase() {
                 .build()
             val before = game.state.getLibrary(game.player1Id)
 
-            game.castAndResolve()
+            game.castSpellTargetingPlayer(1, "Sanity Grinding", 2).error shouldBe null
+            game.resolveStack()
+
+            val reorder = game.getPendingDecision().shouldBeInstanceOf<ReorderLibraryDecision>()
+            reorder.cards shouldContainExactlyInAnyOrder before
+            val chosen = before.reversed()
+            game.submitDecision(OrderedResponse(reorder.id, chosen)).error shouldBe null
 
             game.graveyardSize(2) shouldBe 2
-            game.state.getLibrary(game.player1Id) shouldContainExactlyInAnyOrder before
+            withClue("the whole library was revealed, so it ends in the order you chose") {
+                game.state.getLibrary(game.player1Id) shouldBe chosen
+            }
         }
     }
 }

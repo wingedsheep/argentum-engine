@@ -36,7 +36,7 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
     setCode: 'EVE',
     title: 'Eventide is complete',
     body:
-      "The other half of Shadowmoor's twilight: every gold card is an enemy-colour hybrid you can cast with either colour. Mimics and Hatchlings grow each time you cast a spell of their colours, Hedge-Mages reward a deck split evenly between two basics, chroma counts the coloured pips you've stacked up, and retrace turns spare lands into spells.",
+      "The other half of Shadowmoor's twilight: every gold card is an enemy-colour hybrid you can cast with either colour. Hatchlings shed their -1/-1 counters as you cast spells of their colours, Mimics grow when a spell is both of theirs, Hedge-Mages reward a deck split evenly between two basics, chroma counts the coloured pips you've stacked up, and retrace turns spare lands into spells.",
     tryIf: 'two-colour decks that commit hard, and cards that count your mana symbols',
   },
   {

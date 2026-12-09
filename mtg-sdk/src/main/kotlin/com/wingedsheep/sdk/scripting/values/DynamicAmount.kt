@@ -1369,7 +1369,10 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
     ) : DynamicAmount {
         override val description: String = when (measure) {
             CardMeasure.ManaValue -> "the total mana value of the $collectionName cards"
-            else -> "the number of ${measure.unitLabel} among the $collectionName cards"
+            is CardMeasure.ColoredManaSymbols ->
+                "the number of ${measure.unitLabel} in the mana costs of the $collectionName cards"
+            CardMeasure.DistinctCardTypes ->
+                "the sum of each $collectionName card's number of card types"
         }
     }
 

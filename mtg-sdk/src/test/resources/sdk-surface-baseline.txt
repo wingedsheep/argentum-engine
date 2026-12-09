@@ -497,8 +497,8 @@ DynamicAmount.StartingLifeTotal — DynamicAmount
 DynamicAmount.StationCharge — DynamicAmount
 DynamicAmount.StoredCardManaValue — DynamicAmount
 DynamicAmount.Subtract — DynamicAmount
-DynamicAmount.SumOfCollection — DynamicAmount
 DynamicAmount.SubtypeEnteredUnderControlThisTurn — DynamicAmount
+DynamicAmount.SumOfCollection — DynamicAmount
 DynamicAmount.TotalManaSpent — DynamicAmount
 DynamicAmount.TotalPowerSacrificedThisWay — DynamicAmount
 DynamicAmount.TurnTracking — DynamicAmount
