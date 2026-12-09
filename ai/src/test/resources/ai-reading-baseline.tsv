@@ -309,6 +309,7 @@ Agonasaur Rex
 Agonizing Demise
 Agonizing Remorse
 Agonizing Syphon
+Agony Warp
 Agoraphobia
 Agrus Kos, Eternal Soldier
 Agrus Kos, Spirit of Justice
@@ -2590,6 +2591,7 @@ Brilliance Unleashed
 Brilliant Plan
 Brilliant Restoration
 Brilliant Spectrum
+Brilliant Ultimatum
 Brimaz, King of Oreskos
 Brimstone Dragon
 Brimstone Mage
@@ -4273,6 +4275,7 @@ Cruel Sadist
 Cruel Somnophage
 Cruel Truths
 Cruel Tutor
+Cruel Ultimatum
 Cruel Witness
 Cruelclaw's Heist	polarity: Pipeline(hand→exile)
 Crumb and Get It
@@ -4860,7 +4863,7 @@ Deep Space Scan
 Deep Spawn
 Deep Water	intent: GrantStaticAbilityEffect; timing: GrantStaticAbilityEffect
 Deep Wood
-Deep-Cavern Bat	intent: Pipeline(FromLinkedExile→hand)
+Deep-Cavern Bat
 Deep-Sea Serpent
 Deep-Sea Terror
 Deep-Slumber Titan
@@ -9650,6 +9653,7 @@ Hill Gigas
 Hillcomber Giant
 Hinata, Dawn-Crowned
 Hinder
+Hindering Light
 Hindering Touch
 Hindervines
 Hinterland Drake
@@ -11265,6 +11269,7 @@ Kishla Trawlers
 Kishla Village
 Kismet
 Kiss of Death
+Kiss of the Amesha
 Kitchen Finks
 Kitchen Imp
 Kite Shield
@@ -13791,6 +13796,7 @@ Necrogen Mists
 Necrogen Rotpriest
 Necrogen Scudder
 Necrogen Spellbomb
+Necrogenesis
 Necromancer's Assistant
 Necromancer's Covenant
 Necromancer's Stockpile
@@ -15489,6 +15495,7 @@ Primordial Pachyderm
 Primordial Sage
 Primordial Wurm
 Prince Imrahil the Fair
+Prince of Thralls
 Princess Lucrezia
 Prishe's Wanderings
 Prism Array
@@ -15667,6 +15674,7 @@ Pumpkin Bombardment
 Pumpkin Bombs
 Puncturing Blow
 Puncturing Light
+Punish Ignorance
 Punish the Enemy
 Punishing Fire
 Punishing Punch
@@ -17842,6 +17850,8 @@ Sedge Scorpion
 Sedge Troll
 Sedgemoor Witch
 Sedraxis Alchemist
+Sedraxis Specter
+Sedris, the Traitor King
 See Beyond
 See Double
 See Red
@@ -20309,6 +20319,7 @@ Sweettooth Witch
 Swell of Growth
 Swelter	polarity: ForEachEffect
 Sweltering Suns
+Swerve
 Swift Justice
 Swift Kick
 Swift Reckoning
@@ -21246,6 +21257,7 @@ Thoughtbind
 Thoughtbound Phantasm
 Thoughtbound Primoc	intent: GainControlByRankEffect
 Thoughtcast
+Thoughtcutter Agent
 Thoughtflare
 Thoughtlace
 Thoughtpicker Witch
@@ -21429,6 +21441,7 @@ Tide of War
 Tidebinder Mage
 Tidecaller Mentor
 Tideforce Elemental
+Tidehollow Sculler
 Tidehollow Strix
 Tidepool Turtle
 Tideshaper Mystic	intent: SetLandTypeEffect
@@ -23355,6 +23368,7 @@ Wave of Indifference
 Wave-Wing Elemental
 Wavebreak Hippocamp
 Wavecrash Triton
+Waveskimmer Aven
 Wax // Wane
 Wax-Wane Witness
 Waxen Shapethief
@@ -23675,6 +23689,7 @@ Windstorm
 Windstorm Drake
 Windswept Heath
 Windurst, Federation Center
+Windwright Mage
 Wing Commando
 Wing It
 Wing Puncture
