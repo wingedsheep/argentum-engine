@@ -1,4 +1,4 @@
-package com.wingedsheep.mtg.sets.definitions.eve.cards
+package com.wingedsheep.mtg.sets.definitions.fut.cards
 
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Zone
@@ -14,6 +14,8 @@ import com.wingedsheep.sdk.scripting.references.Player
  * Phosphorescent Feast
  * {2}{G}{G}{G}
  * Sorcery
+ * Future Sight #149 (reprinted in Eventide).
+ *
  * Chroma — Reveal any number of cards in your hand. You gain 2 life for each green mana symbol in
  * those cards' mana costs.
  *
@@ -43,10 +45,10 @@ val PhosphorescentFeast = card("Phosphorescent Feast") {
 
     metadata {
         rarity = Rarity.UNCOMMON
-        collectorNumber = "72"
-        artist = "Ron Spencer"
-        flavorText = "The boggarts gorged themselves until their bellies glowed."
-        imageUri = "https://cards.scryfall.io/normal/front/8/3/8316eb28-9e58-4194-a0c6-cad32bddc391.jpg?1783942679"
+        collectorNumber = "149"
+        artist = "David Hudnut"
+        flavorText = "\"Mushroom Queen sits among her spores,\nEnjoying life and avoiding chores.\"\n—Ibblian pixie ditty"
+        imageUri = "https://cards.scryfall.io/normal/front/7/c/7ca13d7a-0f60-4de6-9455-aea454cb2e46.jpg?1783943094"
 
         ruling("2008-08-01", "Chroma abilities check only mana costs, which are found in a card's upper right corner. They don't count mana symbols that appear in a card's text box.")
         ruling("2008-08-01", "Chroma abilities count hybrid mana symbols of the appropriate color. For example, a card with mana cost {3}{U/R}{U/R} has two red mana symbols in its mana cost.")

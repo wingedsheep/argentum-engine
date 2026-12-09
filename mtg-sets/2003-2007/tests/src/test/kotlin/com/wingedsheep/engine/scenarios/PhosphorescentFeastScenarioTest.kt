@@ -9,7 +9,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 
 /**
- * Phosphorescent Feast (EVE #72) — {2}{G}{G}{G} Sorcery.
+ * Phosphorescent Feast (FUT #149, reprinted in EVE) — {2}{G}{G}{G} Sorcery.
  *
  *   Chroma — Reveal any number of cards in your hand. You gain 2 life for each green mana symbol
  *   in those cards' mana costs.
