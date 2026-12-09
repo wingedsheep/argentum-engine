@@ -99,6 +99,7 @@ import com.wingedsheep.sdk.scripting.TriggerBinding
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.GrantActivatedAbility
 import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
+import com.wingedsheep.sdk.scripting.effects.LockLifeGainEffect
 import com.wingedsheep.sdk.scripting.effects.LoseLifeEffect
 import com.wingedsheep.sdk.scripting.effects.WardCounterEffect
 import com.wingedsheep.sdk.scripting.costs.CostAtom
@@ -3326,6 +3327,14 @@ object CardIntentAnalyzer {
         // drains the opponents too — the same symmetric read [DealDamageEffect] gives "each player".
         is LoseLifeEffect ->
             if (losesAnOpponent(effect.target) || effect.target == EffectTarget.PlayerRef(Player.Each)) setOf(IntentTag.DAMAGE_TO_PLAYERS)
+            else emptySet()
+
+        // "That player can't gain life for the rest of the game" (Stigma Lasher), "your opponents
+        // can't gain life this turn" (Roiling Vortex): the effect-level twin of the standing
+        // [LifeGainLocks] replacement — a lock on an opponent (or every player) is a lifegain hoser;
+        // one over its controller alone is a price.
+        is LockLifeGainEffect ->
+            if (losesAnOpponent(effect.target) || effect.target == EffectTarget.PlayerRef(Player.Each)) setOf(IntentTag.LIFEGAIN_LOCK)
             else emptySet()
 
         is DividedDamageEffect -> setOf(IntentTag.REMOVAL)

@@ -39,6 +39,12 @@ class LifeGainLockReadingAiTest : ScenarioTestBase() {
             }
         }
 
+        // The effect-level lock: Stigma Lasher's "that player can't gain life for the rest of the
+        // game" binds the player it damaged — an opponent — so the trigger is a lifegain hoser.
+        test("an effect that locks the damaged player's life gain reads as a lifegain lock") {
+            CardIntentAnalyzer.analyze(card("Stigma Lasher")).tags shouldContain IntentTag.LIFEGAIN_LOCK
+        }
+
         test("a lock over its controller's own life gain is no lock of ours") {
             CardIntentAnalyzer.analyze(card("Lich")).tags shouldNotContain IntentTag.LIFEGAIN_LOCK
         }

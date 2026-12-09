@@ -827,6 +827,14 @@ class DynamicAmountEvaluator(
                         is EntityNumericProperty.ManaValue -> snapshot?.manaValue?.let { return it }
                         is EntityNumericProperty.TimesMutated -> snapshot?.timesMutated?.let { return it }
                         is EntityNumericProperty.ColorCount -> snapshot?.colors?.let { return it.size }
+                        // The mana cost it had on the battlefield (Fiery Bombardment's "the sacrificed
+                        // creature's mana cost"): its copiable values, so a copy reads the copied cost
+                        // and a token that has ceased to exist still counts; face-down had none
+                        // (CR 708.2a). The card in the graveyard is a new object (CR 400.7).
+                        is EntityNumericProperty.ColoredManaSymbolCount -> snapshot?.let { lki ->
+                            if (lki.wasFaceDown) return 0
+                            lki.copiableCard?.let { return it.manaCost.coloredSymbolCount(property.colors.toSet()) }
+                        }
                         is EntityNumericProperty.CounterCount -> snapshot?.let {
                             return property.counterType?.let { type -> it.counters[type] ?: 0 } ?: it.totalCounters
                         }
