@@ -48,7 +48,7 @@ import com.wingedsheep.engine.core.Outcome
  * - Targets: the current target becomes the context's only target (`ContextTarget(0)`),
  *   storedCollections wiped.
  * - Players: `controllerId` rebound to the current player
- *   relative to them, storedCollections wiped.
+ *   relative to them, storedCollections wiped except the space's `readsCollections`.
  * - TargetsOf / Collection / Group: the current entity bound, with its identity, as the context's
  *   iteration object — what `EffectTarget.IterationEntity` names (`Self` stays the source);
  *   outer collections preserved.
@@ -254,7 +254,9 @@ class ForEachExecutor(
         }
 
         is IterationSpace.Players ->
-            resolvePlayers(space.players, state, context).map { ForEachItem.OfPlayer(it) }
+            space.readsCollections.toSet().let { kept ->
+                resolvePlayers(space.players, state, context).map { ForEachItem.OfPlayer(it, keptCollections = kept) }
+            }
 
         is IterationSpace.Collection ->
             context.pipeline.storedCollections[space.collection].orEmpty()
@@ -326,7 +328,10 @@ class ForEachExecutor(
             // controller (e.g. an activating-player-relative duration) can read it.
             effectControllerId = outerContext.effectControllerId ?: outerContext.controllerId,
             pipeline = outerContext.pipeline.copy(
-                storedCollections = if (item.keepCollections) outerContext.pipeline.storedCollections else emptyMap(),
+                storedCollections = when (val kept = item.keptCollections) {
+                    null -> outerContext.pipeline.storedCollections
+                    else -> outerContext.pipeline.storedCollections.filterKeys { it in kept }
+                },
                 storedNumbers = outerContext.pipeline.storedNumbers + item.boundNumbers
             )
         )

@@ -103,7 +103,7 @@ internal enum class AmountSign {
             is DynamicAmount.SnowManaSpent, is DynamicAmount.DistinctColorsManaSpent, is DynamicAmount.DevotionTo, is DynamicAmount.CommanderColorIdentityCount,
             is DynamicAmount.StoredCardManaValue, is DynamicAmount.DistinctEntitiesInCollections,
             is DynamicAmount.DistinctCardTypesInCollections, is DynamicAmount.DistinctNamesInCollections,
-            is DynamicAmount.SumOfCollection,
+            is DynamicAmount.SumOfCollection, is DynamicAmount.TallyInCollection,
             is DynamicAmount.PlayerCount, is DynamicAmount.CountPlayersWith, is DynamicAmount.GraveyardRelativeCount,
             is DynamicAmount.Count, is DynamicAmount.UnlockedDoors, is DynamicAmount.StationCharge,
             is DynamicAmount.TurnTracking, is DynamicAmount.DamageSourcesThisTurn,

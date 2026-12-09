@@ -709,6 +709,7 @@ Families:
 - `DynamicAmount.Subtract(left: DynamicAmount, right: DynamicAmount)` — Subtract one dynamic amount from another.
 - `DynamicAmount.SubtypeEnteredUnderControlThisTurn(player: Player, subtypes: Set<Subtype>, excludeTriggeringEntity: Boolean, excludeSource: Boolean)` — The number of permanents with **any** of subtypes that entered the battlefield under player's control this turn (counting even those that have since left or changed type — the entry event is what's…
 - `DynamicAmount.SumOfCollection(collectionName: String, measure: CardMeasure)` — Sum of a per-card measure over *every* card in a named pipeline collection — by default their mana values (CR 202.3).
+- `DynamicAmount.TallyInCollection(collectionName: String, player: Player)` — How many times player is recorded in the pipeline collection collectionName — the read side of a tally kept by com.wingedsheep.sdk.scripting.effects.StorePlayerEffect with `times` set, which append…
 - `DynamicAmount.TotalManaSpent` — The total amount of mana paid from the pool to cast the current spell.
 - `DynamicAmount.TotalPowerSacrificedThisWay` — Total power of the permanents sacrificed by the current resolving effect ("their total power").
 - `DynamicAmount.TurnTracking(player: Player, tracker: TurnTracker)` — Reads a per-player turn-tracking counter.
@@ -1108,7 +1109,7 @@ Families:
 - `SkipUntapEffect(target: EffectTarget, permanents: GameObjectFilter, lockedAtResolution: Boolean)` — "permanents target player controls don't untap during their next untap step" — Exhaustion (creatures and lands), Mana Vapors (lands), Blinding Beam (creatures), Icebreaker Kraken (artifacts and cre…
 - `StoreCardNameEffect(from: String, storeAs: String)` — Read the name of the first card in a stored collection and store it under storeAs in pipeline `chosenValues`.
 - `StoreNumberEffect(name: String, amount: DynamicAmount)` — Evaluate a DynamicAmount once and store it in pipeline `storedNumbers` under name.
-- `StorePlayerEffect(storeAs: String, player: Player)` — Append the player player resolves to onto the pipeline collection storeAs — the player-side sibling of StoreNumberEffect.
+- `StorePlayerEffect(storeAs: String, player: Player, times: DynamicAmount?)` — Append the player player resolves to onto the pipeline collection storeAs — the player-side sibling of StoreNumberEffect.
 - `StormCopyEffect(copyCount: Int, spellEffect: Effect?, spellTargetRequirements: List<TargetRequirement>, spellName: String)` — Create copies of a spell on the stack (Storm mechanic).
 - `SurveilEffect(count: Int)` — "Surveil count" (CR 701.25) as a single compact node — the surveil twin of ScryEffect.
 - `SuspectEffect(target: EffectTarget, duration: Duration)` — Suspect the target (CR 701.60) — the whole mechanic in one effect: the named "suspected" designation, plus the menace and "this creature can't block" it carries for as long as it stays suspected.
@@ -1363,7 +1364,7 @@ Families:
 - `IterationSpace.CounterKindsAmong(filter: GroupFilter)` — Iterate each **kind of counter** among the battlefield permanents matching filter — "for each kind of counter among creatures you control, put a counter of that kind on …" (Exotic Pets).
 - `IterationSpace.CounterKindsOn(entity: EffectTarget.SingleEntity)` — Iterate each **kind of counter** on one referenced permanent — "for each kind of counter on target permanent, put another counter of that kind on it or remove one from it" (Dramatist's Puppet).
 - `IterationSpace.Group(filter: GroupFilter, noRegenerate: Boolean)` — Iterate battlefield permanents matching filter, snapshotted before any iteration runs (simultaneous semantics — entities destroyed during iteration stay in the list).
-- `IterationSpace.Players(players: Player)` — Iterate players matching players (e.g. `Player.Each`, `Player.EachOpponent`, `Player.ActivePlayerFirst`).
+- `IterationSpace.Players(players: Player, readsCollections: List<String>)` — Iterate players matching players (e.g. `Player.Each`, `Player.EachOpponent`, `Player.ActivePlayerFirst`).
 - `IterationSpace.Targets` — Iterate the targets chosen for the spell/ability.
 - `IterationSpace.TargetsOf(group: String)` — Iterate the targets chosen for **one** target declaration — the requirement whose handle id is group — while the spell or ability also has other targets: "target creature you control deals damage e…
 

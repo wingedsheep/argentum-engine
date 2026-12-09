@@ -1345,6 +1345,28 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
     }
 
     /**
+     * How many times [player] is recorded in the pipeline collection [collectionName] — the read
+     * side of a tally kept by [com.wingedsheep.sdk.scripting.effects.StorePlayerEffect] with `times`
+     * set, which appends a player once per unit ("for each 1 life they paid this way"). Inside a
+     * per-player loop the default [Player.You] is the iterated player, so the pipeline verb
+     * `forEachPlayer(Each) { run(CreateToken(count = tallyIn(paid))) }` gives every player their own
+     * count (Plague of Vermin). The loop must keep the tally readable — `forEachPlayer { }` names
+     * every pre-loop collection in `IterationSpace.Players.readsCollections`; a bare `ForEachPlayer`
+     * wipes them, and the count reads 0. 0 when the collection is missing or never names the player.
+     *
+     * Siblings: `VariableReference("<name>_count")` is the collection's whole size, whoever it names,
+     * and [DistinctEntitiesInCollections] collapses the duplicates a tally is made of.
+     */
+    @SerialName("TallyInCollection")
+    @Serializable
+    data class TallyInCollection(
+        val collectionName: String,
+        val player: Player = Player.You
+    ) : DynamicAmount {
+        override val description: String = "the number of times ${player.description} was noted"
+    }
+
+    /**
      * Sum of a per-card [measure] over *every* card in a named pipeline collection — by default
      * their mana values (CR 202.3).
      *

@@ -2589,14 +2589,30 @@ data class StoreNumberEffect(
  * collects every opponent who said yes — the tempting-offer tally — and
  * `If(<no creature>, StorePlayer("cant"))` snapshots each player who can't sacrifice before anyone
  * does (Plaguecrafter's "each player who can't").
+ *
+ * [times] turns the record into a **tally**. Unset (the default) records the player at most once —
+ * the collection is a set of players, and recording one already in it is a no-op. Set, it appends
+ * the player [times] times (none when it evaluates to 0 or less), duplicates kept, so the collection
+ * becomes a multiset counting *how much* each player did; read a player's count back with
+ * [com.wingedsheep.sdk.scripting.values.DynamicAmount.TallyInCollection]. Loop aggregates
+ * (`ForEachEffect` / `RepeatWhileEffect.collectCollections`) append, so a tally survives every pass:
+ * Plague of Vermin's "each player creates a Rat for each 1 life they paid this way" records the payer
+ * once per life paid in every round, then counts each player's entries.
  */
 @SerialName("StorePlayer")
 @Serializable
 data class StorePlayerEffect(
     val storeAs: String,
-    val player: Player = Player.You
+    val player: Player = Player.You,
+    val times: DynamicAmount? = null
 ) : Effect {
-    override val description: String = "Note ${player.description}"
+    override val description: String =
+        if (times == null) "Note ${player.description}" else "Note ${player.description} ${times.description} times"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newTimes = times?.applyTextReplacement(replacer)
+        return if (newTimes !== times) copy(times = newTimes) else this
+    }
 }
 
 /**

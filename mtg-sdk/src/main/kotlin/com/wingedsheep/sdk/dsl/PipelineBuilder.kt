@@ -850,11 +850,18 @@ class PipelineBuilder private constructor(private val shared: Shared) {
      * Record [player] (default: the player this step resolves for — the iterated player inside
      * [forEachPlayerCollecting]) in a collection ([StorePlayerEffect]); read it back with
      * [CollectionSlot.asPlayers]. With [onlyIf], the player is recorded only when the condition
-     * holds at that moment — "each player who can't …" snapshotted before anyone acts.
+     * holds at that moment — "each player who can't …" snapshotted before anyone acts. With
+     * [times], the player is recorded that many times — a tally read back per player with
+     * [DynamicAmounts.tallyIn] ("for each 1 life they paid this way").
      */
-    fun storePlayer(player: Player = Player.You, onlyIf: Condition? = null, name: String? = null): CollectionSlot {
+    fun storePlayer(
+        player: Player = Player.You,
+        onlyIf: Condition? = null,
+        name: String? = null,
+        times: DynamicAmount? = null
+    ): CollectionSlot {
         val slot = CollectionSlot(slotKey("players", nextIndex(), name))
-        val store = StorePlayerEffect(storeAs = slot.key, player = player)
+        val store = StorePlayerEffect(storeAs = slot.key, player = player, times = times)
         steps += if (onlyIf == null) store else Effects.If(onlyIf, store)
         return slot
     }
@@ -1287,6 +1294,27 @@ class PipelineBuilder private constructor(private val shared: Shared) {
     }
 
     /**
+     * Run [block] once per player matching [players], the iterated player being `Player.You` inside
+     * ([com.wingedsheep.sdk.scripting.effects.IterationSpace.Players]). Unlike a bare
+     * `Effects.ForEachPlayer`, every collection this pipeline made **before** the loop stays readable
+     * in each iteration (`readsCollections`), as it stood at loop start; whatever the body itself
+     * gathers is still per-player. "Each player creates a 1/1 black Rat … for each 1 life they paid
+     * this way" (Plague of Vermin) reads the tally kept before the loop:
+     * `forEachPlayer(EachStartingWithYou) { run(CreateToken(count = DynamicAmounts.tallyIn(lifePaid), …)) }`.
+     */
+    fun forEachPlayer(players: Player, block: PipelineBuilder.() -> Unit) {
+        val before = shared.usedKeys.toList()
+        nextIndex()
+        val inner = PipelineBuilder(shared)
+        inner.block()
+        require(inner.steps.isNotEmpty()) { "forEachPlayer { } must add at least one step" }
+        steps += com.wingedsheep.sdk.scripting.effects.ForEachEffect(
+            space = com.wingedsheep.sdk.scripting.effects.IterationSpace.Players(players, readsCollections = before),
+            body = inner.steps.singleOrNull() ?: CompositeEffect(inner.steps.toList())
+        )
+    }
+
+    /**
      * Run [block] once per player matching [players] (the iterated player is `Player.You` inside,
      * with a fresh collection scope per iteration) and return, for each collection handle [block]
      * returns, the union of that collection across every iteration
@@ -1399,6 +1427,19 @@ class PipelineBuilder private constructor(private val shared: Shared) {
     fun repeatCollecting(
         repeatCondition: RepeatCondition,
         block: PipelineBuilder.() -> List<CollectionSlot>
+    ): List<CollectionSlot> = repeatCollecting(repeatWhile = { repeatCondition }, block = block)
+
+    /**
+     * [repeatCollecting] whose repeat condition is built from the collections [block] returns, so it
+     * can test what the pass just produced — the condition reads each handle as *that pass's* value,
+     * the returned aggregates hold every pass. "Starting with you, each player may pay any amount of
+     * life. Repeat this process until no one pays life" (Plague of Vermin) repeats while the pass's
+     * payers are non-empty: `repeatCollecting(repeatWhile = { (paid) -> WhileCondition(
+     * CollectionContainsMatch(paid)) }) { listOf(forEachPlayerCollecting(…) { … }.single()) }`.
+     */
+    fun repeatCollecting(
+        repeatWhile: (List<CollectionSlot>) -> RepeatCondition,
+        block: PipelineBuilder.() -> List<CollectionSlot>
     ): List<CollectionSlot> {
         nextIndex()
         val inner = PipelineBuilder(shared)
@@ -1407,7 +1448,7 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         val aggregates = collected.map { CollectionSlot(slotKey("collected", nextIndex(), null)) }
         steps += RepeatWhileEffect(
             body = inner.steps.singleOrNull() ?: CompositeEffect(inner.steps.toList()),
-            repeatCondition = repeatCondition,
+            repeatCondition = repeatWhile(collected),
             collectCollections = collected.zip(aggregates).associate { (each, all) -> each.key to all.key }
         )
         return aggregates

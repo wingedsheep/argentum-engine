@@ -114,7 +114,7 @@ class ForEachCapturedControllerExecutor(
             val stateForExecution = if (remaining.isNotEmpty()) {
                 val continuation = ForEachContinuation(
                     remainingItems = remaining.map { (id, n) ->
-                        ForEachItem.OfPlayer(id, boundNumbers = mapOf(effect.countVariable to n), keepCollections = true)
+                        ForEachItem.OfPlayer(id, boundNumbers = mapOf(effect.countVariable to n), keptCollections = null)
                     },
                     effect = ForEachEffect(
                         // Resume-only carrier: the items are already enumerated, so the

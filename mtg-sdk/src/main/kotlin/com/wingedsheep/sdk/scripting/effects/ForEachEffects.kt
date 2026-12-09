@@ -70,11 +70,21 @@ sealed interface IterationSpace {
      * `Player.ActivePlayerFirst`). Per iteration, the body's `controllerId` is rebound
      * to the current player (so `Player.You` resolves to them), `opponentId` is
      * recomputed relative to that player, and `storedCollections` are wiped
-     * (Winds of Change, Bend or Break).
+     * (Winds of Change, Bend or Break) — except the ones named in [readsCollections], outer
+     * collections made before the loop that every iteration may read as they stood at loop start
+     * ("each player creates a token for each 1 life **they paid this way**" reads the tally kept
+     * before the loop — Plague of Vermin). Wiping stays the default because a paused iteration's
+     * own outputs are folded into the loop's context on resume; naming only pre-loop collections
+     * keeps one player's body from seeing the last player's.
      */
     @SerialName("IterationSpace.Players")
     @Serializable
-    data class Players(val players: Player) : IterationSpace
+    data class Players(
+        val players: Player,
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val readsCollections: List<String> = emptyList()
+    ) : IterationSpace
 
     /**
      * Iterate the entities in a named pipeline collection. Per iteration, the body runs
