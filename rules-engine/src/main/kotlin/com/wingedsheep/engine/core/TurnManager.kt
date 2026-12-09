@@ -186,6 +186,7 @@ class TurnManager(
             spellCostModifiers = state.spellCostModifiers.filter { it.duration != Duration.EndOfTurn },
             spellWarpedThisTurn = false,
             damageCantBePreventedThisTurn = false,
+            untapStepSkippedThisTurn = false,
             isExtraTurn = false,
             // Kang the Conqueror's "during that turn, power-up abilities can't be activated" is
             // stamped against a future turn number, so it is *not* cleared at the boundary — only
@@ -1422,6 +1423,8 @@ class TurnManager(
             }
             // Set after the turn boundary has cleared last turn's flag, so it holds for this turn only.
             if (rider.damageCantBePrevented) current = current.copy(damageCantBePreventedThisTurn = true)
+            // Applied before finishTurnStart performs the untap step, which reads it as a standing skip.
+            if (rider.skipUntapStep) current = current.copy(untapStepSkippedThisTurn = true)
         }
         return current
     }
