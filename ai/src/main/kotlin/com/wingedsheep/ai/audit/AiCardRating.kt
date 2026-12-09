@@ -370,6 +370,7 @@ object AiCardRating {
         IntentTag.PREVENTION_LOCK to "Stops damage being prevented",
         IntentTag.DRAW_LOCK to "Caps opponents' card draw",
         IntentTag.CAST_CAP to "Caps how many spells opponents cast each turn",
+        IntentTag.UNTAP_LOCK to "Caps how many permanents each player untaps",
         IntentTag.TOKEN_THEFT to "Takes opponents' tokens",
         IntentTag.ENTRY_THEFT to "Takes the creatures opponents put onto the battlefield",
         IntentTag.DISCARD_SHIELD to "Keeps cards an effect discards",

@@ -280,6 +280,22 @@ object SetArchetypes {
                     "Ferocious abilities activate when you control a creature with power 4 or greater. Ramp into the biggest threats in the format."),
             )
         ),
+        "ALA" to SetSynergies(
+            setCode = "ALA",
+            setName = "Shards of Alara",
+            archetypes = listOf(
+                Archetype("Bant Exalted", listOf(Color.GREEN, Color.WHITE, Color.BLUE),
+                    "Exalted creatures like Akrasan Squire, Sigiled Paladin and Rafiq of the Many power up a lone attacker, while Rhox War Monk and Waveskimmer Aven add lifelink and flying to the swing. A midrange deck that attacks with one big creature a turn."),
+                Archetype("Esper Artifacts", listOf(Color.WHITE, Color.BLUE, Color.BLACK),
+                    "Artifact creatures like Tower Gargoyle, Sanctum Gargoyle and Esper Battlemage fill the air, Etherium Sculptor makes them cheaper and Master of Etherium grows with each one. A patient deck that wins with fliers."),
+                Archetype("Grixis Unearth", listOf(Color.BLUE, Color.BLACK, Color.RED),
+                    "Blightning, Agony Warp and Branching Bolt grind the opponent down while unearth creatures like Dregscape Zombie and Viscera Dragger come back for one more hit. A removal-heavy control deck that wins on card advantage."),
+                Archetype("Jund Devour", listOf(Color.BLACK, Color.RED, Color.GREEN),
+                    "Token makers like Sprouting Thrinax and Dragon Fodder feed devour creatures such as Skullmulcher and Predator Dragon, and Jund Charm answers whatever survives. An aggressive midrange deck that turns spare bodies into one big threat."),
+                Archetype("Naya Big Creatures", listOf(Color.RED, Color.GREEN, Color.WHITE),
+                    "Wild Nacatl and Cylian Elf start fast, then creatures with power 5 or greater like Woolly Thoctar and Rakeclaw Gargantuan switch on Godtoucher and Mosstodon. A stompy deck that wins on the ground."),
+            )
+        ),
         "CON" to SetSynergies(
             setCode = "CON",
             setName = "Conflux",

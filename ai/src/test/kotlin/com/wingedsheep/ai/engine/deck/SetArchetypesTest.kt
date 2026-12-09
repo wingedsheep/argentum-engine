@@ -793,6 +793,20 @@ class SetArchetypesTest : StringSpec({
         synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
     }
 
+    "Shards of Alara exposes one archetype per shard" {
+        val synergies = SetArchetypes.getForSet("ALA")!!
+
+        synergies.setName shouldBe "Shards of Alara"
+        synergies.archetypes.associate { it.name to it.colors.toSet() } shouldBe mapOf(
+            "Bant Exalted" to setOf(Color.GREEN, Color.WHITE, Color.BLUE),
+            "Esper Artifacts" to setOf(Color.WHITE, Color.BLUE, Color.BLACK),
+            "Grixis Unearth" to setOf(Color.BLUE, Color.BLACK, Color.RED),
+            "Jund Devour" to setOf(Color.BLACK, Color.RED, Color.GREEN),
+            "Naya Big Creatures" to setOf(Color.RED, Color.GREEN, Color.WHITE),
+        )
+        synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
+    }
+
     "Magic 2010 models its colour pairs as core-set archetypes" {
         val synergies = SetArchetypes.getForSet("M10")!!
 

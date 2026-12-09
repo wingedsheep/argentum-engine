@@ -1350,16 +1350,38 @@ class PipelineBuilder private constructor(private val shared: Shared) {
     fun forEachInGroupAccumulating(
         filter: GroupFilter,
         block: PipelineBuilder.(soFar: CollectionSlot) -> CollectionSlot
+    ): CollectionSlot = forEachAccumulating(IterationSpace.Group(filter), "forEachInGroupAccumulating", block)
+
+    /**
+     * [forEachInGroupAccumulating] over the members of a pipeline [collection] (snapshotted when the
+     * loop starts) instead of a battlefield group — for "choose N permanents you control. For each
+     * of those permanents, you may search your library for a card with the same name as that
+     * permanent" (Clarion Ultimatum): `chooseExactly(5, …)` first, then this loop with the same
+     * `exclude(same, soFar)` body, so two chosen same-named permanents find two different cards.
+     * Lowers to [com.wingedsheep.sdk.scripting.effects.ForEachEffect] over
+     * [IterationSpace.Collection] with the same `collectCollections` reducer.
+     */
+    fun forEachInCollectionAccumulating(
+        collection: CollectionSlot,
+        block: PipelineBuilder.(soFar: CollectionSlot) -> CollectionSlot
+    ): CollectionSlot =
+        forEachAccumulating(IterationSpace.Collection(collection.key), "forEachInCollectionAccumulating", block)
+
+    private fun forEachAccumulating(
+        space: IterationSpace,
+        verb: String,
+        block: PipelineBuilder.(soFar: CollectionSlot) -> CollectionSlot
     ): CollectionSlot {
         nextIndex()
         val aggregate = CollectionSlot(slotKey("collected", nextIndex(), null))
         val inner = PipelineBuilder(shared)
         val each = inner.block(aggregate)
-        require(inner.steps.isNotEmpty()) { "forEachInGroupAccumulating { } must add at least one step" }
-        require(each.key != aggregate.key) { "forEachInGroupAccumulating { } must return this iteration's slot, not soFar" }
-        steps += com.wingedsheep.sdk.scripting.effects.ForEachInGroupCollectingEffect(
-            filter = filter,
-            effects = inner.steps.toList(),
+        require(inner.steps.isNotEmpty()) { "$verb { } must add at least one step" }
+        require(each.key != aggregate.key) { "$verb { } must return this iteration's slot, not soFar" }
+        steps += com.wingedsheep.sdk.scripting.effects.ForEachEffect(
+            space = space,
+            body = if (inner.steps.size == 1) inner.steps.single()
+                else com.wingedsheep.sdk.scripting.effects.CompositeEffect(inner.steps.toList()),
             collectCollections = mapOf(each.key to aggregate.key)
         )
         return aggregate

@@ -5013,9 +5013,13 @@ object CardIntentAnalyzer {
         is com.wingedsheep.sdk.scripting.AssignCombatDamageAsUnblocked -> setOf(IntentTag.EVASION_GRANT)
         // "Your opponents can't untap more than two permanents during their untap steps" (Dovin
         // Baan's emblem): keeps the opponents' permanents tapped — the tapper's payoff, as a
-        // "doesn't untap" lock reads. A symmetric cap (Damping Field, Winter Orb) binds its
-        // controller too, so it reads as no plan of its own.
-        is UntapLimitPerStep -> if (static.players in OPPONENT_PLAYERS) setOf(IntentTag.TAPPER) else emptySet()
+        // "doesn't untap" lock reads. A symmetric cap (Stoic Angel, Damping Field, Winter Orb) binds
+        // its controller too: a lock, not a tapper plan ([IntentTag.UNTAP_LOCK]).
+        is UntapLimitPerStep -> when {
+            static.players in OPPONENT_PLAYERS -> setOf(IntentTag.TAPPER)
+            static.players == Player.Each -> setOf(IntentTag.UNTAP_LOCK)
+            else -> emptySet()
+        }
         // "Untap all permanents you control during each other player's untap step" (Seedborn Muse,
         // Teferi, Who Slows the Sunset's emblem) and its filtered form — "… all creatures and lands
         // you control" (Prophet of Kruphix), "… creatures" (Drumbellower), "… artifacts" (Unwinding

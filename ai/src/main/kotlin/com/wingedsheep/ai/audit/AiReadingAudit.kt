@@ -1059,6 +1059,7 @@ object AiReadingAudit {
         IntentTag.PREVENTION_LOCK -> "stops damage being prevented"
         IntentTag.DRAW_LOCK -> "caps how many cards opponents can draw each turn"
         IntentTag.CAST_CAP -> "caps how many spells opponents can cast each turn"
+        IntentTag.UNTAP_LOCK -> "caps how many permanents each player untaps"
         IntentTag.TOKEN_THEFT -> "takes the tokens opponents would create"
         IntentTag.ENTRY_THEFT -> "takes the creatures opponents would put onto the battlefield"
         IntentTag.DISCARD_SHIELD -> "puts cards an effect makes its controller discard back on their library"

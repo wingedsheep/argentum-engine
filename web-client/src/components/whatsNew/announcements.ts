@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-ala',
+    date: '2026-12-09',
+    kind: 'set',
+    setCode: 'ALA',
+    title: 'Shards of Alara is complete',
+    body:
+      "Five shards of a broken plane, each built on three allied colours: Bant swings with one exalted attacker, Esper fills the air with artifact creatures, Grixis brings its dead back with unearth, Jund feeds tokens to devour creatures, and Naya stomps in with creatures of power 5 or more. Pick a shard, grab the tri-lands and Panoramas to fix it, and fight over Ajani Vengeant, Sarkhan Vol and the Ultimatums.",
+    tryIf: 'three-colour decks, gold cards and a clear plan for every shard',
+  },
+  {
     id: 'set-con',
     date: '2026-12-08',
     kind: 'set',
