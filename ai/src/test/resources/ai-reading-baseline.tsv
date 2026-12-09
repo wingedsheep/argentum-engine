@@ -1667,6 +1667,7 @@ Battlewand Oak
 Battlewing Mystic
 Battlewise Hoplite
 Battlewise Valor
+Batwing Brume
 Baxter Building
 Baxter Stockman
 Bay Falcon
@@ -2924,6 +2925,7 @@ Candletrap
 Candy Grapple
 Candy Trail
 Cankerbloom
+Cankerous Thirst
 Canonized in Blood
 Canopy Baloth
 Canopy Cover
@@ -6976,6 +6978,7 @@ Fauna Shaman
 Faunsbane Troll
 Favor of Jukai
 Favor of the Mighty
+Favor of the Overbeing
 Favor of the Woods
 Favorable Winds
 Favored Hoplite
@@ -7163,6 +7166,7 @@ Fierce Invocation
 Fierce Retribution
 Fierce Witchstalker
 Fiery Annihilation
+Fiery Bombardment
 Fiery Cannonade
 Fiery Conclusion
 Fiery Emancipation
@@ -8233,6 +8237,7 @@ Gift of Strands
 Gift of Strength
 Gift of Tusks
 Gift of Wrath
+Gift of the Deity
 Gift of the Gargantuan
 Gift of the Viper
 Gifted Aetherborn
@@ -10551,6 +10556,7 @@ Inventors' Fair
 Inventory Management	intent: ForEach>AttachToChosenHostEffect
 Invert // Invent	timing: ForEach>SwitchPowerToughnessEffect
 Invert Polarity
+Invert the Skies
 Inverted Iceberg
 Inverter of Truth
 Investigator's Journal
@@ -11920,6 +11926,7 @@ Lifted by Clouds
 Light 'Em Up
 Light Up the Night
 Light Up the Stage
+Light from Within
 Light of Hope
 Light of Judgment
 Light of Promise
@@ -13881,6 +13888,7 @@ Necrotic Wound
 Nectar Faerie
 Need for Speed
 Needle Drop
+Needle Specter
 Needle Spires
 Needle Storm
 Needlebite Trap
@@ -16476,6 +16484,7 @@ Reject Imperfection
 Rejuvenate
 Rejuvenating Springs
 Reki, the History of Kamigawa
+Rekindled Flame
 Rekindling Phoenix
 Reknit
 Relearn
@@ -17030,7 +17039,7 @@ Roiling Canopy
 Roiling Dragonstorm
 Roiling Regrowth
 Roiling Terrain
-Roiling Vortex	intent: LockLifeGainEffect; timing: LockLifeGainEffect
+Roiling Vortex	timing: LockLifeGainEffect
 Roiling Waters
 Roilmage's Trick
 Rok-Tahk, Budding Scientist
@@ -17728,6 +17737,7 @@ Scourge of Fleets
 Scourge of Geier Reach
 Scourge of Skola Vale
 Scourge of Valkas
+Scourge of the Nobilis
 Scourge of the Skyclaves
 Scourge of the Throne
 Scourge of the Undercity
@@ -19154,6 +19164,7 @@ Songcrafter Mage	intent: GrantHarmonizeEffect; polarity: GrantHarmonizeEffect
 Sonic Assault
 Sonic Shrieker
 Sonorous Howlbonder
+Soot Imp
 Sootfeather Flock
 Soothing Balm
 Soothing of Sméagol
@@ -19848,6 +19859,7 @@ Steward of the Harvest
 Sticky Fingers
 Stickytongue Sentinel
 Stifle
+Stigma Lasher
 Stillmoon Cavalier
 Stillness in Motion
 Stiltzkin, Moogle Merchant	polarity: DrawCardsEffect
@@ -21481,6 +21493,7 @@ Thunder Wall
 Thunder of Hooves
 Thunder of Unity
 Thunder-Thrash Elder
+Thunderblust
 Thunderbolt
 Thunderbolts Conspiracy	intent: AddCreatureTypeEffect; intent: MoveToZoneEffect
 Thunderbreak Regent
@@ -22412,6 +22425,7 @@ Unnatural Predation
 Unnatural Restoration
 Unnatural Speed
 Unnerve
+Unnerving Assault
 Unnerving Grasp
 Unpredictable Cyclone
 Unquenchable Thirst
@@ -22456,6 +22470,7 @@ Unwanted Remake
 Unwavering Initiate
 Unwelcome Sprite
 Unwilling Ingredient
+Unwilling Recruit
 Unwilling Vessel
 Unwind
 Unwinding Clock
