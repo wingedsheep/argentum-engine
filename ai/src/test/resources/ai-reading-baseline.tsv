@@ -1658,6 +1658,7 @@ Battlefield Thaumaturge
 Battleflight Eagle
 Battlefly Swarm
 Battlefront Krushok
+Battlegate Mimic
 Battlegrace Angel
 Battleground Geist
 Battlegrowth
@@ -1749,6 +1750,7 @@ Belladonna Took
 Belle of the Brawl
 Belligerent Brontodon
 Belligerent Guest
+Belligerent Hatchling
 Belligerent Sliver
 Belligerent Whiptail
 Belligerent Yearling
@@ -5795,6 +5797,7 @@ Duelist of Deep Faith
 Duelist of the Mind
 Duergar Assailant
 Duergar Cave-Guard
+Duergar Hedge-Mage
 Duergar Mine-Captain
 Dukhara Peafowl
 Dukhara Scavenger
@@ -9146,6 +9149,7 @@ Gwen Stacy	intent: GrantMayPlayFromExileEffect; intent: Pipeline(TopOfLibrary→
 Gwendlyn Di Corci
 Gwenna, Eyes of Gaea
 Gwenom, Remorseless	intent: GrantStaticAbilityEffect
+Gwyllion Hedge-Mage
 Gwyndala, the Progeny
 Gyome, Master Chef	polarity: mixed(GrantKeywordEffect+TapUntapEffect)
 Gyre Engineer
@@ -9167,6 +9171,7 @@ Hackrobat
 Hada Freeblade
 Hada Spy Patrol
 Hadana's Climb
+Hag Hedge-Mage
 Hagi Mob
 Hagra Constrictor
 Hagra Crocodile
@@ -14025,6 +14030,7 @@ Nightshade Dryad
 Nightshade Harvester
 Nightshade Peddler
 Nightshade Stinger
+Nightsky Mimic
 Nightsnare
 Nightsquad Commando
 Nightstalker Engine
@@ -14136,6 +14142,7 @@ Nocturnal Raid
 Nog, Ambitious Cadet	intent: GrantStaticAbilityEffect; intent: GrantTriggeredAbilityEffect
 Noggle Bandit
 Noggle Bridgebreaker
+Noggle Hedge-Mage
 Noggle Robber
 Noggle the Mind
 Nogi, Draco-Zealot
@@ -14192,6 +14199,7 @@ Noxious Gearhulk
 Noxious Ghoul
 Noxious Grasp
 Noxious Groodion
+Noxious Hatchling
 Noxious Newt
 Noxious Revival
 Noxious Toad
@@ -16913,6 +16921,7 @@ River Serpent
 River Sneak
 River's Rebuke	polarity: Pipeline(BattlefieldMatching→hand)
 Riverchurn Monument
+Riverfall Mimic
 Riverglide Pathway
 Riverguard's Reflexes
 Riverpyre Verge
@@ -17990,6 +17999,7 @@ Selfless Savior
 Selfless Spirit
 Selhoff Entomber
 Selhoff Occultist
+Selkie Hedge-Mage
 Sell-Sword Brute
 Seller of Songbirds
 Selvala's Stampede
@@ -18383,6 +18393,7 @@ Shore Snapper
 Shore Up
 Shorecomber Crab
 Shorecrasher Elemental
+Shorecrasher Mimic
 Shoreline Looter
 Shoreline Raider
 Shoreline Ranger
@@ -18409,6 +18420,7 @@ Shredder's Technique
 Shredder, Unrelenting
 Shredding Winds
 Shreds of Sanity
+Shrewd Hatchling
 Shrewd Negotiation
 Shrewd Storyteller
 Shriek Raptor
@@ -20068,6 +20080,7 @@ Stuffy Doll
 Stump Stomp
 Stun
 Stun Sniper
+Sturdy Hatchling
 Sturmgeist
 Stymied Hopes
 Su-Chi
@@ -23088,6 +23101,7 @@ Voracious Cobra
 Voracious Dragon
 Voracious Fell Beast
 Voracious Greatshark
+Voracious Hatchling
 Voracious Hydra
 Voracious Null
 Voracious Tome-Skimmer
@@ -23935,6 +23949,7 @@ Woodland Stream
 Woodland Wanderer
 Woodland Weavemaster
 Woodlot Crawler
+Woodlurker Mimic
 Woodweaver's Puzzleknot
 Woodwork Prodigy
 Woodwraith Corrupter
