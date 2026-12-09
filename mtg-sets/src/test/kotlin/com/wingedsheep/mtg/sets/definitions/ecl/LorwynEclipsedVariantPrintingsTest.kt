@@ -14,7 +14,8 @@ import io.kotest.matchers.shouldBe
 class LorwynEclipsedVariantPrintingsTest : FunSpec({
 
     val set = LorwynEclipsedSet
-    val cardNames = set.cards.map { it.name }.toSet()
+    // A real ECL card is either canonical here or reprinted here (e.g. Bloom Tender, first printed in Eventide).
+    val cardNames = set.cards.map { it.name }.toSet() + set.printings.filterNot { it.isAlternateFrame }.map { it.name }
     val variants = set.printings.filter { it.isAlternateFrame }
 
     test("set opts into the booster variant slot at 15%") {

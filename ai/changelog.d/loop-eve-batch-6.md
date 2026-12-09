@@ -1,0 +1,1 @@
+- #5129 Draft synergy no longer reads "if this creature is a Spirit" (Figure of Destiny, Mistform Wall) as the card asking the deck for that creature type

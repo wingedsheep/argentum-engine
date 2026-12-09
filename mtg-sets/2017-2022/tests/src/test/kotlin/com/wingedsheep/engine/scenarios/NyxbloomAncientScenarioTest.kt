@@ -10,7 +10,7 @@ import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
-import com.wingedsheep.mtg.sets.definitions.ecl.cards.BloomTender
+import com.wingedsheep.mtg.sets.definitions.eve.cards.BloomTender
 import com.wingedsheep.mtg.sets.definitions.lea.cards.LlanowarElves
 import com.wingedsheep.mtg.sets.definitions.thb.cards.NyxbloomAncient
 import com.wingedsheep.mtg.sets.definitions.tla.cards.RaucousAudience

@@ -1565,46 +1565,6 @@
     ]
 }
 
-// Bloom Tender
-{
-    "name": "Bloom Tender",
-    "manaCost": "{1}{G}",
-    "typeLine": "Creature — Elf Druid",
-    "oracleText": "Vivid — {T}: For each color among permanents you control, add one mana of that color.",
-    "creatureStats": {
-        "power": 1,
-        "toughness": 1
-    },
-    "keywords": [
-        "VIVID"
-    ],
-    "script": {
-        "activatedAbilities": [
-            {
-                "id": "Bloom Tender:1",
-                "cost": "CostTap",
-                "effect": {
-                    "type": "AddOneManaOfEachColorAmong",
-                    "filter": "permanent ctrl:you"
-                },
-                "timing": "ManaAbility",
-                "isManaAbility": true,
-                "descriptionOverride": "Vivid — {T}: For each color among permanents you control, add one mana of that color."
-            }
-        ]
-    },
-    "metadata": {
-        "collectorNumber": "166",
-        "rarity": "MYTHIC",
-        "artist": "Nils Hamm",
-        "flavorText": "Heart calmed by the beauty of the blossom, the dawnhand wondered who was actually protecting whom.",
-        "imageUri": "https://cards.scryfall.io/normal/front/b/a/ba86688d-18f0-4b5c-a797-42bf125a6c9f.jpg?1767658349"
-    },
-    "colorIdentityOverride": [
-        "GREEN"
-    ]
-}
-
 // Blossombind
 {
     "name": "Blossombind",
