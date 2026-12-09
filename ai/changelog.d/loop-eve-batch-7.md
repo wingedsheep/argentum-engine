@@ -1,1 +1,1 @@
-- #PR The AI reads "becomes the color or colors of your choice" (Swirling Spriggan, Scuttlemutt) as a target either side may want, and "each player returns each creature card from their graveyard" (Pyrrhic Revival, Twilight's Call) as a symmetric swing its cast simulation prices
+- #5131 The AI reads "becomes the color or colors of your choice" (Swirling Spriggan, Scuttlemutt) as a target either side may want, and "each player returns each creature card from their graveyard" (Pyrrhic Revival, Twilight's Call) as a symmetric swing its cast simulation prices
