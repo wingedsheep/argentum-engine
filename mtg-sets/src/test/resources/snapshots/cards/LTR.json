@@ -12773,7 +12773,7 @@
                                     {
                                         "type": "LoseLife",
                                         "amount": {
-                                            "type": "ManaValueSumOfCollection",
+                                            "type": "SumOfCollection",
                                             "collectionName": "milled"
                                         },
                                         "target": {

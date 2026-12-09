@@ -939,6 +939,33 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         boosterGenerator.getBasicLands("ARB").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
     }
 
+    test("Eventide draft pack is 11 commons, 3 uncommons and a rare, with Shadowmoor basics") {
+        // Draft Booster (mtg.wtf/pack/eve): 11 commons, 3 uncommons and a rare — no mythics in 2008, no basic
+        // land slot (Eventide printed none; Shadowmoor's are supplied at deck building). The foil replacing a
+        // common in 9 packs of 40 is cosmetic.
+        val eve = boosterGenerator.availableSets["EVE"].shouldNotBeNull()
+        eve.fullyImplemented shouldBe true
+        eve.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0)
+        val eligible = eve.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
+        // Scryfall `set:eve is:booster` (60 / 60 / 60): every card opens.
+        eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.COMMON to 60, Rarity.UNCOMMON to 60, Rarity.RARE to 60,
+        )
+        val eligibleNames = eligible.mapTo(hashSetOf()) { it.name }
+        repeat(500) {
+            val pack = boosterGenerator.generateBooster("EVE")
+            withClue("pack ${pack.map { it.name }}") {
+                pack.size shouldBe 15
+                pack.map { it.name }.toSet().size shouldBe 15
+                pack.all { it.name in eligibleNames } shouldBe true
+                pack.count { it.metadata.rarity == Rarity.COMMON } shouldBe 11
+                pack.count { it.metadata.rarity == Rarity.UNCOMMON } shouldBe 3
+                pack.count { it.metadata.rarity == Rarity.RARE } shouldBe 1
+            }
+        }
+        boosterGenerator.getBasicLands("EVE").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+    }
+
     test("Magic 2010 draft pack is 10 commons, 3 uncommons and one rare or mythic") {
         // Draft Booster (mtg.wtf/pack/m10): 10 commons, 3 uncommons, a rare or mythic (rares 2/121, mythics 1/121)
         // and a basic land (supplied at deck building). The foil replacing a common in 9 packs of 40 is cosmetic.

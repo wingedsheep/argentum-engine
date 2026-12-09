@@ -24,7 +24,7 @@ import com.wingedsheep.sdk.core.Step
  * The "target opponent may" is routed to the targeted opponent (not the controller) via
  * [Effects.May]'s `decisionMaker`. On yes → the controller draws a card; on no → the else-branch
  * mills X cards into the "milled" collection and the opponent loses life equal to their total
- * mana value (DynamicAmount.ManaValueSumOfCollection / DynamicAmounts.manaValueSumOf).
+ * mana value (DynamicAmount.SumOfCollection / DynamicAmounts.manaValueSumOf).
  */
 val PalantirOfOrthanc = card("Palantír of Orthanc") {
     manaCost = "{3}"

@@ -491,6 +491,26 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Unearth', inPlay: 'Grixis creatures return from the graveyard for one hasty attack, so trading them off is never a full loss.' },
     ],
   },
+  EVE: {
+    tagline: 'Enemy-colour hybrid everywhere: draft one of five enemy pairs, then cast hybrid spells that count as both colours to switch on Mimics and shrink Hatchlings\' counters away.',
+    setting: 'Shadowmoor at dusk, a darkened mirror of Lorwyn haunted by boggarts, cinders, noggles and the Puca-touched.',
+    gameplay: 'The set rewards two-colour decks in an enemy pair, and its hybrid cards fit either colour, so packs stay flexible longer than they look. Hatchlings shed counters whenever you cast a spell of either of their colours, Mimics grow when a spell is both, Hedge-Mages want two of each basic, and chroma cards like Umbra Stalker and Outrage Shaman count the coloured pips in your graveyard or on your permanents. Retrace lets late lands become extra spells, and the untap-symbol creatures turn on when you leave them back. Big hybrid bodies and evasive threats decide most games.',
+    tips: [
+      'Commit to an enemy pair: a heavily one-pair deck turns on Hedge-Mages, Mimics and chroma all at once.',
+      'Hybrid cards fit either colour, so a card in your pair is rarely dead even if you lean on one colour.',
+      'Retrace makes extra lands late into spells; keep a Flame Jab or Raven\'s Crime for the flood.',
+    ],
+    tryIf: 'two-colour decks that commit hard, and cards that count your mana symbols',
+    power: 3, speed: 3, complexity: 3,
+    themes: ['multicolor', 'graveyard'],
+    mechanics: [
+      { name: 'Hybrid', inPlay: 'Each hybrid pip can be paid with either colour, so these cards fit two decks and count as both colours.' },
+      { name: 'Chroma', inPlay: 'Cards count coloured mana symbols in mana costs, so a deck heavy in that colour\'s pips makes them bigger.' },
+      { name: 'Retrace', inPlay: 'Cast the card from your graveyard by discarding a land, turning late lands into extra spells.' },
+      { name: 'Untap symbol', inPlay: '{Q} abilities cost untapping the creature, so they work only when it\'s tapped, often after attacking.' },
+      { name: '-1/-1 counters', inPlay: 'Hatchlings shed counters as you cast their colours, and wither and persist trade in the same counters.' },
+    ],
+  },
   ARB: {
     tagline: 'Every card is gold. Cascade hands out free spells, shard decks of three colours fight over the same packs, and games swing on who lands the bigger two-for-one.',
     setting: 'Alara, where five shards of one broken plane have crashed back together and Nicol Bolas is pulling the strings.',

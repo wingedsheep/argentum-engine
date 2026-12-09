@@ -1345,18 +1345,35 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
     }
 
     /**
-     * Sum of the mana values of *every* card in a named pipeline collection.
+     * Sum of a per-card [measure] over *every* card in a named pipeline collection — by default
+     * their mana values (CR 202.3).
      *
-     * Unlike [StoredCardManaValue] (which reads only the first card), this totals the mana value
-     * of all cards stored under [collectionName]. Cards are read by entity id, so the value is
+     * Unlike [StoredCardManaValue] (which reads only the first card), this totals [measure] over
+     * all cards stored under [collectionName]. Cards are read by entity id, so the value is
      * correct even after the collection has been moved to another zone (e.g. milled into the
      * graveyard). Used for "you mill X cards… that player loses life equal to the total mana value
-     * of those cards" (Palantír of Orthanc).
+     * of those cards" (Palantír of Orthanc), and with [CardMeasure.ColoredManaSymbols] for chroma
+     * over a chosen pile — "you gain 2 life for each green mana symbol in those cards' mana costs"
+     * (Phosphorescent Feast), "for each blue mana symbol in the mana costs of the revealed cards"
+     * (Sanity Grinding).
+     *
+     * The measure is the same per-card rule every other [CardMeasure] reader uses, so it sums;
+     * [CardMeasure.DistinctCardTypes] summed is a per-card total, not the union — "card types among
+     * them" is [DistinctCardTypesInCollections].
      */
-    @SerialName("ManaValueSumOfCollection")
+    @SerialName("SumOfCollection")
     @Serializable
-    data class ManaValueSumOfCollection(val collectionName: String) : DynamicAmount {
-        override val description: String = "the total mana value of the $collectionName cards"
+    data class SumOfCollection(
+        val collectionName: String,
+        val measure: CardMeasure = CardMeasure.ManaValue,
+    ) : DynamicAmount {
+        override val description: String = when (measure) {
+            CardMeasure.ManaValue -> "the total mana value of the $collectionName cards"
+            is CardMeasure.ColoredManaSymbols ->
+                "the number of ${measure.unitLabel} in the mana costs of the $collectionName cards"
+            CardMeasure.DistinctCardTypes ->
+                "the sum of each $collectionName card's number of card types"
+        }
     }
 
     // =========================================================================

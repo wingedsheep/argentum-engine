@@ -4343,7 +4343,7 @@
                             "type": "AddDynamicCounters",
                             "counterType": "PLUS_ZERO_PLUS_ONE",
                             "amount": {
-                                "type": "ManaValueSumOfCollection",
+                                "type": "SumOfCollection",
                                 "collectionName": "gathered0"
                             },
                             "target": "Self"
@@ -6465,7 +6465,7 @@
                                 "cost": {
                                     "type": "PayDynamicLife",
                                     "amount": {
-                                        "type": "ManaValueSumOfCollection",
+                                        "type": "SumOfCollection",
                                         "collectionName": "rest3"
                                     }
                                 },

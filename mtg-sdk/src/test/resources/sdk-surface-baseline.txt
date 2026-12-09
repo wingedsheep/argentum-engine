@@ -482,7 +482,6 @@ DynamicAmount.LeastAmongPlayers — DynamicAmount
 DynamicAmount.LifeTotal — DynamicAmount
 DynamicAmount.ManaSpentFromSubtype — DynamicAmount
 DynamicAmount.ManaSpentOnX — DynamicAmount
-DynamicAmount.ManaValueSumOfCollection — DynamicAmount
 DynamicAmount.Max — DynamicAmount
 DynamicAmount.Min — DynamicAmount
 DynamicAmount.Multiply — DynamicAmount
@@ -499,6 +498,7 @@ DynamicAmount.StationCharge — DynamicAmount
 DynamicAmount.StoredCardManaValue — DynamicAmount
 DynamicAmount.Subtract — DynamicAmount
 DynamicAmount.SubtypeEnteredUnderControlThisTurn — DynamicAmount
+DynamicAmount.SumOfCollection — DynamicAmount
 DynamicAmount.TotalManaSpent — DynamicAmount
 DynamicAmount.TotalPowerSacrificedThisWay — DynamicAmount
 DynamicAmount.TurnTracking — DynamicAmount

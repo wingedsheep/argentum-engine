@@ -732,10 +732,19 @@ object DynamicAmounts {
     /**
      * Total mana value of every card in a named pipeline collection (e.g. the cards just milled
      * into a "milled" collection). Reads each card by entity id, so it stays correct after the
-     * collection has moved zones. See [DynamicAmount.ManaValueSumOfCollection].
+     * collection has moved zones. See [DynamicAmount.SumOfCollection].
      */
     fun manaValueSumOf(collectionName: String): DynamicAmount =
-        DynamicAmount.ManaValueSumOfCollection(collectionName)
+        DynamicAmount.SumOfCollection(collectionName)
+
+    /**
+     * The number of mana symbols of [colors] in the mana costs of every card in a named pipeline
+     * collection — chroma over a chosen or revealed pile: "for each blue mana symbol in the mana
+     * costs of the revealed cards" (Sanity Grinding). Hybrid and Phyrexian pips count for their
+     * colour(s); generic and `{X}` don't. See [DynamicAmount.SumOfCollection].
+     */
+    fun manaSymbolsIn(collectionName: String, vararg colors: Color): DynamicAmount =
+        DynamicAmount.SumOfCollection(collectionName, CardMeasure.ColoredManaSymbols(colors.toList()))
 
     // =========================================================================
     // Graveyard counting
@@ -1558,6 +1567,10 @@ object DynamicAmounts {
 
     /** The total mana value of the cards in [collection]. */
     fun manaValueSumOf(collection: CollectionSlot): DynamicAmount = manaValueSumOf(collection.key)
+
+    /** The number of mana symbols of [colors] in the mana costs of the cards in [collection] (typed form). */
+    fun manaSymbolsIn(collection: CollectionSlot, vararg colors: Color): DynamicAmount =
+        manaSymbolsIn(collection.key, *colors)
 
     /** The mana value of the (first) card in [collection]. */
     fun manaValueOf(collection: CollectionSlot): DynamicAmount = DynamicAmount.StoredCardManaValue(collection.key)

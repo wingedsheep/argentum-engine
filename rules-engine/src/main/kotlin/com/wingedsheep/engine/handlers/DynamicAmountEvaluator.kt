@@ -229,7 +229,7 @@ class DynamicAmountEvaluator(
         is DynamicAmount.ManaSpentFromSubtype,
         DynamicAmount.SnowManaSpent,
         is DynamicAmount.ManaSpentOnX,
-        is DynamicAmount.ManaValueSumOfCollection,
+        is DynamicAmount.SumOfCollection,
         DynamicAmount.PermanentsSacrificedThisWay,
         DynamicAmount.CountersRemovedAsCost,
         is DynamicAmount.PlayerCount,
@@ -578,11 +578,11 @@ class DynamicAmountEvaluator(
                 names.size
             }
 
-            is DynamicAmount.ManaValueSumOfCollection -> {
+            is DynamicAmount.SumOfCollection -> {
                 val cards = context.pipeline.storedCollections[amount.collectionName] ?: return 0
                 cards.sumOf { cardId ->
                     if (cardId in context.pipeline.storedCollections[com.wingedsheep.engine.handlers.effects.EffectDiscardDestinations.UNDEFINED + ":" + amount.collectionName].orEmpty()) 0
-                    else state.getEntity(cardId)?.get<CardComponent>()?.manaValue ?: 0
+                    else GraveyardTotalExileResolver.weightOf(state, cardId, amount.measure)
                 }
             }
 
