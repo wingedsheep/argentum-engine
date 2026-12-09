@@ -324,6 +324,19 @@ object DynamicAmounts {
 
         fun sumManaValue(): DynamicAmount = aggregate(Aggregation.SUM, CardNumericProperty.MANA_VALUE)
 
+        /**
+         * The number of mana symbols of [colors] in the mana costs of the matched permanents —
+         * chroma over permanents: "the number of green mana symbols in the mana costs of
+         * permanents you control" (Primalcrux). Hybrid and Phyrexian pips count for their
+         * colour(s); generic and `{X}` don't; a face-down permanent counts 0. Not devotion: no
+         * devotion bonus applies — that is [DynamicAmount.DevotionTo].
+         */
+        fun sumManaSymbols(vararg colors: Color): DynamicAmount =
+            DynamicAmount.AggregateBattlefield(
+                player, filter, Aggregation.SUM, excludeSelf = excludeSelf,
+                measure = CardMeasure.ColoredManaSymbols(colors.toList()),
+            )
+
         /** The number of colors among the matched permanents. */
         fun distinctColors(): DynamicAmount = aggregate(Aggregation.DISTINCT_COLORS)
 

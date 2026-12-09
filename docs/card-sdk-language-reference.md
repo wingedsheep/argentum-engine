@@ -18948,8 +18948,13 @@ forbids `DynamicAmount.X` in card definitions.
 
 ### Battlefield aggregation
 
-- `AggregateBattlefield(player, filter, aggregation?, property?, counterType?)` — aggregate over
-  matching permanents. `aggregation` defaults to `COUNT`; other modes: `MAX`/`MIN`/`SUM` over a
+- `AggregateBattlefield(player, filter, aggregation?, property?, counterType?, measure?)` — aggregate over
+  matching permanents. `measure: CardMeasure?` is the battlefield twin of `AggregateZone.measure`:
+  **chroma over permanents** — "the number of green mana symbols in the mana costs of permanents
+  you control" (Primalcrux, Outrage Shaman) — is `SUM` over `CardMeasure.ColoredManaSymbols(colors)`,
+  facade `DynamicAmounts.battlefield(Player.You).sumManaSymbols(Color.GREEN)`. It reads projected
+  control and skips phased-out permanents like every battlefield aggregate; a face-down permanent
+  weighs 0 (CR 708.2a). Not `DevotionTo`: chroma takes no devotion bonus (Altar of the Pantheon). `aggregation` defaults to `COUNT`; other modes: `MAX`/`MIN`/`SUM` over a
   `property` (`POWER`/`TOUGHNESS`/`MANA_VALUE`), and the distinct-set counters
   `DISTINCT_TYPES`, `DISTINCT_PERMANENT_TYPES`, `DISTINCT_COLORS`, `DISTINCT_COLOR_PAIRS`,
   `DISTINCT_NAMES`, `DISTINCT_MANA_COSTS` (see `AggregateZone` below), `DISTINCT_BASIC_LAND_SUBTYPES`
@@ -19054,7 +19059,7 @@ forbids `DynamicAmount.X` in card definitions.
   of black mana symbols in the mana costs of cards in your graveyard". Same counting rule as the
   graveyard-total costs and `ColoredManaSymbolsAtLeast`: only mana costs, hybrid and Phyrexian pips
   count for their colour(s), generic and `{X}` count for none. Chroma over permanents you control is
-  `DevotionTo`.
+  the same `measure` on `AggregateBattlefield` (below).
 - `CountPermanentsOfType(player, subtype)` — count by creature type.
 - `CountCreaturesYouControl` — shorthand for "your creatures".
 
