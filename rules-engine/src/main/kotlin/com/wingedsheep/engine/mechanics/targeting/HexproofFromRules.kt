@@ -56,7 +56,7 @@ object HexproofFromRules {
         is ProtectionScope.ChosenCardType,
         is ProtectionScope.ChosenSubtype,
         is ProtectionScope.ChosenCardName,
-        is ProtectionScope.ManaValueOtherThan,
+        is ProtectionScope.ManaValue,
         ProtectionScope.Everything,
         ProtectionScope.EachOpponent -> emptySet()
     }

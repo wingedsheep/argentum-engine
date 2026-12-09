@@ -7196,7 +7196,8 @@
                 "ability": {
                     "type": "GrantProtectionFromToGroup",
                     "scope": {
-                        "type": "ProtectionScope.ManaValueOtherThan",
+                        "type": "ProtectionScope.ManaValue",
+                        "comparison": "NEQ",
                         "value": 2
                     },
                     "filter": {
@@ -7215,7 +7216,8 @@
                 "ability": {
                     "type": "GrantProtectionFromToGroup",
                     "scope": {
-                        "type": "ProtectionScope.ManaValueOtherThan",
+                        "type": "ProtectionScope.ManaValue",
+                        "comparison": "NEQ",
                         "value": 3
                     },
                     "filter": {
@@ -7234,7 +7236,8 @@
                 "ability": {
                     "type": "GrantProtectionFromToGroup",
                     "scope": {
-                        "type": "ProtectionScope.ManaValueOtherThan",
+                        "type": "ProtectionScope.ManaValue",
+                        "comparison": "NEQ",
                         "value": 4
                     },
                     "filter": {

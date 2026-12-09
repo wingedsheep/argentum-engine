@@ -11937,7 +11937,7 @@ staticAbility {
   protection leg — targeting, damage, enchanting/equipping, blocking — honours it with no extra wiring.
   Accepts `Colors`, `Multicolored`, `Subtype`, `Supertype`, `EachOpponent`, `ChosenCardType`, and the source kinds
   (`Spells`, `PermanentsCastThisTurn`, `RingBearers`, `ActivatedAbilities`, `TriggeredAbilities`) and
-  `ManaValueParity`, `ManaValueOtherThan`; `NonColor`, `Monocolored` and `Everything` (no keyword) and `Color` / `CardType` (one spelling per
+  `ManaValueParity`, `ManaValue`; `NonColor`, `Monocolored` and `Everything` (no keyword) and `Color` / `CardType` (one spelling per
   concept) are rejected at construction. Lord of
   the Nazgûl: `GrantProtectionFromToGroup(ProtectionScope.RingBearers,
   GroupFilter(GameObjectFilter.Permanent.withSubtype("Wraith").youControl()))`. A single color or card type
@@ -15934,14 +15934,17 @@ MacCready, Lamplight Mayor (granted).
   with options "odd"/"even" plus one `SourceChosenModeIs(parity.displayName)`-gated
   `GrantProtectionFromToGroup(ManaValueParity(parity), GroupFilter.source())` per parity (Ashling's Prerogative's
   shape).
-- `ProtectionScope.ManaValueOtherThan(value)` — "protection from each mana value other than N": every mana value but
-  [value], enforced on the same legs as `ManaValueParity` (projected `PROTECTION_FROM_MANAVALUE_OTHER_THAN_<N>`, matched
-  against the source's mana value in `SourceKindProtection`; an X spell counts its announced X, an unannounced X and a
-  source with no mana value match nothing). Granted statics only — `GrantProtectionFromToGroup` and player protection
-  (`GrantProtectionToController`); a printed `KeywordAbility.Protection` and every hexproof spelling reject it, since the
-  only card that says it hangs it off a choice. Haktos the Unscarred: `EntersWithChoice(ChoiceType.NUMBER, minValue = 2,
-  maxValue = 4, atRandom = true)` plus one `Conditions.CastChoiceIs(ChoiceSlot.CHOSEN_NUMBER, "n")`-gated
-  `GrantProtectionFromToGroup(ManaValueOtherThan(n), GroupFilter.source())` per number.
+- `ProtectionScope.ManaValue(comparison, value)` — "protection from mana value N or greater" (`GTE`), "… N or less"
+  (`LTE`), "… other than N" (`NEQ`), and the strict/equal comparisons: every mana value [comparison] [value] (a
+  `ComparisonOperator`), enforced on the same legs as `ManaValueParity` (projected `PROTECTION_FROM_MANAVALUE_<OP>_<N>`,
+  matched against the source's mana value in `SourceKindProtection`; an X spell counts its announced X, an unannounced
+  X and a source with no mana value match nothing; non-copy tokens and face-down permanents have mana value 0). Printed
+  (`KeywordAbility.Protection` — Mistmeadow Skulk's "protection from mana value 3 or greater" is
+  `keywordAbility(KeywordAbility.Protection(ProtectionScope.ManaValue(ComparisonOperator.GTE, 3)))`), granted
+  (`GrantProtectionFromToGroup`) or player protection (`GrantProtectionToController`); every hexproof spelling rejects
+  it. Haktos the Unscarred: `EntersWithChoice(ChoiceType.NUMBER, minValue = 2, maxValue = 4, atRandom = true)` plus one
+  `Conditions.CastChoiceIs(ChoiceSlot.CHOSEN_NUMBER, "n")`-gated
+  `GrantProtectionFromToGroup(ManaValue(ComparisonOperator.NEQ, n), GroupFilter.source())` per number.
 - `Protection(ProtectionScope.Supertype("Legendary", cardType = "Creature"))` / `KeywordAbility.protectionFromSupertype("Legendary", "Creature")` — protection from a supertype, optionally narrowed to a card type: "protection from legendary creatures" (Tsabo Tavoc) doesn't stop a legendary artifact or land.
 - `Protection(ProtectionScope.Subtype("God", cardType = "Creature"))` / `KeywordAbility.protectionFromSubtype("God", "Creature")` — "protection from God creatures" (Sigrid, God-Favored): a subtype narrowed to a card type, so a Theros God that isn't currently a creature doesn't match. Without `cardType` it's the plain "protection from Goblins".
 - `ProtectionScope.Subtype(subtype, cardType, negated = true)` — the subtype's complement on the same axis, as `NonColor` is to `Color`: "protection from non-Human creatures" is `Subtype("Human", "Creature", negated = true)` — every creature lacking the Human type matches, so a Changeling creature doesn't. Projected as `PROTECTION_FROM_SUBTYPE_!HUMAN@CREATURE` and enforced by the same type-quality matcher as the plain subtype (damage, attaching, blocking, targeting, player protection). One-shot grants use `Effects.GrantProtectionFromSubtype(..., negated = true)`.

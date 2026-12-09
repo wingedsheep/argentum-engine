@@ -290,21 +290,49 @@ sealed interface ProtectionScope {
     data class ManaValueParity(val parity: Parity) : ProtectionScope
 
     /**
-     * From each mana value other than [value] — "protection from each mana value other than the
-     * chosen number" (Haktos the Unscarred, with one conditional grant per number it can choose).
-     * Covers every leg of protection exactly as [ManaValueParity] does (CR 702.16b–f): a spell's
-     * {X} counts as the number chosen for it (CR 202.3e), and tokens that aren't copies and
-     * face-down permanents have mana value 0, so they match unless [value] is 0. A source with no
-     * mana value at all — an emblem — never matches.
+     * From each mana value that compares to [value] by [comparison] — "protection from mana value 3
+     * or greater" (Mistmeadow Skulk) is `ManaValue(GTE, 3)`; "protection from each mana value other
+     * than the chosen number" (Haktos the Unscarred, one conditional grant per number) is
+     * `ManaValue(NEQ, n)`. Covers every leg of protection exactly as [ManaValueParity] does (CR
+     * 702.16b–f): a spell's {X} counts as the number chosen for it (CR 202.3e), and tokens that
+     * aren't copies and face-down permanents have mana value 0. A source with no mana value at all
+     * — an emblem — never matches.
      *
-     * Its own type rather than an axis on [ManaValueParity]: a parity names half of all mana
-     * values, this names all but one, and neither is a type-line word ([CardType], [Subtype]).
-     * Granted statics only — `GrantProtectionFromToGroup` and `GrantProtectionToController`; a
-     * printed [KeywordAbility.Protection] and every hexproof spelling reject it.
+     * Its own type rather than an axis on [ManaValueParity]: a parity is not a threshold, and
+     * neither is a type-line word ([CardType], [Subtype]). Printed ([KeywordAbility.Protection])
+     * or granted (`GrantProtectionFromToGroup`, `GrantProtectionToController`); every hexproof
+     * spelling rejects it.
      */
-    @SerialName("ProtectionScope.ManaValueOtherThan")
+    @SerialName("ProtectionScope.ManaValue")
     @Serializable
-    data class ManaValueOtherThan(val value: Int) : ProtectionScope
+    data class ManaValue(
+        val comparison: com.wingedsheep.sdk.scripting.conditions.ComparisonOperator,
+        val value: Int
+    ) : ProtectionScope {
+        init {
+            require(value >= 0) { "ProtectionScope.ManaValue needs a non-negative value, not $value" }
+        }
+
+        /** Whether a source of mana value [manaValue] has this quality. */
+        fun matches(manaValue: Int): Boolean = when (comparison) {
+            com.wingedsheep.sdk.scripting.conditions.ComparisonOperator.LT -> manaValue < value
+            com.wingedsheep.sdk.scripting.conditions.ComparisonOperator.LTE -> manaValue <= value
+            com.wingedsheep.sdk.scripting.conditions.ComparisonOperator.EQ -> manaValue == value
+            com.wingedsheep.sdk.scripting.conditions.ComparisonOperator.NEQ -> manaValue != value
+            com.wingedsheep.sdk.scripting.conditions.ComparisonOperator.GT -> manaValue > value
+            com.wingedsheep.sdk.scripting.conditions.ComparisonOperator.GTE -> manaValue >= value
+        }
+
+        /** The quality as rules text after "from" — "mana value 3 or greater", "each mana value other than 2". */
+        fun describe(): String = when (comparison) {
+            com.wingedsheep.sdk.scripting.conditions.ComparisonOperator.LT -> "mana value less than $value"
+            com.wingedsheep.sdk.scripting.conditions.ComparisonOperator.LTE -> "mana value $value or less"
+            com.wingedsheep.sdk.scripting.conditions.ComparisonOperator.EQ -> "mana value $value"
+            com.wingedsheep.sdk.scripting.conditions.ComparisonOperator.NEQ -> "each mana value other than $value"
+            com.wingedsheep.sdk.scripting.conditions.ComparisonOperator.GT -> "mana value greater than $value"
+            com.wingedsheep.sdk.scripting.conditions.ComparisonOperator.GTE -> "mana value $value or greater"
+        }
+    }
 }
 
 /** Odd or even — "choose odd or even. (Zero is even.)" */

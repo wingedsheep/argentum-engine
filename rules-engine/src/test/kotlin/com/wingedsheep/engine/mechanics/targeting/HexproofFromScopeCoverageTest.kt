@@ -43,7 +43,7 @@ class HexproofFromScopeCoverageTest : FunSpec({
         ProtectionScope.ChosenSubtype(),
         ProtectionScope.ChosenCardName(),
         ProtectionScope.ManaValueParity(com.wingedsheep.sdk.scripting.Parity.ODD),
-        ProtectionScope.ManaValueOtherThan(3),
+        ProtectionScope.ManaValue(com.wingedsheep.sdk.scripting.conditions.ComparisonOperator.NEQ, 3),
     )
 
     // A granting permanent that chose "Instant" and "Goblin" as it entered — what a source-bound scope reads.

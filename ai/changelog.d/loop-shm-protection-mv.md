@@ -1,0 +1,1 @@
+- #TBD The AI now values a creature's protection on the board from its scoped keyword (protection from black, from mana value 3 or greater …), where before only the bare PROTECTION badge counted and every printed or granted protection was priced as no shield at all

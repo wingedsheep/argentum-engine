@@ -13,6 +13,7 @@ import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Parity
 import com.wingedsheep.sdk.scripting.ProtectionScope
+import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import kotlinx.serialization.Serializable
 import com.wingedsheep.engine.state.components.stack.EntitySnapshot
 
@@ -67,25 +68,35 @@ object SourceKindProtection {
 
     fun hexproofKeyword(kind: SourceKind): String = "HEXPROOF_FROM_SOURCEKIND_${kind.name}"
 
-    private const val MANA_VALUE_OTHER_THAN_PREFIX = "PROTECTION_FROM_MANAVALUE_OTHER_THAN_"
+    private const val MANA_VALUE_PREFIX = "PROTECTION_FROM_MANAVALUE_"
 
     /**
-     * The projected keyword for "protection from each mana value other than [value]"
-     * ([ProtectionScope.ManaValueOtherThan]). Not a [SourceKind]: it names all mana values but
-     * one, so it is matched against the source's mana value rather than looked up by kind.
+     * The projected keyword for "protection from mana value <comparison> <value>"
+     * ([ProtectionScope.ManaValue]) — `PROTECTION_FROM_MANAVALUE_GTE_3`, `PROTECTION_FROM_MANAVALUE_NEQ_2`.
+     * Not a [SourceKind]: a threshold names an open-ended set of mana values, so it is matched
+     * against the source's mana value rather than looked up by kind.
      */
-    fun manaValueOtherThanKeyword(value: Int): String = MANA_VALUE_OTHER_THAN_PREFIX + value
+    fun manaValueKeyword(scope: ProtectionScope.ManaValue): String =
+        "$MANA_VALUE_PREFIX${scope.comparison.name}_${scope.value}"
+
+    /** Parses a [manaValueKeyword] back into its scope, or null for any other keyword. */
+    private fun manaValueScope(keyword: String): ProtectionScope.ManaValue? {
+        if (!keyword.startsWith(MANA_VALUE_PREFIX)) return null
+        val parts = keyword.substring(MANA_VALUE_PREFIX.length).split('_')
+        if (parts.size != 2) return null
+        val op = ComparisonOperator.entries.firstOrNull { it.name == parts[0] } ?: return null
+        val value = parts[1].toIntOrNull() ?: return null
+        return ProtectionScope.ManaValue(op, value)
+    }
 
     /**
-     * True when [protectedId] has protection from each mana value other than some number that
-     * [manaValue] isn't. A source with no mana value (an emblem, or a spell whose {X} is still
-     * unchosen) matches nothing.
+     * True when [protectedId] has a mana-value protection that [manaValue] matches. A source with
+     * no mana value (an emblem, or a spell whose {X} is still unchosen) matches nothing.
      */
     private fun protectedFromManaValue(state: GameState, protectedId: EntityId, manaValue: Int?): Boolean {
         if (manaValue == null) return false
         return state.projectedState.getKeywords(protectedId).any { keyword ->
-            keyword.startsWith(MANA_VALUE_OTHER_THAN_PREFIX) &&
-                keyword.substring(MANA_VALUE_OTHER_THAN_PREFIX.length).toIntOrNull()?.let { it != manaValue } == true
+            manaValueScope(keyword)?.matches(manaValue) == true
         }
     }
 

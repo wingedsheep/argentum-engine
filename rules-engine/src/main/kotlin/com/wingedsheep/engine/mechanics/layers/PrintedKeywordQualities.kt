@@ -25,6 +25,7 @@ internal object PrintedKeywordQualities {
         protection.cardTypes.forEach { into.add("PROTECTION_FROM_CARDTYPE_$it") }
         protection.sourceKinds.forEach { into.add(SourceKindProtection.protectionKeyword(it)) }
         if (protection.multicolored) into.add(ColorProtection.PROTECTION_FROM_MULTICOLORED)
+        protection.manaValues.forEach { into.add(SourceKindProtection.manaValueKeyword(it)) }
     }
 
     fun hexproofFroms(container: ComponentContainer, into: MutableCollection<String>) {

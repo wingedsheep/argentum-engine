@@ -601,6 +601,9 @@ object BoardPresence : BoardFeature {
      */
     internal const val EXALTED_INSTANCE_VALUE = 0.5
 
+    /** The projected spelling of every scoped protection — `PROTECTION_FROM_BLACK`, `PROTECTION_FROM_MANAVALUE_GTE_3`. */
+    internal const val PROTECTION_FROM_PREFIX = "PROTECTION_FROM_"
+
     private fun nonCreatureValue(
         state: GameState,
         projected: ProjectedState,
@@ -1037,7 +1040,9 @@ object BoardPresence : BoardFeature {
         if (Keyword.INDESTRUCTIBLE.name in keywords) value += 3.0
         if (Keyword.HEXPROOF.name in keywords) value += 1.5
         if (Keyword.SHROUD.name in keywords) value += 1.2
-        if (Keyword.PROTECTION.name in keywords) value += 1.0
+        // Protection projects as its scoped `PROTECTION_FROM_<quality>` keyword (white, mana value
+        // 3 or greater, Goblins …), never the bare PROTECTION the client badge shows.
+        if (Keyword.PROTECTION.name in keywords || keywords.any { it.startsWith(PROTECTION_FROM_PREFIX) }) value += 1.0
         // "Can't be the target of non<color> spells or abilities from non<color> sources" (Gaea's
         // Revenge): shroud against every colour but one, colorless included; "… of <color> spells
         // …" (Rebel Informer) shuts out a single colour's removal.
