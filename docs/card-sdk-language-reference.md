@@ -6512,6 +6512,9 @@ A resolving nonpermanent spell retains its stack instance through serialized eff
   `CardSource.TappedAsCost`** (§ dynamic values), which is the *value* role reading the same permanents —
   same name, different vocabulary: this one is a target, that one feeds `EntityProperty` reads and
   collection gathers.
+  A value read (`DynamicAmounts.powerOf(EffectTarget.TappedAsCost())`) is live while the permanent is on
+  the battlefield and, once it has left, uses its last-known information (CR 608.2h) — the snapshot
+  re-stamped at its departure, so a pump between the tap and the removal counts (Impelled Giant, EVE).
 - `EffectTarget.ExiledAsCost(index = 0)` — an object **exiled to pay this activation's cost**, read
   from `EffectContext.exiledAsCostCards`; the exile counterpart of `SacrificedAsCost`. A permanent exiled
   from the battlefield is read through the last-known snapshot its departure captured
