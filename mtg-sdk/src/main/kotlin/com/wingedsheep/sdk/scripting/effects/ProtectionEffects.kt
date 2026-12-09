@@ -34,15 +34,34 @@ data class ChooseColorThenEffect(
      * choice, so at least one color is always picked). The whole set reaches [then] as
      * `EffectContext.chosenColors`; `chosenColor` carries one of them for single-color atoms.
      */
-    val maxColors: Int = 1
+    val maxColors: Int = 1,
+    /**
+     * Who picks the color. [Chooser.Controller] (the default) is the ordinary "of your choice";
+     * [Chooser.ControllerOfTarget] is "of its controller's choice" (Pale Wayfarer: "Target creature
+     * gains protection from the color of its controller's choice") — the target creature's
+     * controller decides, which may be an opponent of the ability's controller. Any [Chooser] works; the engine resolves it the way every
+     * chooser-carrying effect does ([Chooser.Opponent] asks the controller which opponent decides
+     * in multiplayer).
+     */
+    val chooser: Chooser = Chooser.Controller
 ) : Effect {
     init {
         require(maxColors >= 1) { "ChooseColorThenEffect.maxColors must be at least 1" }
     }
 
-    override val description: String =
-        if (maxColors > 1) "Choose one or more colors. ${then.description}"
-        else "Choose a color. ${then.description}"
+    override val description: String = buildString {
+        append(
+            when (chooser) {
+                Chooser.Controller -> "Choose"
+                Chooser.ControllerOfTarget -> "Its controller chooses"
+                Chooser.Opponent -> "An opponent chooses"
+                Chooser.TargetPlayer -> "Target player chooses"
+                else -> "${chooser.name} chooses"
+            }
+        )
+        append(if (maxColors > 1) " one or more colors. " else " a color. ")
+        append(then.description)
+    }
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newThen = then.applyTextReplacement(replacer)

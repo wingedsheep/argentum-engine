@@ -798,7 +798,7 @@ Families:
 - `ChooseActionEffect(choices: List<EffectChoice>, player: EffectTarget)` — Present a player with labeled options and execute the chosen effect.
 - `ChooseCardTypeForSourceEffect(allowedCardTypes: List<String>?, lookAtOpponentHand: Boolean, slot: ChoiceSlot, prompt: String)` — The controller chooses a card type (CR 205.2a); the choice is written durably onto the source entity's cast-choices bag under com.wingedsheep.sdk.scripting.ChoiceSlot.CARD_TYPE, where a static abil…
 - `ChooseColorForTargetEffect(target: EffectTarget, prompt: String)` — Choose a color and store that choice on a target permanent.
-- `ChooseColorThenEffect(then: Effect, prompt: String, maxColors: Int)` — Choose a color, then run then with the chosen color exposed on the com.wingedsheep.sdk.scripting.targets.EffectTarget context.
+- `ChooseColorThenEffect(then: Effect, prompt: String, maxColors: Int, chooser: Chooser)` — Choose a color, then run then with the chosen color exposed on the com.wingedsheep.sdk.scripting.targets.EffectTarget context.
 - `ChooseCreatureTypeEffect` — Reveal cards from the top of a player's library until a card matching the filter is found.
 - `ChooseNumberForSourceEffect(minValue: Int, maxValue: Int, slot: ChoiceSlot, prompt: String)` — "Choose a number between minValue and maxValue" and store it **durably on the source permanent** in its cast-choices bag under slot, replacing any prior value for that slot.
 - `ChooseNumberThenEffect(then: Effect, minValue: Int, maxValue: DynamicAmount, prompt: String, random: Boolean)` — "Choose a number, then effect." The controller is prompted for an integer in [minValue, maxValue] (or, with random, the engine picks one); the chosen number is stamped onto the effect context (as t…

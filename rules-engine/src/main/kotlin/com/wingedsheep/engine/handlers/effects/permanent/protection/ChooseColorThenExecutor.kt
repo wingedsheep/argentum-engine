@@ -5,6 +5,7 @@ import com.wingedsheep.engine.core.DecisionPhase
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.DecisionHandler
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.effects.ChooserResolution
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -32,8 +33,20 @@ class ChooseColorThenExecutor(
     ): EffectResult {
         val sourceName = context.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name } ?: "Unknown"
 
+        // "Of its controller's choice" (Pale Wayfarer) hands the pick to another player; the
+        // resolving ability's own context is untouched, so `then` still runs as its controller's.
+        val chooserId = when (val outcome = ChooserResolution.resolve(state, effect.chooser, context)) {
+            is ChooserResolution.Outcome.Resolved -> outcome.playerId
+            is ChooserResolution.Outcome.NeedsOpponentPick -> return ChooserResolution.pauseForOpponentPick(
+                state, outcome.opponents, effect, context,
+                prompt = "Choose which opponent chooses a color"
+            )
+            is ChooserResolution.Outcome.Unresolvable ->
+                return EffectResult.error(state, "ChooseColorThen chooser: ${outcome.reason}")
+        }
+
         val continuation = ChooseColorThenContinuation(
-            controllerId = context.controllerId,
+            controllerId = chooserId,
             sourceId = context.sourceId,
             sourceName = sourceName,
             then = effect.then,
@@ -42,7 +55,7 @@ class ChooseColorThenExecutor(
 
         val decisionResult = decisionHandler.createColorDecision(
             state = state,
-            playerId = context.controllerId,
+            playerId = chooserId,
             sourceId = context.sourceId,
             sourceName = sourceName,
             prompt = effect.prompt,
