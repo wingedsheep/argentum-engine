@@ -664,6 +664,12 @@ value class CounterType(val name: String) {
         val PRESSURE = CounterType("PRESSURE")
 
         /**
+         * Tower counter (EVE — Helix Pinnacle). Passive tally with no rule of its own: `{X}` adds X of
+         * them, and an intervening-if upkeep trigger wins the game at 100 or more.
+         */
+        val TOWER = CounterType("TOWER")
+
+        /**
          * Age counter (CR 702.24, cumulative upkeep). Each upkeep the cumulative upkeep trigger puts one on
          * its permanent and then charges the upkeep cost once per age counter; the counter itself has no
          * rule of its own (CR 702.24b: the counters aren't tied to any one instance of the ability).
@@ -1198,6 +1204,7 @@ value class CounterType(val name: String) {
             HUNGER,
             PETRIFICATION,
             PRESSURE,
+            TOWER,
             AGE,
             SLIME,
             OIL,
