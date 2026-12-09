@@ -1702,12 +1702,12 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
                     append(pluralize(filter.description))
                 }
                 Aggregation.MAX -> {
-                    append("the greatest ${property?.description ?: "value"} among ")
+                    append("the greatest ${measure?.unitLabel ?: property?.description ?: "value"} among ")
                     if (excludeSelf || excludeTriggeringEntity) append("other ")
                     append(pluralize(filter.description))
                 }
                 Aggregation.MIN -> {
-                    append("the least ${property?.description ?: "value"} among ")
+                    append("the least ${measure?.unitLabel ?: property?.description ?: "value"} among ")
                     if (excludeSelf || excludeTriggeringEntity) append("other ")
                     append(pluralize(filter.description))
                 }

@@ -18954,7 +18954,8 @@ forbids `DynamicAmount.X` in card definitions.
   you control" (Primalcrux, Outrage Shaman) — is `SUM` over `CardMeasure.ColoredManaSymbols(colors)`,
   facade `DynamicAmounts.battlefield(Player.You).sumManaSymbols(Color.GREEN)`. It reads projected
   control and skips phased-out permanents like every battlefield aggregate; a face-down permanent
-  weighs 0 (CR 708.2a). Not `DevotionTo`: chroma takes no devotion bonus (Altar of the Pantheon). `aggregation` defaults to `COUNT`; other modes: `MAX`/`MIN`/`SUM` over a
+  weighs 0 (CR 708.2a). Not `DevotionTo`: chroma takes no devotion bonus (Altar of the Pantheon).
+  `aggregation` defaults to `COUNT`; other modes: `MAX`/`MIN`/`SUM` over a
   `property` (`POWER`/`TOUGHNESS`/`MANA_VALUE`), and the distinct-set counters
   `DISTINCT_TYPES`, `DISTINCT_PERMANENT_TYPES`, `DISTINCT_COLORS`, `DISTINCT_COLOR_PAIRS`,
   `DISTINCT_NAMES`, `DISTINCT_MANA_COSTS` (see `AggregateZone` below), `DISTINCT_BASIC_LAND_SUBTYPES`
