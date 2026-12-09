@@ -1,0 +1,1 @@
+- #5122 The draft AI reads a hybrid Aura's "as long as enchanted creature is <colour>" buff (Clout of the Dominus, Edge of the Divinity, Helm of the Ghastlord) as asking for the deck's creatures of that colour

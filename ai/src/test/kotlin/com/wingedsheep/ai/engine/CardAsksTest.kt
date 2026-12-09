@@ -153,4 +153,12 @@ class CardAsksTest : FunSpec({
             }
         }
     }
+
+    test("an Aura buffing a host of one colour asks for the deck's creatures of that colour") {
+        // Clout of the Dominus: "as long as enchanted creature is blue … as long as it is red …".
+        withClue("asks ${read("Clout of the Dominus").asks}") {
+            answers("Clout of the Dominus", "Merrow Wavebreakers") shouldBe true
+            answers("Clout of the Dominus", "Grizzly Bears") shouldBe false
+        }
+    }
 })
