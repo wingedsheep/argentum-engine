@@ -1121,6 +1121,7 @@ Ashling's Command
 Ashling's Prerogative
 Ashling, Flame Dancer
 Ashling, Rekindled
+Ashling, the Extinguisher
 Ashmouth Hound
 Ashnod's Altar
 Ashnod's Battle Gear
@@ -2925,6 +2926,7 @@ Candlestick
 Candletrap
 Candy Grapple
 Candy Trail
+Canker Abomination
 Cankerbloom
 Cankerous Thirst
 Canonized in Blood
@@ -3127,6 +3129,7 @@ Caught in the Brights
 Caught in the Crossfire
 Cauldron Dance
 Cauldron Familiar
+Cauldron Haze
 Cauldron of Essence
 Cauldron's Gift
 Caustic Bronco
@@ -3345,6 +3348,7 @@ Chaos Spewer
 Chaos Wand
 Chaos Warp
 Chaoslace
+Chaotic Backlash
 Chaotic Strike
 Chaotic Transformation
 Chapel Geist
@@ -4148,6 +4152,7 @@ Crack Open
 Crackdown Construct
 Cracked Skull
 Crackle with Power
+Crackleburr
 Crackling Cyclops
 Crackling Doom
 Crackling Drake
@@ -5056,6 +5061,7 @@ Desecrated Tomb
 Desecration Demon	intent: AnyPlayerMayPayEffect
 Desecration Elemental
 Desecration Plague
+Desecrator Hag
 Desert
 Desert Cerodon
 Desert Drake
@@ -5441,6 +5447,7 @@ Doomed Dissenter
 Doomed Necromancer
 Doomed Traveler
 Doomfall
+Doomgape
 Doomsday
 Doomsday Excruciator	intent: ForEach>Pipeline(TopOfLibrary→exile)
 Doomskar
@@ -6353,6 +6360,7 @@ Endbringer
 Endemic Plague
 Endless Cockroaches
 Endless Detour
+Endless Horizons
 Endless Obedience
 Endless One
 Endless Ranks of the Dead
@@ -6616,6 +6624,7 @@ Everflowing Chalice
 Everglove Courier
 Evernight Shade
 Everquill Phoenix
+Evershrike
 Evershrike's Gift
 Everything Pizza
 Evidence Examiner	intent: CollectEvidenceEffect
@@ -7191,6 +7200,7 @@ Fight to the Death
 Fight with Fire
 Fighter Class
 Fighting Drake
+Figure of Destiny
 Figure of Fable
 Filigree Angel
 Filigree Attendant
@@ -8322,6 +8332,7 @@ Glaive of the Guildpact
 Glamdring
 Glamdring, Foe-hammer
 Glamer Gifter
+Glamerdye
 Glamermite
 Glamorous Outlaw
 Glarb, Calamity's Augur
@@ -8867,6 +8878,7 @@ Graypelt Refuge
 Grayscaled Gharial
 Grazilaxx, Illithid Scholar
 Grazing Gladehart
+Grazing Kelpie
 Grazing Whiptail
 Greasefang, Okiba Boss
 Greasewrench Goblin
@@ -12962,6 +12974,7 @@ Merfolk of the Pearl Trident
 Meria's Outrider
 Meria, Scholar of Antiquity
 Meriadoc Brandybuck
+Merrow Bonegnawer
 Merrow Commerce
 Merrow Grimeblotter
 Merrow Harbinger
@@ -13221,6 +13234,7 @@ Mirror Image
 Mirror March
 Mirror Mockery
 Mirror Room // Fractured Realm
+Mirror Sheen
 Mirror Shield
 Mirror Universe
 Mirror Universe Intrusion
