@@ -4215,6 +4215,66 @@
     }
 }
 
+// Pale Wayfarer
+{
+    "name": "Pale Wayfarer",
+    "manaCost": "{5}{W}{W}",
+    "typeLine": "Creature — Spirit Giant",
+    "oracleText": "{2}{W}{W}, {Q}: Target creature gains protection from the color of its controller's choice until end of turn. ({Q} is the untap symbol.)",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Pale Wayfarer:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}{W}{W}"
+                            }
+                        },
+                        "CostUntap"
+                    ]
+                },
+                "effect": {
+                    "type": "ChooseColorThen",
+                    "then": {
+                        "type": "GrantProtectionFromChosenColor",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "chooser": "ControllerOfTarget"
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{2}{W}{W}, {Q}: Target creature gains protection from the color of its controller's choice until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "17",
+        "rarity": "UNCOMMON",
+        "artist": "Heather Hudson",
+        "flavorText": "As it wandered Shadowmoor, it did not remember its crime—only its shame.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/8/f852508e-7087-42e1-ad9b-c84708e92de7.jpg?1783942766"
+    }
+}
+
 // Parapet Watchers
 {
     "name": "Parapet Watchers",

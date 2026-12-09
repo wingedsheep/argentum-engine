@@ -385,7 +385,7 @@ object Effects {
         amount: DynamicAmount,
         among: CollectionSlot,
         damageSource: EffectTarget,
-        chooser: com.wingedsheep.sdk.scripting.effects.Chooser = com.wingedsheep.sdk.scripting.effects.Chooser.Controller
+        chooser: Chooser = Chooser.Controller
     ): Effect = com.wingedsheep.sdk.scripting.effects.DistributeDamageAmongCollectionEffect(
         amount = amount,
         collectionName = among.key,
@@ -4377,11 +4377,14 @@ object Effects {
      * context. Atomic effects under [then] (e.g. [GrantHexproofFromChosenColor],
      * [GrantCantBeBlockedByChosenColor]) read the color and apply per-color
      * modifications. Compose with [Composite] for multi-grant cards (e.g. Skrelv).
+     * [chooser] names who picks — `Chooser.ControllerOfTarget` for "of its controller's
+     * choice" (Pale Wayfarer).
      */
     fun ChooseColorThen(
         then: Effect,
-        prompt: String = "Choose a color"
-    ): Effect = ChooseColorThenEffect(then, prompt)
+        prompt: String = "Choose a color",
+        chooser: Chooser = Chooser.Controller
+    ): Effect = ChooseColorThenEffect(then, prompt, chooser = chooser)
 
     /**
      * Choose **one or more** colors — "the color or colors of your choice" — then run [then] with
