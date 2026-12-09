@@ -277,7 +277,7 @@ Agatha of the Vile Cauldron
 Agatha's Champion
 Agatha's Soul Cauldron
 Ageless Guardian
-Ageless Sentinels	intent: RemoveKeywordEffect
+Ageless Sentinels
 Agency Coroner
 Agency Outfitter
 Agent 13, Sharon Carter
@@ -6054,7 +6054,7 @@ Elder Auntie
 Elder Cathar
 Elder Deep-Fiend
 Elder Gargaroth
-Elder Land Wurm	intent: RemoveKeywordEffect
+Elder Land Wurm
 Elder Mastery
 Elder Owyn Lyons
 Elder Spawn
@@ -9013,7 +9013,7 @@ Growth Cycle
 Growth Spasm
 Growth Spiral
 Growth-Chamber Guardian
-Grozoth	intent: RemoveKeywordEffect
+Grozoth
 Grub's Command
 Grub, Storied Matriarch
 Gruesome Deformity
@@ -12227,6 +12227,7 @@ Loxodon Wayfarer
 Loyal Apprentice
 Loyal Cathar
 Loyal Gryff
+Loyal Gyrfalcon
 Loyal Pegasus
 Loyal Retainers
 Loyal Sentry
@@ -12926,6 +12927,7 @@ Meriadoc Brandybuck
 Merrow Commerce
 Merrow Grimeblotter
 Merrow Harbinger
+Merrow Levitator
 Merrow Reejerey
 Merrow Skyswimmer
 Merrow Wavebreakers
@@ -13923,6 +13925,7 @@ Nethergoyf
 Nethroi, Apex of Death
 Nettle Drone
 Nettle Guard
+Nettle Sentinel
 Nettle Swine
 Nettletooth Djinn
 Nettlevine Blight	polarity: Aura>GrantTriggeredAbility
@@ -14072,6 +14075,7 @@ Ninja of the New Moon
 Ninja's Blades
 Ninja's Kunai
 Ninth Bridge Patrol
+Nip Gwyllion
 Nirkana Assassin
 Nirkana Cutthroat
 Nirkana Revenant
@@ -14118,6 +14122,7 @@ No One Left Behind
 No Way Out
 No Witnesses
 No-Dachi
+Nobilis of War
 Noble Elephant
 Noble Hierarch
 Noble Panther
@@ -14129,6 +14134,8 @@ Noctis, Prince of Lucis
 Nocturnal Hunger
 Nocturnal Raid
 Nog, Ambitious Cadet	intent: GrantStaticAbilityEffect; intent: GrantTriggeredAbilityEffect
+Noggle Bandit
+Noggle Bridgebreaker
 Noggle Robber
 Noggle the Mind
 Nogi, Draco-Zealot
@@ -14189,6 +14196,7 @@ Noxious Newt
 Noxious Revival
 Noxious Toad
 Noyan Dar, Roil Shaper
+Nucklavee
 Nuclear Fallout
 Nuisance Engine
 Nuka-Cola Vending Machine
@@ -14331,6 +14339,7 @@ Octoprophet
 Octopus Form
 Oculus
 Oculus Whelp
+Odious Trow
 Odric's Outrider
 Odric, Blood-Cursed
 Odric, Lunarch Marshal
@@ -14880,6 +14889,7 @@ Patriarch's Bidding
 Patrician Geist
 Patriot, Shield Wielder
 Patrol Hound
+Patrol Signaler
 Patron of the Valiant
 Patron of the Vein
 Patron of the Wild
@@ -16409,6 +16419,7 @@ Refute Destiny
 Regal Bloodlord
 Regal Bunnicorn
 Regal Caracal
+Regal Force
 Regal Imperiosaur
 Regal Leosaur
 Regal Unicorn
@@ -16490,6 +16501,7 @@ Remove Soul
 Renata, Called to the Hunt
 Rend Flesh
 Rend Spirit
+Rendclaw Trow
 Render Inert
 Render Silent
 Render Speechless
@@ -16596,6 +16608,7 @@ Response // Resurgence
 Rest for the Weary
 Rest in Peace
 Restless Anchorage
+Restless Apparition
 Restless Bivouac
 Restless Bloodseeker
 Restless Cottage
@@ -18249,6 +18262,7 @@ Shefet Dunes
 Shefet Monitor
 Shelkin Brownie	polarity: RemoveKeywordEffect
 Shell Shield
+Shell Skulkin
 Shell of the Last Kappa	intent: ExileTargetSpellEffect
 Shelldock Isle	intent: Pipeline(TopOfLibrary→exile|library)
 Shelob's Ambush
@@ -18351,7 +18365,7 @@ Shivan Reef
 Shivan Zombie
 Shizo, Death's Storehouse
 Shoal Kraken
-Shoal Serpent	intent: RemoveKeywordEffect
+Shoal Serpent
 Shock
 Shock Brigade
 Shock Troops
@@ -18918,6 +18932,7 @@ Slinza, the Spiked Stampede
 Slip On the Ring
 Slip Out the Back
 Slip Through Space
+Slippery Bogle
 Slippery Karst
 Slippery Scoundrel
 Slipstream Eel
@@ -18977,6 +18992,7 @@ Smokebraider
 Smokespew Invoker
 Smoky Lounge // Misty Salon
 Smolder Initiate
+Smoldering Butcher
 Smoldering Crater
 Smoldering Efreet
 Smoldering Egg
@@ -19161,6 +19177,7 @@ Soul Seizer
 Soul Separator
 Soul Shatter
 Soul Shred
+Soul Snuffers
 Soul Stair Expedition
 Soul Summons
 Soul Swallower
@@ -19627,6 +19644,7 @@ Stain the Mind
 Stalactite Dagger
 Stalactite Stalker
 Stalked Researcher
+Stalker Hag
 Stalking Assassin
 Stalking Bloodsucker
 Stalking Drone
@@ -19792,6 +19810,7 @@ Steward of the Harvest
 Sticky Fingers
 Stickytongue Sentinel
 Stifle
+Stillmoon Cavalier
 Stillness in Motion
 Stiltzkin, Moogle Merchant	polarity: DrawCardsEffect
 Stimulus Package
@@ -19973,6 +19992,7 @@ Stratus Walk
 Straw Soldiers
 Stray from History
 Streaking Oilgorger
+Stream Hopper
 Stream of Acid
 Stream of Life
 Streambed Aquitects	intent: SetLandTypeEffect
@@ -20316,6 +20336,7 @@ Susurian Dirgecraft
 Susurian Voidborn
 Sutina, Speaker of the Tajuru
 Suture Priest
+Suture Spirit
 Sutured Ghoul
 Suurok-Class Science Vessel
 Suus Mahna Practitioner
@@ -20563,6 +20584,7 @@ Tall as a Beanstalk
 Talon Sliver
 Talon Trooper
 Talon of Pain
+Talonrend
 Talons of Falkenrath
 Talons of Wildwood
 Talrand's Invocation
@@ -21484,7 +21506,7 @@ Tidehollow Strix
 Tidepool Turtle
 Tideshaper Mystic	intent: SetLandTypeEffect
 Tidespout Tyrant
-Tidewater Minion	intent: RemoveKeywordEffect
+Tidewater Minion
 Tidings
 Tidings of War
 Tidus, Blitzball Star
@@ -21682,7 +21704,7 @@ Tormentor Exarch
 Tormentor's Helm
 Tormentor's Trident
 Tormod's Crypt
-Torpid Moloch	intent: RemoveKeywordEffect
+Torpid Moloch
 Torpor Dust
 Torpor Orb
 Torrent Elemental
@@ -21813,6 +21835,7 @@ Transpose
 Trap Digger	intent: AddCountersEffect; polarity: AddCountersEffect
 Trap Essence	polarity: AddCountersEffect; polarity: CounterEffect
 Trapfinder's Trick
+Trapjaw Kelpie
 Trapjaw Tyrant
 Trapmaker's Snare
 Trapped in the Screen
@@ -22068,6 +22091,7 @@ Twinblade Assassins
 Twinblade Blessing
 Twinblade Geist
 Twinblade Paladin
+Twinblade Slasher
 Twincast
 Twinferno
 Twinflame
@@ -22334,6 +22358,7 @@ Unliving Legionnaire
 Unlucky Cabbage Merchant
 Unlucky Drop
 Unlucky Witness
+Unmake
 Unmake the Graves
 Unmoored Ego
 Unnatural Aggression
@@ -23791,11 +23816,12 @@ Wisecrack
 Wish	intent: GrantMayPlayFromExileEffect; intent: Pipeline(sideboard→?)
 Wishclaw Talisman
 Wishcoin Crab
-Wishful Merfolk	intent: RemoveKeywordEffect
+Wishful Merfolk
 Wishing Well
 Wispdrinker Vampire
 Wispmare
 Wispweaver Angel
+Wistful Selkie
 Wistfulness
 Wit's End
 Witch Enchanter
