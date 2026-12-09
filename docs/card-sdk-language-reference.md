@@ -2146,12 +2146,15 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
 - `WinGame(target, message?)` — target wins the game.
 - `GameIsDraw()` — "the game is a draw" (CR 104.4c, Divine Intervention). Ends the game at once with
   no winner; nobody loses, so "can't lose the game" / "can't win the game" grants don't stop it.
-- `TakeExtraTurn(target, loseAtEndStep?, powerUpAbilitiesCantBeActivated?, damageCantBePrevented?)` — target takes an extra turn after this
+- `TakeExtraTurn(target, loseAtEndStep?, powerUpAbilitiesCantBeActivated?, damageCantBePrevented?, skipUntapStep?)` — target takes an extra turn after this
   one (Time Walk, Lost Isle Calling). Set `loseAtEndStep = true` for "...you lose the game at the beginning of that
   turn's end step" (Last Chance, Final Fortune). Set `powerUpAbilitiesCantBeActivated = true` for "During that turn,
   power-up abilities can't be activated" (Kang the Conqueror) — a global lockout on every player's power-up abilities
   (§ Power-up, CR 702.193) for the extra turn only, on every permanent, that outlives its source. Set
-  `damageCantBePrevented = true` for "During that turn, damage can't be prevented" (Alchemist's Gambit). All three
+  `damageCantBePrevented = true` for "During that turn, damage can't be prevented" (Alchemist's Gambit). Set
+  `skipUntapStep = true` for "Skip the untap step of that turn" (Savor the Moment): that turn's untap step is skipped
+  as a standing skip for the whole active team (nothing phases in or untaps, "until your next untap step" effects
+  wait), and a pending "skip your next untap step" (Shisato) is not used up by it (CR 614.10a). All four
   riders are scoped to the extra turn *this* effect creates: they ride on the pending extra turn (`PendingExtraTurn`)
   and apply when that turn **begins**, so none applies when the `SkipExtraTurns` replacement (Ugin's Nexus, Trouble in
   Pairs) skips the turn as it would begin; that is why they are parameters here rather than separate effects

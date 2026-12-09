@@ -29,7 +29,9 @@ internal fun skipsUntapStep(
     registry: CardRegistry,
     predicates: PredicateEvaluator,
     player: EntityId,
-): Boolean = hasStandingSkip(state, registry, predicates, player, TurnPart.UNTAP_STEP)
+): Boolean =
+    (state.untapStepSkippedThisTurn && state.activePlayerId?.let { player in state.sharedTurnTeam(it) } == true) ||
+        hasStandingSkip(state, registry, predicates, player, TurnPart.UNTAP_STEP)
 
 /**
  * Whether a standing [SkipStepOrPhase] for [part] applies to [player], whose `player` scope is

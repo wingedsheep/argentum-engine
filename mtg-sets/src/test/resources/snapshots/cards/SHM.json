@@ -5361,6 +5361,27 @@
     }
 }
 
+// Savor the Moment
+{
+    "name": "Savor the Moment",
+    "manaCost": "{1}{U}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "Take an extra turn after this one. Skip the untap step of that turn.",
+    "script": {
+        "spellEffect": {
+            "type": "TakeExtraTurn",
+            "skipUntapStep": true
+        }
+    },
+    "metadata": {
+        "collectorNumber": "50",
+        "rarity": "RARE",
+        "artist": "Warren Mahy",
+        "flavorText": "The merrow took a moment for herself. She never gave it back.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/3/93a0d9ad-31bf-4561-a5b2-f44a12a2c2c2.jpg?1783942758"
+    }
+}
+
 // Scar
 {
     "name": "Scar",

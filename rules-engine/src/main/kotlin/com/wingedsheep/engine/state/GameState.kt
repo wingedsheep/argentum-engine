@@ -338,6 +338,15 @@ data class GameState(
     val damageCantBePreventedThisTurn: Boolean = false,
 
     /**
+     * Whether this turn's untap step is skipped for the whole active team — the "skip the untap step
+     * of that turn" rider of an extra turn (Savor the Moment), set by `TurnManager` as that turn
+     * begins, before its untap step. Read by `skipsUntapStep` as a standing skip for this turn only,
+     * so a pending "skip your next untap step" isn't spent on it (CR 614.10a). Reset to false at
+     * every turn boundary.
+     */
+    val untapStepSkippedThisTurn: Boolean = false,
+
+    /**
      * Whether the current turn began as an extra turn (CR 500.7). Set by `TurnManager` as a turn
      * that spends one of the active player's pending extra turns begins, and reset to false at
      * every turn boundary. Read by [com.wingedsheep.sdk.scripting.conditions.IsExtraTurn].

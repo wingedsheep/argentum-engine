@@ -624,7 +624,8 @@ object Effects {
      * is true, the player loses the game at the beginning of that turn's end step (Last Chance,
      * Final Fortune). When [powerUpAbilitiesCantBeActivated] is true, no player may activate a
      * power-up ability during that turn (Kang the Conqueror). When [damageCantBePrevented] is
-     * true, damage can't be prevented during that turn (Alchemist's Gambit). All three riders are
+     * true, damage can't be prevented during that turn (Alchemist's Gambit). When [skipUntapStep] is
+     * true, that turn's untap step is skipped (Savor the Moment). All four riders are
      * scoped to the extra turn this effect creates and apply when it begins, so none applies when
      * `SkipExtraTurns` (Ugin's Nexus, Trouble in Pairs) skips the extra turn as it would begin.
      */
@@ -633,9 +634,10 @@ object Effects {
         loseAtEndStep: Boolean = false,
         powerUpAbilitiesCantBeActivated: Boolean = false,
         damageCantBePrevented: Boolean = false,
+        skipUntapStep: Boolean = false,
     ): Effect =
         com.wingedsheep.sdk.scripting.effects.TakeExtraTurnEffect(
-            loseAtEndStep, target, powerUpAbilitiesCantBeActivated, damageCantBePrevented
+            loseAtEndStep, target, powerUpAbilitiesCantBeActivated, damageCantBePrevented, skipUntapStep
         )
 
     /**

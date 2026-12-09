@@ -2019,12 +2019,14 @@ data class SpellsCastThisGameComponent(
  *   activated" (Kang the Conqueror) — global, not scoped to the turn's taker.
  * @property damageCantBePrevented "During that turn, damage can't be prevented" (Alchemist's
  *   Gambit) — global too.
+ * @property skipUntapStep "Skip the untap step of that turn" (Savor the Moment).
  */
 @Serializable
 data class PendingExtraTurn(
     val loseAtEndStep: Boolean = false,
     val powerUpAbilitiesCantBeActivated: Boolean = false,
     val damageCantBePrevented: Boolean = false,
+    val skipUntapStep: Boolean = false,
 )
 
 /**

@@ -442,6 +442,11 @@ data class AddAdditionalEndStepsEffect(
  *   Alchemist's Gambit's "Take an extra turn after this one. During that turn, damage can't be
  *   prevented." Like the lockout it is global and bound to the turn, so it is set as that turn
  *   begins and never reaches a later turn if this one is skipped.
+ * @param skipUntapStep If true, the extra turn's untap step is skipped — Savor the Moment's "Take
+ *   an extra turn after this one. Skip the untap step of that turn." Bound to the turn this effect
+ *   creates (not "your next untap step"), so it is applied when that turn begins and acts as a
+ *   standing skip of its untap step: a pending "skip your next untap step" (Shisato) is not used
+ *   up by it and waits for the next untap step that isn't skipped (CR 614.10a).
  */
 @SerialName("TakeExtraTurn")
 @Serializable
@@ -450,9 +455,13 @@ data class TakeExtraTurnEffect(
     val target: EffectTarget = EffectTarget.Controller,
     val powerUpAbilitiesCantBeActivated: Boolean = false,
     val damageCantBePrevented: Boolean = false,
+    val skipUntapStep: Boolean = false,
 ) : Effect {
     override val description: String = buildString {
         append("Take an extra turn after this one")
+        if (skipUntapStep) {
+            append(". Skip the untap step of that turn")
+        }
         if (damageCantBePrevented) {
             append(". During that turn, damage can't be prevented")
         }
