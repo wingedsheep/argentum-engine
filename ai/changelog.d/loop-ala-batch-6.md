@@ -1,0 +1,2 @@
+- #PR The AI reads "return the exiled card to its owner's hand" on a pile that only ever holds an opponent's cards (Tidehollow Sculler, Deep-Cavern Bat) as the release of its entry's discard, never as card advantage for itself
+- #PR The AI reads an activated ability granted to the cards in its own graveyard (Sedris, the Traitor King's and Mishra, Tamer of Mak Fawa's unearth) as what that ability does — recursion — instead of an unrecognised static

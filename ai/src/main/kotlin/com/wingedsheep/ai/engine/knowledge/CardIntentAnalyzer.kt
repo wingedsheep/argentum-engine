@@ -1984,6 +1984,58 @@ object CardIntentAnalyzer {
     }
 
     /**
+     * Whether everything [scripts] exile "with this" is an opponent's card out of a hidden or
+     * graveyard zone — "target opponent reveals their hand … exile that card" (Tidehollow Sculler,
+     * Deep-Cavern Bat, Kitesail Freebooter's pipeline spelling): every pile filler is a pipeline
+     * exile of cards gathered from the hand, library or graveyard of an opponent (a `TargetOpponent`
+     * slot, an opponent, or each opponent). Returning such a pile "to its owner's hand" hands the
+     * opponent their card back — the release that ends the disruption the entry read as, never card
+     * advantage for us. The mirror of [stashesOwnCards]; a pile of our own (Hoarding Dragon's tutor)
+     * answers false, so its return to hand stays a payoff to read.
+     *
+     * Conservative: any other way of filling the pile answers false.
+     */
+    fun stashesOpponentsCards(scripts: List<CardScript>): Boolean {
+        var filled = false
+        for (script in scripts) {
+            if (script.additionalCosts.any { it is AdditionalCost.AnyNumberForCostReduction && it.action == PermanentCostAction.EXILE }) {
+                return false
+            }
+            if (script.replacementEffects.any {
+                    (it is RedirectZoneChange && it.linkToSource) || (it is RedirectZoneChangeWith && it.linkToSource)
+                }
+            ) return false
+            for (slot in EffectWalker.slots(script)) {
+                val leaves = EffectWalker.leaves(slot.effect)
+                fun opponent(player: Player): Boolean = when (player) {
+                    Player.AnOpponent, Player.EachOpponent, Player.TargetOpponent, Player.ChosenOpponent -> true
+                    is Player.BoundVariable -> slot.targets.firstOrNull { it.id == player.name } is TargetOpponent
+                    is Player.ContextPlayer -> slot.targets.getOrNull(player.index) is TargetOpponent
+                    else -> false
+                }
+                val opponentsCards by lazy {
+                    closedCollections(leaves) { source ->
+                        source is CardSource.FromZone && opponent(source.player) &&
+                            source.zone in setOf(Zone.HAND, Zone.LIBRARY, Zone.GRAVEYARD)
+                    }
+                }
+                for (leaf in leaves) {
+                    when {
+                        leaf is MoveCollectionEffect && leaf.linkToSource -> {
+                            if (leaf.from !in opponentsCards) return false
+                            filled = true
+                        }
+                        leaf is MoveToZoneEffect && leaf.linkToSource -> return false
+                        leaf is ExileUntilLeavesEffect -> return false
+                        leaf is ExileTargetSpellEffect && leaf.linkToSource -> return false
+                    }
+                }
+            }
+        }
+        return filled
+    }
+
+    /**
      * "Return all nonland permanent cards from your graveyard to the battlefield" (Return to the
      * Light Realms), "return up to two creature cards from your graveyard to your hand" — a gather
      * from **our own graveyard** whose cards, or the ones picked from among them, are moved onto the
@@ -5155,6 +5207,14 @@ object CardIntentAnalyzer {
         // A mana ability the permanent grants itself ("as long as this creature is renowned, it has
         // '{T}: Add one mana of any color'", Honored Hierarch) is its own mana source, as a printed one is.
         is GrantActivatedAbility -> when {
+            // "Each creature card in your graveyard has unearth {2}{B}" (Sedris, the Traitor King;
+            // Mishra, Tamer of Mak Fawa): the ability lands on our own graveyard cards, so it is ours
+            // to activate from there — read as its effect, the unearth's return reading as recursion.
+            // An opponent's graveyard granted anything is theirs to use, and tags nothing here.
+            static.recipientZone == Zone.GRAVEYARD ->
+                if (static.filter.baseFilter.controllerPredicate == ControllerPredicate.OwnedByYou &&
+                    !static.ability.isManaAbility
+                ) analyzeEffect(static.ability.effect, static.ability.targetRequirements).tags else emptySet()
             static.filter.scope == Scope.Self && static.ability.isManaAbility -> setOf(IntentTag.RAMP)
             // "Creatures you control have '{T}: Target player mills X cards, where X is this
             // creature's toughness'" (Phenax, God of Deception): the lasting form of a group grant to

@@ -403,6 +403,8 @@ object AiReadingAudit {
         val intent = CardIntentAnalyzer.analyze(card)
         // A pile only ever filled with our own cards comes back to us (Endless Sands, Gorex).
         val ownPile = CardIntentAnalyzer.stashesOwnCards(listOf(card.script) + card.cardFaces.map { it.script })
+        // A pile only ever filled with an opponent's cards (Tidehollow Sculler) goes back to them.
+        val opponentsPile by lazy { CardIntentAnalyzer.stashesOpponentsCards(listOf(card.script) + card.cardFaces.map { it.script }) }
         // A pile it may cast from (Maralen, Theater of Horrors) makes the exile into it a draw.
         val pileCast = CardIntentAnalyzer.pileCastTags(listOf(card.script, script) + card.cardFaces.map { it.script })
         val out = mutableListOf<AbilityReading>()
@@ -601,9 +603,11 @@ object AiReadingAudit {
             // target to aim and no window to choose, and the entry trigger already carries the reading.
             // One that puts the cards into a hand stays flagged: that can be a payoff (Hoarding Dragon) —
             // unless what it hands back is what casting this card exiled as a cost (behold-and-exile,
-            // "exile a creature you control"): that is a refund of the card's own price, not a payoff.
+            // "exile a creature you control"): that is a refund of the card's own price, not a payoff —
+            // or the pile only ever holds an opponent's cards (Tidehollow Sculler, Deep-Cavern Bat):
+            // their owner's hand is the opponent's, so it ends the entry's disruption, never our gain.
             if (TargetlessEntry.handsBackTheEntry(trigger) &&
-                (!movesToHand(trigger.effect) || script.additionalCosts.any(::exilesAsCost))
+                (!movesToHand(trigger.effect) || script.additionalCosts.any(::exilesAsCost) || opponentsPile)
             ) {
                 sink += Finding(Check.INTENT, read = true, reason = "needs no intent: it only hands back what this permanent exiled, when it leaves")
             } else {
