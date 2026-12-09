@@ -2,11 +2,14 @@ package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.SelectManaSourcesDecision
+import com.wingedsheep.engine.state.components.identity.FaceDownComponent
+import com.wingedsheep.engine.state.components.identity.MorphDataComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.scripting.AdditionalCostPayment
+import com.wingedsheep.sdk.scripting.KeywordAbility
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 
@@ -19,7 +22,7 @@ import io.kotest.matchers.shouldBe
 class FieryBombardmentScenarioTest : ScenarioTestBase() {
 
     init {
-        fun sacrificeAndHitOpponent(creature: String): Int {
+        fun sacrificeAndHitOpponent(creature: String, faceDown: Boolean = false): Int {
             val game = scenario()
                 .withPlayers("Player1", "Player2")
                 .withCardOnBattlefield(1, "Fiery Bombardment")
@@ -30,6 +33,12 @@ class FieryBombardmentScenarioTest : ScenarioTestBase() {
                 .build()
             val bombardment = game.findPermanent("Fiery Bombardment")!!
             val sacrificed = game.findPermanent(creature)!!
+            if (faceDown) {
+                val morph = cardRegistry.requireCard(creature).keywordAbilities.filterIsInstance<KeywordAbility.Morph>().first()
+                game.state = game.state.updateEntity(sacrificed) { container ->
+                    container.with(FaceDownComponent).with(MorphDataComponent(morph.morphCost, creature, morph.faceUpEffect))
+                }
+            }
             val abilityId = cardRegistry.requireCard("Fiery Bombardment").activatedAbilities.single().id
 
             val result = game.execute(
@@ -55,6 +64,12 @@ class FieryBombardmentScenarioTest : ScenarioTestBase() {
 
         test("hybrid red pips count: a {R/G}{R/G}{R/G} creature deals 3 damage") {
             sacrificeAndHitOpponent("Boggart Ram-Gang") shouldBe 3
+        }
+
+        // The count reads the sacrificed permanent as it last existed (CR 708.2a: a face-down
+        // creature has no mana cost), not the revealed {4}{R} card it becomes in the graveyard.
+        test("a face-down creature had no mana cost: 0 damage") {
+            sacrificeAndHitOpponent("Canyon Lurkers", faceDown = true) shouldBe 0
         }
 
         test("a creature with no red pips deals 0 damage") {

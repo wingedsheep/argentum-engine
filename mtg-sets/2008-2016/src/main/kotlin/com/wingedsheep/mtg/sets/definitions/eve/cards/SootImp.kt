@@ -12,7 +12,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Soot Imp — Eventide #43
- * {1}{B}{B} · Creature — Imp · 1/1 · Uncommon
+ * {1}{B}{B} · Creature — Imp · 1/2 · Uncommon
  *
  * Flying
  * Whenever a player casts a nonblack spell, that player loses 1 life.
@@ -26,7 +26,7 @@ val SootImp = card("Soot Imp") {
     colorIdentity = "B"
     typeLine = "Creature — Imp"
     power = 1
-    toughness = 1
+    toughness = 2
     oracleText = "Flying\nWhenever a player casts a nonblack spell, that player loses 1 life."
 
     keywords(Keyword.FLYING)
