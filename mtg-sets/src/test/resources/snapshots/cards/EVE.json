@@ -5370,6 +5370,83 @@
     ]
 }
 
+// Helix Pinnacle
+{
+    "name": "Helix Pinnacle",
+    "manaCost": "{G}",
+    "typeLine": "Enchantment",
+    "oracleText": "Shroud (This enchantment can't be the target of spells or abilities.)\n{X}: Put X tower counters on this enchantment.\nAt the beginning of your upkeep, if there are 100 or more tower counters on this enchantment, you win the game.",
+    "keywords": [
+        "SHROUD"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Helix Pinnacle:2",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "WinGame",
+                    "message": "Helix Pinnacle reached 100 tower counters."
+                },
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "EntityProperty",
+                        "entity": "Self",
+                        "numericProperty": {
+                            "type": "CounterCount",
+                            "counterType": "TOWER"
+                        }
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 100
+                    }
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Helix Pinnacle:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{X}"
+                    }
+                },
+                "effect": {
+                    "type": "AddDynamicCounters",
+                    "counterType": "TOWER",
+                    "amount": "XValue",
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "68",
+        "rarity": "RARE",
+        "artist": "Dan Murayama Scott",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/c/9c1121df-b03e-4ad9-8c45-c3b4066e4a39.jpg?1783942680",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "Helix Pinnacle’s triggered ability has an “intervening ‘if’ clause.” That means (1) the ability won’t trigger at all unless Helix Pinnacle already has 100 or more tower counters on it as your upkeep begins, and (2) the ability will do nothing if Helix Pinnacle has lost enough counters such that it has fewer than 100 counters on it when the ability resolves."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "If Helix Pinnacle leaves the battlefield before its triggered ability resolves, check the number of counters that were on it as it last existed on the battlefield."
+            }
+        ]
+    }
+}
+
 // Hobgoblin Dragoon
 {
     "name": "Hobgoblin Dragoon",

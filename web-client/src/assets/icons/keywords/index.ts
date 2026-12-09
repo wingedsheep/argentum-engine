@@ -191,6 +191,7 @@ export const counterManaClass: Record<string, string> = {
   HUNGER: 'counter-doom',
   PETRIFICATION: 'counter-brick',
   PRESSURE: 'counter-time',
+  TOWER: 'counter-brick',
   AGE: 'counter-time',
   OIL: 'counter-slime',
   DOOM: 'counter-doom',
