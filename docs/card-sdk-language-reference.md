@@ -19033,6 +19033,14 @@ forbids `DynamicAmount.X` in card definitions.
   exiled Dungrove Elder keeps counting its owner's Forests — wrapped in
   `conditional(SourceInZone(BATTLEFIELD), …, fixed(0))` because the linked-exile pile outlives the
   permanent and the Ghoul is 0/0 in every other zone.
+  `measure: CardMeasure?` weighs each card by a printed measure that takes its own parameters,
+  which the `CardNumericProperty` enum can't carry; when set it replaces `property` for `SUM` /
+  `MAX` / `MIN`. **Chroma over a zone** is `SUM` over `CardMeasure.ColoredManaSymbols(colors)` —
+  facade `zone(Player.You, Zone.GRAVEYARD).sumManaSymbols(Color.BLACK)`, Umbra Stalker's "the number
+  of black mana symbols in the mana costs of cards in your graveyard". Same counting rule as the
+  graveyard-total costs and `ColoredManaSymbolsAtLeast`: only mana costs, hybrid and Phyrexian pips
+  count for their colour(s), generic and `{X}` count for none. Chroma over permanents you control is
+  `DevotionTo`.
 - `CountPermanentsOfType(player, subtype)` — count by creature type.
 - `CountCreaturesYouControl` — shorthand for "your creatures".
 

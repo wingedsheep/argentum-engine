@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers
 
+import com.wingedsheep.engine.handlers.costs.GraveyardTotalExileResolver
 import com.wingedsheep.engine.core.GameLimits
 import com.wingedsheep.engine.handlers.effects.LkiPolicy
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
@@ -1718,6 +1719,17 @@ class DynamicAmountEvaluator(
                 .filter { entityId ->
                     predicateEvaluator.matches(state, projection, entityId, amount.filter, predicateContext)
                 }
+        }
+
+        // A parameterised printed measure (chroma's coloured pips) replaces the enum property for
+        // SUM / MAX / MIN, weighed by the same rule the graveyard-total costs use.
+        amount.measure?.let { measure ->
+            when (amount.aggregation) {
+                Aggregation.SUM -> return matchingEntities.sumOf { GraveyardTotalExileResolver.weightOf(state, it, measure) }
+                Aggregation.MAX -> return matchingEntities.maxOfOrNull { GraveyardTotalExileResolver.weightOf(state, it, measure) } ?: 0
+                Aggregation.MIN -> return matchingEntities.minOfOrNull { GraveyardTotalExileResolver.weightOf(state, it, measure) } ?: 0
+                else -> Unit
+            }
         }
 
         // Aggregate

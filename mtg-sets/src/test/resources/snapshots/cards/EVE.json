@@ -3870,6 +3870,69 @@
     ]
 }
 
+// Umbra Stalker
+{
+    "name": "Umbra Stalker",
+    "manaCost": "{4}{B}{B}{B}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "Chroma — Umbra Stalker's power and toughness are each equal to the number of black mana symbols in the mana costs of cards in your graveyard.",
+    "creatureStats": {
+        "power": {
+            "type": "Dynamic",
+            "source": {
+                "type": "AggregateZone",
+                "player": "You",
+                "zone": "Graveyard",
+                "aggregation": "SUM",
+                "measure": {
+                    "type": "MeasureColoredManaSymbols",
+                    "colors": [
+                        "BLACK"
+                    ]
+                }
+            }
+        },
+        "toughness": {
+            "type": "Dynamic",
+            "source": {
+                "type": "AggregateZone",
+                "player": "You",
+                "zone": "Graveyard",
+                "aggregation": "SUM",
+                "measure": {
+                    "type": "MeasureColoredManaSymbols",
+                    "colors": [
+                        "BLACK"
+                    ]
+                }
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "48",
+        "rarity": "RARE",
+        "artist": "Daarken",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/e/1efdd70a-5a84-48a5-82bf-ba29fda097c0.jpg?1783942685",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "This is a characteristic-defining ability, which means it functions in all zones. You include the symbols in the Stalker's own mana cost if you need to determine its power and/or toughness while it's in the graveyard."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "Chroma abilities check only mana costs, which are found in a card's upper right corner. They don't count mana symbols that appear in a card's text box."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "Chroma abilities count hybrid mana symbols of the appropriate color. For example, a card with mana cost {3}{U/R}{U/R} has two red mana symbols in its mana cost."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Unmake
 {
     "name": "Unmake",

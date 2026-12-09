@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.conditions.Condition
+import com.wingedsheep.sdk.scripting.costs.CardMeasure
 import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import kotlinx.serialization.SerialName
@@ -1890,6 +1891,12 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
      * @param filter Filter for which cards to include
      * @param aggregation How to aggregate (COUNT, MAX, MIN, SUM)
      * @param property Which numeric property to aggregate (ignored for COUNT)
+     * @param measure A printed per-card measure that takes its own parameters, which the
+     *   [CardNumericProperty] enum can't carry — "the number of black mana symbols in the mana
+     *   costs of cards in your graveyard" (Umbra Stalker's chroma) is `SUM` over
+     *   [CardMeasure.ColoredManaSymbols]. Read off each card's printed characteristics by the same
+     *   rule the graveyard-total costs use, so a hybrid or Phyrexian pip counts for its colour(s).
+     *   When set it replaces [property] for `SUM` / `MAX` / `MIN`; the other aggregations ignore it.
      */
     @SerialName("AggregateZone")
     @Serializable
@@ -1898,7 +1905,8 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
         val zone: Zone,
         val filter: GameObjectFilter = GameObjectFilter.Companion.Any,
         val aggregation: Aggregation = Aggregation.COUNT,
-        val property: CardNumericProperty? = null
+        val property: CardNumericProperty? = null,
+        val measure: CardMeasure? = null
     ) : DynamicAmount {
         override fun applyTextReplacement(replacer: TextReplacer): DynamicAmount {
             val newFilter = filter.applyTextReplacement(replacer)
@@ -1918,7 +1926,13 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
                     append("the least ${property?.description ?: "value"} among ")
                     append(pluralize(filter.description))
                 }
-                Aggregation.SUM -> {
+                Aggregation.SUM -> if (measure is CardMeasure.ColoredManaSymbols) {
+                    append("the number of ${measure.unitLabel} in the mana costs of ")
+                    append(pluralize(filter.description))
+                } else if (measure != null) {
+                    append("the total ${measure.unitLabel} of ")
+                    append(pluralize(filter.description))
+                } else {
                     append("the total ${property?.description ?: "value"} of ")
                     append(pluralize(filter.description))
                 }
