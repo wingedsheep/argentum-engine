@@ -14,6 +14,9 @@ import kotlinx.serialization.Serializable
  * The resumer stamps the chosen color onto [baseContext] and dispatches [then]
  * through the standard effect runner, so any composition of atomic effects can
  * read the chosen color from `EffectContext.chosenColor`.
+ *
+ * [controllerId] is the player **choosing** the color (`ChooseColorThenEffect.chooser`), who need
+ * not control the resolving ability; `then` resolves under [baseContext]'s controller.
  */
 @Serializable
 data class ChooseColorThenContinuation(

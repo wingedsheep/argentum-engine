@@ -56,7 +56,10 @@ data class ChooseColorThenEffect(
                 Chooser.ControllerOfTarget -> "Its controller chooses"
                 Chooser.Opponent -> "An opponent chooses"
                 Chooser.TargetPlayer -> "Target player chooses"
-                else -> "${chooser.name} chooses"
+                Chooser.SourceController -> "Its source's controller chooses"
+                Chooser.DefendingPlayer -> "Defending player chooses"
+                Chooser.TriggeringPlayer -> "That player chooses"
+                else -> "A player chooses"
             }
         )
         append(if (maxColors > 1) " one or more colors. " else " a color. ")
