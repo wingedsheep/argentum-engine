@@ -936,6 +936,20 @@ class ZoneTransitionService(
                             it.with(activated.copy(lastKnownSourceSnapshot = lastKnownSnapshot))
                         }
                     }
+                    // A permanent tapped to pay this activation's cost is read "as it last existed on
+                    // the battlefield" once it has gone (CR 608.2h) — Impelled Giant's X is the tapped
+                    // creature's power at its departure, pumps after the tap included, not the
+                    // cost-time capture. Only the visit that paid the cost is re-stamped.
+                    if (activated != null && entityId in activated.tappedPermanents) {
+                        val current = newState.getEntity(stackId)?.get<ActivatedAbilityOnStackComponent>() ?: activated
+                        val captured = current.tappedEntitySnapshots.firstOrNull { it.entityId == entityId }
+                        if (captured == null || captured.battlefieldEntryTimestamp == departedTimestamp) {
+                            val restamped = current.tappedEntitySnapshots.filterNot { it.entityId == entityId } + lastKnownSnapshot
+                            newState = newState.updateEntity(stackId) {
+                                it.with(current.copy(tappedEntitySnapshots = restamped))
+                            }
+                        }
+                    }
                     val triggered = stackEntity.get<TriggeredAbilityOnStackComponent>()
                     // A non-targeted triggering permanent may be read when this ability resolves
                     // (enlist). Capture its departure, not its characteristics when the cost was paid.

@@ -4445,6 +4445,66 @@
     ]
 }
 
+// Impelled Giant
+{
+    "name": "Impelled Giant",
+    "manaCost": "{4}{R}{R}",
+    "typeLine": "Creature — Giant Warrior",
+    "oracleText": "Trample\nTap an untapped red creature you control other than this creature: This creature gets +X/+0 until end of turn, where X is the power of the creature tapped this way.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Impelled Giant:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomTapPermanents",
+                        "filter": "creature red",
+                        "excludeSelf": true
+                    }
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "EntityProperty",
+                        "entity": "TappedAsCost",
+                        "numericProperty": "Power"
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "target": "Self"
+                },
+                "descriptionOverride": "Tap an untapped red creature you control other than this creature: This creature gets +X/+0 until end of turn, where X is the power of the creature tapped this way."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "58",
+        "rarity": "UNCOMMON",
+        "artist": "Mark Zug",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/b/4b768940-409a-4876-809f-ef311002b944.jpg?1783942682",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "Since the activated ability doesn't have a tap symbol in its cost, you can tap creatures that haven't been under your control since your most recent turn began to pay the cost."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "The power of the creature you tap is checked as the ability resolves, not as the creature is tapped, and not at any later time should the power of that creature change. If that creature is no longer on the battlefield as the ability resolves, use the power it had when it was last on the battlefield."
+            }
+        ]
+    }
+}
+
 // Indigo Faerie
 {
     "name": "Indigo Faerie",
