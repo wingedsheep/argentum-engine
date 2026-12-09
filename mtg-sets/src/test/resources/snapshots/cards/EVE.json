@@ -4695,6 +4695,72 @@
     ]
 }
 
+// Moonhold
+{
+    "name": "Moonhold",
+    "manaCost": "{2}{R/W}",
+    "typeLine": "Instant",
+    "oracleText": "Target player can't play lands this turn if {R} was spent to cast this spell and can't cast creature spells this turn if {W} was spent to cast this spell. (Do both if {R}{W} was spent.)",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "ManaSpentToCastIncludes",
+                            "requiredRed": 1
+                        }
+                    },
+                    "then": {
+                        "type": "PreventLandPlaysThisTurn",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "ManaSpentToCastIncludes",
+                            "requiredWhite": 1
+                        }
+                    },
+                    "then": {
+                        "type": "CantCastSpells",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "spellFilter": {
+                            "cardPredicates": [
+                                "IsCreature"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "143",
+        "rarity": "UNCOMMON",
+        "artist": "Mike Dringenberg",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/7/c72245a8-6f5e-4564-804f-30407c1c4e57.jpg?1783942662"
+    }
+}
+
 // Murkfiend Liege
 {
     "name": "Murkfiend Liege",

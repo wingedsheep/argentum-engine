@@ -3761,6 +3761,11 @@ object CardIntentAnalyzer {
         // "Your opponents can't cast spells this turn" / "target player can't cast …": disruption whose
         // payoff is spells never cast. A ban that binds its controller too is a price, not a payoff.
         is CantCastSpellsEffect -> if (bansAnOpponent(effect.target)) setOf(IntentTag.CAST_BAN) else emptySet()
+        // "Target player can't play lands this turn" (Turf Wound, Moonhold): an opponent's land drop
+        // denied — mana they never develop, [IntentTag.MANA_DENIAL]. Rock Jockey's "you can't play
+        // lands this turn" binds its controller: the price of its body, not its point.
+        is com.wingedsheep.sdk.scripting.effects.PreventLandPlaysThisTurnEffect ->
+            if (bansAnOpponent(effect.target)) setOf(IntentTag.MANA_DENIAL) else emptySet()
 
         // "Creatures target opponent controls attack this turn if able" (Imaginary Threats), "each
         // creature your opponents control attacks … if able" (Kardur): an attack the
@@ -5396,6 +5401,12 @@ object CardIntentAnalyzer {
         // "Creatures entering the battlefield don't cause abilities to trigger" (Torpor Orb, Tocatli
         // Honor Guard, Hushbringer) and its opponents-only form (Elesh Norn, Mother of Machines).
         is SuppressZoneChangeTriggers -> setOf(IntentTag.TRIGGER_LOCK)
+        // "Each opponent who controls more lands than you can't play lands" (Ward of Bones): the
+        // opponents' land drops denied, [IntentTag.MANA_DENIAL]. A lock on every player (Worms of the
+        // Earth) binds its controller too: a symmetric prison piece, not a payoff of its own.
+        is com.wingedsheep.sdk.scripting.PlayersCantPlayLands ->
+            if (static.affected == com.wingedsheep.sdk.scripting.references.Player.EachOpponent) setOf(IntentTag.MANA_DENIAL)
+            else emptySet()
         // "Enchanted land is an Island" (Spreading Seas), "…is the chosen type" (Phantasmal Terrain,
         // Convincing Mirage): the opponent's land taps for the wrong colour — mana denial.
         is com.wingedsheep.sdk.scripting.SetEnchantedLandType,

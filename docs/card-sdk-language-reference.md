@@ -4282,8 +4282,11 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   non-hand `CastFromZoneEnumerator`. The "your opponents can't cast spells from anywhere other than their hands" clause of
   Avatar's Wrath (`target = EffectTarget.PlayerRef(Player.EachOpponent)`).
 - `Effects.CantPlayLandsThisTurn(target = Controller)` (`PreventLandPlaysThisTurnEffect`) — the target player can't
-  play lands for the rest of this turn (sets remaining land drops to 0). Defaults to the controller (Rock Jockey);
-  pass `EffectTarget.ContextTarget(n)` for "target player can't play lands this turn" cards like Turf Wound.
+  play lands for the rest of this turn. A turn-long lock (`CantPlayLandsComponent`, read by
+  `LandDropUtils.playerCantPlayLands` at enumeration and in `PlayLandHandler`), so extra land drops granted before or
+  after — Fastbond, Azusa, a later Explore — don't get around it; putting a land onto the battlefield isn't playing one
+  and stays legal. Defaults to the controller (Rock Jockey); pass `EffectTarget.ContextTarget(n)` for "target player
+  can't play lands this turn" cards like Turf Wound and Moonhold.
 - `CantActivateLoyaltyAbilitiesEffect(target, duration)` — target can't activate planeswalkers' loyalty abilities.
   Facade: `Effects.CantActivateLoyaltyAbilities(target, duration)`. Sibling of `CantCastSpells`; compose the two for
   cards that forbid both (e.g. Revel in Silence).
