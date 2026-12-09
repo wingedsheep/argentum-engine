@@ -20,6 +20,7 @@ import com.wingedsheep.sdk.scripting.GrantHexproofFromToGroup
 import com.wingedsheep.sdk.scripting.GrantProtectionFromToGroup
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.ProtectionScope
+import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.assertions.throwables.shouldThrow
@@ -28,13 +29,14 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 
 /**
- * Protection from each mana value other than N — `ProtectionScope.ManaValueOtherThan` (Haktos the
- * Unscarred). Mana value is a characteristic (CR 202.3), so every leg applies: targeting by spells
+ * Protection from a mana-value comparison — `ProtectionScope.ManaValue`: granted "each mana value
+ * other than N" (`NEQ`, Haktos the Unscarred) and printed "mana value N or greater" (`GTE`,
+ * Mistmeadow Skulk). Mana value is a characteristic (CR 202.3), so every leg applies: targeting by spells
  * of another mana value and by abilities from sources of one (CR 702.16b), damage from such
  * sources (CR 702.16e). A spell's {X} counts as announced (CR 202.3e); a source with no mana value
  * matches nothing. The blocking leg and the random choice are pinned in HaktosTheUnscarredScenarioTest.
  */
-class ManaValueOtherThanProtectionTest : FunSpec({
+class ManaValueProtectionTest : FunSpec({
 
     val warded = card("Test Two-Only Bear") {
         manaCost = "{2}"
@@ -42,7 +44,7 @@ class ManaValueOtherThanProtectionTest : FunSpec({
         power = 2
         toughness = 2
         staticAbility {
-            ability = GrantProtectionFromToGroup(ProtectionScope.ManaValueOtherThan(2), GroupFilter.source())
+            ability = GrantProtectionFromToGroup(ProtectionScope.ManaValue(ComparisonOperator.NEQ, 2), GroupFilter.source())
         }
     }
     fun pinger(name: String, cost: String) = card(name) {
@@ -86,8 +88,23 @@ class ManaValueOtherThanProtectionTest : FunSpec({
         }
     }
 
+    // Printed "protection from mana value 3 or greater" (Mistmeadow Skulk's shape).
+    val skulk = card("Test Threshold Skulk") {
+        manaCost = "{1}{W}"
+        typeLine = "Creature — Kithkin Rogue"
+        power = 1
+        toughness = 1
+        keywordAbility(KeywordAbility.Protection(ProtectionScope.ManaValue(ComparisonOperator.GTE, 3)))
+    }
+    val threeBear = card("Test Three Bear") {
+        manaCost = "{3}"
+        typeLine = "Artifact Creature — Golem"
+        power = 3
+        toughness = 3
+    }
+
     fun driver() = GameTestDriver().also {
-        it.registerCards(TestCards.all + listOf(warded, twoPinger, zeroPinger, twoSweeper, threeSweeper, twoBolt, xBlast))
+        it.registerCards(TestCards.all + listOf(warded, twoPinger, zeroPinger, twoSweeper, threeSweeper, twoBolt, xBlast, skulk, threeBear))
         it.initMirrorMatch(Deck.of("Forest" to 40), skipMulligans = true, startingPlayer = 0)
         it.passPriorityUntil(Step.PRECOMBAT_MAIN)
     }
@@ -161,9 +178,58 @@ class ManaValueOtherThanProtectionTest : FunSpec({
         SourceKindProtection.isProtectedFromObject(d.state, bear, d.player1) shouldBe false
     }
 
-    test("it is a granted static only: no printed keyword and no hexproof spelling") {
-        shouldThrow<IllegalArgumentException> { KeywordAbility.Protection(ProtectionScope.ManaValueOtherThan(2)) }
-        shouldThrow<IllegalArgumentException> { KeywordAbility.Hexproof(ProtectionScope.ManaValueOtherThan(2)) }
-        shouldThrow<IllegalArgumentException> { GrantHexproofFromToGroup(ProtectionScope.ManaValueOtherThan(2)) }
+    test("it has no hexproof spelling") {
+        shouldThrow<IllegalArgumentException> { KeywordAbility.Hexproof(ProtectionScope.ManaValue(ComparisonOperator.NEQ, 2)) }
+        shouldThrow<IllegalArgumentException> { GrantHexproofFromToGroup(ProtectionScope.ManaValue(ComparisonOperator.NEQ, 2)) }
+    }
+    test("printed threshold: a spell of mana value 3 or more can't target it; a lower one can") {
+        val d = driver()
+        val skulkId = d.putCreatureOnBattlefield(d.player2, skulk.name)
+        d.state.projectedState.hasKeyword(skulkId, "PROTECTION_FROM_MANAVALUE_GTE_3") shouldBe true
+        val blast = d.putCardInHand(d.player1, xBlast.name)
+        d.giveMana(d.player1, Color.RED, 4)
+        // X=2: mana value 3 — protected. X=1: mana value 2 — legal.
+        d.castXSpell(d.player1, blast, 2, listOf(skulkId)).error shouldNotBe null
+        val two = d.putCardInHand(d.player1, twoBolt.name)
+        d.castSpell(d.player1, two, listOf(skulkId)).error shouldBe null
+        d.bothPass()
+        // 1 damage kills the 1/1.
+        d.state.getBattlefield().contains(skulkId) shouldBe false
+    }
+
+    test("printed threshold: damage from a source of mana value 3 is prevented, from 2 it isn't") {
+        val d = driver()
+        val skulkId = d.putCreatureOnBattlefield(d.player2, skulk.name)
+        val three = d.putCardInHand(d.player1, threeSweeper.name)
+        d.giveColorlessMana(d.player1, 3)
+        d.castSpell(d.player1, three).error shouldBe null
+        d.bothPass()
+        d.damage(skulkId) shouldBe 0
+        d.state.getBattlefield().contains(skulkId) shouldBe true
+        val two = d.putCardInHand(d.player1, twoSweeper.name)
+        d.giveColorlessMana(d.player1, 2)
+        d.castSpell(d.player1, two).error shouldBe null
+        d.bothPass()
+        d.state.getBattlefield().contains(skulkId) shouldBe false
+    }
+
+    test("printed threshold: a mana-value-3 creature can't block it; the comparison is inclusive") {
+        val d = driver()
+        val skulkId = d.putCreatureOnBattlefield(d.player1, skulk.name)
+        d.removeSummoningSickness(skulkId)
+        val golem = d.putCreatureOnBattlefield(d.player2, threeBear.name)
+        d.passPriorityUntil(Step.DECLARE_ATTACKERS)
+        d.declareAttackers(d.player1, listOf(skulkId), d.player2).error shouldBe null
+        d.bothPass()
+        d.declareBlockers(d.player2, mapOf(golem to listOf(skulkId))).error shouldNotBe null
+    }
+
+    test("describes each comparison as rules text") {
+        KeywordAbility.Protection(ProtectionScope.ManaValue(ComparisonOperator.GTE, 3)).description shouldBe
+            "Protection from mana value 3 or greater"
+        KeywordAbility.Protection(ProtectionScope.ManaValue(ComparisonOperator.NEQ, 2)).description shouldBe
+            "Protection from each mana value other than 2"
+        ProtectionScope.ManaValue(ComparisonOperator.LTE, 1).matches(1) shouldBe true
+        ProtectionScope.ManaValue(ComparisonOperator.GT, 1).matches(1) shouldBe false
     }
 })

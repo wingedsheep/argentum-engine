@@ -156,8 +156,8 @@ object PlayerProtectionRules {
             ProtectionScope.RingBearers -> if (sourceSnapshot != null) sourceSnapshot.wasRingBearer else SourceKindProtection.isRingBearer(state, sourceId)
             is ProtectionScope.ManaValueParity ->
                 (if (sourceSnapshot != null) sourceSnapshot.manaValue else SourceKindProtection.manaValue(state, sourceId))?.let(scope.parity::matches) == true
-            is ProtectionScope.ManaValueOtherThan ->
-                (if (sourceSnapshot != null) sourceSnapshot.manaValue else SourceKindProtection.manaValue(state, sourceId))?.let { it != scope.value } == true
+            is ProtectionScope.ManaValue ->
+                (if (sourceSnapshot != null) sourceSnapshot.manaValue else SourceKindProtection.manaValue(state, sourceId))?.let(scope::matches) == true
             // An ability kind is a property of the targeting spell-or-ability, not of the source
             // object this reading is given; no player-protection grant names one.
             ProtectionScope.ActivatedAbilities, ProtectionScope.TriggeredAbilities -> false

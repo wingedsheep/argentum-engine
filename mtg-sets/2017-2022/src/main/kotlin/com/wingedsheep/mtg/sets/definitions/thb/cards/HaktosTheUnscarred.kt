@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.scripting.EntersWithChoice
 import com.wingedsheep.sdk.scripting.GrantProtectionFromToGroup
 import com.wingedsheep.sdk.scripting.MustAttack
 import com.wingedsheep.sdk.scripting.ProtectionScope
+import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
 /**
@@ -22,7 +23,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
  *
  * Lavabrink Venturer's shape: an as-enters `ChoiceType.NUMBER` replacement — drawn `atRandom`, so
  * nobody is asked — writes the number, and one conditional self-grant per possible number turns on
- * `ProtectionScope.ManaValueOtherThan`. With no number recorded no grant is live, as the ruling says.
+ * `ProtectionScope.ManaValue(NEQ, n)`. With no number recorded no grant is live, as the ruling says.
  */
 val HaktosTheUnscarred = card("Haktos the Unscarred") {
     manaCost = "{R}{R}{W}{W}"
@@ -45,7 +46,7 @@ val HaktosTheUnscarred = card("Haktos the Unscarred") {
     for (number in 2..4) {
         staticAbility {
             condition = Conditions.CastChoiceIs(ChoiceSlot.CHOSEN_NUMBER, number.toString())
-            ability = GrantProtectionFromToGroup(ProtectionScope.ManaValueOtherThan(number), GroupFilter.source())
+            ability = GrantProtectionFromToGroup(ProtectionScope.ManaValue(ComparisonOperator.NEQ, number), GroupFilter.source())
         }
     }
 

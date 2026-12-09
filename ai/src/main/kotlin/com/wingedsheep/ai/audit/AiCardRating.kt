@@ -1,6 +1,7 @@
 package com.wingedsheep.ai.audit
 
 import com.wingedsheep.engine.mechanics.targeting.UntargetableByRules
+import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.CantBeTargetedBy
 import com.wingedsheep.ai.draftsim.DraftsimData
 import com.wingedsheep.ai.engine.AiProfile
@@ -203,6 +204,15 @@ object AiCardRating {
                 for (keyword in card.keywords.sortedBy { it.name }) {
                     val v = body(power, toughness, setOf(keyword.name)) - base
                     if (v != 0.0) add(Part(keyword.displayName, v))
+                }
+                // Printed protection ("protection from black", "… from mana value 3 or greater")
+                // projects as its scoped PROTECTION_FROM_* keyword, which the body prices once.
+                // "Protection from each opponent" carries its own Keyword, priced by the loop above.
+                val protections = card.keywordAbilities.filterIsInstance<KeywordAbility.Protection>()
+                    .filter { it.keyword == null }
+                if (protections.isNotEmpty()) {
+                    val v = body(power, toughness, setOf(Keyword.PROTECTION.name)) - base
+                    if (v != 0.0) add(Part(protections.first().description, v))
                 }
                 // Printed flags project as keywords too ("can't be blocked" is evasion the body prices).
                 for (flag in card.flags.sortedBy { it.name }) {

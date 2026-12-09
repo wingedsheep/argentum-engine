@@ -1064,6 +1064,38 @@
     ]
 }
 
+// Mistmeadow Skulk
+{
+    "name": "Mistmeadow Skulk",
+    "manaCost": "{1}{W}",
+    "typeLine": "Creature — Kithkin Rogue",
+    "oracleText": "Lifelink, protection from mana value 3 or greater",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "LIFELINK"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Protection",
+            "scope": {
+                "type": "ProtectionScope.ManaValue",
+                "comparison": "GTE",
+                "value": 3
+            }
+        }
+    ],
+    "metadata": {
+        "collectorNumber": "27",
+        "rarity": "UNCOMMON",
+        "artist": "Omar Rayyan",
+        "flavorText": "Doyo suspected the boggarts of brewing a plot against his crop, so he scythed away his grain to clear the sightlines.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/1/f1b45f8f-8f41-426d-b773-1e8cdfbff6f8.jpg?1783943123"
+    }
+}
+
 // Narcomoeba
 {
     "name": "Narcomoeba",

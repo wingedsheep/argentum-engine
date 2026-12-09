@@ -116,6 +116,7 @@ sealed interface KeywordAbility {
      * - `Protection(ProtectionScope.Subtype("Goblin"))`             — "Protection from Goblins"
      * - `Protection(ProtectionScope.Everything)`                    — "Protection from everything"
      * - `Protection(ProtectionScope.EachOpponent)`                  — "Protection from each opponent" (Rule 702.16e)
+     * - `Protection(ProtectionScope.ManaValue(GTE, 3))`           — "Protection from mana value 3 or greater" (Mistmeadow Skulk)
      * - `Protection(ProtectionScope.Spells)` + `Protection(ProtectionScope.PermanentsCastThisTurn)`
      *   — "Protection from spells and from permanents that were cast this turn" (Emrakul, the World Anew)
      */
@@ -131,8 +132,6 @@ sealed interface KeywordAbility {
             require(scope !is ProtectionScope.ChosenCardType) { "Protection from the chosen card type is a granted static" }
             require(scope !is ProtectionScope.ChosenSubtype) { "Protection from the chosen subtype is a granted static" }
             require(scope !is ProtectionScope.ChosenCardName) { "Protection from the chosen card name is a granted static" }
-            // "Each mana value other than the chosen number" (Haktos) hangs off a choice too.
-            require(scope !is ProtectionScope.ManaValueOtherThan) { "Protection from each mana value other than N is a granted static" }
             // "From creatures your opponents control" (Crypsis) is granted, never printed.
             require(scope !is ProtectionScope.CardType || scope.controller == null) {
                 "Protection from a card type scoped by controller is a granted quality"
@@ -165,7 +164,7 @@ sealed interface KeywordAbility {
             is ProtectionScope.ActivatedAbilities -> "Protection from activated abilities"
             is ProtectionScope.TriggeredAbilities -> "Protection from triggered abilities"
             is ProtectionScope.ManaValueParity -> "Protection from each ${scope.parity.displayName} mana value"
-            is ProtectionScope.ManaValueOtherThan -> "Protection from each mana value other than ${scope.value}"
+            is ProtectionScope.ManaValue -> "Protection from ${scope.describe()}"
         }
     }
 
@@ -191,7 +190,7 @@ sealed interface KeywordAbility {
             require(scope !is ProtectionScope.ChosenCardType) { "Hexproof from the chosen card type is not supported" }
             require(scope !is ProtectionScope.ChosenSubtype) { "Hexproof from the chosen subtype is not supported" }
             require(scope !is ProtectionScope.ChosenCardName) { "Hexproof from the chosen card name is not supported" }
-            require(scope !is ProtectionScope.ManaValueOtherThan) { "Hexproof from each mana value other than N is not supported" }
+            require(scope !is ProtectionScope.ManaValue) { "Hexproof from a mana-value threshold is not supported" }
         }
 
         override val description: String = when (scope) {
@@ -216,7 +215,7 @@ sealed interface KeywordAbility {
             is ProtectionScope.ActivatedAbilities -> "Hexproof from activated abilities"
             is ProtectionScope.TriggeredAbilities -> "Hexproof from triggered abilities"
             is ProtectionScope.ManaValueParity -> "Hexproof from each ${scope.parity.displayName} mana value"
-            is ProtectionScope.ManaValueOtherThan -> "Hexproof from each mana value other than ${scope.value}"
+            is ProtectionScope.ManaValue -> "Hexproof from ${scope.describe()}"
         }
     }
 

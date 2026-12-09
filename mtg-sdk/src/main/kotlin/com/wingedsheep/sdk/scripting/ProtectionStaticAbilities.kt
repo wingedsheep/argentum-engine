@@ -187,7 +187,7 @@ data class GrantHexproofFromToGroup(
             is ProtectionScope.Subtype, is ProtectionScope.Supertype, is ProtectionScope.ChosenCardType,
             is ProtectionScope.ChosenSubtype,
             is ProtectionScope.ChosenCardName, ProtectionScope.Everything, ProtectionScope.EachOpponent,
-            is ProtectionScope.ManaValueOtherThan -> false
+            is ProtectionScope.ManaValue -> false
         }
     }
 }
@@ -237,7 +237,7 @@ data class GrantProtectionFromToGroup(
             ProtectionScope.EachOpponent, is ProtectionScope.ChosenCardType, is ProtectionScope.ChosenSubtype,
             ProtectionScope.Spells, ProtectionScope.ColoredSpells, ProtectionScope.PermanentsCastThisTurn, ProtectionScope.RingBearers,
             ProtectionScope.ActivatedAbilities, ProtectionScope.TriggeredAbilities,
-            is ProtectionScope.ManaValueParity, is ProtectionScope.ManaValueOtherThan -> true
+            is ProtectionScope.ManaValueParity, is ProtectionScope.ManaValue -> true
             // A plain card type keeps its older spelling; one scoped to opponents has none.
             is ProtectionScope.CardType -> scope.controller != null
             is ProtectionScope.Color,
@@ -590,7 +590,7 @@ data class GrantProtectionToController(
             ProtectionScope.ActivatedAbilities -> "activated abilities"
             ProtectionScope.TriggeredAbilities -> "triggered abilities"
             is ProtectionScope.ManaValueParity -> "each ${s.parity.displayName} mana value"
-            is ProtectionScope.ManaValueOtherThan -> "each mana value other than ${s.value}"
+            is ProtectionScope.ManaValue -> s.describe()
         }
 }
 

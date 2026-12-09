@@ -294,13 +294,15 @@ object CardEntityFactory {
         // Anew) — source-kind qualities, enforced through [SourceKindProtection].
         val protectionSourceKinds = protections.mapNotNull { SourceKind.of(it.scope) }.toSet()
         val protectionMulticolored = protections.any { it.scope == ProtectionScope.Multicolored }
+        // "Protection from mana value 3 or greater" (Mistmeadow Skulk).
+        val protectionManaValues = protections.mapNotNull { it.scope as? ProtectionScope.ManaValue }.toSet()
         if (protectionColors.isEmpty() && protectionSubtypes.isEmpty() &&
             protectionSupertypes.isEmpty() && protectionCardTypes.isEmpty() && protectionSourceKinds.isEmpty() &&
-            !protectionMulticolored
+            !protectionMulticolored && protectionManaValues.isEmpty()
         ) return null
         return ProtectionComponent(
             protectionColors, protectionSubtypes, protectionSupertypes, protectionCardTypes, protectionSourceKinds,
-            protectionMulticolored
+            protectionMulticolored, protectionManaValues
         )
     }
 }
