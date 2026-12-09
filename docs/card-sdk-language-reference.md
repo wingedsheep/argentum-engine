@@ -2154,7 +2154,8 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   `damageCantBePrevented = true` for "During that turn, damage can't be prevented" (Alchemist's Gambit). Set
   `skipUntapStep = true` for "Skip the untap step of that turn" (Savor the Moment): that turn's untap step is skipped
   as a standing skip for the whole active team (nothing phases in or untaps, "until your next untap step" effects
-  wait), and a pending "skip your next untap step" (Shisato) is not used up by it (CR 614.10a). All four
+  wait). When a pending "skip your next untap step" (Shisato) applies to the same step, the player chooses which skip
+  applies (CR 616.1); keeping the pending one leaves it for the next untap step that isn't skipped (CR 614.10a). All four
   riders are scoped to the extra turn *this* effect creates: they ride on the pending extra turn (`PendingExtraTurn`)
   and apply when that turn **begins**, so none applies when the `SkipExtraTurns` replacement (Ugin's Nexus, Trouble in
   Pairs) skips the turn as it would begin; that is why they are parameters here rather than separate effects

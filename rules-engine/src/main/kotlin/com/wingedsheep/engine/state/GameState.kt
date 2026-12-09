@@ -340,8 +340,9 @@ data class GameState(
     /**
      * Whether this turn's untap step is skipped for the whole active team — the "skip the untap step
      * of that turn" rider of an extra turn (Savor the Moment), set by `TurnManager` as that turn
-     * begins, before its untap step. Read by `skipsUntapStep` as a standing skip for this turn only,
-     * so a pending "skip your next untap step" isn't spent on it (CR 614.10a). Reset to false at
+     * begins, before its untap step. Read by `skipsUntapStep` as a standing skip for this turn only:
+     * a pending "skip your next untap step" applying too is the player's choice (CR 616.1), and a
+     * kept one waits for the next untap step that isn't skipped (CR 614.10a). Reset to false at
      * every turn boundary.
      */
     val untapStepSkippedThisTurn: Boolean = false,

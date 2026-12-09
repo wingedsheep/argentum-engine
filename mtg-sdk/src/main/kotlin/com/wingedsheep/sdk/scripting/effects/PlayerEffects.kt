@@ -445,8 +445,9 @@ data class AddAdditionalEndStepsEffect(
  * @param skipUntapStep If true, the extra turn's untap step is skipped — Savor the Moment's "Take
  *   an extra turn after this one. Skip the untap step of that turn." Bound to the turn this effect
  *   creates (not "your next untap step"), so it is applied when that turn begins and acts as a
- *   standing skip of its untap step: a pending "skip your next untap step" (Shisato) is not used
- *   up by it and waits for the next untap step that isn't skipped (CR 614.10a).
+ *   standing skip of its untap step. When a pending "skip your next untap step" (Shisato) also
+ *   applies, the player chooses which skip applies (CR 616.1); a kept pending skip waits for the
+ *   next untap step that isn't skipped (CR 614.10a).
  */
 @SerialName("TakeExtraTurn")
 @Serializable
