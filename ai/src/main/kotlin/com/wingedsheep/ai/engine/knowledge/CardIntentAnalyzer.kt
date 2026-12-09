@@ -558,6 +558,16 @@ object CardIntentAnalyzer {
                 tags += IntentTag.NEUTRALIZE
                 continue
             }
+            // "Enchanted creature attacks each combat if able" on an Aura that gives nothing else
+            // (Bloodshed Fever, Skin Invasion): the polarity reader aims it at an opponent's creature,
+            // which then runs into our blockers every turn — the lasting form of the one-shot
+            // [MarkMustAttackEffect]. Beside a gift (Furor of the Bitten's +2/+2) it is the gift's price.
+            if (static is MustAttack && static.filter.scope == Scope.AttachedTo && script.isAura) {
+                if (script.staticAbilities.none { TargetPolarityAnalyzer.staticPolarity(it) == TargetPolarity.BENEFICIAL }) {
+                    tags += IntentTag.FORCED_ATTACK
+                }
+                continue
+            }
             tags += tagsOf(static)
             val bonus = anthemBonusOf(static)
             if (bonus > anthemBonus) {

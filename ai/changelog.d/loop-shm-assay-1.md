@@ -1,0 +1,1 @@
+- #5133 An Aura that only forces its host to attack (Bloodshed Fever, Skin Invasion) now reads as a forced attack, the lasting form of Nettling Imp's mark

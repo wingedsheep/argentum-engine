@@ -4170,7 +4170,7 @@ object TargetPolarityAnalyzer {
         else -> false
     }
 
-    private fun staticPolarity(static: StaticAbility): TargetPolarity? =
+    internal fun staticPolarity(static: StaticAbility): TargetPolarity? =
         enchantedPlayerPolarity(static) ?: hostStaticPolarity(static)
 
     /**
