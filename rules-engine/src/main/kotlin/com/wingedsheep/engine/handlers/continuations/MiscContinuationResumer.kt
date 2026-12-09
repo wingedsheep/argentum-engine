@@ -5,6 +5,7 @@ import com.wingedsheep.engine.state.LifePaymentPurpose
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.effects.mana.ManaProvenanceTracker
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.outputsFoldedInto
 import com.wingedsheep.engine.handlers.effects.CoinFlipService
 import com.wingedsheep.engine.handlers.effects.ReplacementEffectUtils
 import com.wingedsheep.engine.handlers.effects.composite.FlipCoinExecutor
@@ -356,13 +357,17 @@ class MiscContinuationResumer(
             ?: return checkForMore(state, emptyList())
         val context = if (paid != null) continuation.effectContext.copy(xValue = chosen) else continuation.effectContext
 
-        val effectResult = services.effectExecutorRegistry.execute(afterPayment, branch, context)
-            .toExecutionResult()
+        val branchResult = services.effectExecutorRegistry.execute(afterPayment, branch, context)
+        val effectResult = branchResult.toExecutionResult()
         if (effectResult.error != null) return effectResult
         if (effectResult.outcome is Outcome.Paused) {
             return effectResult.copy(events = payEvents + effectResult.events)
         }
-        return checkForMore(effectResult.state, payEvents + effectResult.events)
+        // The branch's pipeline storage belongs to the frame beneath, as for the yes/no gates: a
+        // gate inside a per-player loop or composite feeds the steps after it ("each player may pay
+        // any amount of life … for each 1 life they paid this way" — Plague of Vermin's tally).
+        val handedOn = exposeOutputsToNextFrame(effectResult.state, branchResult.outputsFoldedInto(context))
+        return checkForMore(handedOn, payEvents + effectResult.events)
     }
 
     private fun resumeChooseSpellCastThisTurn(

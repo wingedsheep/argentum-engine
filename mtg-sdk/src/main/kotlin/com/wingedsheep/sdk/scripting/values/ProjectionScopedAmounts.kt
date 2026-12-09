@@ -39,7 +39,7 @@ private val CONTEXT_SCOPED_SERIAL_NAMES: Set<String> = setOf(
     // DynamicAmount
     "XValue", "CastX", "CastChoice", "ContextProperty", "VariableReference", "StoredCardManaValue",
     "DistinctEntitiesInCollections", "DistinctCardTypesInCollections", "DistinctNamesInCollections",
-    "SumOfCollection",
+    "SumOfCollection", "TallyInCollection",
     "TotalManaSpent", "ManaSpentOnX", "PermanentsSacrificedThisWay",
     "TotalPowerSacrificedThisWay", "CountersRemovedAsCost", "StationCharge",
     "LastKnownSourceCounters", "LastKnownDamageDealtToSource",

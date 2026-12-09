@@ -31,6 +31,7 @@ import com.wingedsheep.sdk.scripting.effects.CounterDestination
 import com.wingedsheep.engine.handlers.effects.stack.counterSpellToLibrary
 import com.wingedsheep.engine.handlers.effects.stack.counteredThisWay
 import com.wingedsheep.engine.handlers.PredicateContext
+import com.wingedsheep.engine.handlers.outputsFoldedInto
 import com.wingedsheep.engine.handlers.effects.composite.payManaCostFromPool
 
 class ManaPaymentContinuationResumer(
@@ -1307,10 +1308,12 @@ class ManaPaymentContinuationResumer(
         if (response is YesNoResponse && continuation.maxX == null) {
             if (!response.choice) {
                 val otherwise = continuation.otherwise ?: return checkForMore(state, emptyList())
-                val result = services.effectExecutorRegistry
-                    .execute(state, otherwise, continuation.effectContext).toExecutionResult()
+                val branchResult = services.effectExecutorRegistry
+                    .execute(state, otherwise, continuation.effectContext)
+                val result = branchResult.toExecutionResult()
                 if (result.error != null || result.outcome is Outcome.Paused) return result
-                return checkForMore(result.state, result.events.toList())
+                val handedOn = exposeOutputsToNextFrame(result.state, branchResult.outputsFoldedInto(continuation.effectContext))
+                return checkForMore(handedOn, result.events.toList())
             }
             val maxX = maxAffordableX(state, continuation.playerId, continuation.additionalManaCost)
             if (maxX <= 0) return payMayPayX(state, continuation, 0, checkForMore)
@@ -1447,7 +1450,8 @@ class ManaPaymentContinuationResumer(
         checkForMore: CheckForMore
     ): ExecutionResult {
         val context = continuation.effectContext.copy(xValue = paidX)
-        val effectResult = services.effectExecutorRegistry.execute(state, continuation.effect, context).toExecutionResult()
+        val branchResult = services.effectExecutorRegistry.execute(state, continuation.effect, context)
+        val effectResult = branchResult.toExecutionResult()
 
         if (effectResult.error != null) {
             return effectResult
@@ -1457,7 +1461,9 @@ class ManaPaymentContinuationResumer(
             return ExecutionResult.propagatePause(effectResult.state, paymentEvents + effectResult.events)
         }
 
-        return checkForMore(effectResult.state, paymentEvents + effectResult.events)
+        // The branch's pipeline storage belongs to the frame beneath, as for the yes/no gates.
+        val handedOn = exposeOutputsToNextFrame(effectResult.state, branchResult.outputsFoldedInto(context))
+        return checkForMore(handedOn, paymentEvents + effectResult.events)
     }
 
     /** Outcome of [tapManualSelection]. */

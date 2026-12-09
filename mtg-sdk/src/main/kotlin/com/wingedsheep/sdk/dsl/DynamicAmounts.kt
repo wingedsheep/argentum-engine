@@ -730,6 +730,14 @@ object DynamicAmounts {
         DynamicAmount.DistinctNamesInCollections(collections.toList())
 
     /**
+     * How many times [player] (default: the iterated player inside a per-player loop) is recorded in
+     * a tally kept by `storePlayer(times = …)` — "for each 1 life they paid this way". See
+     * [DynamicAmount.TallyInCollection].
+     */
+    fun tallyIn(tally: CollectionSlot, player: Player = Player.You): DynamicAmount =
+        DynamicAmount.TallyInCollection(tally.key, player)
+
+    /**
      * Total mana value of every card in a named pipeline collection (e.g. the cards just milled
      * into a "milled" collection). Reads each card by entity id, so it stays correct after the
      * collection has moved zones. See [DynamicAmount.SumOfCollection].

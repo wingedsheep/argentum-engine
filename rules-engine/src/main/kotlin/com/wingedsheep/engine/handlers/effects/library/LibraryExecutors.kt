@@ -99,7 +99,7 @@ class LibraryExecutors(
         ChooseOnePerCategoryExecutor(predicateEvaluator = zones.predicateEvaluator),
         PutOnTopOrBottomOfLibraryExecutor(),
         StoreNumberExecutor(amountEvaluator = zones.predicateEvaluator.amounts),
-        StorePlayerExecutor(),
+        StorePlayerExecutor(zones.predicateEvaluator),
         StoreCardNameExecutor(),
         ShufflePileExecutor(),
         EmitScriedEventExecutor(),

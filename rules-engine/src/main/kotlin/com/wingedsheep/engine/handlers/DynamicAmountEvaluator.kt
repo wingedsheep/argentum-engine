@@ -230,6 +230,7 @@ class DynamicAmountEvaluator(
         DynamicAmount.SnowManaSpent,
         is DynamicAmount.ManaSpentOnX,
         is DynamicAmount.SumOfCollection,
+        is DynamicAmount.TallyInCollection,
         DynamicAmount.PermanentsSacrificedThisWay,
         DynamicAmount.CountersRemovedAsCost,
         is DynamicAmount.PlayerCount,
@@ -541,6 +542,12 @@ class DynamicAmountEvaluator(
                 val cardId = cards.firstOrNull() ?: return 0
                 if (cardId in context.pipeline.storedCollections[com.wingedsheep.engine.handlers.effects.EffectDiscardDestinations.UNDEFINED + ":" + amount.collectionName].orEmpty()) return 0
                 state.getEntity(cardId)?.get<CardComponent>()?.manaValue ?: 0
+            }
+
+            is DynamicAmount.TallyInCollection -> {
+                val entries = context.pipeline.storedCollections[amount.collectionName] ?: return 0
+                val playerId = TargetResolutionUtils.resolvePlayerRef(amount.player, context, state) ?: return 0
+                entries.count { it == playerId }
             }
 
             is DynamicAmount.DistinctEntitiesInCollections -> {
