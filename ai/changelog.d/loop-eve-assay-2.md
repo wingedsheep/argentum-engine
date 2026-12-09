@@ -1,1 +1,1 @@
-- #PR Reads "this creature loses defender until end of turn" (Loyal Gyrfalcon) as a combat enhancement — an attack opened — instead of an ability with no intent
+- #5117 Reads "this creature loses defender until end of turn" (Loyal Gyrfalcon) as a combat enhancement — an attack opened — instead of an ability with no intent
