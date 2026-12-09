@@ -493,6 +493,8 @@ object SynergyAxes {
         fun visit(node: Any?): Set<SynergyAxis> {
             if (node == null || node is String || node is Number || node is Boolean || node is Char || node is Enum<*>) return emptySet()
             if (seen.put(node, Unit) != null) return emptySet()
+            // A lock read from the restricted opponent's seat counts *their* board, not ours.
+            if (CardAsks.readsFromRestrictedSeat(node)) return emptySet()
             when (node) {
                 // Only the side that must be *large* rewards a wide board: "if you control three or
                 // more creatures" reads its left, "if an opponent controls more creatures than you"

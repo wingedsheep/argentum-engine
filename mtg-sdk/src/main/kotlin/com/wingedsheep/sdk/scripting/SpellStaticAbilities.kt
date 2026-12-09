@@ -1282,6 +1282,13 @@ data class MayCastWithoutPayingManaCost(
  *    in any zone, so it reads the same from hand, graveyard or exile). Defaults to every land;
  *    City in a Bottle narrows it to `originallyPrintedInSet("ARN")`.
  *  - **when** — [condition], evaluated in the controller's context; `null` = always.
+ *    [conditionFromCaster] moves it to the seat of the player trying to play the land, as on
+ *    [PlayersCantCastSpells], for a lock whose gate is relative to each restricted player: Ward of
+ *    Bones's "Each opponent who controls more lands than you can't play lands" =
+ *    `PlayersCantPlayLands(Player.EachOpponent, condition = CompareAmounts(battlefield(You, Land).count(),
+ *    GT, battlefield(ControllerOfSource, Land).count()), conditionFromCaster = true)` — "you" is the
+ *    would-be player, `Player.ControllerOfSource` is Ward's controller, and each opponent is
+ *    tested on their own count.
  *
  * A filtered lock (`landFilter != Any`) never suppresses the land drop wholesale — it is applied
  * per candidate card during enumeration, so the unaffected lands in a hand stay playable.
@@ -1380,7 +1387,9 @@ internal fun zonePhrase(zones: Set<Zone>, conjunction: String = "or"): String =
 data class PlayersCantPlayLands(
     val affected: Player = Player.Each,
     val condition: Condition? = null,
-    val landFilter: GameObjectFilter = GameObjectFilter.Any
+    val landFilter: GameObjectFilter = GameObjectFilter.Any,
+    /** When true, [condition] is evaluated in the context of the player playing the land, not the controller's. */
+    val conditionFromCaster: Boolean = false
 ) : StaticAbility {
     override val description: String = buildString {
         val lands = if (landFilter == GameObjectFilter.Any) "lands" else "${landFilter.description} lands"

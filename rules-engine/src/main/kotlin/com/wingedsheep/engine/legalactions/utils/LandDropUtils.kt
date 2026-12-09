@@ -79,7 +79,12 @@ object LandDropUtils {
                         )
                     ) continue
                 }
-                val context = EffectContext(sourceId = entityId, controllerId = sourceController)
+                // A player-relative gate (Ward of Bones's "each opponent who controls more lands
+                // than you") reads the condition from the restricted player's seat.
+                val context = EffectContext(
+                    sourceId = entityId,
+                    controllerId = if (lock.conditionFromCaster) playerId else sourceController,
+                )
                 if (lock.condition == null || conditionEvaluator.evaluate(state, lock.condition!!, context)) {
                     return true
                 }

@@ -31,6 +31,8 @@ import com.wingedsheep.sdk.scripting.GrantWard
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.ModifySpellCost
 import com.wingedsheep.sdk.scripting.ModifyStats
+import com.wingedsheep.sdk.scripting.PlayersCantCastSpells
+import com.wingedsheep.sdk.scripting.PlayersCantPlayLands
 import com.wingedsheep.sdk.scripting.SpellCostTarget
 import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.sdk.scripting.TriggerBinding
@@ -274,6 +276,7 @@ internal object CardAsks {
         fun visit(node: Any?) {
             if (node == null || node is String || node is Number || node is Boolean || node is Enum<*>) return
             if (seen.put(node, Unit) != null) return
+            if (readsFromRestrictedSeat(node)) return
             when (node) {
                 is DynamicAmount.AggregateBattlefield ->
                     if (node.player == Player.You && node.aggregation == Aggregation.COUNT && node.counterType == null) {
@@ -300,6 +303,18 @@ internal object CardAsks {
         }
         roots.forEach(::visit)
         return found.toList()
+    }
+
+    /**
+     * A prohibition whose condition is read from the *restricted player's* seat
+     * (`conditionFromCaster`): its `Player.You` is that opponent, not us, so a count inside it
+     * (Ward of Bones's "each opponent who controls more creatures than you") is no ask of our deck.
+     * Shared with [SynergyAxes]' reflective walks.
+     */
+    fun readsFromRestrictedSeat(node: Any): Boolean = when (node) {
+        is PlayersCantCastSpells -> node.conditionFromCaster
+        is PlayersCantPlayLands -> node.conditionFromCaster
+        else -> false
     }
 
     private val AURAS: GameObjectFilter = GameObjectFilter.Enchantment.withSubtype(Subtype.AURA.value)
