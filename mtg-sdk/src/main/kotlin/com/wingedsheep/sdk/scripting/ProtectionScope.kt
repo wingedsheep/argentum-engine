@@ -1,5 +1,6 @@
 package com.wingedsheep.sdk.scripting
 
+import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -306,7 +307,7 @@ sealed interface ProtectionScope {
     @SerialName("ProtectionScope.ManaValue")
     @Serializable
     data class ManaValue(
-        val comparison: com.wingedsheep.sdk.scripting.conditions.ComparisonOperator,
+        val comparison: ComparisonOperator,
         val value: Int
     ) : ProtectionScope {
         init {
@@ -315,22 +316,22 @@ sealed interface ProtectionScope {
 
         /** Whether a source of mana value [manaValue] has this quality. */
         fun matches(manaValue: Int): Boolean = when (comparison) {
-            com.wingedsheep.sdk.scripting.conditions.ComparisonOperator.LT -> manaValue < value
-            com.wingedsheep.sdk.scripting.conditions.ComparisonOperator.LTE -> manaValue <= value
-            com.wingedsheep.sdk.scripting.conditions.ComparisonOperator.EQ -> manaValue == value
-            com.wingedsheep.sdk.scripting.conditions.ComparisonOperator.NEQ -> manaValue != value
-            com.wingedsheep.sdk.scripting.conditions.ComparisonOperator.GT -> manaValue > value
-            com.wingedsheep.sdk.scripting.conditions.ComparisonOperator.GTE -> manaValue >= value
+            ComparisonOperator.LT -> manaValue < value
+            ComparisonOperator.LTE -> manaValue <= value
+            ComparisonOperator.EQ -> manaValue == value
+            ComparisonOperator.NEQ -> manaValue != value
+            ComparisonOperator.GT -> manaValue > value
+            ComparisonOperator.GTE -> manaValue >= value
         }
 
         /** The quality as rules text after "from" — "mana value 3 or greater", "each mana value other than 2". */
         fun describe(): String = when (comparison) {
-            com.wingedsheep.sdk.scripting.conditions.ComparisonOperator.LT -> "mana value less than $value"
-            com.wingedsheep.sdk.scripting.conditions.ComparisonOperator.LTE -> "mana value $value or less"
-            com.wingedsheep.sdk.scripting.conditions.ComparisonOperator.EQ -> "mana value $value"
-            com.wingedsheep.sdk.scripting.conditions.ComparisonOperator.NEQ -> "each mana value other than $value"
-            com.wingedsheep.sdk.scripting.conditions.ComparisonOperator.GT -> "mana value greater than $value"
-            com.wingedsheep.sdk.scripting.conditions.ComparisonOperator.GTE -> "mana value $value or greater"
+            ComparisonOperator.LT -> "mana value less than $value"
+            ComparisonOperator.LTE -> "mana value $value or less"
+            ComparisonOperator.EQ -> "mana value $value"
+            ComparisonOperator.NEQ -> "each mana value other than $value"
+            ComparisonOperator.GT -> "mana value greater than $value"
+            ComparisonOperator.GTE -> "mana value $value or greater"
         }
     }
 }

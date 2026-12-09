@@ -207,7 +207,9 @@ object AiCardRating {
                 }
                 // Printed protection ("protection from black", "… from mana value 3 or greater")
                 // projects as its scoped PROTECTION_FROM_* keyword, which the body prices once.
+                // "Protection from each opponent" carries its own Keyword, priced by the loop above.
                 val protections = card.keywordAbilities.filterIsInstance<KeywordAbility.Protection>()
+                    .filter { it.keyword == null }
                 if (protections.isNotEmpty()) {
                     val v = body(power, toughness, setOf(Keyword.PROTECTION.name)) - base
                     if (v != 0.0) add(Part(protections.first().description, v))
