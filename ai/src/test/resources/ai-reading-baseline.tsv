@@ -13455,6 +13455,7 @@ Moonfolk Puzzlemaker
 Moonglove Extract
 Moonglove Extractor
 Moonglove Winnower
+Moonhold
 Moonlight Bargain
 Moonlight Geist	timing: PreventDamageEffect
 Moonlight Hunt
@@ -17001,7 +17002,7 @@ Rocco, Cabaretti Caterer
 Rocco, Street Chef
 Rock Badger
 Rock Hydra
-Rock Jockey	intent: PreventLandPlaysThisTurnEffect
+Rock Jockey
 Rock Soldiers
 Rockalanche
 Rockcaster Platoon
@@ -22103,7 +22104,7 @@ Tunnel Vision
 Tunneler Wurm
 Tunneling Geopede
 Tura Kennerüd, Skyknight
-Turf Wound	polarity: PreventLandPlaysThisTurnEffect
+Turf Wound
 Turn // Burn
 Turn Against
 Turn Aside
