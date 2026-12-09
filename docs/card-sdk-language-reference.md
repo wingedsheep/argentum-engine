@@ -12960,7 +12960,7 @@ in the declare-blockers step, even before the turn-based block action has comple
   effect resolves — Nahiri's Lithoforming's "You may play X additional lands this turn" is
   `Effects.PlayAdditionalLands(DynamicAmounts.xValue())`; 0 or less grants nothing. It raises the
   controller's `LandDropsComponent.remaining` for the turn and stacks with `GrantAdditionalLandDrop`.
-- `PlayersCantPlayLands(affected = Player.Each, condition = null, landFilter = GameObjectFilter.Any)`
+- `PlayersCantPlayLands(affected = Player.Each, condition = null, landFilter = GameObjectFilter.Any, conditionFromCaster = false)`
   — the land-play sibling of `PlayersCantCastSpells` (Worms of the Earth). Playing a land is a
   *special action*, not casting a spell, so a card stopping one says nothing about the other.
   Enforced in **both** `PlayLandHandler` (rejecting the action) and `EnumerationContext` (never
@@ -12971,7 +12971,14 @@ in the declare-blockers step, even before the turn-based block action has comple
   hand, graveyard or exile — City in a Bottle narrows it to `originallyPrintedInSet("ARN")`) and
   **when** (`condition`). A *filtered* lock never suppresses the land drop wholesale: the blanket
   `canPlayLand` probe deliberately ignores it and `EnumerationContext.cantPlayLand(cardId)` removes
-  only the named cards, so the unaffected lands in a hand stay playable.
+  only the named cards, so the unaffected lands in a hand stay playable. `conditionFromCaster = true`
+  reads `condition` from the seat of the player trying to play the land, as on `PlayersCantCastSpells`:
+  Ward of Bones's "Each opponent who controls more lands than you can't play lands" =
+  `PlayersCantPlayLands(Player.EachOpponent, condition = Conditions.CompareAmounts(DynamicAmounts.battlefield(Player.You,
+  GameObjectFilter.Land).count(), ComparisonOperator.GT, DynamicAmounts.battlefield(Player.ControllerOfSource,
+  GameObjectFilter.Land).count()), conditionFromCaster = true)` — "you" is the would-be player and
+  `Player.ControllerOfSource` is Ward's controller, so each opponent is compared on their own count. Its
+  cast-side lines are the same shape on `PlayersCantCastSpells` with `spellFilter` = the type.
 - `PlayersCantSearchLibraries(affected = Player.Each, scope = LibrarySearchProhibition.ANY_LIBRARY, ignoreCost = null)` —
   a static prohibition on searching libraries (CR 701.23); the battlefield twin of the one-shot
   `CantSearchLibrariesEffect`. `affected` is relative to the source's controller. `scope`:

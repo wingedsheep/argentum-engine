@@ -4019,6 +4019,118 @@
     }
 }
 
+// Ward of Bones
+{
+    "name": "Ward of Bones",
+    "manaCost": "{6}",
+    "typeLine": "Artifact",
+    "oracleText": "Each opponent who controls more creatures than you can't cast creature spells. The same is true for artifacts and enchantments.\nEach opponent who controls more lands than you can't play lands.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "PlayersCantCastSpells",
+                "spellFilter": {
+                    "cardPredicates": [
+                        "IsCreature"
+                    ]
+                },
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "creature"
+                    },
+                    "operator": "GT",
+                    "right": {
+                        "type": "AggregateBattlefield",
+                        "player": "ControllerOfSource",
+                        "filter": "creature"
+                    }
+                },
+                "conditionFromCaster": true
+            },
+            {
+                "type": "PlayersCantCastSpells",
+                "spellFilter": {
+                    "cardPredicates": [
+                        "IsArtifact"
+                    ]
+                },
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "artifact"
+                    },
+                    "operator": "GT",
+                    "right": {
+                        "type": "AggregateBattlefield",
+                        "player": "ControllerOfSource",
+                        "filter": "artifact"
+                    }
+                },
+                "conditionFromCaster": true
+            },
+            {
+                "type": "PlayersCantCastSpells",
+                "spellFilter": {
+                    "cardPredicates": [
+                        "IsEnchantment"
+                    ]
+                },
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "enchantment"
+                    },
+                    "operator": "GT",
+                    "right": {
+                        "type": "AggregateBattlefield",
+                        "player": "ControllerOfSource",
+                        "filter": "enchantment"
+                    }
+                },
+                "conditionFromCaster": true
+            },
+            {
+                "type": "PlayersCantPlayLands",
+                "affected": "EachOpponent",
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "land"
+                    },
+                    "operator": "GT",
+                    "right": {
+                        "type": "AggregateBattlefield",
+                        "player": "ControllerOfSource",
+                        "filter": "land"
+                    }
+                },
+                "conditionFromCaster": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "174",
+        "rarity": "RARE",
+        "artist": "David Martin",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/2/a271351e-5d5e-443b-99a4-ebdc8a3c4923.jpg?1783942655",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "Spelling this out completely: — Each opponent who controls more creatures than you can't play creature cards. — Each opponent who controls more artifacts than you can't play artifact cards. — Each opponent who controls more enchantments than you can't play enchantment cards. — Each opponent who controls more lands than you can't play land cards."
+            }
+        ]
+    }
+}
+
 // Wickerbough Elder
 {
     "name": "Wickerbough Elder",

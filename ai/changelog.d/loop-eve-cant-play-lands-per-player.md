@@ -1,0 +1,1 @@
+- #5119 Locks read from the restricted opponent's seat (Ward of Bones) no longer make the AI think its own deck wants creatures, artifacts or enchantments
