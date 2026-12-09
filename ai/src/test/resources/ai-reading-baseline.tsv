@@ -203,6 +203,7 @@ Aerid Konstrari
 Aerie Auxiliary
 Aerie Bowmasters
 Aerie Mystics
+Aerie Ouphes
 Aerie Worshippers
 Aerith Gainsborough	intent: AddCountersToCollectionEffect; intent: Pipeline(BattlefieldMatching→?)
 Aerith Rescue Mission
@@ -523,6 +524,7 @@ Alrund, God of the Cosmos
 Alseid of Life's Bounty
 Altac Bloodseeker
 Altanak, the Thrice-Called
+Altar Golem
 Altar of Bone
 Altar of Dementia
 Altar of Shadows
@@ -760,6 +762,7 @@ Anticausal Vestige
 Anticipate
 Anticognition
 Antiquities on the Loose
+Antler Skulkin
 Anurid Murkdiver
 Anvilwrought Raptor
 Anzrag's Rampage
@@ -1442,6 +1445,7 @@ Balduvian Barbarians
 Balduvian Bears
 Balduvian Berserker
 Balefire Dragon
+Balefire Liege
 Baleful Ammit
 Baleful Beholder
 Baleful Eidolon
@@ -1456,6 +1460,7 @@ Ballista Squad
 Ballista Watcher
 Balloon Peddler
 Ballroom Brawlers
+Ballynock Trapper
 Ballyrush Banneret
 Balm of Restoration
 Balmor, Battlemage Captain
@@ -2154,6 +2159,7 @@ Bloodhall Priest
 Bloodhaze Wolverine
 Bloodhunter Bat
 Bloodhusk Ritualist
+Bloodied Ghost
 Bloodletter Quill
 Bloodletter of Aclazotz
 Bloodline Bidding
@@ -2412,7 +2418,7 @@ Borrowed Hostility
 Borrowed Knowledge
 Borrowed Malevolence
 Borrowed Time
-Borrowing 100,000 Arrows	polarity: DrawCardsEffect
+Borrowing 100,000 Arrows
 Borrowing the East Wind
 Bortuk Bonerattle
 Boseiju Reaches Skyward
@@ -2819,6 +2825,7 @@ Cabaretti Charm
 Cabaretti Courtyard
 Cabaretti Initiate
 Cache Grab
+Cache Raiders
 Cached Defenses
 Cackling Counterpart
 Cackling Fiend
@@ -3482,6 +3489,7 @@ Cinder Barrens
 Cinder Elemental
 Cinder Glade
 Cinder Hellion
+Cinder Pyromancer
 Cinder Shade
 Cinder Storm
 Cinder Strike
@@ -4177,6 +4185,8 @@ Crawling Infestation
 Crawling Sensation
 Crazed Goblin
 Crazed Skirge
+Creakwood Ghoul
+Creakwood Liege
 Creakwood Safewright
 Creative Outburst
 Creature Bond
@@ -4935,6 +4945,7 @@ Defy Gravity
 Dega Disciple
 Deicide
 Deification
+Deity of Scars
 Deliberate
 Delif's Cone
 Delif's Cube	intent: GrantKeywordEffect
@@ -5438,6 +5449,7 @@ Dormant Grove
 Dorothea, Vengeful Victim
 Dosan the Falling Leaf
 Dose of Dawnglow
+Double Cleave
 Double Down
 Double Major
 Double Negative
@@ -5567,6 +5579,7 @@ Dragoon's Lance
 Dragoon's Wyvern
 Drain Life
 Drain Power	intent: ForEach>ActivateManaAbilityEffect; intent: LoseUnspentManaEffect; intent: Pipeline(ControlledPermanents→?); polarity: LoseUnspentManaEffect
+Drain the Well
 Drainpipe Vermin
 Drake Familiar
 Drake Hatcher
@@ -5780,6 +5793,9 @@ Dueling Grounds
 Dueling Rapier
 Duelist of Deep Faith
 Duelist of the Mind
+Duergar Assailant
+Duergar Cave-Guard
+Duergar Mine-Captain
 Dukhara Peafowl
 Dukhara Scavenger
 Dundoolin Weaver
@@ -6331,6 +6347,7 @@ Endrider Catalyzer
 Endrider Spikespitter
 Endurance	intent: Pipeline(graveyard→library); polarity: Pipeline(graveyard→library)
 Endurance Bobblehead
+Endure
 Enduring Angel
 Enduring Bondwarden
 Enduring Courage
@@ -6748,6 +6765,7 @@ Ezuri's Archers
 Ezuri's Brigade
 Ezuri, Renegade Leader
 Ezuri, Stalker of Spheres
+Fable of Wolf and Owl
 Fable of the Mirror-Breaker
 Fabled Hero
 Fabled Passage
@@ -6868,6 +6886,7 @@ Fanatical Strength
 Fancy Footwork
 Fandaniel, Telophoroi Ascian
 Fang Guardian
+Fang Skulkin
 Fang of Shigeki
 Fang, Fearless l'Cie
 Fang-Druid Summoner
@@ -7216,6 +7235,7 @@ Fire Sprites
 Fire Tempest
 Fire Urchin
 Fire and Brimstone
+Fire at Will
 Fire of Orthanc
 Fire-Belly Changeling
 Fire-Field Ogre
@@ -9298,6 +9318,7 @@ Harsh Mercy
 Harsh Scrutiny
 Harsh Sustenance
 Haru, Hidden Talent
+Harvest Gwyllion
 Harvest Hand
 Harvest Pyre
 Harvest Season
@@ -9314,6 +9335,7 @@ Hasran Ogress
 Haste Magic
 Hatchery Spider
 Hate Weaver
+Hateflayer
 Hateful Eidolon
 Haughty Djinn
 Haunt of the Dead Marshes
@@ -9405,6 +9427,7 @@ Hearth Elemental
 Hearth Kami
 Hearthborn Battler
 Hearthcage Giant
+Hearthfire Hobgoblin
 Hearthhull, the Worldseed
 Heartless Act
 Heartless Pillage
@@ -9705,6 +9728,7 @@ Hobblefiend
 Hobbling Zombie
 Hobgoblin Bandit Lord
 Hobgoblin Captain
+Hobgoblin Dragoon
 Hobgoblin, Mantled Marauder
 Hofri Ghostforge
 Hog-Monkey
@@ -9764,7 +9788,7 @@ Honor of the Pure
 Honor the God-Pharaoh
 Honor's Reward
 Honor-Worn Shaku
-Honorable Scout	polarity: GainLifeEffect
+Honorable Scout
 Honorbound Page
 Honored Crop-Captain
 Honored Dreyleader
@@ -9777,6 +9801,7 @@ Hooded Blightfang
 Hooded Brawler
 Hooded Hydra
 Hooded Kavu
+Hoof Skulkin
 Hoofprints of the Stag
 Hookhand Mariner
 Hooting Mandrills
@@ -10741,6 +10766,7 @@ Jasmine Dragon Tea Shop
 Jason Bright, Glowing Prophet
 Jaspera Sentinel
 Jawbone Duelist
+Jawbone Skulkin
 Jaws of Defeat
 Jaxis, the Troublemaker
 Jaya Ballard
@@ -11291,6 +11317,8 @@ Kithkin Healer
 Kithkin Mourncaller
 Kithkin Rabble
 Kithkin Shielddare
+Kithkin Spellduster
+Kithkin Zealot
 Kitnap
 Kitsa, Otterball Elite
 Kitsune Ace
@@ -11737,6 +11765,7 @@ Leech Gauntlet
 Leeching Bite
 Leeching Sliver
 Leechridden Swamp
+Leering Emblem
 Leering Onlooker
 Leery Fogbeast
 Legate Lanius, Caesar's Ace
@@ -11971,6 +12000,7 @@ Linebreaker Baloth
 Lingering Death
 Lingering Phantom
 Lingering Souls
+Lingering Tormentor
 Linvala, Keeper of Silence
 Linvala, Shield of Sea Gate
 Linvala, the Preserver
@@ -16480,7 +16510,7 @@ Renegade's Getaway
 Renet, Temporal Apprentice
 Renewed Faith
 Renewed Solidarity
-Renewing Dawn	polarity: GainLifeEffect
+Renewing Dawn
 Renewing Touch	intent: Pipeline(ChosenTargets→library)
 Reno and Rude
 Renounce the Guilds
@@ -19645,7 +19675,7 @@ Starforged Sword
 Stargaze
 Stark Industries
 Stark Industries Executive
-Starlight	polarity: GainLifeEffect
+Starlight
 Starlight Invoker
 Starlight Snare
 Starling, Aerial Ally
@@ -21156,7 +21186,7 @@ The World Tree
 The Wrath of Khan
 The Wretched
 Theater of Horrors
-Theft of Dreams	polarity: DrawCardsEffect
+Theft of Dreams
 Thelon's Chant
 Thelon's Curse	intent: GatedEffect; intent: Pipeline(ControlledPermanents→?)
 Thelonite Druid
