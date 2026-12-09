@@ -2861,6 +2861,45 @@
     ]
 }
 
+// Puncture Blast
+{
+    "name": "Puncture Blast",
+    "manaCost": "{2}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Wither (This deals damage to creatures in the form of -1/-1 counters.)\nPuncture Blast deals 3 damage to any target.",
+    "keywords": [
+        "WITHER"
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "DealDamage",
+            "amount": {
+                "type": "Fixed",
+                "amount": 3
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "60",
+        "artist": "Carl Critchlow",
+        "flavorText": "Gnarltrunk didn't remember having quite that many knotholes.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/b/3bf90b4d-98cf-4953-b6ae-c41d21ab559b.jpg?1783942682"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Recumbent Bliss
 {
     "name": "Recumbent Bliss",

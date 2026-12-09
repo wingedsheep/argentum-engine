@@ -357,7 +357,9 @@ object DamageUtils {
             // It's a creature - mark damage (or place -1/-1 counters if source has wither)
             val hasWither = sourceId != null && (
                 sourceHasKeyword(state, projected, sourceId, Keyword.WITHER, sourceSnapshot) ||
-                (sourceSnapshot == null && state.getEntity(sourceId)?.get<SpellGrantedKeywordsComponent>()?.keywords?.contains(Keyword.WITHER.name) == true) ||
+                // A spell isn't projected, so its wither — printed (Puncture Blast), stamped on
+                // the spell, or granted to its type — is read off the spell-grant channels.
+                (sourceSnapshot == null && sourceHasGrantedDamageKeyword(zones.cardRegistry, state, sourceId, Keyword.WITHER)) ||
                 hasInfect
             )
             if (hasWither) {
