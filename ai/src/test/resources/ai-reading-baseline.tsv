@@ -1497,6 +1497,7 @@ Banish from Edoras
 Banish into Fable
 Banisher Priest
 Banishing Betrayal
+Banishing Knack
 Banishing Light
 Banishing Slash
 Banishing Stroke
@@ -3744,6 +3745,7 @@ Coiling Rebirth
 Coiling Stalker
 Cold Case Cracker
 Cold-Blooded Crew
+Cold-Eyed Selkie
 Cold-Water Snapper
 Coldsteel Heart
 Colfenor's Plans
@@ -4159,6 +4161,7 @@ Cradle of the Accursed
 Craftwork Crusher
 Crafty Cutpurse
 Crafty Pathmage
+Crag Puca
 Cragcrown Pathway
 Cragplate Baloth
 Cragsmasher Yeti
@@ -5631,7 +5634,7 @@ Dread Reaper
 Dread Return
 Dread Rider
 Dread Shade
-Dread Slaver	intent: AddColorEffect; intent: AddCreatureTypeEffect; intent: MoveToZoneEffect
+Dread Slaver	intent: AddCreatureTypeEffect; intent: MoveToZoneEffect
 Dread Statuary
 Dread Summons
 Dread Wanderer
@@ -7425,6 +7428,7 @@ Flicker of Fate
 Flickerform	polarity: Aura>CreateDelayedTriggerEffect; polarity: Aura>GatherCardsEffect; polarity: Aura>MoveCollectionEffect
 Flickering Hound
 Flickering Ward
+Flickerwisp
 Flight
 Flight Spellbomb
 Flight of Equenauts
@@ -8261,6 +8265,7 @@ Gilded Lotus
 Gilded Pinions
 Gilded Scuttler
 Gilded Sentinel
+Gilder Bairn
 Gilgamesh, Master-at-Arms
 Gilt-Leaf Ambush
 Gilt-Leaf Palace
@@ -9014,6 +9019,7 @@ Groundbreaker
 Groundchuck & Dirtbag
 Grounded
 Grounded for Life
+Groundling Pouncer
 Groundshaker Sliver
 Groundskeeper
 Groundswell
@@ -9355,6 +9361,7 @@ Hashep Oasis
 Hasran Ogress
 Haste Magic
 Hatchery Spider
+Hatchet Bully
 Hate Weaver
 Hateflayer
 Hateful Eidolon
@@ -9450,6 +9457,7 @@ Hearthborn Battler
 Hearthcage Giant
 Hearthfire Hobgoblin
 Hearthhull, the Worldseed
+Heartlash Cinder
 Heartless Act
 Heartless Pillage
 Heartless Summoning
@@ -10124,6 +10132,7 @@ Icy Reception
 Identity Crisis
 Identity Echo
 Identity Thief
+Idle Thoughts
 Idol of Endurance
 Idol of False Gods
 Idol of Oblivion
@@ -10295,6 +10304,7 @@ Independent Troops
 Indestructibility
 Indestructible Aura
 Index
+Indigo Faerie
 Indoctrination Attendant
 Indomitable Ancients
 Indomitable Archangel
@@ -15416,7 +15426,7 @@ Portcullis Vine
 Portent Tracker	intent: AddCountersEffect; intent: RemoveCountersEffect; polarity: AddCountersEffect; polarity: RemoveCountersEffect
 Portent of Betrayal
 Portent of Calamity
-Possessed Goat	intent: AddColorEffect; intent: AddCreatureTypeEffect
+Possessed Goat	intent: AddCreatureTypeEffect
 Possessed Skaab
 Possession Engine
 Possibility Storm
@@ -19555,6 +19565,7 @@ Spiteful Returned
 Spiteful Shadows
 Spiteful Squad
 Spiteful Visions
+Spitemare
 Spitfire Handler
 Spitfire Lagac
 Spitting Earth
@@ -19620,6 +19631,8 @@ Spring-Loaded Sawblades
 Springbloom Druid
 Springheart Nantuko
 Springjack Knight
+Springjack Pasture
+Springjack Shepherd
 Springjaw Trap
 Springleaf Drum
 Springleaf Parade
@@ -20611,6 +20624,7 @@ Takenuma, Abandoned Mire
 Takklemaggot	intent: PutOntoBattlefieldAsNonAuraEffect; intent: PutOntoBattlefieldAttachedToChosenEffect
 Tal Shiar Analyst
 Tal Shiar Operative
+Talara's Bane
 Talara's Battalion
 Talarian Hook Spider
 Talas Air Ship
@@ -22301,7 +22315,7 @@ Unconventional Tactics
 Uncover the Moon-Letters
 Uncovered Clues
 Unctus's Retrofitter
-Unctus, Grand Metatect	intent: AddCardTypeEffect; intent: AddColorEffect
+Unctus, Grand Metatect	intent: AddCardTypeEffect
 Undead Alchemist
 Undead Augur
 Undead Butler
@@ -23494,6 +23508,7 @@ Wave of Indifference
 Wave-Wing Elemental
 Wavebreak Hippocamp
 Wavecrash Triton
+Waves of Aggression
 Waveskimmer Aven
 Wax // Wane
 Wax-Wane Witness
