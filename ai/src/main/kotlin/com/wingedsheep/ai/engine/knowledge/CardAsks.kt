@@ -11,6 +11,7 @@ import com.wingedsheep.sdk.scripting.AbilityCost
 import com.wingedsheep.sdk.scripting.CompositeStaticAbility
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.conditions.Condition
+import com.wingedsheep.sdk.scripting.conditions.EntityMatches
 import com.wingedsheep.sdk.scripting.conditions.Exists
 import com.wingedsheep.sdk.scripting.conditions.PermanentTypeEnteredBattlefieldThisTurn
 import com.wingedsheep.sdk.scripting.CanAttackDespiteDefender
@@ -124,6 +125,10 @@ internal object CardAsks {
             // "As long as you control a red or white permanent, …" (Battle Brawler, the Runemarks) is
             // switched on only by the deck's own permanents of that kind, like an intervening "if".
             script.staticAbilities.flatMap(::conditionsOf).forEach { controlCheck(it)?.let(::addPayers) }
+            // "As long as enchanted creature is blue, it gets +1/+1 and has shroud" (Clout of the
+            // Dominus, Edge of the Divinity, Helm of the Ghastlord): a buff switched on by the host's
+            // colour or type pays off only on the deck's own creatures of that kind.
+            script.staticAbilities.filter(::buffsHost).flatMap(::conditionsOf).forEach { hostCheck(it)?.let(::addPayers) }
             for (static in script.staticAbilities.flatMap(::unwrap)) {
                 // A group static reaching only the permanent its source is attached to
                 // (Warmonger's Chariot's "equipped creature with defender") pays off one host at a
@@ -256,6 +261,20 @@ internal object CardAsks {
         CardType.PLANESWALKER -> GameObjectFilter.Planeswalker
         else -> null
     }
+
+    /** "As long as enchanted / equipped creature is [filter]", as "<filter> you control". */
+    private fun hostCheck(condition: Condition): GameObjectFilter? =
+        (condition as? EntityMatches)
+            ?.takeIf {
+                it.entity is EffectTarget.EnchantedPermanent || it.entity is EffectTarget.EnchantedCreature ||
+                    it.entity is EffectTarget.EquippedCreature
+            }
+            ?.filter?.takeIf { it.controllerPredicate == null }?.youControl()
+
+    /** Whether [ability] is a conditional bonus to its host — a positive stat change on it. */
+    private fun buffsHost(ability: StaticAbility): Boolean =
+        ability is ConditionalStaticAbility &&
+            unwrap(ability).any { it is ModifyStats && it.powerBonus + it.toughnessBonus > 0 }
 
     /** "If you control a [filter]" ([Exists] on your battlefield, not negated), as "<filter> you control". */
     private fun controlCheck(condition: Condition?): GameObjectFilter? =
