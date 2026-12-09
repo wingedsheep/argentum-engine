@@ -646,6 +646,42 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  EVE: {
+    setCode: 'EVE',
+    setName: 'Eventide',
+    archetypes: [
+      {
+        name: 'White-Black Persist',
+        colors: ['W', 'B'],
+        keyCard: 'Gwyllion Hedge-Mage',
+        description: 'Persist creatures like Restless Apparition come back for a second life, Cauldron Haze hands persist to the whole team, and Voracious Hatchling and Nightsky Mimic drain the race in the air. A sticky midrange deck that removal can\'t grind out.',
+      },
+      {
+        name: 'Blue-Red Spells',
+        colors: ['U', 'R'],
+        keyCard: 'Noggle Hedge-Mage',
+        description: 'Blue and red spells shrink Shrewd Hatchling\'s counters and turn Riverfall Mimic into a 3/3, Nucklavee returns your best sorcery and instant, and retrace spells like Flame Jab turn spare lands into burn. A tempo deck that wins on unblockable damage and card flow.',
+      },
+      {
+        name: 'Black-Green Counters',
+        colors: ['B', 'G'],
+        keyCard: 'Hag Hedge-Mage',
+        description: '-1/-1 counters fuel the deck: Noxious Hatchling withers blockers, Canker Abomination enters cheap and big, and Quillspike turns every counter you can remove into +3/+3. A grindy midrange deck that wins the long game on value.',
+      },
+      {
+        name: 'Red-White Aggro',
+        colors: ['R', 'W'],
+        keyCard: 'Duergar Hedge-Mage',
+        description: 'Hearthfire Hobgoblin\'s double strike, Battlegate Mimic\'s first strike and Belligerent Hatchling start fast, Duergar Mine-Captain pumps the attack with the untap symbol, and Moonhold keeps blockers off the table. An aggressive deck that ends games before chroma takes over.',
+      },
+      {
+        name: 'Green-Blue Tempo',
+        colors: ['G', 'U'],
+        keyCard: 'Selkie Hedge-Mage',
+        description: 'Shorecrasher Mimic and Sturdy Hatchling grow with every green and blue spell, Groundling Pouncer blocks fliers, Wistful Selkie draws a card, and Invert the Skies steals the air for an alpha strike. A midrange deck with the biggest bodies and the best card flow.',
+      },
+    ],
+  },
   ARB: {
     setCode: 'ARB',
     setName: 'Alara Reborn',

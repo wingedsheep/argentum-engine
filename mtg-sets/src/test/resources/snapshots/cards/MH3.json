@@ -20573,7 +20573,7 @@
                             "ifNotEmpty": {
                                 "type": "LoseLife",
                                 "amount": {
-                                    "type": "ManaValueSumOfCollection",
+                                    "type": "SumOfCollection",
                                     "collectionName": "gathered0"
                                 },
                                 "target": "Controller"

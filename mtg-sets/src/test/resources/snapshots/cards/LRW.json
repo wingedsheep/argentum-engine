@@ -10297,7 +10297,7 @@
                     "then": {
                         "type": "GainLife",
                         "amount": {
-                            "type": "ManaValueSumOfCollection",
+                            "type": "SumOfCollection",
                             "collectionName": "milled"
                         }
                     }

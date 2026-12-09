@@ -312,6 +312,22 @@ object SetArchetypes {
                     "Domain cards like Matca Rioters, Wandering Goblins and Exploding Borders grow with every basic land type you control, Knotvine Mystic fixes for them, and Meglonoth punishes every attacker it blocks. A stompy deck that splashes widely and wins on the ground."),
             )
         ),
+        "EVE" to SetSynergies(
+            setCode = "EVE",
+            setName = "Eventide",
+            archetypes = listOf(
+                Archetype("White-Black Persist", listOf(Color.WHITE, Color.BLACK),
+                    "Persist creatures like Restless Apparition come back for a second life, Cauldron Haze hands persist to the whole team, and Voracious Hatchling and Nightsky Mimic drain the race in the air. A sticky midrange deck that removal can't grind out."),
+                Archetype("Blue-Red Spells", listOf(Color.BLUE, Color.RED),
+                    "Blue and red spells shrink Shrewd Hatchling's counters and turn Riverfall Mimic into a 3/3, Nucklavee returns your best sorcery and instant, and retrace spells like Flame Jab turn spare lands into burn. A tempo deck that wins on unblockable damage and card flow."),
+                Archetype("Black-Green Counters", listOf(Color.BLACK, Color.GREEN),
+                    "-1/-1 counters fuel the deck: Noxious Hatchling withers blockers, Canker Abomination enters cheap and big, and Quillspike turns every counter you can remove into +3/+3. A grindy midrange deck that wins the long game on value."),
+                Archetype("Red-White Aggro", listOf(Color.RED, Color.WHITE),
+                    "Hearthfire Hobgoblin's double strike, Battlegate Mimic's first strike and Belligerent Hatchling start fast, Duergar Mine-Captain pumps the attack with the untap symbol, and Moonhold keeps blockers off the table. An aggressive deck that ends games before chroma takes over."),
+                Archetype("Green-Blue Tempo", listOf(Color.GREEN, Color.BLUE),
+                    "Shorecrasher Mimic and Sturdy Hatchling grow with every green and blue spell, Groundling Pouncer blocks fliers, Wistful Selkie draws a card, and Invert the Skies steals the air for an alpha strike. A midrange deck with the biggest bodies and the best card flow."),
+            )
+        ),
         "ARB" to SetSynergies(
             setCode = "ARB",
             setName = "Alara Reborn",

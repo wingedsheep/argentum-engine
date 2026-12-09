@@ -23,7 +23,7 @@ import io.kotest.matchers.shouldNotBe
  *
  * Exercises the two reusable primitives this card introduced:
  *  - the opponent-decides "may" (Effects.May.decisionMaker = the targeted opponent),
- *  - DynamicAmount.ManaValueSumOfCollection ("total mana value of those cards").
+ *  - DynamicAmount.SumOfCollection ("total mana value of those cards").
  */
 class PalantirOfOrthancScenarioTest : ScenarioTestBase() {
 

@@ -23,7 +23,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * The exile is a **cost** (CR 601.2h — paid on activation), so by the time the ability resolves the
  * card is already in exile and can't be read off the graveyard. `CardSource.ExiledAsCost` names
  * exactly the cards *this activation's* payment exiled; gathering them and summing with
- * `ManaValueSumOfCollection` gives X, and since the cost exiles exactly one card the sum *is* that
+ * `SumOfCollection` gives X, and since the cost exiles exactly one card the sum *is* that
  * card's mana value.
  *
  * Modelled this way rather than with a graveyard *target*: the card says "Exile a creature card

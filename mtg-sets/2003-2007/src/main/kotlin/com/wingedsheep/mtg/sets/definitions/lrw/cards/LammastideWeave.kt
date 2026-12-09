@@ -26,7 +26,7 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount
  * than against the graveyard, a replacement effect that sends the milled card elsewhere still
  * pays off, which is the same reason that idiom was chosen there.
  *
- * The life gained is [DynamicAmount.ManaValueSumOfCollection] over that one-card collection.
+ * The life gained is [DynamicAmount.SumOfCollection] over that one-card collection.
  * A sum is exact here precisely because the mill count is one: "its mana value" has a single
  * referent, and an empty library mills nothing, matches nothing, and gains nothing.
  *

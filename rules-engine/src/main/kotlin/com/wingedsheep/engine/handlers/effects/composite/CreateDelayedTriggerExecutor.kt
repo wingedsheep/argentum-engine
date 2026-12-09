@@ -419,7 +419,7 @@ class CreateDelayedTriggerExecutor(
         is DynamicAmount.DistinctEntitiesInCollections -> amount.collections.any { it in stored }
         is DynamicAmount.DistinctCardTypesInCollections -> amount.collections.any { it in stored }
         is DynamicAmount.DistinctNamesInCollections -> amount.collections.any { it in stored }
-        is DynamicAmount.ManaValueSumOfCollection -> amount.collectionName in stored
+        is DynamicAmount.SumOfCollection -> amount.collectionName in stored
         // "<collection>_count" is a collection read like the ones above; a plain name is a stored number.
         is DynamicAmount.VariableReference ->
             !amount.variableName.endsWith("_count") || amount.variableName.removeSuffix("_count") in stored

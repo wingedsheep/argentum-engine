@@ -3055,7 +3055,7 @@
                             {
                                 "type": "DealDamage",
                                 "amount": {
-                                    "type": "ManaValueSumOfCollection",
+                                    "type": "SumOfCollection",
                                     "collectionName": "milled"
                                 },
                                 "target": {
@@ -13814,7 +13814,7 @@
                     "then": {
                         "type": "DealDamage",
                         "amount": {
-                            "type": "ManaValueSumOfCollection",
+                            "type": "SumOfCollection",
                             "collectionName": "gathered0"
                         },
                         "target": {

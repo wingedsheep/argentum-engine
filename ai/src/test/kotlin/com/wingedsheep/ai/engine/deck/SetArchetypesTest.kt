@@ -807,6 +807,20 @@ class SetArchetypesTest : StringSpec({
         synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
     }
 
+    "Eventide exposes one archetype per enemy colour pair" {
+        val synergies = SetArchetypes.getForSet("EVE")!!
+
+        synergies.setName shouldBe "Eventide"
+        synergies.archetypes.associate { it.name to it.colors.toSet() } shouldBe mapOf(
+            "White-Black Persist" to setOf(Color.WHITE, Color.BLACK),
+            "Blue-Red Spells" to setOf(Color.BLUE, Color.RED),
+            "Black-Green Counters" to setOf(Color.BLACK, Color.GREEN),
+            "Red-White Aggro" to setOf(Color.RED, Color.WHITE),
+            "Green-Blue Tempo" to setOf(Color.GREEN, Color.BLUE),
+        )
+        synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
+    }
+
     "Magic 2010 models its colour pairs as core-set archetypes" {
         val synergies = SetArchetypes.getForSet("M10")!!
 

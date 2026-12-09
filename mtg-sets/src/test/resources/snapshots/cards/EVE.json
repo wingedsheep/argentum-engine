@@ -8164,6 +8164,77 @@
     ]
 }
 
+// Phosphorescent Feast
+{
+    "name": "Phosphorescent Feast",
+    "manaCost": "{2}{G}{G}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Chroma — Reveal any number of cards in your hand. You gain 2 life for each green mana symbol in those cards' mana costs.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Hand"
+                    },
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "gathered0",
+                    "selection": "ChooseAnyNumber",
+                    "storeSelected": "revealed",
+                    "prompt": "Reveal any number of cards in your hand"
+                },
+                {
+                    "type": "RevealCollection",
+                    "from": "revealed"
+                },
+                {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Multiply",
+                        "amount": {
+                            "type": "SumOfCollection",
+                            "collectionName": "revealed",
+                            "measure": {
+                                "type": "MeasureColoredManaSymbols",
+                                "colors": [
+                                    "GREEN"
+                                ]
+                            }
+                        },
+                        "multiplier": 2
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "72",
+        "rarity": "UNCOMMON",
+        "artist": "Ron Spencer",
+        "flavorText": "The boggarts gorged themselves until their bellies glowed.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/3/8316eb28-9e58-4194-a0c6-cad32bddc391.jpg?1783942679",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "Chroma abilities check only mana costs, which are found in a card's upper right corner. They don't count mana symbols that appear in a card's text box."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "Chroma abilities count hybrid mana symbols of the appropriate color. For example, a card with mana cost {3}{U/R}{U/R} has two red mana symbols in its mana cost."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Primalcrux
 {
     "name": "Primalcrux",
@@ -9090,6 +9161,103 @@
     "colorIdentityOverride": [
         "WHITE",
         "RED"
+    ]
+}
+
+// Sanity Grinding
+{
+    "name": "Sanity Grinding",
+    "manaCost": "{U}{U}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "Chroma — Reveal the top ten cards of your library. For each blue mana symbol in the mana costs of the revealed cards, target opponent mills a card. Then put the cards you revealed this way on the bottom of your library in any order.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "TopOfLibrary",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 10
+                        }
+                    },
+                    "storeAs": "revealed"
+                },
+                {
+                    "type": "RevealCollection",
+                    "from": "revealed"
+                },
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "TopOfLibrary",
+                        "count": {
+                            "type": "SumOfCollection",
+                            "collectionName": "revealed",
+                            "measure": {
+                                "type": "MeasureColoredManaSymbols",
+                                "colors": [
+                                    "BLUE"
+                                ]
+                            }
+                        },
+                        "player": "TargetOpponent",
+                        "isMill": true
+                    },
+                    "storeAs": "gathered2"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "gathered2",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard",
+                        "player": "TargetOpponent"
+                    }
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "revealed",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Library",
+                        "placement": "Bottom"
+                    },
+                    "order": "ControllerChooses"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetOpponent",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "29",
+        "rarity": "RARE",
+        "artist": "Lars Grant-West",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/d/7d3e377f-6bb7-4fa1-b58b-7e2af06ca4b7.jpg?1783942689",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "Chroma abilities check only mana costs, which are found in a card's upper right corner. They don't count mana symbols that appear in a card's text box."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "Chroma abilities count hybrid mana symbols of the appropriate color. For example, a card with mana cost {3}{U/R}{U/R} has two red mana symbols in its mana cost."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "If there are fewer than ten cards in your library, reveal them all. For each blue mana symbol in those cards' mana costs, the targeted opponent puts the top card of their library into their graveyard. Then you reorder your entire library as you choose."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 

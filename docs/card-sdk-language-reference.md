@@ -1567,7 +1567,7 @@ preview — in the turn-face-up handler.)
 - `Costs.pay.PayDynamicLife(amount: DynamicAmount)` — "pay life equal to **&lt;rule&gt;**", where the
   card names a rule rather than a number (**Wand of Ith**: "…unless they pay life equal to its mana
   value"). Lowered to a concrete `PayLife` inside `PayOrSufferExecutor`, the one place holding the
-  `EffectContext` the amount may need — a pipeline-scoped amount such as `ManaValueSumOfCollection`
+  `EffectContext` the amount may need — a pipeline-scoped amount such as `SumOfCollection`
   is unreadable anywhere else. Consequently it is **PayOrSuffer-only**: used as a spell or ability
   cost it reports unaffordable, because affordability there has to be known before any context
   exists. Same idea as `PayCost.OwnManaCost`, which is likewise resolved at payment time.
@@ -6230,7 +6230,7 @@ their library into their graveyard. If it's a creature card, you create a 2/2 bl
   `Costs.ExileFromGraveyardForTotal` (Zemo) and the plain counted `Costs.ExileFromGraveyard`
   (**Necropolis**: "Exile a creature card from your graveyard: Put X +0/+1 counters on this
   creature, where X is the exiled card's mana value" — gather `ExiledAsCost`, then read
-  `DynamicAmount.ManaValueSumOfCollection` over the one-card collection). Deliberately **not**
+  `DynamicAmount.SumOfCollection` over the one-card collection). Deliberately **not**
   `FromLinkedExile`, which is the pile a permanent has
   accumulated over its lifetime and would hand a second activation the first one's cards; this gather
   is scoped to the one payment that put the ability on the stack.
@@ -19351,7 +19351,7 @@ read is available to other snapshot-backed entity references once their captured
   **Pipeline-scoped counts get the same treatment, board-state counts deliberately do not.** A
   `CreateTokenEffect` scheduled into a delayed trigger has its `count` frozen at scheduling time *only
   if* the amount reads the pipeline that produced it — `DistinctEntitiesInCollections`,
-  `DistinctCardTypesInCollections`, `ManaValueSumOfCollection`, `StoredCardManaValue`,
+  `DistinctCardTypesInCollections`, `SumOfCollection`, `StoredCardManaValue`,
   `VariableReference`, or any arithmetic tree containing one. Those live in the resolving
   `EffectContext` and would silently read 0 an upkeep later. A *board-state* count
   (`AggregateBattlefield`, …) is left lazy, because "at the beginning of your end step, create a token
@@ -19819,12 +19819,20 @@ Army just amassed by a sibling/action effect, or any cost-chosen entity. The plu
   cards, or two sharing a name, both leave the count below three.
 - `StoredCardManaValue(collectionName)` — mana value of the **first** card in a named pipeline
   collection (Erratic Explosion-style "that card's mana value").
-- `ManaValueSumOfCollection(collectionName)` — **total** mana value of *every* card in a named
-  pipeline collection. Facade: `DynamicAmounts.manaValueSumOf(collectionName)`. Cards are read by
+- `SumOfCollection(collectionName, measure = CardMeasure.ManaValue)` — **total** of a per-card
+  `CardMeasure` over *every* card in a named pipeline collection; by default their mana values.
+  Facades: `DynamicAmounts.manaValueSumOf(collection)` and, for chroma over a chosen or revealed
+  pile, `DynamicAmounts.manaSymbolsIn(collection, Color.GREEN)` (`CardMeasure.ColoredManaSymbols`:
+  hybrid/Phyrexian pips count for their colours, generic and `{X}` don't). Cards are read by
   entity id, so the value stays correct after the collection has moved zones (e.g. milled into the
   graveyard). For "you mill X cards … that player loses life equal to the total mana value of those
   cards" — Palantír of Orthanc mills into the default `"milled"` collection
   (`Patterns.Library.mill(X)`), then `Effects.LoseLife(DynamicAmounts.manaValueSumOf("milled"), opponent)`.
+  "Reveal any number of green cards in your hand. You gain 2 life for each green mana symbol in
+  those cards' mana costs" (Phosphorescent Feast) is `gather` + `chooseAnyNumber` + `reveal`, then
+  `Effects.GainLife(Multiply(manaSymbolsIn(revealed, Color.GREEN), 2))`. Summing
+  `CardMeasure.DistinctCardTypes` adds each card's own count — "card types among them" is
+  `DistinctCardTypesInCollections`.
 
 ### `ManaColorSet`<a id="manacolorset"></a>
 

@@ -28,7 +28,7 @@ import com.wingedsheep.sdk.dsl.Targets
  *
  * The two ransoms differ only in price, and the nonland one is why this card needed new
  * vocabulary: "life equal to its mana value" is a rule, not a number. `Costs.pay.PayDynamicLife`
- * reads it off the revealed card at payment time via `ManaValueSumOfCollection` — the pile holds
+ * reads it off the revealed card at payment time via `SumOfCollection` — the pile holds
  * exactly one card, so the sum *is* that card's mana value, the same trick Necropolis uses for its
  * counters.
  *
