@@ -1755,6 +1755,124 @@
     ]
 }
 
+// Dream Fracture
+{
+    "name": "Dream Fracture",
+    "manaCost": "{1}{U}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Counter target spell. Its controller draws a card.\nDraw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                "Counter",
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": {
+                            "type": "ControllerOf",
+                            "targetDescription": "target spell"
+                        }
+                    }
+                },
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {},
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "19",
+        "rarity": "UNCOMMON",
+        "artist": "Howard Lyon",
+        "flavorText": "\"Creation is a paradox. It hatches from its opposite.\"\n—Olka, Mistmeadow witch",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/c/4cfd71ff-d899-4f5b-b7df-ec47e2840be9.jpg?1783942692"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Dream Thief
+{
+    "name": "Dream Thief",
+    "manaCost": "{2}{U}",
+    "typeLine": "Creature — Faerie Rogue",
+    "oracleText": "Flying\nWhen this creature enters, draw a card if you've cast another blue spell this turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Dream Thief:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "SpellsCastThisTurn",
+                                "filter": "blue",
+                                "excludeSelf": true
+                            },
+                            "operator": "GTE",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "20",
+        "artist": "Howard Lyon",
+        "flavorText": "Awylla's salvaged dreams would finally be put to good use.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/1/811026ed-1bae-4464-bdfe-dcec76259152.jpg?1783942691"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Duergar Assailant
 {
     "name": "Duergar Assailant",
@@ -2988,6 +3106,67 @@
     }
 }
 
+// Hallowed Burial
+{
+    "name": "Hallowed Burial",
+    "manaCost": "{3}{W}{W}",
+    "typeLine": "Sorcery",
+    "oracleText": "Put all creatures on the bottom of their owners' libraries.",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": {
+                "type": "IterationSpace.Players",
+                "players": "ActivePlayerFirst"
+            },
+            "body": {
+                "type": "Composite",
+                "effects": [
+                    {
+                        "type": "GatherCards",
+                        "source": {
+                            "type": "BattlefieldMatching",
+                            "filter": "creature own:you"
+                        },
+                        "storeAs": "gathered0"
+                    },
+                    {
+                        "type": "MoveCollection",
+                        "from": "gathered0",
+                        "destination": {
+                            "type": "ToZone",
+                            "zone": "Library",
+                            "placement": "Bottom"
+                        },
+                        "order": "OwnerChooses"
+                    }
+                ],
+                "descriptionOverride": "put all creatures on the bottom of their owners' libraries"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "7",
+        "rarity": "RARE",
+        "artist": "Dave Kendall",
+        "flavorText": "\"I'd rather hear the screams of battle than the quiet that follows.\"\n—Talara, elvish safewright",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/4/c42fad4b-caeb-4aa2-9586-cb26bdec56cd.jpg?1783942694",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "All creatures leave the battlefield simultaneously. They're not destroyed; they're just put on the bottom of their owners' libraries. This includes token creatures, though they'll cease to exist as soon as Hallowed Burial finishes resolving."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "Each player chooses the relative order of the cards they are putting on the bottom of their library, regardless of who controlled them while they were on the battlefield. Players don't reveal this order to other players."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Harvest Gwyllion
 {
     "name": "Harvest Gwyllion",
@@ -3183,6 +3362,180 @@
         "imageUri": "https://cards.scryfall.io/normal/front/e/a/ea91be37-aca0-484a-ab94-0186073269d2.jpg"
     },
     "colorIdentityOverride": []
+}
+
+// Hotheaded Giant
+{
+    "name": "Hotheaded Giant",
+    "manaCost": "{3}{R}",
+    "typeLine": "Creature — Giant Warrior",
+    "oracleText": "Haste\nThis creature enters with two -1/-1 counters on it unless you've cast another red spell this turn.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "HASTE"
+    ],
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "EntersWithCounters",
+                "counterType": "MINUS_ONE_MINUS_ONE",
+                "count": 2,
+                "selfOnly": true,
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "SpellsCastThisTurn",
+                        "filter": "red",
+                        "excludeSelf": true
+                    },
+                    "operator": "LT",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "57",
+        "artist": "Fred Harper",
+        "flavorText": "As he races the moon each night, he draws a glowing equator across the world.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/4/74481546-debc-44df-b5a9-7fde0ada0eca.jpg?1783942683",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "Hotheaded Giant doesn't check whether you've cast another red spell until Hotheaded Giant enters."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "Although Hotheaded Giant says it looks for \"another red spell,\" there's no requirement that Hotheaded Giant actually be cast as a spell (or be red) for this part of its ability to work. For example, if a spell such as Zombify puts Hotheaded Giant directly onto the battlefield, its ability will still check whether you've cast a red spell this turn even though you didn't cast Hotheaded Giant itself as a spell."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Inside Out
+{
+    "name": "Inside Out",
+    "manaCost": "{1}{U/R}",
+    "typeLine": "Instant",
+    "oracleText": "Switch target creature's power and toughness until end of turn.\nDraw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "SwitchPowerToughness",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "103",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "flavorText": "Seyden's temperament didn't take well to the puca's magic. Nor did his face.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/5/a51180ee-8677-4d5a-9685-3861c67a1d1f.jpg?1783942672",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Effects that switch a creature's power and toughness apply after all other effects, regardless of when those effects began to apply. For instance, if you target a 1/2 creature then give it +2/+0 later in the turn, it's a 2/3 creature, not a 4/1 creature."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Because damage remains marked on a creature until the damage is removed as the turn ends, nonlethal damage dealt to a creature may become lethal if you switch its power and toughness during that turn."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Switching a creature's power and toughness twice (or any even number of times) effectively returns the creature to the power and toughness it had before any switches."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "RED"
+    ]
+}
+
+// Inundate
+{
+    "name": "Inundate",
+    "manaCost": "{3}{U}{U}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "Return all nonblue creatures to their owners' hands.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "BattlefieldMatching",
+                        "filter": {
+                            "cardPredicates": [
+                                "IsCreature",
+                                {
+                                    "type": "NotColor",
+                                    "color": "BLUE"
+                                }
+                            ]
+                        }
+                    },
+                    "storeAs": "returnAllToHand_gathered"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "returnAllToHand_gathered",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Hand"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "25",
+        "rarity": "RARE",
+        "artist": "Mark Zug",
+        "flavorText": "\"For years, the landfolk have emptied their refuse into the waters. It's time to return the favor.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/5/d5047c92-2885-4a7b-b51f-f3e093dca5ad.jpg?1783942690",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "A hybrid creature that's blue and another color is *not* a nonblue creature. Since it's blue, it can't be nonblue!"
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
 }
 
 // Jawbone Skulkin
@@ -3485,6 +3838,55 @@
     ]
 }
 
+// Marshdrinker Giant
+{
+    "name": "Marshdrinker Giant",
+    "manaCost": "{3}{G}{G}",
+    "typeLine": "Creature — Giant Warrior",
+    "oracleText": "When this creature enters, destroy target Island or Swamp an opponent controls.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Marshdrinker Giant:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "land Island|Swamp ctrl:opponent"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "69",
+        "rarity": "UNCOMMON",
+        "artist": "Daarken",
+        "flavorText": "When giants rise from their long slumbers, they rarely remember how fragile the waking world can be.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/4/04d1fbb7-aa02-4f56-8be7-88a3ba55f7d2.jpg?1783942679"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Merrow Levitator
 {
     "name": "Merrow Levitator",
@@ -3650,6 +4052,82 @@
     "colorIdentityOverride": [
         "BLUE",
         "RED"
+    ]
+}
+
+// Monstrify
+{
+    "name": "Monstrify",
+    "manaCost": "{3}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Target creature gets +4/+4 until end of turn.\nRetrace (You may cast this card from your graveyard by discarding a land card in addition to paying its other costs.)",
+    "script": {
+        "spellEffect": {
+            "type": "ModifyStats",
+            "powerModifier": {
+                "type": "Fixed",
+                "amount": 4
+            },
+            "toughnessModifier": {
+                "type": "Fixed",
+                "amount": 4
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "MayCastSelfFromZones",
+                "zones": [
+                    "Graveyard"
+                ],
+                "additionalCost": {
+                    "type": "AdditionalAtom",
+                    "atom": {
+                        "type": "AtomDiscard",
+                        "filter": "land"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "70",
+        "artist": "Lars Grant-West",
+        "flavorText": "Gackt came to regret keeping his pet toads on his head.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/8/585b52bc-aff5-4406-b55b-1b7decfd80f9.jpg?1783942679",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "Casting a card by using its retrace ability works just like casting any other spell, with two exceptions: You're casting it from your graveyard rather than your hand, and you must discard a land card in addition to any other costs."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "A retrace card cast from your graveyard follows the normal timing rules for its card type."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "When a retrace card you cast from your graveyard resolves, fails to resolve, or is countered, it's put back into your graveyard. You may use the retrace ability to cast it again."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "If the active player casts a spell that has retrace, that player may cast that card again after it resolves, before another player can remove the card from the graveyard. The active player has priority after the spell resolves, so they can immediately cast a new spell. Since casting a card with retrace from the graveyard moves that card onto the stack, no one else would have the chance to affect it while it's still in the graveyard."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -5135,6 +5613,71 @@
     ]
 }
 
+// Savage Conception
+{
+    "name": "Savage Conception",
+    "manaCost": "{3}{G}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Create a 3/3 green Beast creature token.\nRetrace (You may cast this card from your graveyard by discarding a land card in addition to paying its other costs.)",
+    "script": {
+        "spellEffect": {
+            "type": "CreateToken",
+            "power": 3,
+            "toughness": 3,
+            "colors": [
+                "GREEN"
+            ],
+            "creatureTypes": [
+                "Beast"
+            ],
+            "imageUri": "https://cards.scryfall.io/normal/front/3/f/3fc3a29a-280d-4f2c-9a01-8cfead75f583.jpg?1783942653"
+        },
+        "staticAbilities": [
+            {
+                "type": "MayCastSelfFromZones",
+                "zones": [
+                    "Graveyard"
+                ],
+                "additionalCost": {
+                    "type": "AdditionalAtom",
+                    "atom": {
+                        "type": "AtomDiscard",
+                        "filter": "land"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "75",
+        "rarity": "UNCOMMON",
+        "artist": "William O'Connor",
+        "flavorText": "Some beasts are born not of a mother, but of magic.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/8/b88ab58b-918b-478a-8c6b-a213e2bc87ab.jpg?1783942679",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "Casting a card by using its retrace ability works just like casting any other spell, with two exceptions: You're casting it from your graveyard rather than your hand, and you must discard a land card in addition to any other costs."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "A retrace card cast from your graveyard follows the normal timing rules for its card type."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "When a retrace card you cast from your graveyard resolves, fails to resolve, or is countered, it's put back into your graveyard. You may use the retrace ability to cast it again."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "If the active player casts a spell that has retrace, that player may cast that card again after it resolves, before another player can remove the card from the graveyard. The active player has priority after the spell resolves, so they can immediately cast a new spell. Since casting a card with retrace from the graveyard moves that card onto the stack, no one else would have the chance to affect it while it's still in the graveyard."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Scarecrone
 {
     "name": "Scarecrone",
@@ -5632,6 +6175,192 @@
     ]
 }
 
+// Snakeform
+{
+    "name": "Snakeform",
+    "manaCost": "{2}{G/U}",
+    "typeLine": "Instant",
+    "oracleText": "Until end of turn, target creature loses all abilities and becomes a green Snake with base power and toughness 1/1.\nDraw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "RemoveAllAbilities",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "SetCreatureSubtypes",
+                    "subtypes": [
+                        "Snake"
+                    ],
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "duration": "EndOfTurn"
+                },
+                {
+                    "type": "ChangeColor",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "colors": [
+                        "GREEN"
+                    ]
+                },
+                {
+                    "type": "SetBaseStats",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "power": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "toughness": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "duration": "EndOfTurn"
+                },
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "161",
+        "artist": "Jim Nelson",
+        "flavorText": "Losing his possessions distressed him, but the lack of limbs was strangely liberating.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/d/7d96d4f2-7f19-4687-927a-5b840254a4f9.jpg?1783942658",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "The power/toughness-setting effect overwrites other effects that set power and toughness only if those effects existed before this spell resolved. It will not overwrite effects that modify power or toughness (whether from a static ability, counters, or a resolved spell or ability), nor will it overwrite effects that set power and toughness which come into existence after this spell resolves. Effects that switch the creature's power and toughness are always applied after any other power or toughness changing effects, including this one, regardless of the order in which they are created."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "Snakeform doesn't counter abilities that have already triggered or been activated. In particular, there is no way to cast this to stop a creature's \"At the beginning of your upkeep\" or \"When this creature enters\" abilities from triggering."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "If the affected creature gains an ability after Snakeform resolves, it will keep that ability."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "If Snakeform affects a creature with changeling, the creature will lose its changeling ability, and will no longer be all creature types."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "BLUE"
+    ]
+}
+
+// Soul Reap
+{
+    "name": "Soul Reap",
+    "manaCost": "{1}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Destroy target nongreen creature. Its controller loses 3 life if you've cast another black spell this turn.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "SpellsCastThisTurn",
+                                "filter": "black",
+                                "excludeSelf": true
+                            },
+                            "operator": "GTE",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "LoseLife",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 3
+                        },
+                        "target": {
+                            "type": "PlayerRef",
+                            "player": {
+                                "type": "ControllerOf",
+                                "targetDescription": "target creature"
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "NotColor",
+                                "color": "GREEN"
+                            }
+                        ]
+                    }
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "44",
+        "artist": "Izzy",
+        "flavorText": "Their thoughtweft carried Darial's last thoughts back to his doun. They sorely wished it had not.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/2/e2a129e2-bed5-4ee7-b223-851452f72682.jpg?1783942686"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Soul Snuffers
 {
     "name": "Soul Snuffers",
@@ -6078,6 +6807,125 @@
     ]
 }
 
+// Syphon Life
+{
+    "name": "Syphon Life",
+    "manaCost": "{1}{B}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Target player loses 2 life and you gain 2 life.\nRetrace (You may cast this card from your graveyard by discarding a land card in addition to paying its other costs.)",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "LoseLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "MayCastSelfFromZones",
+                "zones": [
+                    "Graveyard"
+                ],
+                "additionalCost": {
+                    "type": "AdditionalAtom",
+                    "atom": {
+                        "type": "AtomDiscard",
+                        "filter": "land"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "46",
+        "rarity": "UNCOMMON",
+        "artist": "Dan Seagrave",
+        "flavorText": "Leeches never tire of feeding.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/2/225cd8bf-fd0e-4cab-903b-10c6d0dd4741.jpg?1783942685",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "Casting a card by using its retrace ability works just like casting any other spell, with two exceptions: You're casting it from your graveyard rather than your hand, and you must discard a land card in addition to any other costs."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "A retrace card cast from your graveyard follows the normal timing rules for its card type."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "When a retrace card you cast from your graveyard resolves, fails to resolve, or is countered, it's put back into your graveyard. You may use the retrace ability to cast it again."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "If the active player casts a spell that has retrace, that player may cast that card again after it resolves, before another player can remove the card from the graveyard. The active player has priority after the spell resolves, so they can immediately cast a new spell. Since casting a card with retrace from the graveyard moves that card onto the stack, no one else would have the chance to affect it while it's still in the graveyard."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Talara's Battalion
+{
+    "name": "Talara's Battalion",
+    "manaCost": "{1}{G}",
+    "typeLine": "Creature — Elf Warrior",
+    "oracleText": "Cast this spell only if you've cast another green spell this turn.\nTrample",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 3
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "castRestrictions": [
+            {
+                "type": "CastOnlyIfCondition",
+                "condition": {
+                    "type": "PlayerCastSpellsThisTurn",
+                    "filter": "green",
+                    "atLeast": 1
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "77",
+        "rarity": "RARE",
+        "artist": "Todd Lockwood",
+        "flavorText": "The safewright Talara protects a delicate woodland waterfall. She has vowed to send wave after wave of warriors to slay any who would dare disturb its beauty.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/0/b0d00ea9-1111-47c3-9722-4c68ce3e4d56.jpg?1783942678"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Talonrend
 {
     "name": "Talonrend",
@@ -6128,6 +6976,64 @@
     "colorIdentityOverride": [
         "BLUE",
         "RED"
+    ]
+}
+
+// Tilling Treefolk
+{
+    "name": "Tilling Treefolk",
+    "manaCost": "{2}{G}",
+    "typeLine": "Creature — Treefolk Druid",
+    "oracleText": "When this creature enters, you may return up to two target land cards from your graveyard to your hand.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Tilling Treefolk:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "ForEach",
+                        "space": "IterationSpace.Targets",
+                        "body": {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "ContextTarget",
+                                "index": 0
+                            },
+                            "destination": "Hand"
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "count": 2,
+                    "optional": true,
+                    "filter": {
+                        "baseFilter": "land own:you",
+                        "zone": "Graveyard"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "78",
+        "artist": "rk post",
+        "flavorText": "He digs his roots into barren ground, searching for old seeds that never had the chance to sprout.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/e/8e4a10d0-214d-4e7b-9683-c84034f8f6b7.jpg?1783942678"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -6754,6 +7660,60 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Wilderness Hypnotist
+{
+    "name": "Wilderness Hypnotist",
+    "manaCost": "{2}{U}{U}",
+    "typeLine": "Creature — Merfolk Wizard",
+    "oracleText": "{T}: Target red or green creature gets -2/-0 until end of turn.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Wilderness Hypnotist:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": -2
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature red|green"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{T}: Target red or green creature gets -2/-0 until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "32",
+        "artist": "Rebecca Guay",
+        "flavorText": "\"I felt as if I were moving in brackish water, as if I were drowning, even though I knew I stood on dry land.\"\n—Dindun of Kulrath Mine",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/9/1947000d-bc0f-4f8b-a9a6-09bf29f846ea.jpg?1783942688"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
