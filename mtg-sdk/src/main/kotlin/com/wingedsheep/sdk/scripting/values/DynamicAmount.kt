@@ -1670,6 +1670,13 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
      *   the source isn't the thing that triggered it. Counting the whole group against one more
      *   is not equivalent: it breaks once the entering permanent leaves (or stops matching) before
      *   the intervening "if" is rechecked on resolution. Has no effect outside a trigger context.
+     * @param measure A printed per-permanent measure that takes its own parameters, which the
+     *   [CardNumericProperty] enum can't carry — the battlefield twin of [AggregateZone.measure].
+     *   **Chroma over permanents** — "the number of green mana symbols in the mana costs of
+     *   permanents you control" (Primalcrux) — is `SUM` over [CardMeasure.ColoredManaSymbols].
+     *   A face-down permanent has no mana cost and weighs 0. Unlike [DevotionTo] it never adds a
+     *   devotion bonus (Altar of the Pantheon raises devotion, not chroma). When set it replaces
+     *   [property] for `SUM` / `MAX` / `MIN` ([counterType] still wins); other aggregations ignore it.
      */
     @SerialName("AggregateBattlefield")
     @Serializable
@@ -1680,7 +1687,8 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
         val property: CardNumericProperty? = null,
         val excludeSelf: Boolean = false,
         val counterType: CounterType? = null,
-        val excludeTriggeringEntity: Boolean = false
+        val excludeTriggeringEntity: Boolean = false,
+        val measure: CardMeasure? = null
     ) : DynamicAmount {
         override fun applyTextReplacement(replacer: TextReplacer): DynamicAmount {
             val newFilter = filter.applyTextReplacement(replacer)
@@ -1694,17 +1702,24 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
                     append(pluralize(filter.description))
                 }
                 Aggregation.MAX -> {
-                    append("the greatest ${property?.description ?: "value"} among ")
+                    append("the greatest ${measure?.unitLabel ?: property?.description ?: "value"} among ")
                     if (excludeSelf || excludeTriggeringEntity) append("other ")
                     append(pluralize(filter.description))
                 }
                 Aggregation.MIN -> {
-                    append("the least ${property?.description ?: "value"} among ")
+                    append("the least ${measure?.unitLabel ?: property?.description ?: "value"} among ")
                     if (excludeSelf || excludeTriggeringEntity) append("other ")
                     append(pluralize(filter.description))
                 }
-                Aggregation.SUM -> {
-                    val what = counterType?.let { "${it.printed} counters" } ?: (property?.description ?: "value")
+                Aggregation.SUM -> if (counterType == null && measure is CardMeasure.ColoredManaSymbols) {
+                    append("the number of ${measure.unitLabel} in the mana costs of ")
+                    if (excludeSelf || excludeTriggeringEntity) append("other ")
+                    // A bare Any filter on the battlefield is "permanents", chroma's printed noun.
+                    val noun = pluralize(filter.description)
+                    append(if (filter == GameObjectFilter.Companion.Any) noun.replaceFirst("cards", "permanents") else noun)
+                } else {
+                    val what = counterType?.let { "${it.printed} counters" }
+                        ?: measure?.unitLabel ?: (property?.description ?: "value")
                     append("the total $what ")
                     append(if (counterType != null) "among " else "of ")
                     if (excludeSelf || excludeTriggeringEntity) append("other ")

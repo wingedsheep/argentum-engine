@@ -1603,6 +1603,21 @@ class DynamicAmountEvaluator(
         // (physically stored on the permanent, layer-independent), enabling "the total <kind>
         // counters among <filter> you control" (Tom Bombadil).
         val counterFilter = amount.counterType
+        // A parameterised printed measure (chroma's coloured pips) replaces the enum property for
+        // SUM / MAX / MIN, weighed by the same rule as AggregateZone and the graveyard-total costs.
+        // A face-down permanent has no mana cost (CR 708.2a), so it weighs nothing.
+        val measure = amount.measure
+        if (counterFilter == null && measure != null) {
+            fun weight(id: EntityId): Int =
+                if (state.getEntity(id)?.has<FaceDownComponent>() == true) 0
+                else GraveyardTotalExileResolver.weightOf(state, id, measure)
+            when (amount.aggregation) {
+                Aggregation.SUM -> return matchingEntities.sumOf(::weight)
+                Aggregation.MAX -> return matchingEntities.maxOfOrNull(::weight) ?: 0
+                Aggregation.MIN -> return matchingEntities.minOfOrNull(::weight) ?: 0
+                else -> Unit
+            }
+        }
         return when (amount.aggregation) {
             Aggregation.COUNT -> matchingEntities.size
             Aggregation.MAX -> {
