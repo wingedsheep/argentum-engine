@@ -211,6 +211,64 @@
     ]
 }
 
+// Ashling, the Extinguisher
+{
+    "name": "Ashling, the Extinguisher",
+    "manaCost": "{2}{B}{B}",
+    "typeLine": "Legendary Creature — Elemental Shaman",
+    "oracleText": "Whenever Ashling deals combat damage to a player, choose target creature that player controls. The player sacrifices that creature.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ashling, the Extinguisher:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "SacrificeTarget",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "sacrificedByItsController": true
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature ctrl:triggering-player"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "33",
+        "rarity": "RARE",
+        "artist": "Wayne Reynolds",
+        "flavorText": "The Aurora had transformed her into a relentless force of destruction.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/5/350580d8-45db-4428-a292-cc4802bf1e4d.jpg?1783942688",
+        "rulings": [
+            {
+                "date": "2013-07-01",
+                "text": "The target of the ability is chosen when Ashling's ability is put on the stack. When the ability resolves, the player dealt combat damage by Ashling sacrifices that creature if they still control it. Neither regeneration nor indestructible can save a creature from being sacrificed."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Balefire Liege
 {
     "name": "Balefire Liege",
@@ -787,6 +845,60 @@
     ]
 }
 
+// Bloom Tender
+{
+    "name": "Bloom Tender",
+    "manaCost": "{1}{G}",
+    "typeLine": "Creature — Elf Druid",
+    "oracleText": "Vivid — {T}: For each color among permanents you control, add one mana of that color.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "VIVID"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Bloom Tender:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddOneManaOfEachColorAmong",
+                    "filter": "permanent ctrl:you"
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true,
+                "descriptionOverride": "Vivid — {T}: For each color among permanents you control, add one mana of that color."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "66",
+        "rarity": "RARE",
+        "artist": "Chippy",
+        "flavorText": "Beauty is a seed, waiting to blossom under her capable hands.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/7/d7cc2828-dfe7-410b-9735-10bb7211f0f5.jpg?1783942680",
+        "rulings": [
+            {
+                "date": "2025-11-17",
+                "text": "Bloom Tender can't produce colorless mana, even if you control a colorless permanent."
+            },
+            {
+                "date": "2025-11-17",
+                "text": "For each color (white, blue, black, red, and green), check to see if you control a permanent of that color. You can count the same permanent for multiple colors. For example, if you control a green enchantment and a white-black creature, Bloom Tender's ability produces {W}{B}{G}."
+            },
+            {
+                "date": "2025-11-17",
+                "text": "Bloom Tender won't produce more than one mana of any particular color. At most, it will produce {W}{U}{B}{R}{G}."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Cache Raiders
 {
     "name": "Cache Raiders",
@@ -924,6 +1036,52 @@
     "colorIdentityOverride": [
         "BLUE",
         "RED"
+    ]
+}
+
+// Canker Abomination
+{
+    "name": "Canker Abomination",
+    "manaCost": "{2}{B/G}{B/G}",
+    "typeLine": "Creature — Treefolk Horror",
+    "oracleText": "As this creature enters, choose an opponent. This creature enters with a -1/-1 counter on it for each creature that player controls.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 6
+    },
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "EntersWithChoice",
+                "choiceType": "OPPONENT"
+            },
+            {
+                "type": "EntersWithDynamicCounters",
+                "counterType": "MINUS_ONE_MINUS_ONE",
+                "count": {
+                    "type": "AggregateBattlefield",
+                    "player": "ChosenOpponent",
+                    "filter": "creature"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "115",
+        "rarity": "UNCOMMON",
+        "artist": "Brandon Kitkouski",
+        "flavorText": "Once the hideous disease takes hold, it spreads through both bark and mind.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/0/00fac2e0-b65e-4b84-9d7e-2a9b2ddfe970.jpg?1783942669",
+        "rulings": [
+            {
+                "date": "2018-12-07",
+                "text": "You choose an opponent while Canker Abomination is entering the battlefield. No player may take actions between the time you choose the opponent and the time Canker Abomination gets -1/-1 counters."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "GREEN"
     ]
 }
 
@@ -1163,6 +1321,49 @@
     ]
 }
 
+// Cauldron Haze
+{
+    "name": "Cauldron Haze",
+    "manaCost": "{1}{W/B}",
+    "typeLine": "Instant",
+    "oracleText": "Choose any number of target creatures. Each of those creatures gains persist until end of turn. (When it dies, if it had no -1/-1 counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it.)",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": "IterationSpace.Targets",
+            "body": {
+                "type": "GrantKeyword",
+                "keyword": "PERSIST",
+                "target": {
+                    "type": "ContextTarget",
+                    "index": 0
+                }
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "unlimited": true,
+                "filter": {
+                    "baseFilter": "creature"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "84",
+        "rarity": "UNCOMMON",
+        "artist": "Brandon Kitkouski",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/8/a8d0def7-42dd-46f4-8499-d79876783a39.jpg?1783942675",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "If a nontoken creature that gains persist this way is put into a graveyard, that card will be returned to the battlefield with a -1/-1 counter on it. However, because it's a new object with no relation to its previous existence, that permanent will not have persist."
+            }
+        ]
+    }
+}
+
 // Cenn's Enlistment
 {
     "name": "Cenn's Enlistment",
@@ -1229,6 +1430,54 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Chaotic Backlash
+{
+    "name": "Chaotic Backlash",
+    "manaCost": "{4}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Chaotic Backlash deals damage to target player equal to twice the number of white and/or blue permanents they control.",
+    "script": {
+        "spellEffect": {
+            "type": "DealDamage",
+            "amount": {
+                "type": "Multiply",
+                "amount": {
+                    "type": "AggregateBattlefield",
+                    "player": "TargetPlayer",
+                    "filter": "permanent white|blue"
+                },
+                "multiplier": 2
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "49",
+        "rarity": "UNCOMMON",
+        "artist": "Carl Frank",
+        "flavorText": "The concept of thoughtweft fascinates the Nighthearth cult. Imagine, bringing agony to an entire people by torturing just one.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/1/c1f96c71-e585-4c99-b054-e53ab12b392c.jpg?1783942684",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "Each permanent is counted only once. For example, if the targeted player controls a white creature, a blue enchantment, and a white-blue creature, Chaotic Backlash will deal 6 damage to that player."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -1429,6 +1678,127 @@
         "artist": "Jaime Jones",
         "imageUri": "https://cards.scryfall.io/normal/front/3/8/38b266c6-20f9-46ae-990d-0017144971e7.jpg?1783942662"
     }
+}
+
+// Crackleburr
+{
+    "name": "Crackleburr",
+    "manaCost": "{1}{U/R}{U/R}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "{U/R}{U/R}, {T}, Tap two untapped red creatures you control: This creature deals 3 damage to any target.\n{U/R}{U/R}, {Q}, Untap two tapped blue creatures you control: Return target creature to its owner's hand. ({Q} is the untap symbol.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Crackleburr:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{U/R}{U/R}"
+                            }
+                        },
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomTapPermanents",
+                                "count": 2,
+                                "filter": "creature red",
+                                "excludeSelf": true
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 3
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "AnyTarget",
+                        "id": "t0"
+                    }
+                ]
+            },
+            {
+                "id": "Crackleburr:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{U/R}{U/R}"
+                            }
+                        },
+                        "CostUntap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomTapPermanents",
+                                "count": 2,
+                                "filter": "creature blue",
+                                "excludeSelf": true,
+                                "direction": "UNTAP"
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    },
+                    "destination": "Hand"
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t1"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "100",
+        "rarity": "RARE",
+        "artist": "Mike Dringenberg",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/b/2be19f23-5db4-4d50-a9d7-622e247ff0ab.jpg?1783942672",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "To activate either ability, you'll need Crackleburr plus two other creatures. Crackleburr must have been under your control since your most recent turn began (or have haste), but the other two creatures don't."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "If the permanent is already untapped, you can't activate its {Q} ability. That's because you can't pay the \"Untap this permanent\" cost."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "RED"
+    ]
 }
 
 // Crag Puca
@@ -1895,6 +2265,101 @@
     ]
 }
 
+// Desecrator Hag
+{
+    "name": "Desecrator Hag",
+    "manaCost": "{2}{B/G}{B/G}",
+    "typeLine": "Creature — Hag",
+    "oracleText": "When this creature enters, return to your hand the creature card in your graveyard with the greatest power. If two or more cards are tied for greatest power, you choose one of them.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Desecrator Hag:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Graveyard",
+                                "filter": {
+                                    "cardPredicates": [
+                                        "IsCreature",
+                                        {
+                                            "type": "CompareNumericProperty",
+                                            "property": "POWER",
+                                            "operator": "EQ",
+                                            "amount": {
+                                                "type": "AggregateZone",
+                                                "player": "You",
+                                                "zone": "Graveyard",
+                                                "filter": "creature",
+                                                "aggregation": "MAX",
+                                                "property": "POWER"
+                                            }
+                                        }
+                                    ]
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected1",
+                            "prompt": "Choose a creature card with the greatest power to return to your hand"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "119",
+        "artist": "Fred Harper",
+        "flavorText": "Loose earth is not a burial but an appetizer.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/4/74d2e092-c805-447c-b784-1896b69524e0.jpg?1783942668",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "This ability doesn't target a card. It will determine which card is returned to your hand as it resolves. If there's a tie, you choose which of the tied cards to return to your hand at that time."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "If the creature card has \"*\" in its power or toughness, the ability that defines \"*\" works in all zones."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "GREEN"
+    ]
+}
+
 // Divinity of Pride
 {
     "name": "Divinity of Pride",
@@ -2027,6 +2492,67 @@
     "colorIdentityOverride": [
         "BLUE",
         "RED"
+    ]
+}
+
+// Doomgape
+{
+    "name": "Doomgape",
+    "manaCost": "{4}{B/G}{B/G}{B/G}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "Trample\nAt the beginning of your upkeep, sacrifice a creature. You gain life equal to that creature's toughness.",
+    "creatureStats": {
+        "power": 10,
+        "toughness": 10
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Doomgape:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "Sacrifice",
+                            "filter": "creature"
+                        },
+                        {
+                            "type": "GainLife",
+                            "amount": {
+                                "type": "EntityProperty",
+                                "entity": "SacrificedAsCost",
+                                "numericProperty": "Toughness"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "120",
+        "rarity": "RARE",
+        "artist": "Dave Allsop",
+        "flavorText": "It eats and eats until the juiciest morsel it can find is itself.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/7/173fd1c6-ffd9-424f-ad65-90b193edbe00.jpg?1783942668",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "If you have no other creatures to sacrifice, you'll have to sacrifice Doomgape itself. You'll gain life equal to its toughness."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "GREEN"
     ]
 }
 
@@ -2615,6 +3141,114 @@
     }
 }
 
+// Endless Horizons
+{
+    "name": "Endless Horizons",
+    "manaCost": "{3}{W}",
+    "typeLine": "Enchantment",
+    "oracleText": "When this enchantment enters, search your library for any number of Plains cards, exile them, then shuffle.\nAt the beginning of your upkeep, you may put a card you own exiled with this enchantment into your hand.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Endless Horizons:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Library",
+                                "filter": "Plains"
+                            },
+                            "storeAs": "gathered0",
+                            "search": true
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": "ChooseAnyNumber",
+                            "storeSelected": "selected1",
+                            "prompt": "Search your library for any number of Plains cards to exile"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile"
+                            },
+                            "linkToSource": true
+                        },
+                        "ShuffleLibrary",
+                        "EmitLibrarySearchedEvent"
+                    ]
+                }
+            },
+            {
+                "id": "Endless Horizons:2",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": "FromLinkedExile",
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "filter": "own:you",
+                            "storeSelected": "selected1",
+                            "prompt": "You may put a card you own exiled with Endless Horizons into your hand"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "4",
+        "rarity": "RARE",
+        "artist": "Joshua Hagler",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/2/32385604-dcff-41e4-97a5-fcf230033a87.jpg?1783942696",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "If Endless Horizons leaves the battlefield, the remaining Plains cards stay exiled. If Endless Horizons returns to the battlefield, it's a new object with no relation to its previous existence. The previously exiled Plains cards will still stay exiled."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "If a different player gains control of Endless Horizons, its ability will trigger at the beginning of that player's upkeep, but it won't do anything when it resolves."
+            }
+        ]
+    }
+}
+
 // Endure
 {
     "name": "Endure",
@@ -2642,6 +3276,180 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Evershrike
+{
+    "name": "Evershrike",
+    "manaCost": "{3}{W/B}{W/B}",
+    "typeLine": "Creature — Elemental Spirit",
+    "oracleText": "Flying\nThis creature gets +2/+2 for each Aura attached to it.\n{X}{W/B}{W/B}: Return this card from your graveyard to the battlefield. You may put an Aura card with mana value X or less from your hand onto the battlefield attached to it. If you don't, exile this creature.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Evershrike:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{X}{W/B}{W/B}"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "MoveToZone",
+                            "target": "Self",
+                            "destination": "Battlefield",
+                            "fromZone": "Graveyard"
+                        },
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand",
+                                "filter": {
+                                    "cardPredicates": [
+                                        "IsEnchantment",
+                                        {
+                                            "type": "HasSubtype",
+                                            "subtype": "Aura"
+                                        },
+                                        {
+                                            "type": "CompareNumericProperty",
+                                            "property": "MANA_VALUE",
+                                            "operator": "LTE",
+                                            "amount": "XValue"
+                                        },
+                                        {
+                                            "type": "CouldAttachTo",
+                                            "reference": "Self"
+                                        }
+                                    ]
+                                }
+                            },
+                            "storeAs": "gathered1"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered1",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected2",
+                            "prompt": "You may put an Aura card with mana value X or less onto the battlefield attached to Evershrike. If you don't, Evershrike is exiled.",
+                            "selectedLabel": "Attach to Evershrike",
+                            "remainderLabel": "Keep in hand"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected2",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            },
+                            "storeMovedAs": "moved3",
+                            "attachTo": "Self"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Not",
+                                    "condition": {
+                                        "type": "CollectionContainsMatch",
+                                        "collection": "moved3"
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "MoveToZone",
+                                "target": "Self",
+                                "destination": "Exile",
+                                "fromZone": "Battlefield"
+                            }
+                        }
+                    ]
+                },
+                "activateFromZone": "Graveyard",
+                "descriptionOverride": "{X}{W/B}{W/B}: Return Evershrike from your graveyard to the battlefield. You may put an Aura card with mana value X or less from your hand onto the battlefield attached to it. If you don't, exile Evershrike."
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantDynamicStats",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "Self"
+                },
+                "powerBonus": {
+                    "type": "Multiply",
+                    "amount": {
+                        "type": "EntityProperty",
+                        "entity": "Self",
+                        "numericProperty": {
+                            "type": "AttachmentCount",
+                            "kind": "AURA"
+                        }
+                    },
+                    "multiplier": 2
+                },
+                "toughnessBonus": {
+                    "type": "Multiply",
+                    "amount": {
+                        "type": "EntityProperty",
+                        "entity": "Self",
+                        "numericProperty": {
+                            "type": "AttachmentCount",
+                            "kind": "AURA"
+                        }
+                    },
+                    "multiplier": 2
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "88",
+        "rarity": "RARE",
+        "artist": "Dan Dos Santos",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/9/499d1789-f7b0-47a1-962e-4c75b23befd5.jpg?1783942675",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "You can activate Evershrike's ability only while it's in your graveyard."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "You can't put an Aura onto the battlefield this way unless that Aura can legally be attached to Evershrike. For example, you can't put an Aura card with \"enchant player\" onto the battlefield this way."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "You can activate Evershrike's ability with X = 0. If you do, you'll return Evershrike to the battlefield from your graveyard, then exile it. (There are no Aura cards with mana value 0.)"
+            },
+            {
+                "date": "2008-08-01",
+                "text": "You can activate Evershrike's ability even if you have no Auras in your hand, or if you have an Aura in your hand that you don't want to put on it or can't put on it. In either case, you'll return Evershrike to the battlefield from your graveyard, then exile it. No player has the opportunity to cast spells or activate abilities while Evershrike is on the battlefield."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLACK"
     ]
 }
 
@@ -3055,6 +3863,164 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Figure of Destiny
+{
+    "name": "Figure of Destiny",
+    "manaCost": "{R/W}",
+    "typeLine": "Creature — Kithkin",
+    "oracleText": "{R/W}: This creature becomes a Kithkin Spirit with base power and toughness 2/2.\n{R/W}{R/W}{R/W}: If this creature is a Spirit, it becomes a Kithkin Spirit Warrior with base power and toughness 4/4.\n{R/W}{R/W}{R/W}{R/W}{R/W}{R/W}: If this creature is a Warrior, it becomes a Kithkin Spirit Warrior Avatar with base power and toughness 8/8, flying, and first strike.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Figure of Destiny:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{R/W}"
+                    }
+                },
+                "effect": {
+                    "type": "BecomeCreature",
+                    "power": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "toughness": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "creatureTypes": [
+                        "Kithkin",
+                        "Spirit"
+                    ],
+                    "duration": "Permanent"
+                },
+                "descriptionOverride": "This creature becomes a Kithkin Spirit with base power and toughness 2/2."
+            },
+            {
+                "id": "Figure of Destiny:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{R/W}{R/W}{R/W}"
+                    }
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "EntityMatches",
+                            "entity": "Self",
+                            "filter": "Spirit"
+                        }
+                    },
+                    "then": {
+                        "type": "BecomeCreature",
+                        "power": {
+                            "type": "Fixed",
+                            "amount": 4
+                        },
+                        "toughness": {
+                            "type": "Fixed",
+                            "amount": 4
+                        },
+                        "creatureTypes": [
+                            "Kithkin",
+                            "Spirit",
+                            "Warrior"
+                        ],
+                        "duration": "Permanent"
+                    }
+                },
+                "descriptionOverride": "If this creature is a Spirit, it becomes a Kithkin Spirit Warrior with base power and toughness 4/4."
+            },
+            {
+                "id": "Figure of Destiny:3",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{R/W}{R/W}{R/W}{R/W}{R/W}{R/W}"
+                    }
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "EntityMatches",
+                            "entity": "Self",
+                            "filter": "Warrior"
+                        }
+                    },
+                    "then": {
+                        "type": "BecomeCreature",
+                        "power": {
+                            "type": "Fixed",
+                            "amount": 8
+                        },
+                        "toughness": {
+                            "type": "Fixed",
+                            "amount": 8
+                        },
+                        "keywords": [
+                            "FLYING",
+                            "FIRST_STRIKE"
+                        ],
+                        "creatureTypes": [
+                            "Kithkin",
+                            "Spirit",
+                            "Warrior",
+                            "Avatar"
+                        ],
+                        "duration": "Permanent"
+                    }
+                },
+                "descriptionOverride": "If this creature is a Warrior, it becomes a Kithkin Spirit Warrior Avatar with base power and toughness 8/8, flying, and first strike."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "139",
+        "rarity": "RARE",
+        "artist": "Scott M. Fischer",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/d/0da69523-cece-425a-b08a-fb27fac29374.jpg?1783942664",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "The effect from the ability overwrites other effects that set power and/or toughness if and only if those effects existed before the ability resolved. It will not overwrite effects that modify power or toughness (whether from a static ability, counters, or a resolved spell or ability), nor will it overwrite effects that set power and toughness which come into existence after the ability resolves. Effects that switch the creature's power and toughness are always applied after any other power or toughness changing effects, including this one, regardless of the order in which they are created."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "None of these abilities has a duration. If one of them resolves, it will remain in effect until the game ends, Figure of Destiny leaves the battlefield, or some subsequent effect changes its characteristics, whichever comes first."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "Figure of Destiny's abilities overwrite its power, toughness, and creature types. Typically, those abilities are activated in the order they appear on the card. However, if Figure of Destiny is an 8/8 Kithkin Spirit Warrior Avatar with flying and first strike, and you activate its first ability, it will become a 2/2 Kithkin Spirit that still has flying and first strike."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "You can activate Figure of Destiny's second and third abilities regardless of what creature types it is. Each of those abilities checks Figure of Destiny's creature types when that ability resolves. If Figure of Destiny isn't the appropriate creature type at that time, the ability does nothing."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "Figure of Destiny's second ability checks whether it's a Spirit, and its third ability checks whether it's a Warrior. It doesn't matter how it became the appropriate creature type."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "WHITE"
     ]
 }
 
@@ -3527,6 +4493,99 @@
     ]
 }
 
+// Glamerdye
+{
+    "name": "Glamerdye",
+    "manaCost": "{1}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Change the text of target spell or permanent by replacing all instances of one color word with another.\nRetrace (You may cast this card from your graveyard by discarding a land card in addition to paying its other costs.)",
+    "script": {
+        "spellEffect": {
+            "type": "ChangeWordInText",
+            "categories": [
+                "COLOR_WORD"
+            ],
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "duration": "Permanent"
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetSpellOrPermanent",
+                "id": "t0"
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "MayCastSelfFromZones",
+                "zones": [
+                    "Graveyard"
+                ],
+                "additionalCost": {
+                    "type": "AdditionalAtom",
+                    "atom": {
+                        "type": "AtomDiscard",
+                        "filter": "land"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "21",
+        "rarity": "RARE",
+        "artist": "Ralph Horsley",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/2/829a0a1c-761f-4a7f-b59a-c889d995f446.jpg?1783942691",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "A retrace card cast from your graveyard follows the normal timing rules for its card type."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "When a retrace card you cast from your graveyard resolves, fails to resolve, or is countered, it's put back into your graveyard. You may use the retrace ability to cast it again."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "Casting a card by using its retrace ability works just like casting any other spell, with two exceptions: You're casting it from your graveyard rather than your hand, and you must discard a land card in addition to any other costs."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "If the active player casts a spell that has retrace, that player may cast that card again after it resolves, before another player can remove the card from the graveyard. The active player has priority after the spell resolves, so they can immediately cast a new spell. Since casting a card with retrace from the graveyard moves that card onto the stack, no one else would have the chance to affect it while it's still in the graveyard."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "Glamerdye's effect has no duration. It will last until the game ends or the affected spell or permanent leaves the relevant zone, with the following exception: If Glamerdye affects an artifact, creature, enchantment, or planeswalker spell, it will also affect the permanent that spell becomes when it resolves."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "You choose the two color words when Glamerdye resolves. You can't change a word to the same word; you must choose a different word."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "Glamerdye affects each instance of the chosen word in the text box of the spell or permanent, as long as it's being used as a color word. Glamerdye won't change such words in card names, such as White Knight. It also won't change mana symbols."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "Glamerdye can change color words preceded by \"non.\" For example, if you have it change \"red\" to \"green,\" it will also change \"nonred\" to \"nongreen.\""
+            },
+            {
+                "date": "2008-08-01",
+                "text": "Glamerdye changes only words actually printed on the spell or permanent (if it's a card), words that are part of the spell or permanent's original characteristics as stated by the effect that created it (if it's a token or a copy of a spell), or words that were granted to the spell or permanent as part of a copy effect. It won't change words that are granted to the spell or permanent by any other effects. For example, if an Aura grants a creature protection from blue, you can change that to protection from red by targeting the Aura, but not by targeting the creature. Glamerdye also can't change what color was chosen for a permanent (such as Painter's Servant) as it entered."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "Glamerdye can't affect the keyword fear."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Glen Elendra Archmage
 {
     "name": "Glen Elendra Archmage",
@@ -3590,6 +4649,70 @@
         ]
     },
     "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Grazing Kelpie
+{
+    "name": "Grazing Kelpie",
+    "manaCost": "{3}{G/U}",
+    "typeLine": "Creature — Beast",
+    "oracleText": "{G/U}, Sacrifice this creature: Put target card from a graveyard on the bottom of its owner's library.\nPersist (When this creature dies, if it had no -1/-1 counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "keywords": [
+        "PERSIST"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Grazing Kelpie:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{G/U}"
+                            }
+                        },
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Library",
+                    "placement": "Bottom"
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {},
+                            "zone": "Graveyard"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{G/U}, Sacrifice this creature: Put target card from a graveyard on the bottom of its owner's library."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "153",
+        "artist": "Drew Tucker",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/8/68ccef2d-9a1f-4011-89e1-911bcc109b9d.jpg?1783942660"
+    },
+    "colorIdentityOverride": [
+        "GREEN",
         "BLUE"
     ]
 }
@@ -5176,6 +6299,117 @@
     ]
 }
 
+// Merrow Bonegnawer
+{
+    "name": "Merrow Bonegnawer",
+    "manaCost": "{B}",
+    "typeLine": "Creature — Merfolk Rogue",
+    "oracleText": "{T}: Target player exiles a card from their graveyard.\nWhenever you cast a black spell, you may untap this creature.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Merrow Bonegnawer:2",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "HasColor",
+                                "color": "BLACK"
+                            }
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "TapUntap",
+                        "target": "Self",
+                        "tap": false
+                    }
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Merrow Bonegnawer:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Graveyard",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "chooser": "TargetPlayer",
+                            "storeSelected": "selected1",
+                            "prompt": "Exile a card from your graveyard"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{T}: Target player exiles a card from their graveyard."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "37",
+        "artist": "Jim Nelson",
+        "flavorText": "Banished to the Dark Meanders for hideous crimes, some merrows find a taste for the darkness . . . and the dead.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/9/09e49aa4-ac23-49b1-b9b7-49d45b56b21d.jpg?1783942687",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "The targeted player chooses which card to exile."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Merrow Levitator
 {
     "name": "Merrow Levitator",
@@ -5335,6 +6569,84 @@
             {
                 "date": "2008-08-01",
                 "text": "The abilities are separate and cumulative. If another creature you control is both of the listed colors, it will get a total of +2/+2."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "RED"
+    ]
+}
+
+// Mirror Sheen
+{
+    "name": "Mirror Sheen",
+    "manaCost": "{1}{U/R}{U/R}",
+    "typeLine": "Enchantment",
+    "oracleText": "{1}{U/R}{U/R}: Copy target instant or sorcery spell that targets you. You may choose new targets for the copy.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Mirror Sheen:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}{U/R}{U/R}"
+                    }
+                },
+                "effect": {
+                    "type": "CopyTargetSpell",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    {
+                                        "type": "Or",
+                                        "predicates": [
+                                            "IsInstant",
+                                            "IsSorcery"
+                                        ]
+                                    },
+                                    {
+                                        "type": "TargetsPlayer",
+                                        "player": "You"
+                                    }
+                                ]
+                            },
+                            "zone": "Stack"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "105",
+        "rarity": "RARE",
+        "artist": "John Avon",
+        "flavorText": "Even treefolk witches steer clear of the unpredictable woods near Glen Elendra. Spells refract off the glamer-polished trees and the eyes of lurking pucas.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/2/e26b31ce-416f-4309-b591-798cf12175af.jpg?1783942671",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "The targeted spell can have any number of targets, as long as you are one of them."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "It doesn't matter who controls the spell."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "The copy will have the same targets as the spell it's copying unless you choose new ones. You may change any number of the targets, including all of them or none of them."
             }
         ]
     },

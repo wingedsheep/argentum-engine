@@ -10,6 +10,10 @@
     "enchantment-removal",
     "planeswalker-removal"
   ],
+  "Ashling, the Extinguisher": [
+    "removal",
+    "creature-removal"
+  ],
   "Cankerous Thirst": [
     "removal",
     "creature-removal"
