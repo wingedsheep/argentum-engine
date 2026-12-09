@@ -453,7 +453,7 @@ Alchemist's Refuge
 Alchemist's Retrieval
 Alchemist's Talent
 Alchemist's Vial
-Alchor's Tomb	intent: ChangeColorToChosenEffect; polarity: ChangeColorToChosenEffect
+Alchor's Tomb
 Alela, Artful Provocateur
 Alela, Cunning Conqueror	intent: GoadEffect; polarity: GoadEffect
 Alert Heedbonder
@@ -475,7 +475,7 @@ Alirios, Enraptured
 Alisaie Leveilleur	polarity: ForEachEffect
 Alive // Well
 All Good Things...
-All Hallow's Eve	intent: Pipeline(graveyard→battlefield)
+All Hallow's Eve
 All Is Dust
 All That Glitters
 All Will Be One
@@ -1474,7 +1474,7 @@ Baloth Woodcrasher
 Balshan Collaborator
 Balshan Griffin
 Balthier and Fran
-Balthor the Defiled	intent: Pipeline(graveyard→battlefield)
+Balthor the Defiled
 Balustrade Spy
 Balustrade Wurm
 Bamboo Grove Archer
@@ -2043,7 +2043,7 @@ Blightwidow
 Blind Creeper
 Blind Obedience
 Blind Phantasm
-Blind Seer	intent: ChangeColorToChosenEffect; polarity: ChangeColorToChosenEffect
+Blind Seer
 Blind Zealot
 Blind with Anger
 Blind-Spot Giant
@@ -2134,7 +2134,7 @@ Blood-Chin Fanatic
 Blood-Chin Rager
 Blood-Cursed Knight
 Blood-Toll Harpy
-Bloodbond March	intent: Pipeline(graveyard→battlefield)
+Bloodbond March
 Bloodbond Vampire
 Bloodbraid Elf
 Bloodbriar
@@ -5668,7 +5668,7 @@ Dreadwing Scavenger
 Dreadwurm
 Dream Beavers
 Dream Chisel
-Dream Coat	intent: ChangeColorToChosenEffect; polarity: Aura>ChangeColorToChosenEffect
+Dream Coat	polarity: Aura>ChangeColorToChosenEffect
 Dream Devourer
 Dream Eater
 Dream Fracture
@@ -11133,7 +11133,7 @@ Kavaron Skywarden
 Kavaron Turbodrone
 Kavaron, Memorial World
 Kavu Aggressor
-Kavu Chameleon	intent: ChangeColorToChosenEffect
+Kavu Chameleon
 Kavu Climber
 Kavu Glider
 Kavu Lair
@@ -14069,6 +14069,7 @@ Nighthowl Pursuer
 Nighthowler
 Nightkin Ambusher	polarity: AddCountersEffect
 Nightmare
+Nightmare Incursion
 Nightmare Lash
 Nightmare Shepherd
 Nightmare Sower
@@ -14196,6 +14197,7 @@ Nog, Ambitious Cadet	intent: GrantStaticAbilityEffect; intent: GrantTriggeredAbi
 Noggle Bandit
 Noggle Bridgebreaker
 Noggle Hedge-Mage
+Noggle Ransacker
 Noggle Robber
 Noggle the Mind
 Nogi, Draco-Zealot
@@ -14570,7 +14572,7 @@ Open the Armory
 Open the Gates
 Open the Graves
 Open the Omenpaths
-Open the Vaults	intent: Pipeline(graveyard→battlefield)
+Open the Vaults
 Open the Way
 Opera Love Song
 Ophidian Eye	polarity: Aura>DrawCardsEffect
@@ -15860,6 +15862,7 @@ Pyrostatic Pillar
 Pyrotechnic Performer
 Pyrotechnics
 Pyrrhic Blast
+Pyrrhic Revival
 Pyrrhic Strike
 Python
 Pyxis of Pandemonium
@@ -15935,7 +15938,7 @@ Quick Study
 Quick-Draw Dagger
 Quick-Draw Katana
 Quickbeam, Upstart Ent
-Quickchange	polarity: ChangeColorToChosenEffect
+Quickchange
 Quicken
 Quickling
 Quicksand
@@ -15961,6 +15964,7 @@ Quilled Greatwurm
 Quilled Slagwurm
 Quilled Sliver
 Quilled Wolf
+Quillspike
 Quina, Qu Gourmet
 Quintessential Katana
 Quintorius Kand
@@ -16077,7 +16081,7 @@ Rain of Riches
 Rain of Salt
 Rain of Tears
 Rain of Thorns
-Rainbow Crow	intent: ChangeColorToChosenEffect
+Rainbow Crow
 Rainbow Vale
 Rainveil Rejuvenator
 Raise Dead
@@ -16311,6 +16315,7 @@ Razor Swine
 Razorclaw Bear
 Razorfield Rhino
 Razorfield Thresher
+Razorfin Abolisher
 Razorfin Hunter
 Razorfoot Griffin
 Razorgrass Ambush
@@ -16919,6 +16924,7 @@ Rise of the Ants
 Rise of the Dark Realms
 Rise of the Deathbringer
 Rise of the Dread Marn
+Rise of the Hobgoblins
 Rise of the Varmints
 Rise of the Witch-king
 Rise to Glory
@@ -17534,6 +17540,7 @@ Sanitarium Skeleton
 Sanitation Automaton
 Sanity Gnawers
 Sapling Nursery
+Sapling of Colfenor
 Sapphire Drake
 Sapphire Leech
 Sapphire Medallion
@@ -17846,7 +17853,7 @@ Scurry of Squirrels
 Scute Mob
 Scute Swarm
 Scuttlegator
-Scuttlemutt	intent: ChangeColorToChosenEffect; polarity: ChangeColorToChosenEffect
+Scuttlemutt
 Scuttling Butler
 Scuttling Death
 Scuttling Doom Engine
@@ -17946,7 +17953,7 @@ Secluded Steppe
 Second Breakfast
 Second Guess
 Second Harvest
-Second Sunrise	intent: Pipeline(graveyard→battlefield)
+Second Sunrise
 Second Thoughts
 Secret Door
 Secret Identity	polarity: SetCreatureSubtypesEffect
@@ -19559,6 +19566,7 @@ Spirit Weaver
 Spirit of Malevolence
 Spirit of Resistance
 Spirit of the Aldergard
+Spirit of the Hearth
 Spirit of the Hunt
 Spirit of the Labyrinth
 Spirit of the Spires
@@ -20453,7 +20461,7 @@ Swashbuckling
 Swat
 Swat Away
 Swathcutter Giant
-Sway of Illusion	polarity: ForEachEffect
+Sway of Illusion
 Sweatworks Brawler
 Sweep Away
 Sweet Oblivion
@@ -20477,6 +20485,7 @@ Swiftwater Cliffs
 Swiftwing Assailant
 Swimmer in Nightmares
 Swirl the Mists
+Swirling Spriggan
 Swirling Torrent
 Switcheroo
 Swooping Lookout
@@ -21581,7 +21590,7 @@ Tidal Influence
 Tidal Kraken
 Tidal Surge
 Tidal Terror
-Tidal Visionary	intent: ChangeColorToChosenEffect; polarity: ChangeColorToChosenEffect
+Tidal Visionary
 Tide Drifter
 Tide Skimmer
 Tide of War
@@ -22171,7 +22180,7 @@ Twilight Drover
 Twilight Mire
 Twilight Panther
 Twilight Prophet
-Twilight's Call	intent: Pipeline(graveyard→battlefield)
+Twilight's Call
 Twin Blades
 Twin Bolt
 Twin-Silk Spider
