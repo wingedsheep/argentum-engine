@@ -84,6 +84,7 @@ import com.wingedsheep.sdk.scripting.effects.LookAtTargetHandEffect
 import com.wingedsheep.sdk.scripting.effects.LoseAllCreatureTypesEffect
 import com.wingedsheep.sdk.scripting.effects.SetCreatureSubtypesEffect
 import com.wingedsheep.sdk.scripting.effects.SetLandTypeEffect
+import com.wingedsheep.sdk.scripting.effects.AddColorEffect
 import com.wingedsheep.sdk.scripting.effects.AddSubtypeEffect
 import com.wingedsheep.sdk.scripting.effects.AddCardTypeEffect
 import com.wingedsheep.sdk.scripting.effects.ChangeColorEffect
@@ -1027,6 +1028,14 @@ object TargetPolarityAnalyzer {
         // its "tap an untapped blue creature you control" mana ability want our creature blue.
         // Only when nothing else reads the slot: beside haste (Crimson Wisps) the haste decides.
         for (leaf in leaves.filterIsInstance<ChangeColorEffect>()) {
+            val slot = slotOf(leaf.target, requirements) ?: continue
+            if (perSlot[slot].isNotEmpty()) continue
+            perSlot[slot] += if (rewardsColour(source, leaf.colors)) TargetPolarity.BENEFICIAL else TargetPolarity.FLEXIBLE
+        }
+        // "Target permanent becomes blue in addition to its other colors until end of turn" (Indigo
+        // Faerie, Unctus): the added colour reads the same way — nothing of its own, so open to
+        // either side unless the source rewards that colour on its controller's side.
+        for (leaf in leaves.filterIsInstance<AddColorEffect>()) {
             val slot = slotOf(leaf.target, requirements) ?: continue
             if (perSlot[slot].isNotEmpty()) continue
             perSlot[slot] += if (rewardsColour(source, leaf.colors)) TargetPolarity.BENEFICIAL else TargetPolarity.FLEXIBLE
