@@ -1391,6 +1391,22 @@ data class CantSearchLibrariesComponent(
 ) : Component
 
 /**
+ * Marks a player as unable to play lands for the rest of this turn — applied by
+ * [com.wingedsheep.sdk.scripting.effects.PreventLandPlaysThisTurnEffect] (Turf Wound, Rock
+ * Jockey, Moonhold: "target player can't play lands this turn"). A lock rather than a count:
+ * zeroing [LandDropsComponent.remaining] alone would still let a static extra land drop
+ * (Fastbond, Azusa) or a later "you may play an additional land" (Explore) through.
+ *
+ * Read by [com.wingedsheep.engine.legalactions.utils.LandDropUtils.playerCantPlayLands], so the
+ * legal-action enumerator and `PlayLandHandler` both honour it. Putting a land onto the
+ * battlefield isn't playing it and stays legal. Removed at cleanup.
+ */
+@Serializable
+data class CantPlayLandsComponent(
+    val removeOn: PlayerEffectRemoval = PlayerEffectRemoval.EndOfTurn
+) : Component
+
+/**
  * The permanents whose static effect this player has paid to ignore until end of turn — the
  * special action of CR 116.2d ("Any player may pay {2} for that player to ignore this effect until
  * end of turn", Leonin Arbiter). Keyed by [ObjectRef], so a permanent

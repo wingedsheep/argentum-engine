@@ -8,6 +8,7 @@ import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
+import com.wingedsheep.engine.state.components.player.CantPlayLandsComponent
 import com.wingedsheep.engine.state.components.player.LandDropsComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
@@ -25,8 +26,9 @@ import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 object LandDropUtils {
 
     /**
-     * True if any permanent on the battlefield forbids [playerId] from playing lands
-     * ([com.wingedsheep.sdk.scripting.PlayersCantPlayLands] — Worms of the Earth).
+     * True if [playerId] is locked out of land plays: a resolved "can't play lands this turn"
+     * ([CantPlayLandsComponent] — Turf Wound, Moonhold), or any permanent on the battlefield that
+     * forbids it ([com.wingedsheep.sdk.scripting.PlayersCantPlayLands] — Worms of the Earth).
      *
      * Scans the whole battlefield, not just [playerId]'s: the lock is usually somebody else's
      * enchantment. A [ConditionalStaticAbility] wrapper is unwrapped and evaluated against its own
@@ -46,6 +48,7 @@ object LandDropUtils {
         conditionEvaluator: ConditionEvaluator,
         landCardId: EntityId? = null
     ): Boolean {
+        if (state.getEntity(playerId)?.has<CantPlayLandsComponent>() == true) return true
         val projected = state.projectedState
         for (entityId in state.getBattlefield()) {
             val container = state.getEntity(entityId) ?: continue

@@ -1071,7 +1071,7 @@ object AiReadingAudit {
         IntentTag.FREE_SPELL -> "casts a spell without paying its mana cost"
         IntentTag.HIDDEN_INFO -> "lets its controller look at hidden cards"
         IntentTag.OFF_TURN_PLAY -> "lets its controller cast spells or have mana on an opponent's turn"
-        IntentTag.MANA_DENIAL -> "turns an opponent's land into another land type"
+        IntentTag.MANA_DENIAL -> "turns an opponent's land into another land type or stops their land plays"
         IntentTag.NO_HAND_SIZE_LIMIT -> "gives its controller no maximum hand size"
         IntentTag.BORROWED_ABILITIES -> "has the activated abilities of cards off the battlefield"
         IntentTag.IMPULSE -> "exiles cards to play this turn"
@@ -1334,6 +1334,10 @@ object AiReadingAudit {
         // Worlds), "each player can't cast noncreature spells this turn" (Calamity's Wake) — is the
         // price of the card's payoff, not its point. A ban on an opponent reads CAST_BAN.
         if (leaf is CantCastSpellsEffect && !CardIntentAnalyzer.bansAnOpponent(leaf.target)) return true
+        // "You can't play lands this turn" (Rock Jockey) binds its controller the same way: a price.
+        if (leaf is com.wingedsheep.sdk.scripting.effects.PreventLandPlaysThisTurnEffect &&
+            !CardIntentAnalyzer.bansAnOpponent(leaf.target)
+        ) return true
         // "Sacrifice it unless you pay {1}{U}" (an upkeep cost, a land's "sacrifice it unless you pay {1}") is a drawback its
         // controller chooses to pay or take: no target, nothing to hold, and whether to pay is the
         // simulation's call when the trigger resolves. A suffer that needs no intent of its own (life

@@ -1,0 +1,1 @@
+- #5126 The AI aims "target player can't play lands this turn" (Turf Wound, Moonhold) at an opponent and reads it, and Ward of Bones's opponents-only land lock, as mana denial.

@@ -768,6 +768,10 @@ enum class IntentTag {
      * permanent: its payoff is the colour of mana the opponent no longer has, which no board
      * simulation sees, so without the tag the static read as "abilities not recognised". The enchant
      * slot is aimed at an opponent's land by the polarity reader; this tag says what the card is for.
+     * A land-play lock on an opponent is the same denial one step earlier — the land never arrives:
+     * Turf Wound's and Moonhold's "target player can't play lands this turn"
+     * ([com.wingedsheep.sdk.scripting.effects.PreventLandPlaysThisTurnEffect]) and Ward of Bones's
+     * opponents-only [com.wingedsheep.sdk.scripting.PlayersCantPlayLands].
      */
     MANA_DENIAL,
 

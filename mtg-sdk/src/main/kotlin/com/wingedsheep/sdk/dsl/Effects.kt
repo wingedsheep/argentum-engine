@@ -6921,7 +6921,8 @@ object Effects {
     ): Effect = CantCastSpellsFromNonHandZonesEffect(target, duration)
 
     /**
-     * A player can't play lands for the rest of this turn (sets remaining land drops to 0).
+     * A player can't play lands for the rest of this turn — a lock that extra land drops
+     * (Fastbond, Explore) don't get around.
      * Defaults to the controller (Rock Jockey); pass a target for "target player can't
      * play lands this turn" cards like Turf Wound.
      */

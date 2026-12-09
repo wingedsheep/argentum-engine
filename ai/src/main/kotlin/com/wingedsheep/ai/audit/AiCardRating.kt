@@ -382,7 +382,7 @@ object AiCardRating {
         IntentTag.FREE_SPELL to "Casts spells for free",
         IntentTag.HIDDEN_INFO to "Shows hidden information",
         IntentTag.OFF_TURN_PLAY to "Plays on opponents' turns",
-        IntentTag.MANA_DENIAL to "Changes an opponent's land type",
+        IntentTag.MANA_DENIAL to "Denies an opponent's mana",
         IntentTag.NO_HAND_SIZE_LIMIT to "Lifts its controller's maximum hand size",
         IntentTag.BORROWED_ABILITIES to "Borrows activated abilities from other cards",
         IntentTag.SPELL_TAX to "Taxes opponents' spells",

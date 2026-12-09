@@ -577,8 +577,9 @@ data class SetDayNightEffect(
 }
 
 /**
- * Prevent the target player from playing lands for the rest of this turn.
- * Sets the player's remaining land drops to 0.
+ * Prevent the target player from playing lands for the rest of this turn — a turn-long lock, so
+ * extra land drops (Fastbond, Azusa, a later Explore) don't get around it. Putting a land onto
+ * the battlefield isn't playing one and stays legal.
  * Defaults to the controller (e.g. Rock Jockey); pass a [EffectTarget.PlayerRef]
  * for "target player can't play lands this turn" cards like Turf Wound.
  */

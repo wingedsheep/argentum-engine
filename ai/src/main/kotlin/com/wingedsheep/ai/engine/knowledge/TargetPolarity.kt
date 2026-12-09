@@ -2740,6 +2740,9 @@ object TargetPolarityAnalyzer {
             // "Target player can't cast spells this turn" (Orim's Chant, Xanathar): a ban is only ever
             // worth putting on someone else.
             is CantCastSpellsEffect -> if (leaf.target.isSlot()) leaf.target to TargetPolarity.HARMFUL else return emptyList()
+            // "Target player can't play lands this turn" (Turf Wound, Moonhold): a land drop denied.
+            is com.wingedsheep.sdk.scripting.effects.PreventLandPlaysThisTurnEffect ->
+                if (leaf.target.isSlot()) leaf.target to TargetPolarity.HARMFUL else return emptyList()
             // "Enchanted creature's controller sacrifices it" (Parasitic Implant), "target permanent's
             // controller sacrifices it" (Reweave): removal its controller carries out. Sacrificed by
             // *us* — Thirsting Axe's host, a stolen creature — it is a price or a drawback, not this.

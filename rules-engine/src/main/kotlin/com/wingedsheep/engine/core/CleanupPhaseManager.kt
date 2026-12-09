@@ -64,6 +64,7 @@ import com.wingedsheep.engine.state.components.player.InAdditionalEndStepCompone
 import com.wingedsheep.engine.state.components.player.CantActivateLoyaltyAbilitiesComponent
 import com.wingedsheep.engine.state.components.player.CantCastSpellsComponent
 import com.wingedsheep.engine.state.components.player.CantSearchLibrariesComponent
+import com.wingedsheep.engine.state.components.player.CantPlayLandsComponent
 import com.wingedsheep.engine.state.components.player.IgnoresStaticEffectsComponent
 import com.wingedsheep.engine.state.components.player.CantCastFromNonHandZonesComponent
 import com.wingedsheep.engine.state.components.player.CantGainLifeComponent
@@ -953,6 +954,10 @@ class CleanupPhaseManager(
                 val cantSearch = result.get<CantSearchLibrariesComponent>()
                 if (cantSearch?.removeOn == PlayerEffectRemoval.EndOfTurn) {
                     result = result.without<CantSearchLibrariesComponent>()
+                }
+                val cantPlayLands = result.get<CantPlayLandsComponent>()
+                if (cantPlayLands?.removeOn == PlayerEffectRemoval.EndOfTurn) {
+                    result = result.without<CantPlayLandsComponent>()
                 }
                 val cantCastNonHand = result.get<CantCastFromNonHandZonesComponent>()
                 if (cantCastNonHand?.removeOn == PlayerEffectRemoval.EndOfTurn) {
