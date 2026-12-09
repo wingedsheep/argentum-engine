@@ -1180,6 +1180,9 @@ object AiReadingAudit {
         if (leaf is ChangeColorEffect) return true
         // "Becomes blue in addition to its other colors" (Indigo Faerie, Unctus): likewise.
         if (leaf is AddColorEffect) return true
+        // "Becomes the color or colors of your choice" (Swirling Spriggan, Scuttlemutt): likewise —
+        // which colours is the resolution's choice, against the board it then meets.
+        if (leaf is ChangeColorToChosenEffect) return true
         // "Each opponent may search their library for a basic land card …" (Old-Growth Dryads): an
         // opponents-only iteration whose body is only their gain is the card's drawback, with
         // nothing to aim or hold; the rater prices it as one.
@@ -1676,6 +1679,18 @@ object AiReadingAudit {
      */
     private fun noIntentPipeline(label: String, stages: List<Effect>): Boolean {
         if (label in NO_INTENT_PIPELINES) return true
+        // "Each player returns each creature card from their graveyard to the battlefield" (Twilight's
+        // Call, Pyrrhic Revival): every graveyard put back under its owners' control is a symmetric
+        // swing, not a recursion of ours ([CardIntentAnalyzer]'s regrowth reading leaves it out, as it
+        // does Living Death's). No target and nothing to hold: whose side comes out ahead is the
+        // board after it resolves, which the cast's simulation prices.
+        if (label == "Pipeline(graveyard→battlefield)") {
+            val gathers = stages.filterIsInstance<GatherCardsEffect>()
+            val moves = stages.filterIsInstance<MoveCollectionEffect>()
+            return gathers.isNotEmpty() && moves.isNotEmpty() &&
+                gathers.all { (it.source as? CardSource.FromZone)?.let { s -> s.zone == Zone.GRAVEYARD && s.player == Player.Each } == true } &&
+                moves.all { it.underOwnersControl && (it.destination as? CardDestination.ToZone)?.zone == Zone.BATTLEFIELD }
+        }
         // Soulbond's pairing (CR 702.95a) — "you may pair this creature with another unpaired
         // creature you control", or with the creature that just entered — moves nothing: it only
         // links two of its controller's creatures, and the executor refuses any other pair. Like

@@ -7146,6 +7146,89 @@
     ]
 }
 
+// Nightmare Incursion
+{
+    "name": "Nightmare Incursion",
+    "manaCost": "{5}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Search target player's library for up to X cards, where X is the number of Swamps you control, and exile them. Then that player shuffles.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Library",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "storeAs": "gathered0",
+                    "search": true
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "gathered0",
+                    "selection": {
+                        "type": "ChooseUpTo",
+                        "count": {
+                            "type": "AggregateBattlefield",
+                            "player": "You",
+                            "filter": "land Swamp"
+                        }
+                    },
+                    "storeSelected": "selected1",
+                    "prompt": "Choose up to X cards to exile"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "selected1",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Exile",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                },
+                {
+                    "type": "ShuffleLibrary",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "EmitLibrarySearchedEvent"
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "40",
+        "rarity": "RARE",
+        "artist": "Chuck Lukacs",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/c/7cccd244-9fd4-4f58-85da-af6d235ef7bb.jpg?1783942686",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "The cards are exiled face up, so everyone can see what they are. (This is true of every effect that exiles cards, unless the effect specifically says it exiles those cards face down.)"
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Nightsky Mimic
 {
     "name": "Nightsky Mimic",
@@ -7514,6 +7597,102 @@
             {
                 "date": "2008-08-01",
                 "text": "Both abilities are optional; you choose whether to use them when they resolve. If an ability has a target, you must choose a target even if you don't plan to use the ability."
+            }
+        ]
+    }
+}
+
+// Noggle Ransacker
+{
+    "name": "Noggle Ransacker",
+    "manaCost": "{2}{U/R}",
+    "typeLine": "Creature — Noggle Rogue",
+    "oracleText": "When this creature enters, each player draws two cards, then discards a card at random.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Noggle Ransacker:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "Each"
+                            },
+                            "body": {
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                }
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "Each"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromZone",
+                                            "zone": "Hand"
+                                        },
+                                        "storeAs": "hand"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "hand",
+                                        "selection": {
+                                            "type": "Random",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "storeSelected": "discarded"
+                                    },
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "discarded",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Graveyard"
+                                        },
+                                        "moveType": "Discard"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "109",
+        "rarity": "UNCOMMON",
+        "artist": "Alex Horley-Orlandelli",
+        "flavorText": "Noggles live purely by what they can scavenge. There is not a single thing a noggle eats, wears, or uses that did not once belong to another.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/6/e6dbe4e2-77f3-4764-b9fb-b555a1228bf3.jpg?1783942671",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "First the player whose turn it is draws two cards, then each other player in turn order does so. Then the player whose turn it is randomly selects a card from their hand, then each other player in turn order does so. Finally, all cards selected this way are discarded at the same time."
             }
         ]
     }
@@ -8089,6 +8268,119 @@
     ]
 }
 
+// Pyrrhic Revival
+{
+    "name": "Pyrrhic Revival",
+    "manaCost": "{3}{W/B}{W/B}{W/B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Each player returns each creature card from their graveyard to the battlefield with an additional -1/-1 counter on it.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Graveyard",
+                        "player": "Each",
+                        "filter": "creature"
+                    },
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "gathered0",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Battlefield"
+                    },
+                    "underOwnersControl": true,
+                    "addCounterType": "MINUS_ONE_MINUS_ONE"
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "93",
+        "rarity": "RARE",
+        "artist": "Richard Kane Ferguson",
+        "flavorText": "They found themselves alive again, still bearing their mortal wounds.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/a/fae92d23-2028-450c-9598-6932a71f8c32.jpg?1783942675",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "Pyrrhic Revival can cause creatures to be put onto the battlefield that have 0 toughness due to the -1/-1 counter from this effect. Those creatures are put right back into their owners' graveyards as a state-based action. No spells or abilities that would remove counters or otherwise affect those creatures can be cast or activated before that happens. Still, the creatures did momentarily pop onto the battlefield, so any relevant triggered abilities (including their own \"enters\" or leaves-the-battlefield abilities) will trigger. They'll be put on the stack after state-based actions are checked."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "WHITE"
+    ]
+}
+
+// Quillspike
+{
+    "name": "Quillspike",
+    "manaCost": "{2}{B/G}",
+    "typeLine": "Creature — Beast",
+    "oracleText": "{B/G}, Remove a -1/-1 counter from a creature you control: This creature gets +3/+3 until end of turn.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Quillspike:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{B/G}"
+                            }
+                        },
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomRemoveCounters",
+                                "counterType": "MINUS_ONE_MINUS_ONE",
+                                "filter": "creature"
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 3
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 3
+                    },
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "126",
+        "rarity": "UNCOMMON",
+        "artist": "Carl Critchlow",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/4/14cb4054-d5d6-4015-ae86-6f99280afe0a.jpg?1783942668"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "GREEN"
+    ]
+}
+
 // Raven's Crime
 {
     "name": "Raven's Crime",
@@ -8188,6 +8480,82 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Razorfin Abolisher
+{
+    "name": "Razorfin Abolisher",
+    "manaCost": "{2}{U}",
+    "typeLine": "Creature — Merfolk Wizard",
+    "oracleText": "{1}{U}, {T}: Return target creature with a counter on it to its owner's hand.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Razorfin Abolisher:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}{U}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Hand"
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    "HasAnyCounter"
+                                ]
+                            }
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "28",
+        "rarity": "UNCOMMON",
+        "artist": "William O'Connor",
+        "flavorText": "Once you have been marked by the merrow, you are not long for their waters.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/d/ed978036-c473-46d8-8302-3707d222aff5.jpg?1783942689",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "Razorfin Abolisher's ability can target a creature with any kind of counter on it, not just a -1/-1 counter."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "If the targeted creature no longer has any counters on it when the ability resolves, the ability won't resolve because its only target is illegal. The creature will stay on the battlefield."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -8449,6 +8817,82 @@
     ]
 }
 
+// Rise of the Hobgoblins
+{
+    "name": "Rise of the Hobgoblins",
+    "manaCost": "{R/W}{R/W}",
+    "typeLine": "Enchantment",
+    "oracleText": "When this enchantment enters, you may pay {X}. If you do, create X 1/1 red and white Goblin Soldier creature tokens.\n{R/W}: Red creatures and white creatures you control gain first strike until end of turn.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Rise of the Hobgoblins:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayPayX",
+                    "then": {
+                        "type": "CreateToken",
+                        "count": "XValue",
+                        "power": 1,
+                        "toughness": 1,
+                        "colors": [
+                            "RED",
+                            "WHITE"
+                        ],
+                        "creatureTypes": [
+                            "Goblin",
+                            "Soldier"
+                        ],
+                        "imageUri": "https://cards.scryfall.io/normal/front/e/8/e836db04-161c-4f4f-88d2-4271cec62008.jpg?1783942653"
+                    },
+                    "descriptionOverride": "You may pay {X}. If you do, create X 1/1 red and white Goblin Soldier creature tokens."
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Rise of the Hobgoblins:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{R/W}"
+                    }
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature red|white ctrl:you"
+                        }
+                    },
+                    "body": {
+                        "type": "GrantKeyword",
+                        "keyword": "FIRST_STRIKE",
+                        "target": "IterationEntity"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "145",
+        "rarity": "RARE",
+        "artist": "Jeff Miracola",
+        "flavorText": "A river even the merrow dare not cross.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/3/53c5d47d-0c5c-4932-aaf1-df21b8b8daeb.jpg?1783942661"
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "WHITE"
+    ]
+}
+
 // Riverfall Mimic
 {
     "name": "Riverfall Mimic",
@@ -8646,6 +9090,107 @@
     "colorIdentityOverride": [
         "WHITE",
         "RED"
+    ]
+}
+
+// Sapling of Colfenor
+{
+    "name": "Sapling of Colfenor",
+    "manaCost": "{3}{B/G}{B/G}",
+    "typeLine": "Legendary Creature — Treefolk Shaman",
+    "oracleText": "Indestructible\nWhenever Sapling of Colfenor attacks, reveal the top card of your library. If it's a creature card, you gain life equal to that card's toughness, lose life equal to its power, then put it into your hand.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 5
+    },
+    "keywords": [
+        "INDESTRUCTIBLE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Sapling of Colfenor:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "RevealCollection",
+                            "from": "gathered0"
+                        },
+                        {
+                            "type": "ConditionalOnCollection",
+                            "collection": "gathered0",
+                            "ifNotEmpty": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GainLife",
+                                        "amount": {
+                                            "type": "IfPositive",
+                                            "amount": {
+                                                "type": "EntityProperty",
+                                                "entity": {
+                                                    "type": "PipelineTarget",
+                                                    "collectionName": "gathered0"
+                                                },
+                                                "numericProperty": "Toughness"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "type": "LoseLife",
+                                        "amount": {
+                                            "type": "IfPositive",
+                                            "amount": {
+                                                "type": "EntityProperty",
+                                                "entity": {
+                                                    "type": "PipelineTarget",
+                                                    "collectionName": "gathered0"
+                                                },
+                                                "numericProperty": "Power"
+                                            }
+                                        },
+                                        "target": "Controller"
+                                    },
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "gathered0",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Hand"
+                                        }
+                                    }
+                                ]
+                            },
+                            "filter": "creature"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "128",
+        "rarity": "RARE",
+        "artist": "John Avon",
+        "flavorText": "Her plans may yet bear fruit.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/b/7b3c373d-9733-425b-8ff5-2862a96f5188.jpg?1783942665"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "GREEN"
     ]
 }
 
@@ -9612,6 +10157,35 @@
     ]
 }
 
+// Spirit of the Hearth
+{
+    "name": "Spirit of the Hearth",
+    "manaCost": "{4}{W}{W}",
+    "typeLine": "Creature — Cat Spirit",
+    "oracleText": "Flying\nYou have hexproof. (You can't be the target of spells or abilities your opponents control.)",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 5
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "staticAbilities": [
+            "GrantHexproofToController"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "14",
+        "rarity": "RARE",
+        "artist": "Jason Chan",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/6/667cf0b6-1dd9-420a-abf8-f6a698aafea7.jpg?1796776289"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Spitemare
 {
     "name": "Spitemare",
@@ -10295,6 +10869,71 @@
     "colorIdentityOverride": [
         "WHITE",
         "BLACK"
+    ]
+}
+
+// Swirling Spriggan
+{
+    "name": "Swirling Spriggan",
+    "manaCost": "{2}{G}{G}",
+    "typeLine": "Creature — Goblin Shaman",
+    "oracleText": "{G/U}{G/U}: Target creature you control becomes the color or colors of your choice until end of turn.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Swirling Spriggan:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{G/U}{G/U}"
+                    }
+                },
+                "effect": {
+                    "type": "ChooseColorThen",
+                    "then": {
+                        "type": "ChangeColorToChosen",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "prompt": "Choose one or more colors",
+                    "maxColors": 5
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{G/U}{G/U}: Target creature you control becomes the color or colors of your choice until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "76",
+        "rarity": "UNCOMMON",
+        "artist": "Thomas M. Baxa",
+        "flavorText": "After its encounter with the spriggan, the patrol was red with anger, green with envy, white with fear, and painfully black and blue.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/0/303d057c-c51c-46bb-b8fe-aabe7f3b07b6.jpg?1783942678",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "You can choose any color or combination of colors. You can't choose colorless."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "BLUE"
     ]
 }
 

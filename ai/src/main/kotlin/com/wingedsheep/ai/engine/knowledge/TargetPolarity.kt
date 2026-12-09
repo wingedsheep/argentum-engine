@@ -88,6 +88,7 @@ import com.wingedsheep.sdk.scripting.effects.AddColorEffect
 import com.wingedsheep.sdk.scripting.effects.AddSubtypeEffect
 import com.wingedsheep.sdk.scripting.effects.AddCardTypeEffect
 import com.wingedsheep.sdk.scripting.effects.ChangeColorEffect
+import com.wingedsheep.sdk.scripting.effects.ChangeColorToChosenEffect
 import com.wingedsheep.sdk.scripting.effects.SwitchPowerToughnessEffect
 import com.wingedsheep.sdk.scripting.effects.LoseGameEffect
 import com.wingedsheep.sdk.scripting.effects.LoseLifeEffect
@@ -1039,6 +1040,13 @@ object TargetPolarityAnalyzer {
             val slot = slotOf(leaf.target, requirements) ?: continue
             if (perSlot[slot].isNotEmpty()) continue
             perSlot[slot] += if (rewardsColour(source, leaf.colors)) TargetPolarity.BENEFICIAL else TargetPolarity.FLEXIBLE
+        }
+        // "Target creature you control becomes the color or colors of your choice until end of turn"
+        // (Swirling Spriggan, Scuttlemutt): the colours are picked on resolution, so nothing is known
+        // to reward on either side — open to the simulation. Only when nothing else reads the slot.
+        for (leaf in leaves.filterIsInstance<ChangeColorToChosenEffect>()) {
+            val slot = slotOf(leaf.target, requirements) ?: continue
+            if (perSlot[slot].isEmpty()) perSlot[slot] += TargetPolarity.FLEXIBLE
         }
         // "Switch target creature's power and toughness until end of turn" (Twisted Image, Strange
         // Inversion): a 0/4 wall of ours swings for four, an opposing 3/1 shrinks to a 1/3, and an
