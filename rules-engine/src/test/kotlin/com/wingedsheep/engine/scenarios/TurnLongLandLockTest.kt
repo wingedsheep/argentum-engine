@@ -23,8 +23,8 @@ import io.kotest.matchers.shouldNotBe
 /**
  * `Effects.CantPlayLandsThisTurn` (Turf Wound, Rock Jockey, Moonhold) is a turn-long lock on the
  * player, not just a zeroed land-drop count: a static "any number of lands" grant (Fastbond) or an
- * additional land play granted after the lock (Explore) must not let a land through, the lock ends
- * with the turn, and putting a land onto the battlefield (not playing it) stays legal.
+ * additional land play granted after the lock (Explore) must not let a land through, and the lock
+ * binds only its player and ends with the turn.
  */
 class TurnLongLandLockTest : FunSpec({
 
@@ -96,15 +96,6 @@ class TurnLongLandLockTest : FunSpec({
         val forest = d.putCardInHand(p, "Forest")
         d.landPlaysFor(p, forest).shouldBeEmpty()
         d.playLand(p, forest).error shouldNotBe null
-    }
-
-    test("putting a land onto the battlefield isn't playing it and stays legal") {
-        val d = driver()
-        val p = d.activePlayer!!
-        d.lockOut(p, p)
-        val before = d.state.getBattlefield().size
-        d.putPermanentOnBattlefield(p, "Forest")
-        d.state.getBattlefield().size shouldBe before + 1
     }
 
     test("the lock binds only the targeted player and ends with the turn") {

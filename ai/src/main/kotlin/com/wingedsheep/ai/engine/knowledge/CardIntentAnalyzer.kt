@@ -5405,7 +5405,10 @@ object CardIntentAnalyzer {
         // opponents' land drops denied, [IntentTag.MANA_DENIAL]. A lock on every player (Worms of the
         // Earth) binds its controller too: a symmetric prison piece, not a payoff of its own.
         is com.wingedsheep.sdk.scripting.PlayersCantPlayLands ->
-            if (static.affected == com.wingedsheep.sdk.scripting.references.Player.EachOpponent) setOf(IntentTag.MANA_DENIAL)
+            // A filtered lock (Tomik's "can't play lands from graveyards") denies a zone, not mana.
+            if (static.affected == com.wingedsheep.sdk.scripting.references.Player.EachOpponent &&
+                static.landFilter == com.wingedsheep.sdk.scripting.GameObjectFilter.Any
+            ) setOf(IntentTag.MANA_DENIAL)
             else emptySet()
         // "Enchanted land is an Island" (Spreading Seas), "…is the chosen type" (Phantasmal Terrain,
         // Convincing Mirage): the opponent's land taps for the wrong colour — mana denial.

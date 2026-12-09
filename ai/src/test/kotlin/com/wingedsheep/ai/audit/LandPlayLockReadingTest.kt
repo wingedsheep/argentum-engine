@@ -44,4 +44,8 @@ class LandPlayLockReadingTest : FunSpec({
         CardIntentAnalyzer.analyze(jockey).tags shouldNotContain IntentTag.MANA_DENIAL
         CardIntentAnalyzer.analyze(card("Worms of the Earth")).tags shouldNotContain IntentTag.MANA_DENIAL
     }
+
+    test("a filtered land lock (lands from graveyards only) is not mana denial") {
+        CardIntentAnalyzer.analyze(card("Tomik, Distinguished Advokist")).tags shouldNotContain IntentTag.MANA_DENIAL
+    }
 })
