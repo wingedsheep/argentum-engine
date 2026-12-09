@@ -1107,10 +1107,14 @@ class ManaPaymentContinuationResumer(
                 )
             }
 
-            val effectResult = services.effectExecutorRegistry.execute(currentState, continuation.effect, continuation.effectContext).toExecutionResult()
+            val branchResult = services.effectExecutorRegistry.execute(currentState, continuation.effect, continuation.effectContext)
+            val effectResult = branchResult.toExecutionResult()
             if (effectResult.error != null) return effectResult
             if (effectResult.outcome is Outcome.Paused) return effectResult
-            return checkForMore(effectResult.state, effectResult.events)
+            return checkForMore(
+                exposeOutputsToNextFrame(effectResult.state, branchResult.outputsFoldedInto(continuation.effectContext)),
+                effectResult.events
+            )
         }
 
         // Need to tap sources — show mana source selection UI
@@ -1186,10 +1190,14 @@ class ManaPaymentContinuationResumer(
         if (response.isDecline(floatingCovers(state, playerId, continuation.manaCost, SpellPaymentContext.forResolutionCost(continuation.manaCost)))) {
             val otherwise = continuation.otherwise
                 ?: return checkForMore(state, emptyList())
-            val otherwiseResult = services.effectExecutorRegistry
-                .execute(state, otherwise, continuation.effectContext).toExecutionResult()
+            val branchResult = services.effectExecutorRegistry
+                .execute(state, otherwise, continuation.effectContext)
+            val otherwiseResult = branchResult.toExecutionResult()
             if (otherwiseResult.error != null || otherwiseResult.outcome is Outcome.Paused) return otherwiseResult
-            return checkForMore(otherwiseResult.state, otherwiseResult.events)
+            return checkForMore(
+                exposeOutputsToNextFrame(otherwiseResult.state, branchResult.outputsFoldedInto(continuation.effectContext)),
+                otherwiseResult.events
+            )
         }
 
         var currentState = state
@@ -1285,13 +1293,17 @@ class ManaPaymentContinuationResumer(
             )
         }
 
-        // Execute the inner effect
-        val effectResult = services.effectExecutorRegistry.execute(currentState, continuation.effect, continuation.effectContext).toExecutionResult()
+        // Execute the inner effect; what it stores belongs to the frame beneath.
+        val branchResult = services.effectExecutorRegistry.execute(currentState, continuation.effect, continuation.effectContext)
+        val effectResult = branchResult.toExecutionResult()
         if (effectResult.error != null) return effectResult
         if (effectResult.outcome is Outcome.Paused) return effectResult
 
         val allEvents = events + effectResult.events
-        return checkForMore(effectResult.state, allEvents)
+        return checkForMore(
+            exposeOutputsToNextFrame(effectResult.state, branchResult.outputsFoldedInto(continuation.effectContext)),
+            allEvents
+        )
     }
 
     /**
