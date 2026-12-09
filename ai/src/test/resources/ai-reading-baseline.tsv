@@ -353,6 +353,7 @@ Ajani Resolute
 Ajani Steadfast
 Ajani Unrelenting
 Ajani Unyielding
+Ajani Vengeant
 Ajani's Aid
 Ajani's Anguish
 Ajani's Chosen
@@ -3547,6 +3548,7 @@ Clandestine Meddler	intent: SuspectEffect; polarity: SuspectEffect
 Clarion Cathars
 Clarion Conqueror
 Clarion Spirit
+Clarion Ultimatum
 Clash of Elements
 Clash of Titans
 Clash of Wills
@@ -11833,6 +11835,7 @@ Lich
 Lich Lord of Unx
 Lich's Caress
 Lich's Mastery	intent: ForceExileMultiZoneEffect
+Lich's Mirror
 Lich's Relic
 Lich-Knights' Conquest
 Lie in Wait
@@ -14672,7 +14675,7 @@ Overwhelm
 Overwhelmed Apprentice
 Overwhelmed Archivist
 Overwhelming Denial
-Overwhelming Forces	polarity: DrawCardsEffect; polarity: Pipeline(BattlefieldMatching→graveyard)
+Overwhelming Forces
 Overwhelming Instinct
 Overwhelming Remorse
 Overwhelming Splendor
@@ -15910,6 +15913,7 @@ Raffine's Informant
 Raffine's Silencer
 Raffine's Tower
 Raffine, Scheming Seer
+Rafiq of the Many
 Raft Security Officer
 Rafter Demon
 Rag Dealer
@@ -15960,7 +15964,7 @@ Raiding Party
 Raiding Schemes
 Railway Brawler
 Rain of Blades
-Rain of Daggers	polarity: LoseLifeEffect; polarity: Pipeline(BattlefieldMatching→graveyard)
+Rain of Daggers
 Rain of Embers
 Rain of Revelation
 Rain of Riches
@@ -17432,6 +17436,7 @@ Sarek, Federation Ambassador
 Sarinth Greatwurm
 Sarinth Steelseeker
 Sarkhan Unbroken
+Sarkhan Vol
 Sarkhan the Mad
 Sarkhan the Masterless
 Sarkhan's Catharsis
@@ -18065,7 +18070,7 @@ Setessan Training
 Sethron, Hurloon General
 Settle Beyond Reality
 Settle the Score
-Settle the Wreckage	polarity: Pipeline(BattlefieldMatching|library→battlefield|exile)
+Settle the Wreckage
 Seven Dwarves
 Seven of Nine
 Seven of Nine, Unassimilated
@@ -18457,6 +18462,7 @@ Sight of the Scalelords
 Sighted-Caste Sorcerer
 Sightless Brawler
 Sightless Ghoul
+Sigil Blessing
 Sigil Captain
 Sigil of Distinction
 Sigil of Sleep	polarity: Aura>MoveToZoneEffect
@@ -19305,6 +19311,7 @@ Sphere of Safety
 Sphere of the Suns
 Sphinx Ambassador
 Sphinx Mindbreaker
+Sphinx Sovereign
 Sphinx Summoner
 Sphinx of Clear Skies
 Sphinx of Enlightenment
@@ -19793,6 +19800,7 @@ Stock Up
 Stocking the Pantry
 Stockman, Mad Fly-entist
 Stockpiling Celebrant
+Stoic Angel
 Stoic Builder
 Stoic Champion
 Stoic Grove-Guide
