@@ -1454,6 +1454,19 @@ object TargetPolarityAnalyzer {
         }
     }
 
+    /** The players whose zone or battlefield [amount] counts, through its arithmetic. */
+    private fun measuredPlayers(amount: DynamicAmount): List<Player> = when (amount) {
+        is DynamicAmount.Count -> listOf(amount.player)
+        is DynamicAmount.AggregateBattlefield -> listOf(amount.player)
+        is DynamicAmount.Add -> measuredPlayers(amount.left) + measuredPlayers(amount.right)
+        is DynamicAmount.Multiply -> if (amount.multiplier > 0) measuredPlayers(amount.amount) else emptyList()
+        is DynamicAmount.Max -> measuredPlayers(amount.left) + measuredPlayers(amount.right)
+        is DynamicAmount.Min -> measuredPlayers(amount.left) + measuredPlayers(amount.right)
+        is DynamicAmount.IfPositive -> measuredPlayers(amount.amount)
+        is DynamicAmount.Divide -> measuredPlayers(amount.numerator)
+        else -> emptyList()
+    }
+
     /**
      * The player slot a **token for a target player** names — "target player creates a 1/1 …
      * creature token" (Emeritus of Truce, Verdant Command) — with its reading, or null.
@@ -1587,7 +1600,10 @@ object TargetPolarityAnalyzer {
      * "draw cards equal to target creature's power": the gain is the controller's, so the slot is
      * neither helped nor hurt, just read for its size. Named from our own side it is our biggest
      * object to pick, as a recursion slot is our best card; named from anyone's the simulation
-     * weighs which board holds the biggest. Only when nothing else reads the slot.
+     * weighs which board holds the biggest. A player slot whose zone or battlefield the gain
+     * counts reads the same way — "you gain 1 life for each black and/or red permanent target
+     * opponent controls" (Kithkin Zealot): the opponent is only counted, not acted on. Only when
+     * nothing else reads the slot.
      */
     private fun measuredGainSlots(leaves: List<Effect>, requirements: List<TargetRequirement>): Set<Int> {
         fun isController(target: EffectTarget) =
@@ -1599,7 +1615,8 @@ object TargetPolarityAnalyzer {
                 else -> null
             }
         }
-        return amounts.flatMap(::measuredEntities).mapNotNullTo(HashSet()) { slotOf(it, requirements) }
+        return amounts.flatMap(::measuredEntities).mapNotNullTo(HashSet()) { slotOf(it, requirements) } +
+            amounts.flatMap(::measuredPlayers).mapNotNull { playerSlotOf(it, requirements) }
     }
 
     /** The entities [amount] reads a numeric property of, through its arithmetic. */

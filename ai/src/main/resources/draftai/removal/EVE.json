@@ -1,0 +1,43 @@
+{
+  "Aerie Ouphes": [
+    "removal",
+    "creature-removal"
+  ],
+  "Archon of Justice": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Crumbling Ashes": [
+    "removal",
+    "creature-removal"
+  ],
+  "Duergar Assailant": [
+    "removal",
+    "creature-removal"
+  ],
+  "Fire at Will": [
+    "removal",
+    "creature-removal"
+  ],
+  "Hateflayer": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Kithkin Spellduster": [
+    "removal",
+    "enchantment-removal"
+  ],
+  "Recumbent Bliss": [
+    "removal",
+    "creature-removal"
+  ],
+  "Wickerbough Elder": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ]
+}

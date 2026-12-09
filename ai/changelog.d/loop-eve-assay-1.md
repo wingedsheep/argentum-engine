@@ -1,0 +1,1 @@
+- #5116 Reads a life gain sized by what a target player controls ("you gain 1 life for each black and/or red permanent target opponent controls") as counting that player, not acting on them, instead of leaving the target unread
