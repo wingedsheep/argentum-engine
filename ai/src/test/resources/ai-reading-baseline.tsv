@@ -2185,6 +2185,7 @@ Bloodrite Invoker
 Bloodrock Cyclops
 Bloodroot Apothecary
 Bloodscent
+Bloodshed Fever
 Bloodshot Cyclops
 Bloodshot Trainee
 Bloodsky Berserker
@@ -4432,6 +4433,7 @@ Curious Obsession
 Curious Pair
 Curse Artifact	polarity: Aura>PayOrSufferEffect
 Curse of Bloodletting
+Curse of Chains
 Curse of Death's Hold
 Curse of Echoes
 Curse of Exhaustion
@@ -4453,6 +4455,7 @@ Curse of the Swine
 Curse of the Werefox	polarity: ReflexiveTriggerEffect
 Curse-Marred Demon
 Cursebreak
+Cursecatcher
 Cursecloth Wrappings	intent: GrantEmbalmEffect; polarity: GrantEmbalmEffect; timing: GrantEmbalmEffect
 Cursed Courtier
 Cursed Flesh	polarity: Aura>GrantKeyword; polarity: Aura>ModifyStats
@@ -4896,6 +4899,7 @@ Deep-Sea Serpent
 Deep-Sea Terror
 Deep-Slumber Titan
 Deepchannel Duelist
+Deepchannel Mentor
 Deepfathom Echo
 Deepfathom Skulker
 Deepglow Skate
@@ -5761,6 +5765,7 @@ Drown in the Loch
 Drowned
 Drowned Catacomb
 Drowned Secrets
+Drowner Initiate
 Drowner of Hope
 Drowner of Secrets
 Drowner of Truth
@@ -7268,6 +7273,7 @@ Fire at Will
 Fire of Orthanc
 Fire-Belly Changeling
 Fire-Field Ogre
+Fire-Lit Thicket
 Fire-Rim Form
 Fireball
 Firebender Ascension
@@ -8216,6 +8222,7 @@ Giant's Grasp
 Giant's Ire
 Giant's Skewer
 Giant-Sized Flying Ant
+Giantbaiting
 Giantfall
 Gibbering Barricade
 Gibbering Fiend
@@ -8968,6 +8975,7 @@ Grim Javelineer
 Grim Lavamancer
 Grim Monolith
 Grim Physician
+Grim Poppet
 Grim Reaper's Sprint
 Grim Reaper, Lethal Legionnaire
 Grim Reminder
@@ -10498,6 +10506,7 @@ Intimidation
 Intimidation Bolt
 Intimidation Campaign
 Intimidation Tactics
+Intimidator Initiate
 Into Thin Air
 Into the Core
 Into the Fae Court
@@ -11432,6 +11441,7 @@ Knights' Charge
 Knockout Blow
 Knockout Maneuver
 Knollspine Dragon
+Knollspine Invocation
 Knotvine Mystic
 Knotvine Paladin
 Knowledge Pool
@@ -12141,6 +12151,7 @@ Loch Mare
 Lochmere Serpent
 Locke Cole
 Locked in the Cemetery
+Lockjaw Snapper
 Locthwain Gargoyle
 Locthwain Paladin
 Locust Spray
@@ -12908,6 +12919,7 @@ Memory Erosion
 Memory Guardian
 Memory Jar
 Memory Leak
+Memory Sluice
 Memory Theft
 Memory Trap
 Memory Vessel
@@ -13043,6 +13055,7 @@ Michiko's Reign of Truth
 Micromancer
 Midgar, City of Mako
 Midnight Assassin
+Midnight Banshee
 Midnight Charm
 Midnight Clock
 Midnight Covenant
@@ -13321,6 +13334,7 @@ Mistral Singer
 Mistrise Village
 Mists of Littjara
 Mistvault Bridge
+Mistveil Plains
 Mistvein Borderpost
 Mistwalker
 Mistway Spy
@@ -13657,6 +13671,7 @@ Murder of Crows
 Murderer's Axe
 Murderous Compulsion
 Murderous Cut
+Murderous Redcap
 Murderous Rider
 Murdock's Crusade
 Murk Dwellers
@@ -13738,6 +13753,7 @@ Mysterious Tome
 Mystic Archaeologist
 Mystic Denial
 Mystic Forge	intent: Pipeline(TopOfLibrary→exile)
+Mystic Gate
 Mystic Genesis
 Mystic Meditation
 Mystic Monastery
@@ -14633,6 +14649,7 @@ Ordeal of Purphoros
 Ordeal of Thassa
 Order of Leitbur
 Order of Midnight
+Order of Whiteclay
 Order of the Ebon Hand
 Order of the Golden Cricket
 Order of the Mirror
@@ -15408,6 +15425,7 @@ Pollen-Shield Hare
 Pollenbright Druid
 Pollenbright Wings
 Polliwallop
+Polluted Bonds
 Polluted Dead
 Polluted Delta
 Polluted Mire
@@ -15472,6 +15490,7 @@ Power Plant Worker
 Power Sink	polarity: ForEachEffect
 Power Surge
 Power Word Kill
+Power of Fire
 Power of Persuasion
 Powerbalance
 Powerful Broker
@@ -15784,6 +15803,7 @@ Pummeler for Hire
 Pumpkin Bombardment
 Pumpkin Bombs
 Puncture Blast
+Puncture Bolt
 Puncturing Blow
 Puncturing Light
 Punish Ignorance
@@ -17550,6 +17570,7 @@ Saprazzan Heir
 Saproling Infestation
 Saproling Migration
 Saproling Symbiosis
+Sapseep Forest
 Saradoc, Master of Buckland
 Sarcophagus, Ship of the Dead
 Sardian Cliffstomper
@@ -19367,6 +19388,7 @@ Spawning Bed
 Spawning Breath
 Spawning Pit
 Spawnsire of Ulamog
+Spawnwrithe
 Speakeasy Server
 Speaker of the Heavens
 Spear Spewer
@@ -20770,6 +20792,7 @@ Tattered Haunter
 Tattered Mummy
 Tattered Ratter
 Tattermunge Duo
+Tattermunge Maniac
 Tatyova, Benthic Druid
 Tatyova, Steward of Tides
 Taunt	intent: TauntEffect; polarity: TauntEffect
@@ -21421,6 +21444,7 @@ Thoughtpicker Witch
 Thoughtrender Lamia
 Thoughtseize
 Thoughtweft Charge
+Thoughtweft Gambit
 Thoughtweft Imbuer
 Thoughtweft Lieutenant
 Thoughtweft Trio	intent: EmitChampionedEventEffect
@@ -21812,6 +21836,7 @@ Torrent of Fire
 Torrential Gearhulk
 Torsten Von Ursus
 Tortoise Formation
+Torture
 Tortured Existence
 Toski, Bearer of Secrets
 Totally Lost
@@ -22310,6 +22335,7 @@ Umbra Mystic
 Umbra Stalker
 Umbral Collar Zealot
 Umbral Juke
+Umbral Mantle
 Umezawa's Charm
 Umori, the Collector
 Una Chin-Riley, Number One
@@ -23733,6 +23759,7 @@ Wicked Pact
 Wicked Slumber
 Wicked Visitor
 Wicked Wolf
+Wicker Warcrawler
 Wicker Witch
 Wickerbough Elder
 Wickerfolk Indomitable
@@ -24017,6 +24044,7 @@ Woodborn Behemoth
 Woodcaller Automaton
 Woodcloaker
 Woodcutter's Grit
+Wooded Bastion
 Wooded Foothills
 Wooded Ridgeline
 Wooden Sphere
