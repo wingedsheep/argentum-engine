@@ -213,3 +213,43 @@
         "BLUE"
     ]
 }
+
+// Torture
+{
+    "name": "Torture",
+    "manaCost": "{B}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\n{1}{B}: Put a -1/-1 counter on enchanted creature.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Torture:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}{B}"
+                    }
+                },
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "MINUS_ONE_MINUS_ONE",
+                    "count": 1,
+                    "target": "EnchantedCreature"
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "59a",
+        "artist": "Mark Tedin",
+        "flavorText": "\"It helps you pass the time until you die.\"\n—Grandmother Sengir",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/c/2cb8cc6c-7e24-4629-a9ce-5f717f236c37.jpg"
+    }
+}

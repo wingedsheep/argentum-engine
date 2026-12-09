@@ -526,6 +526,37 @@
     }
 }
 
+// Bloodshed Fever
+{
+    "name": "Bloodshed Fever",
+    "manaCost": "{R}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature attacks each combat if able.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "MustAttack",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "AttachedTo"
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "84",
+        "artist": "Dan Murayama Scott",
+        "flavorText": "Cinder mages enjoy seeing their victims in the throes of bloodlust—and seeing the regret that inevitably follows.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/3/73b92320-6f83-4731-93c8-7eb9fd90ee83.jpg"
+    }
+}
+
 // Blowfly Infestation
 {
     "name": "Blowfly Infestation",
@@ -953,6 +984,87 @@
     }
 }
 
+// Curse of Chains
+{
+    "name": "Curse of Chains",
+    "manaCost": "{1}{W/U}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nAt the beginning of each upkeep, tap enchanted creature.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Curse of Chains:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "TapUntap",
+                    "target": "EnchantedCreature"
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "139",
+        "artist": "Drew Tucker",
+        "flavorText": "The giant's real punishment was the fleeting moment when he was allowed to stand before being dragged down to his knees again.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/d/5db21bcb-60e8-4d15-8ea7-7298c2b1607c.jpg"
+    }
+}
+
+// Cursecatcher
+{
+    "name": "Cursecatcher",
+    "manaCost": "{U}",
+    "typeLine": "Creature — Merfolk Wizard",
+    "oracleText": "Sacrifice this creature: Counter target instant or sorcery spell unless its controller pays {1}.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Cursecatcher:1",
+                "cost": "CostSacrificeSelf",
+                "effect": {
+                    "type": "Counter",
+                    "condition": {
+                        "type": "CounterCondition.UnlessPaysMana",
+                        "cost": "{1}"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "instant|sorcery",
+                            "zone": "Stack"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "34",
+        "rarity": "UNCOMMON",
+        "artist": "Warren Mahy",
+        "flavorText": "\"Of all the things that can be stolen, opportunity is the most valuable.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/0/20f2bfa5-bc30-46a4-b114-9d8c5b62e197.jpg"
+    }
+}
+
 // Deep-Slumber Titan
 {
     "name": "Deep-Slumber Titan",
@@ -989,6 +1101,35 @@
         "artist": "Steve Prescott",
         "flavorText": "Do not disturb.",
         "imageUri": "https://cards.scryfall.io/normal/front/c/b/cbe3a68e-c29e-48a8-a2d7-49c8bff3dd8a.jpg?1783942749"
+    }
+}
+
+// Deepchannel Mentor
+{
+    "name": "Deepchannel Mentor",
+    "manaCost": "{5}{U}",
+    "typeLine": "Creature — Merfolk Rogue",
+    "oracleText": "Blue creatures you control can't be blocked.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "CantBeBlocked",
+                "filter": {
+                    "baseFilter": "creature blue ctrl:you"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "35",
+        "rarity": "UNCOMMON",
+        "artist": "Jesper Ejsing",
+        "flavorText": "The rivers can no longer provide safe passage for travelers and commerce. They serve only as highways for raiders and channels for blood and woe.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/8/e8ae429d-c09d-4818-8eb8-7e1c97e4b0c9.jpg"
     }
 }
 
@@ -1086,6 +1227,92 @@
         "artist": "Larry MacDougall",
         "flavorText": "\"The light of beauty protects our journeys through darkness.\"",
         "imageUri": "https://cards.scryfall.io/normal/front/b/6/b657ad23-e84b-4b53-a6b6-80f359624ab8.jpg?1783942744"
+    }
+}
+
+// Drowner Initiate
+{
+    "name": "Drowner Initiate",
+    "manaCost": "{U}",
+    "typeLine": "Creature — Merfolk Wizard",
+    "oracleText": "Whenever a player casts a blue spell, you may pay {1}. If you do, target player mills two cards.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Drowner Initiate:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "HasColor",
+                                "color": "BLUE"
+                            }
+                        ]
+                    },
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{1}"
+                        }
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "TopOfLibrary",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 2
+                                    },
+                                    "player": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    },
+                                    "isMill": true
+                                },
+                                "storeAs": "milled"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "milled",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Graveyard",
+                                    "player": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetPlayer",
+                    "id": "t0"
+                },
+                "descriptionOverride": "Whenever a player casts a blue spell, you may pay {1}. If you do, target player mills two cards."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "36",
+        "artist": "E. M. Gist",
+        "flavorText": "Nothing satisfies a merrow as much as drowning what it cannot have.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/8/28accc5f-63a5-47d0-b0e6-747aa0aa43e5.jpg"
     }
 }
 
@@ -1322,6 +1549,125 @@
         "imageUri": "https://cards.scryfall.io/normal/front/8/9/89d7ff79-779f-4fb1-a842-56ba38e80fdd.jpg"
     },
     "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Fire-Lit Thicket
+{
+    "name": "Fire-Lit Thicket",
+    "manaCost": "",
+    "typeLine": "Land",
+    "oracleText": "{T}: Add {C}.\n{R/G}, {T}: Add {R}{R}, {R}{G}, or {G}{G}.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Fire-Lit Thicket:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddColorlessMana",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Fire-Lit Thicket:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{R/G}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "AddMana",
+                    "color": "RED",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Fire-Lit Thicket:3",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{R/G}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddMana",
+                            "color": "RED"
+                        },
+                        {
+                            "type": "AddMana",
+                            "color": "GREEN"
+                        }
+                    ]
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Fire-Lit Thicket:4",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{R/G}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "AddMana",
+                    "color": "GREEN",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "271",
+        "rarity": "RARE",
+        "artist": "Ralph Horsley",
+        "flavorText": "Occupancy of the den changes from night to night as boggart gangs fight for control of a place they aren't willing to simply eat.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/a/0ab9d6ad-f819-4a1e-b4ff-8dc00791f0fd.jpg"
+    },
+    "colorIdentityOverride": [
+        "RED",
         "GREEN"
     ]
 }
@@ -1568,6 +1914,44 @@
         "artist": "Howard Lyon",
         "flavorText": "Korrigans, spirits bound to sources of water, shriek when they come upon their own drowned corpses.",
         "imageUri": "https://cards.scryfall.io/normal/front/9/d/9dbd510a-d71f-4b0c-bc6c-e403f632cbdb.jpg?1783942761"
+    }
+}
+
+// Giantbaiting
+{
+    "name": "Giantbaiting",
+    "manaCost": "{2}{R/G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Create a 4/4 red and green Giant Warrior creature token with haste. Exile it at the beginning of the next end step.\nConspire (As you cast this spell, you may tap two untapped creatures you control that share a color with it. When you do, copy it.)",
+    "keywords": [
+        "CONSPIRE"
+    ],
+    "keywordAbilities": [
+        "Conspire"
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "CreateToken",
+            "power": 4,
+            "toughness": 4,
+            "colors": [
+                "RED",
+                "GREEN"
+            ],
+            "creatureTypes": [
+                "Giant",
+                "Warrior"
+            ],
+            "keywords": [
+                "HASTE"
+            ],
+            "exileAtStep": "END"
+        }
+    },
+    "metadata": {
+        "collectorNumber": "207",
+        "artist": "Trevor Hairsine",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/f/0fa3dd33-7240-4b32-b5ee-a67f24b42e4d.jpg"
     }
 }
 
@@ -1927,6 +2311,68 @@
     ]
 }
 
+// Grim Poppet
+{
+    "name": "Grim Poppet",
+    "manaCost": "{7}",
+    "typeLine": "Artifact Creature — Scarecrow",
+    "oracleText": "This creature enters with three -1/-1 counters on it.\nRemove a -1/-1 counter from this creature: Put a -1/-1 counter on another target creature.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Grim Poppet:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomRemoveCounters",
+                        "counterType": "MINUS_ONE_MINUS_ONE",
+                        "self": true
+                    }
+                },
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "MINUS_ONE_MINUS_ONE",
+                    "count": 1,
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature",
+                            "excludeSelf": true
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithCounters",
+                "counterType": "MINUS_ONE_MINUS_ONE",
+                "count": 3,
+                "selfOnly": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "252",
+        "rarity": "RARE",
+        "artist": "Kev Walker",
+        "flavorText": "Beware a scarecrow bearing gifts—especially sloshing vessels of acid.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/b/3bac9d9c-6685-465b-8933-dd6164569f4d.jpg"
+    },
+    "colorIdentityOverride": []
+}
+
 // Heap Doll
 {
     "name": "Heap Doll",
@@ -2235,6 +2681,69 @@
     }
 }
 
+// Intimidator Initiate
+{
+    "name": "Intimidator Initiate",
+    "manaCost": "{R}",
+    "typeLine": "Creature — Goblin Shaman",
+    "oracleText": "Whenever a player casts a red spell, you may pay {1}. If you do, target creature can't block this turn.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Intimidator Initiate:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "HasColor",
+                                "color": "RED"
+                            }
+                        ]
+                    },
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{1}"
+                        }
+                    },
+                    "then": {
+                        "type": "CantBlockTargetCreatures",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "Whenever a player casts a red spell, you may pay {1}. If you do, target creature can't block this turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "96",
+        "artist": "Ralph Horsley",
+        "flavorText": "Don't stand in his way, for his way is full of pointy things and fire.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/1/c19dd557-dd49-450d-8446-71ce351d4f52.jpg"
+    }
+}
+
 // Juvenile Gloomwidow
 {
     "name": "Juvenile Gloomwidow",
@@ -2488,6 +2997,60 @@
     ]
 }
 
+// Knollspine Invocation
+{
+    "name": "Knollspine Invocation",
+    "manaCost": "{1}{R}{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "{X}, Discard a card with mana value X: This enchantment deals X damage to any target.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Knollspine Invocation:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{X}"
+                            }
+                        },
+                        {
+                            "type": "CostDiscardX",
+                            "xMeasure": "TOTAL_MANA_VALUE",
+                            "count": 1
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": "XValue",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "AnyTarget",
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{X}, Discard a card with mana value X: This enchantment deals X damage to any target."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "99",
+        "rarity": "RARE",
+        "artist": "Dave Dorman",
+        "flavorText": "Witches tempted by the power of flame gathered to study in the ruins of Spinerock Knoll.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/1/8157aade-9dfc-402d-8e1f-468bf2bccb9c.jpg"
+    }
+}
+
 // Leechridden Swamp
 {
     "name": "Leechridden Swamp",
@@ -2619,6 +3182,64 @@
     }
 }
 
+// Lockjaw Snapper
+{
+    "name": "Lockjaw Snapper",
+    "manaCost": "{4}",
+    "typeLine": "Artifact Creature — Scarecrow",
+    "oracleText": "Wither (This deals damage to creatures in the form of -1/-1 counters.)\nWhen this creature dies, put a -1/-1 counter on each creature with a -1/-1 counter on it.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "WITHER"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Lockjaw Snapper:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    {
+                                        "type": "HasCounter",
+                                        "counterType": "MINUS_ONE_MINUS_ONE"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "body": {
+                        "type": "AddCounters",
+                        "counterType": "MINUS_ONE_MINUS_ONE",
+                        "count": 1,
+                        "target": "IterationEntity"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "255",
+        "rarity": "UNCOMMON",
+        "artist": "Daren Bader",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/a/fae1cc40-12c0-4300-b6fa-7af32167a158.jpg"
+    }
+}
+
 // Manamorphose
 {
     "name": "Manamorphose",
@@ -2715,6 +3336,66 @@
         "artist": "Brandon Kitkouski",
         "flavorText": "The dead serve as their own tombstones.",
         "imageUri": "https://cards.scryfall.io/normal/front/3/d/3d24be94-9922-43bb-83c8-98090adc3f32.jpg?1783942768"
+    }
+}
+
+// Memory Sluice
+{
+    "name": "Memory Sluice",
+    "manaCost": "{U/B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Target player mills four cards.\nConspire (As you cast this spell, you may tap two untapped creatures you control that share a color with it. When you do, copy it and you may choose a new target for the copy.)",
+    "keywords": [
+        "CONSPIRE"
+    ],
+    "keywordAbilities": [
+        "Conspire"
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "TopOfLibrary",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 4
+                        },
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "isMill": true
+                    },
+                    "storeAs": "milled"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "milled",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "170",
+        "artist": "Wayne England",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/f/5fd93980-55f6-43a0-87db-5fa1203aa7b6.jpg"
     }
 }
 
@@ -2826,6 +3507,137 @@
     }
 }
 
+// Midnight Banshee
+{
+    "name": "Midnight Banshee",
+    "manaCost": "{3}{B}{B}{B}",
+    "typeLine": "Creature — Spirit",
+    "oracleText": "Wither (This deals damage to creatures in the form of -1/-1 counters.)\nAt the beginning of your upkeep, put a -1/-1 counter on each nonblack creature.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "WITHER"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Midnight Banshee:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature",
+                                    {
+                                        "type": "NotColor",
+                                        "color": "BLACK"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "body": {
+                        "type": "AddCounters",
+                        "counterType": "MINUS_ONE_MINUS_ONE",
+                        "count": 1,
+                        "target": "IterationEntity"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "72",
+        "rarity": "RARE",
+        "artist": "Daarken",
+        "flavorText": "Many have heard the beginning of its low, sustained shriek but few the end.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/f/df0ff253-001a-45bc-98ab-4713a813fb11.jpg"
+    }
+}
+
+// Mistveil Plains
+{
+    "name": "Mistveil Plains",
+    "manaCost": "",
+    "typeLine": "Land — Plains",
+    "oracleText": "({T}: Add {W}.)\nThis land enters tapped.\n{W}, {T}: Put target card from your graveyard on the bottom of your library. Activate only if you control two or more white permanents.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Mistveil Plains:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{W}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Library",
+                    "placement": "Bottom"
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "own:you",
+                            "zone": "Graveyard"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "restrictions": [
+                    {
+                        "type": "ActivationOnlyIfCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "AggregateBattlefield",
+                                "player": "You",
+                                "filter": "permanent white"
+                            },
+                            "operator": "GTE",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 2
+                            }
+                        }
+                    }
+                ]
+            }
+        ],
+        "replacementEffects": [
+            "EntersTapped"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "275",
+        "rarity": "UNCOMMON",
+        "artist": "Rob Alexander",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/f/af06f923-0c89-42ae-a4a8-618be7f39cce.jpg"
+    }
+}
+
 // Morselhoarder
 {
     "name": "Morselhoarder",
@@ -2902,6 +3714,174 @@
         "flavorText": "To reach the ravine of the Wanderbrine River, they were told to take the shortcut \"through the mountains.\" They took the directions literally.",
         "imageUri": "https://cards.scryfall.io/normal/front/c/b/cbe4af47-d913-4c19-a027-501e2c78758c.jpg?1783942721"
     }
+}
+
+// Murderous Redcap
+{
+    "name": "Murderous Redcap",
+    "manaCost": "{2}{B/R}{B/R}",
+    "typeLine": "Creature — Goblin Assassin",
+    "oracleText": "When this creature enters, it deals damage equal to its power to any target.\nPersist (When this creature dies, if it had no -1/-1 counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "PERSIST"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Murderous Redcap:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "EntityProperty",
+                        "entity": "Self",
+                        "numericProperty": "Power"
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "AnyTarget",
+                    "id": "t0"
+                },
+                "descriptionOverride": "When this creature enters, it deals damage equal to its power to any target."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "192",
+        "rarity": "UNCOMMON",
+        "artist": "Dave Allsop",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/f/5f7171f0-7d42-47c9-ab46-93c2bb42c914.jpg"
+    }
+}
+
+// Mystic Gate
+{
+    "name": "Mystic Gate",
+    "manaCost": "",
+    "typeLine": "Land",
+    "oracleText": "{T}: Add {C}.\n{W/U}, {T}: Add {W}{W}, {W}{U}, or {U}{U}.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Mystic Gate:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddColorlessMana",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Mystic Gate:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{W/U}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "AddMana",
+                    "color": "WHITE",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Mystic Gate:3",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{W/U}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddMana",
+                            "color": "WHITE"
+                        },
+                        {
+                            "type": "AddMana",
+                            "color": "BLUE"
+                        }
+                    ]
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Mystic Gate:4",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{W/U}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "AddMana",
+                    "color": "BLUE",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "277",
+        "rarity": "RARE",
+        "artist": "Fred Fields",
+        "flavorText": "The gate of every kithkin doun is a cunning trap, intended to spill visitors into an oubliette from which there is no escape.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/d/3dfa866b-93e2-4365-91b0-f12d1f7c5395.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
+    ]
 }
 
 // Nurturer Initiate
@@ -3132,6 +4112,67 @@
     ]
 }
 
+// Order of Whiteclay
+{
+    "name": "Order of Whiteclay",
+    "manaCost": "{1}{W}{W}",
+    "typeLine": "Creature — Kithkin Cleric",
+    "oracleText": "{1}{W}{W}, {Q}: Return target creature card with mana value 3 or less from your graveyard to the battlefield. ({Q} is the untap symbol.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 4
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Order of Whiteclay:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}{W}{W}"
+                            }
+                        },
+                        "CostUntap"
+                    ]
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Battlefield",
+                    "fromZone": "Graveyard"
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature mv<=3 own:you",
+                            "zone": "Graveyard"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "16",
+        "rarity": "RARE",
+        "artist": "Steven Belledin",
+        "flavorText": "Made from the clay of burial mounds, the face paint of the priests is a sign of their respect for those whose rest they interrupt.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/6/06eb5f06-7f9c-4240-bbbb-6c59a49a5f0c.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Oversoul of Dusk
 {
     "name": "Oversoul of Dusk",
@@ -3287,6 +4328,106 @@
     }
 }
 
+// Polluted Bonds
+{
+    "name": "Polluted Bonds",
+    "manaCost": "{3}{B}{B}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever a land an opponent controls enters, that player loses 2 life and you gain 2 life.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Polluted Bonds:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "land ctrl:opponent",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "LoseLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 2
+                            },
+                            "target": {
+                                "type": "PlayerRef",
+                                "player": "TriggeringPlayer"
+                            }
+                        },
+                        {
+                            "type": "GainLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 2
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Whenever a land an opponent controls enters, that player loses 2 life and you gain 2 life."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "74",
+        "rarity": "RARE",
+        "artist": "Michael Sutfin",
+        "flavorText": "The mystic bond between spellcasters and the land is just as vulnerable to attack as the casters themselves.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/6/c6439222-de30-44cd-a53f-a7de0cb00b8f.jpg"
+    }
+}
+
+// Power of Fire
+{
+    "name": "Power of Fire",
+    "manaCost": "{1}{R}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature has \"{T}: This creature deals 1 damage to any target.\"",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantActivatedAbility",
+                "ability": {
+                    "id": "Power of Fire:1",
+                    "cost": "CostTap",
+                    "effect": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "targetRequirements": [
+                        {
+                            "type": "AnyTarget",
+                            "id": "t0"
+                        }
+                    ]
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "101",
+        "artist": "Trevor Hairsine",
+        "flavorText": "The cinders believe their flame was stolen by one they call the Extinguisher. All who now wield fire draw their desperate wrath.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/c/6c02d053-0885-4720-bf74-b65b3f87cfd9.jpg"
+    }
+}
+
 // Presence of Gond
 {
     "name": "Presence of Gond",
@@ -3331,6 +4472,56 @@
     "colorIdentityOverride": [
         "GREEN"
     ]
+}
+
+// Puncture Bolt
+{
+    "name": "Puncture Bolt",
+    "manaCost": "{1}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Puncture Bolt deals 1 damage to target creature. Put a -1/-1 counter on that creature.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "AddCounters",
+                    "counterType": "MINUS_ONE_MINUS_ONE",
+                    "count": 1,
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "102",
+        "artist": "Franz Vohwinkel",
+        "flavorText": "Cinder pyromancers measure their success by counting their enemies' smoking holes.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/b/cb5a0bc1-ab01-4381-8f54-7381a2213cdf.jpg"
+    }
 }
 
 // Pyre Charger
@@ -4051,6 +5242,68 @@
     }
 }
 
+// Sapseep Forest
+{
+    "name": "Sapseep Forest",
+    "manaCost": "",
+    "typeLine": "Land — Forest",
+    "oracleText": "({T}: Add {G}.)\nThis land enters tapped.\n{G}, {T}: You gain 1 life. Activate only if you control two or more green permanents.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Sapseep Forest:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{G}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "restrictions": [
+                    {
+                        "type": "ActivationOnlyIfCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "AggregateBattlefield",
+                                "player": "You",
+                                "filter": "permanent green"
+                            },
+                            "operator": "GTE",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 2
+                            }
+                        }
+                    }
+                ]
+            }
+        ],
+        "replacementEffects": [
+            "EntersTapped"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "279",
+        "rarity": "UNCOMMON",
+        "artist": "Aleksi Briclot",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/1/d1e29d9f-6aa9-49ef-8484-54af216aa509.jpg"
+    }
+}
+
 // Scar
 {
     "name": "Scar",
@@ -4550,6 +5803,45 @@
     }
 }
 
+// Spawnwrithe
+{
+    "name": "Spawnwrithe",
+    "manaCost": "{2}{G}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "Trample\nWhenever this creature deals combat damage to a player, create a token that's a copy of this creature.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Spawnwrithe:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": "CreateTokenCopyOfSource",
+                "descriptionOverride": "Whenever this creature deals combat damage to a player, create a token that's a copy of this creature."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "129",
+        "rarity": "RARE",
+        "artist": "Daarken",
+        "flavorText": "Its victims feel only an itchy, wriggling feeling just under their skin. By then, it's far too late.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/c/dc8724b3-c956-476b-9885-95542eee5742.jpg"
+    }
+}
+
 // Spectral Procession
 {
     "name": "Spectral Procession",
@@ -4844,6 +6136,30 @@
     }
 }
 
+// Tattermunge Maniac
+{
+    "name": "Tattermunge Maniac",
+    "manaCost": "{R/G}",
+    "typeLine": "Creature — Goblin Warrior",
+    "oracleText": "This creature attacks each combat if able.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "staticAbilities": [
+            "MustAttack"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "219",
+        "rarity": "UNCOMMON",
+        "artist": "Matt Cavotta",
+        "flavorText": "It shows up at one meal wearing the carcass of the last.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/8/88f80d05-0bc9-4f35-afc4-8e2ae81b94df.jpg"
+    }
+}
+
 // Thistledown Duo
 {
     "name": "Thistledown Duo",
@@ -5011,6 +6327,59 @@
     }
 }
 
+// Thoughtweft Gambit
+{
+    "name": "Thoughtweft Gambit",
+    "manaCost": "{4}{W/U}{W/U}",
+    "typeLine": "Instant",
+    "oracleText": "Tap all creatures your opponents control and untap all creatures you control.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature ctrl:opponent"
+                        }
+                    },
+                    "body": {
+                        "type": "TapUntap",
+                        "target": "IterationEntity"
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        }
+                    },
+                    "body": {
+                        "type": "TapUntap",
+                        "target": "IterationEntity",
+                        "tap": false
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "154",
+        "rarity": "UNCOMMON",
+        "artist": "Steve Prescott",
+        "flavorText": "The kithkin mind-bond is even tighter in Shadowmoor, reinforcing the unity of their community to the point of xenophobia.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/7/b7990b23-d460-46e2-bb05-396e2a653429.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
+    ]
+}
+
 // Torpor Dust
 {
     "name": "Torpor Dust",
@@ -5092,6 +6461,88 @@
         "flavorText": "A taut slipknot trigger is the only thing standing between you and standing.",
         "imageUri": "https://cards.scryfall.io/normal/front/1/b/1b2b3dd8-cedb-4577-8897-967952dd3c13.jpg?1783942709"
     }
+}
+
+// Umbral Mantle
+{
+    "name": "Umbral Mantle",
+    "manaCost": "{3}",
+    "typeLine": "Artifact — Equipment",
+    "oracleText": "Equipped creature has \"{3}, {Q}: This creature gets +2/+2 until end of turn.\" ({Q} is the untap symbol.)\nEquip {0}",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Umbral Mantle:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{0}"
+                    }
+                },
+                "effect": {
+                    "type": "AttachEquipment",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "creature you control"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        },
+                        "id": "creature you control"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isEquipAbility": true
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantActivatedAbility",
+                "ability": {
+                    "id": "Umbral Mantle:1",
+                    "cost": {
+                        "type": "CostComposite",
+                        "costs": [
+                            {
+                                "type": "CostAtomWrapper",
+                                "atom": {
+                                    "type": "AtomMana",
+                                    "cost": "{3}"
+                                }
+                            },
+                            "CostUntap"
+                        ]
+                    },
+                    "effect": {
+                        "type": "ModifyStats",
+                        "powerModifier": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "toughnessModifier": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "target": "Self"
+                    }
+                }
+            }
+        ]
+    },
+    "equipCost": "{0}",
+    "metadata": {
+        "collectorNumber": "267",
+        "rarity": "UNCOMMON",
+        "artist": "Richard Sardinha",
+        "flavorText": "It harnesses the power of night in a land where daylight fears to show itself.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/0/10e35711-aec9-4024-a2a6-9efff8c71df2.jpg"
+    },
+    "colorIdentityOverride": []
 }
 
 // Wanderbrine Rootcutters
@@ -5204,6 +6655,58 @@
         "flavorText": "The wings are held in place by wicker rods. The rods are held in place by pure faith.",
         "imageUri": "https://cards.scryfall.io/normal/front/5/c/5c7774fd-3460-46e3-9c9c-7aa70f2ff6d8.jpg?1783942708"
     }
+}
+
+// Wicker Warcrawler
+{
+    "name": "Wicker Warcrawler",
+    "manaCost": "{5}",
+    "typeLine": "Artifact Creature — Scarecrow",
+    "oracleText": "Whenever this creature attacks or blocks, put a -1/-1 counter on it at end of combat.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 6
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Wicker Warcrawler:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "CreateDelayedTrigger",
+                    "step": "END_COMBAT",
+                    "effect": {
+                        "type": "AddCounters",
+                        "counterType": "MINUS_ONE_MINUS_ONE",
+                        "count": 1,
+                        "target": "Self"
+                    }
+                }
+            },
+            {
+                "id": "Wicker Warcrawler:2",
+                "trigger": "BlockEvent",
+                "effect": {
+                    "type": "CreateDelayedTrigger",
+                    "step": "END_COMBAT",
+                    "effect": {
+                        "type": "AddCounters",
+                        "counterType": "MINUS_ONE_MINUS_ONE",
+                        "count": 1,
+                        "target": "Self"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "269",
+        "rarity": "UNCOMMON",
+        "artist": "Carl Critchlow",
+        "flavorText": "It's the twisted creation of a kithkin diviner who dreamed of very large crows.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/8/488e7c73-62bc-4d51-bcb6-8126ec559b41.jpg"
+    },
+    "colorIdentityOverride": []
 }
 
 // Wildslayer Elves
@@ -5392,6 +6895,125 @@
         "artist": "Trevor Hairsine",
         "imageUri": "https://cards.scryfall.io/normal/front/6/1/61c5d86e-1ce1-4386-b70f-73b24351d6ae.jpg?1783942707"
     }
+}
+
+// Wooded Bastion
+{
+    "name": "Wooded Bastion",
+    "manaCost": "",
+    "typeLine": "Land",
+    "oracleText": "{T}: Add {C}.\n{G/W}, {T}: Add {G}{G}, {G}{W}, or {W}{W}.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Wooded Bastion:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddColorlessMana",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Wooded Bastion:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{G/W}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "AddMana",
+                    "color": "GREEN",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Wooded Bastion:3",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{G/W}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddMana",
+                            "color": "GREEN"
+                        },
+                        {
+                            "type": "AddMana",
+                            "color": "WHITE"
+                        }
+                    ]
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Wooded Bastion:4",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{G/W}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "AddMana",
+                    "color": "WHITE",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "281",
+        "rarity": "RARE",
+        "artist": "Christopher Moeller",
+        "flavorText": "The elves of Wilt-Leaf Wood continually expand the palisade surrounding the sanctuary. They hope to one day enclose the entire forest within its walls.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/e/7e088fe6-e47a-4e27-b07e-ec35db045359.jpg"
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "WHITE"
+    ]
 }
 
 // Woodfall Primus
