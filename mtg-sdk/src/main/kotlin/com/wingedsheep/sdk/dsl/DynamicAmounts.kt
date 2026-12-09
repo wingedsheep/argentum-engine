@@ -1,6 +1,7 @@
 package com.wingedsheep.sdk.dsl
 
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.scripting.costs.CardMeasure
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.values.Aggregation
@@ -402,6 +403,18 @@ object DynamicAmounts {
         /** The total toughness of the matched cards — the [sumPower] counterpart. */
         fun sumToughness(): DynamicAmount =
             DynamicAmount.AggregateZone(player, zone, filter, Aggregation.SUM, CardNumericProperty.TOUGHNESS)
+
+        /**
+         * The number of mana symbols of [colors] in the mana costs of the matched cards — chroma
+         * over a zone: "the number of black mana symbols in the mana costs of cards in your
+         * graveyard" (Umbra Stalker). Hybrid and Phyrexian pips count for their colour(s); generic
+         * and `{X}` don't. Permanents you control are [DynamicAmount.DevotionTo] instead.
+         */
+        fun sumManaSymbols(vararg colors: Color): DynamicAmount =
+            DynamicAmount.AggregateZone(
+                player, zone, filter, Aggregation.SUM,
+                measure = CardMeasure.ColoredManaSymbols(colors.toList()),
+            )
 
         /** The number of card types among the matched cards ("card types among cards in your graveyard"). */
         fun distinctTypes(): DynamicAmount =
