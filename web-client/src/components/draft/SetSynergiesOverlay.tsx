@@ -594,7 +594,7 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
         name: 'Grixis Unearth',
         colors: ['U', 'B', 'R'],
         keyCard: 'Blightning',
-        description: 'Blightning, Agony Warp and Branching Bolt grind the opponent down while unearth creatures like Dregscape Zombie and Viscera Dragger come back for one more hit. A removal-heavy control deck that wins on card advantage.',
+        description: 'Blightning, Agony Warp and Grixis Charm grind the opponent down while unearth creatures like Dregscape Zombie and Viscera Dragger come back for one more hit. A removal-heavy control deck that wins on card advantage.',
       },
       {
         name: 'Jund Devour',

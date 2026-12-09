@@ -289,7 +289,7 @@ object SetArchetypes {
                 Archetype("Esper Artifacts", listOf(Color.WHITE, Color.BLUE, Color.BLACK),
                     "Artifact creatures like Tower Gargoyle, Sanctum Gargoyle and Esper Battlemage fill the air, Etherium Sculptor makes them cheaper and Master of Etherium grows with each one. A patient deck that wins with fliers."),
                 Archetype("Grixis Unearth", listOf(Color.BLUE, Color.BLACK, Color.RED),
-                    "Blightning, Agony Warp and Branching Bolt grind the opponent down while unearth creatures like Dregscape Zombie and Viscera Dragger come back for one more hit. A removal-heavy control deck that wins on card advantage."),
+                    "Blightning, Agony Warp and Grixis Charm grind the opponent down while unearth creatures like Dregscape Zombie and Viscera Dragger come back for one more hit. A removal-heavy control deck that wins on card advantage."),
                 Archetype("Jund Devour", listOf(Color.BLACK, Color.RED, Color.GREEN),
                     "Token makers like Sprouting Thrinax and Dragon Fodder feed devour creatures such as Skullmulcher and Predator Dragon, and Jund Charm answers whatever survives. An aggressive midrange deck that turns spare bodies into one big threat."),
                 Archetype("Naya Big Creatures", listOf(Color.RED, Color.GREEN, Color.WHITE),
