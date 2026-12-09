@@ -15776,6 +15776,13 @@ before any of the step's damage (CR 510.2), so a conditional grant —
 Viridian Betrayers — doesn't switch on from poison another attacker gives in the same step.
 Blighted Agent, Ichor Rats, Plague Stinger, Skithiryx, Viridian Betrayers.
 
+**Wither** (`Keyword.WITHER`, CR 702.80) — a plain `keywords(Keyword.WITHER)`: damage the source deals to a
+creature is dealt as that many -1/-1 counters instead of marked damage; damage to players, planeswalkers and battles
+is unchanged. Read at every damage site off the projection for a permanent, by last-known information for a departed
+source, and — for an instant or sorcery, which is never projected — off the spell itself: its printed keyword, a
+keyword stamped on it, or a `GrantKeywordToOwnSpells` grant (the same channels lifelink and deathtouch use).
+Cinderbones, Puncture Blast, Sickle Ripper.
+
 **Skulk** (`Keyword.SKULK`, CR 702.118) — a plain `keywords(Keyword.SKULK)`, grantable like any other keyword
 (`Effects.GrantKeyword(Keyword.SKULK, …)` for "gains skulk until end of turn", or `GrantKeyword` as a static).
 `SkulkRule` rejects a block when the blocker's projected power is greater than the attacker's, read as blockers
