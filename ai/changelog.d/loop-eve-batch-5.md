@@ -1,0 +1,1 @@
+- #PR The AI reads "becomes <colour> in addition to its other colors" (Indigo Faerie) as a target either side may want, with no hold window of its own

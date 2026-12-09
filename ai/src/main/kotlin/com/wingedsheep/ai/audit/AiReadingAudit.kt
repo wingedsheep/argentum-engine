@@ -47,6 +47,7 @@ import com.wingedsheep.sdk.scripting.effects.AdaptEffect
 import com.wingedsheep.sdk.scripting.effects.ChangeColorEffect
 import com.wingedsheep.sdk.scripting.effects.ChangeWordInTextEffect
 import com.wingedsheep.sdk.scripting.effects.AddCardTypeEffect
+import com.wingedsheep.sdk.scripting.effects.AddColorEffect
 import com.wingedsheep.sdk.scripting.effects.AddCountersEffect
 import com.wingedsheep.sdk.scripting.effects.AddCountersWithLimitEffect
 import com.wingedsheep.sdk.scripting.effects.GrantHexproofFromChosenColorEffect
@@ -939,6 +940,8 @@ object AiReadingAudit {
             // A colour word or basic land type rewritten until end of turn (Crystal Spray, Magical
             // Hack) is the same: the rewritten protection or landwalk is on the board as it resolves.
             val colourOnly = expiring is ChangeColorEffect || expiring is ChangeColorToChosenEffect ||
+                // A colour added beside the others (Indigo Faerie) is the same.
+                expiring is AddColorEffect ||
                 expiring is ChangeWordInTextEffect ||
                 // A non-creature card type added until end of turn (Argent Mutation's artifact) is the
                 // same: what the type exposes or enables is on the board as it resolves.
@@ -1175,6 +1178,8 @@ object AiReadingAudit {
         // ability or protection it then meets, which the simulation prices on the board; which
         // object gets it is the polarity check's.
         if (leaf is ChangeColorEffect) return true
+        // "Becomes blue in addition to its other colors" (Indigo Faerie, Unctus): likewise.
+        if (leaf is AddColorEffect) return true
         // "Each opponent may search their library for a basic land card …" (Old-Growth Dryads): an
         // opponents-only iteration whose body is only their gain is the card's drawback, with
         // nothing to aim or hold; the rater prices it as one.

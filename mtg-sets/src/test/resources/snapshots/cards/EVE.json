@@ -380,6 +380,72 @@
     ]
 }
 
+// Banishing Knack
+{
+    "name": "Banishing Knack",
+    "manaCost": "{U}",
+    "typeLine": "Instant",
+    "oracleText": "Until end of turn, target creature gains \"{T}: Return target nonland permanent to its owner's hand.\"",
+    "script": {
+        "spellEffect": {
+            "type": "GrantActivatedAbility",
+            "ability": {
+                "id": "Banishing Knack:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "target"
+                    },
+                    "destination": "Hand"
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "nonland permanent"
+                        },
+                        "id": "target"
+                    }
+                ]
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "17",
+        "artist": "Howard Lyon",
+        "flavorText": "Suddenly he realized that everything was connected by invisible strings, strings that could be pulled—or cut.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/7/371a769a-ddae-47f6-b2c2-957de5c18417.jpg?1783942692",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "The targeted creature's controller, not Banishing Knack's controller, is the one who can activate the creature's new ability."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "\"Summoning sickness\" applies. The new ability can't be activated unless the targeted creature has been under its controller's control since the beginning of that player's most recent turn or it has haste."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Battlegate Mimic
 {
     "name": "Battlegate Mimic",
@@ -1315,6 +1381,110 @@
             }
         ]
     }
+}
+
+// Cold-Eyed Selkie
+{
+    "name": "Cold-Eyed Selkie",
+    "manaCost": "{1}{G/U}{G/U}",
+    "typeLine": "Creature — Merfolk Rogue",
+    "oracleText": "Islandwalk (This creature can't be blocked as long as defending player controls an Island.)\nWhenever this creature deals combat damage to a player, you may draw that many cards.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "ISLANDWALK"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Cold-Eyed Selkie:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "ContextProperty",
+                            "key": "TRIGGER_DAMAGE_AMOUNT"
+                        }
+                    }
+                },
+                "descriptionOverride": "Whenever this creature deals combat damage to a player, you may draw that many cards."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "149",
+        "rarity": "RARE",
+        "artist": "Jaime Jones",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/8/38b266c6-20f9-46ae-990d-0017144971e7.jpg?1783942662"
+    }
+}
+
+// Crag Puca
+{
+    "name": "Crag Puca",
+    "manaCost": "{U/R}{U/R}{U/R}",
+    "typeLine": "Creature — Shapeshifter",
+    "oracleText": "{U/R}: Switch this creature's power and toughness until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 4
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Crag Puca:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{U/R}"
+                    }
+                },
+                "effect": {
+                    "type": "SwitchPowerToughness",
+                    "target": "Self"
+                },
+                "descriptionOverride": "Switch this creature's power and toughness until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "101",
+        "rarity": "UNCOMMON",
+        "artist": "John Franklin Howe",
+        "flavorText": "\"Be happy when you see a puca shaped like mischief. It's far better than one shaped like death.\"\n—Dindun of Kulrath Mine",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/5/25c11707-1ded-4891-82b4-9827a7dfc489.jpg?1783942672",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Effects that switch a creature's power and toughness apply after all other effects, regardless of when those effects began to apply. For instance, if you target a 1/2 creature then give it +2/+0 later in the turn, it's a 2/3 creature, not a 4/1 creature."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Because damage remains marked on a creature until the damage is removed as the turn ends, nonlethal damage dealt to a creature may become lethal if you switch its power and toughness during that turn."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Switching a creature's power and toughness twice (or any even number of times) effectively returns the creature to the power and toughness it had before any switches."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "RED"
+    ]
 }
 
 // Creakwood Ghoul
@@ -3000,6 +3170,94 @@
     ]
 }
 
+// Flickerwisp
+{
+    "name": "Flickerwisp",
+    "manaCost": "{1}{W}{W}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "Flying\nWhen this creature enters, exile another target permanent. Return that card to the battlefield under its owner's control at the beginning of the next end step.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Flickerwisp:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "destination": "Exile"
+                        },
+                        {
+                            "type": "CreateDelayedTrigger",
+                            "step": "END",
+                            "effect": {
+                                "type": "MoveToZone",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "destination": "Battlefield"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "excludeSelf": true
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "exile another target permanent. Return that card to the battlefield under its owner's control at the beginning of the next end step."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "6",
+        "rarity": "UNCOMMON",
+        "artist": "Jeremy Enecio",
+        "flavorText": "Its wings disturb more than air.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/b/5bb3cb5c-8d66-4f5e-a9a9-917e6045f024.jpg?1783942694",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "The exiled card will return to the battlefield at the beginning of the end step even if Flickerwisp is no longer on the battlefield."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If the permanent that returns to the battlefield has any abilities that trigger at the beginning of the end step, those abilities won't trigger that turn."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Auras attached to the exiled permanent will be put into their owners' graveyards. Equipment attached to the exiled permanent will become unattached and remain on the battlefield. Any counters on the exiled permanent will cease to exist. Once the exiled permanent returns, it's considered a new object with no relation to the object that it was."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If a token is exiled this way, it will cease to exist and won't return to the battlefield."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Flooded Grove
 {
     "name": "Flooded Grove",
@@ -3202,6 +3460,73 @@
     }
 }
 
+// Gilder Bairn
+{
+    "name": "Gilder Bairn",
+    "manaCost": "{1}{G/U}{G/U}",
+    "typeLine": "Creature — Ouphe",
+    "oracleText": "{2}{G/U}, {Q}: Double the number of each kind of counter on target permanent. ({Q} is the untap symbol.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Gilder Bairn:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}{G/U}"
+                            }
+                        },
+                        "CostUntap"
+                    ]
+                },
+                "effect": {
+                    "type": "DoubleCounters",
+                    "counterType": null,
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "permanent"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "Double the number of each kind of counter on target permanent."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "152",
+        "rarity": "UNCOMMON",
+        "artist": "Nils Hamm",
+        "flavorText": "Do the glowing trinkets show it the way home, or do they set a twisted path for someone else to follow?",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/c/0ca006ff-3a95-4821-bdb2-2d80e64b4abf.jpg?1783942660",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "Gilder Bairn's ability will replicate each kind of counter on the targeted permanent, not just +1/+1 or -1/-1 counters."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "GREEN"
+    ]
+}
+
 // Glen Elendra Archmage
 {
     "name": "Glen Elendra Archmage",
@@ -3265,6 +3590,84 @@
         ]
     },
     "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Groundling Pouncer
+{
+    "name": "Groundling Pouncer",
+    "manaCost": "{1}{G/U}",
+    "typeLine": "Creature — Faerie",
+    "oracleText": "{G/U}: This creature gets +1/+3 and gains flying until end of turn. Activate only once each turn and only if an opponent controls a creature with flying.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Groundling Pouncer:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{G/U}"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ModifyStats",
+                            "powerModifier": {
+                                "type": "Fixed",
+                                "amount": 1
+                            },
+                            "toughnessModifier": {
+                                "type": "Fixed",
+                                "amount": 3
+                            },
+                            "target": "Self"
+                        },
+                        {
+                            "type": "GrantKeyword",
+                            "keyword": "FLYING",
+                            "target": "Self"
+                        }
+                    ]
+                },
+                "restrictions": [
+                    "OncePerTurn",
+                    {
+                        "type": "ActivationOnlyIfCondition",
+                        "condition": {
+                            "type": "Exists",
+                            "player": "EachOpponent",
+                            "zone": "Battlefield",
+                            "filter": "creature kw:flying"
+                        }
+                    }
+                ],
+                "descriptionOverride": "{G/U}: This creature gets +1/+3 and gains flying until end of turn. Activate only once each turn and only if an opponent controls a creature with flying."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "154",
+        "rarity": "UNCOMMON",
+        "artist": "Richard Whitters",
+        "flavorText": "Endry was determined to teach his groundlings a few winged-faerie tricks.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/7/57e7056e-42b9-436a-8302-fcbfa0abd84f.jpg?1783942660",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "It matters that an opponent controls a creature with flying only as you activate this ability. Once you've activated it, Groundling Pouncer will still get +1/+3 and gain flying, even if all of your opponents' creatures with flying leave the battlefield in response to the ability or after the ability resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN",
         "BLUE"
     ]
 }
@@ -3625,6 +4028,69 @@
     ]
 }
 
+// Hatchet Bully
+{
+    "name": "Hatchet Bully",
+    "manaCost": "{3}{R}",
+    "typeLine": "Creature — Goblin Warrior",
+    "oracleText": "{2}{R}, {T}, Put a -1/-1 counter on a creature you control: This creature deals 2 damage to any target.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Hatchet Bully:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}{R}"
+                            }
+                        },
+                        "CostTap",
+                        {
+                            "type": "CostBlight",
+                            "amount": 1
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "AnyTarget",
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "54",
+        "rarity": "UNCOMMON",
+        "artist": "Paul Bonner",
+        "flavorText": "\"It's not much for eating, but I think we can find somethin' to do with it.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/d/1d99d1c2-3c24-47b6-97eb-ae1d8726948e.jpg?1783942683"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Hateflayer
 {
     "name": "Hateflayer",
@@ -3711,6 +4177,73 @@
     "colorIdentityOverride": [
         "RED",
         "WHITE"
+    ]
+}
+
+// Heartlash Cinder
+{
+    "name": "Heartlash Cinder",
+    "manaCost": "{1}{R}",
+    "typeLine": "Creature — Elemental Warrior",
+    "oracleText": "Haste\nChroma — When this creature enters, it gets +X/+0 until end of turn, where X is the number of red mana symbols in the mana costs of permanents you control.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "HASTE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Heartlash Cinder:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "aggregation": "SUM",
+                        "measure": {
+                            "type": "MeasureColoredManaSymbols",
+                            "colors": [
+                                "RED"
+                            ]
+                        }
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "56",
+        "artist": "Steve Prescott",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/1/f1c38e02-5df3-4655-a18f-a7be2c352b7b.jpg?1783942682",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "Chroma abilities check only mana costs, which are found in a card's upper right corner. They don't count mana symbols that appear in a card's text box."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "Chroma abilities count hybrid mana symbols of the appropriate color. For example, a card with mana cost {3}{U/R}{U/R} has two red mana symbols in its mana cost."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "The effect counts the mana symbols in this cards mana cost as well."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -3851,6 +4384,138 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Idle Thoughts
+{
+    "name": "Idle Thoughts",
+    "manaCost": "{3}{U}",
+    "typeLine": "Enchantment",
+    "oracleText": "{2}: Draw a card if you have no cards in hand.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Idle Thoughts:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{2}"
+                    }
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Exists",
+                            "player": "You",
+                            "zone": "Hand",
+                            "negate": true
+                        }
+                    },
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                },
+                "descriptionOverride": "{2}: Draw a card if you have no cards in hand."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "23",
+        "rarity": "UNCOMMON",
+        "artist": "Steven Belledin",
+        "flavorText": "Inspiration strikes the uncluttered mind.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/9/797f80be-019d-4e44-a48d-43c6e52d2ab5.jpg?1783942690",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "You can activate the ability whether or not you have any cards in your hand. However, you'll draw a card only if your hand is empty when the ability resolves. (This card works differently than the Tempest card Fool's Tome.)"
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Indigo Faerie
+{
+    "name": "Indigo Faerie",
+    "manaCost": "{1}{U}",
+    "typeLine": "Creature — Faerie Wizard",
+    "oracleText": "Flying\n{U}: Target permanent becomes blue in addition to its other colors until end of turn.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Indigo Faerie:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{U}"
+                    }
+                },
+                "effect": {
+                    "type": "AddColor",
+                    "colors": [
+                        "BLUE"
+                    ],
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "duration": "EndOfTurn"
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "permanent"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{U}: Target permanent becomes blue in addition to its other colors until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "24",
+        "rarity": "UNCOMMON",
+        "artist": "Steve Prescott",
+        "flavorText": "\"You should see your face right now.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/2/62e6e481-a050-4515-a557-d59ba6136ff6.jpg?1783942690",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "This ability doesn't overwrite any previous colors. Rather, it adds another color."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "If something affected by Indigo Faerie's ability is normally colorless, it will simply be blue. It won't be both blue and colorless."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "After Indigo Faerie's ability resolves, an effect that changes the affected permanent's colors will overwrite Indigo Faerie's effect. For example, if Indigo Faerie's ability is activated on Llanowar Elves, the Elves will be blue and green; if Aphotic Wisps is then cast on the same creature, it'll be just black."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -7498,6 +8163,59 @@
     ]
 }
 
+// Spitemare
+{
+    "name": "Spitemare",
+    "manaCost": "{2}{R/W}{R/W}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "Whenever this creature is dealt damage, it deals that much damage to any target.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Spitemare:1",
+                "trigger": "DamageReceivedEvent",
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "ContextProperty",
+                        "key": "TRIGGER_DAMAGE_AMOUNT"
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "AnyTarget",
+                    "id": "t0"
+                },
+                "descriptionOverride": "Whenever this creature is dealt damage, it deals that much damage to any target."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "147",
+        "rarity": "UNCOMMON",
+        "artist": "Matt Cavotta",
+        "flavorText": "\"I knew a creature carved from a dream of wild freedom. Any attempt to leash or exploit it failed, and at terrible cost.\"\n—Ashling",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/e/fefeb0e2-ddd4-4881-bca4-6c7699c82d79.jpg?1783942661",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "Even if the amount of damage dealt to Spitemare is enough to destroy it, Spitemare's ability will trigger and it will deal the full amount of damage to the target."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "WHITE"
+    ]
+}
+
 // Spitting Image
 {
     "name": "Spitting Image",
@@ -7569,6 +8287,185 @@
     "colorIdentityOverride": [
         "GREEN",
         "BLUE"
+    ]
+}
+
+// Springjack Pasture
+{
+    "name": "Springjack Pasture",
+    "manaCost": "",
+    "typeLine": "Land",
+    "oracleText": "{T}: Add {C}.\n{4}, {T}: Create a 0/1 white Goat creature token.\n{T}, Sacrifice X Goats: Add X mana of any one color. You gain X life.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Springjack Pasture:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddColorlessMana",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Springjack Pasture:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{4}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 0,
+                    "toughness": 1,
+                    "colors": [
+                        "WHITE"
+                    ],
+                    "creatureTypes": [
+                        "Goat"
+                    ]
+                },
+                "descriptionOverride": "{4}, {T}: Create a 0/1 white Goat creature token."
+            },
+            {
+                "id": "Springjack Pasture:3",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomVariablePermanents",
+                                "filter": "permanent Goat",
+                                "minCount": 0,
+                                "excludeSelf": false,
+                                "action": "SACRIFICE",
+                                "xMeasure": "COUNT"
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddManaOfChoice",
+                            "amount": "XValue"
+                        },
+                        {
+                            "type": "GainLife",
+                            "amount": "XValue"
+                        }
+                    ]
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true,
+                "descriptionOverride": "{T}, Sacrifice X Goats: Add X mana of any one color. You gain X life."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "179",
+        "rarity": "RARE",
+        "artist": "Terese Nielsen",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/0/c02df7f4-c664-48bd-9508-f0b4298b1ef8.jpg?1783942654",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "If you sacrifice no Goats, you'll produce no mana and you'll gain no life."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "You can sacrifice any Goats you control to activate the third ability, not just Goats created by Springjack Pasture."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "Springjack Pasture's last ability is a mana ability. The whole ability — including the life gain — doesn't use the stack and therefore can't be responded to."
+            }
+        ]
+    }
+}
+
+// Springjack Shepherd
+{
+    "name": "Springjack Shepherd",
+    "manaCost": "{3}{W}",
+    "typeLine": "Creature — Kithkin Wizard",
+    "oracleText": "Chroma — When this creature enters, create a 0/1 white Goat creature token for each white mana symbol in the mana costs of permanents you control.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Springjack Shepherd:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "count": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "aggregation": "SUM",
+                        "measure": {
+                            "type": "MeasureColoredManaSymbols",
+                            "colors": [
+                                "WHITE"
+                            ]
+                        }
+                    },
+                    "power": 0,
+                    "toughness": 1,
+                    "colors": [
+                        "WHITE"
+                    ],
+                    "creatureTypes": [
+                        "Goat"
+                    ]
+                },
+                "descriptionOverride": "Create a 0/1 white Goat creature token for each white mana symbol in the mana costs of permanents you control."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "15",
+        "rarity": "UNCOMMON",
+        "artist": "Thomas Denmark",
+        "flavorText": "\"Better for a doun to lose its cenn than its springjacks.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/2/e25991e3-4b83-4521-ab2b-c11b1fa9d0bd.jpg?1783942693",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "Chroma abilities check only mana costs, which are found in a card's upper right corner. They don't count mana symbols that appear in a card's text box."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "Chroma abilities count hybrid mana symbols of the appropriate color. For example, a card with mana cost {3}{U/R}{U/R} has two red mana symbols in its mana cost."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "The effect counts the mana symbols in this cards mana cost as well."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -8026,6 +8923,114 @@
             {
                 "date": "2008-08-01",
                 "text": "If the active player casts a spell that has retrace, that player may cast that card again after it resolves, before another player can remove the card from the graveyard. The active player has priority after the spell resolves, so they can immediately cast a new spell. Since casting a card with retrace from the graveyard moves that card onto the stack, no one else would have the chance to affect it while it's still in the graveyard."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Talara's Bane
+{
+    "name": "Talara's Bane",
+    "manaCost": "{1}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Target opponent reveals their hand. You choose a green or white creature card from it. You gain life equal to that creature card's toughness, then that player discards that card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "RevealHand",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Hand",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "storeAs": "gathered1"
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "gathered1",
+                    "selection": {
+                        "type": "ChooseExactly",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "filter": "creature green|white",
+                    "storeSelected": "selected2",
+                    "prompt": "Choose a green or white creature card — you gain life equal to its toughness, then it's discarded",
+                    "selectedLabel": "Discard",
+                    "showAllCards": true,
+                    "alwaysPrompt": true
+                },
+                {
+                    "type": "ConditionalOnCollection",
+                    "collection": "selected2",
+                    "ifNotEmpty": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GainLife",
+                                "amount": {
+                                    "type": "IfPositive",
+                                    "amount": {
+                                        "type": "EntityProperty",
+                                        "entity": {
+                                            "type": "PipelineTarget",
+                                            "collectionName": "selected2"
+                                        },
+                                        "numericProperty": "Toughness"
+                                    }
+                                }
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "selected2",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Graveyard",
+                                    "player": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    }
+                                },
+                                "moveType": "Discard"
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetOpponent",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "47",
+        "artist": "Joshua Hagler",
+        "flavorText": "\"Your thoughts betray you.\"\n—Illulia of Nighthearth",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/d/bd68e4c4-0216-4f58-a3ce-3432ab5830c6.jpg?1783942685",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "If the creature card has \"*\" in its power or toughness, the ability that defines \"*\" works in all zones. Note that the card is in the opponent's hand when Talara's Bane checks its toughness."
             }
         ]
     },
@@ -8943,6 +9948,83 @@
             }
         ]
     }
+}
+
+// Waves of Aggression
+{
+    "name": "Waves of Aggression",
+    "manaCost": "{3}{R/W}{R/W}",
+    "typeLine": "Sorcery",
+    "oracleText": "Untap all creatures that attacked this turn. After this main phase, there is an additional combat phase followed by an additional main phase.\nRetrace (You may cast this card from your graveyard by discarding a land card in addition to paying its other costs.)",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    "AttackedThisTurn"
+                                ]
+                            }
+                        }
+                    },
+                    "body": {
+                        "type": "TapUntap",
+                        "target": "IterationEntity",
+                        "tap": false
+                    }
+                },
+                "AddCombatPhase",
+                "AddMainPhase"
+            ]
+        },
+        "staticAbilities": [
+            {
+                "type": "MayCastSelfFromZones",
+                "zones": [
+                    "Graveyard"
+                ],
+                "additionalCost": {
+                    "type": "AdditionalAtom",
+                    "atom": {
+                        "type": "AtomDiscard",
+                        "filter": "land"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "148",
+        "rarity": "RARE",
+        "artist": "Jim Pavelec",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/3/83d52ba7-ffb3-4c24-85d8-8635ef1880d9.jpg?1783942661",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "If it's somehow not a main phase when Waves of Aggression resolves, all it does is untap all creatures that attacked that turn. No new phases are created."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "Waves of Aggression untaps all creatures that attacked this turn, not just those that attacked during the most recent combat phase."
+            },
+            {
+                "date": "2008-08-01",
+                "text": "When a retrace card you cast from your graveyard resolves, fails to resolve, or is countered, it's put back into your graveyard. You may use the retrace ability to cast it again."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "WHITE"
+    ]
 }
 
 // Wickerbough Elder
