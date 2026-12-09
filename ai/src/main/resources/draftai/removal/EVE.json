@@ -10,6 +10,10 @@
     "enchantment-removal",
     "planeswalker-removal"
   ],
+  "Cankerous Thirst": [
+    "removal",
+    "creature-removal"
+  ],
   "Crumbling Ashes": [
     "removal",
     "creature-removal"
@@ -19,6 +23,10 @@
     "creature-removal"
   ],
   "Duergar Assailant": [
+    "removal",
+    "creature-removal"
+  ],
+  "Fiery Bombardment": [
     "removal",
     "creature-removal"
   ],
@@ -44,6 +52,10 @@
     "creature-removal"
   ],
   "Recumbent Bliss": [
+    "removal",
+    "creature-removal"
+  ],
+  "Rekindled Flame": [
     "removal",
     "creature-removal"
   ],

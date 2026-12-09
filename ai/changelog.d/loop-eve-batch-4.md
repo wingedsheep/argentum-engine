@@ -1,0 +1,1 @@
+- #5124 The AI now reads an effect that locks a player's life gain (Stigma Lasher's "can't gain life for the rest of the game", Roiling Vortex) as a lifegain hoser when it binds an opponent
