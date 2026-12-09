@@ -5,7 +5,6 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -15,8 +14,8 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *
  * Whenever a land an opponent controls enters, that player loses 2 life and you gain 2 life.
  *
- * - "That player" is the triggering land's controller, the zone-change trigger's
- *   [Player.TriggeringPlayer].
+ * - "That player" is the entering land's controller ([EffectTarget.ControllerOfTriggeringEntity]),
+ *   not its owner: a land an opponent controls but you own still costs them the life.
  */
 val PollutedBonds = card("Polluted Bonds") {
     manaCost = "{3}{B}{B}"
@@ -25,7 +24,7 @@ val PollutedBonds = card("Polluted Bonds") {
 
     triggeredAbility {
         trigger = Triggers.a(GameObjectFilter.Land.opponentControls()).enters()
-        effect = Effects.LoseLife(2, EffectTarget.PlayerRef(Player.TriggeringPlayer)) then
+        effect = Effects.LoseLife(2, EffectTarget.ControllerOfTriggeringEntity) then
             Effects.GainLife(2)
         description = "Whenever a land an opponent controls enters, that player loses 2 life and you gain 2 life."
     }

@@ -4353,10 +4353,7 @@
                                 "type": "Fixed",
                                 "amount": 2
                             },
-                            "target": {
-                                "type": "PlayerRef",
-                                "player": "TriggeringPlayer"
-                            }
+                            "target": "ControllerOfTriggeringEntity"
                         },
                         {
                             "type": "GainLife",
