@@ -59,6 +59,77 @@
     ]
 }
 
+// Agony Warp
+{
+    "name": "Agony Warp",
+    "manaCost": "{U}{B}",
+    "typeLine": "Instant",
+    "oracleText": "Target creature gets -3/-0 until end of turn.\nTarget creature gets -0/-3 until end of turn.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": -3
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": -3
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            },
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t1"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "153",
+        "artist": "Dave Allsop",
+        "flavorText": "Life's circle has become inverted in Grixis. The same energy is endlessly recycled and becomes more stagnant with each pass.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/2/e246294f-7614-48e9-a655-647faf0bf697.jpg?1783942548"
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK"
+    ]
+}
+
 // Akrasan Squire
 {
     "name": "Akrasan Squire",
@@ -1453,6 +1524,99 @@
     ]
 }
 
+// Brilliant Ultimatum
+{
+    "name": "Brilliant Ultimatum",
+    "manaCost": "{W}{W}{U}{U}{U}{B}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Exile the top five cards of your library. An opponent separates those cards into two piles. You may play lands and cast spells from one of those piles. If you cast a spell this way, you cast it without paying its mana cost.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "TopOfLibrary",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 5
+                        }
+                    },
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "gathered0",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Exile"
+                    }
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "gathered0",
+                    "selection": "ChooseAnyNumber",
+                    "chooser": "Opponent",
+                    "storeSelected": "selected2",
+                    "storeRemainder": "remainder2",
+                    "prompt": "Separate the exiled cards into two piles. The cards you select form Pile 1; the rest form Pile 2.",
+                    "selectedLabel": "Pile 1",
+                    "remainderLabel": "Pile 2",
+                    "alwaysPrompt": true
+                },
+                {
+                    "type": "ChoosePile",
+                    "pileA": "selected2",
+                    "pileB": "remainder2",
+                    "storeChosenAs": "chosenPile3",
+                    "storeOtherAs": "otherPile3",
+                    "prompt": "Choose the pile you may play lands and cast spells from without paying their mana costs."
+                },
+                {
+                    "type": "CastAnyNumberFromCollectionWithoutPayingCost",
+                    "from": "chosenPile3",
+                    "playLands": true
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "159",
+        "rarity": "RARE",
+        "artist": "Anthony Francisco",
+        "flavorText": "Revealing the truth only deepened Tezzeret's curiosity for the secrets still buried.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/9/593409fd-26ef-463e-9101-ec5ad53dfd67.jpg?1783942547",
+        "rulings": [
+            {
+                "date": "2008-10-01",
+                "text": "One of the piles may have zero cards in it if the opponent wishes."
+            },
+            {
+                "date": "2008-10-01",
+                "text": "You play cards from the chosen pile as part of the resolution of Brilliant Ultimatum. You may play them in any order. Timing restrictions based on the card's type (such as creature or sorcery) are ignored. Other play restrictions are not (such as \"Cast [this card] only during combat\")."
+            },
+            {
+                "date": "2008-10-01",
+                "text": "You can play a land card from the chosen pile only if it's your turn (which it probably is, since Brilliant Ultimatum is a sorcery) and you haven't yet played a land this turn. That means that if there are two lands in the chosen pile, you'll be able to play a maximum of one of them."
+            },
+            {
+                "date": "2008-10-01",
+                "text": "If you cast a card \"without paying its mana cost,\" you can't pay any alternative costs. You can pay additional costs, such as conspire costs and kicker costs."
+            },
+            {
+                "date": "2008-10-01",
+                "text": "The cards in the pile that wasn't chosen remain exiled. Likewise, any cards in the chosen pile that you can't play or you choose not to play remain exiled."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE",
+        "BLACK"
+    ]
+}
+
 // Broodmate Dragon
 {
     "name": "Broodmate Dragon",
@@ -2313,6 +2477,162 @@
         "imageUri": "https://cards.scryfall.io/normal/front/3/8/38a2d4ba-7bd0-4852-aad3-dfdaf5368e3e.jpg?1783942563"
     },
     "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Cruel Ultimatum
+{
+    "name": "Cruel Ultimatum",
+    "manaCost": "{U}{U}{B}{B}{B}{R}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Target opponent sacrifices a creature of their choice, discards three cards, then loses 5 life. You return a creature card from your graveyard to your hand, draw three cards, then gain 5 life.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForceSacrifice",
+                    "filter": "creature",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "storeAs": "hand"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "hand",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                }
+                            },
+                            "chooser": "TargetPlayer",
+                            "storeSelected": "discarded",
+                            "prompt": "Choose 3 cards to discard"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "discarded",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "moveType": "Discard"
+                        }
+                    ]
+                },
+                {
+                    "type": "LoseLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 5
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Graveyard"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "filter": "creature",
+                            "storeSelected": "selected1",
+                            "prompt": "Choose a creature card to return to your hand",
+                            "selectedLabel": "Return to hand"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 3
+                    }
+                },
+                {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 5
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetOpponent",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "164",
+        "rarity": "RARE",
+        "artist": "Ralph Horsley",
+        "flavorText": "There is always a greater power.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/d/0d267804-23de-4521-ae64-4dd5cd836c6c.jpg?1783942546",
+        "rulings": [
+            {
+                "date": "2017-03-14",
+                "text": "Cruel Ultimatum's only target is an opponent. You don't choose which creature card in your graveyard you'll return to your hand until Cruel Ultimatum resolves."
+            },
+            {
+                "date": "2017-03-14",
+                "text": "All of the actions for Cruel Ultimatum are performed sequentially, in the order listed. Earlier actions may affect how you perform later actions. For example, if the opponent sacrifices a creature that they control but you own, it will end up in your graveyard. When Cruel Ultimatum lets you return a creature card from your graveyard to your hand, you can choose that one."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK",
         "RED"
     ]
 }
@@ -5357,6 +5677,80 @@
     ]
 }
 
+// Hindering Light
+{
+    "name": "Hindering Light",
+    "manaCost": "{W}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Counter target spell that targets you or a permanent you control.\nDraw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                "Counter",
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "Or",
+                                "predicates": [
+                                    {
+                                        "type": "TargetsPlayer",
+                                        "player": "You"
+                                    },
+                                    {
+                                        "type": "TargetsMatching",
+                                        "subfilter": {
+                                            "cardPredicates": [
+                                                "IsPermanent"
+                                            ],
+                                            "controllerPredicate": "ControlledByYou"
+                                        }
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "173",
+        "artist": "Chris Rahn",
+        "flavorText": "Centuries of careful practice have elevated the casting of protective spells to an art form. What little offensive magic remains on Bant stands little chance of breaching them.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/8/98e43870-4bed-4d76-a633-a6326c736d22.jpg?1783942544",
+        "rulings": [
+            {
+                "date": "2008-10-01",
+                "text": "Hindering Light can target a spell that has multiple targets, as long as at least one of those targets is you or a permanent you control."
+            },
+            {
+                "date": "2008-10-01",
+                "text": "You may choose to target a spell that “can’t be countered.” If you do, the first part of Hindering Light’s effect won’t do anything, but you’ll still get to draw a card."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
+    ]
+}
+
 // Hissing Iguanar
 {
     "name": "Hissing Iguanar",
@@ -6312,6 +6706,60 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Kiss of the Amesha
+{
+    "name": "Kiss of the Amesha",
+    "manaCost": "{4}{W}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "Target player gains 7 life and draws two cards.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 7
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "177",
+        "rarity": "UNCOMMON",
+        "artist": "Todd Lockwood",
+        "flavorText": "Once a year, Akrasa holds a joust that draws knights and their leotaus from every nation on Bant. The prize is an Akrasan sigil, but the true reward is the angel's kiss.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/9/993b094f-1d43-4240-9333-398464fc1ac6.jpg?1783942543"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
     ]
 }
 
@@ -7660,6 +8108,81 @@
     }
 }
 
+// Necrogenesis
+{
+    "name": "Necrogenesis",
+    "manaCost": "{B}{G}",
+    "typeLine": "Enchantment",
+    "oracleText": "{2}: Exile target creature card from a graveyard. Create a 1/1 green Saproling creature token.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Necrogenesis:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{2}"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "destination": "Exile"
+                        },
+                        {
+                            "type": "CreateToken",
+                            "power": 1,
+                            "toughness": 1,
+                            "colors": [
+                                "GREEN"
+                            ],
+                            "creatureTypes": [
+                                "Saproling"
+                            ],
+                            "imageUri": "https://cards.scryfall.io/normal/front/6/2/622759a9-e68b-48c1-8e03-beaab0a52556.jpg"
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature",
+                            "zone": "Graveyard"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{2}: Exile target creature card from a graveyard. Create a 1/1 green Saproling creature token."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "181",
+        "rarity": "UNCOMMON",
+        "artist": "Trevor Claxton",
+        "flavorText": "\"Those may be the squirms of one life ending or of another beginning. Either way, I'd leave it alone.\"\n—Rakka Mar",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/d/1dc3ea5f-1261-4f27-a87a-2b4475ad6a4b.jpg?1783942543",
+        "rulings": [
+            {
+                "date": "2008-10-01",
+                "text": "If the targeted card is removed from the graveyard before the ability resolves, the ability doesn't resolve. You won't get a Saproling token."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "GREEN"
+    ]
+}
+
 // Obelisk of Bant
 {
     "name": "Obelisk of Bant",
@@ -8114,6 +8637,81 @@
     ]
 }
 
+// Prince of Thralls
+{
+    "name": "Prince of Thralls",
+    "manaCost": "{4}{U}{B}{B}{R}",
+    "typeLine": "Creature — Demon",
+    "oracleText": "Whenever a permanent an opponent controls is put into a graveyard, put that card onto the battlefield under your control unless that opponent pays 3 life.",
+    "creatureStats": {
+        "power": 7,
+        "toughness": 7
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Prince of Thralls:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "permanent ctrl:opponent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomPayLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 3
+                            }
+                        }
+                    },
+                    "suffer": {
+                        "type": "MoveToZone",
+                        "target": "TriggeringEntity",
+                        "destination": "Battlefield",
+                        "controllerOverride": "Controller",
+                        "fromZone": "Graveyard"
+                    },
+                    "player": "ControllerOfTriggeringEntity",
+                    "consequenceDescription": "let Prince of Thralls's controller put that card onto the battlefield under their control"
+                },
+                "descriptionOverride": "Whenever a permanent an opponent controls is put into a graveyard, put that card onto the battlefield under your control unless that opponent pays 3 life."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "182",
+        "rarity": "MYTHIC",
+        "artist": "Paul Bonner",
+        "flavorText": "\"There are none alive that I cannot crush. There are none dead that I do not command.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/6/56d6e8a2-d1b0-4aae-95f5-6ecc5718d454.jpg?1783942542",
+        "rulings": [
+            {
+                "date": "2008-10-01",
+                "text": "It doesn't matter whose graveyard the permanent is put into as long as an opponent controlled it when it last existed on the battlefield."
+            },
+            {
+                "date": "2008-10-01",
+                "text": "If the ability triggers and your opponent chooses not to pay 3 life, you must return the card to the battlefield, even if you don't want to."
+            },
+            {
+                "date": "2008-10-01",
+                "text": "If the permanent that caused the ability to trigger leaves the graveyard before the ability resolves (because it's a token and it ceased to exist, or because a spell or ability removed it from the graveyard), the ability will still resolve. The opponent will have the option to pay 3 life. But whether or not that player pays the life, nothing will be returned to the battlefield."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK",
+        "RED"
+    ]
+}
+
 // Protomatter Powder
 {
     "name": "Protomatter Powder",
@@ -8170,6 +8768,59 @@
     "colorIdentityOverride": [
         "BLUE",
         "WHITE"
+    ]
+}
+
+// Punish Ignorance
+{
+    "name": "Punish Ignorance",
+    "manaCost": "{W}{U}{U}{B}",
+    "typeLine": "Instant",
+    "oracleText": "Counter target spell. Its controller loses 3 life and you gain 3 life.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "LoseLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 3
+                    },
+                    "target": "TargetController"
+                },
+                "Counter",
+                {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 3
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {},
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "183",
+        "rarity": "RARE",
+        "artist": "Shelly Wan",
+        "flavorText": "\"Amateurish. Nearsighted. A waste of my time and everyone else's.\"\n—Indra, nullmage of Vectis",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/b/9bc37d01-ffe5-4dfe-b59e-204df82d1d36.jpg?1783942541"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE",
+        "BLACK"
     ]
 }
 
@@ -10059,6 +10710,272 @@
     ]
 }
 
+// Sedraxis Specter
+{
+    "name": "Sedraxis Specter",
+    "manaCost": "{U}{B}{R}",
+    "typeLine": "Creature — Specter",
+    "oracleText": "Flying\nWhenever this creature deals combat damage to a player, that player discards a card.\nUnearth {1}{B} ({1}{B}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLYING",
+        "UNEARTH"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Sedraxis Specter:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand",
+                                "player": "TriggeringPlayer"
+                            },
+                            "storeAs": "hand"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "hand",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "chooser": "TriggeringPlayer",
+                            "storeSelected": "discarded",
+                            "prompt": "Choose 1 card to discard"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "discarded",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard",
+                                "player": "TriggeringPlayer"
+                            },
+                            "moveType": "Discard"
+                        }
+                    ]
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "unearth_{1}{B}",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}{B}"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "MoveToZone",
+                            "target": "Self",
+                            "destination": "Battlefield",
+                            "fromZone": "Graveyard"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "SourceInZone",
+                                    "zones": [
+                                        "Battlefield"
+                                    ]
+                                }
+                            },
+                            "then": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GrantKeyword",
+                                        "keyword": "HASTE",
+                                        "target": "Self",
+                                        "duration": "Permanent"
+                                    },
+                                    {
+                                        "type": "CreateDelayedTrigger",
+                                        "step": "END",
+                                        "effect": {
+                                            "type": "MoveTrackedBattlefieldObject",
+                                            "target": "Self",
+                                            "destination": "Exile"
+                                        }
+                                    },
+                                    {
+                                        "type": "GrantExileOnLeave",
+                                        "target": "Self"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                },
+                "timing": "SorcerySpeed",
+                "activateFromZone": "Graveyard",
+                "descriptionOverride": "Unearth {1}{B} ({1}{B}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "192",
+        "rarity": "RARE",
+        "artist": "Cole Eastburn",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/6/c6ca8f2a-ee0e-4708-97d8-c1836d824d4e.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK",
+        "RED"
+    ]
+}
+
+// Sedris, the Traitor King
+{
+    "name": "Sedris, the Traitor King",
+    "manaCost": "{3}{U}{B}{R}",
+    "typeLine": "Legendary Creature — Zombie Warrior",
+    "oracleText": "Each creature card in your graveyard has unearth {2}{B}. ({2}{B}: Return the card to the battlefield. The creature gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantActivatedAbility",
+                "ability": {
+                    "id": "unearth_{2}{B}",
+                    "cost": {
+                        "type": "CostAtomWrapper",
+                        "atom": {
+                            "type": "AtomMana",
+                            "cost": "{2}{B}"
+                        }
+                    },
+                    "effect": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "MoveToZone",
+                                "target": "Self",
+                                "destination": "Battlefield",
+                                "fromZone": "Graveyard"
+                            },
+                            {
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.WhenCondition",
+                                    "condition": {
+                                        "type": "SourceInZone",
+                                        "zones": [
+                                            "Battlefield"
+                                        ]
+                                    }
+                                },
+                                "then": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "GrantKeyword",
+                                            "keyword": "HASTE",
+                                            "target": "Self",
+                                            "duration": "Permanent"
+                                        },
+                                        {
+                                            "type": "CreateDelayedTrigger",
+                                            "step": "END",
+                                            "effect": {
+                                                "type": "MoveTrackedBattlefieldObject",
+                                                "target": "Self",
+                                                "destination": "Exile"
+                                            }
+                                        },
+                                        {
+                                            "type": "GrantExileOnLeave",
+                                            "target": "Self"
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    },
+                    "timing": "SorcerySpeed",
+                    "activateFromZone": "Graveyard",
+                    "descriptionOverride": "Unearth {2}{B} ({2}{B}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)"
+                },
+                "filter": {
+                    "baseFilter": "creature own:you"
+                },
+                "recipientZone": "Graveyard"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "193",
+        "rarity": "MYTHIC",
+        "artist": "Paul Bonner",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/0/70206cff-9f54-4e27-982c-b0093a51d358.jpg?1783942539",
+        "rulings": [
+            {
+                "date": "2008-10-01",
+                "text": "If you activate a card's unearth ability but that card is removed from your graveyard before the ability resolves, that unearth ability will resolve and do nothing."
+            },
+            {
+                "date": "2008-10-01",
+                "text": "Activating a creature card's unearth ability isn't the same as casting the creature card. The unearth ability is put on the stack, but the creature card is not. Spells and abilities that interact with activated abilities (such as Stifle) will interact with unearth, but spells and abilities that interact with spells (such as Remove Soul) will not."
+            },
+            {
+                "date": "2008-10-01",
+                "text": "At the beginning of the end step, a creature returned to the battlefield with unearth is exiled. This is a delayed triggered ability, and it can be countered by effects such as Stifle or Voidslime that counter triggered abilities. If the ability is countered, the creature will stay on the battlefield and the delayed trigger won't trigger again. However, the replacement effect will still exile the creature when it eventually leaves the battlefield."
+            },
+            {
+                "date": "2008-10-01",
+                "text": "Unearth grants haste to the creature that's returned to the battlefield. However, neither of the \"exile\" abilities is granted to that creature. If that creature loses all its abilities, it will still be exiled at the beginning of the end step, and if it would leave the battlefield, it is still exiled instead."
+            },
+            {
+                "date": "2008-10-01",
+                "text": "If a creature returned to the battlefield with unearth would leave the battlefield for any reason, it's exiled instead — unless the spell or ability that's causing the creature to leave the battlefield is actually trying to exile it! In that case, it succeeds at exiling it. If it later returns the creature card to the battlefield (as Oblivion Ring or Flickerwisp might, for example), the creature card will return to the battlefield as a new object with no relation to its previous existence. The unearth effect will no longer apply to it."
+            },
+            {
+                "date": "2008-10-01",
+                "text": "Despite the appearance of the reminder text, the unearth abilities that Sedris grants are activated abilities of each individual creature card in your graveyard. They're not activated abilities of Sedris."
+            },
+            {
+                "date": "2008-10-01",
+                "text": "Sedris may cause a creature card in your graveyard to have multiple unearth abilities. (For example, a Fatestitcher in your graveyard would have unearth {U} and unearth {2}{B}.) You may activate either of those abilities."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK",
+        "RED"
+    ]
+}
+
 // Shadowfeed
 {
     "name": "Shadowfeed",
@@ -11258,6 +12175,68 @@
     ]
 }
 
+// Swerve
+{
+    "name": "Swerve",
+    "manaCost": "{U}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Change the target of target spell with a single target.",
+    "script": {
+        "spellEffect": "ChangeTarget",
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "statePredicates": [
+                            "HasSingleTarget"
+                        ]
+                    },
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "200",
+        "rarity": "UNCOMMON",
+        "artist": "Karl Kopinski",
+        "flavorText": "\"We can't beat the necromancers in numbers or raw power. We must beat them with ingenuity and timing.\"\n—Rannon, Vithian holdout",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/0/10affb59-7c57-4b72-892b-d813f385f4a9.jpg?1783942538",
+        "rulings": [
+            {
+                "date": "2010-03-01",
+                "text": "An Aura spell on the stack targets the object or player which it will enchant upon entering. Thus, an Aura spell is a \"spell with a single target\", which means you may use Swerve to change that target. Doing so will cause it to enter enchanting the new target rather than the original one."
+            },
+            {
+                "date": "2008-10-01",
+                "text": "Swerve targets only the spell whose target will be changed. It doesn't directly affect the original target of that spell or the new target of that spell."
+            },
+            {
+                "date": "2008-10-01",
+                "text": "You don't choose the new target for the spell until Swerve resolves. You must change the target if possible. However, you can't change the target to an illegal target. If there are no legal targets, the target isn't changed. It doesn't matter if the original target of that spell has somehow become illegal."
+            },
+            {
+                "date": "2008-10-01",
+                "text": "If you cast Swerve on a spell that targets a spell on the stack (like Cancel does, for example), you can't change that spell's target to itself. You can, however, change that spell's target to Swerve. If you do, that spell won't resolve when it tries to resolve because Swerve will have left the stack by then."
+            },
+            {
+                "date": "2008-10-01",
+                "text": "If a spell targets multiple things, you can't target it with Swerve, even if all but one of those targets has become illegal."
+            },
+            {
+                "date": "2008-10-01",
+                "text": "If a spell targets the same player or object multiple times, you can't target it with Swerve."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "RED"
+    ]
+}
+
 // Tar Fiend
 {
     "name": "Tar Fiend",
@@ -11563,6 +12542,79 @@
     ]
 }
 
+// Thoughtcutter Agent
+{
+    "name": "Thoughtcutter Agent",
+    "manaCost": "{U}{B}",
+    "typeLine": "Artifact Creature — Human Rogue",
+    "oracleText": "{U}{B}, {T}: Target player loses 1 life and reveals their hand.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Thoughtcutter Agent:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{U}{B}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "LoseLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 1
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "RevealHand",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{U}{B}, {T}: Target player loses 1 life and reveals their hand."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "201",
+        "rarity": "UNCOMMON",
+        "artist": "Cyril Van Der Haegen",
+        "flavorText": "Agents of the Architects of Will mark their victims as a reminder that their secrets are secret no longer.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/c/8c9af048-43c2-44ff-9ca0-2a81609a4e91.jpg?1783942538"
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK"
+    ]
+}
+
 // Thunder-Thrash Elder
 {
     "name": "Thunder-Thrash Elder",
@@ -11599,6 +12651,130 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Tidehollow Sculler
+{
+    "name": "Tidehollow Sculler",
+    "manaCost": "{W}{B}",
+    "typeLine": "Artifact Creature — Zombie",
+    "oracleText": "When this creature enters, target opponent reveals their hand and you choose a nonland card from it. Exile that card.\nWhen this creature leaves the battlefield, return the exiled card to its owner's hand.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Tidehollow Sculler:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "RevealHand",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "storeAs": "gathered1"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered1",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "filter": "nonland",
+                            "storeSelected": "selected2",
+                            "prompt": "Choose a nonland card to exile",
+                            "selectedLabel": "Exile",
+                            "showAllCards": true,
+                            "alwaysPrompt": true
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected2",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "linkToSource": true
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetOpponent",
+                    "id": "t0"
+                },
+                "descriptionOverride": "When this creature enters, target opponent reveals their hand and you choose a nonland card from it. Exile that card."
+            },
+            {
+                "id": "Tidehollow Sculler:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": "FromLinkedExile",
+                            "storeAs": "linked_return_hand"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "linked_return_hand",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "When this creature leaves the battlefield, return the exiled card to its owner's hand."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "202",
+        "rarity": "UNCOMMON",
+        "artist": "rk post",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/a/1abecc77-07f2-43e4-8585-0a8199cdcf01.jpg?1792506121",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "If Tidehollow Sculler leaves the battlefield before its first ability has resolved, its second ability triggers. This ability does nothing when it resolves. Then its first ability resolves and exiles the chosen card indefinitely."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLACK"
     ]
 }
 
@@ -12473,6 +13649,33 @@
     ]
 }
 
+// Waveskimmer Aven
+{
+    "name": "Waveskimmer Aven",
+    "manaCost": "{2}{G}{W}{U}",
+    "typeLine": "Creature — Bird Soldier",
+    "oracleText": "Flying\nExalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING",
+        "EXALTED"
+    ],
+    "metadata": {
+        "collectorNumber": "207",
+        "artist": "Mark Zug",
+        "flavorText": "The greatest gift you can give a sea aven is solitude.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/7/e75ebcb4-5db8-4c72-9f65-8ee8f2c893ea.jpg?1783942536"
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "WHITE",
+        "BLUE"
+    ]
+}
+
 // Welkin Guide
 {
     "name": "Welkin Guide",
@@ -12653,6 +13856,53 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Windwright Mage
+{
+    "name": "Windwright Mage",
+    "manaCost": "{W}{U}{B}",
+    "typeLine": "Artifact Creature — Human Wizard",
+    "oracleText": "Lifelink (Damage dealt by this creature also causes you to gain that much life.)\nThis creature has flying as long as an artifact card is in your graveyard.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "LIFELINK"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantKeyword",
+                    "keyword": "FLYING",
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Graveyard",
+                    "filter": "artifact"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "208",
+        "artist": "Chippy",
+        "flavorText": "She knows the names and secrets of each of Esper's twenty-three winds.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/a/9aba0e7d-9146-402f-898e-16a0ff08d368.jpg?1783942536"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE",
+        "BLACK"
     ]
 }
 
