@@ -1,0 +1,1 @@
+- #5115 Reads a symmetric untap cap (Stoic Angel, Damping Field) as an untap lock, and aims "destroy all … target player controls" (Ajani Vengeant's −7) at an opponent

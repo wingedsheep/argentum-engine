@@ -634,6 +634,16 @@ enum class IntentTag {
     CAST_CAP,
 
     /**
+     * Caps how many permanents every player untaps — Stoic Angel's "players can't untap more than one
+     * creature during their untap steps", Damping Field's "… more than one artifact", Winter Orb's
+     * lands. The untap-side sibling of [DRAW_LOCK]: it moves nothing, and its payoff is the attackers
+     * and mana an opponent never gets back, which no board simulation sees. Only the symmetric cap
+     * earns it — it binds its controller too, so it is a lock to build around (vigilance, few tappers),
+     * not a plan on its own; an opponents-only cap (Dovin Baan's emblem) reads as [TAPPER] instead.
+     */
+    UNTAP_LOCK,
+
+    /**
      * Takes the tokens an opponent would create — Crafty Cutpurse's "each token that would be
      * created under an opponent's control this turn is created under your control instead".
      *

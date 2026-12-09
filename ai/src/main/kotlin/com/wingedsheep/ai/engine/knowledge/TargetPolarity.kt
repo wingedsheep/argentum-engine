@@ -1688,6 +1688,14 @@ object TargetPolarityAnalyzer {
                 slotOfHand[leaf.storeAs] = entitySlot
                 continue
             }
+            // "Destroy all lands target player controls" (Ajani Vengeant's −7): the battlefield is
+            // matched across every player, but the filter's controller confines it to the target
+            // player's board — theirs to lose, as a per-player `BattlefieldMatching` is below.
+            val boardSlot = (leaf.source as? CardSource.BattlefieldMatching)?.let { controllingPlayerSlot(it.filter, requirements) }
+            if (boardSlot != null) {
+                slotOfHand[leaf.storeAs] = boardSlot
+                continue
+            }
             val player = when (val source = leaf.source) {
                 is CardSource.FromZone -> source.player.takeIf {
                     source.zone == Zone.HAND || source.zone == Zone.GRAVEYARD || source.zone == Zone.BATTLEFIELD ||

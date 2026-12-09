@@ -452,6 +452,26 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Clash', inPlay: 'Both players reveal their top card for a bonus, which also lets you send bad draws to the bottom.' },
     ],
   },
+  ALA: {
+    tagline: 'Five shards, each three allied colours with a mechanic of its own: exalted, artifacts, unearth, devour and big creatures. Pick a shard and fix your mana for it.',
+    setting: 'Alara, a plane split into five shards that each lost two colours of mana and grew into its own world.',
+    gameplay: 'Most decks are one shard of three colours, held together by tri-lands, Panoramas, Obelisks and the shard\'s gold cards. Bant attacks with one exalted creature a turn, Esper fills the air with artifact fliers, Grixis trades creatures freely and unearths them for one last hit, Jund makes tokens for its devour creatures to eat, and Naya plays creatures with power 5 or greater that its other cards reward. Removal is plentiful (Agony Warp, Branching Bolt, Resounding Thunder, Oblivion Ring), and cycling cards keep three-colour hands working.',
+    tips: [
+      'Take fixing early: a tri-land or Panorama for your shard is worth more than a strong card in a colour you cannot cast.',
+      'Exalted only counts when one creature attacks alone, so Bant decks attack with their biggest creature each turn and keep the rest home.',
+      'Unearthed creatures are exiled at end of turn or if they would leave, so attack with them on the turn they come back.',
+    ],
+    tryIf: 'three-colour decks, gold cards and a clear plan for every shard',
+    power: 3, speed: 3, complexity: 3,
+    themes: ['multicolor', 'artifacts'],
+    mechanics: [
+      { name: 'Exalted', inPlay: 'A lone attacker grows for each exalted permanent you control, so Bant decks attack with one creature a turn.' },
+      { name: 'Unearth', inPlay: 'Grixis creatures return from the graveyard for one hasty attack, so trading them off is never a full loss.' },
+      { name: 'Devour', inPlay: 'Creatures eat your spare bodies as they enter to grow, turning tokens and chump blockers into one big threat.' },
+      { name: 'Artifacts', inPlay: 'Esper creatures are artifacts too, so artifact payoffs like Master of Etherium count your whole board.' },
+      { name: 'Power 5 or greater', inPlay: 'Naya cards reward creatures with power 5 or more, pushing you toward the biggest bodies in your packs.' },
+    ],
+  },
   CON: {
     tagline: 'The shards start to merge: domain rewards every basic land type you control, five-colour bombs tempt you to splash, and the gold cards pull each shard toward its neighbours.',
     setting: 'Alara, as the five shards begin to collide and their colours bleed into one another.',

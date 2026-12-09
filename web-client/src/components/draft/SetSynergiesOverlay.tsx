@@ -574,6 +574,42 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  ALA: {
+    setCode: 'ALA',
+    setName: 'Shards of Alara',
+    archetypes: [
+      {
+        name: 'Bant Exalted',
+        colors: ['G', 'W', 'U'],
+        keyCard: 'Rhox War Monk',
+        description: 'Exalted creatures like Akrasan Squire, Sigiled Paladin and Rafiq of the Many power up a lone attacker, while Rhox War Monk and Waveskimmer Aven add lifelink and flying to the swing. A midrange deck that attacks with one big creature a turn.',
+      },
+      {
+        name: 'Esper Artifacts',
+        colors: ['W', 'U', 'B'],
+        keyCard: 'Tower Gargoyle',
+        description: 'Artifact creatures like Tower Gargoyle, Sanctum Gargoyle and Esper Battlemage fill the air, Etherium Sculptor makes them cheaper and Master of Etherium grows with each one. A patient deck that wins with fliers.',
+      },
+      {
+        name: 'Grixis Unearth',
+        colors: ['U', 'B', 'R'],
+        keyCard: 'Blightning',
+        description: 'Blightning, Agony Warp and Grixis Charm grind the opponent down while unearth creatures like Dregscape Zombie and Viscera Dragger come back for one more hit. A removal-heavy control deck that wins on card advantage.',
+      },
+      {
+        name: 'Jund Devour',
+        colors: ['B', 'R', 'G'],
+        keyCard: 'Sprouting Thrinax',
+        description: 'Token makers like Sprouting Thrinax and Dragon Fodder feed devour creatures such as Skullmulcher and Predator Dragon, and Jund Charm answers whatever survives. An aggressive midrange deck that turns spare bodies into one big threat.',
+      },
+      {
+        name: 'Naya Big Creatures',
+        colors: ['R', 'G', 'W'],
+        keyCard: 'Woolly Thoctar',
+        description: 'Wild Nacatl and Cylian Elf start fast, then creatures with power 5 or greater like Woolly Thoctar and Rakeclaw Gargantuan switch on Godtoucher and Mosstodon. A stompy deck that wins on the ground.',
+      },
+    ],
+  },
   CON: {
     setCode: 'CON',
     setName: 'Conflux',

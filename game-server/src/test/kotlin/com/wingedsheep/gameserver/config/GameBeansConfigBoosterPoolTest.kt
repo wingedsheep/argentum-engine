@@ -847,6 +847,36 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         }
     }
 
+    test("Shards of Alara draft pack is 10 commons, 3 uncommons and one rare or mythic, with its own basics") {
+        // Draft Booster (mtg.wtf/pack/ala): 10 commons, 3 uncommons, a rare or mythic (rares 2/121, mythics 1/121)
+        // and a basic land (supplied at deck building). The foil replacing a common in 9 packs of 40 is cosmetic.
+        val ala = boosterGenerator.availableSets["ALA"].shouldNotBeNull()
+        ala.fullyImplemented shouldBe true
+        ala.boosterStrategy shouldBe StandardBooster(commons = 10, mythicChance = 15.0 / 121)
+        val eligible = ala.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
+        // Scryfall `set:ala is:booster -t:basic` (101 / 60 / 53 / 15): every card opens.
+        eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.COMMON to 101, Rarity.UNCOMMON to 60, Rarity.RARE to 53, Rarity.MYTHIC to 15,
+        )
+        val eligibleNames = eligible.mapTo(hashSetOf()) { it.name }
+        var mythics = 0
+        val packs = 4000
+        repeat(packs) {
+            val pack = boosterGenerator.generateBooster("ALA")
+            withClue("pack ${pack.map { it.name }}") {
+                pack.size shouldBe 14
+                pack.map { it.name }.toSet().size shouldBe 14
+                pack.all { it.name in eligibleNames } shouldBe true
+                pack.count { it.metadata.rarity == Rarity.COMMON } shouldBe 10
+                pack.count { it.metadata.rarity == Rarity.UNCOMMON } shouldBe 3
+            }
+            mythics += pack.count { it.metadata.rarity == Rarity.MYTHIC }
+        }
+        // 53 rares printed twice and 15 mythics once.
+        (mythics.toDouble() / packs) shouldBe (15.0 / 121 plusOrMinus 0.02)
+        boosterGenerator.getBasicLands("ALA").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+    }
+
     test("Conflux draft pack is 10 commons, 3 uncommons and one rare or mythic, with Shards of Alara basics") {
         // Draft Booster (mtg.wtf/pack/con): 10 commons, 3 uncommons, a rare or mythic (rares 2/80, mythics 1/80)
         // and a Shards of Alara basic (supplied at deck building — Conflux printed none). The foil replacing a
