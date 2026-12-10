@@ -390,8 +390,27 @@ data class SelectCardsDecision(
      * what may be submitted, and must itself be a legal selection. null means no suggestion
      * (proliferate fills it: see `ProliferateExecutor.recommendedRecipients`).
      */
-    val recommendedSelection: List<EntityId>? = null
-) : PendingDecision
+    val recommendedSelection: List<EntityId>? = null,
+    /**
+     * Server-computed pools a selection must stay inside: every selected option belongs to one
+     * group (a card may sit in several). null means no constraint. "Reveal two cards from your
+     * hand that share a color" (Illuminated Folio) sends one group per color — the
+     * [ChooseTargetsDecision]'s `selectionGroups` shape, for a card selection. The client keeps a
+     * pick inside one group; the server rejects a selection that isn't.
+     */
+    val selectionGroups: List<List<EntityId>>? = null
+) : PendingDecision {
+    /**
+     * This decision with [options] narrowed to its first group that can supply [minSelections],
+     * and the group constraint dropped — so a responder that picks freely among [options] stays
+     * legal. Unchanged without [selectionGroups].
+     */
+    fun narrowedToSelectionGroup(): SelectCardsDecision {
+        val groups = selectionGroups ?: return this
+        val group = groups.firstOrNull { g -> g.count { it in options } >= minSelections } ?: return this
+        return copy(options = options.filter { it in group }, selectionGroups = null)
+    }
+}
 
 @Serializable
 data class ConditionalSelectionMinimum(

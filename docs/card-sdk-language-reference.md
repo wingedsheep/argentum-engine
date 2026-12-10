@@ -681,6 +681,17 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
   pauses with a `SelectCardsDecision` for the choice (auto-paid when the hand holds exactly `count`),
   carried in `AdditionalCostPayment.cardsPutOnLibrary`. Also payable as a `PayCost` through
   `CostPaymentService`; not offered as a spell additional cost or a `PayOrSuffer` cost.
+- `Costs.RevealFromHand(count = 1, filter = Any, sharedColor = false)` — "reveal [count] [filter]
+  cards from your hand" as an activation cost; `sharedColor = true` for "… that share a color"
+  (Illuminated Folio: "{1}, {T}, Reveal two cards from your hand that share a color: Draw a card").
+  `Atom(CostAtom.RevealFromHand(filter, count, sharedColor))`. The cards stay in hand (CR 701.20b);
+  paying emits a `CardsRevealedEvent`. Unpayable (not offered) with fewer than `count` matching
+  hand cards — for a shared-color reveal, fewer than `count` holding one common color; a colorless
+  card shares a color with nothing. `ActivateAbilityHandler` pauses with a `SelectCardsDecision`
+  for the choice (auto-paid when the hand holds exactly `count` cards) whose `selectionGroups` —
+  one per color — keep the pick to one color; carried in `AdditionalCostPayment.revealedCards`.
+  The `sharedColor` axis is wired for activation costs only: the spell additional-cost and
+  `PayCost` rails report it unpayable.
 - `Costs.DiscardLastDrawnThisTurn` — discard the specific card you drew most recently this turn
   (Jandor's Ring: "{2}, {T}, Discard the last card you drew this turn: Draw a card."). The engine
   tracks the per-player most-recently-drawn entity on `GameState.lastCardDrawnThisTurnByPlayer`

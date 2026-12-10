@@ -1,0 +1,1 @@
+- #PR Card selections confined to one group (reveal two cards that share a color) are answered inside a single group instead of risking an illegal pick

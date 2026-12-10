@@ -931,12 +931,16 @@ internal object VariablePermanentsCostKind : SpellCostKind<CostAtom.VariablePerm
  * the caster picks which to publish and nothing moves.
  */
 internal object RevealFromHandCostKind : SpellCostKind<CostAtom.RevealFromHand> {
+    // A shared-color reveal (Illuminated Folio) is wired for activated-ability costs only; no
+    // printed spell asks for it, so it is unpayable here rather than paid without the constraint.
     override fun canPay(state: GameState, payerId: EntityId, cost: CostAtom.RevealFromHand, costHandler: CostHandler) =
-        costHandler.findMatchingCardsUnified(state, state.getZone(ZoneKey(payerId, Zone.HAND)), cost.filter, payerId)
-            .size >= cost.count
+        !cost.sharedColor &&
+            costHandler.findMatchingCardsUnified(state, state.getZone(ZoneKey(payerId, Zone.HAND)), cost.filter, payerId)
+                .size >= cost.count
 
     // The spell itself is on its way to the stack, so it is excluded from its own candidate pool.
     override fun enumerate(env: SpellCostEnumeration, cost: CostAtom.RevealFromHand, offer: SpellCostOffer): Boolean {
+        if (cost.sharedColor) return false
         val validReveals = candidates(env, cost)
         offer.revealTargets = validReveals
         offer.revealCount = cost.count

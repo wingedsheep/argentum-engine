@@ -554,6 +554,7 @@ val engineSerializersModule = SerializersModule {
         subclass(ActivateAbilityOpponentChooserContinuation::class)
         subclass(ActivateAbilitySacrificeContinuation::class)
         subclass(ActivateAbilityPutOnLibraryContinuation::class)
+        subclass(ActivateAbilityRevealContinuation::class)
         subclass(ActivateAbilityVariablePermanentsContinuation::class)
         subclass(ActivateAbilityControllerTargetContinuation::class)
         subclass(RepeatWhileDecisionContinuation::class)

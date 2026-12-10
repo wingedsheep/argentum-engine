@@ -265,6 +265,13 @@ export function CardSelectionDecision({
   /** Check if a card is disabled by an active selection restriction. */
   const isCardDisabled = (cardId: EntityId): boolean => {
     if (selectedCards.includes(cardId)) return false // already selected — can deselect
+    // Selection groups (cards that share a color): some group must hold every pick plus this card.
+    // A multicoloured pick sits in several groups, so every group is checked, not just the first.
+    if (decision.selectionGroups &&
+      !decision.selectionGroups.some((group) => group.includes(cardId) && selectedCards.every((id) => group.includes(id)))
+    ) {
+      return true
+    }
     if (decision.onePerCardType) {
       // Each selected card claims one of its types; the candidate fits if all still can.
       if (!canAssignDistinctTypes([...selectedCards, cardId].map(cardTypesFor))) return true
@@ -302,7 +309,8 @@ export function CardSelectionDecision({
   const hasRestrictions =
     decision.onePerCardType || decision.onePerCardName || decision.onePerColor ||
     decision.onePerBasicLandType || decision.onePerPower || decision.onePerManaValue ||
-    decision.maxTotalManaValue != null || decision.maxTotalPower != null
+    decision.maxTotalManaValue != null || decision.maxTotalPower != null ||
+    decision.selectionGroups != null
 
   const toggleCard = (cardId: EntityId) => {
     setSelectedCards((prev) => {

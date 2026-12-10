@@ -87,7 +87,7 @@ object TrivialDecisions {
                 decision.onePerManaValue ||
                 decision.maxTotalManaValue != null ||
                 decision.minTotalManaValue != null ||
-                decision.maxTotalPower != null ||
+                decision.maxTotalPower != null || decision.selectionGroups != null ||
                 decision.conditionalMinimums.isNotEmpty() || decision.selectionLimits != null
             if (decision.options.isEmpty() && decision.minSelections <= 0 &&
                 decision.selectionLimits == null && decision.conditionalMinimums.isEmpty()

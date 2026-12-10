@@ -1004,18 +1004,29 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
         }
     }
 
-    /** Reveal [count] cards matching [filter] from your hand (the cards stay in hand). */
+    /**
+     * Reveal [count] cards matching [filter] from your hand (the cards stay in hand).
+     *
+     * @property sharedColor when true the [count] revealed cards must all have at least one color
+     *   in common — "reveal two cards from your hand that share a color" (Illuminated Folio). The
+     *   [TapPermanents.sharedCreatureType] twin over colors: payable only when some color is held by
+     *   at least [count] matching cards in hand, and a payment whose cards have no common color is
+     *   rejected; a colorless card shares a color with nothing. Wired for activated-ability costs;
+     *   the spell additional-cost and "unless you pay" rails report it unpayable.
+     */
     @SerialName("AtomRevealFromHand")
     @Serializable
     data class RevealFromHand(
         val filter: GameObjectFilter = GameObjectFilter.Any,
-        val count: Int = 1
+        val count: Int = 1,
+        val sharedColor: Boolean = false
     ) : CostAtom {
         override val selectionCount: Int get() = count
         override val description: String get() = buildString {
             append("reveal ")
             append(quantify(count, filter.description))
             append(" in your hand")
+            if (sharedColor) append(" that share a color")
         }
 
         override fun applyTextReplacement(replacer: TextReplacer): CostAtom {

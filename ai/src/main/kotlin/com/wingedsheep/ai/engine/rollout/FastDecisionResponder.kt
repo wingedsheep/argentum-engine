@@ -122,7 +122,8 @@ class FastDecisionResponder(private val intents: IntentCatalog = IntentCatalog.N
                 } else {
                     CardsSelectedResponse(
                         decision.id,
-                        decision.options.take(decision.minSelections.coerceAtMost(decision.options.size))
+                        decision.narrowedToSelectionGroup().options
+                            .take(decision.minSelections.coerceAtMost(decision.options.size))
                     )
                 }
 

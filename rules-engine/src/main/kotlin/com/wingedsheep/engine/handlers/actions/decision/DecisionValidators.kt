@@ -318,6 +318,14 @@ object DecisionValidators {
         if (response.selectedCards.size > decision.maxSelections) {
             return "Too many cards selected: maximum is ${decision.maxSelections}"
         }
+        // Selection groups ("reveal two cards that share a color"): some one group must hold every
+        // pick. A multicolored card sits in several groups, so every group is checked.
+        val groups = decision.selectionGroups
+        if (groups != null && response.selectedCards.isNotEmpty() &&
+            groups.none { group -> response.selectedCards.all { it in group } }
+        ) {
+            return "Invalid selection: the chosen cards must all come from one group"
+        }
         // "... with total mana value N or greater" — collect evidence N (CR 701.59a). Unlike the
         // `maxTotalManaValue` cap, an under-total selection can't be trimmed into legality, so it
         // is rejected outright: there is no correct way to complete an insufficient payment, and
