@@ -513,6 +513,16 @@ object SynergyAxes {
                     ) return countAxis(node.filter)
                 is DynamicAmount.Count ->
                     if (node.zone == Zone.BATTLEFIELD && ownedBy(node.player, node.filter)) return countAxis(node.filter)
+                // "For each creature token you control, create a token that's a copy of it" (Rhys the
+                // Redeemed; Second Harvest over every token): a fold over our own tokens pays off once per
+                // token the deck has made. Only the token-only group counts here — a fold over every
+                // creature we control is a mass pump, not a wide-board payoff.
+                is ForEachEffect -> {
+                    val group = (node.space as? IterationSpace.Group)?.filter?.baseFilter
+                    if (group != null && CardPredicate.IsToken in group.cardPredicates && ownedBy(Player.You, group)) {
+                        return setOf(SynergyAxis.TOKENS) + visit(node.body)
+                    }
+                }
             }
             return when (node) {
                 is Collection<*> -> node.flatMapTo(HashSet(), ::visit)

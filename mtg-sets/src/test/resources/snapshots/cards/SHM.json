@@ -2160,6 +2160,74 @@
     }
 }
 
+// Dawnglow Infusion
+{
+    "name": "Dawnglow Infusion",
+    "manaCost": "{X}{G/W}",
+    "typeLine": "Sorcery",
+    "oracleText": "You gain X life if {G} was spent to cast this spell and X life if {W} was spent to cast this spell. (Do both if {G}{W} was spent.)",
+    "script": {
+        "spellEffect": {
+            "type": "GainLife",
+            "amount": {
+                "type": "Add",
+                "left": {
+                    "type": "Conditional",
+                    "condition": {
+                        "type": "ManaSpentToCastIncludes",
+                        "requiredGreen": 1
+                    },
+                    "ifTrue": "XValue",
+                    "ifFalse": {
+                        "type": "Fixed",
+                        "amount": 0
+                    }
+                },
+                "right": {
+                    "type": "Conditional",
+                    "condition": {
+                        "type": "ManaSpentToCastIncludes",
+                        "requiredWhite": 1
+                    },
+                    "ifTrue": "XValue",
+                    "ifFalse": {
+                        "type": "Fixed",
+                        "amount": 0
+                    }
+                }
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "225",
+        "rarity": "UNCOMMON",
+        "artist": "Rebecca Guay",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/3/038bec82-24a0-4764-a1a0-671f597ebc35.jpg?1783942717",
+        "rulings": [
+            {
+                "date": "2016-06-08",
+                "text": "This spell cares about what mana was spent to pay its total cost, not just what mana was spent to pay the hybrid mana symbol in its cost."
+            },
+            {
+                "date": "2016-06-08",
+                "text": "This spell checks on resolution to see if any mana of the appropriate colors were spent to pay its cost. It doesn't matter how much mana of that color was spent; the effect isn't multiplied."
+            },
+            {
+                "date": "2016-06-08",
+                "text": "If this spell is copied, the copy will not have had any colors of mana paid for it, no matter what colors were spent on the original spell."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "If you spent both {G} and {W} to cast Dawnglow Infusion, you'll gain (X + X) life. An ability that triggers whenever you gain life will trigger just once."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "Whether you choose to spend both {G} and {W} to cast Dawnglow Infusion has no bearing on the value of X. For example, say you decide that X is 4 and you'll spend {G} on {G/W}. If you end up spending {W}{W}{R}{R}{G} to pay the cost, X is still 4 and you've spent both {G} and {W}. You'll gain a total of 8 life."
+            }
+        ]
+    }
+}
+
 // Deep-Slumber Titan
 {
     "name": "Deep-Slumber Titan",
@@ -4426,6 +4494,58 @@
     }
 }
 
+// Heartmender
+{
+    "name": "Heartmender",
+    "manaCost": "{2}{G/W}{G/W}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "At the beginning of your upkeep, remove a -1/-1 counter from each creature you control.\nPersist (When this creature dies, if it had no -1/-1 counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "PERSIST"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Heartmender:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        }
+                    },
+                    "body": {
+                        "type": "RemoveCounters",
+                        "counterType": "MINUS_ONE_MINUS_ONE",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "target": "IterationEntity"
+                    }
+                },
+                "descriptionOverride": "At the beginning of your upkeep, remove a -1/-1 counter from each creature you control."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "228",
+        "rarity": "RARE",
+        "artist": "Rebecca Guay",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/b/5b8c1070-cb58-4948-99c9-febef7fef0d5.jpg"
+    }
+}
+
 // Helm of the Ghastlord
 {
     "name": "Helm of the Ghastlord",
@@ -6257,6 +6377,73 @@
     }
 }
 
+// Medicine Runner
+{
+    "name": "Medicine Runner",
+    "manaCost": "{1}{G/W}",
+    "typeLine": "Creature — Elf Cleric",
+    "oracleText": "When this creature enters, you may remove a counter from target permanent.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Medicine Runner:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "RemoveAnyNumberOfCounters",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "maxTotal": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "minTotal": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "descriptionOverride": "When this creature enters, you may remove a counter from target permanent."
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "permanent"
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "When this creature enters, you may remove a counter from target permanent."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "230",
+        "artist": "Chippy",
+        "flavorText": "Elvish healers carry vials of the balm known as dawnglow, reserving it for those wounds that herbs cannot treat.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/7/97638795-0771-4862-9afc-dbbbfd39515c.jpg?1783942717",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "This can remove any kind of counter, not just a -1/-1 counter."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "You may target a permanent that doesn't have a counter on it."
+            }
+        ]
+    }
+}
+
 // Memory Sluice
 {
     "name": "Memory Sluice",
@@ -6637,6 +6824,59 @@
         "flavorText": "It scours the hills for living matter, savoring even the tang of poisonous fungi.",
         "imageUri": "https://cards.scryfall.io/normal/front/5/8/589f477e-fd69-4410-b9ba-1d45b25fec31.jpg?1783942721"
     }
+}
+
+// Mossbridge Troll
+{
+    "name": "Mossbridge Troll",
+    "manaCost": "{5}{G}{G}",
+    "typeLine": "Creature — Troll",
+    "oracleText": "If this creature would be destroyed, regenerate it.\nTap any number of untapped creatures you control other than this creature with total power 10 or greater: This creature gets +20/+20 until end of turn.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Mossbridge Troll:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomVariablePermanents",
+                        "filter": "creature",
+                        "action": "TAP",
+                        "xMeasure": "TOTAL_POWER",
+                        "minMeasure": 10
+                    }
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 20
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 20
+                    },
+                    "target": "Self"
+                }
+            }
+        ],
+        "replacementEffects": [
+            "RegenerateInsteadOfDestruction"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "123",
+        "rarity": "RARE",
+        "artist": "Jeremy Jarvis",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/3/537c39cc-44d3-4869-9e76-dd9c2c68ee90.jpg?1783942741"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
 }
 
 // Mudbrawler Cohort
@@ -7181,6 +7421,49 @@
         "BLUE",
         "BLACK"
     ]
+}
+
+// Oracle of Nectars
+{
+    "name": "Oracle of Nectars",
+    "manaCost": "{2}{G/W}",
+    "typeLine": "Creature — Elf Cleric",
+    "oracleText": "{X}, {T}: You gain X life.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Oracle of Nectars:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{X}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "GainLife",
+                    "amount": "XValue"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "233",
+        "rarity": "RARE",
+        "artist": "Brandon Kitkouski",
+        "flavorText": "When elves find a fount of beauty, they protect it. Where there is beauty, there is hope.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/f/9f6bb004-b8ef-45a0-b9bf-5a3d513689b9.jpg?1783942717"
+    }
 }
 
 // Order of Whiteclay
@@ -8367,6 +8650,58 @@
     }
 }
 
+// Raking Canopy
+{
+    "name": "Raking Canopy",
+    "manaCost": "{1}{G}{G}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever a creature with flying attacks you, this enchantment deals 4 damage to it.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Raking Canopy:1",
+                "trigger": {
+                    "type": "AttackEvent",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "HasKeyword",
+                                "keyword": "FLYING"
+                            }
+                        ],
+                        "statePredicates": [
+                            {
+                                "type": "IsAttackingPlayer",
+                                "player": "Controller"
+                            }
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 4
+                    },
+                    "target": "TriggeringEntity"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "127",
+        "rarity": "UNCOMMON",
+        "artist": "Heather Hudson",
+        "flavorText": "\"Raven's Run has awoken, and ravens will no longer cry in its branches.\"\n—Roon Ghastbark",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/f/df529b30-9ac6-4944-9d21-ecf6d64a8845.jpg?1783942740"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Rattleblaze Scarecrow
 {
     "name": "Rattleblaze Scarecrow",
@@ -8652,6 +8987,92 @@
         "flavorText": "A deflated sigh breathed into the horn emerges as an inspiring melody.",
         "imageUri": "https://cards.scryfall.io/normal/front/1/0/10a4801c-fa69-47a0-bdfa-f5f110fd0976.jpg?1783942710"
     }
+}
+
+// Rhys the Redeemed
+{
+    "name": "Rhys the Redeemed",
+    "manaCost": "{G/W}",
+    "typeLine": "Legendary Creature — Elf Warrior",
+    "oracleText": "{2}{G/W}, {T}: Create a 1/1 green and white Elf Warrior creature token.\n{4}{G/W}{G/W}, {T}: For each creature token you control, create a token that's a copy of that creature.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Rhys the Redeemed:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}{G/W}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "GREEN",
+                        "WHITE"
+                    ],
+                    "creatureTypes": [
+                        "Elf",
+                        "Warrior"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/4/9/49180301-f72f-48ca-8be1-df295e89cdd7.jpg?1783942697"
+                }
+            },
+            {
+                "id": "Rhys the Redeemed:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{4}{G/W}{G/W}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature token ctrl:you"
+                        }
+                    },
+                    "body": {
+                        "type": "CreateTokenCopyOfTarget",
+                        "target": "IterationEntity"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "237",
+        "rarity": "RARE",
+        "artist": "Steve Prescott",
+        "flavorText": "Whole again in honor and horn.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/9/59327a58-cd41-479c-81c7-31c9d3b29508.jpg?1783942715"
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "WHITE"
+    ]
 }
 
 // Rite of Consumption
@@ -9079,6 +9500,62 @@
     }
 }
 
+// Safewright Quest
+{
+    "name": "Safewright Quest",
+    "manaCost": "{G/W}",
+    "typeLine": "Sorcery",
+    "oracleText": "Search your library for a Forest or Plains card, reveal it, put it into your hand, then shuffle.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Library",
+                        "filter": "land Forest|Plains"
+                    },
+                    "storeAs": "searchable",
+                    "search": true
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "searchable",
+                    "selection": {
+                        "type": "ChooseUpTo",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "storeSelected": "found",
+                    "prompt": "Search your library for a land Forest or Plains card to put into your hand",
+                    "selectedLabel": "Put into your hand"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "found",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Hand"
+                    },
+                    "revealed": true
+                },
+                "ShuffleLibrary",
+                "EmitLibrarySearchedEvent"
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "240",
+        "artist": "Dan Murayama Scott",
+        "flavorText": "Elves search for sources of beauty in a nighted world. Meanwhile, the nighted world searches for the blood of elves.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/1/61edb39b-ff82-4568-971f-baf22e209c88.jpg?1783942714"
+    }
+}
+
 // Sapseep Forest
 {
     "name": "Sapseep Forest",
@@ -9419,6 +9896,85 @@
         "artist": "Steven Belledin",
         "flavorText": "She whispered a prayer for strength, and her wishes wafted away like seeds on the wind.",
         "imageUri": "https://cards.scryfall.io/normal/front/a/0/a0ae8525-ce10-40bd-8980-a05fb81a0fac.jpg?1783942714"
+    }
+}
+
+// Shield of the Oversoul
+{
+    "name": "Shield of the Oversoul",
+    "manaCost": "{2}{G/W}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nAs long as enchanted creature is green, it gets +1/+1 and has indestructible. (Damage and effects that say \"destroy\" don't destroy it. If its toughness is 0 or less, it still dies.)\nAs long as enchanted creature is white, it gets +1/+1 and has flying.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 1,
+                    "toughnessBonus": 1
+                },
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "EnchantedPermanent",
+                    "filter": "creature green"
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantKeyword",
+                    "keyword": "INDESTRUCTIBLE"
+                },
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "EnchantedPermanent",
+                    "filter": "creature green"
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 1,
+                    "toughnessBonus": 1
+                },
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "EnchantedPermanent",
+                    "filter": "creature white"
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantKeyword",
+                    "keyword": "FLYING"
+                },
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "EnchantedPermanent",
+                    "filter": "creature white"
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "242",
+        "artist": "Steven Belledin",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/4/54040bc6-dd7c-4933-bfac-d0d6d2c78157.jpg?1783942714",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "If the enchanted creature is both of the listed colors, it will get both bonuses."
+            }
+        ]
     }
 }
 
@@ -10496,6 +11052,77 @@
     }
 }
 
+// Tattermunge Witch
+{
+    "name": "Tattermunge Witch",
+    "manaCost": "{1}{R/G}",
+    "typeLine": "Creature — Goblin Shaman",
+    "oracleText": "{R}{G}: Each blocked creature gets +1/+0 and gains trample until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Tattermunge Witch:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{R}{G}"
+                    }
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    "IsBlocked"
+                                ]
+                            }
+                        }
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "ModifyStats",
+                                "powerModifier": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "toughnessModifier": {
+                                    "type": "Fixed",
+                                    "amount": 0
+                                },
+                                "target": "IterationEntity"
+                            },
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "TRAMPLE",
+                                "target": "IterationEntity"
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "220",
+        "rarity": "UNCOMMON",
+        "artist": "Warren Mahy",
+        "flavorText": "The Tattermunge gang has no words for the spell that whips their instinctual rage into a frenzy. They only know they like it.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/4/c4ee564d-d663-4ed7-afbd-713e90ba5c50.jpg?1783942719"
+    }
+}
+
 // Thistledown Duo
 {
     "name": "Thistledown Duo",
@@ -10759,6 +11386,30 @@
     ]
 }
 
+// Toil to Renown
+{
+    "name": "Toil to Renown",
+    "manaCost": "{1}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "You gain 1 life for each tapped artifact, creature, and land you control.",
+    "script": {
+        "spellEffect": {
+            "type": "GainLife",
+            "amount": {
+                "type": "AggregateBattlefield",
+                "player": "You",
+                "filter": "artifact|creature|land tapped"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "130",
+        "artist": "Larry MacDougall",
+        "flavorText": "The last survivor of her patrol, the warrior returned expecting disappointment and scorn. Instead she found gratitude. \"You are alive. That is reason to celebrate.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/5/d54fd436-35eb-4207-9439-de652234dd50.jpg?1783942740"
+    }
+}
+
 // Torpor Dust
 {
     "name": "Torpor Dust",
@@ -10789,6 +11440,109 @@
         "flavorText": "\"Some folk these days are too restless to dream the dreams we need. We need to teach them to stop and catch their breath.\"",
         "imageUri": "https://cards.scryfall.io/normal/front/8/8/8840551f-d43a-487f-a960-9b220dec5df4.jpg?1783942728"
     }
+}
+
+// Tower Above
+{
+    "name": "Tower Above",
+    "manaCost": "{2/G}{2/G}{2/G}",
+    "typeLine": "Sorcery",
+    "oracleText": "({2/G} can be paid with any two mana or with {G}. This card's mana value is 6.)\nUntil end of turn, target creature gets +4/+4 and gains trample, wither, and \"When this creature attacks, target creature blocks it this turn if able.\" (It deals damage to creatures in the form of -1/-1 counters.)",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 4
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 4
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "GrantKeyword",
+                    "keyword": "TRAMPLE",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "GrantKeyword",
+                    "keyword": "WITHER",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "GrantTriggeredAbility",
+                    "ability": {
+                        "id": "Tower Above:1",
+                        "trigger": "AttackEvent",
+                        "effect": {
+                            "type": "ForceBlock",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t1"
+                            }
+                        },
+                        "targetRequirement": {
+                            "type": "TargetObject",
+                            "filter": {
+                                "baseFilter": "creature"
+                            },
+                            "id": "t1"
+                        }
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "131",
+        "rarity": "UNCOMMON",
+        "artist": "Thomas Denmark",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/0/50cc1e47-3786-4ba9-b837-bf5b43323135.jpg?1783942740",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "A card with monocolored hybrid mana symbols in its mana cost has a mana value equal to the highest possible cost it could be cast for. Its mana value never changes. Thus, Tower Above has a mana value of 6, even if you spend {G}{G}{G} to cast it."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "If a cost includes more than one monocolored hybrid mana symbol, you can choose a different way to pay for each symbol. For example, you can pay for Tower Above by spending {G}{G}{G}, {2}{G}{G}, {4}{G}, or {6}."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "When the creature affected by Tower Above attacks, you can target any creature on the battlefield with the triggered ability. However, if the creature you target can't block the creature affected by Tower Above (for example, because the attacking creature has flying and the other one doesn't, or because both creatures are controlled by the same player), the triggered ability does nothing. In that case, the creature you targeted is free to block whichever creature its controller chooses, or block no creatures at all."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
 }
 
 // Traitor's Roar
@@ -11053,6 +11807,122 @@
     "colorIdentityOverride": []
 }
 
+// Valleymaker
+{
+    "name": "Valleymaker",
+    "manaCost": "{5}{R/G}",
+    "typeLine": "Creature — Giant Shaman",
+    "oracleText": "{T}, Sacrifice a Mountain: This creature deals 3 damage to target creature.\n{T}, Sacrifice a Forest: Choose a player. That player adds {G}{G}{G}.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Valleymaker:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomSacrifice",
+                                "filter": "land Mountain"
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 3
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            },
+            {
+                "id": "Valleymaker:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomSacrifice",
+                                "filter": "land Forest"
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "SelectTarget",
+                            "requirement": {
+                                "type": "TargetPlayer",
+                                "descriptionOverride": "a player"
+                            },
+                            "storeAs": "target0",
+                            "nonTargeting": true,
+                            "prompt": "Choose a player to add {G}{G}{G}"
+                        },
+                        {
+                            "type": "AddManaOfChoice",
+                            "colorSet": {
+                                "type": "ManaColorSet.Specific",
+                                "colors": [
+                                    "GREEN"
+                                ]
+                            },
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 3
+                            },
+                            "recipient": {
+                                "type": "PipelineTarget",
+                                "collectionName": "target0"
+                            }
+                        }
+                    ]
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true,
+                "descriptionOverride": "{T}, Sacrifice a Forest: Choose a player. That player adds {G}{G}{G}."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "221",
+        "rarity": "RARE",
+        "artist": "Randy Gallegos",
+        "flavorText": "Their home uprooted by a giant, the gang of boggarts mourned their old stomping ground.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/0/50b4fa59-8315-4a66-b5fb-f78daa92aca7.jpg?1783942719",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "The second ability is a mana ability. It doesn't target a player and it doesn't use the stack. If the player who adds {G}{G}{G} can't spend all of it before the phase ends, the remaining mana will be lost at the end of the current step (or phase)."
+            }
+        ]
+    }
+}
+
 // Vexing Shusher
 {
     "name": "Vexing Shusher",
@@ -11104,6 +11974,85 @@
     },
     "colorIdentityOverride": [
         "RED",
+        "GREEN"
+    ]
+}
+
+// Viridescent Wisps
+{
+    "name": "Viridescent Wisps",
+    "manaCost": "{G}",
+    "typeLine": "Instant",
+    "oracleText": "Target creature becomes green and gets +1/+0 until end of turn.\nDraw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ChangeColor",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "colors": [
+                        "GREEN"
+                    ]
+                },
+                {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "132",
+        "artist": "Jim Nelson",
+        "flavorText": "In the wisps that night, the once timid boggart saw all the terrible, bloody things he was capable of. And it was glorious.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/c/6c33871f-0e6a-4616-b484-e79b1945255f.jpg?1783942739",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "An effect that changes a permanent's colors overwrites all its old colors unless it specifically says \"in addition to its other colors.\" For example, after Cerulean Wisps resolves, the affected creature will just be blue. It doesn't matter what colors it used to be (even if, for example, it used to be blue and black)."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "Changing a permanent's color won't change its text. If you turn Wilt-Leaf Liege blue, it will still affect green creatures and white creatures."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "Colorless is not a color."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
         "GREEN"
     ]
 }
@@ -11568,6 +12517,74 @@
         "artist": "Trevor Hairsine",
         "imageUri": "https://cards.scryfall.io/normal/front/6/1/61c5d86e-1ce1-4386-b70f-73b24351d6ae.jpg?1783942707"
     }
+}
+
+// Witherscale Wurm
+{
+    "name": "Witherscale Wurm",
+    "manaCost": "{4}{G}{G}",
+    "typeLine": "Creature — Wurm",
+    "oracleText": "Whenever this creature blocks or becomes blocked by a creature, that creature gains wither until end of turn. (It deals damage to creatures in the form of -1/-1 counters.)\nWhenever this creature deals damage to an opponent, remove all -1/-1 counters from it.",
+    "creatureStats": {
+        "power": 9,
+        "toughness": 9
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Witherscale Wurm:1",
+                "trigger": {
+                    "type": "BlocksOrBecomesBlockedByEvent",
+                    "partnerFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ]
+                    }
+                },
+                "effect": {
+                    "type": "GrantKeyword",
+                    "keyword": "WITHER",
+                    "target": "TriggeringEntity"
+                },
+                "descriptionOverride": "Whenever this creature blocks or becomes blocked by a creature, that creature gains wither until end of turn."
+            },
+            {
+                "id": "Witherscale Wurm:2",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "EachOpponent"
+                    }
+                },
+                "effect": {
+                    "type": "RemoveAllCountersOfType",
+                    "counterType": "MINUS_ONE_MINUS_ONE",
+                    "target": "Self"
+                },
+                "descriptionOverride": "Whenever this creature deals damage to an opponent, remove all -1/-1 counters from it."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "134",
+        "rarity": "RARE",
+        "artist": "Thomas M. Baxa",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/1/5187fc71-e4d3-4071-9ea1-d4513f30c529.jpg?1783942738",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "Witherscale Wurm's second ability triggers when it deals any damage to an opponent, not just combat damage."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "Witherscale Wurm's first ability does *not* give Witherscale Wurm wither."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
 }
 
 // Woeleecher
