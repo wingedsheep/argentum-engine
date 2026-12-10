@@ -874,6 +874,7 @@ val engineSerializersModule = SerializersModule {
         subclass(FlippedCoinsThisTurnComponent::class)
         subclass(PermanentsSacrificedThisTurnComponent::class)
         subclass(RedNoncombatDamageDealtThisTurnComponent::class)
+        subclass(com.wingedsheep.engine.state.components.player.ProwlDamageTypesThisTurnComponent::class)
         subclass(DamageSourcesThisTurnComponent::class)
         subclass(PermanentEnteredFaceDownThisTurnComponent::class)
         subclass(TurnedPermanentFaceUpThisTurnComponent::class)

@@ -96,6 +96,7 @@ class CastFromZoneEnumerator(
         // doesn't reach them.
         enumerateDash(context, result)
         enumerateSurge(context, result)
+        enumerateProwl(context, result)
 
         // Avatar's Wrath: "your opponents can't cast spells from anywhere other than their hands."
         // Every path this enumerator offers is a non-hand cast (library top, exile, linked exile,
@@ -2589,6 +2590,35 @@ class CastFromZoneEnumerator(
             enumerateKeywordAlternativeCast(
                 context, result, cardId, cardComponent, cardDef, Zone.HAND,
                 surge.cost, emptyList(), AlternativeCostType.SURGE, "CastWithSurge", "Surge"
+            )
+        }
+    }
+
+    /**
+     * Enumerate prowl casts of hand cards (CR 702.76a) — offered only once a source the player
+     * controlled dealt combat damage to a player this turn while sharing a creature type with the
+     * card, so the "Prowl" button appears exactly when it is legal. Hand-only, like [enumerateSurge].
+     */
+    private fun enumerateProwl(
+        context: EnumerationContext,
+        result: MutableList<LegalAction>
+    ) {
+        if (context.cantPlayCardsFromHand) return
+        val dealt = context.state.getEntity(context.playerId)
+            ?.get<com.wingedsheep.engine.state.components.player.ProwlDamageTypesThisTurnComponent>()
+        if (dealt == null || dealt.creatureTypes.isEmpty()) return
+        val zones = com.wingedsheep.engine.handlers.actions.spell.CastZoneResolver(
+            context.cardRegistry, context.conditionEvaluator, context.legality
+        )
+        for (cardId in context.state.getHand(context.playerId)) {
+            val cardComponent = context.state.getEntity(cardId)?.get<CardComponent>() ?: continue
+            if (cardComponent.typeLine.isLand) continue
+            val cardDef = context.cardRegistry.getCard(cardComponent.cardDefinitionId) ?: continue
+            val prowl = cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Prowl>().firstOrNull() ?: continue
+            if (!zones.prowlEnabled(context.state, context.playerId, cardComponent)) continue
+            enumerateKeywordAlternativeCast(
+                context, result, cardId, cardComponent, cardDef, Zone.HAND,
+                prowl.cost, emptyList(), AlternativeCostType.PROWL, "CastWithProwl", "Prowl"
             )
         }
     }

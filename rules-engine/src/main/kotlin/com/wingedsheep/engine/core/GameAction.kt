@@ -330,6 +330,14 @@ enum class AlternativeCostType {
      */
     SURGE,
     /**
+     * Prowl ([com.wingedsheep.sdk.scripting.KeywordAbility.Prowl], CR 702.76) — offered from the
+     * hand (the same engine limit as [SURGE]), at the spell's normal timing, only once a source the
+     * caster controlled dealt combat damage to a player this turn while it shared a creature type
+     * with the spell. Pays the prowl mana instead of the mana cost; the spell (and the permanent it
+     * becomes) is stamped `ChoiceSlot.PROWL_CAST` for its "if its prowl cost was paid" riders.
+     */
+    PROWL,
+    /**
      * Blitz ([com.wingedsheep.sdk.scripting.KeywordAbility.Blitz], CR 702.152) — hand, or the
      * graveyard through `MayCastSelfFromZones(castUsing = Keyword.BLITZ)` (Tenacious Underdog). Pays
      * the blitz mana plus any bundled non-mana cost. The resulting permanent carries

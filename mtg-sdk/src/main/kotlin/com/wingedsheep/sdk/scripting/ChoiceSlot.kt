@@ -237,6 +237,16 @@ enum class ChoiceSlot {
     SURGE_CAST,
 
     /**
+     * Whether the spell's **prowl cost was paid** (CR 702.76a) — it was cast for its
+     * [Prowl][com.wingedsheep.sdk.scripting.KeywordAbility.Prowl] cost rather than its mana cost.
+     * Stamped by the engine from the alternative cost the spell was cast for, never declared by the
+     * player. Read back through [com.wingedsheep.sdk.dsl.Conditions.ProwlCostWasPaid] for the
+     * Morningtide "if its prowl cost was paid, …" riders (Latchkey Faerie, Morsel Theft), from the
+     * spell while it resolves and from the permanent a permanent spell becomes.
+     */
+    PROWL_CAST,
+
+    /**
      * Whether the spell was cast through its **own priced cast-from-zone permission** —
      * [com.wingedsheep.sdk.scripting.MayCastSelfFromZones.alternativeManaCost], "You may cast this
      * card from your graveyard by paying {W}{U}{B}{R}{G} rather than paying its mana cost" (CR 118.9).

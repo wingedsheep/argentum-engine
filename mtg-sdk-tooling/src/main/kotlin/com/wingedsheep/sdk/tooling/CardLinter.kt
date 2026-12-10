@@ -961,6 +961,8 @@ object CardLinter {
         // its alternative cost and stamps the slot on the permanent it becomes (see PermanentEntry),
         // read by Conditions.SurgeCostWasPaid.
         "Surge" to listOf("SURGE_CAST"),
+        // Prowl (CR 702.76a): the same shape as Surge, read by Conditions.ProwlCostWasPaid.
+        "Prowl" to listOf("PROWL_CAST"),
         // A card's own priced cast-from-zone permission answers "cast this way" from its
         // alternative cost (SELF_ZONE) and stamps the slot on the permanent (see PermanentEntry),
         // read by Conditions.SelfZoneCostWasPaid.

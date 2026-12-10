@@ -122,6 +122,7 @@ object CastProvenance {
         AlternativeCostType.WARP -> "warp"
         AlternativeCostType.DASH -> "dash"
         AlternativeCostType.SURGE -> "surge"
+        AlternativeCostType.PROWL -> "prowl"
         AlternativeCostType.BLITZ -> "blitz"
         AlternativeCostType.EVOKE -> "evoke"
         AlternativeCostType.BESTOW -> "bestow"

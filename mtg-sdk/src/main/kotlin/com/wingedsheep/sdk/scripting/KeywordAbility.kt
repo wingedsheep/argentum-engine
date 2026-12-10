@@ -946,6 +946,32 @@ sealed interface KeywordAbility {
     }
 
     // =========================================================================
+    // Prowl
+    // =========================================================================
+
+    /**
+     * Prowl with a mana cost (CR 702.76, Morningtide).
+     * "Prowl [cost]" — you may pay [cost] rather than this spell's mana cost if a player was dealt
+     * combat damage this turn by a source that, at the time it dealt that damage, was under your
+     * control and had any of this spell's creature types (CR 702.76a). It follows the ordinary
+     * alternative-cost rules (601.2b, 601.2f–h): normal timing, one alternative cost per cast.
+     *
+     * The spell's creature types are its own (a Kindred Rogue sorcery is a Rogue spell; a
+     * changeling spell has every creature type). The engine records the creature types of each
+     * source that deals combat damage to a player, as they were at that moment, on its controller.
+     * The linked "if its prowl cost was paid" riders read `Conditions.ProwlCostWasPaid`, stamped by
+     * the engine on the spell and the permanent it becomes.
+     *
+     * Not [Surge]: the same alternative-cost shape, but a different legality gate (combat damage
+     * by a shared creature type, not another spell cast) and its own rider slot.
+     */
+    @SerialName("Prowl")
+    @Serializable
+    data class Prowl(val cost: ManaCost) : KeywordAbility {
+        override val description: String = "Prowl $cost"
+    }
+
+    // =========================================================================
     // Surge
     // =========================================================================
 
@@ -1993,6 +2019,12 @@ sealed interface KeywordAbility {
          * "Surge {1}{R}".
          */
         fun surge(cost: String): KeywordAbility = Surge(ManaCost.parse(cost))
+
+        /**
+         * Create Prowl with a mana cost from a string (CR 702.76). E.g. `prowl("{2}{U}")` for
+         * "Prowl {2}{U}".
+         */
+        fun prowl(cost: String): KeywordAbility = Prowl(ManaCost.parse(cost))
 
         /**
          * Create Blitz from a mana cost string and an optional bundled non-mana cost (CR 702.152).
