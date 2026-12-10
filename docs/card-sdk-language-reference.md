@@ -1790,6 +1790,7 @@ serialized shape; the facade for each is:
 | `SecretChoiceEffect` | `Effects.SecretChoice(choice, participants, then)` / `Effects.SecretNumbers` |
 | `SetGroupCreatureSubtypesEffect` | `Effects.SetGroupCreatureSubtypes` |
 | `SetLifeTotalEffect` | `Effects.SetLifeTotal` |
+| `ReorderGraveyardEffect` | `Effects.ReorderGraveyard(target = Controller)` |
 | `ShuffleLibraryEffect` | `Effects.ShuffleLibrary` |
 | `SkipCombatPhasesEffect` | `Effects.SkipCombatPhases` |
 | `SkipUntapEffect` | `Effects.SkipUntap(target, permanents = Creature or Land, lockedAtResolution = false)` |
@@ -18602,6 +18603,13 @@ default to "you" so card authors don't need to pass it explicitly.
   separate.
   Replay setup records the rule; absent fields in old replays retain insertion-order behavior.
   New vocabulary awaits a separate Assay grammar band.
+- `Effects.ReorderGraveyard(target = Controller)` (`ReorderGraveyardEffect`) — "reorder your
+  graveyard as you choose" (Fossil Find): the player orders every card already in their graveyard,
+  through the same top-first ordering prompt (titled "Reorder Graveyard", last slot "BOTTOM OF
+  GRAVEYARD"). Nothing changes zones, so no card becomes a new object and no trigger fires; the
+  answer emits `GraveyardOrderedEvent`. Asked only where graveyard order is tracked (above) and the
+  graveyard holds two or more cards that aren't all copies of one card — any other answer leaves an
+  indistinguishable graveyard, so it resolves silently. The instructions after it run once answered.
 - `CardsInGraveyardMatchingAtLeast(count, filter)` — "there are `count` or more cards matching `filter`
   in your graveyard" (`Compare(Count(Player.You, Zone.GRAVEYARD, filter), GTE, count)`). The general
   form behind `CreatureCardsInGraveyardAtLeast(count)`; use for "N or more <kind> cards", e.g. Ran and

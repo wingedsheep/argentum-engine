@@ -1,0 +1,1 @@
+- #5141 The draft heuristic now prices pipelines that return cards from your own graveyard with no target naming them (Fossil Find's random regrowth) as recursion instead of zero

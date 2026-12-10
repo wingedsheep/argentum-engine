@@ -31,6 +31,30 @@ data class ShuffleLibraryEffect(
 }
 
 /**
+ * A player reorders their graveyard as they choose — "then reorder your graveyard as you choose"
+ * (Fossil Find). The cards stay put (no zone change, no new objects); only their order changes.
+ *
+ * Graveyard order is something the game tracks only when a card in it reads that order (Nether
+ * Shadow, see `CardDefinition.readsGraveyardOrder`), so the engine asks for the new order only then,
+ * and only when the graveyard holds two or more cards that aren't all copies of one card — every
+ * other answer leaves an indistinguishable graveyard.
+ *
+ * Closest neighbours: [ShuffleLibraryEffect] (reorders a zone in place, but at random) and
+ * `MoveCollectionEffect` with `CardOrder.ControllerChooses` (chooses the order of cards *arriving*
+ * in a zone, which would make every card a new object here).
+ */
+@SerialName("ReorderGraveyard")
+@Serializable
+data class ReorderGraveyardEffect(
+    val target: EffectTarget = EffectTarget.Controller
+) : Effect {
+    override val description: String = when (target) {
+        EffectTarget.Controller -> "Reorder your graveyard as you choose"
+        else -> "${target.description.replaceFirstChar { it.uppercase() }} reorders their graveyard as they choose"
+    }
+}
+
+/**
  * Emit a `ScriedEvent` after a scry pipeline finishes resolving. Appended internally
  * by [com.wingedsheep.sdk.dsl.LibraryPatterns.scry] so that "Whenever you scry"
  * triggers (`Triggers.you.scries()`) fire exactly once
