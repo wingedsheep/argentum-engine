@@ -494,7 +494,7 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
   SHM: {
     tagline: 'Allied-colour hybrid everywhere and -1/-1 counters on everything: draft an allied pair, wither your opponent\'s blockers and let persist creatures die twice.',
     setting: 'Shadowmoor, the darkened mirror of Lorwyn, where kithkin, merrows, boggarts and elves turned grim under an endless twilight.',
-    gameplay: 'Hybrid cards fit either colour of their pair, so most decks settle into one allied pair or go nearly mono-coloured to switch on Lieges, Mentors and cards that count a colour\'s mana symbols. -1/-1 counters are the currency: wither creatures leave permanent damage on blockers, persist creatures like Kitchen Finks and Murderous Redcap come back once, and cards like Woeleecher and the Cohorts reward a crowded board. The untap symbol gives tapped creatures a second job. Games are grindy midrange affairs decided by who wins the counter war and the air.',
+    gameplay: 'Hybrid cards fit either colour of their pair, so most decks settle into one allied pair and lean on its colour payoffs: Lieges pump both colours of a pair, Cohorts grow beside another creature of their colour, and cards like Din of the Fireherd count the permanents of a colour you control. -1/-1 counters are the currency: wither creatures leave permanent damage on blockers, persist creatures like Kitchen Finks and Murderous Redcap come back once, and Woeleecher strips counters off to gain life. The untap symbol gives tapped creatures a second job. Games are grindy midrange affairs decided by who wins the counter war and the air.',
     tips: [
       'Pick an allied pair early: hybrid cards keep your options open inside the pair, and the Witch signposts reward it.',
       'Persist creatures are worth two cards; trade them away freely, but watch for -1/-1 counters that switch persist off.',
@@ -508,7 +508,7 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Wither', inPlay: 'Damage to creatures comes as -1/-1 counters, so blockers stay shrunk after combat.' },
       { name: 'Persist', inPlay: 'A creature without a -1/-1 counter returns with one when it dies, so it takes two answers to remove.' },
       { name: 'Untap symbol', inPlay: '{Q} abilities cost untapping the creature, so they work only when it\'s tapped, often after attacking.' },
-      { name: 'Colour count', inPlay: 'Lieges, Mentors and cards that count a colour\'s mana symbols reward decks that lean hard into one or two colours.' },
+      { name: 'Colour payoffs', inPlay: 'Lieges, Cohorts and cards that count the permanents of a colour you control reward decks that lean hard into one allied pair.' },
     ],
   },
   EVE: {

@@ -323,9 +323,9 @@ object SetArchetypes {
                 Archetype("Black-Red Wither", listOf(Color.BLACK, Color.RED),
                     "Wither creatures like Kulrath Knight leave -1/-1 counters on everything they fight, Murderous Redcap shoots twice thanks to persist, Ashenmoor Gouger hits for four on turn three, and Spiteflame Witch makes each player lose life to close the game. An aggressive removal-heavy deck that wins the counter war."),
                 Archetype("Red-Green Aggro", listOf(Color.RED, Color.GREEN),
-                    "Boggart Ram-Gang hastes in with wither, Tattermunge Maniac attacks from turn one, Tattermunge Witch hands blocked attackers trample, and Firespout sweeps whichever side of the board you are not on. A fast beatdown deck that pushes damage through every block."),
+                    "Boggart Ram-Gang hastes in with wither, Tattermunge Maniac attacks from turn one, Tattermunge Witch hands blocked attackers trample, and Firespout sweeps the ground or the air depending on the mana you spend. A fast beatdown deck that pushes damage through every block."),
                 Archetype("Green-White Persist", listOf(Color.GREEN, Color.WHITE),
-                    "Kitchen Finks gains life twice, Wilt-Leaf Cavaliers hold the ground, Seedcradle Witch pumps and untaps an attacker, Mercy Killing turns the opponent's best creature into your tokens, and Reknit regenerates whatever matters. A sturdy midrange deck that trades well and never runs out of bodies."),
+                    "Kitchen Finks gains life twice, Wilt-Leaf Cavaliers hold the ground, Seedcradle Witch pumps and untaps an attacker, Mercy Killing trades the opponent's best creature for a handful of 1/1 Elves, and Reknit regenerates whatever matters. A sturdy midrange deck that trades well and never runs out of bodies."),
             )
         ),
         "EVE" to SetSynergies(

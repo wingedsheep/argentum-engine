@@ -36,7 +36,7 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
     setCode: 'SHM',
     title: 'Shadowmoor is complete',
     body:
-      "Lorwyn's dark mirror: allied-colour hybrid cards fit either half of a pair, -1/-1 counters run the board as wither creatures maim blockers and persist creatures come back for a second life, and the untap symbol rewards creatures that sit tapped. Mono-coloured decks stack Lieges, Mentors and colour-count cards, while the Witch signposts guide each allied pair.",
+      "Lorwyn's dark mirror: allied-colour hybrid cards fit either half of a pair, -1/-1 counters run the board as wither creatures maim blockers and persist creatures come back for a second life, and the untap symbol rewards creatures that sit tapped. Lieges, Cohorts and the Witch signposts reward a deck that commits to one allied pair.",
     tryIf: 'two-colour decks, sticky creatures and fighting over -1/-1 counters',
   },
   {
