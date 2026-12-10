@@ -101,6 +101,10 @@ class IlluminatedFolioScenarioTest : ScenarioTestBase() {
                 val decision = game.getPendingDecision()
                 decision.shouldBeInstanceOf<SelectCardsDecision>()
                 decision.options shouldContainExactlyInAnyOrder listOf(wolf, lions, growth)
+                withClue("one selection group per color; the Watchwolf sits in both") {
+                    decision.selectionGroups!!.map { it.toSet() } shouldContainExactlyInAnyOrder
+                        listOf(setOf(wolf, growth), setOf(wolf, lions))
+                }
 
                 withClue("a white card and a green card share no color") {
                     game.selectCards(listOf(lions, growth)).error shouldNotBe null
