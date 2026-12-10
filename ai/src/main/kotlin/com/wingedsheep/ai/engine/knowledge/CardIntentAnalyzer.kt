@@ -784,6 +784,11 @@ object CardIntentAnalyzer {
         if (DamageShields.reads(replacement) || LossShields.reads(replacement)) add(IntentTag.PROTECTION)
         if (DiscardShields.reads(replacement)) add(IntentTag.DISCARD_SHIELD)
         if (PreventionLocks.reads(replacement)) add(IntentTag.PREVENTION_LOCK)
+        // "If you would draw a card, draw two cards instead" (Thought Reflection, Vnwxt): every
+        // draw of ours becomes more cards — a standing draw engine.
+        if (replacement is ReplaceDrawWith && (replacement.appliesTo as? EventPattern.DrawEvent)?.player == Player.You &&
+            EffectWalker.leaves(replacement.replacementEffect).any { (drawsOf(it) ?: 0) > 1 }
+        ) add(IntentTag.DRAW)
         if (LifeGainLocks.reads(replacement)) {
             add(IntentTag.LIFEGAIN_LOCK)
             if (replacement is ReplaceLifeGainWith) EffectWalker.leaves(replacement.replacementEffect).forEach { addAll(tagsOf(it)) }
@@ -5206,6 +5211,11 @@ object CardIntentAnalyzer {
         // any color" (Fertile Ground, Verdant Haven, Wild Growth): the Aura's polarity names our own
         // land, so every tap of it makes extra mana — [IntentTag.RAMP], as the global bonus above.
         is com.wingedsheep.sdk.scripting.AdditionalManaOnTap -> setOf(IntentTag.RAMP)
+        // "If you tap a permanent for mana, it produces twice as much of that mana instead" (Mana
+        // Reflection, Nyxbloom Ancient): every tap of ours makes more — a mana engine, as above.
+        is com.wingedsheep.sdk.scripting.MultiplyManaOnSourceTap ->
+            if (static.sourceFilter.controllerPredicate == ControllerPredicate.ControlledByOpponent) emptySet()
+            else setOf(IntentTag.RAMP)
         // "Enchanted creature has 'Whenever this creature deals combat damage to a player, you may
         // draw a card'" (Sixth Sense): a trigger handed to the host for good that serves whoever
         // controls it is that creature's own ability from then on — read as if printed, as the
