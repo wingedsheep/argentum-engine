@@ -203,7 +203,8 @@ class ProjectedState(
     /**
      * Colors set on **non-battlefield** objects by a `SetColors` static's off-battlefield reach —
      * Mycosynth Lattice's "All cards that aren't on the battlefield, spells, and permanents are
-     * colorless". In layer order; empty for virtually every game state. Read lazily per object, so
+     * colorless" — and added by a `GrantChosenColor` one (Painter's Servant), as additive rules. In
+     * layer order; empty for virtually every game state. Read lazily per object, so
      * a spell mid-resolution (popped off the stack list, still a spell) is reached too.
      */
     val offBattlefieldColorRules: List<OffBattlefieldColorRule> = emptyList()
@@ -254,7 +255,8 @@ class ProjectedState(
 
     /**
      * The colors a spell printed with [printed] has as [casterId] casts it: [printed], unless an
-     * off-battlefield `SetColors` reaching that player's spells sets them (Mycosynth Lattice). For
+     * off-battlefield `SetColors` reaching that player's spells sets them (Mycosynth Lattice) or a
+     * `GrantChosenColor` adds to them (Painter's Servant). For
      * callers that judge a spell from its definition before or while it is cast; [entityId] is the
      * card being cast, needed only by a rule whose reach is filtered.
      */
