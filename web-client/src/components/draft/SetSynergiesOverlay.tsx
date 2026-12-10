@@ -646,6 +646,42 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  SHM: {
+    setCode: 'SHM',
+    setName: 'Shadowmoor',
+    archetypes: [
+      {
+        name: 'White-Blue Fliers',
+        colors: ['W', 'U'],
+        keyCard: 'Mistmeadow Witch',
+        description: 'Plumeveil and Glamer Spinners flash in as fliers, Puresight Merrow and the untap-symbol creatures turn tapped bodies into value, Mistmeadow Witch blinks blockers out of the way, and Thoughtweft Gambit taps the opposing team for a final swing. A tempo deck that wins in the air.',
+      },
+      {
+        name: 'Blue-Black Evasion',
+        colors: ['U', 'B'],
+        keyCard: 'Inkfathom Witch',
+        description: 'Inkfathom Infiltrator can\'t be blocked, Wasp Lancer flies, and Inkfathom Witch makes every unblocked creature a 4/1, while Merrow Grimeblotter blunts attackers and River\'s Grasp bounces a blocker and strips a card. A slippery deck that chips in damage nothing can block.',
+      },
+      {
+        name: 'Black-Red Wither',
+        colors: ['B', 'R'],
+        keyCard: 'Spiteflame Witch',
+        description: 'Wither creatures like Kulrath Knight leave -1/-1 counters on everything they fight, Murderous Redcap shoots twice thanks to persist, Ashenmoor Gouger hits for four on turn three, and Spiteflame Witch makes each player lose life to close the game. An aggressive removal-heavy deck that wins the counter war.',
+      },
+      {
+        name: 'Red-Green Aggro',
+        colors: ['R', 'G'],
+        keyCard: 'Tattermunge Witch',
+        description: 'Boggart Ram-Gang hastes in with wither, Tattermunge Maniac attacks from turn one, Tattermunge Witch hands blocked attackers trample, and Firespout sweeps the ground or the air depending on the mana you spend. A fast beatdown deck that pushes damage through every block.',
+      },
+      {
+        name: 'Green-White Persist',
+        colors: ['G', 'W'],
+        keyCard: 'Seedcradle Witch',
+        description: 'Kitchen Finks gains life twice, Wilt-Leaf Cavaliers hold the ground, Seedcradle Witch pumps and untaps an attacker, Mercy Killing trades the opponent\'s best creature for a handful of 1/1 Elves, and Reknit regenerates whatever matters. A sturdy midrange deck that trades well and never runs out of bodies.',
+      },
+    ],
+  },
   EVE: {
     setCode: 'EVE',
     setName: 'Eventide',

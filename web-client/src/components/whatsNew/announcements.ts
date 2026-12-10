@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-shm',
+    date: '2026-12-10',
+    kind: 'set',
+    setCode: 'SHM',
+    title: 'Shadowmoor is complete',
+    body:
+      "Lorwyn's dark mirror: allied-colour hybrid cards fit either half of a pair, -1/-1 counters run the board as wither creatures maim blockers and persist creatures come back for a second life, and the untap symbol rewards creatures that sit tapped. Lieges, Cohorts and the Witch signposts reward a deck that commits to one allied pair.",
+    tryIf: 'two-colour decks, sticky creatures and fighting over -1/-1 counters',
+  },
+  {
     id: 'set-eve',
     date: '2026-12-09',
     kind: 'set',

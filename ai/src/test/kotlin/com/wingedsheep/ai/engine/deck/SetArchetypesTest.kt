@@ -807,6 +807,20 @@ class SetArchetypesTest : StringSpec({
         synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
     }
 
+    "Shadowmoor exposes one archetype per allied colour pair" {
+        val synergies = SetArchetypes.getForSet("SHM")!!
+
+        synergies.setName shouldBe "Shadowmoor"
+        synergies.archetypes.associate { it.name to it.colors.toSet() } shouldBe mapOf(
+            "White-Blue Fliers" to setOf(Color.WHITE, Color.BLUE),
+            "Blue-Black Evasion" to setOf(Color.BLUE, Color.BLACK),
+            "Black-Red Wither" to setOf(Color.BLACK, Color.RED),
+            "Red-Green Aggro" to setOf(Color.RED, Color.GREEN),
+            "Green-White Persist" to setOf(Color.GREEN, Color.WHITE),
+        )
+        synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
+    }
+
     "Eventide exposes one archetype per enemy colour pair" {
         val synergies = SetArchetypes.getForSet("EVE")!!
 
