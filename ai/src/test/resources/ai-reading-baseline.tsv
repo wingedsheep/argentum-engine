@@ -4156,6 +4156,7 @@ Cowabunga!
 Cower in Fear
 Cowl Prowler
 Crab Umbra
+Crabapple Cohort
 Crabomination
 Crack Open
 Crackdown Construct
@@ -5143,7 +5144,7 @@ Devil's Play
 Devilish Valet
 Devils' Playground
 Devilthorn Fox
-Devious Cover-Up	polarity: CounterEffect; polarity: MoveToZoneEffect; polarity: Pipeline(?→?)
+Devious Cover-Up
 Devkarin Dissident
 Devoted Crop-Mate
 Devoted Druid
@@ -5622,6 +5623,7 @@ Drake-Skull Cameo
 Drakewing Krasis
 Drakuseth, Maw of Flames
 Dramatic Accusation
+Dramatic Entrance
 Dramatic Finale
 Dramatic Rescue
 Dramatic Reversal
@@ -6550,7 +6552,7 @@ Esquire of the King
 Essence Anchor
 Essence Backlash
 Essence Burn
-Essence Capture	polarity: AddCountersEffect; polarity: CounterEffect
+Essence Capture
 Essence Channeler
 Essence Depleter
 Essence Drain
@@ -8447,6 +8449,7 @@ Gloomhunter
 Gloomlake Verge
 Gloomshrieker
 Gloomwidow
+Gloomwidow's Feast
 Glorfindel, Dauntless Rescuer
 Glorifier of Dusk
 Glorifier of Suffering
@@ -10704,6 +10707,7 @@ Isildur's Fateful Strike
 Island Fish Jasconius
 Island Sanctuary
 Island of Wak-Wak
+Isleback Spawn
 Isochron Scepter
 Isolate
 Isolated Chapel
@@ -11343,6 +11347,7 @@ Kinnan, Bonder Prodigy
 Kinsbaile Aspirant
 Kinsbaile Balloonist
 Kinsbaile Skirmisher
+Kinscaer Harpoonist
 Kinscaer Sentry
 Kinzu of the Bleak Coven
 Kiora Bests the Sea God
@@ -11411,6 +11416,7 @@ Klaw, Sonic Subjugator
 Klingon Strike Force
 Klothys's Design	intent: ForEach>ModifyStatsEffect; intent: StoreNumberEffect
 Klothys, God of Destiny
+Knacksaw Clique
 Knife
 Knight Errant
 Knight Exemplar
@@ -11831,6 +11837,7 @@ Lecturing Scornmage
 Ledev Champion
 Ledev Guardian
 Ledger Shredder
+Leech Bonder
 Leech Collector
 Leech Fanatic
 Leech Gauntlet
@@ -12255,7 +12262,7 @@ Lost Soul
 Lost in Space
 Lost in a Labyrinth
 Lost in the Maze
-Lost in the Mist	polarity: CounterEffect; polarity: MoveToZoneEffect
+Lost in the Mist
 Lost in the Woods
 Lost to Legend
 Lothlórien Lookout
@@ -12585,6 +12592,7 @@ Mana Leak
 Mana Matrix
 Mana Maze
 Mana Prism
+Mana Reflection
 Mana Sculpt
 Mana Seism
 Mana Short	polarity: LoseUnspentManaEffect
@@ -15660,6 +15668,7 @@ Prismatic Lens
 Prismatic Undercurrents
 Prismatic Vista
 Prismite
+Prismwake Merrow
 Prison Barricade
 Prison Break
 Prison Realm
@@ -15808,6 +15817,7 @@ Public Enemy	polarity: Aura>DrawCardsEffect; polarity: Aura>MustAttack
 Public Execution
 Public Thoroughfare
 Puca's Eye
+Puca's Mischief
 Pugnacious Hammerskull
 Pugnacious Pugilist
 Pull Through the Weft
@@ -15858,6 +15868,7 @@ Pursued Whale
 Pursuit of Flight
 Push // Pull
 Push the Limit
+Put Away
 Putrefax
 Putrefy
 Putrid Goblin
@@ -15973,7 +15984,7 @@ Quest for the Nihil Stone
 Questing Beast
 Questing Druid
 Queza, Augur of Agonies
-Quick Draw	polarity: ForEachEffect
+Quick Draw
 Quick Sliver
 Quick Study
 Quick-Draw Dagger
@@ -16055,7 +16066,7 @@ Radiant's Judgment
 Radiating Lightning
 Radical Idea
 Radioactive Spider
-Radjan Spirit	polarity: RemoveKeywordEffect
+Radjan Spirit
 Radstorm
 Raff Capashen, Ship's Mage
 Raff, Weatherlight Stalwart
@@ -16408,7 +16419,7 @@ Reaping Willow
 Reaping the Graves
 Rearing Embermare
 Reason // Believe
-Reasonable Doubt	polarity: CounterEffect; polarity: SuspectEffect
+Reasonable Doubt	polarity: SuspectEffect
 Reassembling Skeleton
 Reave Soul
 Reaver Ambush
@@ -16666,7 +16677,7 @@ Reptilian Recruiter
 Reptilian Reflection
 Repudiate // Replicate
 Repulse
-Repulsive Mutation	polarity: AddDynamicCountersEffect; polarity: CounterEffect
+Repulsive Mutation
 Repulsor Blast
 Repurposed Enforcer
 Repurposing Bay
@@ -17730,7 +17741,7 @@ Scarred Puma
 Scarred Vinebreeder
 Scarwood Bandits
 Scarwood Goblins
-Scarwood Hag	polarity: RemoveKeywordEffect
+Scarwood Hag
 Scarwood Treefolk
 Scathe Zombies
 Scathing Shadelock
@@ -18774,6 +18785,7 @@ Sinister Starfish
 Sink into Stupor
 Sinkhole
 Sinkhole Surveyor
+Sinking Feeling
 Sins of the Past	intent: GrantFreeCastTargetFromExileEffect; polarity: GrantFreeCastTargetFromExileEffect
 Sinuous Benthisaur
 Sinuous Striker
@@ -19182,7 +19194,7 @@ Soilshaper
 Sokenzan Bruiser
 Sokenzan Smelter
 Sokenzan, Crucible of Defiance	timing: ForEach>GrantKeywordEffect
-Sokka's Haiku	polarity: CounterEffect; polarity: DrawCardsEffect; polarity: Pipeline(TopOfLibrary→graveyard); polarity: TapUntapEffect
+Sokka's Haiku
 Sokka, Bold Boomeranger
 Sokka, Lateral Strategist
 Sokka, Tenacious Tactician
@@ -19463,6 +19475,7 @@ Spell Snare
 Spell Snip
 Spell Stutter
 Spell Swindle
+Spell Syphon
 Spellbook
 Spellbook Seeker
 Spellbook Vendor
@@ -21451,6 +21464,7 @@ Thought Harvester
 Thought Hemorrhage
 Thought Monitor
 Thought Prison
+Thought Reflection
 Thought Scour
 Thought Shucker
 Thought Vessel
@@ -21980,7 +21994,7 @@ Transplant Theorist
 Transporter Malfunction
 Transpose
 Trap Digger	intent: AddCountersEffect; polarity: AddCountersEffect
-Trap Essence	polarity: AddCountersEffect; polarity: CounterEffect
+Trap Essence
 Trapfinder's Trick
 Trapjaw Kelpie
 Trapjaw Tyrant
@@ -22589,7 +22603,7 @@ Urban Evolution
 Urban Retreat
 Urban Utopia
 Urbis Protector
-Urborg	polarity: RemoveKeywordEffect
+Urborg
 Urborg Drake
 Urborg Emissary
 Urborg Lhurgoyf
@@ -23714,6 +23728,7 @@ Whelming Wave
 When We Were Young
 Where Ancients Tread
 Whims of the Fates
+Whimwader
 Whip Sergeant
 Whip Silk
 Whip of Erebos
