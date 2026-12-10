@@ -464,6 +464,11 @@ data class ExileSpellsOnStackEffect(
  *   effect source's opponents; if false, counter every matching object on the stack
  * @property storeCountAs Optional pipeline variable name to store the countered entity
  *   IDs under (for downstream `VariableReference("<name>_count")` usage)
+ * @property filter Narrows the stack objects countered to those matching it, read at
+ *   resolution — "counter all spells with those names" (Grimoire Thief) is
+ *   `filter = TargetFilter.SpellOnStack.sharingNameWithLinkedExile()`. Same axis as
+ *   [CounterEffect.filter] on the unless-pays `EachOnStack` shape. `null` counters every object
+ *   of the selected kinds.
  */
 @SerialName("CounterAllOnStack")
 @Serializable
@@ -471,7 +476,8 @@ data class CounterAllOnStackEffect(
     val spells: Boolean = true,
     val abilities: Boolean = true,
     val opponentsOnly: Boolean = true,
-    val storeCountAs: String? = null
+    val storeCountAs: String? = null,
+    val filter: TargetFilter? = null
 ) : Effect {
     override val description: String = buildString {
         append("Counter all ")
@@ -480,6 +486,7 @@ data class CounterAllOnStackEffect(
             if (abilities) add("abilities")
         }
         append(parts.joinToString(" and "))
+        if (filter != null) append(" matching ${filter.description}")
         if (opponentsOnly) append(" your opponents control")
     }
 }

@@ -1433,6 +1433,8 @@ class PredicateEvaluator(
                     .flatMap { splitCardNames(it) }
                     .toSet()
                 if (exiledNames.isEmpty()) return false
+                // A face-down spell or permanent has no name (CR 708.2a), so it shares none.
+                if (container.has<FaceDownComponent>() || container.get<SpellOnStackComponent>()?.castFaceDown == true) return false
                 val entityName = projected.getName(entityId)?.takeIf { it.isNotBlank() } ?: card.name
                 entityName.isNotBlank() && splitCardNames(entityName).any { it in exiledNames }
             }

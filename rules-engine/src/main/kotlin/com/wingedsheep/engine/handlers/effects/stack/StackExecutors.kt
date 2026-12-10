@@ -22,7 +22,7 @@ class StackExecutors(
         CounterEffectExecutor(amountEvaluator, cardRegistry, counterer),
         ExileTargetSpellExecutor(counterer),
         ExileSpellsOnStackExecutor(counterer),
-        CounterAllOnStackExecutor(counterer),
+        CounterAllOnStackExecutor(counterer, zones.predicateEvaluator),
         WardCounterEffectExecutor(zones, cardRegistry, counterer),
         ChangeSpellTargetExecutor(targetFinder = targetFinder),
         ChangeTargetExecutor(targetFinder = targetFinder, predicateEvaluator = zones.predicateEvaluator),
