@@ -681,11 +681,12 @@ internal object ExpiringGrantWindow {
         fightMustBeOn: Boolean,
     ): Boolean {
         val levers = effects.singleOrNull()?.let(::cantripLevers) ?: return false
-        // Aimed only at our own creatures (their board is empty, so ours are the only targets):
-        // the levers have no window on any turn, and holding would never cycle the card.
+        // A debuff aimed only at our own creatures (their board is empty, so ours are the only
+        // targets): the levers have no window on any turn, and holding would never cycle the card.
+        // A keyword grant aims at ours by design, and [canStillFight] judges it there.
         val projected = state.projectedState
         val aimed = targets.mapNotNull { (it as? ChosenTarget.Permanent)?.entityId }
-        if (aimed.isNotEmpty() && aimed.all { projected.getController(it) == playerId }) return false
+        if (!isKeywordGrantLever(levers) && aimed.isNotEmpty() && aimed.all { projected.getController(it) == playerId }) return false
         return nothingCanSpend(
             state, playerId, levers,
             sourceId = null,
@@ -718,11 +719,20 @@ internal object ExpiringGrantWindow {
         if (riders.any { it is DrawCardsEffect && it.target != EffectTarget.Controller }) return null
         val lever = levers.singleOrNull() ?: CompositeEffect(levers)
         val payoffs = expiringPayoffs(lever, readShrinks = true) ?: return null
-        // A grant is read here only as the lure's rider (Academic Dispute's reach): a keyword grant
-        // of its own is a combat trick's question, not this one.
-        if (payoffs.none { it.kind in SHRINK_KINDS }) return null
+        // A grant is read here as the lure's rider (Academic Dispute's reach), or as the whole lever
+        // when every payoff is a combat keyword for this turn's fight — "target creature gains fear
+        // until end of turn. Draw a card." (Aphotic Wisps), "… gains deathtouch …" (Bladebrand). A
+        // stat pump beside a draw stays the combat trick's question ([HoldPolicy]).
+        if (payoffs.none { it.kind in SHRINK_KINDS } && !isKeywordGrantLever(payoffs)) return null
         return lever
     }
+
+    /** Whether every payoff of [levers] is a non-haste keyword granted to a creature for the turn. */
+    private fun isKeywordGrantLever(levers: Effect): Boolean =
+        expiringPayoffs(levers, readShrinks = true)?.let(::isKeywordGrantLever) == true
+
+    private fun isKeywordGrantLever(payoffs: List<Payoff>): Boolean =
+        payoffs.isNotEmpty() && payoffs.all { it.kind == PayoffKind.CREATURE && it.keyword != null && it.keyword != HASTE }
 
     /** Whether [levers] carry a keyword grant beside the lure or shrink it rides on. */
     private fun readsLeverGrants(levers: Effect): Boolean =
@@ -1829,6 +1839,12 @@ internal object ExpiringGrantWindow {
                 leaf is SetCreatureSubtypesEffect && leaf.duration == Duration.EndOfTurn && leaf.target == EffectTarget.Self ->
                     watchRiders += leaf.target
                 leaf is ChangeColorEffect && leaf.duration == Duration.EndOfTurn && leaf.target in neutralized ->
+                    watchRiders += leaf.target
+                // "Target creature becomes black and gains fear until end of turn" (Aphotic Wisps): the
+                // colour is gone at cleanup with the keyword beside it on the same creature, and buys
+                // nothing a held card would not — it rides on that grant, timed as the grant is.
+                leaf is ChangeColorEffect && leaf.duration == Duration.EndOfTurn && leaf.target != EffectTarget.Self &&
+                    leaves.any { it is GrantKeywordEffect && it.duration == Duration.EndOfTurn && it.target == leaf.target } ->
                     watchRiders += leaf.target
                 // "Until end of turn, this land becomes a 2/1": a body that fights this turn or not at all.
                 leaf is BecomeCreatureEffect && leaf.duration == Duration.EndOfTurn ->

@@ -52,7 +52,7 @@
 - [ ] Distant Melody
 - [ ] Dragonskull Summit
 - [ ] Dread Tiller
-- [ ] Dusk Urchins
+- [x] Dusk Urchins
 - [ ] Elemental Spectacle
 - [ ] Endurance
 - [ ] Eventide's Shadow
@@ -119,7 +119,7 @@
 - [ ] Persist
 - [ ] Primal Beyond
 - [ ] Puca's Covenant
-- [ ] Puppeteer Clique
+- [x] Puppeteer Clique
 - [ ] Putrefy
 - [ ] Raging Ravine
 - [ ] Rain-Slicked Copse

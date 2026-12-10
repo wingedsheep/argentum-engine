@@ -23,7 +23,8 @@ import io.kotest.matchers.shouldNotBe
  * The draw always buys something, so the whole-spell floor never judged these, and the end-step
  * reward for cantrips paid the AI to cast Stun at the opponent's end step, where the can't-block
  * keeps nothing out of any block. Cast on our turn before blocks, the same Stun draws the same card
- * and keeps a blocker home.
+ * and keeps a blocker home. A combat keyword granted beside the draw (Aphotic Wisps' fear, Bladebrand's
+ * deathtouch, Charge Through's trample) is the same lever: spent only in a fight this turn.
  */
 class CantripLeverTimingAiTest : ScenarioTestBase() {
 
@@ -90,8 +91,23 @@ class CantripLeverTimingAiTest : ScenarioTestBase() {
             }
         }
 
-        test("the audit reads the levers' timing on all three spells") {
-            for (name in listOf("Stun", "Timely Interference", "Academic Dispute")) {
+        test("Aphotic Wisps' fear waits for our attack; a cantrip at their end step throws it away") {
+            fun TestGame.wispsVerdict(): TimingVerdict {
+                val wisps = state.getZone(player1Id, Zone.HAND).first { state.getEntity(it)?.get<CardComponent>()?.name == "Aphotic Wisps" }
+                val cast = CastSpell(player1Id, wisps, targets = listOf(ChosenTarget.Permanent(findPermanent("Hill Giant")!!)))
+                return HoldPolicy(intents, refuseWastedPayoffs = true).verdictFor(state, player1Id, "Aphotic Wisps", cast = cast)
+            }
+            withClue("their end step: the Giant fights nothing before cleanup, so the fear is wasted") {
+                position("Aphotic Wisps", activePlayer = 2, step = Step.END).wispsVerdict() shouldBe TimingVerdict.NoWindow
+            }
+            withClue("our precombat main: the Giant can still attack past the green Bears") {
+                position("Aphotic Wisps", activePlayer = 1, step = Step.PRECOMBAT_MAIN).wispsVerdict() shouldNotBe
+                    TimingVerdict.NoWindow
+            }
+        }
+
+        test("the audit reads the levers' timing on the cantrip levers and keyword-grant cantrips") {
+            for (name in listOf("Stun", "Timely Interference", "Academic Dispute", "Aphotic Wisps", "Bladebrand")) {
                 val reading = AiReadingAudit.read(cardRegistry.requireCard(name))
                 withClue("$name: $reading") { reading.flags.none { it.key.startsWith("timing") } shouldBe true }
             }
