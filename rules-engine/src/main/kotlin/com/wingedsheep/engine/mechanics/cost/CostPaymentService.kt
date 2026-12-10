@@ -891,7 +891,9 @@ class CostPaymentService(private val services: EngineServices) {
                     // CR 118.3 — the top N cards have to be there to be exiled.
                     is CostAtom.ExileTopOfLibrary ->
                         state.getZone(ZoneKey(payerId, Zone.LIBRARY)).size >= atom.count
-                    is CostAtom.RevealFromHand -> domain(state, payerId, c, sourceId, predicateEvaluator = predicateEvaluator).size >= atom.count
+                    // A shared-color reveal is wired for activated-ability costs only (see CostAtom.RevealFromHand.sharedColor).
+                    is CostAtom.RevealFromHand -> !atom.sharedColor &&
+                        domain(state, payerId, c, sourceId, predicateEvaluator = predicateEvaluator).size >= atom.count
                     is CostAtom.PutFromHandOnTopOfLibrary -> domain(state, payerId, c, sourceId, predicateEvaluator = predicateEvaluator).size >= atom.count
                     is CostAtom.Sacrifice -> {
                         // Paid as part of casting or activating (not while something resolves), the

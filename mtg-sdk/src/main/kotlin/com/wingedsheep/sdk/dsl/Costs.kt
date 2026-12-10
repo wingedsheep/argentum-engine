@@ -185,6 +185,18 @@ object Costs {
         filter: GameObjectFilter = GameObjectFilter.Any
     ): AbilityCost = AbilityCost.Atom(CostAtom.PutFromHandOnTopOfLibrary(count, filter))
 
+    /**
+     * Reveal [count] cards matching [filter] from your hand as an activation cost; the cards stay
+     * in hand (CR 701.20b). [sharedColor] for "… that share a color" — Illuminated Folio's
+     * "{1}, {T}, Reveal two cards from your hand that share a color: Draw a card." The player
+     * always chooses which cards to reveal (it's information), unless their hand is exactly [count].
+     */
+    fun RevealFromHand(
+        count: Int = 1,
+        filter: GameObjectFilter = GameObjectFilter.Any,
+        sharedColor: Boolean = false
+    ): AbilityCost = AbilityCost.Atom(CostAtom.RevealFromHand(filter, count, sharedColor))
+
     // =========================================================================
     // Mill Costs
     // =========================================================================

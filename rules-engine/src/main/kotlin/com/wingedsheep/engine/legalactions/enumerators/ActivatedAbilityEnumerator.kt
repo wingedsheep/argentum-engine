@@ -11,6 +11,7 @@ import com.wingedsheep.engine.handlers.effects.AnnouncedDivision
 import com.wingedsheep.engine.handlers.effects.combat.eligibleLeavingAmountSources
 import com.wingedsheep.engine.mechanics.cost.SharedCreatureTypeTapCost
 import com.wingedsheep.engine.mechanics.cost.SameNameDiscardCost
+import com.wingedsheep.engine.mechanics.cost.SharedColorRevealCost
 import com.wingedsheep.engine.handlers.TargetingSourceType
 import com.wingedsheep.engine.handlers.costs.CostAtomAmounts
 import com.wingedsheep.engine.mechanics.cost.PlayerCounterPayment
@@ -457,8 +458,15 @@ class ActivatedAbilityEnumerator(
                         is CostAtom.PutCountersOnSelf -> {
                             if (!state.projectedState.canReceiveCounters(entityId, atom.counterType)) continue
                         }
-                        // Reveal carries no enumeration-time gate here (validated at payment time).
-                        is CostAtom.RevealFromHand,
+                        // CR 118.3 — unpayable with too few matching (for a shared-color reveal,
+                        // same-colored) cards in hand. The choice of cards is raised by
+                        // ActivateAbilityHandler as a pause, so nothing to surface.
+                        is CostAtom.RevealFromHand -> {
+                            if (SharedColorRevealCost.eligible(
+                                    state, atom, context.costUtils.findDiscardTargets(state, playerId, atom.filter)
+                                ).size < atom.count
+                            ) continue
+                        }
                         // PayCost-only (Tourach's Chant); no activated ability pays it, so there is
                         // nothing to enumerate.
                         is CostAtom.PutCountersOnPermanent,
@@ -745,8 +753,16 @@ class ActivatedAbilityEnumerator(
                                             break
                                         }
                                     }
-                                    // Reveal carries no enumeration-time gate here.
-                                    is CostAtom.RevealFromHand,
+                                    // See the top-level branch: a hand gate, choice via pause.
+                                    is CostAtom.RevealFromHand -> {
+                                        if (SharedColorRevealCost.eligible(
+                                                state, atom, context.costUtils.findDiscardTargets(state, playerId, atom.filter)
+                                            ).size < atom.count
+                                        ) {
+                                            costCanBePaid = false
+                                            break
+                                        }
+                                    }
                                     is CostAtom.PutCountersOnPermanent,
                                     // See the top-level branch: always payable, nothing to select.
                                     is CostAtom.DiscardHand -> {}

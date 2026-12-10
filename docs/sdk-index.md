@@ -512,7 +512,7 @@ Families:
 - `CostAtom.PutFromHandOnTopOfLibrary(count: Int, filter: GameObjectFilter)` — Put count cards matching filter from your hand on top of your library — "Put a card from your hand on top of your library: Return this creature to its owner's hand." (Leashling).
 - `CostAtom.RemoveCounters(counterType: CounterType?, count: DynamicAmount, filter: GameObjectFilter, self: Boolean)` — Remove count counter(s) from among permanents matching filter you control, or from this permanent when self is true.
 - `CostAtom.ReturnToHand(filter: GameObjectFilter, count: Int, youControl: Boolean)` — Return count permanents matching filter to their owner's hand.
-- `CostAtom.RevealFromHand(filter: GameObjectFilter, count: Int)` — Reveal count cards matching filter from your hand (the cards stay in hand).
+- `CostAtom.RevealFromHand(filter: GameObjectFilter, count: Int, sharedColor: Boolean)` — Reveal count cards matching filter from your hand (the cards stay in hand).
 - `CostAtom.RevealNotedCreatureType` — "Reveal the creature type you chose" — turn the source permanent's *secret* noted creature type (see com.wingedsheep.sdk.scripting.effects.NoteCreatureTypeEffect with `secret = true`) into public i…
 - `CostAtom.Sacrifice(filter: GameObjectFilter, count: Int, excludeSelf: Boolean, distinctNames: Boolean)` — Sacrifice count permanents matching filter.
 - `CostAtom.SacrificeAll(filter: GameObjectFilter)` — Sacrifice **every** permanent you control matching filter — "as an additional cost to cast this spell, sacrifice all creatures you control" (Soulblast).

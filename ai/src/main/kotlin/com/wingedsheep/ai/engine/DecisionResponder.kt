@@ -584,9 +584,12 @@ class DecisionResponder(
 
     private fun respondSelectCards(
         state: GameState,
-        decision: SelectCardsDecision,
+        offered: SelectCardsDecision,
         playerId: EntityId
     ): DecisionResponse {
+        // A pick that must stay inside one selection group (reveal cards that share a color) is
+        // answered over that group alone, so every ranking below stays legal.
+        val decision = offered.narrowedToSelectionGroup()
         if (decision.selectionLimits != null) {
             val allocation = CounterAllocation.fullPayment(decision)
             val decline = CardsSelectedResponse(decision.id, emptyList())

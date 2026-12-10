@@ -2681,6 +2681,56 @@
     }
 }
 
+// Illuminated Folio
+{
+    "name": "Illuminated Folio",
+    "manaCost": "{5}",
+    "typeLine": "Artifact — Book",
+    "oracleText": "{1}, {T}, Reveal two cards from your hand that share a color: Draw a card.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Illuminated Folio:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}"
+                            }
+                        },
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomRevealFromHand",
+                                "count": 2,
+                                "sharedColor": true
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "254",
+        "rarity": "UNCOMMON",
+        "artist": "Jim Pavelec",
+        "flavorText": "Most such relics remain clasped shut for fear of what ominous truths might be carved into the diptych inside.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/3/73d473d9-f52e-4357-b25a-e8bdcc833f09.jpg?1783942711"
+    }
+}
+
 // Intimidator Initiate
 {
     "name": "Intimidator Initiate",

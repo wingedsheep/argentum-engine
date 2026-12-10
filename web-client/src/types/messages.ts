@@ -445,6 +445,12 @@ export interface SelectCardsDecision extends PendingDecisionBase {
    */
   readonly onePerManaValue?: boolean
   /**
+   * Server-computed pools the selection must stay inside: every pick belongs to one group (a card
+   * may sit in several). "Reveal two cards that share a color" sends one group per color. The UI
+   * disables cards outside every group compatible with the current picks; the server re-checks.
+   */
+  readonly selectionGroups?: readonly (readonly EntityId[])[] | null
+  /**
    * The colour budget for [onePerColor] when restricted to the chooser's permanent colours
    * (e.g., Sanar's Vivid trigger). One pip per colour name (e.g., ["WHITE","BLUE"]). When
    * undefined or empty, the UI shows the generic five-colour list.

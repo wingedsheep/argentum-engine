@@ -271,6 +271,15 @@ internal fun AbilityCost.extractPutOnLibraryCost(): CostAtom.PutFromHandOnTopOfL
     else -> null
 }
 
+/** The reveal-from-hand atom in this cost (Illuminated Folio), top-level or in a Composite. */
+internal fun AbilityCost.extractRevealFromHandCost(): CostAtom.RevealFromHand? = when (this) {
+    is AbilityCost.Atom -> atom as? CostAtom.RevealFromHand
+    is AbilityCost.Composite -> costs.firstNotNullOfOrNull {
+        (it as? AbilityCost.Atom)?.atom as? CostAtom.RevealFromHand
+    }
+    else -> null
+}
+
 internal fun AbilityCost.extractMillCost(): CostAtom.Mill? = when (this) {
     is AbilityCost.Atom -> atom as? CostAtom.Mill
     is AbilityCost.Composite -> costs.firstNotNullOfOrNull {

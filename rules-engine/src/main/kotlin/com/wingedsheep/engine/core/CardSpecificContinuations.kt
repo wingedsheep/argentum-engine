@@ -890,6 +890,22 @@ data class ActivateAbilityPutOnLibraryContinuation(
     val count: Int
 ) : AnswerContinuation
 
+/**
+ * Resume after the player picks which hand cards pay a
+ * [com.wingedsheep.sdk.scripting.costs.CostAtom.RevealFromHand] activation cost (Illuminated
+ * Folio). The resumer re-enters the handler with the choice in `costPayment.revealedCards`; the
+ * pause happens before any cost is paid, so nothing needs undoing on the way back in.
+ *
+ * @property selectionGroups for a `sharedColor` reveal, the color groups the pick must stay in.
+ */
+@Serializable
+data class ActivateAbilityRevealContinuation(
+    val action: ActivateAbility,
+    val candidates: List<EntityId>,
+    val count: Int,
+    val selectionGroups: List<List<EntityId>>? = null
+) : AnswerContinuation
+
 @Serializable
 data class ActivateAbilitySacrificeContinuation(
     val action: ActivateAbility,

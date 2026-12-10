@@ -61,6 +61,7 @@ class ActivateAbilityXCostContinuationResumer(
         resumer(ActivateAbilityExileFromGraveyardContinuation::class, ::resumeExileFromGraveyard),
         resumer(ActivateAbilitySacrificeContinuation::class, ::resumeSacrifice),
         resumer(ActivateAbilityPutOnLibraryContinuation::class, ::resumePutOnLibrary),
+        resumer(com.wingedsheep.engine.core.ActivateAbilityRevealContinuation::class, ::resumeReveal),
         resumer(com.wingedsheep.engine.core.ActivateAbilityMillOrderContinuation::class, ::resumeMillOrder),
         resumer(ActivateAbilityVariablePermanentsContinuation::class, ::resumeVariablePermanents),
         resumer(ActivateAbilityControllerTargetContinuation::class, ::resumeControllerTargets)
@@ -320,6 +321,43 @@ class ActivateAbilityXCostContinuationResumer(
         val replay = action.copy(
             costPayment = (action.costPayment ?: AdditionalCostPayment())
                 .copy(cardsPutOnLibrary = selected)
+        )
+        return reenter(handler.execute(state, replay), checkForMore)
+    }
+
+    /**
+     * Resume after the player picks which hand cards to reveal for a `CostAtom.RevealFromHand`
+     * activation cost (Illuminated Folio). Fills the choice into `costPayment.revealedCards` and
+     * re-enters the handler to pay and put the ability on the stack. A cancel backs out cleanly —
+     * nothing has been paid yet.
+     */
+    private fun resumeReveal(
+        state: GameState,
+        continuation: com.wingedsheep.engine.core.ActivateAbilityRevealContinuation,
+        response: DecisionResponse,
+        checkForMore: CheckForMore
+    ): ExecutionResult {
+        if (response is CancelDecisionResponse) {
+            return ExecutionResult.success(state.withPriority(continuation.action.playerId))
+        }
+        if (response !is CardsSelectedResponse) {
+            return ExecutionResult.error(state, "Expected card-selection response for ActivateAbility RevealFromHand")
+        }
+        val selected = response.selectedCards
+        if (selected.size != continuation.count || selected.toSet().size != selected.size) {
+            return ExecutionResult.error(state, "Expected ${continuation.count} distinct card(s), got ${selected.size}")
+        }
+        if (selected.any { it !in continuation.candidates }) {
+            return ExecutionResult.error(state, "Selected card is not in the list of valid candidates")
+        }
+        val groups = continuation.selectionGroups
+        if (groups != null && groups.none { group -> selected.all { it in group } }) {
+            return ExecutionResult.error(state, "The revealed cards must share a color")
+        }
+        val action = continuation.action
+        val replay = action.copy(
+            costPayment = (action.costPayment ?: AdditionalCostPayment())
+                .copy(revealedCards = selected)
         )
         return reenter(handler.execute(state, replay), checkForMore)
     }

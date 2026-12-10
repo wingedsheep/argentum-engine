@@ -228,6 +228,7 @@ internal class ActivationCostPayer(
             sacrificeChoices = action.costPayment?.sacrificedPermanents ?: emptyList(),
             discardChoices = action.costPayment?.discardedCards ?: emptyList(),
             putOnLibraryChoices = action.costPayment?.cardsPutOnLibrary ?: emptyList(),
+            revealChoices = action.costPayment?.revealedCards ?: emptyList(),
             exileChoices = exileChoices,
             variablePermanentChoices = action.costPayment?.variableCostPermanents,
             tapChoices = firstTapSlice,

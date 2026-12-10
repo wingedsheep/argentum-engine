@@ -1006,6 +1006,9 @@ selections across graveyard tabs; it does not calculate card ownership or group 
 action slots and `ChooseTargetsDecision.targetRequirements` carry the same constraint. The server
 validates the submitted picks against the groups as well as the target count and legal candidates.
 This differs from `selectionGroups`, where *all* selected cards must belong to one compatible pool.
+`SelectCardsDecision` may carry the same `selectionGroups` shape (Illuminated Folio's "reveal two
+cards from your hand that share a color" sends one group per color): every pick must sit in one
+group, a card may belong to several, and the server rejects a selection no single group holds.
 
 A legal action's per-slot `targetRequirements` may carry `validTargetsByPrefix`.
 This maps the comma-joined entity IDs selected for earlier slots, in order, to the

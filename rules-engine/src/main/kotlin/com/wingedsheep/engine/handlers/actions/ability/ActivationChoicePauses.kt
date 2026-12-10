@@ -75,6 +75,7 @@ internal class ActivationChoicePauses(
             ?: jointSacrificeChoice(state, activation)
             ?: sacrificeChoice(state, activation)
             ?: putOnLibraryChoice(state, activation)
+            ?: revealChoice(state, activation)
             ?: millOrderChoice(state, activation)
             ?: variablePermanentsChoice(state, activation)
             ?: variablePermanentsTargetChoice(state, activation)
@@ -651,6 +652,51 @@ internal class ActivationChoicePauses(
                 action = action,
                 candidates = candidates,
                 count = n
+            )
+        )
+    }
+
+    // -------------------------------------------------------------------
+    // Reveal-from-hand cost-choice pause (Illuminated Folio). Which cards are revealed is the
+    // player's choice — it decides what the opponents learn — so pause whenever the choice isn't
+    // pre-filled and the hand isn't exactly the cost's size, as for the put-on-library pause. A
+    // shared-color reveal sends its color groups, so the pick stays inside one color.
+    // -------------------------------------------------------------------
+    private fun revealChoice(state: GameState, activation: Activation): ExecutionResult? {
+        val action = activation.action
+        val revealCost = activation.effectiveCost.extractRevealFromHandCost() ?: return null
+        if (!action.costPayment?.revealedCards.isNullOrEmpty()) return null
+        val hand = state.getZone(com.wingedsheep.engine.state.ZoneKey(action.playerId, Zone.HAND))
+        val candidates = com.wingedsheep.engine.mechanics.cost.SharedColorRevealCost.eligible(
+            state, revealCost,
+            costHandler.findMatchingCardsUnified(state, hand, revealCost.filter, action.playerId)
+        )
+        if (candidates.size < revealCost.count) {
+            return ExecutionResult.error(state, "Not enough cards in hand to pay ${revealCost.description}")
+        }
+        if (hand.size == revealCost.count) return null
+        val n = revealCost.count
+        val groups = com.wingedsheep.engine.mechanics.cost.SharedColorRevealCost.groups(state, revealCost, candidates)
+        val shared = if (revealCost.sharedColor) " that share a color" else ""
+        val prompt = "Choose ${if (n == 1) "a card" else "$n cards"}$shared to reveal for ${activation.sourceName}"
+        return state.suspendForDecision(
+            question = { decisionId ->
+                SelectCardsDecision(
+                    id = decisionId,
+                    playerId = action.playerId,
+                    prompt = prompt,
+                    context = castingContext(action, activation.sourceName),
+                    options = candidates,
+                    minSelections = n,
+                    maxSelections = n,
+                    selectionGroups = groups
+                )
+            },
+            answer = com.wingedsheep.engine.core.ActivateAbilityRevealContinuation(
+                action = action,
+                candidates = candidates,
+                count = n,
+                selectionGroups = groups
             )
         )
     }
