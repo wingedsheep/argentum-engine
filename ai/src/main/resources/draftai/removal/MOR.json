@@ -1,0 +1,94 @@
+{
+  "Coordinated Barrage": [
+    "removal",
+    "creature-removal"
+  ],
+  "Deglamer": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Final-Sting Faerie": [
+    "removal",
+    "creature-removal"
+  ],
+  "Lightning Crafter": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Pack's Disdain": [
+    "removal",
+    "creature-removal"
+  ],
+  "Pyroclast Consul": [
+    "removal",
+    "creature-removal"
+  ],
+  "Release the Ants": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Rivals' Duel": [
+    "removal",
+    "creature-removal"
+  ],
+  "Roar of the Crowd": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Scarblade Elite": [
+    "removal",
+    "creature-removal"
+  ],
+  "Shard Volley": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Shinewend": [
+    "removal",
+    "enchantment-removal"
+  ],
+  "Spitebellows": [
+    "removal",
+    "creature-removal"
+  ],
+  "Stingmoggie": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Sunflare Shaman": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Thornbite Staff": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Titan's Revenge": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Violet Pall": [
+    "removal",
+    "creature-removal"
+  ],
+  "Warren Weirding": [
+    "removal",
+    "creature-removal"
+  ],
+  "Weed-Pruner Poplar": [
+    "removal",
+    "creature-removal"
+  ],
+  "Weight of Conscience": [
+    "removal",
+    "creature-removal"
+  ]
+}
