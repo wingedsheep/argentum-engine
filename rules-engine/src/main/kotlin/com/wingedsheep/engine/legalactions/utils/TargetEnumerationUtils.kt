@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.legalactions.utils
 
 import com.wingedsheep.engine.handlers.SourceTypeTargeting
+import com.wingedsheep.engine.mechanics.targeting.CreatureTypeTargets
 import com.wingedsheep.engine.mechanics.targeting.HexproofFromRules
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
@@ -418,6 +419,9 @@ class TargetEnumerationUtils(
             val validTargets = candidates
                 .let { all -> if (distinctCategories == null) all else all.filter { it in distinctCategories } }
                 .takeIf { satisfiesControllerSpread(state, req, it) }
+                // "… that share no creature types" (Rivals' Duel): no set of the required size
+                // without a shared type leaves no legal choice (CR 601.2c).
+                ?.takeIf { CreatureTypeTargets.noSharedOf(req) == null || CreatureTypeTargets.canChoose(state, it, bounds.min) }
                 // Too few distinct legal objects for the required count leaves no legal choice
                 // (CR 601.2c, 115.3), so the requirement reports none and the action isn't offered.
                 ?.takeIf { it.size >= bounds.min }
@@ -434,7 +438,8 @@ class TargetEnumerationUtils(
             TargetInfo(
                 exclusiveGroups = if ((req as? TargetObject)?.ownerDistribution != null)
                     com.wingedsheep.engine.mechanics.targeting.OwnerTargetDistribution.groups(state, req, validTargets)
-                    else differentValueGroups,
+                    else differentValueGroups
+                        ?: CreatureTypeTargets.noSharedOf(req)?.let { CreatureTypeTargets.exclusiveGroups(state, offered) },
                 selectionGroups = equalityGroups,
                 index = index,
                 description = req.description,

@@ -127,6 +127,7 @@ internal class ResolutionTargetValidator(
         }.toSet()
         val sharingController = targetsSharingAController(projected, state, targets, individuallyLegal, targetRequirements)
         val sharingValue = targetsSharingADifferentValue(state, targets, individuallyLegal, targetRequirements) +
+            targetsSharingACreatureType(state, targets, individuallyLegal, targetRequirements) +
             targetsOverTotalCap(state, targets, individuallyLegal, targetRequirements, predicateContext)
         if (targetRequirements.none { (it as? TargetObject)?.sameNumericProperty != null }) {
             return targets.filterIndexed { index, _ ->
@@ -184,6 +185,32 @@ internal class ResolutionTargetValidator(
             offset = end
             contains
         }
+    }
+
+    /**
+     * "Two target creatures that share no creature types" (Rivals' Duel) restricts the *set* of
+     * targets, so it is re-checked at resolution: when still-legal targets of a
+     * `noSharedCreatureType` requirement now share a creature type, each of them is illegal (the
+     * card's ruling — it "doesn't resolve for having no legal targets"). A target that already
+     * left contributes no types.
+     */
+    private fun targetsSharingACreatureType(
+        state: GameState,
+        targets: List<ChosenTarget>,
+        legalIndices: Set<Int>,
+        targetRequirements: List<TargetRequirement>,
+    ): Set<Int> {
+        if (targetRequirements.none { (it as? TargetObject)?.noSharedCreatureType == true }) return emptySet()
+        return legalIndices
+            .filter { getRequirementForTargetIndex(it, targetRequirements)
+                ?.let(com.wingedsheep.engine.mechanics.targeting.CreatureTypeTargets::noSharedOf) != null }
+            .groupBy { requirementIndexOf(it, targetRequirements) }
+            .values.flatMap { indices ->
+                val types = indices.associateWith {
+                    com.wingedsheep.engine.mechanics.targeting.CreatureTypeTargets.typesOf(state, targets[it].toEntityId())
+                }
+                indices.filter { index -> indices.any { other -> other != index && types.getValue(index).any { it in types.getValue(other) } } }
+            }.toSet()
     }
 
     /**

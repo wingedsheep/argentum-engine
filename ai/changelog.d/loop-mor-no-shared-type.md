@@ -1,0 +1,1 @@
+- #5160 The AI fills "two target creatures that share no creature types" (Rivals' Duel) with a legal pair, passing over a top-ranked changeling that shares a type with everything.

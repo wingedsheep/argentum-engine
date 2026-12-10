@@ -10,7 +10,7 @@ fun com.wingedsheep.engine.core.TargetRequirementInfo.withTargetConstraints(
     candidates: List<EntityId>,
 ): com.wingedsheep.engine.core.TargetRequirementInfo {
     val distributed = withOwnerDistribution(state, requirement, candidates).withDistinctCategories(state, requirement, candidates)
-        .withDifferentValues(state, requirement, candidates)
+        .withDifferentValues(state, requirement, candidates).withNoSharedCreatureType(state, requirement, candidates)
     val property = DynamicTargetCount.objectOf(requirement)?.sameNumericProperty ?: return distributed
     val groups = NumericTargetEquality.compatibleGroups(state, candidates, requirement, distributed.minTargets).orEmpty()
     return distributed.copy(sameNumericProperty = property, selectionGroups = groups,
@@ -31,6 +31,16 @@ private fun com.wingedsheep.engine.core.TargetRequirementInfo.withDifferentValue
     val property = DynamicTargetCount.objectOf(requirement)?.differentNumericProperty ?: return this
     val groups = NumericTargetEquality.groups(state, candidates, property)
     return copy(exclusiveGroups = groups, maxTargets = minOf(maxTargets, groups.size))
+}
+
+/** "… that share no creature types": one exclusive pool per creature type two candidates share. */
+private fun com.wingedsheep.engine.core.TargetRequirementInfo.withNoSharedCreatureType(
+    state: GameState,
+    requirement: com.wingedsheep.sdk.scripting.targets.TargetRequirement,
+    candidates: List<EntityId>,
+): com.wingedsheep.engine.core.TargetRequirementInfo {
+    CreatureTypeTargets.noSharedOf(requirement) ?: return this
+    return copy(exclusiveGroups = exclusiveGroups.orEmpty() + CreatureTypeTargets.exclusiveGroups(state, candidates))
 }
 
 /**
