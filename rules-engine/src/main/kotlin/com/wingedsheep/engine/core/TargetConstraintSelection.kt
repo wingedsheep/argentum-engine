@@ -25,7 +25,8 @@ fun constrainedTargetSelection(
         // Best first, skipping a candidate that shares an exclusive pool with an earlier pick. Pools
         // may overlap ("… that share no creature types": a changeling sits in every one), so the
         // check is per pick rather than "the best of each pool"; when the best-first pass falls
-        // short of [minimum], each candidate is tried as the first pick instead.
+        // short of [minimum], each candidate is tried as the first pick instead — exhaustive for a
+        // minimum of two (Rivals' Duel), a heuristic beyond that.
         fun spread(order: List<EntityId>): List<EntityId> {
             if (exclusiveGroups == null) return order
             val taken = mutableListOf<EntityId>()

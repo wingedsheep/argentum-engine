@@ -412,7 +412,8 @@ data class TargetInfo(
      */
     fun distinctPickCount(candidates: List<EntityId> = validTargets): Int {
         val groups = exclusiveGroups ?: return candidates.size
-        // Greedy over the candidates: pools can overlap ("… that share no creature types"), and a
+        // Greedy over the candidates, so exact for disjoint pools (one per owner / value) and a lower
+        // bound when they overlap ("… that share no creature types", never an X count today). A
         // candidate in no pool always counts.
         val taken = mutableListOf<EntityId>()
         candidates.forEach { id -> if (groups.none { pool -> id in pool && taken.any { it in pool } }) taken += id }

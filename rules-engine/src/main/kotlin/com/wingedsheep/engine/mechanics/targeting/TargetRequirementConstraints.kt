@@ -40,7 +40,7 @@ private fun com.wingedsheep.engine.core.TargetRequirementInfo.withNoSharedCreatu
     candidates: List<EntityId>,
 ): com.wingedsheep.engine.core.TargetRequirementInfo {
     CreatureTypeTargets.noSharedOf(requirement) ?: return this
-    return copy(exclusiveGroups = CreatureTypeTargets.exclusiveGroups(state, candidates))
+    return copy(exclusiveGroups = exclusiveGroups.orEmpty() + CreatureTypeTargets.exclusiveGroups(state, candidates))
 }
 
 /**
