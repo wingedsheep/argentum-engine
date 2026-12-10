@@ -2370,9 +2370,34 @@ object CardIntentAnalyzer {
         if (ours.isEmpty()) return false
         val moves = leaves.filterIsInstance<MoveCollectionEffect>().filter { it.from in ours }
         val zones = moves.map { (it.destination as? CardDestination.ToZone)?.zone }
-        if (Zone.LIBRARY !in zones || zones.any { it != Zone.LIBRARY && it != Zone.GRAVEYARD }) return false
+        if (Zone.LIBRARY !in zones) return exilesPickFromOwnTop(leaves, ours, moves)
+        if (zones.any { it != Zone.LIBRARY && it != Zone.GRAVEYARD }) return false
         return leaves.any { it is SelectFromCollectionEffect && it.from in ours } ||
             moves.any { it.order == CardOrder.ControllerChooses || it.order == CardOrder.OwnerChooses }
+    }
+
+    /**
+     * "Look at the top card of your library. You may exile that card" (Puresight Merrow): a pick
+     * off our own library top whose chosen cards go to the graveyard or exile, and whose rest stay
+     * where they were — the card we don't want is filtered away before we draw it, scry's card flow
+     * with a harsher bin. Exile that keeps the cards in reach — a play grant, a cast, a pile linked
+     * to the source for later — is an impulse or a stash, read elsewhere, never this.
+     */
+    private fun exilesPickFromOwnTop(leaves: List<Effect>, ours: Set<String>, moves: List<MoveCollectionEffect>): Boolean {
+        if (moves.isEmpty()) return false
+        val picks = leaves.filterIsInstance<SelectFromCollectionEffect>().filter { it.from in ours }
+        val chosen = picks.map { it.storeSelected }.toSet()
+        // Every move takes picked cards; the cards not picked stay on top.
+        if (picks.isEmpty() || moves.any { it.from !in chosen }) return false
+        if (moves.any { move ->
+                val zone = (move.destination as? CardDestination.ToZone)?.zone
+                (zone != Zone.EXILE && zone != Zone.GRAVEYARD) || move.linkToSource || move.storeMovedAs != null
+            }
+        ) return false
+        return leaves.none {
+            (it is GrantMayPlayFromExileEffect && it.from in ours) ||
+                (it is CastAnyNumberFromCollectionWithoutPayingCostEffect && it.from in ours)
+        }
     }
 
     /**
@@ -3482,6 +3507,18 @@ object CardIntentAnalyzer {
         // (Bioshift, Scrounging Bandar): the counters land where they are moved to, so the card is
         // what putting them there is — the counters leaving their source are the price of it.
         is MoveCountersEffect -> counterTags(effect.counterType, effect.destination)
+        // "Move all counters from The Ozolith onto target creature", "move all counters from target
+        // creature onto another target creature" (Fate Transfer): the counters are whatever the
+        // source holds, known only on the board. Landing on a creature they grow it — the stored
+        // +1/+1 counters The Ozolith hands on — so the move is a pump; when the source is a chosen
+        // target too, its -1/-1 counters can be pushed onto an opposing creature instead, and the
+        // same spell is removal.
+        is MoveAllCountersEffect -> when {
+            !hitsAnotherPermanent(effect.destination) -> emptySet()
+            effect.source is EffectTarget.ContextTarget || effect.source is EffectTarget.BoundVariable ->
+                setOf(IntentTag.PUMP, IntentTag.REMOVAL)
+            else -> setOf(IntentTag.PUMP)
+        }
         // "Create a Sorcerer Role token attached to target creature you control" (Spellbook Vendor),
         // "… a Cursed Role token attached to target creature an opponent controls" (Diminisher
         // Witch): the token does to its creature what the Aura does — see [auraTokenTags].

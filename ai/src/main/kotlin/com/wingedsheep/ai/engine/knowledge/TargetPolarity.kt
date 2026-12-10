@@ -1472,7 +1472,7 @@ object TargetPolarityAnalyzer {
      * draw sized by a target opponent's damage is (Knollspine Dragon). So each slot reads
      * [TargetPolarity.FLEXIBLE]: understood, and the simulation weighs who has the most to count.
      * A token handed *to* a target player is [tokenGiftSlot]'s, not this. A draw for the controller
-     * sized by a target player's zone count reads the same way.
+     * sized by a target player's zone count, or by their per-turn tally, reads the same way.
      */
     private fun measuredPlayerSlots(leaf: Effect, requirements: List<TargetRequirement>): List<Int> {
         val (controller, count) = when (leaf) {
@@ -1484,7 +1484,11 @@ object TargetPolarityAnalyzer {
             else -> return emptyList()
         }
         if (controller?.isSlot() == true) return emptyList()
-        val player = (count as? DynamicAmount.Count)?.player ?: return emptyList()
+        // "Draw cards equal to the number of cards target opponent discarded this turn" (Dream
+        // Salvage): a per-turn tally of the player it names counts that player the same way.
+        val player = (count as? DynamicAmount.Count)?.player
+            ?: (count as? DynamicAmount.TurnTracking)?.player
+            ?: return emptyList()
         return when (player) {
             Player.EachTargetedPlayer -> requirements.indices.filter {
                 requirements[it] is TargetPlayer || requirements[it] is TargetOpponent
