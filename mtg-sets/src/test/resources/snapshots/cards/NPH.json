@@ -6465,7 +6465,11 @@
             "GrantCantLoseGameFromLife",
             {
                 "type": "ConditionalStaticAbility",
-                "ability": "DamageToYouAsThoughInfect",
+                "ability": {
+                    "type": "DamageAsThoughSourceHad",
+                    "keyword": "INFECT",
+                    "recipients": "YOU"
+                },
                 "condition": {
                     "type": "Compare",
                     "left": {

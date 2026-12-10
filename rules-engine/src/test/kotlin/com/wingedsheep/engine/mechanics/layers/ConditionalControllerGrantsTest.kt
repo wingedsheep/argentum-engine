@@ -138,10 +138,10 @@ class ConditionalControllerGrantsTest : FunSpec({
             { it.get<GrantsCantLoseGameFromLifeComponent>()?.condition },
         ),
         GrantCase(
-            "DamageToYouAsThoughInfect", com.wingedsheep.sdk.scripting.DamageToYouAsThoughInfect,
-            com.wingedsheep.engine.state.components.battlefield.GrantsDamageToYouAsThoughInfectComponent::class.java,
-            { it.get<com.wingedsheep.engine.state.components.battlefield.GrantsDamageToYouAsThoughInfectComponent>() != null },
-            { it.get<com.wingedsheep.engine.state.components.battlefield.GrantsDamageToYouAsThoughInfectComponent>()?.condition },
+            "DamageAsThoughSourceHad", com.wingedsheep.sdk.scripting.DamageAsThoughSourceHad(com.wingedsheep.sdk.core.Keyword.INFECT, com.wingedsheep.sdk.scripting.AsThoughDamageRecipients.YOU),
+            com.wingedsheep.engine.state.components.battlefield.GrantsDamageAsThoughSourceHadComponent::class.java,
+            { it.get<com.wingedsheep.engine.state.components.battlefield.GrantsDamageAsThoughSourceHadComponent>() != null },
+            { it.get<com.wingedsheep.engine.state.components.battlefield.GrantsDamageAsThoughSourceHadComponent>()?.condition },
         ),
         GrantCase(
             "StationUsingToughness", StationUsingToughness,
@@ -328,7 +328,7 @@ class ConditionalControllerGrantsTest : FunSpec({
             GrantsCantLoseGameComponent::class.java,
             GrantsCantWinGameComponent::class.java,
             GrantsCantLoseGameFromLifeComponent::class.java,
-            com.wingedsheep.engine.state.components.battlefield.GrantsDamageToYouAsThoughInfectComponent::class.java,
+            com.wingedsheep.engine.state.components.battlefield.GrantsDamageAsThoughSourceHadComponent::class.java,
             GrantsStationUsingToughnessComponent::class.java,
             CantBeTargetedByOpponentAbilitiesComponent::class.java,
         )

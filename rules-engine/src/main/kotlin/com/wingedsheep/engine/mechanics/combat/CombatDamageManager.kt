@@ -1175,7 +1175,8 @@ internal class CombatDamageManager(
             // Wither (CR 702.80) and infect (CR 702.90c) both deal damage to creatures as -1/-1
             // counters (CR 120.3d).
             val hasWither = sourceProjected.hasKeyword(sourceId, Keyword.WITHER) ||
-                DamageUtils.sourceHasInfect(newState, sourceProjected, sourceId)
+                DamageUtils.sourceHasInfect(newState, sourceProjected, sourceId) ||
+                DamageUtils.dealtDamageAsThoughWither(newState, targetId, predicateEvaluator)
             // Excess damage (CR 120.4a): damage past lethal, whether it is marked or dealt as
             // wither's -1/-1 counters (CR 702.80a). With deathtouch any damage greater than 1 is
             // excess — lethal collapses to a flat 1 regardless of marked damage (CR 120.4a refs

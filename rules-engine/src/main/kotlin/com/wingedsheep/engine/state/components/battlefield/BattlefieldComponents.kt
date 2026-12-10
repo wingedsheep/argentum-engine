@@ -1392,16 +1392,18 @@ data class GrantsCantLoseGameFromLifeComponent(
 ) : Component, ControllerGrantMarker
 
 /**
- * Marks a permanent as granting "all damage is dealt to you as though its source had infect" to
- * its controller ([com.wingedsheep.sdk.scripting.DamageToYouAsThoughInfect], Phyrexian Unlife).
- * Read by the damage-to-player result through
- * [com.wingedsheep.engine.handlers.effects.DamageUtils.playerDealtDamageAsThoughInfect]; damage to
- * permanents is unaffected. Controller-scoped, not team-wide. Leaves with the permanent.
+ * Marks a permanent as making damage be dealt as though its source had [keyword]
+ * ([com.wingedsheep.sdk.scripting.DamageAsThoughSourceHad]): to its controller only
+ * ([recipients] YOU, Phyrexian Unlife) or to everything (ALL, Everlasting Torment). Read through
+ * [com.wingedsheep.engine.handlers.effects.DamageUtils.dealtDamageAsThough] by the damage results
+ * to players and creatures. Leaves with the permanent.
  *
  * See [ControllerGrantMarker] for why [condition] travels on the marker.
  */
 @Serializable
-data class GrantsDamageToYouAsThoughInfectComponent(
+data class GrantsDamageAsThoughSourceHadComponent(
+    val keyword: com.wingedsheep.sdk.core.Keyword,
+    val recipients: com.wingedsheep.sdk.scripting.AsThoughDamageRecipients,
     override val condition: Condition? = null
 ) : Component, ControllerGrantMarker
 
