@@ -7091,7 +7091,7 @@ spell {
 - **Several object targets under one requirement** — "two target creatures", "up to X target
   creatures", "any number of target cards from a single graveyard" — are
   `targets(filter, count, minCount, optional, unlimited, dynamicMaxCount, exactly, sameController,
-  sameOwner, sameNumericProperty, differentNumericProperty, sameCreatureType, sameCardType, totalAtMost, differentNames, differentControllers,
+  sameOwner, sameNumericProperty, differentNumericProperty, sameCreatureType, noSharedCreatureType, sameCardType, totalAtMost, differentNames, differentControllers,
   onePerCardType, onePerColor, chooser)`, which returns one handle per slot:
   `val (first, second) = targets(TargetFilter.Creature, count = 2)`. An ability that treats the
   targets uniformly ignores the handles and reads them with `Effects.ForEachTarget(…)`.
@@ -7294,6 +7294,18 @@ Every `TargetRequirement` carries count semantics (defaults shown):
   creature type" (Unbury). "Up to three target creature cards **of the creature type of your choice**"
   (Aphetto Dredging) is the same knob: naming a type and targeting only cards of it admits exactly the sets
   that share one.
+- `noSharedCreatureType = false` — on `TargetObject` and `targets(...)`; the pairwise inverse of
+  `sameCreatureType`. When `true` and more than one target is chosen, **no two** chosen targets may hold
+  a creature type in common ("**choose two target creatures that share no creature types**" — Rivals'
+  Duel). Creature types are read as for `sameCreatureType` (projected on the battlefield, printed
+  elsewhere; a changeling has every one, so it shares a type with every creature that has any, and a
+  creature with no creature type shares none). `TargetValidator` is authoritative; the targeting pause
+  offers the candidates as server-computed `exclusiveGroups`, one pool per creature type held by two or
+  more of them (pools may overlap — a changeling sits in all of them), so the client and the AI only
+  build a legal pair; when no set of the required size exists the spell or ability isn't offered. At
+  resolution, still-legal targets that now share a type are all illegal (the card's ruling: it "doesn't
+  resolve for having no legal targets"). E.g. `targets(TargetFilter.Creature, count = 2,
+  noSharedCreatureType = true)` (Rivals' Duel).
 - `sameNumericProperty: CardNumericProperty? = null` — on `TargetObject` and `targets(...)`:
   chosen targets must have equal power, toughness, mana value, or total counter count. Battlefield
   values come from projected state; other zones use the card's characteristics. Zero or one target

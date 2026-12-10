@@ -410,8 +410,14 @@ data class TargetInfo(
      * How many of [candidates] can be chosen together: one per [exclusiveGroups] pool that still
      * holds a candidate ("… with different mana values", one per owner), else every candidate.
      */
-    fun distinctPickCount(candidates: List<EntityId> = validTargets): Int =
-        exclusiveGroups?.count { group -> group.any { it in candidates } } ?: candidates.size
+    fun distinctPickCount(candidates: List<EntityId> = validTargets): Int {
+        val groups = exclusiveGroups ?: return candidates.size
+        // Greedy over the candidates: pools can overlap ("… that share no creature types"), and a
+        // candidate in no pool always counts.
+        val taken = mutableListOf<EntityId>()
+        candidates.forEach { id -> if (groups.none { pool -> id in pool && taken.any { it in pool } }) taken += id }
+        return taken.size
+    }
 
     /**
      * The most targets this requirement can take under any one choice of the earlier slots: a

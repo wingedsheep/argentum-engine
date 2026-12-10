@@ -596,6 +596,20 @@ data class TargetObject(
      */
     val sameCreatureType: Boolean = false,
     /**
+     * When true and more than one target is chosen for this requirement, **no two** chosen targets
+     * may share a creature type — "two target creatures that share no creature types" (Rivals'
+     * Duel). The pairwise inverse of [sameCreatureType], read the same way: a permanent's
+     * *projected* creature subtypes, a card's printed creature types (a changeling has all of
+     * them, CR 702.73a, so it shares a type with every creature that has one). A target with no
+     * creature type shares none. Enforced cross-target by `TargetValidator` (authoritative); a
+     * targeting pause offers the candidates as server-computed `exclusiveGroups`, one per creature
+     * type held by two or more of them; at resolution two targets that now share a type are both
+     * illegal. A no-op for single-target requirements. Defaults to false.
+     */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val noSharedCreatureType: Boolean = false,
+    /**
      * When true and more than one target is chosen for this requirement, the chosen permanent
      * targets must all share at least one **card type** (CR 205.2a — artifact, creature,
      * enchantment, planeswalker, …) with one another — "two target nonland permanents that share a
@@ -734,6 +748,7 @@ data class TargetObject(
             differentControllers && !perOpponent -> "$base controlled by different players"
             sameOwner -> "${base.replace(" in a graveyard", "")} from a single graveyard"
             sameCreatureType -> "$base that share a creature type"
+            noSharedCreatureType -> "$base that share no creature types"
             sameCardType -> "$base that share a card type"
             else -> base
         }

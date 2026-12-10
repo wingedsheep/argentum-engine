@@ -2358,6 +2358,62 @@
     ]
 }
 
+// Rivals' Duel
+{
+    "name": "Rivals' Duel",
+    "manaCost": "{3}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Choose two target creatures that share no creature types. Those creatures fight each other. (Each deals damage equal to its power to the other.)",
+    "script": {
+        "spellEffect": {
+            "type": "Fight",
+            "target1": {
+                "type": "BoundVariable",
+                "name": "t0[0]"
+            },
+            "target2": {
+                "type": "BoundVariable",
+                "name": "t0[1]"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "count": 2,
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0",
+                "noSharedCreatureType": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "99",
+        "rarity": "UNCOMMON",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "flavorText": "They could agree on one thing only: one of them must die.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/d/2d2eee8b-cc55-4a65-983f-0a91d7e4494a.jpg?1783942785",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "If, by the time Rivals' Duel resolves, an effect has caused the two target creatures to share a creature type, Rivals' Duel doesn't resolve for having no legal targets."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "The two creatures may be controlled by the same player."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If either one of the creatures leaves the battlefield before Rivals' Duel resolves, no damage is dealt to or by the remaining creature. If both creatures leave the battlefield before Rivals' Duel resolves, the spell doesn't resolve for having no legal targets."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Sage's Dousing
 {
     "name": "Sage's Dousing",

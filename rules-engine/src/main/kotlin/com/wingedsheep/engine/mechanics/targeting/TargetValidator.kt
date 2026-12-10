@@ -18,7 +18,6 @@ import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
@@ -311,19 +310,27 @@ class TargetValidator(
             // No-op for single-target requirements; a target with no creature types can never
             // share, so the set is rejected.
             if (requirement is TargetObject && requirement.sameCreatureType && targetsForReq.size > 1) {
-                val projected = state.projectedState
                 val subtypeSets = targetsForReq.map { target ->
                     when (target) {
-                        is ChosenTarget.Permanent -> target.takeIf { it.entityId in state.getBattlefield() }
-                            ?.let { projected.getSubtypes(it.entityId) }
-                        is ChosenTarget.Card -> state.getEntity(target.cardId)?.get<CardComponent>()
-                            ?.let(::printedCreatureTypes)
-                        else -> null
-                    } ?: emptySet()
+                        is ChosenTarget.Permanent -> CreatureTypeTargets.typesOf(state, target.entityId)
+                        is ChosenTarget.Card -> CreatureTypeTargets.typesOf(state, target.cardId)
+                        else -> emptySet()
+                    }
                 }
                 val shared = subtypeSets.reduce { acc, next -> acc intersect next }
                 if (shared.isEmpty()) {
                     return "Targets must share a creature type"
+                }
+            }
+
+            // "... that share no creature types" (Rivals' Duel) — the pairwise inverse: no two
+            // chosen targets may hold a creature type in common, read the same way. CR 601.2c.
+            if (requirement is TargetObject && requirement.noSharedCreatureType && targetsForReq.size > 1) {
+                val ids = targetsForReq.mapNotNull { target ->
+                    (target as? ChosenTarget.Permanent)?.entityId ?: (target as? ChosenTarget.Card)?.cardId
+                }
+                if (!CreatureTypeTargets.shareNone(state, ids)) {
+                    return "Targets must share no creature types"
                 }
             }
 
@@ -443,11 +450,6 @@ class TargetValidator(
                 DynamicTargetCount.objectOf(it)?.ownerDistribution == null
         }
     }
-
-    /** A card's printed creature types; a changeling card has every creature type (CR 702.73a). */
-    private fun printedCreatureTypes(card: CardComponent): Set<String> =
-        if (Keyword.CHANGELING in card.baseKeywords) Subtype.ALL_CREATURE_TYPES.toSet()
-        else card.typeLine.subtypes.map { it.value }.filterTo(mutableSetOf()) { it in Subtype.ALL_CREATURE_TYPES }
 
     /**
      * Validate a single target against a requirement.
