@@ -467,6 +467,76 @@
     ]
 }
 
+// Augury Adept
+{
+    "name": "Augury Adept",
+    "manaCost": "{1}{W/U}{W/U}",
+    "typeLine": "Creature — Kithkin Wizard",
+    "oracleText": "Whenever this creature deals combat damage to a player, reveal the top card of your library and put that card into your hand. You gain life equal to its mana value.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Augury Adept:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            },
+                            "revealed": true
+                        },
+                        {
+                            "type": "GainLife",
+                            "amount": {
+                                "type": "StoredCardManaValue",
+                                "collectionName": "gathered0"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "137",
+        "rarity": "RARE",
+        "artist": "Steve Prescott",
+        "flavorText": "Moonstones grant limited foresight but unlimited advantages.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/b/4ba392e1-f310-4496-9d29-99a8783cc0f3.jpg?1783942738"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
+    ]
+}
+
 // Ballynock Cohort
 {
     "name": "Ballynock Cohort",
@@ -1311,6 +1381,80 @@
         "collectorNumber": "86",
         "artist": "Nils Hamm",
         "imageUri": "https://cards.scryfall.io/normal/front/7/f/7f01f9a0-f1d0-4241-a270-df4ed673d1fd.jpg?1783942750"
+    }
+}
+
+// Cemetery Puca
+{
+    "name": "Cemetery Puca",
+    "manaCost": "{1}{U/B}{U/B}",
+    "typeLine": "Creature — Shapeshifter",
+    "oracleText": "Whenever a creature dies, you may pay {1}. If you do, this creature becomes a copy of that creature, except it has this ability.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Cemetery Puca:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{1}"
+                        }
+                    },
+                    "then": {
+                        "type": "EachPermanentBecomesCopyOfTarget",
+                        "target": "TriggeringEntity",
+                        "affected": "Self",
+                        "exceptions": {
+                            "retainResolvingTriggeredAbility": true
+                        }
+                    }
+                },
+                "descriptionOverride": "Whenever a creature dies, you may pay {1}. If you do, this creature becomes a copy of that creature, except it has this ability."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "158",
+        "rarity": "RARE",
+        "artist": "Omar Rayyan",
+        "flavorText": "\"'Tis a strange creature indeed that chooses the vanquished over the victor.\"\n—Awylla, elvish safewright",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/e/eec3b06b-d8c5-459c-aae5-3e51059cfdf1.jpg?1783942733",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "This effect has no duration. If you use the ability, Cemetery Puca will remain a copy of the creature until it leaves the battlefield or you use the ability again. If it becomes a copy of a different creature card, the new copy will overwrite the old copy."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "Cemetery Puca copies the printed values of the creature, plus any copy effects that have been applied to it. It won't copy other effects that have changed the creature's power, toughness, types, color, or so on. It also won't copy counters on the creature (it'll just retain the counters it already has)."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "If Cemetery Puca becomes a copy of a token, it copies the original characteristics of that token as stated by the effect that put it onto the battlefield. It does not become a token."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "Cemetery Puca's ability isn't targeted. It can copy a creature with shroud or protection."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "If multiple creatures are put into their owners' graveyards at the same time, Cemetery Puca's ability will trigger once for each of those creatures. You choose the order that those abilities will resolve. It's possible to pay {1}, have Cemetery Puca become a copy of something, activate an activated ability of that creature, then pay {1} again, for example. It will end up a copy of the last creature card paid for."
+            }
+        ]
     }
 }
 
@@ -2357,6 +2501,123 @@
     ]
 }
 
+// Dire Undercurrents
+{
+    "name": "Dire Undercurrents",
+    "manaCost": "{3}{U/B}{U/B}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever a blue creature you control enters, you may have target player draw a card.\nWhenever a black creature you control enters, you may have target player discard a card.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Dire Undercurrents:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature blue ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "descriptionOverride": "Whenever a blue creature you control enters, you may have target player draw a card."
+                },
+                "targetRequirement": {
+                    "type": "TargetPlayer",
+                    "id": "t0"
+                },
+                "descriptionOverride": "Whenever a blue creature you control enters, you may have target player draw a card."
+            },
+            {
+                "id": "Dire Undercurrents:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature black ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Hand",
+                                    "player": {
+                                        "type": "BoundVariable",
+                                        "name": "t1"
+                                    }
+                                },
+                                "storeAs": "hand"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "hand",
+                                "selection": {
+                                    "type": "ChooseExactly",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "chooser": "TargetPlayer",
+                                "storeSelected": "discarded",
+                                "prompt": "Choose 1 card to discard"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "discarded",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Graveyard",
+                                    "player": {
+                                        "type": "BoundVariable",
+                                        "name": "t1"
+                                    }
+                                },
+                                "moveType": "Discard"
+                            }
+                        ]
+                    },
+                    "descriptionOverride": "Whenever a black creature you control enters, you may have target player discard a card."
+                },
+                "targetRequirement": {
+                    "type": "TargetPlayer",
+                    "id": "t1"
+                },
+                "descriptionOverride": "Whenever a black creature you control enters, you may have target player discard a card."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "159",
+        "rarity": "RARE",
+        "artist": "Franz Vohwinkel",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/d/8d6fb3b2-eef2-4699-ab5e-ff7d8de2a1de.jpg?1783942733",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "An object that's both of the listed colors will cause both abilities to trigger. You can put them on the stack in either order."
+            }
+        ]
+    }
+}
+
 // Disturbing Plot
 {
     "name": "Disturbing Plot",
@@ -2449,6 +2710,37 @@
     "colorIdentityOverride": [
         "GREEN"
     ]
+}
+
+// Dream Salvage
+{
+    "name": "Dream Salvage",
+    "manaCost": "{U/B}",
+    "typeLine": "Instant",
+    "oracleText": "Draw cards equal to the number of cards target opponent discarded this turn.",
+    "script": {
+        "spellEffect": {
+            "type": "DrawCards",
+            "count": {
+                "type": "TurnTracking",
+                "player": "TargetOpponent",
+                "tracker": "CARDS_DISCARDED"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetOpponent",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "160",
+        "rarity": "UNCOMMON",
+        "artist": "Howard Lyon",
+        "flavorText": "Awylla tried hard to forget the horrors she had seen, but someone else had developed a keen interest in them.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/a/cac999cc-c5c0-4309-a255-3eb7399af340.jpg?1783942732"
+    }
 }
 
 // Drove of Elves
@@ -3149,6 +3441,53 @@
     ]
 }
 
+// Fate Transfer
+{
+    "name": "Fate Transfer",
+    "manaCost": "{1}{U/B}",
+    "typeLine": "Instant",
+    "oracleText": "Move all counters from target creature onto another target creature.",
+    "script": {
+        "spellEffect": {
+            "type": "MoveAllCounters",
+            "source": {
+                "type": "BoundVariable",
+                "name": "t0[0]"
+            },
+            "destination": {
+                "type": "BoundVariable",
+                "name": "t0[1]"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "count": 2,
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "161",
+        "artist": "Wayne England",
+        "flavorText": "\"The cinders find strength in suffering, the elves in beauty. But if you make an elf suffer, he gets weaker. I wonder what happens if you make a cinder beautiful?\"\n—Hrugash, leech bonder",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/e/3e052cde-985a-401f-828a-2d98511bbcd5.jpg?1783942732",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "Fate Transfer moves any kind of counters, not just -1/-1 counters."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "If either one of the targets becomes illegal (because it leaves the battlefield or for any other reason) by the time Fate Transfer resolves, the counters don't move. If both targets become illegal, Fate Transfer doesn't resolve."
+            }
+        ]
+    }
+}
+
 // Fire-Lit Thicket
 {
     "name": "Fire-Lit Thicket",
@@ -3639,6 +3978,86 @@
         "rarity": "RARE",
         "artist": "Ralph Horsley",
         "imageUri": "https://cards.scryfall.io/normal/front/5/b/5b102dc6-d7ef-48dd-8b77-2ce43955f7fa.jpg?1783942748"
+    }
+}
+
+// Ghastlord of Fugue
+{
+    "name": "Ghastlord of Fugue",
+    "manaCost": "{U/B}{U/B}{U/B}{U/B}{U/B}",
+    "typeLine": "Creature — Spirit Avatar",
+    "oracleText": "This creature can't be blocked.\nWhenever this creature deals combat damage to a player, that player reveals their hand. You choose a card from it. That player exiles that card.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ghastlord of Fugue:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "RevealHand",
+                            "target": {
+                                "type": "PlayerRef",
+                                "player": "TriggeringPlayer"
+                            }
+                        },
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand",
+                                "player": "TriggeringPlayer"
+                            },
+                            "storeAs": "chosenCardCandidates"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "chosenCardCandidates",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "chosenCard",
+                            "prompt": "Choose a card to exile"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "chosenCard",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile",
+                                "player": "TriggeringPlayer"
+                            }
+                        }
+                    ]
+                }
+            }
+        ],
+        "staticAbilities": [
+            "CantBeBlocked"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "162",
+        "rarity": "RARE",
+        "artist": "Mike Dringenberg",
+        "flavorText": "\"He is a ghost that has never known life.\"\n—The Seer's Parables",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/b/8b118200-55e0-4d06-9e7e-ecde2814d24e.jpg?1783942732"
     }
 }
 
@@ -5157,6 +5576,106 @@
     }
 }
 
+// Inkfathom Infiltrator
+{
+    "name": "Inkfathom Infiltrator",
+    "manaCost": "{U/B}{U/B}",
+    "typeLine": "Creature — Merfolk Rogue",
+    "oracleText": "This creature can't block and can't be blocked.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "staticAbilities": [
+            "CantBlock",
+            "CantBeBlocked"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "167",
+        "rarity": "UNCOMMON",
+        "artist": "Jesper Ejsing",
+        "flavorText": "No one can navigate the dank maze of Shadowmoor's rivers better than the cruel and covetous merrows. They use the currents to steal—and to steal away.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/8/28854f0f-48d3-4a54-8811-c6329ad2e88e.jpg?1783942731"
+    }
+}
+
+// Inkfathom Witch
+{
+    "name": "Inkfathom Witch",
+    "manaCost": "{1}{U/B}",
+    "typeLine": "Creature — Merfolk Wizard",
+    "oracleText": "Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)\n{2}{U}{B}: Each unblocked creature has base power and toughness 4/1 until end of turn.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "FEAR"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Inkfathom Witch:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{2}{U}{B}"
+                    }
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    "IsUnblocked"
+                                ]
+                            }
+                        }
+                    },
+                    "body": {
+                        "type": "SetBaseStats",
+                        "target": "IterationEntity",
+                        "power": {
+                            "type": "Fixed",
+                            "amount": 4
+                        },
+                        "toughness": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "duration": "EndOfTurn"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "168",
+        "rarity": "UNCOMMON",
+        "artist": "Larry MacDougall",
+        "flavorText": "The murk of the Wanderbrine concealed unseemly rituals designed to bring out the worst in merrowkind.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/a/2a48062c-faac-4183-830f-919ab255b907.jpg?1783942731",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "An \"unblocked creature\" is a creature that attacked and wasn't blocked. Creatures aren't \"blocked\" or \"unblocked\" until the declare blockers step, so activating this ability before then (or after combat ends) will have no effect."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "Creatures stop being unblocked as the combat phase ends. However, they'll stay 4/1 until turn ends."
+            }
+        ]
+    }
+}
+
 // Inquisitor's Snare
 {
     "name": "Inquisitor's Snare",
@@ -6444,6 +6963,65 @@
     }
 }
 
+// Memory Plunder
+{
+    "name": "Memory Plunder",
+    "manaCost": "{U/B}{U/B}{U/B}{U/B}",
+    "typeLine": "Instant",
+    "oracleText": "You may cast target instant or sorcery card from an opponent's graveyard without paying its mana cost.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": "ChosenTargets",
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "CastFromCollectionWithoutPayingCost",
+                        "from": "gathered0"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "instant|sorcery own:opponent",
+                    "zone": "Graveyard"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "169",
+        "rarity": "RARE",
+        "artist": "Dan Murayama Scott",
+        "flavorText": "\"Vengeance is the echo of the victim's own crime.\"\n—Grensch, merrow cutthroat",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/c/9ca6808a-1816-4ac7-bbb2-c7a5a47428d6.jpg?1783942731",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "If you want to cast the card, you cast it as part of the resolution of Memory Plunder. Timing restrictions based on the card's type are ignored if it's a sorcery. Other casting restrictions are not (such as \"Cast [this card] only during combat\")."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "If you are unable to cast the card (there are no legal targets for the spell, for example), nothing happens when Memory Plunder resolves, and the card remains in its owner's graveyard."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "If you cast a card \"without paying its mana cost,\" you can't pay any alternative costs. On the other hand, if the card has additional costs (such as conspire), you may pay those."
+            }
+        ]
+    }
+}
+
 // Memory Sluice
 {
     "name": "Memory Sluice",
@@ -6706,6 +7284,77 @@
         "artist": "Chippy",
         "imageUri": "https://cards.scryfall.io/normal/front/e/e/eee9dce2-3d2c-4ac4-a61e-3e352b6d4557.jpg?1783942767"
     }
+}
+
+// Mistmeadow Witch
+{
+    "name": "Mistmeadow Witch",
+    "manaCost": "{1}{W/U}",
+    "typeLine": "Creature — Kithkin Wizard",
+    "oracleText": "{2}{W}{U}: Exile target creature. Return that card to the battlefield under its owner's control at the beginning of the next end step.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Mistmeadow Witch:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{2}{W}{U}"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "destination": "Exile"
+                        },
+                        {
+                            "type": "CreateDelayedTrigger",
+                            "step": "END",
+                            "effect": {
+                                "type": "MoveToZone",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "destination": "Battlefield"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "144",
+        "rarity": "UNCOMMON",
+        "artist": "Greg Staples",
+        "flavorText": "Olka collected the evening mist for years, studying its secrets. Once she learned its essence, she could vanish with a thought.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/e/7e776fe0-6574-4fca-91bd-eb6e7383e5be.jpg?1783942737"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
+    ]
 }
 
 // Mistveil Plains
@@ -8481,6 +9130,98 @@
     ]
 }
 
+// Puresight Merrow
+{
+    "name": "Puresight Merrow",
+    "manaCost": "{W/U}{W/U}",
+    "typeLine": "Creature — Merfolk Wizard",
+    "oracleText": "{W/U}, {Q}: Look at the top card of your library. You may exile that card. ({Q} is the untap symbol.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Puresight Merrow:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{W/U}"
+                            }
+                        },
+                        "CostUntap"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected1",
+                            "selectedLabel": "Exile",
+                            "remainderLabel": "Leave on top of your library"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile"
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "{W/U}, {Q}: Look at the top card of your library. You may exile that card."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "146",
+        "rarity": "UNCOMMON",
+        "artist": "Carl Critchlow",
+        "flavorText": "Stripped of his sight, he was free to see only the ideal.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/7/77f25680-d1b3-4bf6-83e2-2eea0b5419ad.jpg?1783942736",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "If the permanent is already untapped, you can't activate its {Q} ability. That's because you can't pay the \"Untap this permanent\" cost."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "If a creature with an {Q} ability hasn't been under your control since your most recent turn began, you can't activate that ability, unless the creature has haste."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
+    ]
+}
+
 // Put Away
 {
     "name": "Put Away",
@@ -8883,6 +9624,102 @@
     }
 }
 
+// Repel Intruders
+{
+    "name": "Repel Intruders",
+    "manaCost": "{3}{W/U}",
+    "typeLine": "Instant",
+    "oracleText": "Create two 1/1 white Kithkin Soldier creature tokens if {W} was spent to cast this spell. Counter up to one target creature spell if {U} was spent to cast this spell. (Do both if {W}{U} was spent.)",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "ManaSpentToCastIncludes",
+                            "requiredWhite": 1
+                        }
+                    },
+                    "then": {
+                        "type": "CreateToken",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "power": 1,
+                        "toughness": 1,
+                        "colors": [
+                            "WHITE"
+                        ],
+                        "creatureTypes": [
+                            "Kithkin",
+                            "Soldier"
+                        ],
+                        "imageUri": "https://cards.scryfall.io/normal/front/0/6/061cb705-695a-4f65-adbf-869ebb4eb946.jpg?1783942700"
+                    }
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "ManaSpentToCastIncludes",
+                            "requiredBlue": 1
+                        }
+                    },
+                    "then": {
+                        "type": "ForEach",
+                        "space": "IterationSpace.Targets",
+                        "body": "Counter"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "optional": true,
+                "filter": {
+                    "baseFilter": "creature",
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "147",
+        "rarity": "UNCOMMON",
+        "artist": "Trevor Hairsine",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/8/38e64b09-1a58-4669-b7f2-baa3ccc85f2d.jpg?1783942736",
+        "rulings": [
+            {
+                "date": "2016-06-08",
+                "text": "This spell cares about what mana was spent to pay its total cost, not just what mana was spent to pay the hybrid mana symbol in its cost."
+            },
+            {
+                "date": "2016-06-08",
+                "text": "This spell checks on resolution to see if any mana of the appropriate colors were spent to pay its cost. It doesn't matter how much mana of that color was spent; the effect isn't multiplied."
+            },
+            {
+                "date": "2016-06-08",
+                "text": "If this spell is copied, the copy will not have had any colors of mana paid for it, no matter what colors were spent on the original spell."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "You choose whether or not to target a creature spell before you decide whether or not to spend {U} on Repel Intruders. If you target a creature spell but don't spend {U}, Repel Intruders simply won't affect that spell."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "If you choose to target a creature spell and that target becomes illegal by the time Repel Intruders resolves, the entire spell won't resolve. You won't get any tokens."
+            }
+        ]
+    }
+}
+
 // Resplendent Mentor
 {
     "name": "Resplendent Mentor",
@@ -9227,6 +10064,136 @@
     "colorIdentityOverride": [
         "BLUE"
     ]
+}
+
+// River's Grasp
+{
+    "name": "River's Grasp",
+    "manaCost": "{3}{U/B}",
+    "typeLine": "Sorcery",
+    "oracleText": "If {U} was spent to cast this spell, return up to one target creature to its owner's hand. If {B} was spent to cast this spell, target player reveals their hand, you choose a nonland card from it, then that player discards that card. (Do both if {U}{B} was spent.)",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "ManaSpentToCastIncludes",
+                            "requiredBlue": 1
+                        }
+                    },
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "destination": "Hand"
+                    }
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "ManaSpentToCastIncludes",
+                            "requiredBlack": 1
+                        }
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "RevealHand",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                }
+                            },
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Hand",
+                                    "player": {
+                                        "type": "BoundVariable",
+                                        "name": "t1"
+                                    }
+                                },
+                                "storeAs": "gathered1"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "gathered1",
+                                "selection": {
+                                    "type": "ChooseExactly",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "filter": "nonland",
+                                "storeSelected": "selected2",
+                                "prompt": "Choose a nonland card to discard",
+                                "showAllCards": true,
+                                "alwaysPrompt": true
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "selected2",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Graveyard",
+                                    "player": {
+                                        "type": "BoundVariable",
+                                        "name": "t1"
+                                    }
+                                },
+                                "moveType": "Discard"
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "optional": true,
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            },
+            {
+                "type": "TargetPlayer",
+                "id": "t1"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "174",
+        "rarity": "UNCOMMON",
+        "artist": "Steven Belledin",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/2/1209bb9d-8aeb-4d7c-85bb-d9e9a24e36ac.jpg?1783942729",
+        "rulings": [
+            {
+                "date": "2016-06-08",
+                "text": "This spell cares about what mana was spent to pay its total cost, not just what mana was spent to pay the hybrid mana symbol in its cost."
+            },
+            {
+                "date": "2016-06-08",
+                "text": "This spell checks on resolution to see if any mana of the appropriate colors were spent to pay its cost. It doesn't matter how much mana of that color was spent; the effect isn't multiplied."
+            },
+            {
+                "date": "2016-06-08",
+                "text": "If this spell is copied, the copy will not have had any colors of mana paid for it, no matter what colors were spent on the original spell."
+            }
+        ]
+    }
 }
 
 // Roughshod Mentor
@@ -10960,6 +11927,98 @@
     ]
 }
 
+// Sygg, River Cutthroat
+{
+    "name": "Sygg, River Cutthroat",
+    "manaCost": "{U/B}{U/B}",
+    "typeLine": "Legendary Creature — Merfolk Rogue",
+    "oracleText": "At the beginning of each end step, if an opponent lost 3 or more life this turn, you may draw a card. (Damage causes loss of life.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Sygg, River Cutthroat:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "descriptionOverride": "At the beginning of each end step, if an opponent lost 3 or more life this turn, you may draw a card."
+                },
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "CountPlayersWith",
+                        "scope": "EachOpponent",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "TurnTracking",
+                                "player": "You",
+                                "tracker": "LIFE_LOST_AMOUNT"
+                            },
+                            "operator": "GTE",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 3
+                            }
+                        }
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "descriptionOverride": "At the beginning of each end step, if an opponent lost 3 or more life this turn, you may draw a card."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "176",
+        "rarity": "RARE",
+        "artist": "Jeremy Enecio",
+        "flavorText": "\"It's not a matter of deserving. It's a matter of strength. The power to hold versus the power to take.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/9/3926f037-aaec-416e-a486-b59aae6faf44.jpg?1783942728",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "It doesn't matter how the opponent lost life or who caused it, as long as the total loss of life is 3 or more."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "Sygg's ability checks only whether life was lost. It doesn't care whether life was also gained."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "You don't specify an opponent when the ability triggers. If multiple opponents have lost 3 or more life over the course of the turn, the ability will trigger only once."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "Sygg's ability will trigger even if Sygg wasn't on the battlefield at the time some or all of the life was lost."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "Sygg's ability checks to see if it triggers at the end of every turn. It doesn't have to be your turn, and it doesn't have to be the turn of the opponent that lost life."
+            }
+        ]
+    }
+}
+
 // Tattermunge Duo
 {
     "name": "Tattermunge Duo",
@@ -11662,6 +12721,70 @@
         "flavorText": "A taut slipknot trigger is the only thing standing between you and standing.",
         "imageUri": "https://cards.scryfall.io/normal/front/1/b/1b2b3dd8-cedb-4577-8897-967952dd3c13.jpg?1783942709"
     }
+}
+
+// Turn to Mist
+{
+    "name": "Turn to Mist",
+    "manaCost": "{1}{W/U}",
+    "typeLine": "Instant",
+    "oracleText": "Exile target creature. Return that card to the battlefield under its owner's control at the beginning of the next end step.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Exile"
+                },
+                {
+                    "type": "CreateDelayedTrigger",
+                    "step": "END",
+                    "effect": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "destination": "Battlefield"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "155",
+        "artist": "Greg Staples",
+        "flavorText": "\"Did you expect me to dodge? How quaint.\"\n—Olka, mistmeadow witch",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/5/75a62b31-986c-4722-97da-d984272f0f05.jpg?1783942734",
+        "rulings": [
+            {
+                "date": "2018-12-07",
+                "text": "If a token is exiled this way, it will cease to exist and won't return to the battlefield."
+            },
+            {
+                "date": "2018-12-07",
+                "text": "Once the exiled creature returns, it's considered a new object with no relation to the object that it was. Auras attached to the exiled creature will be put into their owners' graveyards. Equipment attached to the exiled creature will become unattached and remain on the battlefield. Any counters on the exiled creature will cease to exist."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
+    ]
 }
 
 // Twilight Shepherd
