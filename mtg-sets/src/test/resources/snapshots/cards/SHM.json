@@ -1,3 +1,107 @@
+// Advice from the Fae
+{
+    "name": "Advice from the Fae",
+    "manaCost": "{2/U}{2/U}{2/U}",
+    "typeLine": "Sorcery",
+    "oracleText": "({2/U} can be paid with any two mana or with {U}. This card's mana value is 6.)\nLook at the top five cards of your library. If you control more creatures than each other player, put two of those cards into your hand. Otherwise, put one of them into your hand. Then put the rest on the bottom of your library in any order.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "TopOfLibrary",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 5
+                        }
+                    },
+                    "storeAs": "looked"
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "looked",
+                    "selection": {
+                        "type": "ChooseExactly",
+                        "count": {
+                            "type": "Conditional",
+                            "condition": {
+                                "type": "Compare",
+                                "left": {
+                                    "type": "AggregateBattlefield",
+                                    "player": "You",
+                                    "filter": "creature"
+                                },
+                                "operator": "GT",
+                                "right": {
+                                    "type": "GreatestAmongPlayers",
+                                    "players": "EachOtherPlayer",
+                                    "inner": {
+                                        "type": "AggregateBattlefield",
+                                        "player": "You",
+                                        "filter": "creature"
+                                    }
+                                }
+                            },
+                            "ifTrue": {
+                                "type": "Fixed",
+                                "amount": 2
+                            },
+                            "ifFalse": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        }
+                    },
+                    "storeSelected": "kept",
+                    "storeRemainder": "rest",
+                    "selectedLabel": "Put in hand",
+                    "remainderLabel": "Put on bottom"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "kept",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Hand"
+                    }
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "rest",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Library",
+                        "placement": "Bottom"
+                    },
+                    "order": "ControllerChooses"
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "28",
+        "rarity": "UNCOMMON",
+        "artist": "Chippy",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/8/d874f345-e623-4317-9aa7-66d14a011303.jpg?1783942764",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "A card with monocolored hybrid mana symbols in its mana cost has a mana value equal to the highest possible cost it could be cast for. Its mana value never changes. Thus, Advice from the Fae has a mana value of 6, even if you spend {U}{U}{U} to cast it."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "If a cost includes more than one monocolored hybrid mana symbol, you can choose a different way to pay for each symbol. For example, you can pay for Advice from the Fae by spending {U}{U}{U}, {2}{U}{U}, {4}{U}, or {6}."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "In a multiplayer game, compare the number of creatures you control with the number of creatures each other player controls. If any single player controls at least as many creatures as you, you get to put only one card into your hand."
+            }
+        ]
+    }
+}
+
 // Aethertow
 {
     "name": "Aethertow",
@@ -179,6 +283,53 @@
     }
 }
 
+// Ballynock Cohort
+{
+    "name": "Ballynock Cohort",
+    "manaCost": "{2}{W}",
+    "typeLine": "Creature — Kithkin Soldier",
+    "oracleText": "First strike\nThis creature gets +1/+1 as long as you control another white creature.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FIRST_STRIKE"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 1,
+                    "toughnessBonus": 1,
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Battlefield",
+                    "filter": "creature white",
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "3",
+        "artist": "Jesper Ejsing",
+        "flavorText": "A kithkin's worst enemy is solitude.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/5/c5c54ec5-2917-4acf-b56f-8273781477f6.jpg?1783942770"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Barkshell Blessing
 {
     "name": "Barkshell Blessing",
@@ -258,6 +409,69 @@
     }
 }
 
+// Barrenton Medic
+{
+    "name": "Barrenton Medic",
+    "manaCost": "{4}{W}",
+    "typeLine": "Creature — Kithkin Cleric",
+    "oracleText": "{T}: Prevent the next 1 damage that would be dealt to any target this turn.\nPut a -1/-1 counter on this creature: Untap this creature.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 4
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Barrenton Medic:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "PreventDamageShield",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "AnyTarget",
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{T}: Prevent the next 1 damage that would be dealt to any target this turn."
+            },
+            {
+                "id": "Barrenton Medic:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomPutCountersOnSelf",
+                        "counterType": "MINUS_ONE_MINUS_ONE"
+                    }
+                },
+                "effect": {
+                    "type": "TapUntap",
+                    "target": "Self",
+                    "tap": false
+                },
+                "descriptionOverride": "Put a -1/-1 counter on this creature: Untap this creature."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "4",
+        "artist": "Trevor Hairsine",
+        "flavorText": "His dreams are filled with noxious powders and clinking vials.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/8/8888e0aa-3682-4800-9c50-fff5d5c9547d.jpg?1783942770"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Beseech the Queen
 {
     "name": "Beseech the Queen",
@@ -334,6 +548,52 @@
             }
         ]
     }
+}
+
+// Biting Tether
+{
+    "name": "Biting Tether",
+    "manaCost": "{4}{U}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nYou control enchanted creature.\nAt the beginning of your upkeep, put a -1/-1 counter on enchanted creature.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Biting Tether:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "MINUS_ONE_MINUS_ONE",
+                    "count": 1,
+                    "target": "EnchantedCreature"
+                },
+                "descriptionOverride": "At the beginning of your upkeep, put a -1/-1 counter on enchanted creature."
+            }
+        ],
+        "staticAbilities": [
+            "ControlEnchantedPermanent"
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "29",
+        "rarity": "UNCOMMON",
+        "artist": "Thomas Denmark",
+        "flavorText": "A chain of lies as strong as steel.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/2/52ed9c9f-37d1-4f33-b62f-11ed2c208763.jpg?1783942763"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
 }
 
 // Blazethorn Scarecrow
@@ -726,6 +986,53 @@
     ]
 }
 
+// Briarberry Cohort
+{
+    "name": "Briarberry Cohort",
+    "manaCost": "{1}{U}",
+    "typeLine": "Creature — Faerie Soldier",
+    "oracleText": "Flying\nThis creature gets +1/+1 as long as you control another blue creature.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 1,
+                    "toughnessBonus": 1,
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Battlefield",
+                    "filter": "creature blue",
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "30",
+        "artist": "Carl Critchlow",
+        "flavorText": "A clique can cause far more mischief than one faerie on its own.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/a/caf9d87a-533c-4641-9738-e7b98d92b015.jpg?1783942763"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Burn Trail
 {
     "name": "Burn Trail",
@@ -762,6 +1069,74 @@
         "artist": "Nils Hamm",
         "imageUri": "https://cards.scryfall.io/normal/front/7/f/7f01f9a0-f1d0-4241-a270-df4ed673d1fd.jpg?1783942750"
     }
+}
+
+// Cerulean Wisps
+{
+    "name": "Cerulean Wisps",
+    "manaCost": "{U}",
+    "typeLine": "Instant",
+    "oracleText": "Target creature becomes blue until end of turn. Untap that creature.\nDraw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ChangeColor",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "colors": [
+                        "BLUE"
+                    ]
+                },
+                {
+                    "type": "TapUntap",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "tap": false
+                },
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "31",
+        "artist": "Jim Nelson",
+        "flavorText": "\"If you see ghostly lights by the river, eat three twigs of marshroot to ward off kelpies.\"\n—Kithkin superstition",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/d/0dca4f46-0aad-484f-b4ea-ed61a4fc1a89.jpg?1783942763",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "An effect that changes a permanent's colors overwrites all its old colors unless it specifically says \"in addition to its other colors.\" For example, after Cerulean Wisps resolves, the affected creature will just be blue. It doesn't matter what colors it used to be (even if, for example, it used to be blue and black)."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "Changing a permanent's color won't change its text. If you turn Wilt-Leaf Liege blue, it will still affect green creatures and white creatures."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
 }
 
 // Cinderbones
@@ -804,6 +1179,65 @@
     }
 }
 
+// Consign to Dream
+{
+    "name": "Consign to Dream",
+    "manaCost": "{2}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Return target permanent to its owner's hand. If that permanent is red or green, put it on top of its owner's library instead.",
+    "script": {
+        "spellEffect": {
+            "type": "Gated",
+            "gate": {
+                "type": "Gate.WhenCondition",
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "filter": "permanent red|green"
+                }
+            },
+            "then": {
+                "type": "MoveToZone",
+                "target": {
+                    "type": "BoundVariable",
+                    "name": "t0"
+                },
+                "destination": "Library",
+                "placement": "Top"
+            },
+            "otherwise": {
+                "type": "MoveToZone",
+                "target": {
+                    "type": "BoundVariable",
+                    "name": "t0"
+                },
+                "destination": "Hand"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "permanent"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "32",
+        "artist": "Richard Kane Ferguson",
+        "flavorText": "\"Dreams are fleeting. Reality even more so.\"\n—Oona, queen of the fae",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/e/5e866d86-5bfa-473d-be17-d8f4aea70ddb.jpg?1783942762"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Corrosive Mentor
 {
     "name": "Corrosive Mentor",
@@ -832,6 +1266,160 @@
         "flavorText": "Guttering cinders stoke their dying flames by snuffing out the lights of others.",
         "imageUri": "https://cards.scryfall.io/normal/front/1/4/140457ff-ee7d-48ec-8b91-ef5c2cc1ed74.jpg?1783942756"
     }
+}
+
+// Counterbore
+{
+    "name": "Counterbore",
+    "manaCost": "{3}{U}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Counter target spell. Search its controller's graveyard, hand, and library for all cards with the same name as that spell and exile them. Then that player shuffles.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": "ChosenTargets",
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "StoreCardName",
+                    "from": "gathered0",
+                    "storeAs": "cardName1"
+                },
+                {
+                    "type": "StorePlayer",
+                    "storeAs": "players2",
+                    "player": {
+                        "type": "ControllerOf",
+                        "targetDescription": "target spell"
+                    }
+                },
+                "Counter",
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": {
+                            "type": "InCollection",
+                            "collection": "players2"
+                        }
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Graveyard",
+                                    "filter": {
+                                        "cardPredicates": [
+                                            {
+                                                "type": "NameEqualsChosen",
+                                                "variableName": "cardName1"
+                                            }
+                                        ]
+                                    }
+                                },
+                                "storeAs": "gathered4"
+                            },
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromMultipleZones",
+                                    "zones": [
+                                        "Hand",
+                                        "Library"
+                                    ],
+                                    "filter": {
+                                        "cardPredicates": [
+                                            {
+                                                "type": "NameEqualsChosen",
+                                                "variableName": "cardName1"
+                                            }
+                                        ]
+                                    }
+                                },
+                                "storeAs": "gathered5",
+                                "lookAudience": "None",
+                                "search": true,
+                                "searcher": "ControllerOfSource"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "gathered5",
+                                "selection": "ChooseAnyNumber",
+                                "chooser": "SourceController",
+                                "storeSelected": "selected6",
+                                "prompt": "Choose the cards with that name to exile",
+                                "selectedLabel": "Exile"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "gathered4",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Exile"
+                                }
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "selected6",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Exile"
+                                }
+                            },
+                            "ShuffleLibrary"
+                        ]
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {},
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "33",
+        "rarity": "RARE",
+        "artist": "Wayne England",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/4/f4228b80-d87d-4ebe-ae92-04e4a7d0dc43.jpg?1783942762",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "Counterbore has no effect on cards on the battlefield that have the same name as the targeted spell."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "The cards you're searching for must be found if they're in the graveyard, because that's a zone everyone can see. Finding those cards in the hand and library is optional, though."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "In most cases, Counterbore will exile the targeted spell. Its first sentence counters the spell, which puts it into its owner's graveyard. Its second sentence then removes it from the graveyard. However, there are some exceptions to this, as listed below."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "If the spell's controller isn't the same as its owner (due to Commandeer, for example), it won't be exiled. The spell is countered and put into its owner's graveyard. Then the spell's controller's graveyard, hand, and library are searched."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "If the targeted spell can't be countered (it's Vexing Shusher, for example), that spell will remain on the stack. Counterbore will continue to resolve. You still get to search for and exile all other cards with that name."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
 }
 
 // Crimson Wisps
@@ -2889,6 +3477,89 @@
     }
 }
 
+// Inquisitor's Snare
+{
+    "name": "Inquisitor's Snare",
+    "manaCost": "{1}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Prevent all damage target attacking or blocking creature would deal this turn. If that creature is black or red, destroy it.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "PreventDamageShield",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "direction": "FromTarget"
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "EntityMatches",
+                            "entity": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "filter": "creature black|red"
+                        }
+                    },
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "destination": "Graveyard",
+                        "byDestruction": true
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            {
+                                "type": "StateOr",
+                                "predicates": [
+                                    "IsAttacking",
+                                    "IsBlocking"
+                                ]
+                            }
+                        ]
+                    }
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "8",
+        "artist": "Michael Sutfin",
+        "flavorText": "Driven by their paranoia, kithkin inflict on their foes all the agonies they believe would have been inflicted on them.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/6/c607ec00-2d44-485e-ad85-24c0c7a284f9.jpg?1783942768",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "The prevention effect applies even after the creature leaves the battlefield."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Intimidator Initiate
 {
     "name": "Intimidator Initiate",
@@ -3772,6 +4443,45 @@
     }
 }
 
+// Mine Excavation
+{
+    "name": "Mine Excavation",
+    "manaCost": "{1}{W}",
+    "typeLine": "Sorcery",
+    "oracleText": "Return target artifact or enchantment card from a graveyard to its owner's hand.\nConspire (As you cast this spell, you may tap two untapped creatures you control that share a color with it. When you do, copy it and you may choose a new target for the copy.)",
+    "keywords": [
+        "CONSPIRE"
+    ],
+    "keywordAbilities": [
+        "Conspire"
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "MoveToZone",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "destination": "Hand"
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "artifact|enchantment",
+                    "zone": "Graveyard"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "13",
+        "artist": "Chippy",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/e/eee9dce2-3d2c-4ac4-a61e-3e352b6d4557.jpg?1783942767"
+    }
+}
+
 // Mistveil Plains
 {
     "name": "Mistveil Plains",
@@ -4089,6 +4799,73 @@
     "colorIdentityOverride": [
         "WHITE",
         "BLUE"
+    ]
+}
+
+// Niveous Wisps
+{
+    "name": "Niveous Wisps",
+    "manaCost": "{W}",
+    "typeLine": "Instant",
+    "oracleText": "Target creature becomes white until end of turn. Tap that creature.\nDraw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ChangeColor",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "colors": [
+                        "WHITE"
+                    ]
+                },
+                {
+                    "type": "TapUntap",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "15",
+        "artist": "Jim Nelson",
+        "flavorText": "In a world devoid of sun, illumination comes from cheerless fires or the wandering spirits of the dead.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/e/bea1e2c4-1671-4322-b8ba-e4e1a879cf37.jpg?1783942767",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "An effect that changes a permanent's colors overwrites all its old colors unless it specifically says \"in addition to its other colors.\" For example, after Cerulean Wisps resolves, the affected creature will just be blue. It doesn't matter what colors it used to be (even if, for example, it used to be blue and black)."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "Changing a permanent's color won't change its text. If you turn Wilt-Leaf Liege blue, it will still affect green creatures and white creatures."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -4904,6 +5681,139 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Prison Term
+{
+    "name": "Prison Term",
+    "manaCost": "{1}{W}{W}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature can't attack or block, and its activated abilities can't be activated.\nWhenever a creature an opponent controls enters, you may attach this Aura to that creature.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Prison Term:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature ctrl:opponent",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "BattlefieldMatching",
+                                    "filter": {
+                                        "statePredicates": [
+                                            "IsTriggeringEntity"
+                                        ]
+                                    }
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "ConditionalOnCollection",
+                                "collection": "gathered0",
+                                "ifNotEmpty": {
+                                    "type": "Gated",
+                                    "gate": {
+                                        "type": "Gate.WhenCondition",
+                                        "condition": {
+                                            "type": "EntityMatches",
+                                            "entity": "Self",
+                                            "filter": {
+                                                "cardPredicates": [
+                                                    {
+                                                        "type": "Not",
+                                                        "predicate": "IsCreature"
+                                                    },
+                                                    {
+                                                        "type": "CouldAttachTo",
+                                                        "reference": "TriggeringEntity"
+                                                    }
+                                                ],
+                                                "statePredicates": [
+                                                    "IsOnBattlefield"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "then": {
+                                        "type": "AttachEquipment",
+                                        "target": {
+                                            "type": "PipelineTarget",
+                                            "collectionName": "gathered0"
+                                        }
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    "descriptionOverride": "Whenever a creature an opponent controls enters, you may attach Prison Term to that creature."
+                },
+                "descriptionOverride": "Whenever a creature an opponent controls enters, you may attach Prison Term to that creature."
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "CantAttack",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "AttachedTo"
+                }
+            },
+            {
+                "type": "CantBlock",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "AttachedTo"
+                }
+            },
+            {
+                "type": "PreventActivatedAbilities",
+                "filter": {
+                    "cardPredicates": [
+                        "IsPermanent"
+                    ],
+                    "statePredicates": [
+                        "IsAttachedToBySource"
+                    ]
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "18",
+        "rarity": "UNCOMMON",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "flavorText": "Clear out the cell. Bring in the next prisoner.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/5/c5ceb21d-6b51-4634-a2cf-13ef8f559287.jpg?1783942766",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "The last ability works only if Prison Term is already on the battlefield. You may move it from the creature it's currently enchanting onto the new creature."
+            },
+            {
+                "date": "2016-06-08",
+                "text": "Activated abilities contain a colon. They're generally written \"[Cost]: [Effect].\" Some keywords are activated abilities and will have colons in their reminder text."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -6403,6 +7313,57 @@
     ]
 }
 
+// Strip Bare
+{
+    "name": "Strip Bare",
+    "manaCost": "{W}",
+    "typeLine": "Instant",
+    "oracleText": "Destroy all Auras and Equipment attached to target creature.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "AttachedToTarget",
+                        "host": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "filter": "permanent Aura|Equipment"
+                    },
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "gathered0",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard"
+                    },
+                    "moveType": "Destroy"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "24",
+        "artist": "Ralph Horsley",
+        "flavorText": "\"All glamers lifted, all lies revealed, all flesh exposed.\"\n—Awylla, elvish safewright",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/1/51173fa1-7cd4-4093-982a-db0d46564a8a.jpg?1783942764"
+    }
+}
+
 // Sunken Ruins
 {
     "name": "Sunken Ruins",
@@ -6969,6 +7930,67 @@
     }
 }
 
+// Twilight Shepherd
+{
+    "name": "Twilight Shepherd",
+    "manaCost": "{3}{W}{W}{W}",
+    "typeLine": "Creature — Angel",
+    "oracleText": "Flying, vigilance\nWhen this creature enters, return to your hand all cards in your graveyard that were put there from the battlefield this turn.\nPersist (When this creature dies, if it had no -1/-1 counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it.)",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "FLYING",
+        "VIGILANCE",
+        "PERSIST"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Twilight Shepherd:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Graveyard",
+                                "filter": {
+                                    "statePredicates": [
+                                        "PutIntoGraveyardFromBattlefieldThisTurn"
+                                    ]
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "When this creature enters, return to your hand all cards in your graveyard that were put there from the battlefield this turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "25",
+        "rarity": "RARE",
+        "artist": "Jason Chan",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/1/119c24ba-4d1d-48ca-bc1c-ea0ed087de80.jpg"
+    }
+}
+
 // Umbral Mantle
 {
     "name": "Umbral Mantle",
@@ -7455,6 +8477,79 @@
         "collectorNumber": "270",
         "artist": "Trevor Hairsine",
         "imageUri": "https://cards.scryfall.io/normal/front/6/1/61c5d86e-1ce1-4386-b70f-73b24351d6ae.jpg?1783942707"
+    }
+}
+
+// Woeleecher
+{
+    "name": "Woeleecher",
+    "manaCost": "{5}{W}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "{W}, {T}: Remove a -1/-1 counter from target creature. If you do, you gain 2 life.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 5
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Woeleecher:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{W}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.DoAction",
+                        "action": {
+                            "type": "RemoveCounters",
+                            "counterType": "MINUS_ONE_MINUS_ONE",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        "successCriterion": "SuccessCriterion.CountersRemoved"
+                    },
+                    "then": {
+                        "type": "GainLife",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 2
+                        }
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "27",
+        "artist": "Izzy",
+        "flavorText": "One head senses the curse. The second loosens it from the soul. The third drinks it as an invigorating mist.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/0/d05c7868-e589-478e-af0c-512d0fe4f253.jpg?1783942764"
     }
 }
 
