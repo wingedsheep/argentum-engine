@@ -1,1 +1,1 @@
-- #TBD The AI drafts a fold over its own tokens (Rhys the Redeemed, Second Harvest) as a token payoff, pairing it with its token makers
+- #5149 The AI drafts a fold over its own tokens (Rhys the Redeemed, Second Harvest) as a token payoff, pairing it with its token makers
