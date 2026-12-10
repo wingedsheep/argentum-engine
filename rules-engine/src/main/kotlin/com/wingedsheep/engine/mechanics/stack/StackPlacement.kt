@@ -177,6 +177,9 @@ internal object StackPlacement {
             // Counters owed to the original aren't copied either (CR 707.2) — neither a cast
             // trigger's nor Chorus of the Conclave's bought ones: a copy isn't cast (CR 707.10).
             additionalEntryCounters = emptyList(),
+            // "Target spell can't be countered" acted on the original object, not on its copiable
+            // values (CR 707.2): the copy is counterable.
+            grantedCantBeCountered = false,
             // "As you cast this spell" captures (CR 601.2i) describe the cast, and a copy wasn't
             // cast (CR 707.10): the DTK Dragon-bonus ruling — "the copy wasn't cast, so whether you
             // controlled a Dragon won't matter" — so a copy reads them as absent (0). The one

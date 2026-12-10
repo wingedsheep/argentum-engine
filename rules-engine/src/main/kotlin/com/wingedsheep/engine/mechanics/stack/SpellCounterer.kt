@@ -776,7 +776,8 @@ class SpellCounterer(
 
     /**
      * Whether [spellId] can't be countered right now: tagged uncounterable (its printed
-     * `cantBeCountered`, a Cavern-style mana rider), its own `cantBeCounteredIf` holds, or a
+     * `cantBeCountered`, a Cavern-style mana rider), made so while on the stack ("target spell
+     * can't be countered", [SpellOnStackComponent.grantedCantBeCountered]), its own `cantBeCounteredIf` holds, or a
      * permanent or player grant covers it.
      */
     private fun isUncounterable(
@@ -786,6 +787,7 @@ class SpellCounterer(
         counteringSourceId: EntityId?
     ): Boolean =
         container.has<CantBeCounteredComponent>() ||
+            container.get<SpellOnStackComponent>()?.grantedCantBeCountered == true ||
             ownConditionMakesUncounterable(state, spellId, container) ||
             isGrantedCantBeCountered(state, spellId, counteringSourceId)
 

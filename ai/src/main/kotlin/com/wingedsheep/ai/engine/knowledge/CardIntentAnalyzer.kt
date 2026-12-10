@@ -3710,6 +3710,9 @@ object CardIntentAnalyzer {
             // Kavu) — is the evasion the printed static is.
             else tagsOf(ability).filterTo(mutableSetOf()) { it == IntentTag.EXTRA_BLOCKING || it == IntentTag.EVASION_GRANT }
         }
+        // "Target spell can't be countered" (Vexing Shusher): the one-spell form of the counter
+        // shield above, raised in response to the counterspell it answers.
+        is com.wingedsheep.sdk.scripting.effects.MakeSpellUncounterableEffect -> setOf(IntentTag.PROTECTION)
         is GrantKeywordToSpellEffect ->
             runCatching { Keyword.valueOf(effect.keyword) }.getOrNull()?.let(::ownSpellKeywordTags) ?: emptySet()
         is GrantEvasionKeywordEffect, is GrantCantBeBlockedByChosenColorEffect -> setOf(IntentTag.EVASION_GRANT)

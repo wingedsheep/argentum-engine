@@ -987,6 +987,7 @@ Families:
 - `LoseLifeEffect(amount: DynamicAmount, target: EffectTarget, origin: LifeLossOrigin, storeLostAs: String?)` — Lose life effect.
 - `LoseUnspentManaEffect(target: EffectTarget, transferTo: EffectTarget?)` — Lose every unit of unspent mana, including restricted and combat-duration mana.
 - `MakePlottedEffect(from: String, ownerControls: Boolean)` — Make every card in a named collection *plotted* (CR 718, Outlaws of Thunder Junction).
+- `MakeSpellUncounterableEffect(target: EffectTarget)` — "Target spell can't be countered." (Vexing Shusher's `{R/G}` ability.) A one-shot effect on a spell already on the stack: from now until that stack object leaves the stack, every attempt to counter…
 - `MarkEnduringReturnEffect` — Stamps the source permanent as having returned via its Enduring ability (Duskmourn Glimmer cycle).
 - `MarkExileControllerGraveyardOnDeathEffect(target: EffectTarget)` — Mark target creature so that when it dies this turn, its controller's graveyard is exiled.
 - `MarkExileOnDeathEffect(target: EffectTarget, duration: Duration)` — Mark target creature so that if it would die, it goes to exile instead of graveyard.

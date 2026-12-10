@@ -6329,6 +6329,14 @@ object Effects {
     ): Effect = CopyEachSpellCastEffect(copies, spellFilter)
 
     /**
+     * "Target spell can't be countered." (Vexing Shusher.) Protects a spell already on the stack
+     * for as long as that stack object stays there; see [MakeSpellUncounterableEffect].
+     */
+    fun MakeSpellUncounterable(
+        target: EffectTarget = EffectTarget.ContextTarget(0)
+    ): Effect = com.wingedsheep.sdk.scripting.effects.MakeSpellUncounterableEffect(target)
+
+    /**
      * The next spell matching [spellFilter] you cast this turn can't be countered (one-shot).
      * Unlike [GrantSpellsCantBeCountered], which protects every matching spell for a duration,
      * this protects only the next one. Defaults to any spell. Used by Mistrise Village.

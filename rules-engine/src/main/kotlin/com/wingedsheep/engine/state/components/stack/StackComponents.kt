@@ -58,6 +58,13 @@ data class SpellOnStackComponent(
      */
     val entryKeywordGrants: List<EntryKeywordGrant> = emptyList(),
     /**
+     * An effect made this stack object uncounterable — "target spell can't be countered" (Vexing
+     * Shusher, `MakeSpellUncounterableEffect`). Kept on the stack object rather than the card so it
+     * ends when the spell leaves the stack (CR 400.7): a spell bounced to hand and recast is
+     * counterable again. Not copied (CR 707.2): a copy of the spell is unprotected.
+     */
+    val grantedCantBeCountered: Boolean = false,
+    /**
      * Self-scoped (`selfOnly`) "enters with counters" replacement effects the permanent this spell becomes has
      * gained while it was on the stack — Bloodlord of Vaasgoth's "whenever you cast a Vampire
      * creature spell, it gains bloodthirst 3" (`GrantReplacementEffect` aimed at the spell). Effects

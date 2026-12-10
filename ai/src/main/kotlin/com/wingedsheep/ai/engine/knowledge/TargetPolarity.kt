@@ -2601,6 +2601,9 @@ object TargetPolarityAnalyzer {
             // (Assault Formation): lifting a wall's defender only ever turns our own blocker into an attacker.
             is CanAttackDespiteDefenderThisTurnEffect -> leaf.target to TargetPolarity.BENEFICIAL
             is HealDamageEffect -> leaf.target to TargetPolarity.BENEFICIAL
+            // "Target spell can't be countered" (Vexing Shusher): a shield over a spell on the stack,
+            // only worth raising over our own.
+            is com.wingedsheep.sdk.scripting.effects.MakeSpellUncounterableEffect -> leaf.target to TargetPolarity.BENEFICIAL
             is PreventDamageEffect -> leaf.target to when {
                 !leaf.preventDamage -> null
                 leaf.direction == PreventionDirection.ToTarget -> TargetPolarity.BENEFICIAL

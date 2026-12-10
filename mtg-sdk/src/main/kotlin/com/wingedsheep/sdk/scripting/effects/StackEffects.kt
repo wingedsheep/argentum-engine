@@ -1032,6 +1032,34 @@ data class GrantKeywordToSpellEffect(
             (duration.description.takeIf { it.isNotEmpty() }?.let { " $it" } ?: "")
 }
 
+/**
+ * "Target spell can't be countered." (Vexing Shusher's `{R/G}` ability.) A one-shot effect on a
+ * spell already on the stack: from now until that stack object leaves the stack, every attempt to
+ * counter it does nothing.
+ *
+ * The protection belongs to the stack object, not the card (CR 400.7): a spell that is returned to
+ * hand, exiled or resolves takes nothing with it, so recasting the same card makes it counterable
+ * again. A copy of the spell is a new object and isn't protected (copiable values don't include
+ * effects that act on the original). A [target] that is no longer a spell on the stack is a no-op.
+ *
+ * Neighbours: [GrantSpellsCantBeCounteredEffect] is player-scoped — every matching spell a player
+ * casts, for a duration — and [GrantNextSpellRiderEffect] with `ManaSpellRider.MakesSpellUncounterable`
+ * waits for the *next* cast. Neither names a spell that is already on the stack, which is the axis
+ * this effect is.
+ *
+ * @property target The spell on the stack (typically [EffectTarget.ContextTarget] over a
+ *   `TargetSpell` requirement, or [EffectTarget.TriggeringEntity] in a cast trigger).
+ */
+@SerialName("MakeSpellUncounterable")
+@Serializable
+data class MakeSpellUncounterableEffect(
+    val target: EffectTarget = EffectTarget.ContextTarget(0),
+) : Effect {
+    override val description: String =
+        (if (target is EffectTarget.ContextTarget) "Target spell" else target.description.replaceFirstChar { it.uppercase() }) +
+            " can't be countered"
+}
+
 @SerialName("CopyTargetSpell")
 @Serializable
 data class CopyTargetSpellEffect(
