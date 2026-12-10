@@ -466,7 +466,13 @@ class HoldPolicy(
         if (refuseUnspendableGrants &&
             EffectWalker.payoffLeaves(ability.effect).any { it is com.wingedsheep.sdk.scripting.effects.MakeSpellUncounterableEffect }
         ) {
-            val shielded = activation.targets.mapNotNull { (it as? ChosenTarget.Spell)?.spellEntityId }.toSet()
+            // A spell that is already uncounterable gains nothing from a second shield.
+            val shielded = activation.targets.mapNotNull { (it as? ChosenTarget.Spell)?.spellEntityId }
+                .filterTo(mutableSetOf()) { id ->
+                    val spell = state.getEntity(id)
+                    spell != null && !spell.has<com.wingedsheep.engine.state.components.identity.CantBeCounteredComponent>() &&
+                        spell.get<SpellOnStackComponent>()?.grantedCantBeCountered != true
+                }
             return if (counterAimedAt(state) { it in shielded }) TimingVerdict.Neutral else TimingVerdict.NoWindow
         }
         // An activation that changes nothing is a waste of its cost, in every window.

@@ -1056,8 +1056,11 @@ data class MakeSpellUncounterableEffect(
     val target: EffectTarget = EffectTarget.ContextTarget(0),
 ) : Effect {
     override val description: String =
-        (if (target is EffectTarget.ContextTarget) "Target spell" else target.description.replaceFirstChar { it.uppercase() }) +
-            " can't be countered"
+        when (target) {
+            is EffectTarget.ContextTarget -> "Target spell"
+            EffectTarget.TriggeringEntity -> "That spell"
+            else -> target.description.replaceFirstChar { it.uppercase() }
+        } + " can't be countered"
 }
 
 @SerialName("CopyTargetSpell")

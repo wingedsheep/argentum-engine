@@ -27,7 +27,7 @@ class VexingShusherScenarioTest : ScenarioTestBase() {
             .withCardInHand(1, "Grizzly Bears")
             .withLandsOnBattlefield(1, "Forest", 6)
             .apply { opponentHand.forEach { withCardInHand(2, it) } }
-            .withLandsOnBattlefield(2, "Island", 6)
+            .withLandsOnBattlefield(2, "Island", 8)
             .withActivePlayer(1)
             .withPriorityPlayer(1)
             .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
@@ -92,12 +92,21 @@ class VexingShusherScenarioTest : ScenarioTestBase() {
         }
 
         test("the protection ends when the spell leaves the stack: bounced and recast, it can be countered") {
-            val game = board("Unsubstantiate", "Cancel")
+            val game = board("Cancel", "Unsubstantiate", "Cancel")
             game.castSpell(1, "Grizzly Bears").error shouldBe null
             game.shush(game.onStack("Grizzly Bears"))
             game.passPriority()
             game.passPriority() // the Shusher's ability resolves; the Bears are now protected
             withClue("only the Bears remain on the stack") { game.state.stack.size shouldBe 1 }
+
+            game.passPriority() // opponent gets priority
+            game.castSpellTargetingStackSpell(2, "Cancel", "Grizzly Bears").error shouldBe null
+            game.passPriority()
+            game.passPriority() // Cancel resolves and does nothing
+            withClue("a counter cast after the ability resolved can't counter the protected Bears") {
+                game.state.stack.size shouldBe 1
+                game.isInGraveyard(2, "Cancel") shouldBe true
+            }
 
             game.passPriority() // opponent gets priority
             game.castSpellTargetingStackSpell(2, "Unsubstantiate", "Grizzly Bears").error shouldBe null
