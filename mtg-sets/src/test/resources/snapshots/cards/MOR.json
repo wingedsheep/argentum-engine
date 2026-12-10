@@ -152,6 +152,57 @@
     ]
 }
 
+// Blightsoil Druid
+{
+    "name": "Blightsoil Druid",
+    "manaCost": "{1}{B}",
+    "typeLine": "Creature — Elf Druid",
+    "oracleText": "{T}, Pay 1 life: Add {G}.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Blightsoil Druid:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomPayLife",
+                                "amount": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "AddMana",
+                    "color": "GREEN"
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "59",
+        "artist": "Nils Hamm",
+        "flavorText": "\"See the beauty in death: the clean white bones lying in the fertile soil and the brightly colored moonglove sprouting from the fell earth.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/6/c6355f5b-c136-466c-bcfd-f2bf561217cf.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "GREEN"
+    ]
+}
+
 // Bramblewood Paragon
 {
     "name": "Bramblewood Paragon",
@@ -223,6 +274,133 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Burrenton Shield-Bearers
+{
+    "name": "Burrenton Shield-Bearers",
+    "manaCost": "{4}{W}",
+    "typeLine": "Creature — Kithkin Soldier",
+    "oracleText": "Whenever this creature attacks, target creature gets +0/+3 until end of turn.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Burrenton Shield-Bearers:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 3
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "Whenever this creature attacks, target creature gets +0/+3 until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "4",
+        "artist": "Daren Bader",
+        "flavorText": "Soul and bones, kithkin are woven into their clans. They fight fiercely and without self-interest.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/a/1afc1033-0004-43c1-9341-c5ed0b0048f2.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Changeling Sentinel
+{
+    "name": "Changeling Sentinel",
+    "manaCost": "{3}{W}",
+    "typeLine": "Creature — Shapeshifter",
+    "oracleText": "Changeling (This card is every creature type.)\nVigilance",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "keywords": [
+        "CHANGELING",
+        "VIGILANCE"
+    ],
+    "metadata": {
+        "collectorNumber": "6",
+        "artist": "Chuck Lukacs",
+        "flavorText": "There's nothing more unsettling than locking blades with something that looks just like you.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/e/fe7e0c9f-000d-494d-86f6-95e8d2b59ac7.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Daily Regimen
+{
+    "name": "Daily Regimen",
+    "manaCost": "{W}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\n{1}{W}: Put a +1/+1 counter on enchanted creature.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Daily Regimen:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}{W}"
+                    }
+                },
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 1,
+                    "target": "EnchantedCreature"
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "8",
+        "rarity": "UNCOMMON",
+        "artist": "Warren Mahy",
+        "flavorText": "What self-indulgence tears down, discipline builds up again.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/5/45d83dae-747b-4acf-adfd-7822dd64cfcc.jpg",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "The +1/+1 counters that are put on the enchanted creature are independent of Daily Regimen. If Daily Regimen leaves the battlefield or is moved to another creature, the counters will stay put."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -391,6 +569,50 @@
     "colorIdentityOverride": []
 }
 
+// Fencer Clique
+{
+    "name": "Fencer Clique",
+    "manaCost": "{2}{U}{U}",
+    "typeLine": "Creature — Faerie Soldier",
+    "oracleText": "Flying\n{U}: Put this creature on top of its owner's library.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Fencer Clique:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{U}"
+                    }
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": "Self",
+                    "destination": "Library",
+                    "placement": "Top"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "33",
+        "artist": "William O'Connor",
+        "flavorText": "You may as well try to swat a faerie\n—Flamekin expression meaning \"that's impossible\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/7/77c0929f-bee6-416d-8571-6540ae4f6e4f.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Fertilid
 {
     "name": "Fertilid",
@@ -507,6 +729,180 @@
     ]
 }
 
+// Final-Sting Faerie
+{
+    "name": "Final-Sting Faerie",
+    "manaCost": "{3}{B}",
+    "typeLine": "Creature — Faerie Assassin",
+    "oracleText": "Flying\nWhen this creature enters, destroy target creature that was dealt damage this turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Final-Sting Faerie:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsCreature"
+                            ],
+                            "statePredicates": [
+                                "WasDealtDamageThisTurn"
+                            ]
+                        }
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "When this creature enters, destroy target creature that was dealt damage this turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "63",
+        "artist": "Wayne Reynolds",
+        "flavorText": "Many heroes' last sight is a grin at the other end of a rapier.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/b/fb237de0-bf73-445f-a42b-c3da4cd35973.jpg",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "The effect is mandatory. If you control the only creature that's been dealt damage this turn, you must target that creature."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "The ability cares whether a creature has been dealt damage, not whether it still has damage on it. You can target a creature that was damaged and regenerated."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Forfend
+{
+    "name": "Forfend",
+    "manaCost": "{1}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Prevent all damage that would be dealt to creatures this turn.",
+    "script": {
+        "spellEffect": {
+            "type": "PreventDamageShield",
+            "recipientGroup": {
+                "cardPredicates": [
+                    "IsCreature"
+                ]
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "10",
+        "artist": "Franz Vohwinkel",
+        "flavorText": "\"Suddenly there stood a fortress protecting the clachan, its walls hewn of valor and mortared with honor.\"\n—*Clachan Tales*",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/4/a410e333-60f2-4e19-ad0f-5259d4feab37.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Game-Trail Changeling
+{
+    "name": "Game-Trail Changeling",
+    "manaCost": "{3}{G}{G}",
+    "typeLine": "Creature — Shapeshifter",
+    "oracleText": "Changeling (This card is every creature type.)\nTrample",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "CHANGELING",
+        "TRAMPLE"
+    ],
+    "metadata": {
+        "collectorNumber": "123",
+        "artist": "Martina Pilcerova",
+        "flavorText": "\"I pity them, never knowing the pleasures of a single familiar form, but at least they find a noble shape at times.\"\n—Desmera, perfect of Wren's Run",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/b/7bc76a7f-516f-4d0b-b024-39d5c8096a9f.jpg"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Heritage Druid
+{
+    "name": "Heritage Druid",
+    "manaCost": "{G}",
+    "typeLine": "Creature — Elf Druid",
+    "oracleText": "Tap three untapped Elves you control: Add {G}{G}{G}.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Heritage Druid:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomTapPermanents",
+                        "count": 3,
+                        "filter": "permanent Elf"
+                    }
+                },
+                "effect": {
+                    "type": "AddMana",
+                    "color": "GREEN",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 3
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "126",
+        "rarity": "UNCOMMON",
+        "artist": "Larry MacDougall",
+        "flavorText": "\"Study the great spirits of our age and those of the past. Prune secrets from the branching traceries of our lineage.\"\n—Twila, Gilt-Leaf archdruid",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/7/a726acbd-724e-46c5-a4cf-4aee7c2abb16.jpg",
+        "rulings": [
+            {
+                "date": "2016-06-08",
+                "text": "Since Heritage Druid's activated ability doesn't have a tap symbol in its cost, you can tap creatures that haven't been under your control since your most recent turn began (including Heritage Druid itself) to pay the cost."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Idyllic Tutor
 {
     "name": "Idyllic Tutor",
@@ -588,6 +984,112 @@
     ]
 }
 
+// Inspired Sprite
+{
+    "name": "Inspired Sprite",
+    "manaCost": "{3}{U}",
+    "typeLine": "Creature — Faerie Wizard",
+    "oracleText": "Flash\nFlying\nWhenever you cast a Wizard spell, you may untap this creature.\n{T}: Draw a card, then discard a card.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLASH",
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Inspired Sprite:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "HasSubtype",
+                                "subtype": "Wizard"
+                            }
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "TapUntap",
+                        "target": "Self",
+                        "tap": false
+                    }
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Inspired Sprite:2",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        },
+                        {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherCards",
+                                    "source": {
+                                        "type": "FromZone",
+                                        "zone": "Hand"
+                                    },
+                                    "storeAs": "hand"
+                                },
+                                {
+                                    "type": "SelectFromCollection",
+                                    "from": "hand",
+                                    "selection": {
+                                        "type": "ChooseExactly",
+                                        "count": {
+                                            "type": "Fixed",
+                                            "amount": 1
+                                        }
+                                    },
+                                    "storeSelected": "discarded",
+                                    "prompt": "Choose 1 card to discard"
+                                },
+                                {
+                                    "type": "MoveCollection",
+                                    "from": "discarded",
+                                    "destination": {
+                                        "type": "ToZone",
+                                        "zone": "Graveyard"
+                                    },
+                                    "moveType": "Discard"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "37",
+        "rarity": "UNCOMMON",
+        "artist": "Michael Sutfin",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/9/0960dc0a-907b-4e02-a0b5-dd2613be8e65.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Kindled Fury
 {
     "name": "Kindled Fury",
@@ -641,6 +1143,108 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Kinsbaile Cavalier
+{
+    "name": "Kinsbaile Cavalier",
+    "manaCost": "{3}{W}",
+    "typeLine": "Creature — Kithkin Knight",
+    "oracleText": "Knight creatures you control have double strike.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "DOUBLE_STRIKE",
+                "filter": {
+                    "baseFilter": "creature Knight ctrl:you"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "15",
+        "rarity": "RARE",
+        "artist": "Wayne Reynolds",
+        "flavorText": "Ambidexterity is common among kithkin. The thoughtweft links the minds of the left- and right-handed, giving each the knack of the other.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/b/ebe3d840-95af-4664-ace0-625f89f06a41.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Merrow Witsniper
+{
+    "name": "Merrow Witsniper",
+    "manaCost": "{U}",
+    "typeLine": "Creature — Merfolk Rogue",
+    "oracleText": "When this creature enters, target player mills a card.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Merrow Witsniper:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "isMill": true
+                            },
+                            "storeAs": "milled"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "milled",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetPlayer",
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "40",
+        "artist": "Steve Prescott",
+        "flavorText": "\"The world above the waterline must be monitored—and, when necessary, adjusted.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/5/d5b4e77f-012f-47f4-8b44-930148250b1d.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -703,6 +1307,49 @@
         "artist": "Michael Sutfin",
         "flavorText": "Dark thoughts hatch and twist within the mind, straining to take wing.",
         "imageUri": "https://cards.scryfall.io/normal/front/d/b/db6b2715-4d19-4980-8f5c-3ae20af6af72.jpg?1783942792"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Moonglove Changeling
+{
+    "name": "Moonglove Changeling",
+    "manaCost": "{2}{B}",
+    "typeLine": "Creature — Shapeshifter",
+    "oracleText": "Changeling (This card is every creature type.)\n{B}: This creature gains deathtouch until end of turn. (Any amount of damage it deals to a creature is enough to destroy that creature.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "CHANGELING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Moonglove Changeling:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{B}"
+                    }
+                },
+                "effect": {
+                    "type": "GrantKeyword",
+                    "keyword": "DEATHTOUCH",
+                    "target": "Self"
+                },
+                "descriptionOverride": "{B}: This creature gains deathtouch until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "67",
+        "artist": "Wayne England",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/9/6955348b-70e9-49c3-9343-9becf977abe8.jpg?1783942792"
     },
     "colorIdentityOverride": [
         "BLACK"
@@ -851,6 +1498,176 @@
     ]
 }
 
+// Nevermaker
+{
+    "name": "Nevermaker",
+    "manaCost": "{3}{U}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "Flying\nWhen this creature leaves the battlefield, put target nonland permanent on top of its owner's library.\nEvoke {3}{U} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLYING",
+        "EVOKE"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Evoke",
+            "cost": "{3}{U}"
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Nevermaker:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield"
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Library",
+                    "placement": "Top"
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "nonland permanent"
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "When this creature leaves the battlefield, put target nonland permanent on top of its owner's library."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "44",
+        "rarity": "UNCOMMON",
+        "artist": "Chuck Lukacs",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/1/e1fa77d1-cd61-4ef8-a71f-7c92b1f3b074.jpg?1783942797",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "Evoke doesn't change the timing of when you can cast the creature that has it. If you could cast that creature spell only when you could cast a sorcery, the same is true for cast it with evoke."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If a creature spell cast with evoke changes controllers before it enters, it will still be sacrificed when it enters. Similarly, if a creature cast with evoke changes controllers after it enters but before its sacrifice ability resolves, it will still be sacrificed. In both cases, the controller of the creature at the time it left the battlefield will control its leaves-the-battlefield ability."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "When you cast a spell by paying its evoke cost, its mana cost doesn't change. You just pay the evoke cost instead."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "Effects that cause you to pay more or less to cast a spell will cause you to pay that much more or less while casting it for its evoke cost, too. That's because they affect the total cost of the spell, not its mana cost."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "Whether evoke's sacrifice ability triggers when the creature enters depends on whether the spell's controller chose to pay the evoke cost, not whether they actually paid it (if it was reduced or otherwise altered by another ability, for example)."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If you're casting a spell \"without paying its mana cost,\" you can't use its evoke ability."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Offalsnout
+{
+    "name": "Offalsnout",
+    "manaCost": "{2}{B}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "Flash\nWhen this creature leaves the battlefield, exile target card from a graveyard.\nEvoke {B} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLASH",
+        "EVOKE"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Evoke",
+            "cost": "{B}"
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Offalsnout:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield"
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Exile"
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": {},
+                        "zone": "Graveyard"
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "When this creature leaves the battlefield, exile target card from a graveyard."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "71",
+        "rarity": "UNCOMMON",
+        "artist": "Alex Horley-Orlandelli",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/3/632dcea3-53ad-4317-b8bc-457b1887e7b5.jpg?1783942791",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "Evoke doesn't change the timing of when you can cast the creature that has it. If you could cast that creature spell only when you could cast a sorcery, the same is true for cast it with evoke."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If a creature spell cast with evoke changes controllers before it enters, it will still be sacrificed when it enters. Similarly, if a creature cast with evoke changes controllers after it enters but before its sacrifice ability resolves, it will still be sacrificed. In both cases, the controller of the creature at the time it left the battlefield will control its leaves-the-battlefield ability."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "When you cast a spell by paying its evoke cost, its mana cost doesn't change. You just pay the evoke cost instead."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "Effects that cause you to pay more or less to cast a spell will cause you to pay that much more or less while casting it for its evoke cost, too. That's because they affect the total cost of the spell, not its mana cost."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "Whether evoke's sacrifice ability triggers when the creature enters depends on whether the spell's controller chose to pay the evoke cost, not whether they actually paid it (if it was reduced or otherwise altered by another ability, for example)."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If you're casting a spell \"without paying its mana cost,\" you can't use its evoke ability."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Order of the Golden Cricket
 {
     "name": "Order of the Golden Cricket",
@@ -975,6 +1792,337 @@
     ]
 }
 
+// Prickly Boggart
+{
+    "name": "Prickly Boggart",
+    "manaCost": "{B}",
+    "typeLine": "Creature — Goblin Rogue",
+    "oracleText": "Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "FEAR"
+    ],
+    "metadata": {
+        "collectorNumber": "74",
+        "artist": "Jesper Ejsing",
+        "flavorText": "\"Even without the spines, who would dare to touch it?\"\n—Desmera, perfect of Wren's Run",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/5/55121b63-22a6-4923-82e9-c55f66742980.jpg?1783942790"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Reach of Branches
+{
+    "name": "Reach of Branches",
+    "manaCost": "{4}{G}",
+    "typeLine": "Kindred Instant — Treefolk",
+    "oracleText": "Create a 2/5 green Treefolk Shaman creature token.\nWhenever a Forest you control enters, you may return this card from your graveyard to your hand.",
+    "script": {
+        "spellEffect": {
+            "type": "CreateToken",
+            "power": 2,
+            "toughness": 5,
+            "colors": [
+                "GREEN"
+            ],
+            "creatureTypes": [
+                "Treefolk",
+                "Shaman"
+            ],
+            "imageUri": "https://cards.scryfall.io/normal/front/5/5/55c82ec9-692e-48eb-9337-c350fe815a3e.jpg?1783942773"
+        },
+        "triggeredAbilities": [
+            {
+                "id": "Reach of Branches:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "land Forest ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": "Self",
+                        "destination": "Hand",
+                        "fromZone": "Graveyard"
+                    }
+                },
+                "activeZones": [
+                    "Graveyard"
+                ],
+                "descriptionOverride": "Whenever a Forest you control enters, you may return this card from your graveyard to your hand."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "132",
+        "rarity": "RARE",
+        "artist": "Scott Hampton",
+        "flavorText": "Growth has no limits.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/4/74e2215c-fdc0-4135-83ef-ddf4151318ba.jpg?1783942777",
+        "rulings": [
+            {
+                "date": "2024-06-07",
+                "text": "This cards was originally printed with the \"tribal\" card type. That card type has been replaced with \"kindred\". This change does not affect the gameplay function of this card."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "The triggered ability will trigger whenever any land with the subtype Forest enters under your control, not just one named Forest."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If Reach of Branches leaves your graveyard before its triggered ability resolves, the ability will have no effect, even if the card returns to your graveyard before then."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Reveillark
+{
+    "name": "Reveillark",
+    "manaCost": "{4}{W}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "Flying\nWhen this creature leaves the battlefield, return up to two target creature cards with power 2 or less from your graveyard to the battlefield.\nEvoke {5}{W} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLYING",
+        "EVOKE"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Evoke",
+            "cost": "{5}{W}"
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Reveillark:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": "IterationSpace.Targets",
+                    "body": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "ContextTarget",
+                            "index": 0
+                        },
+                        "destination": "Battlefield",
+                        "fromZone": "Graveyard"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "count": 2,
+                    "optional": true,
+                    "filter": {
+                        "baseFilter": "creature pow<=2 own:you",
+                        "zone": "Graveyard"
+                    }
+                },
+                "descriptionOverride": "When this creature leaves the battlefield, return up to two target creature cards with power 2 or less from your graveyard to the battlefield."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "22",
+        "rarity": "RARE",
+        "artist": "Jim Murray",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/6/5629edd4-b5d3-43f8-8c7c-f9d916e35158.jpg?1783942803",
+        "rulings": [
+            {
+                "date": "2018-12-07",
+                "text": "Reveillark's ability may target zero, one, or two creature cards in your graveyard. Each target must have power 2 or less."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "Evoke doesn't change the timing of when you can cast the creature that has it. If you could cast that creature spell only when you could cast a sorcery, the same is true for cast it with evoke."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If a creature spell cast with evoke changes controllers before it enters, it will still be sacrificed when it enters. Similarly, if a creature cast with evoke changes controllers after it enters but before its sacrifice ability resolves, it will still be sacrificed. In both cases, the controller of the creature at the time it left the battlefield will control its leaves-the-battlefield ability."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "When you cast a spell by paying its evoke cost, its mana cost doesn't change. You just pay the evoke cost instead."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "Effects that cause you to pay more or less to cast a spell will cause you to pay that much more or less while casting it for its evoke cost, too. That's because they affect the total cost of the spell, not its mana cost."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "Whether evoke's sacrifice ability triggers when the creature enters depends on whether the spell's controller chose to pay the evoke cost, not whether they actually paid it (if it was reduced or otherwise altered by another ability, for example)."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If you're casting a spell \"without paying its mana cost,\" you can't use its evoke ability."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Rhys the Exiled
+{
+    "name": "Rhys the Exiled",
+    "manaCost": "{2}{G}",
+    "typeLine": "Legendary Creature — Elf Warrior",
+    "oracleText": "Whenever Rhys attacks, you gain 1 life for each Elf you control.\n{B}, Sacrifice an Elf: Regenerate Rhys.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Rhys the Exiled:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "permanent Elf"
+                    }
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Rhys the Exiled:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{B}"
+                            }
+                        },
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomSacrifice",
+                                "filter": "permanent Elf"
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "Regenerate",
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "135",
+        "rarity": "RARE",
+        "artist": "Steve Prescott",
+        "flavorText": "Once a famed hunter and packmaster, now a renegade seeking his own path.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/2/f26da029-9c95-4e9b-9a1b-62048c16acaf.jpg?1783942776",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "You may sacrifice Rhys the Exiled to pay for its own regeneration ability. However, since Rhys is no longer on the battlefield, the ability will have no effect."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "GREEN"
+    ]
+}
+
+// Sage's Dousing
+{
+    "name": "Sage's Dousing",
+    "manaCost": "{2}{U}",
+    "typeLine": "Kindred Instant — Wizard",
+    "oracleText": "Counter target spell unless its controller pays {3}. If you control a Wizard, draw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "Counter",
+                    "condition": {
+                        "type": "CounterCondition.UnlessPaysMana",
+                        "cost": "{3}"
+                    }
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Exists",
+                            "player": "You",
+                            "zone": "Battlefield",
+                            "filter": "permanent Wizard"
+                        }
+                    },
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {},
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "48",
+        "rarity": "UNCOMMON",
+        "artist": "Richard Sardinha",
+        "flavorText": "\"Curse these merrows and their meddling! Since coming near the river, I can't so much as sneeze without being soaked.\"\n—Ashling the Pilgrim",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/5/75ccd5f6-b363-433f-9e98-f65e10b10bc9.jpg?1783942796",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "If you control a Wizard, you draw a card regardless of whether the targeted spell was countered or {3} was paid."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Scapeshift
 {
     "name": "Scapeshift",
@@ -1048,6 +2196,169 @@
     ]
 }
 
+// Scarblade Elite
+{
+    "name": "Scarblade Elite",
+    "manaCost": "{B}{B}",
+    "typeLine": "Creature — Elf Assassin",
+    "oracleText": "{T}, Exile an Assassin card from your graveyard: Destroy target creature.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Scarblade Elite:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomExileFrom",
+                                "zone": "Graveyard",
+                                "filter": "Assassin"
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "77",
+        "rarity": "RARE",
+        "artist": "Greg Staples",
+        "flavorText": "\"Rejoice, eyeblight. In your last hours above the earth, those who bury you will finally make you beautiful.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/b/1bd5c2b6-fcb2-4865-a0e5-9af59d94ae5a.jpg?1783942791"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Seething Pathblazer
+{
+    "name": "Seething Pathblazer",
+    "manaCost": "{2}{R}",
+    "typeLine": "Creature — Elemental Warrior",
+    "oracleText": "Sacrifice an Elemental: This creature gets +2/+0 and gains first strike until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Seething Pathblazer:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomSacrifice",
+                        "filter": "permanent Elemental"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ModifyStats",
+                            "powerModifier": {
+                                "type": "Fixed",
+                                "amount": 2
+                            },
+                            "toughnessModifier": {
+                                "type": "Fixed",
+                                "amount": 0
+                            },
+                            "target": "Self"
+                        },
+                        {
+                            "type": "GrantKeyword",
+                            "keyword": "FIRST_STRIKE",
+                            "target": "Self"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "101",
+        "artist": "Steve Prescott",
+        "flavorText": "\"Flamekin death rites are elaborate and spectacular affairs. Their greatest fear is death in obscurity.\"\n—Tollek Worldwatcher, journal",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/9/4971a447-29c8-47b6-863c-f13a69b4148b.jpg?1783942785"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Shard Volley
+{
+    "name": "Shard Volley",
+    "manaCost": "{R}",
+    "typeLine": "Instant",
+    "oracleText": "As an additional cost to cast this spell, sacrifice a land.\nShard Volley deals 3 damage to any target.",
+    "script": {
+        "spellEffect": {
+            "type": "DealDamage",
+            "amount": {
+                "type": "Fixed",
+                "amount": 3
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "id": "t0"
+            }
+        ],
+        "additionalCosts": [
+            {
+                "type": "AdditionalAtom",
+                "atom": {
+                    "type": "AtomSacrifice",
+                    "filter": "land"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "103",
+        "artist": "Franz Vohwinkel",
+        "flavorText": "\"Let the mountain's teeth pierce our oppressors.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/3/43db4810-078e-487a-afef-57cbc1db0cc7.jpg?1783942784"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Shared Animosity
 {
     "name": "Shared Animosity",
@@ -1114,6 +2425,81 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Shinewend
+{
+    "name": "Shinewend",
+    "manaCost": "{1}{W}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "Flying\nThis creature enters with a +1/+1 counter on it.\n{1}{W}, Remove a +1/+1 counter from this creature: Destroy target enchantment.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 0
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Shinewend:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}{W}"
+                            }
+                        },
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomRemoveCounters",
+                                "counterType": "PLUS_ONE_PLUS_ONE",
+                                "self": true
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "enchantment"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithCounters",
+                "count": 1,
+                "selfOnly": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "23",
+        "artist": "Terese Nielsen",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/5/85dbd4a4-2a6f-477a-a267-27859ad73369.jpg?1783942802"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -1201,6 +2587,244 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Stenchskipper
+{
+    "name": "Stenchskipper",
+    "manaCost": "{3}{B}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "Flying\nAt the beginning of the end step, if you control no Goblins, sacrifice this creature.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 5
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Stenchskipper:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": "SacrificeSelf",
+                "interveningIf": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Battlefield",
+                    "filter": "permanent Goblin",
+                    "negate": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "79",
+        "rarity": "RARE",
+        "artist": "Howard Lyon",
+        "flavorText": "\"Many believe it to be the manifestation of all that is vile about the boggarts. I believe it should be avoided—from upwind, if possible.\"\n—Cenn Deagan",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/3/c376fd5f-596a-4208-b173-0b2e5165f2e9.jpg?1783942788",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "This ability checks whether you control any Goblins twice each turn: once when the ability would trigger, and once when it resolves. If you control any Goblins at either time, you won't sacrifice Stenchskipper. (If you control any Goblins at the time the ability would trigger, it doesn't trigger at all.)"
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Stingmoggie
+{
+    "name": "Stingmoggie",
+    "manaCost": "{3}{R}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "This creature enters with two +1/+1 counters on it.\n{3}{R}, Remove a +1/+1 counter from this creature: Destroy target artifact or land.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 0
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Stingmoggie:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{3}{R}"
+                            }
+                        },
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomRemoveCounters",
+                                "counterType": "PLUS_ONE_PLUS_ONE",
+                                "self": true
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "artifact|land"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithCounters",
+                "count": 2,
+                "selfOnly": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "106",
+        "artist": "Omar Rayyan",
+        "flavorText": "A path vexed by the stingmoggie was probably the wrong path anyhow.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/7/27e0fdb4-187a-4178-a702-884bef9e029d.jpg?1783942783"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Stonybrook Schoolmaster
+{
+    "name": "Stonybrook Schoolmaster",
+    "manaCost": "{2}{W}",
+    "typeLine": "Creature — Merfolk Wizard",
+    "oracleText": "Whenever this creature becomes tapped, you may create a 1/1 blue Merfolk Wizard creature token.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Stonybrook Schoolmaster:1",
+                "trigger": "TapEvent",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "CreateToken",
+                        "power": 1,
+                        "toughness": 1,
+                        "colors": [
+                            "BLUE"
+                        ],
+                        "creatureTypes": [
+                            "Merfolk",
+                            "Wizard"
+                        ],
+                        "imageUri": "https://cards.scryfall.io/normal/front/5/2/526da544-23dd-42b8-8c00-c3609eea4489.jpg?1783942838"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "25",
+        "artist": "Quinton Hoover & Val Mayerik",
+        "flavorText": "Merrow schools rarely form by design. They come together naturally as eager learners surround the wisest teachers.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/9/69fa2293-f398-4ad8-895e-c739ddea56d0.jpg?1783942803"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Stream of Unconsciousness
+{
+    "name": "Stream of Unconsciousness",
+    "manaCost": "{U}",
+    "typeLine": "Kindred Instant — Wizard",
+    "oracleText": "Target creature gets -4/-0 until end of turn. If you control a Wizard, draw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": -4
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Exists",
+                            "player": "You",
+                            "zone": "Battlefield",
+                            "filter": "permanent Wizard"
+                        }
+                    },
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "52",
+        "artist": "Rebecca Guay",
+        "flavorText": "Dreams are tempting because one is so powerful in them. Dreams are dangerous because that power is a lie.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/4/54ba05db-6b09-4b6a-b7fe-13c1e1058e25.jpg?1783942796"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -1371,6 +2995,78 @@
     ]
 }
 
+// Violet Pall
+{
+    "name": "Violet Pall",
+    "manaCost": "{4}{B}",
+    "typeLine": "Kindred Instant — Faerie",
+    "oracleText": "Destroy target nonblack creature. Create a 1/1 black Faerie Rogue creature token with flying.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                {
+                    "type": "CreateToken",
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "BLACK"
+                    ],
+                    "creatureTypes": [
+                        "Faerie",
+                        "Rogue"
+                    ],
+                    "keywords": [
+                        "FLYING"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/1/6/1666cae8-8750-4091-8e45-259e76268db9.jpg?1783942773"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "NotColor",
+                                "color": "BLACK"
+                            }
+                        ]
+                    }
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "81",
+        "artist": "Jeff Miracola",
+        "flavorText": "A faerie is the offspring of Oona and mischief.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/d/bdfd0fa3-37d2-403e-99fe-8c9e57515e9d.jpg?1783942788",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "You get the token, not the player who controlled the creature."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Walker of the Grove
 {
     "name": "Walker of the Grove",
@@ -1447,6 +3143,50 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// War-Spike Changeling
+{
+    "name": "War-Spike Changeling",
+    "manaCost": "{3}{R}",
+    "typeLine": "Creature — Shapeshifter",
+    "oracleText": "Changeling (This card is every creature type.)\n{R}: This creature gains first strike until end of turn.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "CHANGELING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "War-Spike Changeling:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{R}"
+                    }
+                },
+                "effect": {
+                    "type": "GrantKeyword",
+                    "keyword": "FIRST_STRIKE",
+                    "target": "Self"
+                },
+                "descriptionOverride": "{R}: This creature gains first strike until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "112",
+        "artist": "Mark Poole",
+        "flavorText": "\"Aren't there boggarts enough in Lorwyn? Couldn't it turn into a sheep? Or a sunflower?\"\n—Olly of Goldmeadow",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/1/917081e0-8a5f-4edc-b5e9-9a7302bb5c06.jpg?1783942781"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
