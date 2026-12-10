@@ -78,6 +78,48 @@
     ]
 }
 
+// Battletide Alchemist
+{
+    "name": "Battletide Alchemist",
+    "manaCost": "{3}{W}{W}",
+    "typeLine": "Creature — Kithkin Cleric",
+    "oracleText": "If a source would deal damage to a player, you may prevent X of that damage, where X is the number of Clerics you control.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 4
+    },
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "PreventDamage",
+                "amount": {
+                    "type": "AggregateBattlefield",
+                    "player": "You",
+                    "filter": "permanent Cleric"
+                },
+                "appliesTo": {
+                    "type": "DamageEvent",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "optional": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2",
+        "rarity": "RARE",
+        "artist": "Steve Prescott",
+        "flavorText": "\"I do not heal. Healing means that the pain has already been felt. To stop suffering, one must prevent the world's wounds altogether.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/a/9a5357e0-ff69-4bb9-9a02-b0372e0ea5e5.jpg?1783942808"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Bitterblossom
 {
     "name": "Bitterblossom",
