@@ -1225,6 +1225,7 @@ Augmenter Pugilist
 Augmenting Automaton
 Augur of Autumn
 Augur of Bolas
+Augury Adept
 Augury Owl
 Augury Raven
 Aunt May
@@ -3200,6 +3201,7 @@ Cemetery Gatekeeper
 Cemetery Illuminator
 Cemetery Protector
 Cemetery Prowler
+Cemetery Puca
 Cemetery Reaper
 Cemetery Recruitment
 Cemetery Tampering	intent: Pipeline(FromLinkedExile|TopOfLibrary→graveyard); intent: Pipeline(TopOfLibrary→exile|library); intent: PlayFromCollectionWithoutPayingCostEffect
@@ -4304,7 +4306,7 @@ Crude Rampart
 Cruel Administrator
 Cruel Alliance
 Cruel Bargain
-Cruel Calculations	polarity: DrawCardsEffect
+Cruel Calculations
 Cruel Celebrant
 Cruel Deceiver	timing: GrantTriggeredAbilityEffect
 Cruel Edict
@@ -5260,6 +5262,7 @@ Dire Fleet Poisoner
 Dire Fleet Ravager
 Dire Fleet Warmonger
 Dire Tactics
+Dire Undercurrents
 Dire Wolf Prowler
 Dire Wolves
 Dire-Strain Rampage
@@ -5696,6 +5699,7 @@ Dream Eater
 Dream Fracture
 Dream Harvest
 Dream Leash
+Dream Salvage
 Dream Seizer
 Dream Spoilers
 Dream Strix
@@ -6986,6 +6990,7 @@ Fatal Mutation
 Fatal Push
 Fate Foretold
 Fate Forgotten
+Fate Transfer
 Fate Unraveler
 Fate of the Sun-Cryst
 Fated Conflagration
@@ -8156,6 +8161,7 @@ Ghalta the Unstoppable
 Ghalta, Primal Hunger
 Ghalta, Stampede Tyrant
 Ghastbark Twins
+Ghastlord of Fugue
 Ghastly Conscription
 Ghastly Discovery
 Ghastly Gloomhunter
@@ -10446,6 +10452,8 @@ Initiates of the Ebon Hand
 Injector Crocodile
 Ink-Eyes, Servant of Oni
 Inkfathom Divers
+Inkfathom Infiltrator
+Inkfathom Witch
 Inkling Mascot
 Inkling Summoning
 Inkmoth Nexus
@@ -12963,6 +12971,7 @@ Memory Erosion
 Memory Guardian
 Memory Jar
 Memory Leak
+Memory Plunder
 Memory Sluice
 Memory Theft
 Memory Trap
@@ -13376,6 +13385,7 @@ Misthollow Griffin
 Misthoof Kirin
 Mistmeadow Council
 Mistmeadow Skulk
+Mistmeadow Witch
 Mistral Singer
 Mistrise Village
 Mists of Littjara
@@ -15874,6 +15884,7 @@ Puppeteer Clique
 Pure Energy
 Pure Reflection
 Purelace
+Puresight Merrow
 Puresteel Paladin
 Purge
 Purge the Profane
@@ -16690,6 +16701,7 @@ Repeated Reverberation
 Repeating Barrage
 Repel
 Repel Calamity
+Repel Intruders
 Repel the Abominable
 Repel the Darkness
 Repel the Vile
@@ -17066,6 +17078,7 @@ River Kelpie
 River Merfolk
 River Serpent
 River Sneak
+River's Grasp
 River's Rebuke	polarity: Pipeline(BattlefieldMatching→hand)
 Riverchurn Monument
 Riverfall Mimic
@@ -20608,6 +20621,7 @@ Swordwise Centaur
 Sworn Companions
 Sworn Guardian
 Sygg's Command
+Sygg, River Cutthroat
 Sygg, River Guide
 Sygg, Wanderwine Wisdom
 Sylvan Advocate
@@ -22257,6 +22271,7 @@ Turn the Earth	polarity: GainLifeEffect; polarity: Pipeline(ChosenTargets→libr
 Turn the Tide
 Turn to Dust
 Turn to Frog
+Turn to Mist
 Turn to Slag
 Turncoat Kunoichi
 Turntimber Ascetic
