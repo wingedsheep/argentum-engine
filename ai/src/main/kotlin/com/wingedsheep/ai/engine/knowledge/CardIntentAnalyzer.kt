@@ -5530,6 +5530,19 @@ object CardIntentAnalyzer {
             if (static.offBattlefield != null) setOf(IntentTag.RECOLOR) else emptySet()
         is com.wingedsheep.sdk.scripting.SetColors ->
             if (static.offBattlefield != null) setOf(IntentTag.RECOLOR) else emptySet()
+        // "All permanents are enchantments in addition to their other types" (Enchanted Evening),
+        // "… are artifacts" (Encroaching Mycosynth): a board-wide type rewrite —
+        // the same kind of rule change as a recolor, its payoff the type checks it switches on
+        // (enchantment and artifact removal, "for each artifact you control"). A grant on the source
+        // or its host (a man-land, an animation Aura) keeps its own reading, a CREATURE grant is
+        // an animation (March of the Machines), and a LAND grant is mana (Ashaya's "nontoken
+        // creatures you control are Forest lands"), not a rewrite.
+        is com.wingedsheep.sdk.scripting.GrantCardType ->
+            if (static.filter.scope == Scope.Battlefield && static.cardType != "CREATURE" && static.cardType != "LAND") {
+                setOf(IntentTag.RECOLOR)
+            } else {
+                emptySet()
+            }
         // "You may cast creature spells from the top of your library" (Garruk's Horde, Elven Chorus),
         // "…play lands and cast spells from the top of your library" (Future Sight, Courser of
         // Kruphix's lands): every card played off the top is one we never had to draw — a standing
@@ -5599,8 +5612,18 @@ object CardIntentAnalyzer {
         // "You control enchanted creature" (Control Magic, Illusory Gains): the host changes sides,
         // taken as [GainControlEffect] takes it — a steal, priced as removal.
         ControlEnchantedPermanent -> setOf(IntentTag.REMOVAL)
-        is SetBasePowerToughnessStatic ->
-            if (static.shrinksToSmallBase()) neutralizeTags(static.filter) else emptySet()
+        // "Other creatures have base power and toughness 1/1" (Godhead of Awe): a battlefield-wide
+        // shrink that reaches the opponent's creatures leaves every threat across the table a 1/1 — the answer
+        // Pacifism gives, to the whole board at once. A shrink kept to our own side ("other creatures
+        // you control") is a drawback or a build-around, never an answer, and reads nothing.
+        is SetBasePowerToughnessStatic -> when {
+            !static.shrinksToSmallBase() -> emptySet()
+            static.filter.scope == Scope.Battlefield &&
+                static.filter.baseFilter.controllerPredicate != ControllerPredicate.ControlledByYou ->
+                // A whole board at once, not one target: never counted as a one-card answer.
+                setOf(IntentTag.NEUTRALIZE, IntentTag.SWEEPER)
+            else -> neutralizeTags(static.filter)
+        }
         // A composite static is each of its parts (a conditional one is read above, by the
         // ability it gates).
         is CompositeStaticAbility -> static.abilities.flatMapTo(HashSet()) { tagsOf(it) }
