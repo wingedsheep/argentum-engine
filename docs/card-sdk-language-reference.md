@@ -9754,7 +9754,14 @@ The shapes in this family, with their engine notes.
   `Triggers.<subject>.blocksOrBecomesBlocked(by, oncePerCombat)`, ATTACHED is resolved in the main `TriggerDetector` loop rather than
   `AttachmentTriggerDetector`, because "isn't blocked" is a *negative* over the whole block map,
   which the per-entity attachment path never sees.
-  (An ANY-binding filtered variant still isn't wired in `TriggerMatcher`.)
+- `Triggers.a(filter).attacksAndIsntBlocked()` / `Triggers.another(filter).attacksAndIsntBlocked()` —
+  "whenever a [filter] attacks and isn't blocked" (`BecomesUnblockedEvent(filter)`, ANY / OTHER). Fires
+  once per unblocked attacker matching the filter (any creature when omitted, any controller — put
+  `.youControl()` in the filter), and that attacker is the `TriggeringEntity`, so "it gets +2/+1" is
+  `Effects.ModifyStats(2, 1, EffectTarget.TriggeringEntity)` (Stinkdrinker Bandit: "Whenever a Rogue you
+  control attacks and isn't blocked, it gets +2/+1 until end of turn."). OTHER skips the source. In
+  multiplayer each defending side declares blockers in turn; an attacker is judged only by the
+  declaration of the side it attacks (this holds for the SELF / ATTACHED forms too).
 
 **`AttackPredicate`** — extensible "facts about an attack declaration."
 Adding a new attack-time mechanic is one new sealed-case + one matcher branch

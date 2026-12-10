@@ -2069,7 +2069,7 @@ internal object ExpiringGrantWindow {
         if (ability.binding != TriggerBinding.SELF) return false
         return when (val pattern = ability.trigger) {
             is EventPattern.AttackEvent, is EventPattern.BlockEvent, is EventPattern.BecomesBlockedEvent,
-            EventPattern.BecomesUnblockedEvent, is EventPattern.BlocksOrBecomesBlockedByEvent -> true
+            is EventPattern.BecomesUnblockedEvent, is EventPattern.BlocksOrBecomesBlockedByEvent -> true
             is EventPattern.DealsDamageEvent -> pattern.damageType == DamageType.Combat
             else -> false
         }

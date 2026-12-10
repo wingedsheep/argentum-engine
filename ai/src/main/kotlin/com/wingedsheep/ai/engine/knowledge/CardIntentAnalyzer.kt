@@ -819,7 +819,7 @@ object CardIntentAnalyzer {
         if (trigger.binding != TriggerBinding.SELF) return false
         return when (val pattern = trigger.trigger) {
             is EventPattern.AttackEvent, is EventPattern.BlockEvent, is EventPattern.BecomesBlockedEvent,
-            EventPattern.BecomesUnblockedEvent, is EventPattern.BlocksOrBecomesBlockedByEvent,
+            is EventPattern.BecomesUnblockedEvent, is EventPattern.BlocksOrBecomesBlockedByEvent,
             is EventPattern.DealsDamageEvent -> true
             is EventPattern.ZoneChangeEvent -> pattern.from == Zone.BATTLEFIELD
             else -> false

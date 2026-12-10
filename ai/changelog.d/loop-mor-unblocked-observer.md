@@ -1,0 +1,1 @@
+- #TBD The AI reads "whenever a [filter] attacks and isn't blocked" triggers (Stinkdrinker Bandit) as a pump fed by every matching attacker, not only the source

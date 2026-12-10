@@ -1582,21 +1582,32 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
     }
 
     /**
-     * When this attacking creature reaches the end of the Declare Blockers step with
-     * no blockers assigned to it (CR 509.3g — "attacks and isn't blocked").
+     * When an attacking creature reaches the end of the Declare Blockers step with no blockers
+     * assigned to it (CR 509.3g — "attacks and isn't blocked").
      *
-     * SELF only — "when this creature attacks and isn't blocked". An ANY-binding
-     * filtered variant ("whenever a [filter] attacks and isn't blocked") is not yet
-     * wired in [com.wingedsheep.engine.event.TriggerMatcher]; add the matcher/detector
-     * branches and a filter field together when a card needs it.
+     * Binding SELF / ATTACHED = "whenever this / enchanted or equipped creature attacks and isn't
+     * blocked" (Merchant Ship, Farrel's Mantle); [filter] must be null.
+     * ANY / OTHER = "whenever a [filter] attacks and isn't blocked" (Stinkdrinker Bandit's
+     * "a Rogue you control"): fires once per unblocked attacker matching [filter] (any creature
+     * when null, any controller — put "you control" in the filter), and that attacker is the
+     * `TriggeringEntity`, so "it gets +2/+1" targets it.
      *
      * Mirrors [BecomesBlockedEvent]. Detected (not emitted) once per unblocked attacker
      * after blocker declaration is finalized for the current combat.
      */
     @SerialName("BecomesUnblockedEvent")
     @Serializable
-    data object BecomesUnblockedEvent : EventPattern {
-        override val description: String = "a creature attacks and isn't blocked"
+    data class BecomesUnblockedEvent(
+        val filter: GameObjectFilter? = null,
+    ) : EventPattern {
+        override val description: String =
+            if (filter != null) "a ${filter.description} attacks and isn't blocked"
+            else "a creature attacks and isn't blocked"
+
+        override fun applyTextReplacement(replacer: TextReplacer): EventPattern {
+            val newFilter = filter?.applyTextReplacement(replacer)
+            return if (newFilter !== filter) copy(filter = newFilter) else this
+        }
     }
 
     /**
@@ -3865,7 +3876,7 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
      *
      * CR 702.149c defines only the SELF form, so this carries no player field; a controller-scoped
      * "a creature you control trains" variant would add one when a card needs it (mirroring the
-     * deliberately-narrow [BecomesUnblockedEvent]).
+     * deliberately-narrow [BecomesBlockedEvent]).
      */
     @SerialName("TrainedEvent")
     @Serializable

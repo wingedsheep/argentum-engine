@@ -3644,7 +3644,7 @@ object TargetPolarityAnalyzer {
         if (leaf !is CreateDelayedTriggerEffect) return null
         val watched = leaf.watchedTarget ?: return null
         val offence = when (val event = leaf.trigger?.event) {
-            is EventPattern.AttackEvent, EventPattern.BecomesUnblockedEvent -> true
+            is EventPattern.AttackEvent, is EventPattern.BecomesUnblockedEvent -> true
             is EventPattern.DealsDamageEvent -> event.recipient != Recipient.You
             else -> false
         }
@@ -4193,7 +4193,7 @@ object TargetPolarityAnalyzer {
         if (ability.binding != TriggerBinding.ATTACHED) return emptyList()
         val trigger = ability.trigger
         // A blocker-filtered becomes-blocked trigger ("blocked by a Wall") binds the blocker, not the host.
-        val hostBound = trigger is EventPattern.AttackEvent || trigger == EventPattern.BecomesUnblockedEvent ||
+        val hostBound = trigger is EventPattern.AttackEvent || trigger is EventPattern.BecomesUnblockedEvent ||
             (trigger is EventPattern.BecomesBlockedEvent && trigger.filter == null)
         if (!hostBound) return emptyList()
         return EffectWalker.payoffLeaves(ability.effect)

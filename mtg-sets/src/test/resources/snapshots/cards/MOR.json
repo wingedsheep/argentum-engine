@@ -3073,6 +3073,57 @@
     ]
 }
 
+// Stinkdrinker Bandit
+{
+    "name": "Stinkdrinker Bandit",
+    "manaCost": "{3}{B}",
+    "typeLine": "Creature — Goblin Rogue",
+    "oracleText": "Prowl {1}{B} (You may cast this for its prowl cost if you dealt combat damage to a player this turn with a Goblin or Rogue.)\nWhenever a Rogue you control attacks and isn't blocked, it gets +2/+1 until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywordAbilities": [
+        {
+            "type": "Prowl",
+            "cost": "{1}{B}"
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Stinkdrinker Bandit:1",
+                "trigger": {
+                    "type": "BecomesUnblockedEvent",
+                    "filter": "creature Rogue ctrl:you"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": "TriggeringEntity"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "80",
+        "rarity": "UNCOMMON",
+        "artist": "Brandon Dorman",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/d/4d9818ad-db8d-41e2-945f-a8b487c2df76.jpg?1783942788"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Stonybrook Schoolmaster
 {
     "name": "Stonybrook Schoolmaster",

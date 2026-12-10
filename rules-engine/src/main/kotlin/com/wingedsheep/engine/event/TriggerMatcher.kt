@@ -255,6 +255,12 @@ class TriggerMatcher(
                 // declare-blockers): SELF matches when sourceId is an attacker this combat
                 // AND is absent from every blocker's blocked-attackers list.
                 if (event !is BlockersDeclaredEvent) return false
+                // ANY / OTHER ("whenever a Rogue you control attacks and isn't blocked") match when
+                // some unblocked attacker passes the filter; the detector fans out one trigger per
+                // such attacker (unblockedAttackersMatching).
+                if (binding == TriggerBinding.ANY || binding == TriggerBinding.OTHER) {
+                    return unblockedAttackersMatching(trigger, binding, event, sourceId, controllerId, state).isNotEmpty()
+                }
                 if (binding != TriggerBinding.SELF && binding != TriggerBinding.ATTACHED) return false
                 // ATTACHED reads the combat relationships against the enchanted/equipped creature
                 // (Farrel's Mantle); the trigger's source stays the Aura/Equipment.
@@ -263,9 +269,7 @@ class TriggerMatcher(
                         ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
                         ?.targetId ?: return false
                 } else sourceId
-                val isAttacking = state.getEntity(combatCreatureId)
-                    ?.get<com.wingedsheep.engine.state.components.combat.AttackingComponent>() != null
-                isAttacking && event.blockers.values.none { it.contains(combatCreatureId) }
+                isUnblockedBy(event, combatCreatureId, state)
             }
             is EventPattern.StateConditionMetEvent -> {
                 // Synthetic — never matched against real events. State triggers fire via
@@ -1395,6 +1399,48 @@ class TriggerMatcher(
      * so a graveyard-active attack trigger (Vivi's Persistence) filters and fans out exactly like a
      * battlefield one.
      */
+    /**
+     * Whether [attackerId] "attacks and isn't blocked" as of this blocker declaration (CR 509.3g):
+     * it is attacking the side that declared these blockers, and no declared blocker lists it.
+     * Separate defending sides declare in turn (multiplayer), so an attacker aimed at another side
+     * isn't judged by a declaration it took no part in.
+     */
+    fun isUnblockedBy(event: BlockersDeclaredEvent, attackerId: EntityId, state: GameState): Boolean {
+        val attack = state.getEntity(attackerId)
+            ?.get<com.wingedsheep.engine.state.components.combat.AttackingComponent>() ?: return false
+        val blockingPlayer = event.blockingPlayerId
+        if (blockingPlayer != null) {
+            val defendingPlayer = com.wingedsheep.engine.mechanics.combat.CombatDefenders
+                .defendingPlayerOf(state, attack, state.projectedState)
+            if (defendingPlayer != null && defendingPlayer !in state.sharedTurnTeam(blockingPlayer)) return false
+        }
+        return event.blockers.values.none { attackerId in it }
+    }
+
+    /**
+     * The unblocked attackers an ANY / OTHER [EventPattern.BecomesUnblockedEvent] fires for — one
+     * trigger each, with that attacker as the triggering entity. The filter (any creature when
+     * null) is matched against projected state, from the trigger controller's point of view.
+     */
+    fun unblockedAttackersMatching(
+        trigger: EventPattern.BecomesUnblockedEvent,
+        binding: TriggerBinding,
+        event: BlockersDeclaredEvent,
+        sourceId: EntityId,
+        controllerId: EntityId,
+        state: GameState
+    ): List<EntityId> {
+        val filter = trigger.filter
+        val context = PredicateContext(controllerId = controllerId, sourceId = sourceId)
+        return state.findEntitiesWith<com.wingedsheep.engine.state.components.combat.AttackingComponent>()
+            .map { it.first }
+            .filter { attackerId ->
+                (binding != TriggerBinding.OTHER || attackerId != sourceId) &&
+                    isUnblockedBy(event, attackerId, state) &&
+                    (filter == null || predicateEvaluator.matches(state, state.projectedState, attackerId, filter, context))
+            }
+    }
+
     fun matchingAttackers(
         trigger: EventPattern.AttackEvent,
         binding: TriggerBinding,
