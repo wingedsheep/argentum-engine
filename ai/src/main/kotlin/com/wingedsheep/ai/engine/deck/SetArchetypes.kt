@@ -312,6 +312,22 @@ object SetArchetypes {
                     "Domain cards like Matca Rioters, Wandering Goblins and Exploding Borders grow with every basic land type you control, Knotvine Mystic fixes for them, and Meglonoth punishes every attacker it blocks. A stompy deck that splashes widely and wins on the ground."),
             )
         ),
+        "SHM" to SetSynergies(
+            setCode = "SHM",
+            setName = "Shadowmoor",
+            archetypes = listOf(
+                Archetype("White-Blue Fliers", listOf(Color.WHITE, Color.BLUE),
+                    "Plumeveil and Glamer Spinners flash in as fliers, Puresight Merrow and the untap-symbol creatures turn tapped bodies into value, Mistmeadow Witch blinks blockers out of the way, and Thoughtweft Gambit taps the opposing team for a final swing. A tempo deck that wins in the air."),
+                Archetype("Blue-Black Evasion", listOf(Color.BLUE, Color.BLACK),
+                    "Inkfathom Infiltrator can't be blocked, Wasp Lancer flies, and Inkfathom Witch makes every unblocked creature a 4/1, while Merrow Grimeblotter blunts attackers and River's Grasp bounces a blocker and strips a card. A slippery deck that chips in damage nothing can block."),
+                Archetype("Black-Red Wither", listOf(Color.BLACK, Color.RED),
+                    "Wither creatures like Kulrath Knight leave -1/-1 counters on everything they fight, Murderous Redcap shoots twice thanks to persist, Ashenmoor Gouger hits for four on turn three, and Spiteflame Witch makes each player lose life to close the game. An aggressive removal-heavy deck that wins the counter war."),
+                Archetype("Red-Green Aggro", listOf(Color.RED, Color.GREEN),
+                    "Boggart Ram-Gang hastes in with wither, Tattermunge Maniac attacks from turn one, Tattermunge Witch hands blocked attackers trample, and Firespout sweeps whichever side of the board you are not on. A fast beatdown deck that pushes damage through every block."),
+                Archetype("Green-White Persist", listOf(Color.GREEN, Color.WHITE),
+                    "Kitchen Finks gains life twice, Wilt-Leaf Cavaliers hold the ground, Seedcradle Witch pumps and untaps an attacker, Mercy Killing turns the opponent's best creature into your tokens, and Reknit regenerates whatever matters. A sturdy midrange deck that trades well and never runs out of bodies."),
+            )
+        ),
         "EVE" to SetSynergies(
             setCode = "EVE",
             setName = "Eventide",

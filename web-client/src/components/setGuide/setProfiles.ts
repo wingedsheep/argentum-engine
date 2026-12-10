@@ -491,6 +491,26 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Unearth', inPlay: 'Grixis creatures return from the graveyard for one hasty attack, so trading them off is never a full loss.' },
     ],
   },
+  SHM: {
+    tagline: 'Allied-colour hybrid everywhere and -1/-1 counters on everything: draft an allied pair, wither your opponent\'s blockers and let persist creatures die twice.',
+    setting: 'Shadowmoor, the darkened mirror of Lorwyn, where kithkin, merrows, boggarts and elves turned grim under an endless twilight.',
+    gameplay: 'Hybrid cards fit either colour of their pair, so most decks settle into one allied pair or go nearly mono-coloured to switch on Lieges, Mentors and cards that count a colour\'s mana symbols. -1/-1 counters are the currency: wither creatures leave permanent damage on blockers, persist creatures like Kitchen Finks and Murderous Redcap come back once, and cards like Woeleecher and the Cohorts reward a crowded board. The untap symbol gives tapped creatures a second job. Games are grindy midrange affairs decided by who wins the counter war and the air.',
+    tips: [
+      'Pick an allied pair early: hybrid cards keep your options open inside the pair, and the Witch signposts reward it.',
+      'Persist creatures are worth two cards; trade them away freely, but watch for -1/-1 counters that switch persist off.',
+      'Wither damage never heals, so a wither creature blocked by a big body still shrinks it for good.',
+    ],
+    tryIf: 'two-colour decks, sticky creatures and fighting over -1/-1 counters',
+    power: 3, speed: 3, complexity: 3,
+    themes: ['multicolor'],
+    mechanics: [
+      { name: 'Hybrid', inPlay: 'Each hybrid pip can be paid with either colour, so these cards fit two decks and count as both colours.' },
+      { name: 'Wither', inPlay: 'Damage to creatures comes as -1/-1 counters, so blockers stay shrunk after combat.' },
+      { name: 'Persist', inPlay: 'A creature without a -1/-1 counter returns with one when it dies, so it takes two answers to remove.' },
+      { name: 'Untap symbol', inPlay: '{Q} abilities cost untapping the creature, so they work only when it\'s tapped, often after attacking.' },
+      { name: 'Colour count', inPlay: 'Lieges, Mentors and cards that count a colour\'s mana symbols reward decks that lean hard into one or two colours.' },
+    ],
+  },
   EVE: {
     tagline: 'Enemy-colour hybrid everywhere: draft one of five enemy pairs, then cast hybrid spells that count as both colours to switch on Mimics and shrink Hatchlings\' counters away.',
     setting: 'Shadowmoor at dusk, a darkened mirror of Lorwyn haunted by boggarts, cinders, noggles and the Puca-touched.',

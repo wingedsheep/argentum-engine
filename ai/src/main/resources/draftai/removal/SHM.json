@@ -1,0 +1,168 @@
+{
+  "Aethertow": [
+    "removal",
+    "creature-removal"
+  ],
+  "Biting Tether": [
+    "removal",
+    "creature-removal"
+  ],
+  "Burn Trail": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Corrupt": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Cultbrand Cinder": [
+    "removal",
+    "creature-removal"
+  ],
+  "Curse of Chains": [
+    "removal",
+    "creature-removal"
+  ],
+  "Din of the Fireherd": [
+    "removal",
+    "creature-removal"
+  ],
+  "Elvish Hexhunter": [
+    "removal",
+    "enchantment-removal"
+  ],
+  "Firespout": [
+    "removal",
+    "creature-removal"
+  ],
+  "Flame Javelin": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Fracturing Gust": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Gleeful Sabotage": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Gloomlance": [
+    "removal",
+    "creature-removal"
+  ],
+  "Gloomwidow's Feast": [
+    "removal",
+    "creature-removal"
+  ],
+  "Gnarled Effigy": [
+    "removal",
+    "creature-removal"
+  ],
+  "Grief Tyrant": [
+    "removal",
+    "creature-removal"
+  ],
+  "Grim Poppet": [
+    "removal",
+    "creature-removal"
+  ],
+  "Incremental Blight": [
+    "removal",
+    "creature-removal"
+  ],
+  "Inquisitor's Snare": [
+    "removal",
+    "creature-removal"
+  ],
+  "Jaws of Stone": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Last Breath": [
+    "removal",
+    "creature-removal"
+  ],
+  "Mass Calcify": [
+    "removal",
+    "creature-removal"
+  ],
+  "Mercy Killing": [
+    "removal",
+    "creature-removal"
+  ],
+  "Midnight Banshee": [
+    "removal",
+    "creature-removal"
+  ],
+  "Mistmeadow Witch": [
+    "removal",
+    "creature-removal"
+  ],
+  "Murderous Redcap": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Power of Fire": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Prison Term": [
+    "removal",
+    "creature-removal"
+  ],
+  "Puncture Bolt": [
+    "removal",
+    "creature-removal"
+  ],
+  "Reaper King": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Rite of Consumption": [
+    "removal",
+    "planeswalker-removal"
+  ],
+  "Scar": [
+    "removal",
+    "creature-removal"
+  ],
+  "Sinking Feeling": [
+    "removal",
+    "creature-removal"
+  ],
+  "Smash to Smithereens": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Torture": [
+    "removal",
+    "creature-removal"
+  ],
+  "Valleymaker": [
+    "removal",
+    "creature-removal"
+  ],
+  "Wild Swing": [
+    "removal",
+    "creature-removal",
+    "artifact-removal"
+  ],
+  "Woodfall Primus": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ]
+}
