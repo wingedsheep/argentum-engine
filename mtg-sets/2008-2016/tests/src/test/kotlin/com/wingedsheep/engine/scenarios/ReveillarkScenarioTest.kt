@@ -87,10 +87,11 @@ class ReveillarkScenarioTest : ScenarioTestBase() {
                 game.castSpellWithAlternativeCost(1, "Reveillark").error shouldBe null
                 game.resolveStack()
 
-                if (game.hasPendingDecision()) {
-                    game.skipTargets().error shouldBe null
-                    game.resolveStack()
+                withClue("the leaves trigger asks for targets") {
+                    game.hasPendingDecision() shouldBe true
                 }
+                game.skipTargets().error shouldBe null
+                game.resolveStack()
 
                 withClue("nothing came back") {
                     game.isInGraveyard(1, "Grizzly Bears") shouldBe true
