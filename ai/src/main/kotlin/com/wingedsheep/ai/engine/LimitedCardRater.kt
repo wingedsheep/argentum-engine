@@ -718,7 +718,9 @@ object LimitedCardRater {
         // A gather from our own graveyard moved back to hand or play with no target to name it
         // ("return a card at random from your graveyard to your hand", Fossil Find): the regrowth
         // reading prices like the targeted return it stands for — once, if not already priced above.
-        if (IntentTag.RECURSION in tags && reanimation == 0.0) score += TAG_VALUE.getValue(IntentTag.RECURSION)
+        // Only that reading: graveyard refills, linked-exile releases and every-graveyard returns
+        // also tag RECURSION but are priced (or not) by their own terms.
+        if (reanimation == 0.0 && CardIntentAnalyzer.regrowsOwnGraveyard(root)) score += TAG_VALUE.getValue(IntentTag.RECURSION)
         // Cards taken out of another player's hand by a gather → move pipeline (Null Summoner's
         // "choose a nonland card from it; exile that card", Cranial Extraction's named search):
         // no single leaf says discard, so the pipeline reading prices it.

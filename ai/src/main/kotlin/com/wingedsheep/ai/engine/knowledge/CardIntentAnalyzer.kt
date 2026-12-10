@@ -2069,6 +2069,18 @@ object CardIntentAnalyzer {
      * ([stashesOwnCards]: Endless Sands, Safe Haven, Gorex), so the cards coming back — onto the
      * battlefield or into hand — are ours.
      */
+    /**
+     * Whether [root] gathers from **our own graveyard** and its [regrowthTags] reading returns those
+     * cards to us — "return a card at random from your graveyard to your hand" (Fossil Find). Narrower
+     * than [IntentTag.RECURSION] in [pipelineTags], which also covers graveyard refills into the
+     * library, linked-exile releases and every-graveyard reanimation.
+     */
+    internal fun regrowsOwnGraveyard(root: Effect): Boolean =
+        readingLeaves(root).any { leaf ->
+            val source = (leaf as? GatherCardsEffect)?.source as? CardSource.FromZone
+            source != null && source.zone == Zone.GRAVEYARD && source.player == Player.You
+        } && IntentTag.RECURSION in regrowthTags(root)
+
     private fun regrowthTags(root: Effect, ownPile: Boolean = false): Set<IntentTag> {
         val leaves = readingLeaves(root)
         val ourGraveyard = leaves.mapNotNullTo(HashSet()) { leaf ->

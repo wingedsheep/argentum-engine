@@ -1,6 +1,7 @@
 package com.wingedsheep.ai.engine
 
 import com.wingedsheep.ai.audit.AiReadingAudit
+import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.IntentCatalog
 import com.wingedsheep.ai.engine.knowledge.IntentTag
 import com.wingedsheep.engine.support.ScenarioTestBase
@@ -31,6 +32,14 @@ class GraveyardGatherToHandRatingAiTest : ScenarioTestBase() {
                     script = card.script.copy(spellEffect = Effects.ReorderGraveyard()))
                 LimitedCardRater.heuristicRate(card) shouldBeGreaterThan LimitedCardRater.heuristicRate(reorderOnly)
             }
+        }
+
+        test("a graveyard shuffled back into the library is not priced as regrowth") {
+            val elixir = cardRegistry.getCard("Elixir of Immortality")!!
+            elixir.script.activatedAbilities.forEach { ability ->
+                CardIntentAnalyzer.regrowsOwnGraveyard(ability.effect) shouldBe false
+            }
+            CardIntentAnalyzer.regrowsOwnGraveyard(cardRegistry.getCard("Fossil Find")!!.script.spellEffect!!) shouldBe true
         }
     }
 }
