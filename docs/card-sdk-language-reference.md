@@ -21004,7 +21004,8 @@ The priority groups are (CR 616.1a–f):
   its controller, `TriggeringEntity` the permanent the damage would have been dealt to, and
   `DamageSource` / `ControllerOfDamageSource` the source of the prevented damage and its controller as
   the damage was prevented — "the source's controller draws cards equal to the damage prevented this
-  way" (Swans of Bryn Argoll: `Effects.DrawCards(preventedDamage(), EffectTarget.ControllerOfDamageSource)`). Unpreventable
+  way" (Swans of Bryn Argoll: `Effects.DrawCards(preventedDamage(), EffectTarget.ControllerOfDamageSource)`;
+  a pooled "prevent the next N" shield's merged reaction has no single source, so they name nothing there). Unpreventable
   damage still runs the rider (CR 615.12: the prevention applies once, prevents nothing, and its
   additional effect still happens) with `preventedDamage()` = 0 — so Purity gains nothing, while
   **Nine Lives**' amount-free rider still lands: `PreventDamage(appliesTo = DamageEvent(recipient =
