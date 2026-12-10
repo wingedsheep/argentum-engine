@@ -2445,7 +2445,7 @@
     "name": "Demigod of Revenge",
     "manaCost": "{B/R}{B/R}{B/R}{B/R}{B/R}",
     "typeLine": "Creature — Spirit Avatar",
-    "oracleText": "Flying, haste\nWhen you cast this spell, return all cards named Demigod of Revenge from your graveyard to the battlefield.",
+    "oracleText": "When you cast this spell, return all cards named Demigod of Revenge from your graveyard to the battlefield.\nFlying, haste",
     "creatureStats": {
         "power": 5,
         "toughness": 4
