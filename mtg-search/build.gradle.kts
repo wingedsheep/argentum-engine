@@ -62,7 +62,7 @@ val jsLibrary = tasks.named<KotlinJsIrLink>("compileProductionLibraryKotlinJs") 
 // Read without the task wiring a Provider would carry, which would bring the sync task back.
 val jsLibraryDir = provider { jsLibrary.get().destinationDirectory.get().asFile }
 
-val syncWebClientSearch by tasks.registering(Sync::class) {
+val syncWebClientSearch = tasks.register<Sync>("syncWebClientSearch") {
     group = "build"
     description = "Copies the compiled JS search module into web-client/src/generated/mtg-search."
     dependsOn(jsLibrary)
@@ -71,7 +71,7 @@ val syncWebClientSearch by tasks.registering(Sync::class) {
     preserve { include("README.md") }
 }
 
-val verifyWebClientSearch by tasks.registering {
+val verifyWebClientSearch = tasks.register("verifyWebClientSearch") {
     group = "verification"
     description = "Fails when web-client/src/generated/mtg-search is stale. Fix: just search-js."
     dependsOn(jsLibrary)
