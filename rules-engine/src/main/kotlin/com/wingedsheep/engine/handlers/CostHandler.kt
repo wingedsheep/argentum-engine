@@ -868,7 +868,8 @@ class CostHandler(
             val candidates = findMatchingPermanentsUnified(state, controllerId, atom.filter, sourceId)
                 .let { if (atom.action == PermanentCostAction.SACRIFICE) SacrificeCostLegality.sacrificeableForCost(state, it) else it }
             val eligible = if (atom.excludeSelf) candidates.filter { it != sourceId } else candidates
-            eligible.size >= atom.minCount
+            eligible.size >= atom.minCount &&
+                (atom.minMeasure <= 0 || VariablePermanentsCost.canPay(state, controllerId, atom, sourceId, predicateEvaluator))
         }
         is CostAtom.Discard -> {
             val handZone = ZoneKey(controllerId, Zone.HAND)
