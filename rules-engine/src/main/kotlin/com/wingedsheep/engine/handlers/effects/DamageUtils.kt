@@ -2540,6 +2540,9 @@ object DamageUtils {
             for (effect in replacementComponent.replacementEffects) {
                 if (remainingDamage <= 0) break
                 if (effect !is PreventDamage) continue
+                // A "you may prevent" is asked in DamageReplacementChain; this legacy path can't ask,
+                // and an unasked "may" reads as declined.
+                if (effect.optional) continue
                 val effectPass = when {
                     effect.allBut != null -> 0
                     effect.half -> 1

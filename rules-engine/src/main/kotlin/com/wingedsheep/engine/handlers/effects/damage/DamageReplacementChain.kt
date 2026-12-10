@@ -153,9 +153,15 @@ object DamageReplacementChain {
                                   val apply: (GameState, Int) -> Step)
     private data class Batch(val key: String, val apply: (List<Instance>) -> BatchStep)
     private data class BatchStep(val step: Step, val outputs: List<List<Instance>>)
+    /**
+     * One replacement that could apply to a pending damage instance. With [optionalController] it is a
+     * "you may" — that player is asked yes/no before it applies, the buttons reading [optionalYes] /
+     * [optionalNo]; declining leaves the instance as it was and marks this replacement applied.
+     */
     private data class Candidate(val key: String, val label: String, val host: EntityId? = null,
                                  val commute: String? = null, val optionalController: EntityId? = null,
                                  val allocation: Allocation? = null, val batch: Batch? = null,
+                                 val optionalYes: String = "Redirect it", val optionalNo: String = "Let it through",
                                  val apply: () -> Step)
 
     fun resolve(zones: ZoneTransitionService, state: GameState, instances: List<Instance>, inBatch: Boolean = false): Result {
@@ -338,15 +344,23 @@ object DamageReplacementChain {
                 }
             } else if (selected.optionalController != null) {
                 val yes = selected.copy(key = selected.key + ":yes", optionalController = null)
-                val no = selected.copy(key = selected.key + ":no", label = "Do not redirect", optionalController = null,
+                val no = selected.copy(key = selected.key + ":no", label = selected.optionalNo, optionalController = null,
                     apply = { Step(working, listOf(damage)) })
                 val answer = state.damageReplacementChoices.getOrNull(choiceIndex)
-                if (answer == null) return publish(Result.Ask(state, { id -> YesNoDecision(
-                    id = id, playerId = selected.optionalController,
-                    prompt = "${sourceName(working, damage)} would deal ${damage.amount} damage to ${name(working, damage.targetId)}. ${selected.label}?",
-                    context = DecisionContext(sourceId = selected.host, phase = DecisionPhase.RESOLUTION),
-                    yesText = "Redirect it", noText = "Let it through"
-                ) }, choiceIndex.toString(), listOf(yes.key, no.key)))
+                if (answer == null) {
+                    val asked = selected.optionalController
+                    val recipient = when {
+                        damage.targetId == asked -> "you"
+                        damage.targetId in working.turnOrder -> working.getEntity(damage.targetId)?.get<PlayerComponent>()?.name ?: "that player"
+                        else -> name(working, damage.targetId)
+                    }
+                    return publish(Result.Ask(state, { id -> YesNoDecision(
+                        id = id, playerId = asked,
+                        prompt = "${sourceName(working, damage)} would deal ${damage.amount} damage to $recipient. ${selected.label}?",
+                        context = DecisionContext(sourceId = selected.host, phase = DecisionPhase.RESOLUTION),
+                        yesText = selected.optionalYes, noText = selected.optionalNo
+                    ) }, choiceIndex.toString(), listOf(yes.key, no.key)))
+                }
                 choiceIndex++
                 val result = if (answer == yes.key) yes.apply() else no.apply()
                 working = result.state; events += result.events; results += result.results
@@ -478,8 +492,12 @@ object DamageReplacementChain {
                             preventN == null -> d.amount
                             else -> minOf(d.amount, preventN)
                         }
+                        // A "you may prevent" that would prevent nothing isn't worth a question.
+                        if (effect.optional && prevented == 0) continue
                         out += Candidate(key, "$hostName — prevent $prevented damage", host,
-                            commute = if (effect.amount == null && !effect.half && effect.allBut == null && effect.onPrevented == null) "prevent-all" else null) {
+                            commute = if (effect.amount == null && !effect.half && effect.allBut == null && effect.onPrevented == null && !effect.optional) "prevent-all" else null,
+                            optionalController = if (effect.optional) controller else null,
+                            optionalYes = "Prevent $prevented", optionalNo = "Don't prevent") {
                             val next = if (effect.onPrevented == null || prevented == 0 && !disabled) state else state.copy(pendingReplacementRiders = state.pendingReplacementRiders +
                                 PendingReplacementRider(effect.onPrevented!!, host, controller, d.targetId, amount = prevented, wouldBeAmount = d.amount,
                                     damageSourceId = d.sourceId, damageSourceControllerId = sourceController(state, d)))

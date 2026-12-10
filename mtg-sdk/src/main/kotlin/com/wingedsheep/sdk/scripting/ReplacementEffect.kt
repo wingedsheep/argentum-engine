@@ -1337,6 +1337,11 @@ data class EntersAs(
  * the damage would be dealt, never as a snapshot — Shield of the Avatar's "prevent X of that damage,
  * where X is the number of creatures you control". It is evaluated with this permanent as the source
  * and its controller as "you"; a negative X prevents nothing.
+ *
+ * [optional] makes it a "you may prevent" — Battletide Alchemist's "If a source would deal damage to
+ * a player, you may prevent X of that damage". This permanent's controller is asked per damage
+ * instance, as the damage would be dealt, whether to apply it; declining leaves the damage untouched
+ * (and lets any other replacement apply). A "may" that would prevent nothing isn't asked.
  */
 @SerialName("PreventDamage")
 @Serializable
@@ -1347,7 +1352,8 @@ data class PreventDamage(
     val onPrevented: Effect? = null,
     val half: Boolean = false,
     val roundUp: Boolean = true,
-    val allBut: Int? = null
+    val allBut: Int? = null,
+    override val optional: Boolean = false
 ) : ReplacementEffect {
     init {
         require(!half || amount == null) { "PreventDamage: half prevents a fraction, not a fixed amount" }
@@ -1365,7 +1371,7 @@ data class PreventDamage(
             append("If ")
         }
         append(appliesTo.description)
-        append(", prevent ")
+        append(if (optional) ", you may prevent " else ", prevent ")
         if (half) {
             append("half that damage, rounded ${if (roundUp) "up" else "down"}")
         } else if (allBut != null) {

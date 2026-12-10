@@ -21043,6 +21043,13 @@ The priority groups are (CR 616.1a–f):
   DamageEvent(recipient = Recipient.Object(GameObjectFilter.Creature.withSubtype("Dinosaur").youControl()
   .notSourceItself())))`. The affected player can apply it before or after half or fixed prevention;
   the one-shot "prevent all but N of the next damage" is `PreventNextDamageLeavingAmountEffect`.
+  `optional = true` makes it "**you may** prevent" — the host's controller is asked yes/no per damage
+  instance, as it would be dealt (combat and noncombat alike, whoever the recipient is); declining
+  leaves the damage untouched and counts as this replacement having applied to it. When it would
+  prevent nothing (X = 0) nothing is asked. Battletide Alchemist: `PreventDamage(amount =
+  DynamicAmounts.battlefield(Player.You, GameObjectFilter.Permanent.withSubtype("Cleric")).count(),
+  appliesTo = DamageEvent(recipient = Recipient.AnyPlayer), optional = true)`. Combat-damage
+  assignment doesn't count on an optional prevention.
   Combat and effect damage use the same `DamageReplacementChain`. The affected player (or the
   affected permanent's current controller) chooses the next applicable replacement or prevention
   effect. Each ability applies at most once to an instance, including its redirected descendants;

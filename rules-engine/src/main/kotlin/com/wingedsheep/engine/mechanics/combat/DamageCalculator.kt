@@ -348,6 +348,8 @@ class DamageCalculator(
 
             for (effect in replacementComponent.replacementEffects) {
                 if (effect !is PreventDamage) continue
+                // A "you may prevent" depends on its controller's answer; don't over-assign for it.
+                if (effect.optional) continue
 
                 val damageEvent = effect.appliesTo
                 if (damageEvent !is com.wingedsheep.sdk.scripting.EventPattern.DamageEvent) continue
