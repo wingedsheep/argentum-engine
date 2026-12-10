@@ -846,8 +846,9 @@ object DamageUtils {
      * of WITHER or INFECT reaches it (Everlasting Torment).
      */
     fun dealtDamageAsThoughWither(state: GameState, recipientId: EntityId, predicateEvaluator: PredicateEvaluator): Boolean =
-        dealtDamageAsThough(state, Keyword.WITHER, recipientId, predicateEvaluator) ||
-            dealtDamageAsThough(state, Keyword.INFECT, recipientId, predicateEvaluator)
+        dealtDamageAsThoughAny(state, WITHER_FORM_KEYWORDS, recipientId, predicateEvaluator)
+
+    private val WITHER_FORM_KEYWORDS = setOf(Keyword.WITHER, Keyword.INFECT)
 
     /**
      * Whether a permanent on the battlefield currently makes damage dealt to [recipientId] be dealt
@@ -855,10 +856,14 @@ object DamageUtils {
      * an ALL grant reaches every recipient, a YOU grant only its controller (the player).
      */
     fun dealtDamageAsThough(state: GameState, keyword: Keyword, recipientId: EntityId, predicateEvaluator: PredicateEvaluator): Boolean =
+        dealtDamageAsThoughAny(state, setOf(keyword), recipientId, predicateEvaluator)
+
+    /** [dealtDamageAsThough] for any of [keywords], in one battlefield scan. */
+    private fun dealtDamageAsThoughAny(state: GameState, keywords: Set<Keyword>, recipientId: EntityId, predicateEvaluator: PredicateEvaluator): Boolean =
         ControllerGrants.anyGrantingWhere<GrantsDamageAsThoughSourceHadComponent>(
             state, predicateEvaluator = predicateEvaluator
         ) { marker, controllerId ->
-            marker.keyword == keyword &&
+            marker.keyword in keywords &&
                 (marker.recipients == AsThoughDamageRecipients.ALL || controllerId == recipientId)
         }
 
