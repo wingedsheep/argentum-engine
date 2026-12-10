@@ -44,6 +44,7 @@ class LibraryExecutors(
         ClashExecutor(recursion),
         SurveilExecutor(recursion),
         ShuffleLibraryExecutor(),
+        ReorderGraveyardExecutor(),
         GrantMayPlayFromExileExecutor(),
         MakePlottedExecutor(),
         GrantPlayWithoutPayingCostExecutor(),

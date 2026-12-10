@@ -1019,6 +1019,10 @@ object Effects {
     fun ShuffleLibrary(target: EffectTarget = EffectTarget.Controller): Effect =
         com.wingedsheep.sdk.scripting.effects.ShuffleLibraryEffect(target)
 
+    /** [target] player reorders their graveyard as they choose (Fossil Find). */
+    fun ReorderGraveyard(target: EffectTarget = EffectTarget.Controller): Effect =
+        com.wingedsheep.sdk.scripting.effects.ReorderGraveyardEffect(target)
+
     // =========================================================================
     // Zone Movement Effects
     // =========================================================================

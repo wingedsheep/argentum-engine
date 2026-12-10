@@ -1,0 +1,1 @@
+- #TBD The draft heuristic now prices untargeted return-from-your-graveyard pipelines (Fossil Find's random regrowth) as recursion instead of zero

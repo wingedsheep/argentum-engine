@@ -168,6 +168,7 @@ export function OrderBlockersUI({ decision, responsive }: OrderBlockersUIProps) 
       {attackerCard && (
         <AttackerCardDisplay
           card={attackerCard}
+          label={decision.orderingTitle ? 'Source' : 'Attacker'}
           isMobile={responsive.isMobile}
           onMouseEnter={(e: React.MouseEvent) => hoverCard(attackerCard.id, { x: e.clientX, y: e.clientY })}
           onMouseLeave={() => hoverCard(null)}
@@ -649,16 +650,19 @@ function getOrdinalSuffix(n: number): string {
 }
 
 /**
- * Displays the attacker card with its current battlefield state.
+ * Displays the attacker (or, for a non-combat ordering, the source) card with its current state.
  * Shows the card image, name, and power/toughness with damage marked.
  */
 function AttackerCardDisplay({
   card,
+  label,
   isMobile,
   onMouseEnter,
   onMouseLeave,
 }: {
   card: ClientCard
+  /** The attacker in combat; the spell or ability whose cards are being ordered otherwise. */
+  label: string
   isMobile: boolean
   onMouseEnter: (e: React.MouseEvent) => void
   onMouseLeave: () => void
@@ -692,7 +696,7 @@ function AttackerCardDisplay({
           letterSpacing: 1,
         }}
       >
-        Attacker
+        {label}
       </div>
 
       {/* Card container */}

@@ -715,6 +715,10 @@ object LimitedCardRater {
         // A spell cast for free off the pile this turn only (Maralen): no card banked, the cast itself.
         else if (IntentTag.FREE_SPELL in tags) score += TAG_VALUE.getValue(IntentTag.FREE_SPELL)
         if (IntentTag.GRAVEYARD_HATE in tags) score += TAG_VALUE.getValue(IntentTag.GRAVEYARD_HATE)
+        // A gather from our own graveyard moved back to hand or play with no target to name it
+        // ("return a card at random from your graveyard to your hand", Fossil Find): the regrowth
+        // reading prices like the targeted return it stands for — once, if not already priced above.
+        if (IntentTag.RECURSION in tags && reanimation == 0.0) score += TAG_VALUE.getValue(IntentTag.RECURSION)
         // Cards taken out of another player's hand by a gather → move pipeline (Null Summoner's
         // "choose a nonland card from it; exile that card", Cranial Extraction's named search):
         // no single leaf says discard, so the pipeline reading prices it.
