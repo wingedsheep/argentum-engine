@@ -72,5 +72,28 @@ class GlamerSpinnersScenarioTest : ScenarioTestBase() {
             hostOf(game, "Pacifism") shouldBe bears
             hostOf(game, "Holy Strength") shouldBe bears
         }
+        test("a host only some of the Auras could enchant is not offered, so none of them move") {
+            // Faith's Fetters (enchant permanent) could go on the Forest; Pacifism (enchant creature) can't.
+            val game = scenario()
+                .withPlayers("Player1", "Player2")
+                .withCardInHand(1, "Glamer Spinners")
+                .withLandsOnBattlefield(1, "Plains", 5)
+                .withCardOnBattlefield(2, "Grizzly Bears")
+                .withCardAttachedTo(1, "Pacifism", "Grizzly Bears")
+                .withCardAttachedTo(2, "Faith's Fetters", "Grizzly Bears")
+                .withLandsOnBattlefield(2, "Forest", 1)
+                .withActivePlayer(1)
+                .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                .build()
+            val bears = game.findPermanent("Grizzly Bears")!!
+            game.castSpell(1, "Glamer Spinners").error shouldBe null
+            game.resolveStack()
+            game.selectTargets(listOf(bears)).error shouldBe null
+            game.resolveStack()
+
+            game.state.pendingDecision shouldBe null
+            hostOf(game, "Pacifism") shouldBe bears
+            hostOf(game, "Faith's Fetters") shouldBe bears
+        }
     }
 }

@@ -253,7 +253,8 @@ data class PutOntoBattlefieldAttachedToChosenContinuation(
  * resume and does nothing if the attachment or host can no longer be attached (CR 701.3b).
  *
  * @property attachmentIds The Auras/Equipment being moved — one, or every attachment of the effect's
- *   `from` collection, all onto the same host (none move unless all still can, CR 701.3b)
+ *   `from` collection, all onto the same host. Any that left the battlefield meanwhile are skipped;
+ *   the rest move only if every one of them can still go there (the Glamer Spinners ruling)
  * @property controllerId The player who chose the host
  */
 @Serializable
