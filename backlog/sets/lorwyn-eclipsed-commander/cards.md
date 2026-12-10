@@ -88,7 +88,7 @@
 - [ ] Ignoble Hierarch
 - [ ] Impulsivity
 - [ ] Incandescent Soulstoke
-- [ ] Incremental Blight
+- [x] Incremental Blight
 - [ ] Infernal Grasp
 - [ ] Ingot Chewer
 - [ ] Jegantha, the Wellspring
