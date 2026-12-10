@@ -39,6 +39,9 @@ class MossbridgeTrollScenarioTest : ScenarioTestBase() {
                 game.findPermanent("Hill Giant")!!,
                 game.findPermanent("Grizzly Bears")!!,
             )
+            game.getLegalActions(1).any {
+                (it.action as? ActivateAbility)?.abilityId == pumpAbilityId && it.isAffordable
+            } shouldBe true
             val result = game.execute(
                 ActivateAbility(
                     game.player1Id, troll, pumpAbilityId,
@@ -66,6 +69,10 @@ class MossbridgeTrollScenarioTest : ScenarioTestBase() {
 
             val troll = game.findPermanent("Mossbridge Troll")!!
             val picks = listOf(game.findPermanent("Craw Wurm")!!, game.findPermanent("Hill Giant")!!)
+            // Total power 9 can't reach the floor, so the pump isn't offered as an affordable action.
+            game.getLegalActions(1).any {
+                (it.action as? ActivateAbility)?.abilityId == pumpAbilityId && it.isAffordable
+            } shouldBe false
             game.execute(
                 ActivateAbility(
                     game.player1Id, troll, pumpAbilityId,

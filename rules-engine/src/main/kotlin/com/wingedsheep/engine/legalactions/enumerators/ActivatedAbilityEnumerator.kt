@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.legalactions.enumerators
 
+import com.wingedsheep.engine.mechanics.cost.VariablePermanentsCost
 import com.wingedsheep.engine.handlers.actions.ability.tapXExcludedSource
 import com.wingedsheep.engine.mechanics.cost.SacrificeCostAssignment
 import com.wingedsheep.engine.handlers.actions.ability.extractVariablePermanentsCost
@@ -380,6 +381,11 @@ class ActivatedAbilityEnumerator(
                                 state, playerId, atom, if (atom.excludeSelf) entityId else null, sourceId = entityId
                             )
                             if (eligible.size < atom.minCount) continue
+                            // A total-power floor (Mossbridge Troll's "total power 10 or more")
+                            // must be reachable too, or the activation can't be completed.
+                            if (atom.minMeasure > 0 &&
+                                !VariablePermanentsCost.canPay(state, playerId, atom, entityId, predicateEvaluator)
+                            ) continue
                         }
                         is CostAtom.ReturnToHand -> {
                             bounceCost = atom
@@ -637,7 +643,10 @@ class ActivatedAbilityEnumerator(
                                         val eligible = context.costUtils.findVariablePermanentCostTargets(
                                             state, playerId, atom, if (atom.excludeSelf) entityId else null, sourceId = entityId
                                         )
-                                        if (eligible.size < atom.minCount) {
+                                        if (eligible.size < atom.minCount ||
+                                            (atom.minMeasure > 0 &&
+                                                !VariablePermanentsCost.canPay(state, playerId, atom, entityId, predicateEvaluator))
+                                        ) {
                                             costCanBePaid = false
                                             break
                                         }
