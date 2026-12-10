@@ -4717,6 +4717,7 @@ Dawnbringer Cleric
 Dawnfeather Eagle
 Dawnfluke
 Dawnglare Invoker
+Dawnglow Infusion
 Dawnhand Dissident
 Dawnhand Eulogist
 Dawnhart Disciple
@@ -9509,6 +9510,7 @@ Heartlash Cinder
 Heartless Act
 Heartless Pillage
 Heartless Summoning
+Heartmender
 Hearts on Fire
 Heartstabber Mosquito
 Heartstring Puller
@@ -12910,6 +12912,7 @@ Meddle	intent: ChangeSpellTargetEffect; polarity: ChangeSpellTargetEffect
 Meddling Mage
 Meddling Youths
 Medic's Kitesail
+Medicine Runner
 Meditate
 Meditation Pools
 Meditation Puzzle
@@ -13622,6 +13625,7 @@ Moss Viper
 Moss-Pit Skeleton
 Mossbeard Ancient
 Mossborn Hydra
+Mossbridge Troll
 Mosscoat Goriak
 Mossdog
 Mossfire Egg
@@ -14649,6 +14653,7 @@ Opulent Palace
 Oracle of Bones
 Oracle of Dust
 Oracle of Mul Daya
+Oracle of Nectars
 Oracle of Tragedy
 Oracle's Insight
 Oracle's Restoration
@@ -16187,6 +16192,7 @@ Rakdos, Patron of Chaos
 Rakdos, the Muscle
 Rakdos, the Showstopper	intent: ForEach>FlipCoinsEffect; intent: ForEach>Pipeline(Entity→?); intent: Pipeline(?→graveyard)
 Rakeclaw Gargantuan
+Raking Canopy
 Raking Claws
 Rakish Crew
 Rakish Heir
@@ -16884,6 +16890,7 @@ Rhox Pikemaster
 Rhox Pummeler
 Rhox War Monk
 Rhuk, Hexgold Nabber
+Rhys the Redeemed
 Rhys, the Evermore
 Rhystic Study
 Rhythm of the Wild
@@ -17455,6 +17462,7 @@ Safehold Duo
 Safehold Elite
 Safehold Sentry
 Safewright Cavalry
+Safewright Quest
 Sage Aven
 Sage Owl
 Sage of Ancient Lore
@@ -18455,6 +18463,7 @@ Shield of Duty and Reason
 Shield of Kaldra
 Shield of the Ages
 Shield of the Avatar
+Shield of the Oversoul
 Shield of the Realm
 Shield of the Righteous
 Shield-Wall Sentinel
@@ -20856,6 +20865,7 @@ Tattered Mummy
 Tattered Ratter
 Tattermunge Duo
 Tattermunge Maniac
+Tattermunge Witch
 Tatyova, Benthic Druid
 Tatyova, Steward of Tides
 Taunt	intent: TauntEffect; polarity: TauntEffect
@@ -21801,6 +21811,7 @@ Tocasia, Dig Site Mentor
 Tocatli Honor Guard
 Together as One
 Toil // Trouble
+Toil to Renown
 Tokka & Rahzar, Terrible Twos
 Tolaria	polarity: RemoveKeywordEffect
 Tolarian Academy
@@ -21922,6 +21933,7 @@ Tovolar's Huntmaster
 Tovolar, Dire Overlord	intent: ForEach>TransformEffect; intent: Pipeline(ControlledPermanents→?); intent: SetDayNightEffect
 Towashi Guide-Bot
 Towashi Songshaper
+Tower Above
 Tower Defense
 Tower Drake
 Tower Gargoyle
@@ -22736,6 +22748,7 @@ Valley Questcaller
 Valley Rally
 Valley Rannet
 Valley Rotcaller
+Valleymaker
 Valor Singer
 Valor in Akros
 Valor of the Worthy
@@ -23090,6 +23103,7 @@ Viper's Kiss
 Viral Drake
 Viral Spawning
 Viridescent Bog
+Viridescent Wisps
 Viridian Acolyte
 Viridian Betrayers
 Viridian Claw
@@ -24059,6 +24073,7 @@ Withering Curse
 Withering Gaze
 Withering Hex
 Withering Torment
+Witherscale Wurm
 Within Range
 Without Weakness
 Withstand Death
