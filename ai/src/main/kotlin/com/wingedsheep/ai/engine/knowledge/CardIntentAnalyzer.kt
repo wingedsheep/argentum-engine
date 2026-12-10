@@ -2652,6 +2652,11 @@ object CardIntentAnalyzer {
     private fun discardPunisherTags(root: Effect, eachPlayer: Player?): Set<IntentTag> {
         val punishes = readingLeaves(root).any { leaf ->
             (leaf is PayOrSufferEffect && paidByAnOpponent(leaf.player, eachPlayer) && offersDiscard(leaf.cost)) ||
+                // "Target player discards their hand unless they pay 7 life" (Tyrannize): the discard
+                // is the suffer rather than the payment — their hand, or the life that buys it out,
+                // is theirs to lose either way, so the suffer's own hand disruption reads it.
+                (leaf is PayOrSufferEffect && paidByAnOpponent(leaf.player, eachPlayer) &&
+                    IntentTag.DISCARD in handDisruptionTags(leaf.suffer, eachPlayer)) ||
                 (leaf is ChooseActionEffect && !EffectWalker.choosesOwnBranch(leaf) && paidByAnOpponent(leaf.player, eachPlayer) &&
                     leaf.choices.any { IntentTag.DISCARD in handDisruptionTags(it.effect, eachPlayer) })
         }
@@ -5480,6 +5485,15 @@ object CardIntentAnalyzer {
             grantsOurLands(static.filter) -> setOf(IntentTag.RAMP)
             else -> emptySet()
         }
+        // "Lands you control are every basic land type in addition to their other types" (Prismatic
+        // Omen): Realmwright's fixing with the types printed rather than chosen — each added basic
+        // type brings its intrinsic mana ability, so every land of ours taps for those colours: [IntentTag.RAMP].
+        // A grant reaching every player's lands (Urborg's "each land is a Swamp") fixes them as much as us.
+        is GrantAdditionalTypesToGroup ->
+            if (grantsOurLands(static.filter) && static.addSubtypes.isNotEmpty() &&
+                static.addSubtypes.all { it in com.wingedsheep.sdk.core.Subtype.ALL_BASIC_LAND_TYPES }
+            ) setOf(IntentTag.RAMP)
+            else emptySet()
         // "Creatures entering the battlefield don't cause abilities to trigger" (Torpor Orb, Tocatli
         // Honor Guard, Hushbringer) and its opponents-only form (Elesh Norn, Mother of Machines).
         is SuppressZoneChangeTriggers -> setOf(IntentTag.TRIGGER_LOCK)

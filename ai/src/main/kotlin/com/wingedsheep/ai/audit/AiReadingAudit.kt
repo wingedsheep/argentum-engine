@@ -140,6 +140,7 @@ import com.wingedsheep.sdk.scripting.effects.SacrificeTargetEffect
 import com.wingedsheep.sdk.scripting.effects.SetBaseStatsEffect
 import com.wingedsheep.sdk.scripting.effects.SetCreatureSubtypesEffect
 import com.wingedsheep.sdk.scripting.effects.SetLandTypeEffect
+import com.wingedsheep.sdk.scripting.effects.ShuffleLibraryEffect
 import com.wingedsheep.sdk.scripting.effects.SetLifeTotalEffect
 import com.wingedsheep.sdk.scripting.effects.SkipNextTurnEffect
 import com.wingedsheep.sdk.scripting.effects.SkipStepOrPhaseEffect
@@ -833,7 +834,11 @@ object AiReadingAudit {
                     // "Untap each other Merfolk you control" (Deepway Navigator), "untap all nonland
                     // permanents you control" (Dramatic Reversal): [untapsOwnTarget] over a group of
                     // ours — worth what tapping them again buys, which the simulation sees on the board.
-                    (ownGroup && it is TapUntapEffect && !it.tap && it.target == EffectTarget.IterationEntity)
+                    (ownGroup && it is TapUntapEffect && !it.tap && it.target == EffectTarget.IterationEntity) ||
+                    // "Each land you control becomes that type until end of turn" (Elsewhere Flask):
+                    // the own-land retype the ability-level reading exempts, spread over our lands —
+                    // colour fixing whose payoff is the mana ability the simulation sees on the board.
+                    (ownGroup && it is SetLandTypeEffect && it.target == EffectTarget.IterationEntity)
             }
             // Over the owners of the source's exile pile, a pipeline out of that pile hands each owner
             // their own cards back (Induced Amnesia's "return the exiled cards to their owner's hand"):
@@ -851,7 +856,7 @@ object AiReadingAudit {
         if (sink.findings.size == before && tags.isNotEmpty()) {
             sink += Finding(Check.INTENT, read = true, reason = "knows what it's for: ${tags.sorted().joinToString(", ", transform = ::tagPhrase)}")
         } else if (sink.findings.size == before) {
-            sink += Finding(Check.INTENT, read = true, reason = "needs no intent: it only grows or puts counters on, shifts the P/T of, untaps, attaches, moves, transforms or animates or sacrifices its own source or permanents of its choosing, adds counters for its controller or removes them from itself or pays its own, moves counters of any kind or removes them from a target, damages a player, makes one lose life or sets their life total, mills one, returns its controller's own permanents to hand, pairs two of its controller's creatures for soulbond, damages only its controller's permanents, retypes its controller's own land, exiles cards from its controller's own graveyard, discards from its controller's own hand, imprints a card from its controller's own hand, is an unless-clause its payer suffers as an upkeep cost or life loss, or hands its exile pile back to the cards' owners")
+            sink += Finding(Check.INTENT, read = true, reason = "needs no intent: it only grows or puts counters on, shifts the P/T of, untaps, attaches, moves, transforms or animates or sacrifices its own source or permanents of its choosing, adds counters for its controller or removes them from itself or pays its own, moves counters of any kind or removes them from a target, damages a player, makes one lose life or sets their life total, mills one, returns its controller's own permanents to hand, pairs two of its controller's creatures for soulbond, damages only its controller's permanents, retypes its controller's own lands, shuffles its controller's own library, exiles cards from its controller's own graveyard, discards from its controller's own hand, imprints a card from its controller's own hand, is an unless-clause its payer suffers as an upkeep cost or life loss, or hands its exile pile back to the cards' owners")
         }
     }
 
@@ -1149,6 +1154,11 @@ object AiReadingAudit {
         (trigger.trigger as? EventPattern.ZoneChangeEvent)?.filter?.controllerPredicate == ControllerPredicate.ControlledByYou
 
     private fun needsNoIntent(leaf: Effect): Boolean {
+        // "Shuffle your library" on its own (Madblind Mountain, the Shadowmoor "-blind" lands) only
+        // randomizes the controller's own draws — no target, nothing to answer, nothing to hold.
+        // Inside a pipeline it is plumbing, and the gather and move around it still name the pipeline.
+        // A shuffle aimed at another player (undoing their stacked top) stays flagged.
+        if (leaf is ShuffleLibraryEffect && (leaf.target == EffectTarget.Controller || leaf.target == EffectTarget.PlayerRef(Player.You))) return true
         // "Choose a basic land type" (Grixis Illusionist, Dream Thrush) only records a value the
         // next step reads: it does nothing of its own, and what the ability is for is that step's reading.
         if (leaf is ChooseOptionEffect) return true
