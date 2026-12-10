@@ -38,7 +38,9 @@ val GlamerSpinners = card("Glamer Spinners") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val permanent = target(TargetFilter.Permanent)
-        effect = Effects.Pipeline {
+        effect = Effects.Pipeline(
+            descriptionOverride = "Attach all Auras enchanting target permanent to another permanent with the same controller"
+        ) {
             val auras = gather(
                 CardSource.AttachedTo(
                     host = permanent,

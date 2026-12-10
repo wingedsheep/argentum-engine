@@ -63,7 +63,7 @@ class AttachToChosenHostExecutor(
 
         val prompt = attachments.singleOrNull()
             ?.let { "Choose what ${state.getEntity(it)?.get<CardComponent>()?.name ?: "it"} attaches to" }
-            ?: "Choose what the ${attachments.size} attachments attach to"
+            ?: "Choose the permanent all ${attachments.size} attachments move to"
         val decision = { decisionId: String -> ChooseTargetsDecision(
             id = decisionId,
             playerId = context.controllerId,
@@ -76,7 +76,8 @@ class AttachToChosenHostExecutor(
             targetRequirements = listOf(
                 TargetRequirementInfo(
                     index = 0,
-                    description = "another ${effect.hostFilter.description}",
+                    description = if (attachments.size == 1) "another ${effect.hostFilter.description}"
+                        else "the permanent all ${attachments.size} attachments move to",
                     minTargets = 1,
                     maxTargets = 1
                 )
