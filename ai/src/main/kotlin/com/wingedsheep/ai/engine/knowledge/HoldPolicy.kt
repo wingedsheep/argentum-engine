@@ -460,6 +460,21 @@ class HoldPolicy(
                 return TimingVerdict.NoWindow
             }
         }
+        // "Target spell can't be countered" (Vexing Shusher): the one-spell counter shield, spent
+        // only on a counterspell aimed at the spell it protects — the activation twin of
+        // [castShieldsOurSpells]. Anywhere else the mana buys nothing.
+        if (refuseUnspendableGrants &&
+            EffectWalker.payoffLeaves(ability.effect).any { it is com.wingedsheep.sdk.scripting.effects.MakeSpellUncounterableEffect }
+        ) {
+            // A spell that is already uncounterable gains nothing from a second shield.
+            val shielded = activation.targets.mapNotNull { (it as? ChosenTarget.Spell)?.spellEntityId }
+                .filterTo(mutableSetOf()) { id ->
+                    val spell = state.getEntity(id)
+                    spell != null && !spell.has<com.wingedsheep.engine.state.components.identity.CantBeCounteredComponent>() &&
+                        spell.get<SpellOnStackComponent>()?.grantedCantBeCountered != true
+                }
+            return if (counterAimedAt(state) { it in shielded }) TimingVerdict.Neutral else TimingVerdict.NoWindow
+        }
         // An activation that changes nothing is a waste of its cost, in every window.
         if (refuseEmptyPayoffs && EmptyPayoff.holds(state, playerId, ability, activation, intents.predicates)) {
             return TimingVerdict.NoWindow
@@ -592,12 +607,16 @@ class HoldPolicy(
      * "spells you control can't be countered this turn" shield answers. Whether this shield stops
      * *that* counter (Autumn's Veil only stops blue and black ones) is the simulation's call.
      */
-    private fun counterAimedAtOurSpell(state: GameState, playerId: EntityId): Boolean = state.stack.any { stackId ->
+    private fun counterAimedAtOurSpell(state: GameState, playerId: EntityId): Boolean =
+        counterAimedAt(state) { spellId -> state.getEntity(spellId)?.get<SpellOnStackComponent>()?.casterId == playerId }
+
+    /** Whether a counterspell on the stack targets a spell [aimedAt] accepts. */
+    private fun counterAimedAt(state: GameState, aimedAt: (EntityId) -> Boolean): Boolean = state.stack.any { stackId ->
         val container = state.getEntity(stackId) ?: return@any false
         IntentTag.COUNTERSPELL in (intents.forStackObject(container)?.tags ?: emptySet()) &&
             container.get<TargetsComponent>()?.targets.orEmpty().any { target ->
                 val spellId = (target as? ChosenTarget.Spell)?.spellEntityId ?: return@any false
-                state.getEntity(spellId)?.get<SpellOnStackComponent>()?.casterId == playerId
+                aimedAt(spellId)
             }
     }
 

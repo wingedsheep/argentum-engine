@@ -7051,6 +7051,61 @@
     "colorIdentityOverride": []
 }
 
+// Vexing Shusher
+{
+    "name": "Vexing Shusher",
+    "manaCost": "{R/G}{R/G}",
+    "typeLine": "Creature — Goblin Shaman",
+    "oracleText": "This spell can't be countered.\n{R/G}: Target spell can't be countered.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Vexing Shusher:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{R/G}"
+                    }
+                },
+                "effect": {
+                    "type": "MakeSpellUncounterable",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {},
+                            "zone": "Stack"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ],
+        "cantBeCountered": true
+    },
+    "metadata": {
+        "collectorNumber": "222",
+        "rarity": "RARE",
+        "artist": "Cyril Van Der Haegen",
+        "flavorText": "The stench of bloodcap mushrooms on the breath is enough to ward off even the most potent magics, especially when combined with a special chant: \"Hushhh.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/e/ae04d776-c9e3-4ff7-998d-d264754d61db.jpg?1783942719"
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "GREEN"
+    ]
+}
+
 // Wanderbrine Rootcutters
 {
     "name": "Wanderbrine Rootcutters",

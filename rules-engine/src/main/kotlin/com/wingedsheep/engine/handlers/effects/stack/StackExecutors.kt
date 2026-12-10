@@ -35,6 +35,7 @@ class StackExecutors(
         CopyNextSpellCastExecutor(),
         CopyEachSpellCastExecutor(),
         GrantNextSpellRiderExecutor(),
+        MakeSpellUncounterableExecutor(),
         GrantNextSpellResolveDestinationExecutor(),
         GrantNextSpellAffinityExecutor(),
         GrantNextSpellKeywordExecutor(),
