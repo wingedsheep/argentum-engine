@@ -299,10 +299,17 @@ class ObjectTriggerSubject internal constructor(
         return spec(BlocksOrBecomesBlockedByEvent(partnerFilter = by, oncePerCombat = oncePerCombat))
     }
 
-    /** "attacks and isn't blocked" — fires as declare blockers ends with no blocker assigned (CR 509.3g). */
+    /**
+     * "attacks and isn't blocked" — fires as declare blockers ends with no blocker assigned (CR 509.3g).
+     * Under [Triggers.a] / [Triggers.another] the subject filter picks the unblocked attacker
+     * ("whenever a Rogue you control attacks and isn't blocked"), which becomes the triggering entity.
+     */
     fun attacksAndIsntBlocked(): TriggerSpec {
-        unfiltered("attacksAndIsntBlocked")
-        return spec(BecomesUnblockedEvent)
+        if (binding == TriggerBinding.SELF || binding == TriggerBinding.ATTACHED) {
+            unfiltered("attacksAndIsntBlocked")
+            return spec(BecomesUnblockedEvent())
+        }
+        return spec(BecomesUnblockedEvent(filter = filter))
     }
 
     // ---- Damage ------------------------------------------------------------------------------

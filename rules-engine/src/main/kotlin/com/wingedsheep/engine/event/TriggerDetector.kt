@@ -1688,9 +1688,7 @@ class TriggerDetector(
             is com.wingedsheep.sdk.scripting.EventPattern.BecomesUnblockedEvent -> {
                 if (event !is com.wingedsheep.engine.core.BlockersDeclaredEvent) return false
                 val watched = watchedEntityId ?: return false
-                val isAttacking = state.getEntity(watched)
-                    ?.get<com.wingedsheep.engine.state.components.combat.AttackingComponent>() != null
-                isAttacking && event.blockers.values.none { it.contains(watched) }
+                matcher.isUnblockedBy(event, watched, state)
             }
             else -> false
         }
@@ -2056,6 +2054,26 @@ class TriggerDetector(
                             )
                         }
                     }
+                    // "Whenever a Rogue you control attacks and isn't blocked, it gets +2/+1" (Stinkdrinker
+                    // Bandit): ANY / OTHER fan out one trigger per matching unblocked attacker (CR 603.2c),
+                    // that attacker being the triggering entity.
+                    else if (trigger is EventPattern.BecomesUnblockedEvent &&
+                        (ability.binding == TriggerBinding.ANY || ability.binding == TriggerBinding.OTHER) &&
+                        event is com.wingedsheep.engine.core.BlockersDeclaredEvent) {
+                        for (attackerId in matcher.unblockedAttackersMatching(
+                            trigger, ability.binding, event, entityId, controllerId, state
+                        )) {
+                            triggers.add(
+                                PendingTrigger(
+                                    ability = ability,
+                                    sourceId = entityId,
+                                    sourceName = cardComponent.name,
+                                    controllerId = controllerId,
+                                    triggerContext = TriggerContext(triggeringEntityId = attackerId)
+                                )
+                            )
+                        }
+                    }
                     // "Whenever enchanted/equipped creature attacks and isn't blocked"
                     // (Farrel's Mantle). BecomesUnblockedEvent piggybacks on BlockersDeclaredEvent
                     // and its condition is a *negative* over the whole block map — "no blocker
@@ -2070,11 +2088,7 @@ class TriggerDetector(
                         val attachedCreatureId = state.getEntity(entityId)
                             ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
                             ?.targetId
-                        val isAttacking = attachedCreatureId != null && state.getEntity(attachedCreatureId)
-                            ?.get<com.wingedsheep.engine.state.components.combat.AttackingComponent>() != null
-                        val isUnblocked = attachedCreatureId != null &&
-                            event.blockers.values.none { it.contains(attachedCreatureId) }
-                        if (isAttacking && isUnblocked) {
+                        if (attachedCreatureId != null && matcher.isUnblockedBy(event, attachedCreatureId, state)) {
                             triggers.add(
                                 PendingTrigger(
                                     ability = ability,
@@ -2372,14 +2386,14 @@ class TriggerDetector(
                             continue
                         }
                         if (matcher.matchesTrigger(ability.trigger, ability.binding, event, entityId, ownerId, state)) {
-                            // "Whenever your commander attacks" from the graveyard fans out per
-                            // matching attacker exactly as the battlefield scan does (CR 603.2c);
-                            // the bare matcher only checks that someone attacked.
+                            // "Whenever your commander attacks" (or "a [filter] attacks and isn't
+                            // blocked") from the graveyard fans out per matching attacker exactly as
+                            // the battlefield scan does (CR 603.2c); the bare matcher only checks
+                            // that someone matched.
                             val atom = matcher.matchedAtom(ability.trigger, ability.binding, event, entityId, ownerId, state)
-                            if (atom is EventPattern.AttackEvent && event is AttackersDeclaredEvent &&
-                                (ability.binding == TriggerBinding.ANY || ability.binding == TriggerBinding.OTHER)
-                            ) {
-                                for (attackerId in matcher.matchingAttackers(atom, ability.binding, event, entityId, ownerId, state)) {
+                            val fanOut = matcher.perAttackerFanOut(atom, ability.binding, event, entityId, ownerId, state)
+                            if (fanOut != null) {
+                                for (attackerId in fanOut) {
                                     triggers.add(PendingTrigger(ability = ability, sourceId = entityId, sourceName = cardComponent.name,
                                         controllerId = ownerId, triggerContext = TriggerContext(triggeringEntityId = attackerId)))
                                 }
@@ -2779,10 +2793,9 @@ class TriggerDetector(
                 // binding each attacker as the triggering entity; the bare matcher only checks that
                 // someone matching attacked.
                 val atom = matcher.matchedAtom(ability.trigger, ability.binding, event, global.sourceId, global.controllerId, state)
-                if (atom is EventPattern.AttackEvent && event is AttackersDeclaredEvent &&
-                    (ability.binding == TriggerBinding.ANY || ability.binding == TriggerBinding.OTHER)
-                ) {
-                    for (attackerId in matcher.matchingAttackers(atom, ability.binding, event, global.sourceId, global.controllerId, state)) {
+                val fanOut = matcher.perAttackerFanOut(atom, ability.binding, event, global.sourceId, global.controllerId, state)
+                if (fanOut != null) {
+                    for (attackerId in fanOut) {
                         triggers.add(
                             PendingTrigger(
                                 ability = ability,
