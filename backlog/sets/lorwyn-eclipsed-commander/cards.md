@@ -96,7 +96,7 @@
 - [ ] Jungle Shrine
 - [ ] Kindred Summons
 - [ ] Kodama's Reach
-- [ ] Kulrath Knight
+- [x] Kulrath Knight
 - [ ] Lamentation
 - [ ] Liliana, Death Wielder
 - [ ] Maelstrom Wanderer

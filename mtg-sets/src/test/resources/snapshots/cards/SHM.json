@@ -1114,6 +1114,65 @@
     }
 }
 
+// Boggart Arsonists
+{
+    "name": "Boggart Arsonists",
+    "manaCost": "{2}{R}",
+    "typeLine": "Creature — Goblin Rogue",
+    "oracleText": "Plainswalk (This creature can't be blocked as long as defending player controls a Plains.)\n{2}{R}, Sacrifice this creature: Destroy target Scarecrow or Plains.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "PLAINSWALK"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Boggart Arsonists:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}{R}"
+                            }
+                        },
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "permanent Scarecrow|Plains"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "85",
+        "artist": "Jesper Ejsing",
+        "flavorText": "The Aurora transformed Nibb and Gyik from mischief-makers into feral marauders. They still don't know much about tool safety.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/6/d6a837b6-c8b0-4971-ae95-0b49d38bc830.jpg?1783942750"
+    }
+}
+
 // Boggart Ram-Gang
 {
     "name": "Boggart Ram-Gang",
@@ -1751,6 +1810,122 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Cragganwick Cremator
+{
+    "name": "Cragganwick Cremator",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Creature — Giant Shaman",
+    "oracleText": "When this creature enters, discard a card at random. If you discard a creature card this way, this creature deals damage equal to that card's power to target player or planeswalker.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Cragganwick Cremator:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "Random",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected1"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Discard"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "CollectionContainsMatch",
+                                    "collection": "selected1",
+                                    "filter": "creature"
+                                }
+                            },
+                            "then": {
+                                "type": "DealDamage",
+                                "amount": {
+                                    "type": "EntityProperty",
+                                    "entity": {
+                                        "type": "PipelineTarget",
+                                        "collectionName": "selected1"
+                                    },
+                                    "numericProperty": "Power"
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetPlayerOrPlaneswalker",
+                    "id": "t0"
+                },
+                "descriptionOverride": "When this creature enters, discard a card at random. If you discard a creature card this way, this creature deals damage equal to that card's power to target player or planeswalker."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "87",
+        "rarity": "RARE",
+        "artist": "Jeremy Enecio",
+        "flavorText": "Each night that his bowl fills, a village mourns.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/9/c9297506-8656-483d-892e-217ecd8bab0c.jpg?1783942750",
+        "rulings": [
+            {
+                "date": "2020-08-07",
+                "text": "You choose the target player or planeswalker when the ability is put onto the stack. You won't know how much damage will be dealt until the ability resolves."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "If the target player or planeswalker is an illegal target by the time the ability tries to resolve, the ability won't resolve. You won't discard a card."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "If you have no cards in hand when Cragganwick Cremator's ability resolves, you don't discard anything."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "Cragganwick Cremator deals damage equal to the discarded creature card's power as it exists in your graveyard."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -2401,6 +2576,76 @@
     ]
 }
 
+// Elemental Mastery
+{
+    "name": "Elemental Mastery",
+    "manaCost": "{3}{R}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature has \"{T}: Create X 1/1 red Elemental creature tokens with haste, where X is this creature's power. Exile them at the beginning of the next end step.\"",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantActivatedAbility",
+                "ability": {
+                    "id": "Elemental Mastery:1",
+                    "cost": "CostTap",
+                    "effect": {
+                        "type": "CreateToken",
+                        "count": {
+                            "type": "EntityProperty",
+                            "entity": "Self",
+                            "numericProperty": "Power"
+                        },
+                        "power": 1,
+                        "toughness": 1,
+                        "colors": [
+                            "RED"
+                        ],
+                        "creatureTypes": [
+                            "Elemental"
+                        ],
+                        "keywords": [
+                            "HASTE"
+                        ],
+                        "imageUri": "https://cards.scryfall.io/normal/front/9/4/94c14f3d-1578-426b-b64b-07c7e88ab572.jpg?1783942699",
+                        "exileAtStep": "END"
+                    },
+                    "descriptionOverride": "{T}: Create X 1/1 red Elemental creature tokens with haste, where X is this creature's power. Exile them at the beginning of the next end step."
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "90",
+        "rarity": "RARE",
+        "artist": "Cyril Van Der Haegen",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/1/91705d63-8aae-47c2-a880-1b07c6d33bde.jpg?1783942749",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "The enchanted creature's power is checked at the time the ability resolves. If the enchanted creature has left the battlefield by then, its last known information is used."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "The tokens will be exiled in the End step even if Elemental Mastery or the enchanted creature has left the battlefield by then."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "If the ability is activated after the current turn's End step has begun, the tokens won't be exiled until the next turn's End step."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Elvish Hexhunter
 {
     "name": "Elvish Hexhunter",
@@ -2456,6 +2701,100 @@
         "flavorText": "\"All manner of curses, blights, and luckspoils infect Shadowmoor. We stalk them all, one perilous quest at a time.\"",
         "imageUri": "https://cards.scryfall.io/normal/front/c/2/c2b7f4d7-278b-45fc-98aa-b7c8b9162bcd.jpg?1783942717"
     }
+}
+
+// Ember Gale
+{
+    "name": "Ember Gale",
+    "manaCost": "{3}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Creatures target player controls can't block this turn. Ember Gale deals 1 damage to each white and/or blue creature that player controls.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "CantBlockGroup",
+                    "filter": {
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsCreature"
+                            ],
+                            "controllerPredicate": {
+                                "type": "ControlledByReferencedPlayer",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature",
+                                    {
+                                        "type": "Or",
+                                        "predicates": [
+                                            {
+                                                "type": "HasColor",
+                                                "color": "WHITE"
+                                            },
+                                            {
+                                                "type": "HasColor",
+                                                "color": "BLUE"
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "controllerPredicate": {
+                                    "type": "ControlledByReferencedPlayer",
+                                    "target": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "body": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "target": "IterationEntity"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "91",
+        "artist": "Steve Prescott",
+        "flavorText": "\"Terrible wind. It whipped sparks into our skin, then stoked them even hotter!\"\n—Bowen, Barrenton guardcaptain",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/c/acf0cafc-ca14-4c1a-8237-565515a81dec.jpg?1783942749",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "Ember Gale will deal damage only to white and/or blue creatures the targeted player controls at the time it resolves. However, it will prevent all creatures that player controls from blocking that turn, even if those creatures enter later."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
 }
 
 // Emberstrike Duo
@@ -2861,6 +3200,85 @@
     ]
 }
 
+// Fists of the Demigod
+{
+    "name": "Fists of the Demigod",
+    "manaCost": "{1}{B/R}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nAs long as enchanted creature is black, it gets +1/+1 and has wither. (It deals damage to creatures in the form of -1/-1 counters.)\nAs long as enchanted creature is red, it gets +1/+1 and has first strike.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 1,
+                    "toughnessBonus": 1
+                },
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "EnchantedPermanent",
+                    "filter": "creature black"
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantKeyword",
+                    "keyword": "WITHER"
+                },
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "EnchantedPermanent",
+                    "filter": "creature black"
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 1,
+                    "toughnessBonus": 1
+                },
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "EnchantedPermanent",
+                    "filter": "creature red"
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantKeyword",
+                    "keyword": "FIRST_STRIKE"
+                },
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "EnchantedPermanent",
+                    "filter": "creature red"
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "187",
+        "artist": "Dan Murayama Scott",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/b/9b28e501-fbb1-443b-a296-420716e49ab0.jpg?1783942727",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "If the enchanted creature is both of the listed colors, it will get both bonuses."
+            }
+        ]
+    }
+}
+
 // Flame Javelin
 {
     "name": "Flame Javelin",
@@ -3085,6 +3503,74 @@
         "artist": "rk post",
         "flavorText": "\"Unsafe Terrain Ahead—Turn Back\"\n—Sign near the former location of Pyrtagh Cairn",
         "imageUri": "https://cards.scryfall.io/normal/front/b/e/be1df367-8e85-4fd8-aa6f-f02a478fecb3.jpg?1783942726"
+    }
+}
+
+// Furystoke Giant
+{
+    "name": "Furystoke Giant",
+    "manaCost": "{3}{R}{R}",
+    "typeLine": "Creature — Giant Warrior",
+    "oracleText": "When this creature enters, other creatures you control gain \"{T}: This creature deals 2 damage to any target\" until end of turn.\nPersist (When this creature dies, if it had no -1/-1 counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "PERSIST"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Furystoke Giant:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you",
+                            "excludeSelf": true
+                        }
+                    },
+                    "body": {
+                        "type": "GrantActivatedAbility",
+                        "ability": {
+                            "id": "Furystoke Giant:1",
+                            "cost": "CostTap",
+                            "effect": {
+                                "type": "DealDamage",
+                                "amount": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "damageSource": "Self"
+                            },
+                            "targetRequirements": [
+                                {
+                                    "type": "AnyTarget",
+                                    "id": "t0"
+                                }
+                            ]
+                        },
+                        "target": "IterationEntity"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "93",
+        "rarity": "RARE",
+        "artist": "Ralph Horsley",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/b/5b102dc6-d7ef-48dd-8b77-2ce43955f7fa.jpg?1783942748"
     }
 }
 
@@ -4519,6 +5005,38 @@
     ]
 }
 
+// Inescapable Brute
+{
+    "name": "Inescapable Brute",
+    "manaCost": "{5}{R}",
+    "typeLine": "Creature — Giant Warrior",
+    "oracleText": "Wither (This deals damage to creatures in the form of -1/-1 counters.)\nThis creature must be blocked if able.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "WITHER"
+    ],
+    "script": {
+        "staticAbilities": [
+            "MustBeBlockedStatic"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "95",
+        "artist": "Nils Hamm",
+        "flavorText": "If you think you made it past him alive, he's just teasing you.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/b/ab4a1d42-eaf8-424a-9649-5f3b4602bf0d.jpg?1783942748",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "If Inescapable Brute is attacking, the defending player must assign at least one blocker to it during the declare blockers step if that player controls any creatures that could block Inescapable Brute."
+            }
+        ]
+    }
+}
+
 // Inquisitor's Snare
 {
     "name": "Inquisitor's Snare",
@@ -4744,6 +5262,70 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Jaws of Stone
+{
+    "name": "Jaws of Stone",
+    "manaCost": "{5}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Jaws of Stone deals X damage divided as you choose among any number of targets, where X is the number of Mountains you control as you cast this spell.",
+    "script": {
+        "spellEffect": {
+            "type": "DividedDamage",
+            "totalDamage": 0,
+            "dynamicTotal": {
+                "type": "CapturedAtCast",
+                "captureName": "x"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "minCount": 0,
+                "unlimited": true,
+                "dynamicMaxCount": {
+                    "type": "AggregateBattlefield",
+                    "player": "You",
+                    "filter": "land Mountain"
+                }
+            }
+        ],
+        "castTimeCaptures": [
+            {
+                "captureName": "x",
+                "value": {
+                    "type": "AggregateBattlefield",
+                    "player": "You",
+                    "filter": "land Mountain"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "97",
+        "rarity": "UNCOMMON",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "flavorText": "When giants find their mountain homes infested, they have a whole range of solutions.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/5/75021156-61af-4a85-8ac5-15cf18482140.jpg?1783942747",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "The amount of damage is locked in as you cast Jaws of Stone. It won't change, even if the number of Mountains you control changes."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "If you control no Mountains as you cast Jaws of Stone, the number of targets must be zero."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "You divide the damage among the targets as you cast Jaws of Stone. Each target must be assigned at least 1 damage."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -5197,6 +5779,67 @@
         "artist": "Dave Dorman",
         "flavorText": "Witches tempted by the power of flame gathered to study in the ruins of Spinerock Knoll.",
         "imageUri": "https://cards.scryfall.io/normal/front/8/1/8157aade-9dfc-402d-8e1f-468bf2bccb9c.jpg"
+    }
+}
+
+// Kulrath Knight
+{
+    "name": "Kulrath Knight",
+    "manaCost": "{3}{B/R}{B/R}",
+    "typeLine": "Creature — Elemental Knight",
+    "oracleText": "Flying\nWither (This deals damage to creatures in the form of -1/-1 counters.)\nCreatures your opponents control with counters on them can't attack or block.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLYING",
+        "WITHER"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "CantAttack",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            "HasAnyCounter"
+                        ],
+                        "controllerPredicate": "ControlledByOpponent"
+                    }
+                }
+            },
+            {
+                "type": "CantBlock",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            "HasAnyCounter"
+                        ],
+                        "controllerPredicate": "ControlledByOpponent"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "190",
+        "rarity": "UNCOMMON",
+        "artist": "Daarken",
+        "flavorText": "Mounted cinders circle the blasted peak at Kulrath, hunting the Extinguisher.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/4/2408b0bb-37d6-48a3-b140-c826de74c3a0.jpg?1783942726",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "This checks your opponents' creatures for any kind of counters, not just -1/-1 counters."
+            }
+        ]
     }
 }
 
@@ -5994,6 +6637,53 @@
         "flavorText": "It scours the hills for living matter, savoring even the tang of poisonous fungi.",
         "imageUri": "https://cards.scryfall.io/normal/front/5/8/589f477e-fd69-4410-b9ba-1d45b25fec31.jpg?1783942721"
     }
+}
+
+// Mudbrawler Cohort
+{
+    "name": "Mudbrawler Cohort",
+    "manaCost": "{1}{R}",
+    "typeLine": "Creature — Goblin Warrior",
+    "oracleText": "Haste\nThis creature gets +1/+1 as long as you control another red creature.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "HASTE"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 1,
+                    "toughnessBonus": 1,
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Battlefield",
+                    "filter": "creature red",
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "100",
+        "artist": "Lucio Parrillo",
+        "flavorText": "Before a raid, the members of Wort's gang egg each other on with tales of their hunger and what they'll do to sate it, each outdoing the last.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/f/8fcb1f26-9a2a-40bd-b291-4ef8ce375cdf.jpg?1783942746"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
 }
 
 // Mudbrawler Raiders
@@ -8506,6 +9196,49 @@
     }
 }
 
+// Scarscale Ritual
+{
+    "name": "Scarscale Ritual",
+    "manaCost": "{1}{U/B}",
+    "typeLine": "Sorcery",
+    "oracleText": "As an additional cost to cast this spell, put a -1/-1 counter on a creature you control.\nDraw two cards.",
+    "script": {
+        "spellEffect": {
+            "type": "DrawCards",
+            "count": {
+                "type": "Fixed",
+                "amount": 2
+            }
+        },
+        "additionalCosts": [
+            {
+                "type": "AdditionalAtom",
+                "atom": {
+                    "type": "AtomPutCountersOnPermanent",
+                    "counterType": "MINUS_ONE_MINUS_ONE",
+                    "filter": "creature"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "175",
+        "artist": "Richard Sardinha",
+        "flavorText": "Some words are too important to trust to something as fragile as memory.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/1/71d3f64a-ffb9-4f66-91c0-463b5d2d381b.jpg?1783942729",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "If you don't control any creatures, you can't cast Scarscale Ritual."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK"
+    ]
+}
+
 // Scuttlemutt
 {
     "name": "Scuttlemutt",
@@ -8835,6 +9568,52 @@
     ]
 }
 
+// Slinking Giant
+{
+    "name": "Slinking Giant",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Creature — Giant Rogue",
+    "oracleText": "Wither (This deals damage to creatures in the form of -1/-1 counters.)\nWhenever this creature blocks or becomes blocked, it gets -3/-0 until end of turn.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "WITHER"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Slinking Giant:1",
+                "trigger": {
+                    "type": "BlocksOrBecomesBlockedByEvent",
+                    "oncePerCombat": true
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": -3
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "target": "Self"
+                },
+                "descriptionOverride": "Whenever this creature blocks or becomes blocked, it gets -3/-0 until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "106",
+        "rarity": "UNCOMMON",
+        "artist": "Dave Kendall",
+        "flavorText": "\"I need a better hiding place.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/2/b259c6cd-43c8-415e-baca-b31e2374631f.jpg?1783942745"
+    }
+}
+
 // Smash to Smithereens
 {
     "name": "Smash to Smithereens",
@@ -9149,6 +9928,55 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Spiteflame Witch
+{
+    "name": "Spiteflame Witch",
+    "manaCost": "{1}{B/R}",
+    "typeLine": "Creature — Elemental Shaman",
+    "oracleText": "{B}{R}: Each player loses 1 life.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Spiteflame Witch:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{B}{R}"
+                    }
+                },
+                "effect": {
+                    "type": "LoseLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": "Each"
+                    }
+                },
+                "descriptionOverride": "{B}{R}: Each player loses 1 life."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "197",
+        "rarity": "UNCOMMON",
+        "artist": "William O'Connor",
+        "flavorText": "Cinder beliefs revolve around the Path of Sorrow, a spiritual descent into oblivion. They don't mind taking others on their journey down.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/1/41d1a332-f950-4f56-9b1e-37c0954e72f6.jpg?1783942724"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
     ]
 }
 
@@ -9963,6 +10791,74 @@
     }
 }
 
+// Traitor's Roar
+{
+    "name": "Traitor's Roar",
+    "manaCost": "{4}{B/R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Tap target untapped creature. It deals damage equal to its power to its controller.\nConspire (As you cast this spell, you may tap two untapped creatures you control that share a color with it. When you do, copy it and you may choose a new target for the copy.)",
+    "keywords": [
+        "CONSPIRE"
+    ],
+    "keywordAbilities": [
+        "Conspire"
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "TapUntap",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "EntityProperty",
+                        "entity": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "numericProperty": "Power"
+                    },
+                    "target": "TargetController",
+                    "damageSource": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature untapped"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "200",
+        "artist": "Jim Pavelec",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/5/751e2700-6425-45b8-b026-8c78098f08b2.jpg?1783942724",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "If you use conspire to copy Traitor's Roar, but you don't change its target, the copy will resolve just fine but the original doesn't resolve. That's because the copy will resolve first, and as part of its resolution, it will tap the targeted creature. Then, when the original Traitor's Roar tries to resolve, it will have an illegal target (since it must target an untapped creature)."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
+    ]
+}
+
 // Trip Noose
 {
     "name": "Trip Noose",
@@ -10408,6 +11304,82 @@
         "imageUri": "https://cards.scryfall.io/normal/front/4/8/488e7c73-62bc-4d51-bcb6-8126ec559b41.jpg"
     },
     "colorIdentityOverride": []
+}
+
+// Wild Swing
+{
+    "name": "Wild Swing",
+    "manaCost": "{3}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Choose three target nonenchantment permanents. Destroy one of them at random.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": "ChosenTargets",
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "gathered0",
+                    "selection": {
+                        "type": "Random",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "storeSelected": "selected1"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "selected1",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard"
+                    },
+                    "moveType": "Destroy"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "count": 3,
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsPermanent",
+                            "IsNonenchantment"
+                        ]
+                    }
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "108",
+        "rarity": "UNCOMMON",
+        "artist": "Richard Kane Ferguson",
+        "flavorText": "Though the shaman rarely got what she wanted, she was never disappointed in the result.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/2/320ade77-30be-4930-80ca-86028c010b1b.jpg?1783942745",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "You target three permanents as you cast Wild Swing. You don't randomly choose which one will be destroyed until Wild Swing resolves. If one of those permanents has become an illegal target by then, you randomly choose between the other two. If two of those permanents have become illegal targets by then, there is no random choice — the remaining permanent is destroyed."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "As Wild Swing resolves, there is no time to react between the time a permanent is chosen at random and the time it's destroyed. If you want to put a regeneration shield on one of those permanents, or sacrifice it for some effect, or anything else, you must do so before Wild Swing resolves (and before you know which one of the permanents will be chosen at random)."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
 }
 
 // Wildslayer Elves
