@@ -1,7 +1,7 @@
 package com.wingedsheep.engine.mechanics.layers
 
-import com.wingedsheep.engine.state.components.battlefield.GrantsDamageToYouAsThoughInfectComponent
-import com.wingedsheep.sdk.scripting.DamageToYouAsThoughInfect
+import com.wingedsheep.engine.state.components.battlefield.GrantsDamageAsThoughSourceHadComponent
+import com.wingedsheep.sdk.scripting.DamageAsThoughSourceHad
 import com.wingedsheep.sdk.scripting.SpendManaAsColor
 import com.wingedsheep.sdk.scripting.SetColors
 import com.wingedsheep.sdk.scripting.conditions.Condition
@@ -378,10 +378,9 @@ class StaticAbilityHandler(
         allStaticAbilities.controllerGrant<GrantCantLoseGameFromLife>()?.let {
             result = result.with(GrantsCantLoseGameFromLifeComponent(it.condition))
         }
-        allStaticAbilities.controllerGrant<DamageToYouAsThoughInfect>()?.let {
-            result = result.with(
-                GrantsDamageToYouAsThoughInfectComponent(it.condition)
-            )
+        // One marker per permanent, from its first instance (a bare one preferred): no card prints two.
+        allStaticAbilities.controllerGrants<DamageAsThoughSourceHad>().preferBare()?.let { (ability, condition) ->
+            result = result.with(GrantsDamageAsThoughSourceHadComponent(ability.keyword, ability.recipients, condition))
         }
         allStaticAbilities.controllerGrant<StationUsingToughness>()?.let {
             result = result.with(GrantsStationUsingToughnessComponent(it.condition))
@@ -1535,7 +1534,7 @@ class StaticAbilityHandler(
             is com.wingedsheep.sdk.scripting.ControlOpponentsLibrarySearches,
             is com.wingedsheep.sdk.scripting.ModifyDevotion,
             is com.wingedsheep.sdk.scripting.GrantCantLoseGameFromLife,
-            is DamageToYouAsThoughInfect,
+            is DamageAsThoughSourceHad,
             is GrantHexproofToController,
             is GrantProtectionToController,
             is GrantShroudToController,

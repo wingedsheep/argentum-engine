@@ -924,28 +924,56 @@ data object GrantCantLoseGameFromLife : StaticAbility {
 }
 
 /**
- * Grants the controller "all damage is dealt to you as though its source had infect" — Phyrexian
- * Unlife (NPH): "As long as you have 0 or less life, all damage is dealt to you as though its
- * source had infect." Gate it with [ConditionalStaticAbility] (`Conditions.LifeAtMost(0)`); the
- * condition travels on the marker and is re-read each time damage is dealt.
+ * "All damage is dealt [to you] as though its source had [keyword]" — the damage keeps its source and
+ * is still dealt; only its *result* changes, the way the keyword would change it (CR 120.3).
  *
- * Damage to the controller from any source — combat or not — gives poison counters instead of
- * causing life loss (CR 702.90b, CR 120.3b), and the source's controller gives them. It is still
- * damage dealt to the player, so lifelink, "whenever ~ deals damage" and "whenever you're dealt
- * damage" all see it. Damage to the controller's creatures and planeswalkers is untouched — the
- * source doesn't actually gain infect.
+ * - [keyword] is the damage-result keyword borrowed: [Keyword.WITHER] (damage to creatures is
+ *   dealt as -1/-1 counters, CR 702.80a / 120.3d) or [Keyword.INFECT] (as wither to creatures, and
+ *   poison counters instead of life loss to players, CR 702.90b-c / 120.3b).
+ * - [recipients] is whose damage it changes: [AsThoughDamageRecipients.YOU] — only damage dealt to
+ *   this permanent's controller (Phyrexian Unlife: "As long as you have 0 or less life, all damage
+ *   is dealt to you as though its source had infect", gated with [ConditionalStaticAbility]); or
+ *   [AsThoughDamageRecipients.ALL] — every damage event, whatever its source or recipient
+ *   (Everlasting Torment: "All damage is dealt as though its source had wither"). A recipient the
+ *   keyword doesn't touch (a player under wither) is dealt damage normally.
  *
- * Not [com.wingedsheep.sdk.scripting.GrantKeyword] of INFECT: that hands the keyword to sources,
- * so it would also wither their damage to creatures and show up to "creatures with infect"
- * counts. Not [ReplaceDamageWithCounters]: that is an "instead" replacement, so the damage is
- * never dealt and lifelink and damage triggers miss it. Not an axis on
- * [GrantCantLoseGameFromLife], the grant it is usually printed beside: that one is read by the
- * life SBA, this one by the damage-to-player result.
+ * The -1/-1 counters and poison counters are put there by the source's controller (CR 702.80a /
+ * 702.90b), exactly as for the real keyword. It works for spells and for cards outside the
+ * battlefield too, since it reads no keyword off the source.
+ *
+ * Not [com.wingedsheep.sdk.scripting.GrantKeyword]: that hands the keyword to sources, so they
+ * would count as "creatures with wither/infect" — the rulings say the source doesn't gain the
+ * keyword — and it can't reach spells or recipient-scope the change. Not
+ * [ReplaceDamageWithCounters]: that is an "instead" replacement, so the damage is never dealt and
+ * lifelink and damage triggers miss it.
  */
-@SerialName("DamageToYouAsThoughInfect")
+@SerialName("DamageAsThoughSourceHad")
 @Serializable
-data object DamageToYouAsThoughInfect : StaticAbility {
-    override val description: String = "All damage is dealt to you as though its source had infect"
+data class DamageAsThoughSourceHad(
+    val keyword: com.wingedsheep.sdk.core.Keyword,
+    val recipients: AsThoughDamageRecipients = AsThoughDamageRecipients.ALL
+) : StaticAbility {
+    init {
+        require(keyword == com.wingedsheep.sdk.core.Keyword.WITHER || keyword == com.wingedsheep.sdk.core.Keyword.INFECT) {
+            "DamageAsThoughSourceHad borrows a damage-result keyword (WITHER or INFECT), not $keyword"
+        }
+    }
+
+    override val description: String = buildString {
+        append("All damage is dealt ")
+        if (recipients == AsThoughDamageRecipients.YOU) append("to you ")
+        append("as though its source had ")
+        append(keyword.displayName.lowercase())
+    }
+}
+
+/** Whose damage [DamageAsThoughSourceHad] changes. */
+@Serializable
+enum class AsThoughDamageRecipients {
+    /** Only damage dealt to the static's controller (the player, not their permanents). */
+    YOU,
+    /** All damage, to any player or permanent. */
+    ALL,
 }
 
 /**

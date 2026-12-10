@@ -5011,6 +5011,10 @@ object CardIntentAnalyzer {
         // off. Phyrexian Unlife's "damage is dealt to you as though its source had infect" beside it
         // is that shield's price, not a plan, so it earns no tag of its own.
         com.wingedsheep.sdk.scripting.GrantCantLoseGameFromLife -> setOf(IntentTag.PROTECTION)
+        // "All damage is dealt [to you] as though its source had wither/infect" (Phyrexian Unlife's
+        // price; Everlasting Torment's symmetric rule over every creature): it changes the form of
+        // everyone's damage alike, so it is no plan of its controller's.
+        is com.wingedsheep.sdk.scripting.DamageAsThoughSourceHad -> emptySet()
         // "You can't lose life" (the loss half of Platinum Emperion's "your life total can't
         // change"): burn, drain and combat damage can't lower its controller's total — the same
         // shield. Over every player it still shields us; over the opponents alone it is a price.

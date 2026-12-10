@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.handlers.effects
 
-import com.wingedsheep.engine.state.components.battlefield.GrantsDamageToYouAsThoughInfectComponent
+import com.wingedsheep.engine.state.components.battlefield.GrantsDamageAsThoughSourceHadComponent
+import com.wingedsheep.sdk.scripting.AsThoughDamageRecipients
 import com.wingedsheep.engine.mechanics.ControllerGrants
 import com.wingedsheep.engine.mechanics.targeting.TypeQualityProtection
 import com.wingedsheep.engine.mechanics.FaceUpInstead
@@ -360,7 +361,9 @@ object DamageUtils {
                 // A spell isn't projected, so its wither — printed (Puncture Blast), stamped on
                 // the spell, or granted to its type — is read off the spell-grant channels.
                 (sourceSnapshot == null && sourceHasGrantedDamageKeyword(zones.cardRegistry, state, sourceId, Keyword.WITHER)) ||
-                hasInfect
+                hasInfect ||
+                // Everlasting Torment: all damage is dealt as though its source had wither.
+                dealtDamageAsThoughWither(newState, targetId, zones.predicateEvaluator)
             )
             if (hasWither) {
                 // Wither (CR 702.80) and infect (CR 702.90c): damage to creatures is dealt in the
@@ -375,7 +378,9 @@ object DamageUtils {
                 // CR 702.80a / 122.6a: the -1/-1 counters are put on the creature by the wither
                 // source's controller, so "whenever you put counters" triggers see them as yours —
                 // and, being a counter placement, they go through the placement replacements.
-                val witherPlacer = newState.projectedState.getController(sourceId)
+                // A spell or a card off the battlefield has no projected controller; read it the way
+                // infect's poison does.
+                val witherPlacer = damageSourceController(newState, projected, sourceId, sourceSnapshot)
                 val witherCounters = ReplacementEffectUtils.applyCounterPlacementModifiers(
                     newState, targetId, CounterType.MINUS_ONE_MINUS_ONE, effectiveAmount,
                     placerId = witherPlacer, predicateEvaluator = zones.predicateEvaluator, byEffect = true
@@ -829,14 +834,33 @@ object DamageUtils {
 
     /**
      * Whether damage dealt to [playerId] right now is dealt as though its source had infect,
-     * whatever the source — [playerId] controls a permanent granting
-     * [com.wingedsheep.sdk.scripting.DamageToYouAsThoughInfect] whose gate holds (Phyrexian
-     * Unlife). Only the damage-to-player result reads this; damage to permanents doesn't.
+     * whatever the source (Phyrexian Unlife's gated grant). Only the damage-to-player result reads
+     * this; creatures read [dealtDamageAsThoughWither].
      */
     fun playerDealtDamageAsThoughInfect(state: GameState, playerId: EntityId, predicateEvaluator: PredicateEvaluator): Boolean =
-        ControllerGrants.anyGranting<GrantsDamageToYouAsThoughInfectComponent>(
+        dealtDamageAsThough(state, Keyword.INFECT, playerId, predicateEvaluator)
+
+    /**
+     * Whether damage dealt to the creature [recipientId] right now takes wither's form (-1/-1
+     * counters, CR 120.3d) whatever its source: a [com.wingedsheep.sdk.scripting.DamageAsThoughSourceHad]
+     * of WITHER or INFECT reaches it (Everlasting Torment).
+     */
+    fun dealtDamageAsThoughWither(state: GameState, recipientId: EntityId, predicateEvaluator: PredicateEvaluator): Boolean =
+        dealtDamageAsThough(state, Keyword.WITHER, recipientId, predicateEvaluator) ||
+            dealtDamageAsThough(state, Keyword.INFECT, recipientId, predicateEvaluator)
+
+    /**
+     * Whether a permanent on the battlefield currently makes damage dealt to [recipientId] be dealt
+     * as though its source had [keyword] ([com.wingedsheep.sdk.scripting.DamageAsThoughSourceHad]):
+     * an ALL grant reaches every recipient, a YOU grant only its controller (the player).
+     */
+    fun dealtDamageAsThough(state: GameState, keyword: Keyword, recipientId: EntityId, predicateEvaluator: PredicateEvaluator): Boolean =
+        ControllerGrants.anyGrantingWhere<GrantsDamageAsThoughSourceHadComponent>(
             state, predicateEvaluator = predicateEvaluator
-        ) { it == playerId }
+        ) { marker, controllerId ->
+            marker.keyword == keyword &&
+                (marker.recipients == AsThoughDamageRecipients.ALL || controllerId == recipientId)
+        }
 
     /**
      * [placerId] gives [playerId] [amount] poison counters as the result of damage — infect

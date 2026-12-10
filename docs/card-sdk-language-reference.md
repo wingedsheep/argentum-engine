@@ -12236,7 +12236,7 @@ staticAbility {
   granted mana ability switches on/off continuously with the host's type.
   The same holds for the **player-level controller grants** — `GrantShroudToController`,
   `GrantHexproofToController`, `GrantProtectionToController`, `OpponentsCantCauseYouTo`,
-  `GrantCantLoseGame`, `GrantCantWinGame`, `GrantCantLoseGameFromLife`, `DamageToYouAsThoughInfect`,
+  `GrantCantLoseGame`, `GrantCantWinGame`, `GrantCantLoseGameFromLife`, `DamageAsThoughSourceHad`,
   `StationUsingToughness`,
   `CantBeTargetedByOpponentAbilities`. Those are stamped as marker components once, as the permanent
   enters, rather than projected each pass, so the gate travels on the marker and every reader
@@ -13861,14 +13861,21 @@ staticAbility {
   less life" alongside its "if you have no cards in hand, you lose the game" clause, which still fires).
   Projected to `GrantsCantLoseGameFromLifeComponent`, read only by `PlayerLifeLossCheck` (controller-
   scoped, not a team-wide grant).
-- `DamageToYouAsThoughInfect` — controller "is dealt all damage as though its source had infect"
-  (CR 702.90b): damage to that player from any source, combat or not, gives poison counters (from the
-  source's controller) instead of causing life loss. It is still damage dealt, so lifelink and damage
-  triggers see it; damage to the player's permanents is untouched. Phyrexian Unlife gates it:
-  `ConditionalStaticAbility(DamageToYouAsThoughInfect, Conditions.LifeAtMost(0))` beside
-  `GrantCantLoseGameFromLife`. The gate is read once per damage event, before any of it is dealt (a combat
-  damage step is one event, CR 510.2), so damage that takes the player from positive life below 0 is all life loss.
-  Stamped as `GrantsDamageToYouAsThoughInfectComponent`, read by `DamageUtils.playerDealtDamageAsThoughInfect`.
+- `DamageAsThoughSourceHad(keyword, recipients = AsThoughDamageRecipients.ALL)` — "all damage is dealt
+  [to you] as though its source had [keyword]": the damage keeps its source and is still dealt (lifelink
+  and damage triggers see it); only its result changes as the keyword would change it. `keyword` is
+  `Keyword.WITHER` (damage to creatures becomes -1/-1 counters, CR 702.80a / 120.3d) or `Keyword.INFECT`
+  (as wither to creatures, poison counters instead of life loss to players, CR 702.90b-c); the counters
+  are put there by the source's controller. `recipients` is `YOU` (only damage dealt to the controller,
+  the player) or `ALL` (every recipient, every source — spells and off-battlefield cards included). The
+  sources don't gain the keyword. Everlasting Torment: `DamageAsThoughSourceHad(Keyword.WITHER)`.
+  Phyrexian Unlife gates the infect form:
+  `ConditionalStaticAbility(DamageAsThoughSourceHad(Keyword.INFECT, AsThoughDamageRecipients.YOU), Conditions.LifeAtMost(0))`
+  beside `GrantCantLoseGameFromLife`. The player gate is read once per damage event, before any of it is
+  dealt (a combat damage step is one event, CR 510.2), so damage that takes the player from positive
+  life below 0 is all life loss. Stamped as `GrantsDamageAsThoughSourceHadComponent`, read by
+  `DamageUtils.dealtDamageAsThough` (`playerDealtDamageAsThoughInfect` for players,
+  `dealtDamageAsThoughWither` for creatures).
 - `GrantProtectionToController(scope = ProtectionScope.EachOpponent)` — controller "has protection from
   [scope]" while this permanent is on the battlefield (Absolute Virtue: "You have protection from each
   of your opponents."). The continuous, static counterpart of the one-shot `GrantPlayerProtection`

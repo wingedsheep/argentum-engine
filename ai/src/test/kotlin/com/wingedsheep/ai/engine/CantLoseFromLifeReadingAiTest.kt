@@ -3,7 +3,9 @@ package com.wingedsheep.ai.engine
 import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.IntentTag
 import com.wingedsheep.engine.support.ScenarioTestBase
-import com.wingedsheep.sdk.scripting.DamageToYouAsThoughInfect
+import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.scripting.AsThoughDamageRecipients
+import com.wingedsheep.sdk.scripting.DamageAsThoughSourceHad
 import com.wingedsheep.sdk.scripting.GrantCantLoseGameFromLife
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
@@ -27,7 +29,11 @@ class CantLoseFromLifeReadingAiTest : ScenarioTestBase() {
         }
 
         test("damage as though it had infect is the shield's price, not a plan of its own") {
-            CardIntentAnalyzer.staticTags(DamageToYouAsThoughInfect) shouldBe emptySet()
+            CardIntentAnalyzer.staticTags(DamageAsThoughSourceHad(Keyword.INFECT, AsThoughDamageRecipients.YOU)) shouldBe emptySet()
+        }
+
+        test("all damage dealt as though with wither is a symmetric rule, not its controller's plan") {
+            CardIntentAnalyzer.staticTags(DamageAsThoughSourceHad(Keyword.WITHER)) shouldBe emptySet()
         }
     }
 }

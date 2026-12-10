@@ -4,7 +4,9 @@ import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
-import com.wingedsheep.sdk.scripting.DamageToYouAsThoughInfect
+import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.scripting.AsThoughDamageRecipients
+import com.wingedsheep.sdk.scripting.DamageAsThoughSourceHad
 import com.wingedsheep.sdk.scripting.GrantCantLoseGameFromLife
 
 /**
@@ -29,7 +31,7 @@ val PhyrexianUnlife = card("Phyrexian Unlife") {
     staticAbility { ability = GrantCantLoseGameFromLife }
     staticAbility {
         ability = ConditionalStaticAbility(
-            ability = DamageToYouAsThoughInfect,
+            ability = DamageAsThoughSourceHad(Keyword.INFECT, AsThoughDamageRecipients.YOU),
             condition = Conditions.LifeAtMost(0)
         )
     }

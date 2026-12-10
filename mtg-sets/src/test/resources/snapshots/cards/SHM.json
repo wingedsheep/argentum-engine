@@ -1441,6 +1441,42 @@
     }
 }
 
+// Everlasting Torment
+{
+    "name": "Everlasting Torment",
+    "manaCost": "{2}{B/R}",
+    "typeLine": "Enchantment",
+    "oracleText": "Players can't gain life.\nDamage can't be prevented.\nAll damage is dealt as though its source had wither. (A source with wither deals damage to creatures in the form of -1/-1 counters.)",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "DamageAsThoughSourceHad",
+                "keyword": "WITHER"
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "PreventLifeGain",
+                "appliesTo": {
+                    "type": "LifeGainEvent",
+                    "player": "Each"
+                }
+            },
+            "DamageCantBePrevented"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "186",
+        "rarity": "RARE",
+        "artist": "Richard Kane Ferguson",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/f/2fa67c32-aeca-473d-994f-58ffc3a6a310.jpg?1783942727"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
+    ]
+}
+
 // Faerie Swarm
 {
     "name": "Faerie Swarm",
