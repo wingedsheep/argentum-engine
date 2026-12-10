@@ -1390,16 +1390,6 @@ class TriggerMatcher(
     }
 
     /**
-     * The attackers one [AttackersDeclaredEvent] gives an ANY / OTHER-bound
-     * [EventPattern.AttackEvent] ("whenever a creature attacks", "whenever another Goblin you control
-     * attacks", "whenever your commander attacks"): every declared attacker matching the trigger's
-     * filter, minus the source for OTHER. One declaration with several attackers is several
-     * occurrences of the trigger event (CR 603.2c), so the caller fires once per attacker, binding it
-     * as the triggering entity. Shared by the battlefield pass and the graveyard / command-zone pass,
-     * so a graveyard-active attack trigger (Vivi's Persistence) filters and fans out exactly like a
-     * battlefield one.
-     */
-    /**
      * Whether [attackerId] "attacks and isn't blocked" as of this blocker declaration (CR 509.3g):
      * it is attacking the side that declared these blockers, and no declared blocker lists it.
      * Separate defending sides declare in turn (multiplayer), so an attacker aimed at another side
@@ -1441,6 +1431,41 @@ class TriggerMatcher(
             }
     }
 
+    /**
+     * The attackers an ANY / OTHER attack-shaped trigger fans out over — one trigger each, that
+     * attacker being the triggering entity (CR 603.2c): "whenever a [filter] attacks" on
+     * [AttackersDeclaredEvent], "whenever a [filter] attacks and isn't blocked" on
+     * [BlockersDeclaredEvent]. Null when [atom] isn't one of those shapes, so the caller stacks one
+     * plain trigger. Shared by the graveyard / command-zone and global-grant scans.
+     */
+    fun perAttackerFanOut(
+        atom: EventPattern,
+        binding: TriggerBinding,
+        event: EngineGameEvent,
+        sourceId: EntityId,
+        controllerId: EntityId,
+        state: GameState
+    ): List<EntityId>? {
+        if (binding != TriggerBinding.ANY && binding != TriggerBinding.OTHER) return null
+        return when {
+            atom is EventPattern.AttackEvent && event is AttackersDeclaredEvent ->
+                matchingAttackers(atom, binding, event, sourceId, controllerId, state)
+            atom is EventPattern.BecomesUnblockedEvent && event is BlockersDeclaredEvent ->
+                unblockedAttackersMatching(atom, binding, event, sourceId, controllerId, state)
+            else -> null
+        }
+    }
+
+    /**
+     * The attackers one [AttackersDeclaredEvent] gives an ANY / OTHER-bound
+     * [EventPattern.AttackEvent] ("whenever a creature attacks", "whenever another Goblin you control
+     * attacks", "whenever your commander attacks"): every declared attacker matching the trigger's
+     * filter, minus the source for OTHER. One declaration with several attackers is several
+     * occurrences of the trigger event (CR 603.2c), so the caller fires once per attacker, binding it
+     * as the triggering entity. Shared by the battlefield pass and the graveyard / command-zone pass,
+     * so a graveyard-active attack trigger (Vivi's Persistence) filters and fans out exactly like a
+     * battlefield one.
+     */
     fun matchingAttackers(
         trigger: EventPattern.AttackEvent,
         binding: TriggerBinding,

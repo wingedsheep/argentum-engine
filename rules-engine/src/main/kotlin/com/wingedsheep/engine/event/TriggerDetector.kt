@@ -2386,14 +2386,14 @@ class TriggerDetector(
                             continue
                         }
                         if (matcher.matchesTrigger(ability.trigger, ability.binding, event, entityId, ownerId, state)) {
-                            // "Whenever your commander attacks" from the graveyard fans out per
-                            // matching attacker exactly as the battlefield scan does (CR 603.2c);
-                            // the bare matcher only checks that someone attacked.
+                            // "Whenever your commander attacks" (or "a [filter] attacks and isn't
+                            // blocked") from the graveyard fans out per matching attacker exactly as
+                            // the battlefield scan does (CR 603.2c); the bare matcher only checks
+                            // that someone matched.
                             val atom = matcher.matchedAtom(ability.trigger, ability.binding, event, entityId, ownerId, state)
-                            if (atom is EventPattern.AttackEvent && event is AttackersDeclaredEvent &&
-                                (ability.binding == TriggerBinding.ANY || ability.binding == TriggerBinding.OTHER)
-                            ) {
-                                for (attackerId in matcher.matchingAttackers(atom, ability.binding, event, entityId, ownerId, state)) {
+                            val fanOut = matcher.perAttackerFanOut(atom, ability.binding, event, entityId, ownerId, state)
+                            if (fanOut != null) {
+                                for (attackerId in fanOut) {
                                     triggers.add(PendingTrigger(ability = ability, sourceId = entityId, sourceName = cardComponent.name,
                                         controllerId = ownerId, triggerContext = TriggerContext(triggeringEntityId = attackerId)))
                                 }
@@ -2793,10 +2793,9 @@ class TriggerDetector(
                 // binding each attacker as the triggering entity; the bare matcher only checks that
                 // someone matching attacked.
                 val atom = matcher.matchedAtom(ability.trigger, ability.binding, event, global.sourceId, global.controllerId, state)
-                if (atom is EventPattern.AttackEvent && event is AttackersDeclaredEvent &&
-                    (ability.binding == TriggerBinding.ANY || ability.binding == TriggerBinding.OTHER)
-                ) {
-                    for (attackerId in matcher.matchingAttackers(atom, ability.binding, event, global.sourceId, global.controllerId, state)) {
+                val fanOut = matcher.perAttackerFanOut(atom, ability.binding, event, global.sourceId, global.controllerId, state)
+                if (fanOut != null) {
+                    for (attackerId in fanOut) {
                         triggers.add(
                             PendingTrigger(
                                 ability = ability,

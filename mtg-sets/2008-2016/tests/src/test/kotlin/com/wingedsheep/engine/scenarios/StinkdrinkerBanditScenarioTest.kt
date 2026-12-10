@@ -63,6 +63,25 @@ class StinkdrinkerBanditScenarioTest : ScenarioTestBase() {
             game.stats("Prickly Boggart") shouldBe (3 to 2)
         }
 
+        test("a changeling is a Rogue: its unblocked attack is pumped too") {
+            val game = scenario()
+                .withPlayers("Player", "Opponent")
+                .withCardOnBattlefield(1, "Stinkdrinker Bandit")
+                .withCardOnBattlefield(1, "War-Spike Changeling")
+                .withCardInLibrary(1, "Swamp")
+                .withCardInLibrary(2, "Swamp")
+                .withActivePlayer(1)
+                .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                .build()
+            game.passUntilPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
+            game.declareAttackers(mapOf("War-Spike Changeling" to 2)).error shouldBe null
+            game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
+            game.declareNoBlockers().error shouldBe null
+            game.resolveStack()
+
+            game.stats("War-Spike Changeling") shouldBe (5 to 4)
+        }
+
         test("the bonus lasts until end of turn") {
             val game = board()
             game.attackWithAll()

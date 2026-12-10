@@ -2,10 +2,12 @@ package com.wingedsheep.engine.event
 
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.grantedTriggeredAbility
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.scripting.GameObjectFilter
@@ -53,7 +55,25 @@ class FilteredAttacksAndIsntBlockedTriggerTest : FunSpec({
         toughness = 2
     }
 
-    val cards = TestCards.all + rogueBoss + otherWatcher + rogue
+    val emblemText = "Whenever a Rogue you control attacks and isn't blocked, it gets +2/+1 until end of turn."
+    val rogueEmblem: CardDefinition = card("Test Rogue Emblem") {
+        manaCost = "{B}"
+        typeLine = "Sorcery"
+        oracleText = "You get an emblem with \"$emblemText\""
+        spell {
+            effect = Effects.CreateGlobalTriggeredAbility(
+                ability = grantedTriggeredAbility {
+                    trigger = Triggers.a(GameObjectFilter.Creature.withSubtype("Rogue").youControl()).attacksAndIsntBlocked()
+                    effect = Effects.ModifyStats(2, 1, EffectTarget.TriggeringEntity)
+                    description = emblemText
+                },
+                descriptionOverride = emblemText,
+                emblem = true
+            )
+        }
+    }
+
+    val cards = TestCards.all + rogueBoss + otherWatcher + rogue + rogueEmblem
 
     fun newGame(): GameTestDriver = GameTestDriver().apply {
         registerCards(cards)
@@ -118,6 +138,28 @@ class FilteredAttacksAndIsntBlockedTriggerTest : FunSpec({
 
         d.power(bears) shouldBe 3
         d.power(watcher) shouldBe 1
+    }
+
+    test("an emblem's filtered trigger fans out per unblocked attacker like the battlefield scan") {
+        val d = newGame()
+        val rogueA = d.creature(d.player1, "Test Rogue")
+        val rogueB = d.creature(d.player1, "Test Rogue")
+        val bears = d.creature(d.player1, "Grizzly Bears")
+        d.giveMana(d.player1, Color.BLACK, 1)
+        d.castSpell(d.player1, d.putCardInHand(d.player1, "Test Rogue Emblem")).error shouldBe null
+        d.resolveAll()
+        d.state.globalGrantedTriggeredAbilities.size shouldBe 1
+
+        d.passPriorityUntil(Step.DECLARE_ATTACKERS)
+        d.declareAttackers(d.player1, listOf(rogueA, rogueB, bears), d.player2).error shouldBe null
+        d.passPriorityUntil(Step.DECLARE_BLOCKERS)
+        d.declareNoBlockers(d.player2).error shouldBe null
+        d.stackSize shouldBe 2
+        d.resolveAll()
+
+        d.power(rogueA) shouldBe 4
+        d.power(rogueB) shouldBe 4
+        d.power(bears) shouldBe 2
     }
 
     test("multiplayer: an attacker is judged only by the declaration of the side it attacks") {
