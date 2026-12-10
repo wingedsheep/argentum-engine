@@ -1,0 +1,1 @@
+- #5147 The AI holds a cantrip whose combat keyword grant (Aphotic Wisps' fear, Bladebrand's deathtouch, Charge Through's trample) has no fight left to spend it in, instead of casting it at the opponent's end step.
