@@ -1,0 +1,1 @@
+- #5142 Reads moving Auras onto a host chosen at resolution (Glamer Spinners, Autumn-Tail, Enchantment Alteration) as either-side targets, so it weighs aiming them at its own or the opponent's enchanted permanents instead of guessing

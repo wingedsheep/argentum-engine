@@ -58,6 +58,7 @@ import com.wingedsheep.sdk.scripting.effects.GrantProtectionFromChosenColorEffec
 import com.wingedsheep.sdk.scripting.effects.AddDynamicCountersEffect
 import com.wingedsheep.sdk.scripting.effects.AttachEquipmentEffect
 import com.wingedsheep.sdk.scripting.effects.AttachTargetEquipmentToCreatureEffect
+import com.wingedsheep.sdk.scripting.effects.AttachToChosenHostEffect
 import com.wingedsheep.sdk.scripting.effects.UnattachEquipmentEffect
 import com.wingedsheep.sdk.scripting.effects.PairWithSourceEffect
 import com.wingedsheep.sdk.scripting.effects.BecomeAuraEffect
@@ -794,7 +795,13 @@ object AiReadingAudit {
         // it at end step") needs no intent, like a gate's cost: EffectWalker.firedLeaves drops it.
         val leaves = fired(EffectWalker.payoffLeaves(root))
         val blight = ownBlightStages(leaves)
-        val unreadLeaves = leaves.filterNot { noIntent(it) || blight.any { stage -> stage === it } }
+        // "Attach all Auras enchanting target permanent to …" (Glamer Spinners): the gather of what
+        // hangs off the target is only the collection the re-host below moves, which needs no intent.
+        val rehosted = leaves.mapNotNullTo(HashSet()) { (it as? AttachToChosenHostEffect)?.from }
+        val unreadLeaves = leaves.filterNot {
+            noIntent(it) || blight.any { stage -> stage === it } ||
+                (it is GatherCardsEffect && it.source is CardSource.AttachedTo && it.storeAs in rehosted)
+        }
         labels(unreadLeaves.filterNot { it is ForEachEffect }).filterNot { noIntentPipeline(it.first, unreadLeaves) }.forEach { (label, leaf) ->
             sink += gap(Check.INTENT, unread, label, step(leaves, leaf))
         }
@@ -1152,6 +1159,11 @@ object AiReadingAudit {
         // "Attach this Equipment to it" (Nim Deathmantle) is the same move of the source onto a
         // host, made by a trigger instead of an equip cost.
         if (leaf is AttachTargetEquipmentToCreatureEffect && leaf.equipmentTarget == EffectTarget.Self) return true
+        // "Move target Aura attached to a creature onto another creature" (Autumn-Tail, Kitsune
+        // Sage, Enchantment Alteration, Glamer Spinners) re-hosts an attachment and does nothing of
+        // its own: what moves is worth what the Aura or Equipment does on its new host, which the
+        // simulation sees on the board; whose permanent loses it is the polarity check's (either side).
+        if (leaf is AttachToChosenHostEffect) return true
         // An Equipment unattaching itself ("unattach Elbrus, then transform it") is the same move
         // in reverse, with no target and nothing to hold: what it sets up is the effect beside it.
         if (leaf is UnattachEquipmentEffect && leaf.target == EffectTarget.Self) return true

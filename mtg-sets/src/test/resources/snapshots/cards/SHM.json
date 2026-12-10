@@ -2042,6 +2042,77 @@
     }
 }
 
+// Glamer Spinners
+{
+    "name": "Glamer Spinners",
+    "manaCost": "{4}{W/U}",
+    "typeLine": "Creature — Faerie Wizard",
+    "oracleText": "Flash\nFlying\nWhen this creature enters, attach all Auras enchanting target permanent to another permanent with the same controller.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLASH",
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Glamer Spinners:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "AttachedToTarget",
+                                "host": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "filter": "enchantment Aura"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "AttachToChosenHost",
+                            "hostFilter": {
+                                "cardPredicates": [
+                                    "IsPermanent"
+                                ],
+                                "controllerPredicate": {
+                                    "type": "ControlledByReferencedPlayer",
+                                    "target": "TargetController"
+                                }
+                            },
+                            "from": "gathered0"
+                        }
+                    ],
+                    "descriptionOverride": "Attach all Auras enchanting target permanent to another permanent with the same controller"
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "permanent"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "141",
+        "rarity": "UNCOMMON",
+        "artist": "Jesper Ejsing",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/c/5cfc402e-8e84-4d47-9638-e94b12f3f667.jpg?1783942738"
+    }
+}
+
 // Gleeful Sabotage
 {
     "name": "Gleeful Sabotage",

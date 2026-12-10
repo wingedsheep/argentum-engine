@@ -7689,6 +7689,17 @@ object Effects {
     ): Effect = com.wingedsheep.sdk.scripting.effects.AttachToChosenHostEffect(attachment, hostFilter)
 
     /**
+     * Move every Aura/Equipment in the pipeline collection [from] onto **one** permanent matching
+     * [hostFilter], chosen at resolution — one that all of them could legally be attached to, or
+     * none of them move. "Attach all Auras enchanting target permanent to another permanent with
+     * the same controller" (Glamer Spinners): gather `CardSource.AttachedTo(target, Aura)` first.
+     */
+    fun AttachAllToChosenHost(
+        from: CollectionSlot,
+        hostFilter: GameObjectFilter = GameObjectFilter.Creature
+    ): Effect = com.wingedsheep.sdk.scripting.effects.AttachToChosenHostEffect(hostFilter = hostFilter, from = from.key)
+
+    /**
      * "It loses its enchant ability and gains 'enchant [filter] put onto the battlefield with this
      * Aura' … attach this Aura to it" — the reanimation-Aura sentence (Animate Dead). Replaces the
      * source Aura's enchant restriction with "the objects in [from] that match [filter]" and attaches

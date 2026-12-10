@@ -1697,7 +1697,7 @@ serialized shape; the facade for each is:
 | `AllowLoyaltyActivationsThisTurnEffect` | `Effects.AllowLoyaltyActivationsThisTurn` |
 | `AnyPlayerMayPayEffect` | `Effects.AnyPlayerMayPay(cost, consequence, eligiblePlayers)` / `UnlessAnyPlayerPays(cost, effect, eligiblePlayers)` / `AnyPlayerMayChoose(prompt, consequence, otherwise, eligiblePlayers, storePayerAs)` |
 | `AttachEquipmentEffect` | `Effects.AttachEquipment` |
-| `AttachToChosenHostEffect` | `Effects.AttachToChosenHost` |
+| `AttachToChosenHostEffect` | `Effects.AttachToChosenHost`, `Effects.AttachAllToChosenHost` |
 | `BecomeArtifactEffect` | `Effects.BecomeArtifact` |
 | `BecomeAuraEffect` | `Effects.BecomeAura(enchant, attachTo)` |
 | `BecomeCreatureEffect` | `Effects.BecomeCreature` |
@@ -4771,7 +4771,7 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   *targeted* Equipment to one *targeted* creature (both are explicit targets, not the source) — used
   by Stolen Uniform's "Attach it to the chosen creature". An attachment that can't legally go on that
   creature doesn't move, and re-attaching to its current host does nothing (both CR 701.3b).
-- `AttachToChosenHostEffect(attachment, hostFilter = Creature)` — facade
+- `AttachToChosenHostEffect(attachment, hostFilter = Creature, from = null)` — facade
   `Effects.AttachToChosenHost(attachment, hostFilter)`. Move an Aura or Equipment that is already on the
   battlefield to **another** permanent matching `hostFilter`, chosen by the controller **at resolution**
   (not targeted — hexproof/shroud don't matter). Only hosts it could legally be attached to are offered
@@ -4781,6 +4781,14 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   the Ages): `target(TargetFilter(Enchantment.withSubtype("Aura").attachedTo(Creature)))` +
   `AttachToChosenHost(aura, Creature)`. Pair with a gain-control effect for Aura Graft ("attach it to
   another permanent it can enchant", `hostFilter = GameObjectFilter.Permanent`).
+  **Many attachments, one host:** `AttachToChosenHostEffect(hostFilter = …, from = collection)` — facade
+  `Effects.AttachAllToChosenHost(from, hostFilter)` — moves every attachment in a pipeline collection onto
+  **one** chosen host. Only hosts *every* attachment could be attached to (and none is on already) are
+  offered; with none, nothing moves; an empty collection does nothing. Glamer Spinners ("attach all
+  Auras enchanting target permanent to another permanent with the same controller"):
+  `gather(CardSource.AttachedTo(permanent, Enchantment.withSubtype(AURA)))` →
+  `AttachAllToChosenHost(auras, Permanent.copy(controllerPredicate =
+  ControlledByReferencedPlayer(EffectTarget.TargetController)))`.
   All three attach effects share `AttachmentMover` in the engine: a move emits
   `PermanentUnattachedEvent` (old host) then `PermanentAttachedEvent` (new host).
 - `EnchantPutOntoBattlefieldEffect(from, filter = Creature)` — facade
