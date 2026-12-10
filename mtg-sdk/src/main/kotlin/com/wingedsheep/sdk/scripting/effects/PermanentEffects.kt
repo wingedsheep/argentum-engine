@@ -530,17 +530,28 @@ data class AttachTargetEquipmentToCreatureEffect(
  * currently attached to is excluded ("another"). With no such host the effect does nothing and the
  * attachment stays where it is (CR 701.3b). Hexproof and shroud don't matter: the host isn't targeted.
  *
- * @property attachment The Aura or Equipment to move (e.g. the ability's target).
+ * With [from] set, the effect moves **every** attachment in that pipeline collection onto **one**
+ * chosen host instead of moving [attachment] — "attach all Auras enchanting target permanent to
+ * another permanent with the same controller" (Glamer Spinners). The host must be one that *every*
+ * attachment could legally be attached to and none is attached to already; with no such host none
+ * of them move (the Glamer Spinners ruling), and an empty collection does nothing.
+ *
+ * @property attachment The Aura or Equipment to move (e.g. the ability's target). Ignored when
+ *   [from] is set.
  * @property hostFilter Which permanents are eligible new hosts, before the legality check.
+ * @property from Pipeline collection of attachments that all move onto the single chosen host, or
+ *   null to move only [attachment].
  */
 @SerialName("AttachToChosenHost")
 @Serializable
 data class AttachToChosenHostEffect(
     val attachment: EffectTarget = EffectTarget.ContextTarget(0),
-    val hostFilter: GameObjectFilter = GameObjectFilter.Creature
+    val hostFilter: GameObjectFilter = GameObjectFilter.Creature,
+    val from: String? = null
 ) : Effect {
     override val description: String =
-        "Attach ${attachment.description} to another ${hostFilter.description}"
+        if (from != null) "Attach all those attachments to another ${hostFilter.description}"
+        else "Attach ${attachment.description} to another ${hostFilter.description}"
 }
 
 /**

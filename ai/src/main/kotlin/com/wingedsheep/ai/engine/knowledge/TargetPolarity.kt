@@ -106,6 +106,7 @@ import com.wingedsheep.sdk.scripting.effects.AddDynamicCountersEffect
 import com.wingedsheep.sdk.scripting.effects.AttachEquipmentEffect
 import com.wingedsheep.sdk.scripting.effects.ReturnSelfToBattlefieldAttachedEffect
 import com.wingedsheep.sdk.scripting.effects.AttachTargetEquipmentToCreatureEffect
+import com.wingedsheep.sdk.scripting.effects.AttachToChosenHostEffect
 import com.wingedsheep.sdk.scripting.effects.BecomePreparedEffect
 import com.wingedsheep.sdk.scripting.effects.TakeExtraTurnEffect
 import com.wingedsheep.sdk.scripting.effects.UnattachEquipmentEffect
@@ -772,6 +773,7 @@ object TargetPolarityAnalyzer {
             }
             if (leaf is GatherCardsEffect) {
                 attachmentRemovalSlot(leaf, effect, requirements)?.let { perSlot[it] += TargetPolarity.HARMFUL }
+                rehostedAttachmentSlot(leaf, effect, requirements)?.let { perSlot[it] += TargetPolarity.FLEXIBLE }
                 val top = leaf.source as? CardSource.TopOfLibrary
                 if (top != null) {
                     val slot = playerSlotOf(top.player, requirements)
@@ -2102,6 +2104,25 @@ object TargetPolarityAnalyzer {
     }
 
     /**
+     * "Attach all Auras enchanting target permanent to another permanent with the same controller"
+     * (Glamer Spinners): [gather] collects what is attached to a target ([CardSource.AttachedTo])
+     * and an [AttachToChosenHostEffect] moves that collection onto one host picked at resolution.
+     * Nothing leaves play: their buff Auras shifted off their best attacker, our Pacifism shifted
+     * onto their better creature, or our own Auras rescued from a host about to die — the slot can
+     * be either side's, so it reads [TargetPolarity.FLEXIBLE] and the simulation weighs the board.
+     */
+    private fun rehostedAttachmentSlot(
+        gather: GatherCardsEffect,
+        effect: Effect,
+        requirements: List<TargetRequirement>,
+    ): Int? {
+        val source = gather.source as? CardSource.AttachedTo ?: return null
+        if (source.zone != Zone.BATTLEFIELD) return null
+        val rehosted = EffectWalker.leaves(effect).any { it is AttachToChosenHostEffect && it.from == gather.storeAs }
+        return if (rehosted) slotOf(source.host, requirements) else null
+    }
+
+    /**
      * Whether [move] puts what it moves into a graveyard or exile for good — [removesChosenTargets]
      * without asking where the moved collection came from.
      */
@@ -2659,6 +2680,16 @@ object TargetPolarityAnalyzer {
                 leaf.creatureTarget to TargetPolarity.BENEFICIAL,
                 leaf.equipmentTarget to TargetPolarity.FLEXIBLE,
             )
+            // "Move target Aura attached to a creature onto another creature" (Autumn-Tail, Kitsune
+            // Sage), "attach target Aura to another permanent" (Enchantment Alteration): the Aura
+            // carries the meaning, and it may be a gift or a curse on either side — our Pacifism moved
+            // onto their better creature, their pump moved off their attacker, our own Aura rescued
+            // from a doomed host. The new host is picked at resolution, so the slot stays open for
+            // the simulation. The collection form ("attach all Auras enchanting target permanent …",
+            // Glamer Spinners) names no target of its own: its host slot is the gather's
+            // ([rehostedAttachmentSlot]).
+            is AttachToChosenHostEffect ->
+                return if (leaf.from != null) emptyList() else listOf(leaf.attachment to TargetPolarity.FLEXIBLE)
             // "This becomes a copy of target creature" (Vesuvan Doppelganger), "target artifact or
             // creature becomes a copy of another target artifact or creature" (True Polymorph): the
             // copy does nothing to what it copies, and the best thing to copy may sit on either side

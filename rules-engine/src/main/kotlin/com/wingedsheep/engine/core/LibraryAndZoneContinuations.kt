@@ -252,12 +252,13 @@ data class PutOntoBattlefieldAttachedToChosenContinuation(
  * (AttachToChosenHostEffect — Autumn-Tail, Kitsune Sage). The move is re-checked for legality at
  * resume and does nothing if the attachment or host can no longer be attached (CR 701.3b).
  *
- * @property attachmentId The Aura or Equipment being moved
+ * @property attachmentIds The Auras/Equipment being moved — one, or every attachment of the effect's
+ *   `from` collection, all onto the same host (none move unless all still can, CR 701.3b)
  * @property controllerId The player who chose the host
  */
 @Serializable
 data class AttachToChosenHostContinuation(
-    val attachmentId: EntityId,
+    val attachmentIds: List<EntityId>,
     val controllerId: EntityId
 ) : AnswerContinuation
 

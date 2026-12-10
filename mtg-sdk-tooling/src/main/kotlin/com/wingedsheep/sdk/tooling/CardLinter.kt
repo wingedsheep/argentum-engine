@@ -790,7 +790,7 @@ object CardLinter {
             "StoreCardName", "ForcePlay", "CastFromCollectionWithoutPayingCost", "PlayFromCollectionWithoutPayingCost",
             "CastAnyNumberFromCollectionWithoutPayingCost", "ExileFromStorage",
             "CopyCollectionIntoCollection", "RecordChosenLinkedExile", "LinkCollectionToPermanent", "RecordSourceObjects",
-            "PairWithSource", "EmitChampionedEvent", "EnchantPutOntoBattlefield",
+            "PairWithSource", "EmitChampionedEvent", "EnchantPutOntoBattlefield", "AttachToChosenHost",
         )) put(type to "from", read(Space.COLLECTION))
         put("GrantCantBeBlockedExceptByCollection" to "collection", read(Space.COLLECTION))
         put("CopyForOtherPossibleTargets" to "collection", read(Space.COLLECTION))

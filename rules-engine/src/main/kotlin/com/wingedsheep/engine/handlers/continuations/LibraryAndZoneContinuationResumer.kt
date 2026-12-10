@@ -391,13 +391,20 @@ class LibraryAndZoneContinuationResumer(
         }
         val hostId = response.selectedTargets[0]?.firstOrNull()
             ?: return checkForMore(state, emptyList())
-        if (!AttachmentMover.canAttach(
-                state, services.predicateEvaluator, services.cardRegistry, continuation.attachmentId, hostId
-            )
+        val attachments = continuation.attachmentIds.filter { it in state.getBattlefield() }
+        if (attachments.isEmpty() || attachments.any {
+                !AttachmentMover.canAttach(state, services.predicateEvaluator, services.cardRegistry, it, hostId)
+            }
         ) {
             return checkForMore(state, emptyList())
         }
-        val (newState, events) = AttachmentMover.attach(state, continuation.attachmentId, hostId, continuation.controllerId)
+        var newState = state
+        val events = mutableListOf<GameEvent>()
+        for (attachmentId in attachments) {
+            val (next, moved) = AttachmentMover.attach(newState, attachmentId, hostId, continuation.controllerId)
+            newState = next
+            events += moved
+        }
         return checkForMore(newState, events)
     }
 
