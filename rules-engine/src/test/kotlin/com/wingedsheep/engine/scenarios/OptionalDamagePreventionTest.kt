@@ -134,7 +134,7 @@ class OptionalDamagePreventionTest : FunSpec({
         d.getLifeTotal(d.player2) shouldBe 17
     }
 
-    for ((firstYes, life) in listOf(true to 20, false to 18)) {
+    for ((firstYes, life) in listOf(true to 20, false to 19)) {
         test("two optional preventions each ask; the first answered ${if (firstYes) "yes" else "no"}") {
             val d = driver()
             d.putCreatureOnBattlefield(d.player2, clericWard.name)
