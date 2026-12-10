@@ -6498,7 +6498,8 @@ A resolving nonpermanent spell retains its stack instance through serialized eff
   the damage source's current controller while it is on the battlefield, else its controller when it
   dealt the damage (CR 608.2h; a token that died to the same combat damage still names a player).
   Backfire: `Effects.DealDamage(DynamicAmounts.triggerDamageAmount(), EffectTarget.ControllerOfDamageSource)`.
-  Inside a damage replacement it is the in-flight source's controller instead (`RedirectDamage`, below).
+  Inside a damage replacement it is the in-flight source's controller instead (`RedirectDamage`, below),
+  and inside a `PreventDamage.onPrevented` rider the prevented damage's source's controller (Swans of Bryn Argoll).
 - `EffectTarget.TargetController` — the controller of the spell/ability's first chosen target
   ("its controller creates two Map tokens", "its controller gains 4 life"). Control-change effects
   are honored (projected controller first), and a target that has already left the battlefield —
@@ -21000,7 +21001,11 @@ The priority groups are (CR 616.1a–f):
   on `GameState.pendingReplacementRiders` and runs it as soon as the damaging effect finishes (or at the
   settle boundary for combat damage) — before SBAs and trigger detection, never on the stack. One run
   per application, with the amount that application prevented; `Self` is the replacement's host, "you"
-  its controller, `TriggeringEntity` the permanent the damage would have been dealt to. Unpreventable
+  its controller, `TriggeringEntity` the permanent the damage would have been dealt to, and
+  `DamageSource` / `ControllerOfDamageSource` the source of the prevented damage and its controller as
+  the damage was prevented — "the source's controller draws cards equal to the damage prevented this
+  way" (Swans of Bryn Argoll: `Effects.DrawCards(preventedDamage(), EffectTarget.ControllerOfDamageSource)`;
+  a pooled "prevent the next N" shield's merged reaction has no single source, so they name nothing there). Unpreventable
   damage still runs the rider (CR 615.12: the prevention applies once, prevents nothing, and its
   additional effect still happens) with `preventedDamage()` = 0 — so Purity gains nothing, while
   **Nine Lives**' amount-free rider still lands: `PreventDamage(appliesTo = DamageEvent(recipient =

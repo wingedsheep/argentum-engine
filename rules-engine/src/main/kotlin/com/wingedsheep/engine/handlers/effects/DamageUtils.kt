@@ -2612,7 +2612,9 @@ object DamageUtils {
                             controllerId = sourceControllerId,
                             subjectId = targetId,
                             amount = prevented,
-                            wouldBeAmount = reached
+                            wouldBeAmount = reached,
+                            damageSourceId = sourceId,
+                            damageSourceControllerId = sourceId?.let { TargetResolutionUtils.controllerOf(state, it, projected) }
                         )
                     }
                 }
