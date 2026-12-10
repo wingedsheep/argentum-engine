@@ -2615,7 +2615,7 @@ class CastFromZoneEnumerator(
             if (cardComponent.typeLine.isLand) continue
             val cardDef = context.cardRegistry.getCard(cardComponent.cardDefinitionId) ?: continue
             val prowl = cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Prowl>().firstOrNull() ?: continue
-            if (!zones.prowlEnabled(context.state, context.playerId, cardComponent)) continue
+            if (!zones.prowlEnabled(context.state, context.playerId, cardId, cardComponent)) continue
             enumerateKeywordAlternativeCast(
                 context, result, cardId, cardComponent, cardDef, Zone.HAND,
                 prowl.cost, emptyList(), AlternativeCostType.PROWL, "CastWithProwl", "Prowl"

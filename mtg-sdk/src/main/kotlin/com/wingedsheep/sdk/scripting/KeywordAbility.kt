@@ -954,7 +954,9 @@ sealed interface KeywordAbility {
      * "Prowl [cost]" — you may pay [cost] rather than this spell's mana cost if a player was dealt
      * combat damage this turn by a source that, at the time it dealt that damage, was under your
      * control and had any of this spell's creature types (CR 702.76a). It follows the ordinary
-     * alternative-cost rules (601.2b, 601.2f–h): normal timing, one alternative cost per cast.
+     * alternative-cost rules (601.2b, 601.2f–h): normal timing, one alternative cost per cast. The
+     * engine offers it from the hand only — an engine limit, not the rule's (CR 702.76a names no
+     * zone), the same as [Surge].
      *
      * The spell's creature types are its own (a Kindred Rogue sorcery is a Rogue spell; a
      * changeling spell has every creature type). The engine records the creature types of each

@@ -23054,7 +23054,8 @@ Card authors rarely reference these directly; they are created/updated by the ma
   `ProwlDamageTypesThisTurnComponent`, cleared at end of turn. The spell's types are its printed
   creature subtypes (a Kindred Rogue sorcery is a Rogue spell), plus every creature type for a
   changeling card. Normal timing; the linked riders read `Conditions.ProwlCostWasPaid` (Latchkey
-  Faerie's enters trigger, Morsel Theft's draw). Offered from the hand only, like surge.
+  Faerie's enters trigger, Morsel Theft's draw). Offered from the hand only — an engine limit, not
+  CR 702.76a's (the rule names no zone), the same as surge.
 - **Dash** — `dash = "{1}{R}"`; hand-only alt-cost (CR 702.109). Mirrors warp's cast-window and
   timestamp-guarded delayed-trigger shape, but simpler: no graveyard variant, no recast-from-exile
   permission. The cast is tracked with a `DashedComponent` marker (not a floating continuous

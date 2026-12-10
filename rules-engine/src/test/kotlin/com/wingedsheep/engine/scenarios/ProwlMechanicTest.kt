@@ -59,6 +59,19 @@ class ProwlMechanicTest : FunSpec({
         keywords(Keyword.CHANGELING)
     }
 
+    // Maskwood Nexus's static: creature cards you own outside the battlefield are every creature type.
+    val nexus = card("Prowl Test Nexus") {
+        manaCost = "{4}"
+        typeLine = "Artifact"
+        staticAbility {
+            ability = com.wingedsheep.sdk.scripting.IsAllCreatureTypes(
+                filter = com.wingedsheep.sdk.scripting.filters.unified.GroupFilter.AllCreaturesYouControl,
+                includeControlledSpells = true,
+                includeOwnedCardsOutsideBattlefield = true
+            )
+        }
+    }
+
     // A Faerie Rogue whose enters trigger reads the rider: gain 3 life if the prowl cost was paid.
     val prowlCreature = card("Prowl Test Faerie") {
         manaCost = "{3}{U}"
@@ -86,7 +99,7 @@ class ProwlMechanicTest : FunSpec({
 
     fun createDriver(): GameTestDriver = GameTestDriver().apply {
         registerCards(
-            TestCards.all + listOf(rogue, zeroPowerRogue, goblin, shapeshifter, prowlCreature, prowlSorcery)
+            TestCards.all + listOf(nexus, rogue, zeroPowerRogue, goblin, shapeshifter, prowlCreature, prowlSorcery)
         )
     }
 
@@ -208,6 +221,17 @@ class ProwlMechanicTest : FunSpec({
 
         driver.prowlOffer(player, faerie) shouldNotBe null
         driver.prowlOffer(player, theft) shouldNotBe null
+    }
+
+    test("a cross-zone 'every creature type' grant on the card in hand counts as the spell's creature types") {
+        val (driver, player) = startedDriver()
+        driver.putPermanentOnBattlefield(player, "Prowl Test Nexus")
+        driver.attackUnblockedWith(player, "Prowl Test Goblin Warrior")
+        val cardId = driver.putCardInHand(player, "Prowl Test Faerie")
+        driver.giveMana(player, Color.BLUE, 1)
+
+        driver.prowlOffer(player, cardId) shouldNotBe null
+        driver.submit(prowlCast(player, cardId)).outcome shouldBe Outcome.Done
     }
 
     test("the source counts as it was when it dealt the damage, even after it leaves the battlefield") {

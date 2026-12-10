@@ -40,6 +40,7 @@ import com.wingedsheep.engine.state.permissions.mayPlayEntersTappedRiders
 import com.wingedsheep.engine.state.components.player.MayCastCreaturesFromGraveyardWithForageComponent
 import com.wingedsheep.engine.state.components.player.ProwlDamageTypesThisTurnComponent
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
@@ -863,15 +864,20 @@ class CastZoneResolver(
         val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId) ?: return false
         if (cardDef.keywordAbilities.none { it is KeywordAbility.Prowl }) return false
         if (cardId !in state.getZone(ZoneKey(playerId, Zone.HAND))) return false
-        return prowlEnabled(state, playerId, cardComponent)
+        return prowlEnabled(state, playerId, cardId, cardComponent)
     }
 
-    /** CR 702.76a's gate: a recorded combat-damage source of [playerId]'s shares a creature type with the card. */
-    fun prowlEnabled(state: GameState, playerId: EntityId, cardComponent: CardComponent): Boolean {
+    /**
+     * CR 702.76a's gate: a recorded combat-damage source of [playerId]'s shares a creature type with
+     * the card — its printed types, every type for changeling, and any cross-zone "is every creature
+     * type" grant (Maskwood Nexus) the card has in hand.
+     */
+    fun prowlEnabled(state: GameState, playerId: EntityId, cardId: EntityId, cardComponent: CardComponent): Boolean {
         val dealt = state.getEntity(playerId)?.get<ProwlDamageTypesThisTurnComponent>()?.creatureTypes
         if (dealt.isNullOrEmpty()) return false
-        val spellTypes = com.wingedsheep.engine.mechanics.mana.paymentSubtypesOf(cardComponent)
-            .filter { com.wingedsheep.sdk.core.CardType.CREATURE in com.wingedsheep.sdk.core.Subtype.correlatedCardTypes(it) }
+        val spellTypes = (com.wingedsheep.engine.mechanics.mana.paymentSubtypesOf(cardComponent) +
+            state.projectedState.crossZoneGrantedSubtypes(state, cardId))
+            .filter { CardType.CREATURE in Subtype.correlatedCardTypes(it) }
         return spellTypes.any { type -> dealt.any { it.equals(type, ignoreCase = true) } }
     }
 
