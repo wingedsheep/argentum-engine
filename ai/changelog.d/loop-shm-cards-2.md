@@ -1,0 +1,1 @@
+- #5146 The AI reads "target creature loses <keyword>" as harm (Kinscaer Harpoonist), aims a counter beside other targets at the spell slot (Put Away), and reads draw-more replacements as card draw (Thought Reflection) and mana multipliers as ramp (Mana Reflection)

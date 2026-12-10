@@ -188,6 +188,7 @@ import com.wingedsheep.sdk.scripting.effects.PutOnLibraryPositionOfChoiceEffect
 import com.wingedsheep.sdk.scripting.effects.ReturnSpellOrPermanentToOwnersHandEffect
 import com.wingedsheep.sdk.scripting.effects.ReturnSpellToOwnersHandEffect
 import com.wingedsheep.sdk.scripting.effects.RemoveAllAbilitiesEffect
+import com.wingedsheep.sdk.scripting.effects.RemoveKeywordEffect
 import com.wingedsheep.sdk.scripting.effects.RemoveAllCountersEffect
 import com.wingedsheep.sdk.scripting.effects.RemoveAnyNumberOfCountersEffect
 import com.wingedsheep.sdk.scripting.effects.RemoveAllCountersOfTypeEffect
@@ -879,6 +880,13 @@ object TargetPolarityAnalyzer {
                 biteSources += damageMeasureSlots(leaf, requirements)
             }
             if (requirements.size == 1) implicitTargetPolarity(leaf)?.let { perSlot[0] += it }
+            // "Counter target spell. You may shuffle up to one target card from your graveyard into
+            // your library" (Put Away): beside other targets, a stack leaf still acts on the one
+            // slot that chooses a spell — the divided-damage leaf reads its own slots below.
+            else if (leaf !is DividedDamageEffect) implicitTargetPolarity(leaf)?.let { polarity ->
+                requirements.indices.singleOrNull { objectFilter(requirements[it])?.zone == Zone.STACK }
+                    ?.let { perSlot[it] += polarity }
+            }
             // "Untap up to two target creatures and up to two target lands" (Nissa, Genesis Mage)
             // gathers every chosen target and taps or untaps the lot: each object slot gets what the
             // single-target [TapUntapEffect] gives its one — an untap helps, a tap hurts.
@@ -2623,6 +2631,9 @@ object TargetPolarityAnalyzer {
                 else -> null
             }
             is GrantKeywordEffect -> leaf.target to keywordPolarity(leaf.keyword)
+            // "Target creature loses flying until end of turn" (Kinscaer Harpoonist): stripping a
+            // keyword is the grant's mirror — losing a gift hurts, losing defender frees it.
+            is RemoveKeywordEffect -> leaf.target to keywordPolarity(leaf.keyword)?.let(::opposite)
             is GrantEvasionKeywordEffect -> leaf.target to TargetPolarity.BENEFICIAL
             is GrantCantBeBlockedByChosenColorEffect -> leaf.target to TargetPolarity.BENEFICIAL
             is GrantProtectionFromChosenColorEffect -> leaf.target to TargetPolarity.BENEFICIAL
