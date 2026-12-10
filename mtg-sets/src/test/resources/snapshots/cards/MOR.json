@@ -245,6 +245,42 @@
     ]
 }
 
+// Bosk Banneret
+{
+    "name": "Bosk Banneret",
+    "manaCost": "{1}{G}",
+    "typeLine": "Creature — Treefolk Shaman",
+    "oracleText": "Treefolk spells and Shaman spells you cast cost {1} less to cast.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 3
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifySpellCost",
+                "target": {
+                    "type": "YouCast",
+                    "filter": "Treefolk|Shaman"
+                },
+                "modification": {
+                    "type": "ReduceGeneric",
+                    "amount": 1
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "114",
+        "artist": "Ralph Horsley",
+        "flavorText": "Deep in a murmuring bosk, where the trees' memories span centuries, the simple banner of green and copper signifies an elder whose rings number more than a faerie's days.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/0/203f41a7-ecf5-4757-9162-01ffd2a42ee9.jpg?1783942781"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Bramblewood Paragon
 {
     "name": "Bramblewood Paragon",
@@ -316,6 +352,80 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Brighthearth Banneret
+{
+    "name": "Brighthearth Banneret",
+    "manaCost": "{1}{R}",
+    "typeLine": "Creature — Elemental Warrior",
+    "oracleText": "Elemental spells and Warrior spells you cast cost {1} less to cast.\nReinforce 1—{1}{R} ({1}{R}, Discard this card: Put a +1/+1 counter on target creature.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Brighthearth Banneret:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}{R}"
+                            }
+                        },
+                        "CostDiscardSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 1,
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "activateFromZone": "Hand",
+                "descriptionOverride": "Reinforce 1—{1}{R}: Put a +1/+1 counter on target creature."
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifySpellCost",
+                "target": {
+                    "type": "YouCast",
+                    "filter": "Elemental|Warrior"
+                },
+                "modification": {
+                    "type": "ReduceGeneric",
+                    "amount": 1
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "88",
+        "artist": "Ralph Horsley",
+        "flavorText": "The banner symbolizes the goodwill of the Brighthearth. Their emissaries bring the mastery of fire to other races.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/b/cb44df5b-6c89-46ae-b068-5056b8c4c189.jpg?1783942787"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -867,6 +977,45 @@
     ]
 }
 
+// Frogtosser Banneret
+{
+    "name": "Frogtosser Banneret",
+    "manaCost": "{1}{B}",
+    "typeLine": "Creature — Goblin Rogue",
+    "oracleText": "Haste\nGoblin spells and Rogue spells you cast cost {1} less to cast.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "HASTE"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifySpellCost",
+                "target": {
+                    "type": "YouCast",
+                    "filter": "Goblin|Rogue"
+                },
+                "modification": {
+                    "type": "ReduceGeneric",
+                    "amount": 1
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "64",
+        "artist": "Ralph Horsley",
+        "flavorText": "The Frogtossers thread feathers, bones, and trophies from past raids into their standards, believing they fuel the warren with the anger of its victims.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/8/78543dac-7367-429f-88a5-83cb803193ef.jpg?1783942792"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Game-Trail Changeling
 {
     "name": "Game-Trail Changeling",
@@ -1159,6 +1308,140 @@
     ]
 }
 
+// Ink Dissolver
+{
+    "name": "Ink Dissolver",
+    "manaCost": "{1}{U}",
+    "typeLine": "Creature — Merfolk Wizard",
+    "oracleText": "Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, each opponent mills three cards.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ink Dissolver:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayDecide",
+                        "prompt": "Look at the top card of your library?"
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "TopOfLibrary",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "gathered0",
+                                "selection": {
+                                    "type": "ChooseUpTo",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "filter": {
+                                    "cardPredicates": [
+                                        {
+                                            "type": "SharesCreatureTypeWith",
+                                            "entity": "Self"
+                                        }
+                                    ]
+                                },
+                                "storeSelected": "selected1",
+                                "storeRemainder": "remainder1",
+                                "prompt": "Reveal it to have each opponent mill three cards?",
+                                "selectedLabel": "Reveal",
+                                "remainderLabel": "Keep it hidden",
+                                "showAllCards": true
+                            },
+                            {
+                                "type": "ConditionalOnCollection",
+                                "collection": "selected1",
+                                "ifNotEmpty": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "RevealCollection",
+                                            "from": "selected1"
+                                        },
+                                        {
+                                            "type": "GatherCards",
+                                            "source": {
+                                                "type": "TopOfLibrary",
+                                                "count": {
+                                                    "type": "Fixed",
+                                                    "amount": 3
+                                                },
+                                                "player": "EachOpponent",
+                                                "isMill": true
+                                            },
+                                            "storeAs": "gathered4"
+                                        },
+                                        {
+                                            "type": "MoveCollection",
+                                            "from": "gathered4",
+                                            "destination": {
+                                                "type": "ToZone",
+                                                "zone": "Graveyard",
+                                                "player": "EachOpponent"
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    }
+                },
+                "descriptionOverride": "Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, each opponent mills three cards."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "36",
+        "artist": "Brandon Dorman",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/e/6e1bf0ad-f718-4118-9e9b-19041cfbb5cf.jpg?1783942799",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "You don't have to reveal the top card of your library, even if it shares a creature type with the creature that has the kinship ability."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "After the kinship ability finishes resolving, the card you looked at remains on top of your library."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If you have multiple creatures with kinship abilities, each triggers and resolves separately. You'll look at the same card for each one, unless you have some method of shuffling your library or moving that card to a different zone."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If the top card of your library is already revealed (due to Magus of the Future, for example), you still have the option to reveal it or not as part of a kinship ability's effect."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Inspired Sprite
 {
     "name": "Inspired Sprite",
@@ -1354,6 +1637,140 @@
     ]
 }
 
+// Kithkin Zephyrnaut
+{
+    "name": "Kithkin Zephyrnaut",
+    "manaCost": "{2}{W}",
+    "typeLine": "Creature — Kithkin Soldier",
+    "oracleText": "Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, this creature gets +2/+2 and gains flying and vigilance until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Kithkin Zephyrnaut:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayDecide",
+                        "prompt": "Look at the top card of your library?"
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "TopOfLibrary",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "gathered0",
+                                "selection": {
+                                    "type": "ChooseUpTo",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "filter": {
+                                    "cardPredicates": [
+                                        {
+                                            "type": "SharesCreatureTypeWith",
+                                            "entity": "Self"
+                                        }
+                                    ]
+                                },
+                                "storeSelected": "selected1",
+                                "storeRemainder": "remainder1",
+                                "prompt": "Reveal it to give Kithkin Zephyrnaut +2/+2, flying and vigilance until end of turn?",
+                                "selectedLabel": "Reveal",
+                                "remainderLabel": "Keep it hidden",
+                                "showAllCards": true
+                            },
+                            {
+                                "type": "ConditionalOnCollection",
+                                "collection": "selected1",
+                                "ifNotEmpty": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "RevealCollection",
+                                            "from": "selected1"
+                                        },
+                                        {
+                                            "type": "ModifyStats",
+                                            "powerModifier": {
+                                                "type": "Fixed",
+                                                "amount": 2
+                                            },
+                                            "toughnessModifier": {
+                                                "type": "Fixed",
+                                                "amount": 2
+                                            },
+                                            "target": "Self"
+                                        },
+                                        {
+                                            "type": "GrantKeyword",
+                                            "keyword": "FLYING",
+                                            "target": "Self"
+                                        },
+                                        {
+                                            "type": "GrantKeyword",
+                                            "keyword": "VIGILANCE",
+                                            "target": "Self"
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    }
+                },
+                "descriptionOverride": "Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, this creature gets +2/+2 and gains flying and vigilance until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "16",
+        "artist": "Quinton Hoover & Val Mayerik",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/6/8671abe8-4333-4b23-a87e-58bcc65deef2.jpg?1783942804",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "You don't have to reveal the top card of your library, even if it shares a creature type with the creature that has the kinship ability."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "After the kinship ability finishes resolving, the card you looked at remains on top of your library."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If you have multiple creatures with kinship abilities, each triggers and resolves separately. You'll look at the same card for each one, unless you have some method of shuffling your library or moving that card to a different zone."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If the top card of your library is already revealed (due to Magus of the Future, for example), you still have the option to reveal it or not as part of a kinship ability's effect."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Latchkey Faerie
 {
     "name": "Latchkey Faerie",
@@ -1402,6 +1819,132 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Leaf-Crowned Elder
+{
+    "name": "Leaf-Crowned Elder",
+    "manaCost": "{2}{G}{G}",
+    "typeLine": "Creature — Treefolk Shaman",
+    "oracleText": "Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, you may play that card without paying its mana cost.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 5
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Leaf-Crowned Elder:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayDecide",
+                        "prompt": "Look at the top card of your library?"
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "TopOfLibrary",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "gathered0",
+                                "selection": {
+                                    "type": "ChooseUpTo",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "filter": {
+                                    "cardPredicates": [
+                                        {
+                                            "type": "SharesCreatureTypeWith",
+                                            "entity": "Self"
+                                        }
+                                    ]
+                                },
+                                "storeSelected": "selected1",
+                                "storeRemainder": "remainder1",
+                                "prompt": "Reveal it so you may play it without paying its mana cost?",
+                                "selectedLabel": "Reveal",
+                                "remainderLabel": "Keep it hidden",
+                                "showAllCards": true
+                            },
+                            {
+                                "type": "ConditionalOnCollection",
+                                "collection": "selected1",
+                                "ifNotEmpty": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "RevealCollection",
+                                            "from": "selected1"
+                                        },
+                                        {
+                                            "type": "Gated",
+                                            "gate": "Gate.MayDecide",
+                                            "then": {
+                                                "type": "PlayFromCollectionWithoutPayingCost",
+                                                "from": "selected1"
+                                            },
+                                            "descriptionOverride": "Play the revealed card without paying its mana cost"
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    }
+                },
+                "descriptionOverride": "Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, you may play that card without paying its mana cost."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "128",
+        "rarity": "RARE",
+        "artist": "Wayne Reynolds",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/6/c666dc97-8780-4982-b9e7-7d4a358f922c.jpg?1783942777",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "You don't have to reveal the top card of your library, even if it shares a creature type with the creature that has the kinship ability."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "After the kinship ability finishes resolving, the card you looked at remains on top of your library."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If you have multiple creatures with kinship abilities, each triggers and resolves separately. You'll look at the same card for each one, unless you have some method of shuffling your library or moving that card to a different zone."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If the top card of your library is already revealed (due to Magus of the Future, for example), you still have the option to reveal it or not as part of a kinship ability's effect."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "You play the revealed card as part of the resolution of this ability. It's played from your library, not your hand. You choose modes, pay additional costs, choose targets, etc. for the card as normal when playing it. Any X in the mana cost will be 0. Alternative costs can't be paid."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -1708,6 +2251,130 @@
     ]
 }
 
+// Mudbutton Clanger
+{
+    "name": "Mudbutton Clanger",
+    "manaCost": "{R}",
+    "typeLine": "Creature — Goblin Warrior",
+    "oracleText": "Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, this creature gets +1/+1 until end of turn.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Mudbutton Clanger:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayDecide",
+                        "prompt": "Look at the top card of your library?"
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "TopOfLibrary",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "gathered0",
+                                "selection": {
+                                    "type": "ChooseUpTo",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "filter": {
+                                    "cardPredicates": [
+                                        {
+                                            "type": "SharesCreatureTypeWith",
+                                            "entity": "Self"
+                                        }
+                                    ]
+                                },
+                                "storeSelected": "selected1",
+                                "storeRemainder": "remainder1",
+                                "prompt": "Reveal it to give Mudbutton Clanger +1/+1 until end of turn?",
+                                "selectedLabel": "Reveal",
+                                "remainderLabel": "Keep it hidden",
+                                "showAllCards": true
+                            },
+                            {
+                                "type": "ConditionalOnCollection",
+                                "collection": "selected1",
+                                "ifNotEmpty": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "RevealCollection",
+                                            "from": "selected1"
+                                        },
+                                        {
+                                            "type": "ModifyStats",
+                                            "powerModifier": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            },
+                                            "toughnessModifier": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            },
+                                            "target": "Self"
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    }
+                },
+                "descriptionOverride": "Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, this creature gets +1/+1 until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "95",
+        "artist": "Larry MacDougall",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/c/bc5e2771-ae35-4aff-a92d-7fc7f3ca915f.jpg?1783942785",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "You don't have to reveal the top card of your library, even if it shares a creature type with the creature that has the kinship ability."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "After the kinship ability finishes resolving, the card you looked at remains on top of your library."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If you have multiple creatures with kinship abilities, each triggers and resolves separately. You'll look at the same card for each one, unless you have some method of shuffling your library or moving that card to a different zone."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If the top card of your library is already revealed (due to Magus of the Future, for example), you still have the option to reveal it or not as part of a kinship ability's effect."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Mutavault
 {
     "name": "Mutavault",
@@ -1882,6 +2549,133 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Nightshade Schemers
+{
+    "name": "Nightshade Schemers",
+    "manaCost": "{4}{B}",
+    "typeLine": "Creature — Faerie Wizard",
+    "oracleText": "Flying\nKinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, each opponent loses 2 life.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Nightshade Schemers:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayDecide",
+                        "prompt": "Look at the top card of your library?"
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "TopOfLibrary",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "gathered0",
+                                "selection": {
+                                    "type": "ChooseUpTo",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "filter": {
+                                    "cardPredicates": [
+                                        {
+                                            "type": "SharesCreatureTypeWith",
+                                            "entity": "Self"
+                                        }
+                                    ]
+                                },
+                                "storeSelected": "selected1",
+                                "storeRemainder": "remainder1",
+                                "prompt": "Reveal it to have each opponent lose 2 life?",
+                                "selectedLabel": "Reveal",
+                                "remainderLabel": "Keep it hidden",
+                                "showAllCards": true
+                            },
+                            {
+                                "type": "ConditionalOnCollection",
+                                "collection": "selected1",
+                                "ifNotEmpty": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "RevealCollection",
+                                            "from": "selected1"
+                                        },
+                                        {
+                                            "type": "LoseLife",
+                                            "amount": {
+                                                "type": "Fixed",
+                                                "amount": 2
+                                            },
+                                            "target": {
+                                                "type": "PlayerRef",
+                                                "player": "EachOpponent"
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    }
+                },
+                "descriptionOverride": "Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, each opponent loses 2 life."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "69",
+        "rarity": "UNCOMMON",
+        "artist": "Paolo Parente",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/f/af9a61cd-3a26-4142-83ce-9c41cdb16eb4.jpg?1783942792",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "You don't have to reveal the top card of your library, even if it shares a creature type with the creature that has the kinship ability."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "After the kinship ability finishes resolving, the card you looked at remains on top of your library."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If you have multiple creatures with kinship abilities, each triggers and resolves separately. You'll look at the same card for each one, unless you have some method of shuffling your library or moving that card to a different zone."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If the top card of your library is already revealed (due to Magus of the Future, for example), you still have the option to reveal it or not as part of a kinship ability's effect."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -2115,6 +2909,136 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Pyroclast Consul
+{
+    "name": "Pyroclast Consul",
+    "manaCost": "{3}{R}{R}",
+    "typeLine": "Creature — Elemental Shaman",
+    "oracleText": "Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, this creature deals 2 damage to each creature.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Pyroclast Consul:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayDecide",
+                        "prompt": "Look at the top card of your library?"
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "TopOfLibrary",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "gathered0",
+                                "selection": {
+                                    "type": "ChooseUpTo",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "filter": {
+                                    "cardPredicates": [
+                                        {
+                                            "type": "SharesCreatureTypeWith",
+                                            "entity": "Self"
+                                        }
+                                    ]
+                                },
+                                "storeSelected": "selected1",
+                                "storeRemainder": "remainder1",
+                                "prompt": "Reveal it to have Pyroclast Consul deal 2 damage to each creature?",
+                                "selectedLabel": "Reveal",
+                                "remainderLabel": "Keep it hidden",
+                                "showAllCards": true
+                            },
+                            {
+                                "type": "ConditionalOnCollection",
+                                "collection": "selected1",
+                                "ifNotEmpty": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "RevealCollection",
+                                            "from": "selected1"
+                                        },
+                                        {
+                                            "type": "ForEach",
+                                            "space": {
+                                                "type": "IterationSpace.Group",
+                                                "filter": {
+                                                    "baseFilter": "creature"
+                                                }
+                                            },
+                                            "body": {
+                                                "type": "DealDamage",
+                                                "amount": {
+                                                    "type": "Fixed",
+                                                    "amount": 2
+                                                },
+                                                "target": "IterationEntity"
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    }
+                },
+                "descriptionOverride": "Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, this creature deals 2 damage to each creature."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "96",
+        "rarity": "UNCOMMON",
+        "artist": "Christopher Moeller",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/7/17a1c7c8-1acd-4219-a272-69e855517a74.jpg?1783942785",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "You don't have to reveal the top card of your library, even if it shares a creature type with the creature that has the kinship ability."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "After the kinship ability finishes resolving, the card you looked at remains on top of your library."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If you have multiple creatures with kinship abilities, each triggers and resolves separately. You'll look at the same card for each one, unless you have some method of shuffling your library or moving that card to a different zone."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If the top card of your library is already revealed (due to Magus of the Future, for example), you still have the option to reveal it or not as part of a kinship ability's effect."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -2672,6 +3596,162 @@
     ]
 }
 
+// Sensation Gorger
+{
+    "name": "Sensation Gorger",
+    "manaCost": "{1}{R}{R}",
+    "typeLine": "Creature — Goblin Shaman",
+    "oracleText": "Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, each player discards their hand, then draws four cards.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Sensation Gorger:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayDecide",
+                        "prompt": "Look at the top card of your library?"
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "TopOfLibrary",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "gathered0",
+                                "selection": {
+                                    "type": "ChooseUpTo",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "filter": {
+                                    "cardPredicates": [
+                                        {
+                                            "type": "SharesCreatureTypeWith",
+                                            "entity": "Self"
+                                        }
+                                    ]
+                                },
+                                "storeSelected": "selected1",
+                                "storeRemainder": "remainder1",
+                                "prompt": "Reveal it to have each player discard their hand, then draw four cards?",
+                                "selectedLabel": "Reveal",
+                                "remainderLabel": "Keep it hidden",
+                                "showAllCards": true
+                            },
+                            {
+                                "type": "ConditionalOnCollection",
+                                "collection": "selected1",
+                                "ifNotEmpty": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "RevealCollection",
+                                            "from": "selected1"
+                                        },
+                                        {
+                                            "type": "ForEach",
+                                            "space": {
+                                                "type": "IterationSpace.Players",
+                                                "players": "Each"
+                                            },
+                                            "body": {
+                                                "type": "Composite",
+                                                "effects": [
+                                                    {
+                                                        "type": "GatherCards",
+                                                        "source": {
+                                                            "type": "FromZone",
+                                                            "zone": "Hand"
+                                                        },
+                                                        "storeAs": "discardedHand"
+                                                    },
+                                                    {
+                                                        "type": "MoveCollection",
+                                                        "from": "discardedHand",
+                                                        "destination": {
+                                                            "type": "ToZone",
+                                                            "zone": "Graveyard"
+                                                        },
+                                                        "moveType": "Discard"
+                                                    }
+                                                ]
+                                            }
+                                        },
+                                        {
+                                            "type": "ForEach",
+                                            "space": {
+                                                "type": "IterationSpace.Players",
+                                                "players": "Each"
+                                            },
+                                            "body": {
+                                                "type": "DrawCards",
+                                                "count": {
+                                                    "type": "Fixed",
+                                                    "amount": 4
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    }
+                },
+                "descriptionOverride": "Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, each player discards their hand, then draws four cards."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "102",
+        "rarity": "RARE",
+        "artist": "Matt Cavotta",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/2/b2e5eb69-dcd9-4784-bf4c-20b674f4c035.jpg?1783942784",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "You don't have to reveal the top card of your library, even if it shares a creature type with the creature that has the kinship ability."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "After the kinship ability finishes resolving, the card you looked at remains on top of your library."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If you have multiple creatures with kinship abilities, each triggers and resolves separately. You'll look at the same card for each one, unless you have some method of shuffling your library or moving that card to a different zone."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If the top card of your library is already revealed (due to Magus of the Future, for example), you still have the option to reveal it or not as part of a kinship ability's effect."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Shard Volley
 {
     "name": "Shard Volley",
@@ -2948,6 +4028,159 @@
     ]
 }
 
+// Squeaking Pie Grubfellows
+{
+    "name": "Squeaking Pie Grubfellows",
+    "manaCost": "{3}{B}",
+    "typeLine": "Creature — Goblin Shaman",
+    "oracleText": "Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, each opponent discards a card.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Squeaking Pie Grubfellows:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayDecide",
+                        "prompt": "Look at the top card of your library?"
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "TopOfLibrary",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "gathered0",
+                                "selection": {
+                                    "type": "ChooseUpTo",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "filter": {
+                                    "cardPredicates": [
+                                        {
+                                            "type": "SharesCreatureTypeWith",
+                                            "entity": "Self"
+                                        }
+                                    ]
+                                },
+                                "storeSelected": "selected1",
+                                "storeRemainder": "remainder1",
+                                "prompt": "Reveal it to have each opponent discard a card?",
+                                "selectedLabel": "Reveal",
+                                "remainderLabel": "Keep it hidden",
+                                "showAllCards": true
+                            },
+                            {
+                                "type": "ConditionalOnCollection",
+                                "collection": "selected1",
+                                "ifNotEmpty": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "RevealCollection",
+                                            "from": "selected1"
+                                        },
+                                        {
+                                            "type": "ForEach",
+                                            "space": {
+                                                "type": "IterationSpace.Players",
+                                                "players": "EachOpponent"
+                                            },
+                                            "body": {
+                                                "type": "Composite",
+                                                "effects": [
+                                                    {
+                                                        "type": "GatherCards",
+                                                        "source": {
+                                                            "type": "FromZone",
+                                                            "zone": "Hand"
+                                                        },
+                                                        "storeAs": "hand"
+                                                    },
+                                                    {
+                                                        "type": "SelectFromCollection",
+                                                        "from": "hand",
+                                                        "selection": {
+                                                            "type": "ChooseExactly",
+                                                            "count": {
+                                                                "type": "Fixed",
+                                                                "amount": 1
+                                                            }
+                                                        },
+                                                        "storeSelected": "discarded"
+                                                    },
+                                                    {
+                                                        "type": "MoveCollection",
+                                                        "from": "discarded",
+                                                        "destination": {
+                                                            "type": "ToZone",
+                                                            "zone": "Graveyard"
+                                                        },
+                                                        "moveType": "Discard"
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    }
+                },
+                "descriptionOverride": "Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, each opponent discards a card."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "78",
+        "artist": "Jim Pavelec",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/1/81290ae9-9217-482a-ae1a-be1a0ef47b5d.jpg?1783942789",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "You don't have to reveal the top card of your library, even if it shares a creature type with the creature that has the kinship ability."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "After the kinship ability finishes resolving, the card you looked at remains on top of your library."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If you have multiple creatures with kinship abilities, each triggers and resolves separately. You'll look at the same card for each one, unless you have some method of shuffling your library or moving that card to a different zone."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If the top card of your library is already revealed (due to Magus of the Future, for example), you still have the option to reveal it or not as part of a kinship ability's effect."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Stenchskipper
 {
     "name": "Stenchskipper",
@@ -3121,6 +4354,45 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Stonybrook Banneret
+{
+    "name": "Stonybrook Banneret",
+    "manaCost": "{1}{U}",
+    "typeLine": "Creature — Merfolk Wizard",
+    "oracleText": "Islandwalk (This creature can't be blocked as long as defending player controls an Island.)\nMerfolk spells and Wizard spells you cast cost {1} less to cast.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "ISLANDWALK"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifySpellCost",
+                "target": {
+                    "type": "YouCast",
+                    "filter": "Merfolk|Wizard"
+                },
+                "modification": {
+                    "type": "ReduceGeneric",
+                    "amount": 1
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "51",
+        "artist": "Ralph Horsley",
+        "flavorText": "Made from trout scales and crawfish whiskers, merrows' shimmering banners flash in the water like lightning.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/e/3e3e9c6c-e11a-4771-ae1a-3c13cc97e92e.jpg?1783942795"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -3555,6 +4827,127 @@
     ]
 }
 
+// Wandering Graybeard
+{
+    "name": "Wandering Graybeard",
+    "manaCost": "{3}{W}{W}",
+    "typeLine": "Creature — Giant Wizard",
+    "oracleText": "Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, you gain 4 life.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Wandering Graybeard:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayDecide",
+                        "prompt": "Look at the top card of your library?"
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "TopOfLibrary",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "gathered0",
+                                "selection": {
+                                    "type": "ChooseUpTo",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "filter": {
+                                    "cardPredicates": [
+                                        {
+                                            "type": "SharesCreatureTypeWith",
+                                            "entity": "Self"
+                                        }
+                                    ]
+                                },
+                                "storeSelected": "selected1",
+                                "storeRemainder": "remainder1",
+                                "prompt": "Reveal it to gain 4 life?",
+                                "selectedLabel": "Reveal",
+                                "remainderLabel": "Keep it hidden",
+                                "showAllCards": true
+                            },
+                            {
+                                "type": "ConditionalOnCollection",
+                                "collection": "selected1",
+                                "ifNotEmpty": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "RevealCollection",
+                                            "from": "selected1"
+                                        },
+                                        {
+                                            "type": "GainLife",
+                                            "amount": {
+                                                "type": "Fixed",
+                                                "amount": 4
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    }
+                },
+                "descriptionOverride": "Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, you gain 4 life."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "27",
+        "rarity": "UNCOMMON",
+        "artist": "Nils Hamm",
+        "flavorText": "His tales are as tall as he is, and only a giant's life is long enough to listen to them all.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/a/ea5c82f9-4bc5-4326-92c0-d2aa4b4838a5.jpg?1783942802",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "You don't have to reveal the top card of your library, even if it shares a creature type with the creature that has the kinship ability."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "After the kinship ability finishes resolving, the card you looked at remains on top of your library."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If you have multiple creatures with kinship abilities, each triggers and resolves separately. You'll look at the same card for each one, unless you have some method of shuffling your library or moving that card to a different zone."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If the top card of your library is already revealed (due to Magus of the Future, for example), you still have the option to reveal it or not as part of a kinship ability's effect."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // War-Spike Changeling
 {
     "name": "War-Spike Changeling",
@@ -3596,6 +4989,133 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Waterspout Weavers
+{
+    "name": "Waterspout Weavers",
+    "manaCost": "{3}{U}{U}",
+    "typeLine": "Creature — Merfolk Wizard",
+    "oracleText": "Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, each creature you control gains flying until end of turn.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Waterspout Weavers:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayDecide",
+                        "prompt": "Look at the top card of your library?"
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "TopOfLibrary",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "gathered0",
+                                "selection": {
+                                    "type": "ChooseUpTo",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "filter": {
+                                    "cardPredicates": [
+                                        {
+                                            "type": "SharesCreatureTypeWith",
+                                            "entity": "Self"
+                                        }
+                                    ]
+                                },
+                                "storeSelected": "selected1",
+                                "storeRemainder": "remainder1",
+                                "prompt": "Reveal it to give each creature you control flying until end of turn?",
+                                "selectedLabel": "Reveal",
+                                "remainderLabel": "Keep it hidden",
+                                "showAllCards": true
+                            },
+                            {
+                                "type": "ConditionalOnCollection",
+                                "collection": "selected1",
+                                "ifNotEmpty": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "RevealCollection",
+                                            "from": "selected1"
+                                        },
+                                        {
+                                            "type": "ForEach",
+                                            "space": {
+                                                "type": "IterationSpace.Group",
+                                                "filter": {
+                                                    "baseFilter": "creature ctrl:you"
+                                                }
+                                            },
+                                            "body": {
+                                                "type": "GrantKeyword",
+                                                "keyword": "FLYING",
+                                                "target": "IterationEntity"
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    }
+                },
+                "descriptionOverride": "Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, each creature you control gains flying until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "56",
+        "rarity": "UNCOMMON",
+        "artist": "Eric Fortune",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/d/7db5c04f-fd5e-4e4c-9146-f9e6ef20a159.jpg?1783942795",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "You don't have to reveal the top card of your library, even if it shares a creature type with the creature that has the kinship ability."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "After the kinship ability finishes resolving, the card you looked at remains on top of your library."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If you have multiple creatures with kinship abilities, each triggers and resolves separately. You'll look at the same card for each one, unless you have some method of shuffling your library or moving that card to a different zone."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If the top card of your library is already revealed (due to Magus of the Future, for example), you still have the option to reveal it or not as part of a kinship ability's effect."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -3716,6 +5236,124 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Winnower Patrol
+{
+    "name": "Winnower Patrol",
+    "manaCost": "{2}{G}",
+    "typeLine": "Creature — Elf Warrior",
+    "oracleText": "Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, put a +1/+1 counter on this creature.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Winnower Patrol:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayDecide",
+                        "prompt": "Look at the top card of your library?"
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "TopOfLibrary",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "gathered0",
+                                "selection": {
+                                    "type": "ChooseUpTo",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "filter": {
+                                    "cardPredicates": [
+                                        {
+                                            "type": "SharesCreatureTypeWith",
+                                            "entity": "Self"
+                                        }
+                                    ]
+                                },
+                                "storeSelected": "selected1",
+                                "storeRemainder": "remainder1",
+                                "prompt": "Reveal it to put a +1/+1 counter on Winnower Patrol?",
+                                "selectedLabel": "Reveal",
+                                "remainderLabel": "Keep it hidden",
+                                "showAllCards": true
+                            },
+                            {
+                                "type": "ConditionalOnCollection",
+                                "collection": "selected1",
+                                "ifNotEmpty": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "RevealCollection",
+                                            "from": "selected1"
+                                        },
+                                        {
+                                            "type": "AddCounters",
+                                            "counterType": "PLUS_ONE_PLUS_ONE",
+                                            "count": 1,
+                                            "target": "Self"
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    }
+                },
+                "descriptionOverride": "Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, put a +1/+1 counter on this creature."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "139",
+        "artist": "Eric Fortune",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/4/a47bed84-5a4a-4f16-af6c-789c542ce3a7.jpg?1783942774",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "You don't have to reveal the top card of your library, even if it shares a creature type with the creature that has the kinship ability."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "After the kinship ability finishes resolving, the card you looked at remains on top of your library."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If you have multiple creatures with kinship abilities, each triggers and resolves separately. You'll look at the same card for each one, unless you have some method of shuffling your library or moving that card to a different zone."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If the top card of your library is already revealed (due to Magus of the Future, for example), you still have the option to reveal it or not as part of a kinship ability's effect."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
