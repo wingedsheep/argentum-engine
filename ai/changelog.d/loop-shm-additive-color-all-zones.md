@@ -1,1 +1,1 @@
-- #TBD Painter's Servant and Mycosynth Lattice read as recoloring every zone (RECOLOR) instead of unrecognised statics
+- #5139 Painter's Servant and Mycosynth Lattice read as recoloring every zone (RECOLOR) instead of unrecognised statics
