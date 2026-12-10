@@ -5002,6 +5002,7 @@ Demand Answers
 Demanding Dragon
 Dematerialize
 Dementia Bat
+Demigod of Revenge
 Demilich
 Demogorgon's Clutches
 Demolish
@@ -5142,6 +5143,7 @@ Detention Chariot
 Detention Sphere
 Detention Vortex
 Detonate
+Deus of Calamity
 Devastate
 Devastating Mastery
 Devastating Onslaught
@@ -5239,6 +5241,7 @@ Dimir Locket
 Dimir Machinations
 Dimir Signet
 Dimir Spybug
+Din of the Fireherd
 Dina's Guidance
 Dina, Soul Steeper
 Dingus Egg
@@ -6368,6 +6371,7 @@ Encampment Keeper
 Encase in Ice
 Enchanted Being
 Enchanted Carriage
+Enchanted Evening
 Enchanted River's Grasp
 Enchantment Alteration
 Enchantress's Presence
@@ -7340,6 +7344,7 @@ Firescreamer
 Fireshrieker
 Fireslinger
 Firespitter Whelp
+Firespout
 Firestorm Phoenix
 Firewake Sliver
 Firewild Borderpost
@@ -7722,6 +7727,7 @@ Fractalize
 Fracture
 Fractured Loyalty	intent: GiveControlToTargetPlayerEffect; polarity: Aura>GiveControlToTargetPlayerEffect
 Fractured Sanity
+Fracturing Gust
 Fragmentize
 Frankenstein's Monster
 Frantic Firebolt
@@ -8691,6 +8697,7 @@ God-Pharaoh's Faithful
 God-Pharaoh's Gift
 God-Pharaoh's Statue
 Goddric, Cloaked Reveler
+Godhead of Awe
 Godhunter Octopus
 Godless Shrine
 Godo, Bandit Warlord
@@ -8985,6 +8992,7 @@ Gretchen Titchwillow
 Grey Havens Navigator
 Grid Monitor
 Gridlock
+Grief Tyrant
 Grievous Wound	polarity: Aura>LoseLifeEffect
 Griffin Aerie
 Griffin Dreamfinder
@@ -9212,6 +9220,7 @@ Gutter Skulk
 Gutter Skulker
 Gutterbones
 Guttersnipe
+Guttural Response
 Gutwrencher Oni
 Guul Draz Assassin
 Guul Draz Mucklord
@@ -10309,6 +10318,7 @@ Impractical Joke
 Imprison
 Imprisoned in the Moon
 Improbable Alliance
+Impromptu Raid
 Improvisation Capstone
 Improvised Armor
 Improvised Arsenal
@@ -13015,6 +13025,7 @@ Mercurial Kite
 Mercurial Pretender
 Mercurial Spelldancer
 Mercurial Transformation
+Mercy Killing
 Meren of Clan Nel Toth
 Merfolk Assassin
 Merfolk Branchwalker
@@ -13318,6 +13329,7 @@ Mirrormere Guardian
 Mirrormind Crown
 Mirrorpool
 Mirrorshell Crab
+Mirrorweave
 Mirrorwing Dragon
 Mirrorworks
 Miscalculation
@@ -15478,6 +15490,7 @@ Poison Arrow
 Poison Dart Frog
 Poison the Cup
 Poison the Waters
+Poison the Well
 Poison-Tip Archer
 Poisoner's Apprentice
 Pol Jamaar, Illusionist
@@ -17368,6 +17381,7 @@ Runed Servitor
 Runed Stalactite
 Runeflare Trap
 Runeforge Champion
+Runes of the Deus
 Runescale Stormbrood
 Runesword	timing: GrantStaticAbilityEffect
 Runewing
@@ -19965,6 +19979,7 @@ Steel Sabotage
 Steel Seraph
 Steel Wall
 Steel Wrecking Ball
+Steel of the Godhead
 Steelbane Hydra
 Steelburr Champion
 Steelclad Serpent
