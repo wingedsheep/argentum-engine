@@ -6344,7 +6344,7 @@ Encase in Ice
 Enchanted Being
 Enchanted Carriage
 Enchanted River's Grasp
-Enchantment Alteration	intent: AttachToChosenHostEffect; polarity: AttachToChosenHostEffect
+Enchantment Alteration
 Enchantress's Presence
 Encircling Fissure
 Enclave Cryptologist
@@ -8341,6 +8341,7 @@ Glaive of the Guildpact
 Glamdring
 Glamdring, Foe-hammer
 Glamer Gifter
+Glamer Spinners
 Glamerdye
 Glamermite
 Glamorous Outlaw
@@ -10589,7 +10590,7 @@ Inventor's Apprentice
 Inventor's Axe
 Inventor's Goggles
 Inventors' Fair
-Inventory Management	intent: ForEach>AttachToChosenHostEffect
+Inventory Management
 Invert // Invent	timing: ForEach>SwitchPowerToughnessEffect
 Invert Polarity
 Invert the Skies
@@ -22761,7 +22762,7 @@ Vastwood Surge
 Vastwood Zendikon
 Vat Emergence
 Vat of Rebirth
-Vault 101: Birthday Party	intent: AttachToChosenHostEffect; intent: Pipeline(FromMultipleZones→battlefield)
+Vault 101: Birthday Party	intent: Pipeline(FromMultipleZones→battlefield)
 Vault 112: Sadistic Simulation	intent: PayCountersEffect; intent: Pipeline(TopOfLibrary→exile); intent: PlayFromCollectionWithoutPayingCostEffect
 Vault 11: Voter's Dilemma
 Vault 12: The Necropolis
