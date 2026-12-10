@@ -3142,6 +3142,7 @@ Cauldron Dance
 Cauldron Familiar
 Cauldron Haze
 Cauldron of Essence
+Cauldron of Souls
 Cauldron's Gift
 Caustic Bronco
 Caustic Caterpillar
@@ -3253,6 +3254,7 @@ Chain of Silence	intent: ChainCopyEffect; polarity: ChainCopyEffect
 Chain of Smog	intent: ChainCopyEffect; polarity: ChainCopyEffect
 Chain of Vapor	intent: ChainCopyEffect; polarity: ChainCopyEffect
 Chain to Memory
+Chainbreaker
 Chained Brute
 Chained Throatseeker
 Chained to the Rocks
@@ -6204,6 +6206,7 @@ Ellywick Tumblestrum
 Elrond, Lord of Rivendell	intent: IncrementAbilityResolutionCountEffect
 Elrond, Master of Healing
 Elrond, Moon-Reader
+Elsewhere Flask
 Elspeth Conquers Death
 Elspeth Resplendent
 Elspeth Tirel
@@ -12409,6 +12412,7 @@ Lupine Prototype
 Lupinflower Village
 Lurching Rotbeast
 Lure	polarity: Aura>MustBeBlocked
+Lurebound Scarecrow
 Lurker
 Lurking Arynx
 Lurking Chupacabra
@@ -12469,6 +12473,7 @@ Madame Hydra
 Madame Masque
 Madame Null, Power Broker
 Madame Web, Clairvoyant
+Madblind Mountain
 Madcap Experiment
 Madcap Skills
 Maddening Cacophony
@@ -12642,6 +12647,7 @@ Mana Vault
 Mana Vortex	intent: PayOrSufferEffect
 Manabarbs
 Manaforce Mace
+Manaforge Cinder
 Manaform Hellkite
 Managorger Hydra
 Manakin
@@ -13796,7 +13802,7 @@ Myr Enforcer
 Myr Galvanizer
 Myr Incubator
 Myr Kinsmith
-Myr Mindservant	intent: Pipeline(?→?)
+Myr Mindservant
 Myr Moonvessel
 Myr Propagator
 Myr Prototype
@@ -15714,6 +15720,7 @@ Prismari Command
 Prismari Pledgemage
 Prismari, the Inspiration
 Prismatic Lens
+Prismatic Omen
 Prismatic Undercurrents
 Prismatic Vista
 Prismite
@@ -17247,6 +17254,7 @@ Rosecot Knight
 Rosemane Centaur
 Rosethorn Acolyte
 Rosethorn Halberd
+Rosheen Meanderer
 Rosheen, Roaring Prophet
 Rosie Cotton of South Lane
 Rot Farm Mortipede
@@ -17908,6 +17916,7 @@ Scrap
 Scrap Compactor
 Scrap Trawler
 Scrap Welder
+Scrapbasket
 Scrapdiver Serpent
 Scrapheap Scrounger
 Scrapper Champion
@@ -19322,6 +19331,7 @@ Sootfeather Flock
 Soothing Balm
 Soothing of Sméagol
 Soothsayer Adept
+Sootstoke Kindler
 Sootwalkers
 Soratami Cloudskater
 Soratami Mirror-Guard
@@ -20892,6 +20902,7 @@ Tattered Drake
 Tattered Haunter
 Tattered Mummy
 Tattered Ratter
+Tatterkite
 Tattermunge Duo
 Tattermunge Maniac
 Tattermunge Witch
@@ -21091,7 +21102,7 @@ Teroh's Faithful
 Terra Eternal
 Terra Stomper
 Terra, Magical Adept
-Terraformer	intent: ForEach>SetLandTypeEffect
+Terraformer
 Terrain Elemental
 Terrain Generator
 Terramorph
@@ -21937,6 +21948,7 @@ Torpor Orb
 Torrent Elemental
 Torrent Sculptor
 Torrent of Fire
+Torrent of Souls
 Torrential Gearhulk
 Torsten Von Ursus
 Tortoise Formation
@@ -22366,6 +22378,7 @@ Type-2 Phaser
 Typhoid Rats
 Typhoon
 Tyrannical Pitlord
+Tyrannize
 Tyrant of Discord
 Tyrant of Kher Ridges
 Tyrant of Valakut
@@ -24212,6 +24225,7 @@ Worldfire
 Worldheart Phoenix
 Worldly Counsel
 Worldly Tutor
+Worldpurge
 Worlds Within Worlds
 Worldslayer
 Worldsoul Colossus
@@ -24225,6 +24239,7 @@ Wormwood Treefolk
 Worn Powerstone
 Worst Fears
 Wort, Boggart Auntie
+Wort, the Raidmother
 Worthy Cost
 Worthy Knight
 Wose Pathfinder
