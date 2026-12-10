@@ -2044,6 +2044,7 @@ Blighted Steppe
 Blighted Woodland
 Blightning
 Blightreaper Thallid
+Blightsoil Druid
 Blightspeaker
 Blightsteel Colossus
 Blightstep Pathway
@@ -2789,6 +2790,7 @@ Burnished Hart
 Burnout Bashtronaut
 Burr Grafter
 Burrenton Forge-Tender
+Burrenton Shield-Bearers
 Burrog Banemaker
 Burrog Barrage
 Burrog Befuddler
@@ -3345,6 +3347,7 @@ Change the Equation
 Changeling Berserker	intent: EmitChampionedEventEffect
 Changeling Hero	intent: EmitChampionedEventEffect
 Changeling Outcast
+Changeling Sentinel
 Changeling Titan	intent: EmitChampionedEventEffect
 Changeling Wayfinder
 Channel	intent: GrantPlayerActionEffect
@@ -4545,6 +4548,7 @@ Dai Li Agents
 Dai Li Indoctrination
 Daily Bugle Building
 Daily Bugle Reporters
+Daily Regimen
 Dakkon Blackblade
 Dakmor Bat
 Dakmor Ghoul
@@ -7128,6 +7132,7 @@ Femeref Healer
 Femeref Knight
 Femeref Scouts
 Fen Hauler
+Fencer Clique
 Fencing Ace
 Feral Abomination
 Feral Animist
@@ -7264,6 +7269,7 @@ Final Reward
 Final Showdown
 Final Strike
 Final Vengeance
+Final-Sting Faerie
 Finale of Devastation
 Finale of Eternity
 Finale of Glory
@@ -7644,6 +7650,7 @@ Foresee
 Forest Bear
 Forethought Amulet
 Forever Young
+Forfend
 Forge Anew
 Forge Armor
 Forge Boss
@@ -7973,6 +7980,7 @@ Galvanizing Sawship
 Galvanoth
 Gamble
 Game Trail
+Game-Trail Changeling
 Ganax, Astral Hunter
 Gandalf the Grey
 Gandalf the White
@@ -9662,6 +9670,7 @@ Herd Migration
 Herdchaser Dragon
 Heretic's Punishment
 Herigast, Erupting Nullkite
+Heritage Druid
 Heritage Reclamation
 Hermes, Overseer of Elpis
 Hermit Druid
@@ -10521,6 +10530,7 @@ Inspire Awe
 Inspired Charge
 Inspired Idea
 Inspired Inventor
+Inspired Sprite
 Inspired Tethermage
 Inspired Ultimatum
 Inspiring Bard
@@ -11388,6 +11398,7 @@ Kinjalli's Sunwing
 Kinnan, Bonder Prodigy
 Kinsbaile Aspirant
 Kinsbaile Balloonist
+Kinsbaile Cavalier
 Kinsbaile Skirmisher
 Kinscaer Harpoonist
 Kinscaer Sentry
@@ -13065,6 +13076,7 @@ Merrow Levitator
 Merrow Reejerey
 Merrow Skyswimmer
 Merrow Wavebreakers
+Merrow Witsniper
 Merry Bards
 Merry, Esquire of Rohan
 Merseine	polarity: Aura>ConditionalStaticAbility; polarity: Aura>RemoveCountersEffect
@@ -13566,6 +13578,7 @@ Moon-Circuit Hacker
 Moon-Vigil Adherents
 Moonblade Shinobi
 Moonfolk Puzzlemaker
+Moonglove Changeling
 Moonglove Extract
 Moonglove Extractor
 Moonglove Winnower
@@ -14095,6 +14108,7 @@ Neutralizing Blast
 Neva, Stalked by Nightmares
 Never // Return
 Never Happened
+Nevermaker
 Nevermore
 Neverwinter Dryad
 Nevinyrral's Disk
@@ -14503,6 +14517,7 @@ Odric, Lunarch Marshal
 Odric, Master Tactician
 Odunos River Trawler
 Of One Mind
+Offalsnout
 Offender at Large
 Offer Immortality
 Offering to Asha
@@ -15647,6 +15662,7 @@ Price of Fame
 Price of Freedom
 Price of Loyalty
 Prickleboar
+Prickly Boggart
 Prickly Marmoset
 Prickly Pair
 Pride Guardian
@@ -16442,6 +16458,7 @@ Razorverge Thicket
 Razzle-Dazzler
 Reach Through Mists
 Reach for the Sky
+Reach of Branches
 Reach of Shadows
 Reach the Horizon
 Read the Bones
@@ -16857,6 +16874,7 @@ Returned Phalanx
 Returned Reveler
 Rev, Tithe Extractor
 Revealing Wind
+Reveillark
 Revel Ruiner
 Revel in Riches
 Revel of the Fallen God
@@ -16923,6 +16941,7 @@ Rhox Pikemaster
 Rhox Pummeler
 Rhox War Monk
 Rhuk, Hexgold Nabber
+Rhys the Exiled
 Rhys the Redeemed
 Rhys, the Evermore
 Rhystic Study
@@ -17513,6 +17532,7 @@ Sage of the Fang
 Sage of the Inward Eye
 Sage of the Skies
 Sage of the Unknowable
+Sage's Dousing
 Sage's Knowledge
 Sage's Nouliths
 Sage's Reverie
@@ -17796,6 +17816,7 @@ Scampering Surveyor
 Scapeshift
 Scar
 Scarab Feast
+Scarblade Elite
 Scarblade Scout
 Scarblade's Malice
 Scarecrone
@@ -18135,6 +18156,7 @@ Seer's Lantern
 Seer's Sundial
 Seer's Vision
 Seething Landscape
+Seething Pathblazer
 Seething Song
 Segmented Krotiq
 Segovian Angel
@@ -18417,6 +18439,7 @@ Shapesharer
 Shapeshifter	intent: ChooseNumberForSourceEffect
 Sharae of Numbing Depths
 Shard Convergence
+Shard Volley
 Shard of Broken Glass
 Sharding Sphinx
 Shardless Agent
@@ -18536,6 +18559,7 @@ Shimmerwing Chimera
 Shinechaser
 Shineshadow Snarl
 Shinestriker
+Shinewend
 Shining Aerosaur
 Shining Armor
 Shinka, the Bloodsoaked Keep
@@ -20005,6 +20029,7 @@ Steeple Creeper
 Steeple Roc
 Steer Clear
 Stegron the Dinosaur Man	timing: AddCreatureTypeEffect
+Stenchskipper
 Stenn, Paranoid Partisan
 Stensia Banquet
 Stensia Bloodhall
@@ -20054,6 +20079,7 @@ Stinging Lionfish
 Stinging Shot
 Stinging Study
 Stinging Vitriol
+Stingmoggie
 Stinkdrinker Daredevil
 Stinkweed Imp
 Stir Up Trouble
@@ -20133,6 +20159,7 @@ Stony Silence
 Stony Strength
 Stony-Voiced Goblins
 Stonybrook Angler
+Stonybrook Schoolmaster
 Stop Cold
 Storied Veteran
 Storm Caller
@@ -20218,6 +20245,7 @@ Streaking Oilgorger
 Stream Hopper
 Stream of Acid
 Stream of Life
+Stream of Unconsciousness
 Streambed Aquitects	intent: SetLandTypeEffect
 Street Riot
 Street Spasm
@@ -23143,6 +23171,7 @@ Violent Impact
 Violent Outburst
 Violent Ultimatum
 Violent Urge
+Violet Pall
 Viper's Kiss
 Viral Drake
 Viral Spawning
@@ -23546,6 +23575,7 @@ War Screecher
 War Squeak
 War of the Last Alliance
 War-Name Aspirant
+War-Spike Changeling
 War-Torch Goblin
 War-Trained Slasher
 War-Wing Siren
