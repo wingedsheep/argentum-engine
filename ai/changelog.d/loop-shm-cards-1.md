@@ -1,0 +1,1 @@
+- #5145 Reads Woeleecher-style "remove a counter from target … If you do" gates by the counter (own -1/-1 creature), and Prison Term-style re-attach of a crippling Aura as neutralizing the new host

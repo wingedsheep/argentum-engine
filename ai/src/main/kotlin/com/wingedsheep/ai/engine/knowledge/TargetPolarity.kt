@@ -1250,8 +1250,20 @@ object TargetPolarityAnalyzer {
             // controller-chosen branch shape above.
             leaf is ModalEffect && sharesAbilityTargets(leaf) -> leaf.modes.flatMap { targetLeaves(it.effect) }
             leaf !is com.wingedsheep.sdk.scripting.effects.GatedEffect || leaf.decisionMaker != null -> listOf(leaf)
-            else -> listOfNotNull(leaf.then, leaf.otherwise).flatMap(::targetLeaves)
+            else -> gateCounterRemovals(leaf) + listOfNotNull(leaf.then, leaf.otherwise).flatMap(::targetLeaves)
         }
+    }
+
+    /**
+     * "Remove a -1/-1 counter from target creature. If you do, you gain 2 life" (Woeleecher): the
+     * gate's action is aimed at a chosen target, so it is what the ability does to that target —
+     * not a price paid with our own things, which is why [EffectWalker.payoffLeaves] leaves a gate's
+     * action out. Only counter removals are opened: they read by the counter ([classify]), and
+     * nothing else in the action names the slot.
+     */
+    private fun gateCounterRemovals(gated: com.wingedsheep.sdk.scripting.effects.GatedEffect): List<Effect> {
+        val action = (gated.gate as? com.wingedsheep.sdk.scripting.effects.Gate.DoAction)?.action ?: return emptyList()
+        return EffectWalker.leaves(action).filter { it is RemoveCountersEffect || it is RemoveAllCountersOfTypeEffect }
     }
 
     /**

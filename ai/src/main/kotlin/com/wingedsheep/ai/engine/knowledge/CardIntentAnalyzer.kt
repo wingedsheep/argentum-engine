@@ -349,6 +349,12 @@ object CardIntentAnalyzer {
             // on the defending player — see [LandTypeAttackEnabler].
             if (leaf is AddSubtypeEffect && LandTypeAttackEnabler.of(source, leaf)) tags += IntentTag.EVASION_GRANT
             if (leaf is AttachEquipmentEffect && stealsItsHost(source, effect)) tags += IntentTag.REMOVAL
+            // "Whenever a creature an opponent controls enters, you may attach Prison Term to that
+            // creature": moving an Aura that cripples its host ([TargetPolarityAnalyzer.cursesHost])
+            // onto another creature locks that creature down, as the Aura's own cast does.
+            if (leaf is AttachEquipmentEffect && source?.isAura == true &&
+                TargetPolarityAnalyzer.cursesHost(source.script.staticAbilities)
+            ) tags += IntentTag.NEUTRALIZE
             // "{T}: This creature deals 1 damage to itself" beside "whenever this creature is dealt
             // damage, it deals that much damage to the chosen player" (Stuffy Doll): the self-damage
             // is how the card fires its own trigger, so it is for whatever that trigger is for.
