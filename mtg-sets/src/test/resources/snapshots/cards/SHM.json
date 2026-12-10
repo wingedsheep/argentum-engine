@@ -1422,6 +1422,50 @@
     ]
 }
 
+// Crabapple Cohort
+{
+    "name": "Crabapple Cohort",
+    "manaCost": "{4}{G}",
+    "typeLine": "Creature — Treefolk Warrior",
+    "oracleText": "This creature gets +1/+1 as long as you control another green creature.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 1,
+                    "toughnessBonus": 1,
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Battlefield",
+                    "filter": "creature green",
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "109",
+        "artist": "Richard Whitters",
+        "flavorText": "Seven wives made seven pies from seven apples, each plucked from its branches. Now bare and bitter, it comes to exact its price: one apple, one bone.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/c/8c17b102-a25d-4fff-8718-3bdd53092552.jpg?1783942745"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Crimson Wisps
 {
     "name": "Crimson Wisps",
@@ -1776,6 +1820,61 @@
                 "text": "You put the -1/-1 counter on Devoted Druid as a cost to activate its ability, not when it resolves. If paying the cost causes Devoted Druid to have 0 toughness, it's put into your graveyard before you can untap it and before you can even pay the cost again."
             }
         ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Dramatic Entrance
+{
+    "name": "Dramatic Entrance",
+    "manaCost": "{3}{G}{G}",
+    "typeLine": "Instant",
+    "oracleText": "You may put a green creature card from your hand onto the battlefield.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Hand",
+                        "filter": "creature green"
+                    },
+                    "storeAs": "put_candidates"
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "put_candidates",
+                    "selection": {
+                        "type": "ChooseUpTo",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "storeSelected": "putting",
+                    "prompt": "Put a green creature card onto the battlefield?"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "putting",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Battlefield"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "111",
+        "rarity": "RARE",
+        "artist": "Mike Dringenberg",
+        "flavorText": "Some things aren't worth waiting for.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/5/4562a300-8777-4a47-8650-8a2bc2678def.jpg?1783942744"
     },
     "colorIdentityOverride": [
         "GREEN"
@@ -2822,6 +2921,90 @@
     }
 }
 
+// Gloomwidow's Feast
+{
+    "name": "Gloomwidow's Feast",
+    "manaCost": "{3}{G}",
+    "typeLine": "Instant",
+    "oracleText": "Destroy target creature with flying. If that creature was blue or black, create a 1/2 green Spider creature token with reach. (It can block creatures with flying.)",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "StoreNumber",
+                    "name": "number0",
+                    "amount": {
+                        "type": "Conditional",
+                        "condition": {
+                            "type": "EntityMatches",
+                            "entity": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "filter": "creature blue|black"
+                        },
+                        "ifTrue": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "ifFalse": {
+                            "type": "Fixed",
+                            "amount": 0
+                        }
+                    }
+                },
+                {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                {
+                    "type": "CreateToken",
+                    "count": {
+                        "type": "VariableReference",
+                        "variableName": "number0"
+                    },
+                    "power": 1,
+                    "toughness": 2,
+                    "colors": [
+                        "GREEN"
+                    ],
+                    "creatureTypes": [
+                        "Spider"
+                    ],
+                    "keywords": [
+                        "REACH"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/7/d/7df0de51-8d05-475a-832e-de8a0f60849e.jpg?1783942699"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature kw:flying"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "118",
+        "artist": "Thomas M. Baxa",
+        "flavorText": "Each night, gloomwidows cull fresh prey for their ravenous hatchlings.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/9/59b989b4-692c-4ccb-a290-0ff00abacba9.jpg?1783942743"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Gnarled Effigy
 {
     "name": "Gnarled Effigy",
@@ -3623,6 +3806,88 @@
     }
 }
 
+// Isleback Spawn
+{
+    "name": "Isleback Spawn",
+    "manaCost": "{5}{U}{U}",
+    "typeLine": "Creature — Kraken",
+    "oracleText": "Shroud (This creature can't be the target of spells or abilities.)\nThis creature gets +4/+8 as long as a library has twenty or fewer cards in it.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 8
+    },
+    "keywords": [
+        "SHROUD"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 4,
+                    "toughnessBonus": 8,
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "GreatestAmongPlayers",
+                        "inner": {
+                            "type": "Conditional",
+                            "condition": {
+                                "type": "Compare",
+                                "left": {
+                                    "type": "AggregateZone",
+                                    "player": "You",
+                                    "zone": "Library"
+                                },
+                                "operator": "LTE",
+                                "right": {
+                                    "type": "Fixed",
+                                    "amount": 20
+                                }
+                            },
+                            "ifTrue": {
+                                "type": "Fixed",
+                                "amount": 1
+                            },
+                            "ifFalse": {
+                                "type": "Fixed",
+                                "amount": 0
+                            }
+                        }
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "40",
+        "rarity": "RARE",
+        "artist": "Mark Tedin",
+        "flavorText": "The more deadly the lake monster, the shorter the tale.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/7/e769b1b2-c2a9-4db1-bf1f-01863aa2cd0b.jpg?1783942760",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "It doesn't matter which library has twenty or fewer cards in it, and you don't have to specify a library. If multiple libraries have twenty or fewer cards in them, Isleback Spawn will still get its bonus only once."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Juvenile Gloomwidow
 {
     "name": "Juvenile Gloomwidow",
@@ -3643,6 +3908,57 @@
         "flavorText": "Gloomwidow venom is particularly virulent during the spider's first years, when it does most of its hunting near the forest floor.",
         "imageUri": "https://cards.scryfall.io/normal/front/d/7/d7f323d5-f26c-46e9-9d6a-be5c254fe8b6.jpg?1783942742"
     }
+}
+
+// Kinscaer Harpoonist
+{
+    "name": "Kinscaer Harpoonist",
+    "manaCost": "{3}{U}",
+    "typeLine": "Creature — Kithkin Soldier",
+    "oracleText": "Flying\nWhenever this creature attacks, you may have target creature lose flying until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Kinscaer Harpoonist:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "RemoveKeyword",
+                        "keyword": "FLYING",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "41",
+        "artist": "Thomas M. Baxa",
+        "flavorText": "The suspicious kithkin of Kinscaer patrol the skies, their eyes attuned to the shapes of outsiders.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/3/13cfde34-f76b-47ab-b83e-1c188d61a613.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
 }
 
 // Kitchen Finks
@@ -3781,6 +4097,101 @@
         "artist": "Christopher Moeller",
         "flavorText": "The nova glyph is a potent symbol. A shield embossed with it can resist the force of even the most determined giant.",
         "imageUri": "https://cards.scryfall.io/normal/front/7/e/7e5102a7-2147-4e22-b683-c08b4a725617.jpg?1783942768"
+    }
+}
+
+// Knacksaw Clique
+{
+    "name": "Knacksaw Clique",
+    "manaCost": "{3}{U}",
+    "typeLine": "Creature — Faerie Rogue",
+    "oracleText": "Flying\n{1}{U}, {Q}: Target opponent exiles the top card of their library. Until end of turn, you may play that card. ({Q} is the untap symbol.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Knacksaw Clique:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}{U}"
+                            }
+                        },
+                        "CostUntap"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            }
+                        },
+                        {
+                            "type": "GrantMayPlayFromExile",
+                            "from": "gathered0"
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetOpponent",
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{1}{U}, {Q}: Target opponent exiles the top card of their library. Until end of turn, you may play that card."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "42",
+        "rarity": "RARE",
+        "artist": "Steven Belledin",
+        "flavorText": "Most of the Knacksaw clique's skills were hewn from the minds of others.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/2/22353590-f248-460e-a1a5-0b7431a4c82d.jpg?1783942760",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "The exiled card is played using the normal timing rules for its card type, as well as any other applicable restrictions such as \"Cast [this card] only during combat.\" For example, you can't play the card during an opponent's turn unless it's an instant or has flash. Similarly, if the exiled card is a land, you can't play it if you've already played a land that turn. If it's a nonland card, you'll have to pay its mana cost. The only thing that's different is you're playing it from the Exile zone."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "If you don't play the exiled card that turn, it remains exiled but you can't play it."
+            }
+        ]
     }
 }
 
@@ -3927,6 +4338,87 @@
         "artist": "Dave Dorman",
         "flavorText": "Witches tempted by the power of flame gathered to study in the ruins of Spinerock Knoll.",
         "imageUri": "https://cards.scryfall.io/normal/front/8/1/8157aade-9dfc-402d-8e1f-468bf2bccb9c.jpg"
+    }
+}
+
+// Leech Bonder
+{
+    "name": "Leech Bonder",
+    "manaCost": "{2}{U}",
+    "typeLine": "Creature — Merfolk Soldier",
+    "oracleText": "This creature enters with two -1/-1 counters on it.\n{U}, {Q}: Move a counter from target creature onto a second target creature. ({Q} is the untap symbol.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Leech Bonder:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{U}"
+                            }
+                        },
+                        "CostUntap"
+                    ]
+                },
+                "effect": {
+                    "type": "MoveChosenCountersToTarget",
+                    "source": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    },
+                    "maxTotal": 1,
+                    "minTotal": 1
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    },
+                    {
+                        "type": "TargetOther",
+                        "baseRequirement": {
+                            "type": "TargetObject",
+                            "filter": {
+                                "baseFilter": "creature"
+                            }
+                        },
+                        "id": "t1",
+                        "excludeSource": false
+                    }
+                ],
+                "descriptionOverride": "{U}, {Q}: Move a counter from target creature onto a second target creature."
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithCounters",
+                "counterType": "MINUS_ONE_MINUS_ONE",
+                "count": 2,
+                "selfOnly": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "43",
+        "rarity": "UNCOMMON",
+        "artist": "E. M. Gist",
+        "flavorText": "Some don't know his face, but his pets are a dead giveaway.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/8/a86562c6-91bd-4866-a2a9-0062ffdf07ce.jpg?1783942760"
     }
 }
 
@@ -4117,6 +4609,51 @@
         "artist": "Daren Bader",
         "imageUri": "https://cards.scryfall.io/normal/front/f/a/fae1cc40-12c0-4300-b6fa-7af32167a158.jpg"
     }
+}
+
+// Mana Reflection
+{
+    "name": "Mana Reflection",
+    "manaCost": "{4}{G}{G}",
+    "typeLine": "Enchantment",
+    "oracleText": "If you tap a permanent for mana, it produces twice as much of that mana instead.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "MultiplyManaOnSourceTap",
+                "sourceFilter": "permanent ctrl:you",
+                "multiplier": 2
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "122",
+        "rarity": "RARE",
+        "artist": "Terese Nielsen & Ron Spencer",
+        "flavorText": "Despite its darkness, Shadowmoor doesn't want for growth. Legions of creeping things thrive in the shade.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/f/1fcf02eb-2aaa-4c22-a3b3-f57019664118.jpg?1783942742",
+        "rulings": [
+            {
+                "date": "2020-08-07",
+                "text": "You're \"tapping a permanent for mana\" only if you're activating a mana ability of that permanent that includes the {T} symbol in its cost. A mana ability produces mana as part of its effect."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "If an ability triggers \"whenever you tap\" something for mana and produces mana, that triggered mana ability won't be affected by Mana Reflection."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "Mana Reflection doesn't produce any mana itself. Rather, it causes permanents you tap for mana to produce more mana. If the mana ability of that permanent puts any restrictions or riders on the mana it produces, that will apply to all the mana it produces this way."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "The effects of multiple Mana Reflections are cumulative. For example, if you have two Mana Reflections on the battlefield, you'll get four times the original amount and type of mana. If you have three, you'll get eight times the mana, and so on."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
 }
 
 // Manamorphose
@@ -5684,6 +6221,71 @@
     ]
 }
 
+// Prismwake Merrow
+{
+    "name": "Prismwake Merrow",
+    "manaCost": "{2}{U}",
+    "typeLine": "Creature — Merfolk Wizard",
+    "oracleText": "Flash\nWhen this creature enters, target permanent becomes the color or colors of your choice until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLASH"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Prismwake Merrow:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "ChooseColorThen",
+                    "then": {
+                        "type": "ChangeColorToChosen",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "prompt": "Choose one or more colors",
+                    "maxColors": 5
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "permanent"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "46",
+        "artist": "Wayne England",
+        "flavorText": "\"Seeing is believing\" is a fact the merrows ruthlessly exploit in their dealings with the other residents of Shadowmoor.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/d/4d7ac836-07c9-469d-9ed0-4a0aab457e31.jpg?1783942759",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "An effect that changes a permanent's colors overwrites all its old colors unless it specifically says \"in addition to its other colors.\""
+            },
+            {
+                "date": "2008-05-01",
+                "text": "You can choose any single color or any combination of more than one color. You can't choose colorless."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "This ability won't make an artifact stop being an artifact. It'll just be a colorful artifact."
+            }
+        ]
+    }
+}
+
 // Prison Term
 {
     "name": "Prison Term",
@@ -5817,6 +6419,95 @@
     ]
 }
 
+// Puca's Mischief
+{
+    "name": "Puca's Mischief",
+    "manaCost": "{3}{U}",
+    "typeLine": "Enchantment",
+    "oracleText": "At the beginning of your upkeep, you may exchange control of target nonland permanent you control and target nonland permanent an opponent controls with equal or lesser mana value.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Puca's Mischief:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "ExchangeControl",
+                        "target1": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "target2": {
+                            "type": "BoundVariable",
+                            "name": "t1"
+                        }
+                    },
+                    "descriptionOverride": "You may exchange control of the two targeted nonland permanents."
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "nonland permanent ctrl:you"
+                    },
+                    "id": "t0"
+                },
+                "additionalTargetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsNonland",
+                                    "IsPermanent",
+                                    {
+                                        "type": "ManaValueAtMostEntity",
+                                        "reference": {
+                                            "type": "BoundVariable",
+                                            "name": "t0"
+                                        }
+                                    }
+                                ],
+                                "controllerPredicate": "ControlledByOpponent"
+                            }
+                        },
+                        "id": "t1"
+                    }
+                ],
+                "descriptionOverride": "You may exchange control of the two targeted nonland permanents."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "47",
+        "rarity": "RARE",
+        "artist": "Scott Altmann",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/3/8380bd90-35f2-4936-995b-af6427f61752.jpg?1783942759",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "You choose two targets such that as a set, all of the targeting conditions are met. That means, for example, that if you control a nonland permanent whose mana value is lower than any of your opponents' nonland permanents, you can't choose it as a target. (If you did, you'd be unable to choose a second target.)"
+            },
+            {
+                "date": "2008-05-01",
+                "text": "Even if you don't plan on exchanging control of any permanents, if you can choose two legal targets when the ability triggers, you must do so. If you can't, then you don't choose any targets."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "If either one of the targets becomes illegal (because it leaves the battlefield or for any other reason) by the time the ability resolves, the exchange won't happen. If both targets become illegal, the ability doesn't resolve."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Puncture Bolt
 {
     "name": "Puncture Bolt",
@@ -5865,6 +6556,101 @@
         "flavorText": "Cinder pyromancers measure their success by counting their enemies' smoking holes.",
         "imageUri": "https://cards.scryfall.io/normal/front/c/b/cb5a0bc1-ab01-4381-8f54-7381a2213cdf.jpg"
     }
+}
+
+// Put Away
+{
+    "name": "Put Away",
+    "manaCost": "{2}{U}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Counter target spell. You may shuffle up to one target card from your graveyard into your library.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                "Counter",
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "EntityMatches",
+                            "entity": {
+                                "type": "BoundVariable",
+                                "name": "t1"
+                            },
+                            "filter": {
+                                "statePredicates": [
+                                    {
+                                        "type": "InZone",
+                                        "zone": "Graveyard"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.MayDecide",
+                            "prompt": "Shuffle the targeted card from your graveyard into your library?"
+                        },
+                        "then": {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t1"
+                            },
+                            "destination": "Library",
+                            "placement": "Shuffled"
+                        }
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {},
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            },
+            {
+                "type": "TargetObject",
+                "optional": true,
+                "filter": {
+                    "baseFilter": "own:you",
+                    "zone": "Graveyard"
+                },
+                "id": "t1"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "48",
+        "artist": "Matt Cavotta",
+        "flavorText": "Kithkin spellbottlers spend half their time preserving old memories and the other half punishing the new.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/1/c17dff9e-23f7-4b12-95e7-aa1c00ab3d18.jpg?1783942759",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "If you choose to target a card in your graveyard, Put Away will have two targets. If either one of the targets becomes illegal, Put Away will continue to resolve and affect the other target."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "If the targeted spell can't be countered, that spell will remain on the stack. Put Away will continue to resolve. If you targeted a card in your graveyard, you still get to shuffle it into your library."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "You must choose all the targets at the time you cast Put Away. You can't use it to counter your own spell and then shuffle that card into your library because at the time you choose targets, the spell isn't in your graveyard yet."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
 }
 
 // Pyre Charger
@@ -6964,6 +7750,73 @@
     }
 }
 
+// Sinking Feeling
+{
+    "name": "Sinking Feeling",
+    "manaCost": "{2}{U}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature doesn't untap during its controller's untap step.\nEnchanted creature has \"{1}, Put a -1/-1 counter on this creature: Untap this creature.\"",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "DOESNT_UNTAP"
+            },
+            {
+                "type": "GrantActivatedAbility",
+                "ability": {
+                    "id": "Sinking Feeling:1",
+                    "cost": {
+                        "type": "CostComposite",
+                        "costs": [
+                            {
+                                "type": "CostAtomWrapper",
+                                "atom": {
+                                    "type": "AtomMana",
+                                    "cost": "{1}"
+                                }
+                            },
+                            {
+                                "type": "CostAtomWrapper",
+                                "atom": {
+                                    "type": "AtomPutCountersOnSelf",
+                                    "counterType": "MINUS_ONE_MINUS_ONE"
+                                }
+                            }
+                        ]
+                    },
+                    "effect": {
+                        "type": "TapUntap",
+                        "target": "Self",
+                        "tap": false
+                    },
+                    "descriptionOverride": "{1}, Put a -1/-1 counter on this creature: Untap this creature."
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "51",
+        "artist": "Ron Brown",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/a/1aac9a8a-7594-4270-a8b6-57b4f8f2a390.jpg?1783942759",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "Sinking Feeling grants the untap ability to the creature it's enchanting. Only the creature's controller can activate that ability, not Sinking Feeling's controller."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Smash to Smithereens
 {
     "name": "Smash to Smithereens",
@@ -7239,6 +8092,46 @@
         "flavorText": "\"The dead have it easy. They suffer no more. If breaking their rest helps the living, so be it.\"\n—Olka, mistmeadow witch",
         "imageUri": "https://cards.scryfall.io/normal/front/5/e/5e26bd0c-5ec7-4653-8e63-747157c20af1.jpg?1783942765"
     }
+}
+
+// Spell Syphon
+{
+    "name": "Spell Syphon",
+    "manaCost": "{1}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Counter target spell unless its controller pays {1} for each blue permanent you control.",
+    "script": {
+        "spellEffect": {
+            "type": "Counter",
+            "condition": {
+                "type": "CounterCondition.UnlessPaysDynamic",
+                "amount": {
+                    "type": "AggregateBattlefield",
+                    "player": "You",
+                    "filter": "permanent blue"
+                }
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {},
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "52",
+        "artist": "John Avon",
+        "flavorText": "Warrik Brutehexer felt betrayed that his aura favored the depths of the Wanderbrine River over its rightful place, hovering around him.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/8/b883113c-e52b-4633-b4a4-016093327b6a.jpg?1783942758"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
 }
 
 // Spiteful Visions
@@ -7794,6 +8687,49 @@
     }
 }
 
+// Thought Reflection
+{
+    "name": "Thought Reflection",
+    "manaCost": "{4}{U}{U}{U}",
+    "typeLine": "Enchantment",
+    "oracleText": "If you would draw a card, draw two cards instead.",
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "ReplaceDrawWith",
+                "replacementEffect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 2
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "53",
+        "rarity": "RARE",
+        "artist": "Terese Nielsen & Ron Spencer",
+        "flavorText": "Knowledge fills the mind of a fool and opens the mind of the sage.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/3/c3090b11-3df3-40bc-bd3c-27218c2e19e2.jpg?1783942758",
+        "rulings": [
+            {
+                "date": "2020-08-07",
+                "text": "If a spell or ability causes you to draw multiple cards, Thought Reflection's effect doubles each card draw. For example, if you cast Harmonize (\"Draw three cards\"), you'll draw six cards."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "The effects of multiple Thought Reflections are cumulative. For example, if you have two Thought Reflections on the battlefield, you'll draw four times the original number of cards. If you have three, you'll draw eight times the number of cards, and so on."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "If two or more replacement effects would apply to a card-drawing event, the player who's drawing the card chooses what order to apply them."
+            }
+        ]
+    }
+}
+
 // Thoughtweft Gambit
 {
     "name": "Thoughtweft Gambit",
@@ -8238,6 +9174,40 @@
         "flavorText": "The wings are held in place by wicker rods. The rods are held in place by pure faith.",
         "imageUri": "https://cards.scryfall.io/normal/front/5/c/5c7774fd-3460-46e3-9c9c-7aa70f2ff6d8.jpg?1783942708"
     }
+}
+
+// Whimwader
+{
+    "name": "Whimwader",
+    "manaCost": "{4}{U}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "This creature can't attack unless defending player controls a blue permanent.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 4
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "CantAttackUnless",
+                "condition": {
+                    "type": "Exists",
+                    "player": "DefendingPlayer",
+                    "zone": "Battlefield",
+                    "filter": "permanent blue"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "54",
+        "artist": "Jeff Easley",
+        "flavorText": "\"Thought? Deceit? Progress? Now you're just making it hungry.\"\n—Abral, kithkin alchemist",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/1/b10e1d8b-edae-4b5e-b897-2c0a307e650c.jpg?1783942757"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
 }
 
 // Wicker Warcrawler
