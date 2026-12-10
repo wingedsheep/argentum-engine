@@ -1960,7 +1960,7 @@ Families:
 - `GrantCantLoseGameFromLife` — Grants the controller "you don't lose the game for having 0 or less life" — the *narrow* sibling of GrantCantLoseGame.
 - `GrantCantWinGame(affected: Player)` — "affected can't win the game", relative to the holder's controller.
 - `GrantCardType(cardType: String, filter: GroupFilter, includeControlledSpells: Boolean, includeOwnedCardsOutsideBattlefield: Boolean)` — Adds a card type (e.g., "CREATURE") to the target permanent, in addition to its other types.
-- `GrantChosenColor(filter: GroupFilter)` — Adds the chosen color (resolved from the source's `CastChoicesComponent`) to the target.
+- `GrantChosenColor(filter: GroupFilter, offBattlefield: Player?)` — Adds the chosen color (resolved from the source's `CastChoicesComponent`) to the target.
 - `GrantChosenSubtype(filter: GroupFilter, includeControlledSpells: Boolean, includeOwnedCardsOutsideBattlefield: Boolean)` — Grants the creature type chosen as the source entered (resolved from the source's `CastChoicesComponent`) to a group, in addition to their other types.
 - `GrantColor(color: Color, filter: GroupFilter)` — Adds a color to the target permanent.
 - `GrantCyclingToCardsInHand(filter: GameObjectFilter, cost: ManaCost)` — Grants cycling (CR 702.29) to cards in the granter's controller's hand that match filter.

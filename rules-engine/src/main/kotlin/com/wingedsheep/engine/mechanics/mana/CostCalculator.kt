@@ -1953,7 +1953,8 @@ class CostCalculator(
         for (rule in projected.offBattlefieldColorRules) {
             if (casterId !in rule.players) continue
             if (!matchesCardDefinition(cardDef, rule.eligibility, rule.sourceId, state, projected)) continue
-            colors = rule.colors.mapNotNullTo(linkedSetOf()) { name -> Color.entries.firstOrNull { it.name == name } }
+            colors = rule.applyTo(colors.mapTo(linkedSetOf()) { it.name })
+                .mapNotNullTo(linkedSetOf()) { name -> Color.entries.firstOrNull { it.name == name } }
         }
         return colors
     }

@@ -341,14 +341,31 @@ data class SetColors(
  *
  * @property filter What this ability applies to (typically AttachedCreature for auras;
  *   for enchant-land auras use `GroupFilter.attachedCreature()` — it resolves to whatever
- *   permanent the aura is attached to via `AttachedToComponent`).
+ *   permanent the aura is attached to via `AttachedToComponent`). It is the battlefield half.
+ * @property offBattlefield Extends the grant past the battlefield, exactly as [SetColors]'
+ *   `offBattlefield` does: to the spells that player set controls and the cards they own in every
+ *   other zone, read relative to this permanent's controller — `null` (the default) is
+ *   battlefield-only, [Player.Each] is Painter's Servant's "All cards that aren't on the
+ *   battlefield, spells, and permanents are the chosen color in addition to their other colors".
+ *   [filter]'s card predicates qualify the off-battlefield objects reached. It shares the
+ *   off-battlefield color overlay with [SetColors], folded in layer order, so a later Mycosynth
+ *   Lattice still makes everything colorless.
  */
 @SerialName("GrantChosenColor")
 @Serializable
 data class GrantChosenColor(
-    val filter: GroupFilter = GroupFilter.attachedCreature()
+    val filter: GroupFilter = GroupFilter.attachedCreature(),
+    val offBattlefield: Player? = null
 ) : StaticAbility {
-    override val description: String = "is the chosen color"
+    init {
+        require(offBattlefield == null || offBattlefield == Player.You || offBattlefield == Player.Each || offBattlefield == Player.EachOpponent) {
+            "GrantChosenColor.offBattlefield must be null, You, Each or EachOpponent, was $offBattlefield"
+        }
+    }
+
+    override val description: String =
+        if (offBattlefield == null) "is the chosen color"
+        else "${filter.description} are the chosen color in addition to their other colors"
 }
 
 /**

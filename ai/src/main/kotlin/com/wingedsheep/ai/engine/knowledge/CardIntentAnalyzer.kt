@@ -5450,6 +5450,14 @@ object CardIntentAnalyzer {
         // "Has all activated abilities of …" cards in graveyards, exile or on top of the library
         // (Necrotic Ooze, Skill Borrower, Myr Welder): abilities borrowed from cards off the board.
         is com.wingedsheep.sdk.scripting.HasAllActivatedAbilitiesOfCards -> setOf(IntentTag.BORROWED_ABILITIES)
+        // "All cards that aren't on the battlefield, spells, and permanents are [the chosen color /
+        // colorless]" (Painter's Servant, Mycosynth Lattice): a recolor reaching past the
+        // battlefield. The battlefield-only forms (an aura's "enchanted land is the chosen color")
+        // are read elsewhere.
+        is com.wingedsheep.sdk.scripting.GrantChosenColor ->
+            if (static.offBattlefield != null) setOf(IntentTag.RECOLOR) else emptySet()
+        is com.wingedsheep.sdk.scripting.SetColors ->
+            if (static.offBattlefield != null) setOf(IntentTag.RECOLOR) else emptySet()
         // "You may cast creature spells from the top of your library" (Garruk's Horde, Elven Chorus),
         // "…play lands and cast spells from the top of your library" (Future Sight, Courser of
         // Kruphix's lands): every card played off the top is one we never had to draw — a standing

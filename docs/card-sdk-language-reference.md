@@ -12083,6 +12083,15 @@ staticAbility {
   — so a Medallion stops discounting a spell Lattice made colorless.
   **Mycosynth Lattice** — "All cards that aren't on the battlefield, spells, and permanents are colorless" →
   `SetColors(emptySet(), GroupFilter(GameObjectFilter.Any), offBattlefield = Player.Each)`.
+- `GrantChosenColor(filter = GroupFilter.attachedCreature(), offBattlefield = null)` — Layer 5 "is the chosen color
+  in addition to its other colors": adds the color the source chose as it entered (its `CastChoicesComponent`, so pair
+  it with `EntersWithChoice(ChoiceType.COLOR)`) to what `filter` matches; no chosen color adds nothing. Shimmerwilds
+  Growth's "Enchanted land is the chosen color" is the default filter. `offBattlefield` is `SetColors`'s reach, unchanged
+  (spells that player controls and cards they own in every other zone, card predicates of `filter` qualifying), but the
+  overlay rule it becomes is *additive*: off-battlefield rules fold in layer order, so a later Lattice still sets
+  everything colorless and a later Painter's Servant adds its color back on top.
+  **Painter's Servant** — "All cards that aren't on the battlefield, spells, and permanents are the chosen color in
+  addition to their other colors" → `GrantChosenColor(GroupFilter(GameObjectFilter.Any), offBattlefield = Player.Each)` (`Any`, not `AllPermanents`, so instants and sorceries off the battlefield are reached too).
   **Self-color CDA** — a printed, unconditional `SetColors(colors, GroupFilter.source())` (no `offBattlefield`) is the
   card's own characteristic-defining ability (CR 604.3a): `CardDefinition.selfDefinedColors` folds it into
   `CardDefinition.colors` and color identity, so the card has those colors in hand, library, graveyard, on the stack and
