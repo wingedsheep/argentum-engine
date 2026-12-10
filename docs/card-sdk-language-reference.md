@@ -1183,6 +1183,7 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
   the beginning of the next end step (not exiled — unlike warp, dash has no later recast).
 - `keywordAbility(KeywordAbility.blitz("{2}{R}"))` — blitz (CR 702.152); see **Blitz** below.
 - `keywordAbility(KeywordAbility.surge("{1}{R}"))` — surge (CR 702.117); see **Surge** below.
+- `keywordAbility(KeywordAbility.prowl("{2}{U}"))` — prowl (CR 702.76); see **Prowl** below.
 - `keywordAbility(KeywordAbility.awaken(4, "{5}{B}{B}"))` — awaken (CR 702.113); see `Awaken(count, cost)` under keyword abilities.
 - `conditionalFlash` — flash while condition holds (may read the announced X — Silver Scrutiny).
 - `cantBeCountered` — spell is uncounterable.
@@ -18015,6 +18016,7 @@ answer it and would silently return `false`.
 - `WasKicked` — cast with kicker / multikicker / offspring (i.e. an `OptionalAdditionalCost` with `branchesEffect = true` whose extra cost was paid). FlashKicker payments are intentionally invisible to this condition.
 - `Conditions.WasKickedWithFirstKicker` / `Conditions.WasKickedWithSecondKicker` — "if it was kicked with its [A] / [B] kicker" on a card with two kicker costs (CR 702.33f). Facades over `CastChoiceMade(ChoiceSlot.FIRST_KICKER)` / `CastChoiceMade(ChoiceSlot.SECOND_KICKER)`; paying only the other kicker leaves it false even though the spell is kicked. Readable from a self-cast trigger, the spell's own effect, and the resulting permanent (see Kicker [A] and/or [B] under `OptionalAdditionalCost`).
 - `Conditions.WasForetold` — "if this spell was foretold" (CR 702.143c): the spell was a foretold card in exile before it was cast, even if it was cast for a cost other than its foretell cost. Facade over `CastChoiceMade(ChoiceSlot.FORETOLD)`, which the engine stamps as the spell is cast; readable from the spell's own effect and from the resulting permanent (Poison the Cup, Starnheim Unleashed).
+- `Conditions.ProwlCostWasPaid` — "if its prowl cost was paid" / "if this spell's prowl cost was paid" (CR 702.76a): the spell was cast for its `KeywordAbility.Prowl` cost. Facade over `CastChoiceMade(ChoiceSlot.PROWL_CAST)`; the resolving spell answers from the alternative cost it was cast for and the engine stamps the slot on the permanent it becomes — Morsel Theft's draw (`Effects.If`), Latchkey Faerie's enters trigger (`interveningIf`).
 - `Conditions.SurgeCostWasPaid` — "if its surge cost was paid" / "if this spell's surge cost was paid" (CR 702.117a): the spell was cast for its `KeywordAbility.Surge` cost. Facade over `CastChoiceMade(ChoiceSlot.SURGE_CAST)`; the resolving spell answers from the alternative cost it was cast for (a copy keeps it, CR 707.10) and the engine stamps the slot on the permanent it becomes — Crush of Tentacles' Octopus, Reckless Bushwhacker's enters trigger (`interveningIf`).
 - `Conditions.SelfZoneCostWasPaid` — "if you do" after "You may cast this card from your graveyard by paying {W}{U}{B}{R}{G} rather than paying its mana cost": the spell was cast through the card's own priced `MayCastSelfFromZones(alternativeManaCost = …)` permission (CR 118.9). False for a hand cast and for a graveyard cast through any other permission (Muldrotha, a graveyard-cast grant). Facade over `CastChoiceMade(ChoiceSlot.SELF_ZONE_COST_PAID)`; the resolving spell answers from the `SELF_ZONE` alternative cost it was cast for and the engine stamps the slot on the permanent it becomes — Worldheart Phoenix's `EntersWithCounters(PLUS_ONE_PLUS_ONE, 2, selfOnly = true, condition = Conditions.SelfZoneCostWasPaid)`.
 - `Conditions.MadnessCostWasPaid` — "if this spell's madness cost was paid" (CR 702.35): the spell was cast from exile by its madness trigger for its madness cost. Facade over `CastChoiceMade(ChoiceSlot.MADNESS_CAST)`, which the engine stamps as the spell is cast; readable from the spell's own effect and from the resulting permanent (From Under the Floorboards, Welcome to the Fold).
@@ -23044,6 +23046,16 @@ Card authors rarely reference these directly; they are created/updated by the ma
   riders read `Conditions.SurgeCostWasPaid` (Crush of Tentacles, Reckless Bushwhacker, Tyrant of
   Valakut). Offered from the hand only — an engine limit, not CR 702.117a's (the rule names no zone):
   like dash, the zone-cast permissions (exile, library top) don't offer keyword alternative costs.
+- **Prowl** — `keywordAbility(KeywordAbility.prowl("{2}{U}"))`; hand alt-cost (CR 702.76a) offered
+  as its own `CastWithProwl` action (`AlternativeCostType.PROWL`) only once a player was dealt combat
+  damage this turn by a source the caster controlled that had any of the spell's creature types. The
+  engine records each such source's creature types, projected as they were when it dealt the damage
+  (a changeling counts as every type; a source that later died still counts), on its controller's
+  `ProwlDamageTypesThisTurnComponent`, cleared at end of turn. The spell's types are its printed
+  creature subtypes (a Kindred Rogue sorcery is a Rogue spell), plus every creature type for a
+  changeling card. Normal timing; the linked riders read `Conditions.ProwlCostWasPaid` (Latchkey
+  Faerie's enters trigger, Morsel Theft's draw). Offered from the hand only — an engine limit, not
+  CR 702.76a's (the rule names no zone), the same as surge.
 - **Dash** — `dash = "{1}{R}"`; hand-only alt-cost (CR 702.109). Mirrors warp's cast-window and
   timestamp-guarded delayed-trigger shape, but simpler: no graveyard variant, no recast-from-exile
   permission. The cast is tracked with a `DashedComponent` marker (not a floating continuous

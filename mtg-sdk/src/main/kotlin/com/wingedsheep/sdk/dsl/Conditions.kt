@@ -1228,6 +1228,19 @@ object Conditions {
         CastChoiceMadeCondition(com.wingedsheep.sdk.scripting.ChoiceSlot.SURGE_CAST)
 
     /**
+     * "If its prowl cost was paid" / "If this spell's prowl cost was paid" (CR 702.76, Morningtide)
+     * — the spell was cast for its [Prowl][com.wingedsheep.sdk.scripting.KeywordAbility.Prowl] cost
+     * rather than its mana cost. False for any other cast of the same card.
+     *
+     * A facade over the durable choice-slot read ([com.wingedsheep.sdk.scripting.ChoiceSlot.PROWL_CAST]),
+     * stamped by the engine as the spell is cast: read from the spell while it resolves (Morsel
+     * Theft's draw) and from the permanent a permanent spell becomes (Latchkey Faerie's enters
+     * trigger).
+     */
+    val ProwlCostWasPaid: ConditionInterface =
+        CastChoiceMadeCondition(com.wingedsheep.sdk.scripting.ChoiceSlot.PROWL_CAST)
+
+    /**
      * "If you do" after "You may cast this card from your graveyard by paying {W}{U}{B}{R}{G} rather
      * than paying its mana cost" — the spell was cast through the card's own priced cast-from-zone
      * permission ([com.wingedsheep.sdk.scripting.MayCastSelfFromZones.alternativeManaCost], CR 118.9).

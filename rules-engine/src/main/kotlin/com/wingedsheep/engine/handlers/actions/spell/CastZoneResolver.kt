@@ -38,7 +38,9 @@ import com.wingedsheep.engine.state.permissions.activeMayPlayFor
 import com.wingedsheep.engine.state.permissions.hasMayPlayFor
 import com.wingedsheep.engine.state.permissions.mayPlayEntersTappedRiders
 import com.wingedsheep.engine.state.components.player.MayCastCreaturesFromGraveyardWithForageComponent
+import com.wingedsheep.engine.state.components.player.ProwlDamageTypesThisTurnComponent
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
@@ -842,6 +844,41 @@ class CastZoneResolver(
         if (cardDef.keywordAbilities.none { it is KeywordAbility.Surge }) return false
         if (cardId !in state.getZone(ZoneKey(playerId, Zone.HAND))) return false
         return surgeEnabled(state, playerId)
+    }
+
+    /**
+     * Check if a card can be cast for its prowl cost (CR 702.76a): it has a printed Prowl, it is in
+     * its caster's hand, and a player was dealt combat damage this turn by a source that, at the
+     * time it dealt that damage, was under the caster's control and had any of the spell's creature
+     * types. The source's types were recorded as they were when it dealt the damage
+     * ([ProwlDamageTypesThisTurnComponent]), so a source that has since died or changed types still
+     * counts as it was. The spell's types are its own printed ones, plus every creature type for a
+     * changeling card (changeling works in every zone). Hand-only, like [hasSurgePermission].
+     */
+    fun hasProwlPermission(
+        state: GameState,
+        playerId: EntityId,
+        cardId: EntityId
+    ): Boolean {
+        val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: return false
+        val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId) ?: return false
+        if (cardDef.keywordAbilities.none { it is KeywordAbility.Prowl }) return false
+        if (cardId !in state.getZone(ZoneKey(playerId, Zone.HAND))) return false
+        return prowlEnabled(state, playerId, cardId, cardComponent)
+    }
+
+    /**
+     * CR 702.76a's gate: a recorded combat-damage source of [playerId]'s shares a creature type with
+     * the card — its printed types, every type for changeling, and any cross-zone "is every creature
+     * type" grant (Maskwood Nexus) the card has in hand.
+     */
+    fun prowlEnabled(state: GameState, playerId: EntityId, cardId: EntityId, cardComponent: CardComponent): Boolean {
+        val dealt = state.getEntity(playerId)?.get<ProwlDamageTypesThisTurnComponent>()?.creatureTypes
+        if (dealt.isNullOrEmpty()) return false
+        val spellTypes = (com.wingedsheep.engine.mechanics.mana.paymentSubtypesOf(cardComponent) +
+            state.projectedState.crossZoneGrantedSubtypes(state, cardId))
+            .filter { CardType.CREATURE in Subtype.correlatedCardTypes(it) }
+        return spellTypes.any { type -> dealt.any { it.equals(type, ignoreCase = true) } }
     }
 
     /** CR 702.117a's "you or one of your teammates has cast another spell this turn". */

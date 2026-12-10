@@ -1412,6 +1412,7 @@ Families:
 - `KeywordAbility.Plot(cost: ManaCost)` — Plot (CR 718, Outlaws of Thunder Junction).
 - `KeywordAbility.Protection(scope: ProtectionScope)` — Protection from a quality.
 - `KeywordAbility.Prototype(cost: ManaCost, power: Int, toughness: Int)` — Prototype cost — power/toughness (CR 702.160, 718).
+- `KeywordAbility.Prowl(cost: ManaCost)` — Prowl with a mana cost (CR 702.76, Morningtide).
 - `KeywordAbility.Simple(keyword: Keyword)` — Simple keyword with no parameters.
 - `KeywordAbility.Sneak(cost: ManaCost)` — Sneak cost (CR 702.190, Teenage Mutant Ninja Turtles).
 - `KeywordAbility.Splice(cost: ManaCost, onto: Subtype)` — Splice onto onto cost (CR 702.47, Champions of Kamigawa).

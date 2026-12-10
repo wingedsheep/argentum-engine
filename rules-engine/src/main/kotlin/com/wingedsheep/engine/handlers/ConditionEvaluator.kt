@@ -216,6 +216,7 @@ internal fun compareAmounts(left: Int, operator: ComparisonOperator, right: Int)
 private val ALTERNATIVE_COST_SLOTS: Map<ChoiceSlot, AlternativeCostType> = mapOf(
     ChoiceSlot.SELF_ALTERNATIVE_COST_PAID to AlternativeCostType.SELF_ALTERNATIVE,
     ChoiceSlot.SURGE_CAST to AlternativeCostType.SURGE,
+    ChoiceSlot.PROWL_CAST to AlternativeCostType.PROWL,
     ChoiceSlot.SELF_ZONE_COST_PAID to AlternativeCostType.SELF_ZONE,
 )
 

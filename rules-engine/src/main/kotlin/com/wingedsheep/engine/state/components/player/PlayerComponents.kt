@@ -2169,6 +2169,17 @@ data class LandsPlayedThisTurnComponent(
 data class RedNoncombatDamageDealtThisTurnComponent(val amount: Int = 0) : Component
 
 /**
+ * The creature types of every source this player controlled that dealt combat damage to a player
+ * *this turn*, each read as the source was at the moment it dealt that damage (projected, so a
+ * changeling or a type-changing effect counts). Recorded on the source's controller by
+ * `CombatDamageManager` and cleared at end of turn by `CleanupPhaseManager`. Backs prowl's
+ * legality gate (CR 702.76a): "a player was dealt combat damage this turn by a source that, at the
+ * time it dealt that damage, was under your control and had any of this spell's creature types".
+ */
+@Serializable
+data class ProwlDamageTypesThisTurnComponent(val creatureTypes: Set<String> = emptySet()) : Component
+
+/**
  * One damage source, identified as the *object* it was when it dealt the damage.
  *
  * [incarnation] is the source's battlefield-entry timestamp, or 0 for a source that wasn't on the

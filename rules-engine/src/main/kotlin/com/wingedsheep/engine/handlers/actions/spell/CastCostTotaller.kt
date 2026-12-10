@@ -604,6 +604,13 @@ internal class CastCostTotaller(
                 ?.takeIf { zoneResolver.hasSurgePermission(state, playerId, cardId) }
                 ?.let { priced(it.cost) }
         },
+        // Prowl (CR 702.76a — hand, once a source you controlled that shared a creature type with
+        // the spell dealt combat damage to a player this turn).
+        AlternativeCostType.PROWL to {
+            cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Prowl>().firstOrNull()
+                ?.takeIf { zoneResolver.hasProwlPermission(state, playerId, cardId) }
+                ?.let { priced(it.cost) }
+        },
         // Blitz (CR 702.152a — hand, or a graveyard cast permission restricted to blitz). The bundled
         // non-mana half (Tenacious Underdog's "Pay 2 life") is paid with the additional costs.
         AlternativeCostType.BLITZ to {

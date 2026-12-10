@@ -463,6 +463,14 @@ internal class PermanentEntry(
                 com.wingedsheep.engine.state.components.battlefield.ChoiceValue.Flag
             )
         }
+        // Prowl (CR 702.76a): the same durable mark for Conditions.ProwlCostWasPaid (Latchkey
+        // Faerie's "when this creature enters, if its prowl cost was paid").
+        if (spellComponent.alternativeCost == com.wingedsheep.engine.core.AlternativeCostType.PROWL) {
+            bag = bag.withChoice(
+                com.wingedsheep.sdk.scripting.ChoiceSlot.PROWL_CAST,
+                com.wingedsheep.engine.state.components.battlefield.ChoiceValue.Flag
+            )
+        }
         // A card's own priced cast-from-zone permission (Worldheart Phoenix's "by paying
         // {W}{U}{B}{R}{G} rather than paying its mana cost"): durably mark the permanent so
         // Conditions.SelfZoneCostWasPaid reads it for the permanent's whole life.

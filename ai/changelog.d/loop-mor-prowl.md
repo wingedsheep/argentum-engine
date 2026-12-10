@@ -1,0 +1,1 @@
+- #5157 The AI casts prowl spells (Morningtide) for their cheaper prowl cost once a Rogue or other matching creature of its has dealt combat damage this turn

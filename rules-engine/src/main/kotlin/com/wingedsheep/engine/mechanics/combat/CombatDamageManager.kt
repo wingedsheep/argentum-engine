@@ -1025,6 +1025,7 @@ internal class CombatDamageManager(
         }
         // Combat damage counts toward "sources you controlled dealt damage this turn" too.
         newState = DamageUtils.trackDamageSourceForController(newState, sourceId)
+        newState = trackProwlDamageTypes(newState, sourceId, effectiveAmount, sourceProjected)
         // "Since your last turn" (Marchesa, Resolute Monarch) outlives this turn's marker.
         newState = newState.copy(
             playersDealtCombatDamageSinceTheirLastTurn = newState.playersDealtCombatDamageSinceTheirLastTurn + targetId
@@ -1054,6 +1055,33 @@ internal class CombatDamageManager(
             sourceProjected.getController(sourceId), events, predicateEvaluator)
 
         return newState
+    }
+
+    /**
+     * Prowl (CR 702.76a): record the creature types [sourceId] had as it dealt combat damage to a
+     * player on its controller, so a later prowl spell sharing any of them may be cast for its
+     * prowl cost. Read from the projection before the step's damage, the same one every other
+     * source characteristic comes from, so the source's types are those "at the time it dealt
+     * that damage" even if it dies to the same step's damage.
+     */
+    private fun trackProwlDamageTypes(
+        state: GameState,
+        sourceId: EntityId,
+        amount: Int,
+        sourceProjected: ProjectedState
+    ): GameState {
+        if (amount <= 0) return state
+        val controllerId = sourceProjected.getController(sourceId) ?: return state
+        val types = sourceProjected.getSubtypes(sourceId)
+            .filterTo(mutableSetOf()) { com.wingedsheep.sdk.core.CardType.CREATURE in com.wingedsheep.sdk.core.Subtype.correlatedCardTypes(it) }
+        if (types.isEmpty()) return state
+        val prior = state.getEntity(controllerId)
+            ?.get<com.wingedsheep.engine.state.components.player.ProwlDamageTypesThisTurnComponent>()
+            ?.creatureTypes ?: emptySet()
+        if (prior.containsAll(types)) return state
+        return state.updateEntity(controllerId) { container ->
+            container.with(com.wingedsheep.engine.state.components.player.ProwlDamageTypesThisTurnComponent(prior + types))
+        }
     }
 
     private fun removeCountersForDamage(
