@@ -1,1 +1,1 @@
-- #<pr> The AI reads "target spell can't be countered" (Vexing Shusher) as protection for its own spells, and spends it only when a counterspell is aimed at that spell
+- #5144 The AI reads "target spell can't be countered" (Vexing Shusher) as protection for its own spells, and spends it only when a counterspell is aimed at that spell
