@@ -28,6 +28,11 @@ import kotlinx.serialization.Serializable
  * @property subjectId what the replacement acted on: the permanent or player the damage would have
  *   been dealt to ("that creature"), or the card exiled instead of countered ("that card")
  * @property amount how much damage this application prevented; 0 where nothing is counted
+ * @property damageSourceId the source of the damage a prevention rider prevented ("the source" /
+ *   "that source" in its rest), read by [com.wingedsheep.sdk.scripting.targets.EffectTarget.ControllerOfDamageSource]
+ *   and [com.wingedsheep.sdk.scripting.targets.EffectTarget.DamageSource]; null elsewhere
+ * @property damageSourceControllerId that source's controller when the damage was prevented — its
+ *   last-known controller if it has since left (CR 608.2h)
  * @property countersRemoved how many counters this application removed
  *   ([com.wingedsheep.sdk.scripting.PreventDamageByRemovingCounter.onRemoved]); 0 elsewhere
  * @property replacesLifeReduction this rider is a [com.wingedsheep.sdk.scripting.ReplaceLifeReductionToZero]
@@ -61,6 +66,8 @@ data class PendingReplacementRider(
     val amount: Int = 0,
     /** The damage that reached a prevention rider's prevention, before it prevented any (null = [amount]). */
     val wouldBeAmount: Int? = null,
+    val damageSourceId: EntityId? = null,
+    val damageSourceControllerId: EntityId? = null,
     val countersRemoved: Int = 0,
     val replacesLifeReduction: Boolean = false,
     val replacesGameLoss: Boolean = false,
@@ -141,6 +148,8 @@ object ReplacementRiders {
                 triggeringEntityId = rider.subjectId,
                 damageAmount = rider.amount,
                 wouldBeDamageAmount = rider.wouldBeAmount,
+                damageSourceId = rider.damageSourceId,
+                damageSourceControllerId = rider.damageSourceControllerId,
                 counterCount = rider.countersRemoved.takeIf { it > 0 }
             ),
             pipeline = PipelineState(

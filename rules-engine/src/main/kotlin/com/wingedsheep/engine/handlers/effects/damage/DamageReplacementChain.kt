@@ -480,7 +480,8 @@ object DamageReplacementChain {
                         out += Candidate(key, "$hostName — prevent $prevented damage", host,
                             commute = if (effect.amount == null && !effect.half && effect.allBut == null && effect.onPrevented == null) "prevent-all" else null) {
                             val next = if (effect.onPrevented == null || prevented == 0 && !disabled) state else state.copy(pendingReplacementRiders = state.pendingReplacementRiders +
-                                PendingReplacementRider(effect.onPrevented!!, host, controller, d.targetId, amount = prevented, wouldBeAmount = d.amount))
+                                PendingReplacementRider(effect.onPrevented!!, host, controller, d.targetId, amount = prevented, wouldBeAmount = d.amount,
+                                    damageSourceId = d.sourceId, damageSourceControllerId = sourceController(state, d)))
                             Step(next, listOf(d.copy(amount = d.amount - prevented)))
                         }
                     }
@@ -603,6 +604,7 @@ object DamageReplacementChain {
                     if (onPrevented != null) out += Candidate(key, "$hostName — damage can't be prevented", floating.sourceId) {
                         Step(state.copy(pendingReplacementRiders = state.pendingReplacementRiders +
                             PendingReplacementRider(onPrevented, floating.sourceId ?: floating.controllerId, floating.controllerId, d.targetId, amount = 0, wouldBeAmount = d.amount,
+                                damageSourceId = d.sourceId, damageSourceControllerId = sourceController(state, d),
                                 targets = riderTargets, namedTargets = riderNamedTargets, boundObjects = riderBound)),
                             listOf(d))
                     }
@@ -615,6 +617,7 @@ object DamageReplacementChain {
                     // per application, with what that application prevented.
                     val next = if (onPrevented == null || d.amount <= 0) base else base.copy(pendingReplacementRiders = base.pendingReplacementRiders +
                         PendingReplacementRider(onPrevented, floating.sourceId ?: floating.controllerId, floating.controllerId, d.targetId, amount = d.amount,
+                            damageSourceId = d.sourceId, damageSourceControllerId = sourceController(state, d),
                             targets = riderTargets, namedTargets = riderNamedTargets, boundObjects = riderBound))
                     Step(next, emptyList(), gains = if (gainTo == null) emptyMap() else mapOf(gainTo to d.amount))
                 }
@@ -785,6 +788,14 @@ object DamageReplacementChain {
      * the riders not yet drained, i.e. the settling action, so two separate damage instructions of one
      * spell to the shielded creature also make one reaction of their total.
      */
+    /**
+     * The controller of the prevented damage's source as the damage is prevented — "the source's
+     * controller" in a prevention's rest (Swans of Bryn Argoll), kept on the rider so it still names
+     * that player if the source has left by the time the rest runs (CR 608.2h).
+     */
+    private fun sourceController(state: GameState, d: Instance): EntityId? =
+        d.sourceId?.let { com.wingedsheep.engine.handlers.effects.TargetResolutionUtils.controllerOf(state, it) }
+
     private fun queuePreventedReaction(
         state: GameState,
         floating: ActiveFloatingEffect,
