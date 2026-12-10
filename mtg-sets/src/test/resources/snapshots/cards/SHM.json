@@ -4265,6 +4265,64 @@
     }
 }
 
+// Painter's Servant
+{
+    "name": "Painter's Servant",
+    "manaCost": "{2}",
+    "typeLine": "Artifact Creature — Scarecrow",
+    "oracleText": "As this creature enters, choose a color.\nAll cards that aren't on the battlefield, spells, and permanents are the chosen color in addition to their other colors.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 3
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantChosenColor",
+                "filter": {
+                    "baseFilter": {}
+                },
+                "offBattlefield": "Each"
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithChoice",
+                "choiceType": "COLOR"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "257",
+        "rarity": "RARE",
+        "artist": "Mike Dringenberg",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/e/be407a81-b25a-4e5d-845e-be0cc0d18db8.jpg?1783942710",
+        "rulings": [
+            {
+                "date": "2026-09-01",
+                "text": "This ability affects every card in every game zone, all tokens on the battlefield, and all spell copies on the stack, regardless of who controls or owns them."
+            },
+            {
+                "date": "2026-09-01",
+                "text": "This ability doesn't overwrite any previous colors. Rather, it adds another color."
+            },
+            {
+                "date": "2026-09-01",
+                "text": "The effects of multiple Painter's Servants are cumulative."
+            },
+            {
+                "date": "2026-09-01",
+                "text": "While Painter's Servant is on the battlefield, an effect that changes an object's colors will overwrite Painter's Servant's effect. For example, casting Cerulean Wisps on a creature will turn it blue, regardless of the color chosen for Painter's Servant."
+            },
+            {
+                "date": "2026-09-01",
+                "text": "If something affected by Painter's Servant is normally colorless, it will simply be the new color. It won't be both the new color and colorless."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
+}
+
 // Pale Wayfarer
 {
     "name": "Pale Wayfarer",

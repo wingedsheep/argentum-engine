@@ -161,9 +161,10 @@ data class ProjectedValues(
 )
 
 /**
- * One off-battlefield color-setting reach (a `SetColors` static's `offBattlefield`): objects whose
- * controller (a spell) or owner (a card outside the battlefield) is in [players] and that
- * [eligible] accepts have exactly [colors].
+ * One off-battlefield color reach (a `SetColors` or `GrantChosenColor` static's `offBattlefield`):
+ * objects whose controller (a spell) or owner (a card outside the battlefield) is in [players] and
+ * that [eligible] accepts have exactly [colors] — or, when [additive], [colors] in addition to the
+ * ones they already have (Painter's Servant).
  */
 class OffBattlefieldColorRule(
     val players: Set<EntityId>,
@@ -172,8 +173,13 @@ class OffBattlefieldColorRule(
     val sourceId: EntityId,
     /** Which objects the rule reaches, for callers that only hold a card definition. */
     val eligibility: GameObjectFilter,
-    val eligible: (EntityId) -> Boolean
-)
+    val eligible: (EntityId) -> Boolean,
+    /** "In addition to its other colors": add [colors] rather than set them. */
+    val additive: Boolean = false
+) {
+    /** The colors an object reached by this rule has, given the [current] ones before it applies. */
+    fun applyTo(current: Set<String>): Set<String> = if (additive) current + colors else colors
+}
 
 /**
  * The full projected game state.
@@ -239,7 +245,9 @@ class ProjectedState(
         }
         var result: Set<String>? = null
         for (rule in offBattlefieldColorRules) {
-            if (player in rule.players && rule.eligible(entityId)) result = rule.colors
+            if (player in rule.players && rule.eligible(entityId)) {
+                result = rule.applyTo(result ?: card.colors.mapTo(linkedSetOf()) { it.name })
+            }
         }
         return result
     }
@@ -255,7 +263,8 @@ class ProjectedState(
         for (rule in offBattlefieldColorRules) {
             if (casterId !in rule.players) continue
             val reaches = rule.eligibility.cardPredicates.isEmpty() || (entityId != null && rule.eligible(entityId))
-            if (reaches) result = rule.colors.mapNotNullTo(linkedSetOf()) { name -> Color.entries.firstOrNull { it.name == name } }
+            if (reaches) result = rule.applyTo(result.mapTo(linkedSetOf()) { it.name })
+                .mapNotNullTo(linkedSetOf()) { name -> Color.entries.firstOrNull { it.name == name } }
         }
         return result
     }

@@ -2,6 +2,7 @@ package com.wingedsheep.engine.mechanics.layers
 
 import com.wingedsheep.engine.mechanics.targeting.TypeQualityProtection
 import com.wingedsheep.engine.handlers.ConditionEvaluator
+import com.wingedsheep.engine.state.components.battlefield.chosenColor
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.state.GameState
@@ -720,12 +721,17 @@ class StateProjector {
         projectedValues: Map<EntityId, MutableProjectedValues>,
         finalValues: Map<EntityId, ProjectedValues>
     ): List<OffBattlefieldColorRule> {
-        val grants = sortedEffects.filter { (it.modification as? Modification.ChangeColor)?.offBattlefield != null }
+        val grants = sortedEffects.filter { it.offBattlefieldColorReach() != null }
         if (grants.isEmpty()) return emptyList()
         val eligibilityProjection by lazy { ProjectedState(state, finalValues) }
         return grants.mapNotNull { effect ->
-            val mod = effect.modification as Modification.ChangeColor
-            val reach = mod.offBattlefield ?: return@mapNotNull null
+            val reach = effect.offBattlefieldColorReach() ?: return@mapNotNull null
+            val additive = effect.modification is Modification.AddChosenColor
+            val colors = when (val mod = effect.modification) {
+                is Modification.ChangeColor -> mod.colors
+                // The chosen color is the source's; without one (no choice made) nothing is added.
+                else -> setOf(state.getEntity(effect.sourceId)?.chosenColor()?.name ?: return@mapNotNull null)
+            }
             val controllerId = projectedValues[effect.sourceId]?.controllerId ?: return@mapNotNull null
             val players = when (reach.players) {
                 com.wingedsheep.sdk.scripting.references.Player.Each -> state.turnOrder.toSet()
@@ -736,11 +742,18 @@ class StateProjector {
             }
             val context = com.wingedsheep.engine.handlers.PredicateContext(controllerId = controllerId, sourceId = effect.sourceId)
             val unrestricted = reach.eligibility.cardPredicates.isEmpty()
-            OffBattlefieldColorRule(players, mod.colors, effect.sourceId, reach.eligibility) { id ->
+            OffBattlefieldColorRule(players, colors, effect.sourceId, reach.eligibility, eligible = { id ->
                 unrestricted || predicateEvaluator.matches(state, eligibilityProjection, id, reach.eligibility, context)
-            }
+            }, additive = additive)
         }
     }
+
+    private fun ContinuousEffect.offBattlefieldColorReach(): Modification.OffBattlefieldReach? =
+        when (val mod = modification) {
+            is Modification.ChangeColor -> mod.offBattlefield
+            is Modification.AddChosenColor -> mod.offBattlefield
+            else -> null
+        }
 
     /**
      * The off-battlefield half of cross-zone card-type grants (Encroaching Mycosynth: "The same is

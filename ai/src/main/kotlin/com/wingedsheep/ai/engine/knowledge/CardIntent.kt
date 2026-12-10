@@ -793,6 +793,17 @@ enum class IntentTag {
      * not recognised". Often nothing in Limited, now and then a strong engine: a little under a pump.
      */
     BORROWED_ABILITIES,
+
+    /**
+     * Recolors objects beyond the battlefield — Painter's Servant's "All cards that aren't on the
+     * battlefield, spells, and permanents are the chosen color in addition to their other colors",
+     * Mycosynth Lattice's "… are colorless" (a [com.wingedsheep.sdk.scripting.GrantChosenColor] or
+     * [com.wingedsheep.sdk.scripting.SetColors] with an off-battlefield reach). It moves nothing and
+     * its payoff is the color checks it switches on or off (protection, color hosers, "spells of
+     * the chosen color"), which no board simulation sees, so without the tag the static read as
+     * "abilities not recognised". On its own it does next to nothing in Limited.
+     */
+    RECOLOR,
 }
 
 /** When a card's payoff happens — the axis the hold policy reasons about. */

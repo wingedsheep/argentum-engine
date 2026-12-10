@@ -557,10 +557,13 @@ sealed interface Modification {
     /**
      * Adds the chosen color (resolved dynamically from source's CastChoicesComponent).
      * Used for Shimmerwilds Growth: "Enchanted land is the chosen color."
-     * If the source has no chosen color, no modification is applied.
+     * If the source has no chosen color, no modification is applied. [offBattlefield] carries a
+     * `GrantChosenColor` static's reach past the battlefield (Painter's Servant); as with
+     * [ChangeColor] it isn't read by [EffectApplicator] — [StateProjector] resolves it into the
+     * off-battlefield color overlay, as an additive rule.
      */
     @Serializable
-    data object AddChosenColor : Modification {
+    data class AddChosenColor(val offBattlefield: OffBattlefieldReach? = null) : Modification {
         override val layer get() = Layer.COLOR
     }
 

@@ -1137,6 +1137,9 @@ object LimitedCardRater {
         // Abilities borrowed from graveyards or the library top: often nothing in a Limited deck,
         // now and then a repeatable engine — a little under a pump.
         IntentTag.BORROWED_ABILITIES to 0.2,
+        // Recoloring every card and spell: it switches color checks on or off, which in a Limited
+        // deck almost never matters on its own — about what information is worth.
+        IntentTag.RECOLOR to 0.05,
         IntentTag.CARD_SELECTION to 0.15,
         IntentTag.LIFEGAIN to 0.1,
     )

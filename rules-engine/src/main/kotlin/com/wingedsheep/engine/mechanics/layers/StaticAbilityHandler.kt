@@ -1255,7 +1255,16 @@ class StaticAbilityHandler(
             }
             is GrantChosenColor -> {
                 ContinuousEffectData(
-                    modification = Modification.AddChosenColor,
+                    modification = Modification.AddChosenColor(
+                        ability.offBattlefield?.let { players ->
+                            Modification.OffBattlefieldReach(
+                                players = players,
+                                eligibility = com.wingedsheep.sdk.scripting.GameObjectFilter(
+                                    cardPredicates = ability.filter.baseFilter.cardPredicates
+                                )
+                            )
+                        }
+                    ),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
             }
