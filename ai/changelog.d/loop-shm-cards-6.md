@@ -1,3 +1,3 @@
-- #TBD The AI reads a draw sized by a target player's per-turn tally (Dream Salvage) as measuring that player, so it weighs which opponent to name instead of leaving the target unread
-- #TBD The AI reads moving all counters onto a creature as a pump, and as removal when the source is a chosen target too (Fate Transfer, The Ozolith)
-- #TBD The AI reads looking at its library top and exiling the picked card as card selection (Puresight Merrow), cashing it like a scry activation
+- #5150 The AI reads a draw sized by a target player's per-turn tally (Dream Salvage) as measuring that player, so it weighs which opponent to name instead of leaving the target unread
+- #5150 The AI reads moving all counters onto a creature as a pump, and as removal when the source is a chosen target too (Fate Transfer, The Ozolith)
+- #5150 The AI reads looking at its library top and exiling the picked card as card selection (Puresight Merrow), cashing it like a scry activation
