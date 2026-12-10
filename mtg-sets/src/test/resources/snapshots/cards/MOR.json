@@ -3291,7 +3291,8 @@
                     "creatureTypes": [
                         "Goblin",
                         "Rogue"
-                    ]
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/f/4/f44d5271-5d10-46b2-9ba2-5788d99de2e6.jpg?1783942839"
                 },
                 "descriptionOverride": "{3}{B}, Sacrifice a Goblin: Create two 1/1 black Goblin Rogue creature tokens."
             }

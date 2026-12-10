@@ -35,7 +35,8 @@ val WeirdingShaman = card("Weirding Shaman") {
             toughness = 1,
             colors = setOf(Color.BLACK),
             creatureTypes = setOf("Goblin", "Rogue"),
-            count = 2
+            count = 2,
+            imageUri = "https://cards.scryfall.io/normal/front/f/4/f44d5271-5d10-46b2-9ba2-5788d99de2e6.jpg?1783942839"
         )
         description = "{3}{B}, Sacrifice a Goblin: Create two 1/1 black Goblin Rogue creature tokens."
     }
