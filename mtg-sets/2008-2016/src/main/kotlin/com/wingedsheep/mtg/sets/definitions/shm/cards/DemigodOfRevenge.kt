@@ -32,8 +32,8 @@ val DemigodOfRevenge = card("Demigod of Revenge") {
     typeLine = "Creature — Spirit Avatar"
     power = 5
     toughness = 4
-    oracleText = "Flying, haste\n" +
-        "When you cast this spell, return all cards named Demigod of Revenge from your graveyard to the battlefield."
+    oracleText = "When you cast this spell, return all cards named Demigod of Revenge from your graveyard to the battlefield.\n" +
+        "Flying, haste"
 
     keywords(Keyword.FLYING, Keyword.HASTE)
 

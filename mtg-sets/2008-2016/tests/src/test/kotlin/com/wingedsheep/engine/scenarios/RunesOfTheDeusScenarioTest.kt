@@ -87,5 +87,16 @@ class RunesOfTheDeusScenarioTest : ScenarioTestBase() {
             projected.hasKeyword(lions, Keyword.DOUBLE_STRIKE) shouldBe false
             projected.hasKeyword(lions, Keyword.TRAMPLE) shouldBe false
         }
+
+        test("a red and green creature gets both bonuses") {
+            // Burning-Tree Emissary: 2/2 red-and-green.
+            val game = enchanted("Burning-Tree Emissary")
+            val emissary = game.findPermanent("Burning-Tree Emissary")!!
+            val projected = game.state.projectedState
+            projected.getPower(emissary) shouldBe 4
+            projected.getToughness(emissary) shouldBe 4
+            projected.hasKeyword(emissary, Keyword.DOUBLE_STRIKE) shouldBe true
+            projected.hasKeyword(emissary, Keyword.TRAMPLE) shouldBe true
+        }
     }
 }

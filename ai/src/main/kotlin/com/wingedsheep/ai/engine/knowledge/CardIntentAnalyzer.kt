@@ -5531,14 +5531,18 @@ object CardIntentAnalyzer {
         is com.wingedsheep.sdk.scripting.SetColors ->
             if (static.offBattlefield != null) setOf(IntentTag.RECOLOR) else emptySet()
         // "All permanents are enchantments in addition to their other types" (Enchanted Evening),
-        // "… are artifacts" (Mycosynth Lattice, Encroaching Mycosynth): a board-wide type rewrite —
+        // "… are artifacts" (Encroaching Mycosynth): a board-wide type rewrite —
         // the same kind of rule change as a recolor, its payoff the type checks it switches on
         // (enchantment and artifact removal, "for each artifact you control"). A grant on the source
-        // or its host (a man-land, an animation Aura) keeps its own reading, and a CREATURE grant is
-        // an animation (March of the Machines), not a rewrite.
+        // or its host (a man-land, an animation Aura) keeps its own reading, a CREATURE grant is
+        // an animation (March of the Machines), and a LAND grant is mana (Ashaya's "nontoken
+        // creatures you control are Forest lands"), not a rewrite.
         is com.wingedsheep.sdk.scripting.GrantCardType ->
-            if (static.filter.scope == Scope.Battlefield && static.cardType != "CREATURE") setOf(IntentTag.RECOLOR)
-            else emptySet()
+            if (static.filter.scope == Scope.Battlefield && static.cardType != "CREATURE" && static.cardType != "LAND") {
+                setOf(IntentTag.RECOLOR)
+            } else {
+                emptySet()
+            }
         // "You may cast creature spells from the top of your library" (Garruk's Horde, Elven Chorus),
         // "…play lands and cast spells from the top of your library" (Future Sight, Courser of
         // Kruphix's lands): every card played off the top is one we never had to draw — a standing
@@ -5616,7 +5620,8 @@ object CardIntentAnalyzer {
             !static.shrinksToSmallBase() -> emptySet()
             static.filter.scope == Scope.Battlefield &&
                 static.filter.baseFilter.controllerPredicate != ControllerPredicate.ControlledByYou ->
-                setOf(IntentTag.NEUTRALIZE)
+                // A whole board at once, not one target: never counted as a one-card answer.
+                setOf(IntentTag.NEUTRALIZE, IntentTag.SWEEPER)
             else -> neutralizeTags(static.filter)
         }
         // A composite static is each of its parts (a conditional one is read above, by the

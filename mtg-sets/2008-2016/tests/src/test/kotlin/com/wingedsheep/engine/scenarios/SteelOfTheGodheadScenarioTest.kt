@@ -98,5 +98,15 @@ class SteelOfTheGodheadScenarioTest : ScenarioTestBase() {
             game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
             game.declareBlockers(mapOf("Hill Giant" to listOf("Grizzly Bears"))).error shouldBe null
         }
+
+        test("a white and blue creature gets both bonuses") {
+            // Judge's Familiar: 1/1 white-and-blue flier.
+            val game = enchanted("Judge's Familiar")
+            val familiar = game.findPermanent("Judge's Familiar")!!
+            val projected = game.state.projectedState
+            projected.getPower(familiar) shouldBe 3
+            projected.getToughness(familiar) shouldBe 3
+            projected.hasKeyword(familiar, Keyword.LIFELINK) shouldBe true
+        }
     }
 }

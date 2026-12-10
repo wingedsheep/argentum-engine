@@ -26,13 +26,17 @@ class BoardWideTypeGrantReadingAiTest : ScenarioTestBase() {
 
     init {
         test("a board-wide type grant reads as a characteristic rewrite") {
-            listOf("Enchanted Evening", "Mycosynth Lattice").forEach { name ->
+            listOf("Enchanted Evening", "Encroaching Mycosynth").forEach { name ->
                 withClue(name) { CardIntentAnalyzer.analyze(card(name)).tags shouldContain IntentTag.RECOLOR }
             }
         }
 
         test("an animation is not a type rewrite") {
             CardIntentAnalyzer.analyze(card("March of the Machines")).tags shouldNotContain IntentTag.RECOLOR
+        }
+
+        test("a land grant is not a type rewrite") {
+            CardIntentAnalyzer.analyze(card("Ashaya, Soul of the Wild")).tags shouldNotContain IntentTag.RECOLOR
         }
 
         test("Enchanted Evening is understood, in hand and on the battlefield") {

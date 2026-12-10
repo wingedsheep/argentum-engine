@@ -29,6 +29,10 @@ class BoardWideBaseShrinkReadingAiTest : ScenarioTestBase() {
             listOf("Godhead of Awe", "Frogify").forEach { name ->
                 withClue(name) { CardIntentAnalyzer.analyze(card(name)).tags shouldContain IntentTag.NEUTRALIZE }
             }
+            withClue("a whole board at once, never a one-card answer") {
+                CardIntentAnalyzer.analyze(card("Godhead of Awe")).tags shouldContain IntentTag.SWEEPER
+                CardIntentAnalyzer.analyze(card("Frogify")).tags shouldNotContain IntentTag.SWEEPER
+            }
         }
 
         test("a 1/1 base kept to our own creatures is no answer") {
