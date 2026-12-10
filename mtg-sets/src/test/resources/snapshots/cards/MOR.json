@@ -3244,6 +3244,72 @@
     ]
 }
 
+// Weirding Shaman
+{
+    "name": "Weirding Shaman",
+    "manaCost": "{1}{B}",
+    "typeLine": "Creature — Goblin Shaman",
+    "oracleText": "{3}{B}, Sacrifice a Goblin: Create two 1/1 black Goblin Rogue creature tokens.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Weirding Shaman:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{3}{B}"
+                            }
+                        },
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomSacrifice",
+                                "filter": "permanent Goblin"
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "BLACK"
+                    ],
+                    "creatureTypes": [
+                        "Goblin",
+                        "Rogue"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/f/4/f44d5271-5d10-46b2-9ba2-5788d99de2e6.jpg?1783942839"
+                },
+                "descriptionOverride": "{3}{B}, Sacrifice a Goblin: Create two 1/1 black Goblin Rogue creature tokens."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "84",
+        "rarity": "RARE",
+        "artist": "Matt Cavotta",
+        "flavorText": "All boggarts have an auntie, but they don't all have a mum.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/e/fe1d40cc-2871-4a33-bc58-5250fd3d4f0e.jpg?1783942788"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Wolf-Skull Shaman
 {
     "name": "Wolf-Skull Shaman",
