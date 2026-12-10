@@ -591,6 +591,9 @@ object CardIntentAnalyzer {
             // "… deals double that damage to enchanted player instead" (Curse of Bloodletting): the
             // Curse sits on an opponent, so every source's damage to them is amplified.
             if (script.isAura && DamageAmplifiers.cursesHost(replacement)) tags += IntentTag.DAMAGE_AMPLIFIER
+            // "If a card would be put into enchanted player's graveyard from anywhere, instead …"
+            // (Wheel of Sun and Moon): the enchanted opponent's graveyard stays empty.
+            if (script.isAura && TargetPolarityAnalyzer.hostGraveyardDenial(replacement)) tags += IntentTag.GRAVEYARD_HATE
         }
         // Printed exalted is a standing trigger for the team, not part of the card's own body: it
         // pumps whichever creature attacks alone, and it does so from a land or an enchantment too

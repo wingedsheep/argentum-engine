@@ -15197,6 +15197,52 @@
     }
 }
 
+// Wheel of Sun and Moon
+{
+    "name": "Wheel of Sun and Moon",
+    "manaCost": "{G/W}{G/W}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant player\nIf a card would be put into enchanted player's graveyard from anywhere, instead that card is revealed and put on the bottom of that player's library.",
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "RedirectZoneChange",
+                "newDestination": "Library",
+                "appliesTo": {
+                    "type": "ZoneChangeEvent",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsNontoken"
+                        ],
+                        "controllerPredicate": {
+                            "type": "OwnedByReferencedPlayer",
+                            "target": {
+                                "type": "PlayerRef",
+                                "player": "EnchantedPlayer"
+                            }
+                        }
+                    },
+                    "to": "Graveyard"
+                },
+                "placement": "Bottom",
+                "reveal": true
+            }
+        ],
+        "auraTarget": "TargetPlayer"
+    },
+    "metadata": {
+        "collectorNumber": "243",
+        "rarity": "RARE",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "flavorText": "Every life ends, but life itself never does.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/5/55976e4b-718f-44b2-b93d-de5f75dc3bbe.jpg?1783942713"
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "WHITE"
+    ]
+}
+
 // Whimwader
 {
     "name": "Whimwader",

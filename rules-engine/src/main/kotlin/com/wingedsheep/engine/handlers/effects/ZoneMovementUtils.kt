@@ -1105,7 +1105,8 @@ object ZoneMovementUtils {
                         return ZoneChangeRedirectResult(
                             effect.newDestination,
                             linkSourceId = linkSource,
-                            libraryPlacement = ZoneChangeRedirectResult.libraryPlacementOf(effect.placement)
+                            libraryPlacement = ZoneChangeRedirectResult.libraryPlacementOf(effect.placement),
+                            reveal = effect.reveal
                         )
                     }
                     is RedirectZoneChangeWith -> {
@@ -1287,9 +1288,34 @@ object ZoneMovementUtils {
                 }
                 ControllerPredicate.ControlledByYou -> controllerId == sourceControllerId
                 ControllerPredicate.ControlledByOpponent -> controllerId.let { it != null && it != sourceControllerId }
+                // "a card would be put into enchanted player's graveyard" (Wheel of Sun and Moon) —
+                // owned by a player the replacement's host names. Fails closed when the reference
+                // can't be resolved here (an unattached Aura, a sourceless grant).
+                is ControllerPredicate.OwnedByReferencedPlayer -> {
+                    val referenced = referencedPlayerOfHost(sourceState, sourceId, sourceControllerId, leaf.target)
+                    referenced != null && cardComponent.ownerId == referenced
+                }
                 else -> null // leaf kinds this site can't evaluate don't constrain
             }
         }
+    }
+
+    /**
+     * The player a zone-change replacement's [target] names, read off its host [sourceId]: "you"
+     * is the host's controller, "enchanted player" the player the host Aura is attached to. Any
+     * other reference has no meaning at a zone change and answers null.
+     */
+    private fun referencedPlayerOfHost(
+        sourceState: GameState,
+        sourceId: EntityId?,
+        sourceControllerId: EntityId,
+        target: com.wingedsheep.sdk.scripting.targets.EffectTarget,
+    ): EntityId? = when ((target as? com.wingedsheep.sdk.scripting.targets.EffectTarget.PlayerRef)?.player) {
+        com.wingedsheep.sdk.scripting.references.Player.You,
+        com.wingedsheep.sdk.scripting.references.Player.ControllerOfSource -> sourceControllerId
+        com.wingedsheep.sdk.scripting.references.Player.EnchantedPlayer ->
+            TargetResolutionUtils.enchantedPlayer(sourceId, sourceState)
+        else -> null
     }
 
     /**

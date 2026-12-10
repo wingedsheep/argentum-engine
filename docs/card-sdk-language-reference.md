@@ -7619,7 +7619,15 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
   `EffectTarget` names, the owner sibling of `.targetPlayerControls(target)`.
   `.ownedBy(EffectTarget.PlayerRef(Player.OwnerOfSource))` is "with the same owner as this" — the
   target of a mutating creature spell (CR 702.140a), which differs from `.ownedByYou()` once someone
-  casts a card they don't own. Matches the card's immutable owner in every zone.
+  casts a card they don't own. Matches the card's immutable owner in every zone. Honoured by the
+  zone-change redirect path off the replacement's host, where it reads `PlayerRef(Player.You)` /
+  `ControllerOfSource` (the host's controller) and `PlayerRef(Player.EnchantedPlayer)` (the player the
+  host Aura enchants), failing closed otherwise — Wheel of Sun and Moon's "if a card would be put into
+  enchanted player's graveyard from anywhere, instead that card is revealed and put on the bottom of
+  that player's library" is `replacementEffect(RedirectZoneChange(newDestination = Zone.LIBRARY,
+  appliesTo = EventPattern.ZoneChangeEvent(filter = GameObjectFilter.Any.nontoken().ownedBy(
+  EffectTarget.PlayerRef(Player.EnchantedPlayer)), to = Zone.GRAVEYARD), placement = ZonePlacement.Bottom,
+  reveal = true))`.
 - `.ownedByTargetPlayer()` (`ControllerPredicate.OwnedByTargetPlayer`, FQL `own:target-player`) —
   owned by the spell/ability's **target player**, the owner-axis sibling of `.targetPlayerControls()`.
   Matches the card's immutable owner against `context.targetPlayerId`, so it captures battlefield

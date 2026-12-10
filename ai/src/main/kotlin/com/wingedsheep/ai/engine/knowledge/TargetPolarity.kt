@@ -3247,6 +3247,20 @@ object TargetPolarityAnalyzer {
     }
 
     /**
+     * Whether [replacement] keeps the enchanted player's cards out of their graveyard — "if a card
+     * would be put into enchanted player's graveyard from anywhere, instead …" (Wheel of Sun and
+     * Moon): Leyline of the Void scoped to the player an Aura enchants. Graveyard hate, so the Aura
+     * belongs on an opponent.
+     */
+    internal fun hostGraveyardDenial(replacement: ReplacementEffect): Boolean {
+        if (replacement !is RedirectZoneChange || replacement.selfOnly || replacement.newDestination == Zone.GRAVEYARD) return false
+        val event = replacement.appliesTo as? EventPattern.ZoneChangeEvent ?: return false
+        if (event.to != Zone.GRAVEYARD) return false
+        val owner = event.filter.controllerPredicate as? ControllerPredicate.OwnedByReferencedPlayer ?: return false
+        return (owner.target as? EffectTarget.PlayerRef)?.player == Player.EnchantedPlayer
+    }
+
+    /**
      * "Prevent all damage that would be dealt by enchanted creature" (Armament of Nyx's otherwise
      * half): every point the host deals — in a fight or by its abilities — comes to nothing, so it
      * attacks, blocks and burns for no effect. A curse on the host, as "can't attack or block" is.
@@ -3429,6 +3443,9 @@ object TargetPolarityAnalyzer {
                 // "If a source would deal damage to enchanted player, it deals double that damage
                 // instead" (Curse of Bloodletting): more damage to the host is a curse on it.
                 DamageAmplifiers.cursesHost(replacement) -> readings += TargetPolarity.HARMFUL
+                // "If a card would be put into enchanted player's graveyard from anywhere, instead …"
+                // (Wheel of Sun and Moon): the host loses its graveyard — hate aimed at an opponent.
+                hostGraveyardDenial(replacement) -> readings += TargetPolarity.HARMFUL
                 else -> readings += TargetPolarity.UNKNOWN
             }
         }
