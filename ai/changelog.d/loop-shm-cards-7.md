@@ -1,0 +1,1 @@
+- #TBD Reads a board-wide shrink to base 1/1 that reaches the opponent's creatures (Godhead of Awe) as neutralizing their threats, and a board-wide card-type grant (Enchanted Evening, Mycosynth Lattice) as a characteristic rewrite like a recolor, instead of "abilities not recognised"

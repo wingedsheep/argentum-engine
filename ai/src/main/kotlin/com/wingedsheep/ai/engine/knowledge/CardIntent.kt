@@ -313,6 +313,8 @@ enum class IntentTag {
      * battlefield, no longer a threat or a blocker worth the name. Removing an opponent's creature
      * from combat (Spires of Orazca, False Orders) reads the same way: that attacker or blocker is
      * answered for the fight that matters, though it stays on the battlefield.
+     * A battlefield-wide static base of 1/1 or less that reaches the opponent's creatures (Godhead
+     * of Awe's "other creatures have base power and toughness 1/1") does the same to their whole board.
      */
     NEUTRALIZE,
 
@@ -802,6 +804,12 @@ enum class IntentTag {
      * its payoff is the color checks it switches on or off (protection, color hosers, "spells of
      * the chosen color"), which no board simulation sees, so without the tag the static read as
      * "abilities not recognised". On its own it does next to nothing in Limited.
+     *
+     * Widened to every board-wide rewrite of a characteristic, not just color: a battlefield-scoped
+     * non-creature [com.wingedsheep.sdk.scripting.GrantCardType] — Enchanted Evening's "All
+     * permanents are enchantments in addition to their other types", Mycosynth Lattice's "… are
+     * artifacts" — switches type checks on the same way. A type grant on the source or its host (a
+     * man-land, an animation Aura) and a CREATURE grant (an animation) are read elsewhere.
      */
     RECOLOR,
 }

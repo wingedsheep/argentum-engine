@@ -2440,6 +2440,164 @@
     }
 }
 
+// Demigod of Revenge
+{
+    "name": "Demigod of Revenge",
+    "manaCost": "{B/R}{B/R}{B/R}{B/R}{B/R}",
+    "typeLine": "Creature — Spirit Avatar",
+    "oracleText": "Flying, haste\nWhen you cast this spell, return all cards named Demigod of Revenge from your graveyard to the battlefield.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING",
+        "HASTE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Demigod of Revenge:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Graveyard",
+                                "filter": {
+                                    "cardPredicates": [
+                                        {
+                                            "type": "NameEquals",
+                                            "name": "Demigod of Revenge"
+                                        }
+                                    ]
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "When you cast this spell, return all cards named Demigod of Revenge from your graveyard to the battlefield."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "183",
+        "rarity": "RARE",
+        "artist": "Jim Murray",
+        "flavorText": "\"His laugh, a bellowing, deathly din, slices through the heavens, making them bleed.\"\n—The Seer's Parables",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/f/cfe235a9-9ecb-49a9-b91c-18e9725550cd.jpg?1783942728",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "This ability triggers when you cast Demigod of Revenge as a spell. It won't trigger if Demigod of Revenge is put directly onto the battlefield."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "The triggered ability will resolve before Demigod of Revenge will."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "If Demigod of Revenge is countered before its triggered ability resolves, the ability will still resolve. It will return that Demigod of Revenge from your graveyard to the battlefield, as well as any others."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
+    ]
+}
+
+// Deus of Calamity
+{
+    "name": "Deus of Calamity",
+    "manaCost": "{R/G}{R/G}{R/G}{R/G}{R/G}",
+    "typeLine": "Creature — Spirit Avatar",
+    "oracleText": "Trample\nWhenever this creature deals 6 or more damage to an opponent, destroy target land that player controls.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 6
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Deus of Calamity:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "EachOpponent"
+                    }
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "land ctrl:triggering-player"
+                    },
+                    "id": "t0"
+                },
+                "triggerRestriction": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "ContextProperty",
+                        "key": "TRIGGER_DAMAGE_AMOUNT"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 6
+                    }
+                },
+                "descriptionOverride": "Whenever this creature deals 6 or more damage to an opponent, destroy target land that player controls."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "204",
+        "rarity": "RARE",
+        "artist": "Todd Lockwood",
+        "flavorText": "\"He bears the marks of ages upon his skin, memories of dreams long dead and best left buried.\"\n—The Seer's Parables",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/2/92eaac2e-51ff-45cb-a554-fdb724ddbb91.jpg?1783942723",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "This ability will trigger when Deus of Calamity deals 6 damage to an opponent at one time. It won't keep track of the accumulated damage that it deals at different times."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "This ability triggers from any damage, not just combat damage, that Deus of Calamity deals to an opponent in increments of 6 or more."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "GREEN"
+    ]
+}
+
 // Devoted Druid
 {
     "name": "Devoted Druid",
@@ -2498,6 +2656,87 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Din of the Fireherd
+{
+    "name": "Din of the Fireherd",
+    "manaCost": "{5}{B/R}{B/R}{B/R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Create a 5/5 black and red Elemental creature token. Target opponent sacrifices a creature of their choice for each black creature you control, then sacrifices a land of their choice for each red creature you control.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "CreateToken",
+                    "power": 5,
+                    "toughness": 5,
+                    "colors": [
+                        "BLACK",
+                        "RED"
+                    ],
+                    "creatureTypes": [
+                        "Elemental"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/0/c/0c5afb0a-a158-4995-881e-eae0f20805a6.jpg?1783942698"
+                },
+                {
+                    "type": "ForceSacrifice",
+                    "filter": "creature",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "dynamicCount": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "creature black"
+                    }
+                },
+                {
+                    "type": "ForceSacrifice",
+                    "filter": "land",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "dynamicCount": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "creature red"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetOpponent",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "184",
+        "rarity": "RARE",
+        "artist": "Dave Dorman",
+        "flavorText": "Vengeance in stampede form.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/b/9bde655f-9f49-42f8-a168-9cbca0592bb8.jpg?1783942728",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "The parts of the spell happen in order. When determining how many black creatures and how many red creatures you control, keep in mind that you just put a creature onto the battlefield that's black and red."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "If the targeted opponent becomes an illegal target, the entire spell doesn't resolve. You won't get a token."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
     ]
 }
 
@@ -3225,6 +3464,38 @@
     }
 }
 
+// Enchanted Evening
+{
+    "name": "Enchanted Evening",
+    "manaCost": "{3}{W/U}{W/U}",
+    "typeLine": "Enchantment",
+    "oracleText": "All permanents are enchantments in addition to their other types.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantCardType",
+                "cardType": "ENCHANTMENT",
+                "filter": {
+                    "baseFilter": "permanent"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "140",
+        "rarity": "RARE",
+        "artist": "Rebecca Guay",
+        "flavorText": "In the reflection, she saw the rough shell of the world sloughing away, revealing the truth shining underneath.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/0/5033a7b0-39b0-4c49-b332-7ea62d85455d.jpg?1783942737",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "This has no effect on those permanents other than letting them interact with things that care about enchantments."
+            }
+        ]
+    }
+}
+
 // Everlasting Torment
 {
     "name": "Everlasting Torment",
@@ -3607,6 +3878,126 @@
     ]
 }
 
+// Firespout
+{
+    "name": "Firespout",
+    "manaCost": "{2}{R/G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Firespout deals 3 damage to each creature without flying if {R} was spent to cast this spell and 3 damage to each creature with flying if {G} was spent to cast this spell. (Do both if {R}{G} was spent.)",
+    "script": {
+        "spellEffect": {
+            "type": "Gated",
+            "gate": {
+                "type": "Gate.WhenCondition",
+                "condition": {
+                    "type": "ManaSpentToCastIncludes",
+                    "requiredRed": 1,
+                    "requiredGreen": 1
+                }
+            },
+            "then": {
+                "type": "ForEach",
+                "space": {
+                    "type": "IterationSpace.Group",
+                    "filter": {
+                        "baseFilter": "creature"
+                    }
+                },
+                "body": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 3
+                    },
+                    "target": "IterationEntity"
+                }
+            },
+            "otherwise": {
+                "type": "Gated",
+                "gate": {
+                    "type": "Gate.WhenCondition",
+                    "condition": {
+                        "type": "ManaSpentToCastIncludes",
+                        "requiredRed": 1
+                    }
+                },
+                "then": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature",
+                                    {
+                                        "type": "NotKeyword",
+                                        "keyword": "FLYING"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "body": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 3
+                        },
+                        "target": "IterationEntity"
+                    }
+                },
+                "otherwise": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "ManaSpentToCastIncludes",
+                            "requiredGreen": 1
+                        }
+                    },
+                    "then": {
+                        "type": "ForEach",
+                        "space": {
+                            "type": "IterationSpace.Group",
+                            "filter": {
+                                "baseFilter": "creature kw:flying"
+                            }
+                        },
+                        "body": {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 3
+                            },
+                            "target": "IterationEntity"
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "205",
+        "rarity": "UNCOMMON",
+        "artist": "Jeff Miracola",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/3/13454f69-1458-4c03-ab02-bd697a32eb17.jpg?1783942722",
+        "rulings": [
+            {
+                "date": "2016-06-08",
+                "text": "This spell cares about what mana was spent to pay its total cost, not just what mana was spent to pay the hybrid mana symbol in its cost."
+            },
+            {
+                "date": "2016-06-08",
+                "text": "This spell checks on resolution to see if any mana of the appropriate colors were spent to pay its cost. It doesn't matter how much mana of that color was spent; the effect isn't multiplied."
+            },
+            {
+                "date": "2016-06-08",
+                "text": "If this spell is copied, the copy will not have had any colors of mana paid for it, no matter what colors were spent on the original spell."
+            }
+        ]
+    }
+}
+
 // Fists of the Demigod
 {
     "name": "Fists of the Demigod",
@@ -3857,6 +4248,68 @@
         "artist": "Dave Kendall",
         "flavorText": "\"The brethren shall blaze with unnatural fire, and the flame shall consume and purify our rage.\"\n—Treefolk catastrophe myth",
         "imageUri": "https://cards.scryfall.io/normal/front/4/6/46e23eae-7630-40db-b265-2fa00715878e.jpg?1783942743"
+    }
+}
+
+// Fracturing Gust
+{
+    "name": "Fracturing Gust",
+    "manaCost": "{2}{G/W}{G/W}{G/W}",
+    "typeLine": "Instant",
+    "oracleText": "Destroy all artifacts and enchantments. You gain 2 life for each permanent destroyed this way.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "filter": "artifact|enchantment"
+                            },
+                            "storeAs": "destroyAll_gathered"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "destroyAll_gathered",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Destroy",
+                            "storeMovedAs": "stored0"
+                        }
+                    ]
+                },
+                {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Multiply",
+                        "amount": {
+                            "type": "VariableReference",
+                            "variableName": "stored0_count"
+                        },
+                        "multiplier": 2
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "227",
+        "rarity": "RARE",
+        "artist": "Michael Sutfin",
+        "flavorText": "Elvish dawnhands test a relic's worthiness before collecting it for the safehold. If it can't stand up to a stiff breeze, it's left behind.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/f/ffd726ce-85f8-4570-96e8-e0cfbd05045a.jpg?1783942717",
+        "rulings": [
+            {
+                "date": "2013-07-01",
+                "text": "If an artifact or enchantment remains on the battlefield because it was regenerated or has indestructible, you won't gain life for it."
+            }
+        ]
     }
 }
 
@@ -4624,6 +5077,59 @@
     }
 }
 
+// Godhead of Awe
+{
+    "name": "Godhead of Awe",
+    "manaCost": "{W/U}{W/U}{W/U}{W/U}{W/U}",
+    "typeLine": "Creature — Spirit Avatar",
+    "oracleText": "Flying\nOther creatures have base power and toughness 1/1.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "SetBasePowerToughnessStatic",
+                "power": 1,
+                "toughness": 1,
+                "filter": {
+                    "baseFilter": "creature",
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "142",
+        "rarity": "RARE",
+        "artist": "Mark Zug",
+        "flavorText": "\"What she saw crawling upon this world repulsed her. Yet she could not tear her gaze away.\"\n—The Seer's Parables",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/e/7e34d294-c0ec-4e3c-a731-31b7a29c59b4.jpg?1783942737",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "Godhead of Awe's ability overwrites other effects that set a creature's power and toughness to specific values only if those effects existed before the Godhead entered. It will not overwrite effects that modify power or toughness (whether from a static ability, counters, or a resolved spell or ability), nor will it overwrite effects that set power and toughness which come into existence after the Godhead enters. Effects that switch the creature's power and toughness are always applied after any other power or toughness changing effects, including that of the Godhead."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "This doesn't cause creatures to lose their abilities."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "If two Godheads of Awe are on the battlefield, they'll each make the other one 1/1."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
+    ]
+}
+
 // Goldenglow Moth
 {
     "name": "Goldenglow Moth",
@@ -4806,6 +5312,73 @@
     ]
 }
 
+// Grief Tyrant
+{
+    "name": "Grief Tyrant",
+    "manaCost": "{5}{B/R}",
+    "typeLine": "Creature — Horror",
+    "oracleText": "This creature enters with four -1/-1 counters on it.\nWhen this creature dies, put a -1/-1 counter on target creature for each -1/-1 counter on this creature.",
+    "creatureStats": {
+        "power": 8,
+        "toughness": 8
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Grief Tyrant:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "AddDynamicCounters",
+                    "counterType": "MINUS_ONE_MINUS_ONE",
+                    "amount": {
+                        "type": "LastKnownSourceCounters",
+                        "counterType": "MINUS_ONE_MINUS_ONE"
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithCounters",
+                "counterType": "MINUS_ONE_MINUS_ONE",
+                "count": 4,
+                "selfOnly": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "189",
+        "rarity": "UNCOMMON",
+        "artist": "Izzy",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/7/971a3b39-5b4b-41a4-9f67-1f24c48ba621.jpg?1783942726",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "The triggered ability is mandatory. If you’re the only player who controls any creatures when it triggers, you must target one of them."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
+    ]
+}
+
 // Grim Poppet
 {
     "name": "Grim Poppet",
@@ -4866,6 +5439,34 @@
         "imageUri": "https://cards.scryfall.io/normal/front/3/b/3bac9d9c-6685-465b-8933-dd6164569f4d.jpg"
     },
     "colorIdentityOverride": []
+}
+
+// Guttural Response
+{
+    "name": "Guttural Response",
+    "manaCost": "{R/G}",
+    "typeLine": "Instant",
+    "oracleText": "Counter target blue instant spell.",
+    "script": {
+        "spellEffect": "Counter",
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "instant blue",
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "208",
+        "rarity": "UNCOMMON",
+        "artist": "Matt Cavotta",
+        "flavorText": "Wort had a raiding-bellow that could shatter steel, melt auras, and slice countermagic in half.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/0/e0662ab6-b475-4b8d-ae77-a9b654e611da.jpg?1783942721"
+    }
 }
 
 // Heap Doll
@@ -5455,6 +6056,123 @@
         "flavorText": "Most such relics remain clasped shut for fear of what ominous truths might be carved into the diptych inside.",
         "imageUri": "https://cards.scryfall.io/normal/front/7/3/73d473d9-f52e-4357-b25a-e8bdcc833f09.jpg?1783942711"
     }
+}
+
+// Impromptu Raid
+{
+    "name": "Impromptu Raid",
+    "manaCost": "{3}{R/G}",
+    "typeLine": "Enchantment",
+    "oracleText": "{2}{R/G}: Reveal the top card of your library. If it isn't a creature card, put it into your graveyard. Otherwise, put that card onto the battlefield. That creature gains haste. Sacrifice it at the beginning of the next end step.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Impromptu Raid:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{2}{R/G}"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "RevealCollection",
+                            "from": "gathered0",
+                            "fromZone": "Library"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "gathered0",
+                            "filter": "creature",
+                            "storeMatching": "matching2",
+                            "storeNonMatching": "rest2"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "rest2",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "matching2",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            }
+                        },
+                        {
+                            "type": "ConditionalOnCollection",
+                            "collection": "matching2",
+                            "ifNotEmpty": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GrantKeyword",
+                                        "keyword": "HASTE",
+                                        "target": {
+                                            "type": "PipelineTarget",
+                                            "collectionName": "matching2"
+                                        },
+                                        "duration": "Permanent"
+                                    },
+                                    {
+                                        "type": "CreateDelayedTrigger",
+                                        "step": "END",
+                                        "effect": {
+                                            "type": "SacrificeTarget",
+                                            "target": {
+                                                "type": "PipelineTarget",
+                                                "collectionName": "matching2"
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Reveal the top card of your library. If it isn't a creature card, put it into your graveyard. Otherwise, put that card onto the battlefield. That creature gains haste. Sacrifice it at the beginning of the next end step."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "209",
+        "rarity": "RARE",
+        "artist": "Randy Gallegos",
+        "flavorText": "For the Scuzzback gang, it's always \"raid o'clock.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/2/f2171e1c-fd36-43a6-ade3-c3aba8915139.jpg?1783942721",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "If you put a creature onto the battlefield and a different player takes control of it before the end of the turn, you can't sacrifice it at end of turn. It will remain on the battlefield. It will have haste as long as it's on the battlefield."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "If the ability is activated after the current turn's End step has begun, the creature won't be sacrificed until the next turn's End step."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "GREEN"
+    ]
 }
 
 // Incremental Blight
@@ -7082,6 +7800,91 @@
     }
 }
 
+// Mercy Killing
+{
+    "name": "Mercy Killing",
+    "manaCost": "{2}{G/W}",
+    "typeLine": "Instant",
+    "oracleText": "Target creature's controller sacrifices it, then creates X 1/1 green and white Elf Warrior creature tokens, where X is that creature's power.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "SacrificeTarget",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "sacrificedByItsController": true
+                },
+                {
+                    "type": "CreateToken",
+                    "count": {
+                        "type": "Conditional",
+                        "condition": {
+                            "type": "Compare",
+                            "left": "PermanentsSacrificedThisWay",
+                            "operator": "GT",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 0
+                            }
+                        },
+                        "ifTrue": "TotalPowerSacrificedThisWay",
+                        "ifFalse": {
+                            "type": "EntityProperty",
+                            "entity": {
+                                "type": "ContextTarget",
+                                "index": 0
+                            },
+                            "numericProperty": "Power"
+                        }
+                    },
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "GREEN",
+                        "WHITE"
+                    ],
+                    "creatureTypes": [
+                        "Elf",
+                        "Warrior"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/4/9/49180301-f72f-48ca-8be1-df295e89cdd7.jpg?1783942697",
+                    "controller": "TargetController"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "231",
+        "rarity": "UNCOMMON",
+        "artist": "Dave Kendall",
+        "flavorText": "\"We will give you the peace you seek, though you may not yet know you seek it.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/f/6f55536d-8573-42c2-9e8a-5a2ce24d1878.jpg?1783942716",
+        "rulings": [
+            {
+                "date": "2013-07-01",
+                "text": "You target the creature that will be sacrificed when you cast Mercy Killing, then its controller (who may or may not be you) sacrifices it when Mercy Killing resolves. Because this is a sacrifice, neither regeneration nor indestructible will save the creature."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "WHITE"
+    ]
+}
+
 // Merrow Grimeblotter
 {
     "name": "Merrow Grimeblotter",
@@ -7283,6 +8086,67 @@
         "collectorNumber": "13",
         "artist": "Chippy",
         "imageUri": "https://cards.scryfall.io/normal/front/e/e/eee9dce2-3d2c-4ac4-a61e-3e352b6d4557.jpg?1783942767"
+    }
+}
+
+// Mirrorweave
+{
+    "name": "Mirrorweave",
+    "manaCost": "{2}{W/U}{W/U}",
+    "typeLine": "Instant",
+    "oracleText": "Each other creature becomes a copy of target nonlegendary creature until end of turn.",
+    "script": {
+        "spellEffect": {
+            "type": "EachPermanentBecomesCopyOfTarget",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "filter": {
+                "baseFilter": "creature"
+            },
+            "duration": "EndOfTurn",
+            "excludeTarget": true
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            "IsNonlegendary"
+                        ]
+                    }
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "143",
+        "rarity": "RARE",
+        "artist": "Jim Pavelec",
+        "flavorText": "\"Those who are different are untrustworthy, unpredictable. Put your safety in the hands of your own kind.\"\n—Bowen, Barrenton guardcaptain",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/e/dea002c6-d15f-4536-9349-92c77ae5021a.jpg?1783942736",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "Each other creature copies the printed values of the targeted creature, plus any copy effects that have been applied to that creature. They won't copy other effects that have changed the targeted creature's power, toughness, types, color, or so on. They also won't copy counters on the targeted creature (they'll each just retain the counters they already have)."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "Noncopy effects that have already applied to the other creatures will continue to apply to them. For example, if Giant Growth had given one of them +3/+3 earlier in the turn, then Mirrorweave made it a copy of Grizzly Bears, it will be a 5/5 Grizzly Bears."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "If the targeted creature is a token, each other creature copies the original characteristics of that token as stated by the effect that put it onto the battlefield. Those creatures don't become tokens."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "As the turn ends, the other creatures revert to what they were before. If two Mirrorweaves are cast on the same turn, they'll both wear off at the same time."
+            }
+        ]
     }
 }
 
@@ -8557,6 +9421,67 @@
         "flavorText": "\"It was vast, a great sheet of soaring wings, and equally silent. It caught us unawares and blocked our view of the kithkin stronghold.\"\n—Grensch, merrow cutthroat",
         "imageUri": "https://cards.scryfall.io/normal/front/8/e/8e8b0449-3ae5-4fee-b870-af12be5e5a64.jpg?1783942736"
     }
+}
+
+// Poison the Well
+{
+    "name": "Poison the Well",
+    "manaCost": "{2}{B/R}{B/R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Destroy target land. Poison the Well deals 2 damage to that land's controller.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": {
+                            "type": "ControllerOf",
+                            "targetDescription": "that land's controller",
+                            "entity": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "land"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "193",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "flavorText": "Wells that provide clean, unhaunted water are rare enough to be worth building an entire town around.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/b/cb86eeec-d50f-4823-86bd-35437926a6e4.jpg?1783942725"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
+    ]
 }
 
 // Polluted Bonds
@@ -10305,6 +11230,85 @@
     ]
 }
 
+// Runes of the Deus
+{
+    "name": "Runes of the Deus",
+    "manaCost": "{4}{R/G}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nAs long as enchanted creature is red, it gets +1/+1 and has double strike. (It deals both first-strike and regular combat damage.)\nAs long as enchanted creature is green, it gets +1/+1 and has trample.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 1,
+                    "toughnessBonus": 1
+                },
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "EnchantedPermanent",
+                    "filter": "creature red"
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantKeyword",
+                    "keyword": "DOUBLE_STRIKE"
+                },
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "EnchantedPermanent",
+                    "filter": "creature red"
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 1,
+                    "toughnessBonus": 1
+                },
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "EnchantedPermanent",
+                    "filter": "creature green"
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantKeyword",
+                    "keyword": "TRAMPLE"
+                },
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "EnchantedPermanent",
+                    "filter": "creature green"
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "215",
+        "artist": "Warren Mahy",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/a/0a5a84c7-c27f-49a2-8ae8-cb8e34ce0766.jpg?1783942721",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "If the enchanted creature is both of the listed colors, it will get both bonuses."
+            }
+        ]
+    }
+}
+
 // Rustrazor Butcher
 {
     "name": "Rustrazor Butcher",
@@ -11703,6 +12707,88 @@
     "colorIdentityOverride": [
         "BLACK"
     ]
+}
+
+// Steel of the Godhead
+{
+    "name": "Steel of the Godhead",
+    "manaCost": "{2}{W/U}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nAs long as enchanted creature is white, it gets +1/+1 and has lifelink. (Damage dealt by the creature also causes its controller to gain that much life.)\nAs long as enchanted creature is blue, it gets +1/+1 and can't be blocked.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 1,
+                    "toughnessBonus": 1
+                },
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "EnchantedPermanent",
+                    "filter": "creature white"
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantKeyword",
+                    "keyword": "LIFELINK"
+                },
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "EnchantedPermanent",
+                    "filter": "creature white"
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 1,
+                    "toughnessBonus": 1
+                },
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "EnchantedPermanent",
+                    "filter": "creature blue"
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "CantBeBlocked",
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "AttachedTo"
+                    }
+                },
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "EnchantedPermanent",
+                    "filter": "creature blue"
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "150",
+        "artist": "Jason Chan",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/a/4adf8181-68c7-4f5a-b999-70f985b1f2ac.jpg?1783942735",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "If the enchanted creature is both of the listed colors, it will get both bonuses."
+            }
+        ]
+    }
 }
 
 // Strip Bare
