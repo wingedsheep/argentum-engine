@@ -892,6 +892,139 @@
     ]
 }
 
+// Grimoire Thief
+{
+    "name": "Grimoire Thief",
+    "manaCost": "{U}{U}",
+    "typeLine": "Creature — Merfolk Rogue",
+    "oracleText": "Whenever this creature becomes tapped, exile the top three cards of target opponent's library face down.\nYou may look at cards exiled with this creature.\n{U}, Sacrifice this creature: Turn all cards exiled with this creature face up. Counter all spells with those names.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Grimoire Thief:1",
+                "trigger": "TapEvent",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                },
+                                "player": "TargetOpponent"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile"
+                            },
+                            "linkToSource": true,
+                            "faceDown": "HIDDEN"
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetOpponent",
+                    "id": "t0"
+                },
+                "descriptionOverride": "Whenever this creature becomes tapped, exile the top three cards of target opponent's library face down."
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Grimoire Thief:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{U}"
+                            }
+                        },
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": "FromLinkedExile",
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "RevealCollection",
+                            "from": "gathered0",
+                            "turnFaceUp": true
+                        },
+                        {
+                            "type": "CounterAllOnStack",
+                            "abilities": false,
+                            "opponentsOnly": false,
+                            "filter": {
+                                "baseFilter": {
+                                    "cardPredicates": [
+                                        "SharesNameWithLinkedExile"
+                                    ]
+                                },
+                                "zone": "Stack"
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "{U}, Sacrifice this creature: Turn all cards exiled with this creature face up. Counter all spells with those names."
+            }
+        ],
+        "staticAbilities": [
+            "MayLookAtLinkedExile"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "35",
+        "rarity": "RARE",
+        "artist": "Randy Gallegos",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/9/59c4dceb-6889-4a79-87c2-98952f3478bb.jpg?1783942799",
+        "rulings": [
+            {
+                "date": "2013-07-01",
+                "text": "Once a player gains control of Grimoire Thief, that player can look at all cards it exiled, even if those cards were exiled while someone else controlled Grimoire Thief."
+            },
+            {
+                "date": "2013-07-01",
+                "text": "Once a player is allowed to look at the exiled face-down cards, that player may continue to do so even after Grimoire Thief leaves the battlefield or another player gains control of it."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "The only cards you turn face up are the cards exiled with the Grimoire Thief that was sacrificed."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "The last ability counters all spells on the stack with any of the appropriate names, no matter who controls them."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If a split card is turned face up, the ability counters all spells with the same name as either side of that split card."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Heritage Druid
 {
     "name": "Heritage Druid",

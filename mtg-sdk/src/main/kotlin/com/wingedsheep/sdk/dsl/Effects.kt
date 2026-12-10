@@ -240,6 +240,7 @@ import com.wingedsheep.sdk.scripting.effects.ChooseActionEffect
 import com.wingedsheep.sdk.scripting.effects.EffectChoice
 import com.wingedsheep.sdk.scripting.effects.FeasibilityCheck
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
+import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -6085,15 +6086,21 @@ object Effects {
         excludeSource = excludeSource,
     )
 
-    /** Counter all selected stack-object kinds, optionally regardless of controller. */
+    /**
+     * Counter all selected stack-object kinds, optionally regardless of controller, narrowed by
+     * [filter] when given — "counter all spells with those names" (Grimoire Thief) is
+     * `CounterAllStackObjects(abilities = false, filter = TargetFilter.SpellOnStack.sharingNameWithLinkedExile())`.
+     */
     fun CounterAllStackObjects(
         spells: Boolean = true,
         abilities: Boolean = true,
         opponentsOnly: Boolean = false,
+        filter: TargetFilter? = null,
     ): Effect = CounterAllOnStackEffect(
         spells = spells,
         abilities = abilities,
         opponentsOnly = opponentsOnly,
+        filter = filter,
     )
 
     /**

@@ -3,6 +3,8 @@ package com.wingedsheep.engine.handlers.effects.stack
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.PredicateContext
+import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.mechanics.stack.SpellCounterer
 import com.wingedsheep.engine.state.GameState
@@ -27,7 +29,8 @@ import kotlin.reflect.KClass
  * using `"${storeCountAs}_count"`.
  */
 class CounterAllOnStackExecutor(
-    private val counterer: SpellCounterer
+    private val counterer: SpellCounterer,
+    private val predicateEvaluator: PredicateEvaluator
 ) : EffectExecutor<CounterAllOnStackEffect> {
 
     override val effectType: KClass<CounterAllOnStackEffect> = CounterAllOnStackEffect::class
@@ -39,11 +42,19 @@ class CounterAllOnStackExecutor(
     ): EffectResult {
         val sourceController = context.controllerId
         val opponents = state.turnOrder.filter { it != sourceController }.toSet()
+        val predicateContext = PredicateContext.fromEffectContext(context)
 
+        // Matched once, before anything is countered: "counter all …" picks its objects
+        // simultaneously, so countering one can't change which others match.
         val targets = state.stack.mapNotNull { entityId ->
-            classifyStackEntity(state, entityId, effect, sourceController, opponents)?.let { kind ->
-                entityId to kind
-            }
+            classifyStackEntity(state, entityId, effect, sourceController, opponents)
+                ?.takeIf {
+                    val filter = effect.filter
+                    filter == null || predicateEvaluator.matches(
+                        state, state.projectedState, entityId, filter.baseFilter, predicateContext
+                    )
+                }
+                ?.let { kind -> entityId to kind }
         }
 
         if (targets.isEmpty()) {

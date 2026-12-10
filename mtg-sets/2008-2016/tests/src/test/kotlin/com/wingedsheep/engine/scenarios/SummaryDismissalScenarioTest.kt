@@ -65,7 +65,8 @@ class SummaryDismissalScenarioTest : FunSpec({
             turnOrder = listOf(caster, opponent),
         )
         val context = EffectContext(sourceId = summary, controllerId = caster)
-        val counterer = EngineServices(CardRegistry()).spellCounterer
+        val services = EngineServices(CardRegistry())
+        val counterer = services.spellCounterer
 
         val exiled = ExileSpellsOnStackExecutor(counterer).execute(
             state,
@@ -78,7 +79,7 @@ class SummaryDismissalScenarioTest : FunSpec({
         exiled.state.getZone(ZoneKey(opponent, Zone.EXILE)) shouldContain otherSpell
         exiled.events.filterIsInstance<ZoneChangeEvent>().single().toZone shouldBe Zone.EXILE
 
-        val cleared = CounterAllOnStackExecutor(counterer).execute(
+        val cleared = CounterAllOnStackExecutor(counterer, services.predicateEvaluator).execute(
             exiled.state,
             CounterAllOnStackEffect(spells = false, abilities = true, opponentsOnly = false),
             context,
