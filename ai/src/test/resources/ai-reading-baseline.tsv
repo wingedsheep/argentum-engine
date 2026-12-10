@@ -781,6 +781,7 @@ Aphetto Exterminator
 Aphetto Grifter
 Aphetto Runecaster
 Aphetto Vulture
+Aphotic Wisps
 Apocalypse Demon
 Apocalypse Hydra
 Apocalypse Runner
@@ -1104,7 +1105,9 @@ Ashen Firebeast
 Ashen Powder
 Ashen Rider
 Ashen-Skin Zubera
+Ashenmoor Cohort
 Ashenmoor Gouger
+Ashenmoor Liege
 Ashes of the Abhorrent
 Ashes to Ashes
 Ashiok's Adept
@@ -1953,7 +1956,7 @@ Blade of the Sixth Pride
 Blade of the Swarm	polarity: MoveToZoneEffect
 Blade-Blizzard Kitsune
 Blade-Tribe Berserkers
-Bladebrand	timing: GrantKeywordEffect
+Bladebrand
 Bladecoil Serpent
 Bladed Ambassador
 Bladed Battle-Fan
@@ -3366,7 +3369,7 @@ Charcoal Diamond
 Chardalyn Dragon
 Charforger
 Charge
-Charge Through	timing: GrantKeywordEffect
+Charge Through
 Charge of the Forever-Beast
 Charge of the Mites
 Charge the Sanctum
@@ -3513,6 +3516,7 @@ Cinder Storm
 Cinder Strike
 Cinderbones
 Cinderclasm
+Cinderhaze Wretch
 Cinderheart Giant
 Cindering Cutthroat
 Cinderslash Ravager
@@ -5362,6 +5366,7 @@ District Mascot
 Disturbed Slumber
 Disturbing Conversion
 Disturbing Mirth
+Disturbing Plot
 Dive Bomber
 Dive Down
 Divebomber Griffin
@@ -5864,6 +5869,7 @@ Dusk Legion Duelist
 Dusk Legion Zealot
 Dusk Mangler
 Dusk Rose Reliquary
+Dusk Urchins
 Duskborne Skymarcher
 Duskdale Wurm
 Duskfang Mentor
@@ -6837,6 +6843,7 @@ Faerie Guidemother
 Faerie Harbinger
 Faerie Impostor
 Faerie Invaders
+Faerie Macabre
 Faerie Mastermind
 Faerie Mechanist
 Faerie Miscreant
@@ -8447,6 +8454,7 @@ Gloom Surgeon
 Gloomfang Mauler
 Gloomhunter
 Gloomlake Verge
+Gloomlance
 Gloomshrieker
 Gloomwidow
 Gloomwidow's Feast
@@ -9808,12 +9816,14 @@ Hollow One
 Hollow Scavenger
 Hollow Specter
 Hollow Trees
+Hollowborn Barghest
 Hollowhead Sliver
 Hollowhenge Beast
 Hollowhenge Overlord
 Hollowhenge Scavenger
 Hollowhenge Spirit
 Hollowmurk Siege
+Hollowsage
 Holo-Engineer
 Hologram Janeway
 Hologram Stalker
@@ -10325,6 +10335,7 @@ Increasing Confusion
 Increasing Devotion
 Increasing Savagery
 Increasing Vengeance
+Incremental Blight
 Incremental Growth
 Incriminate	intent: Pipeline(ChosenTargets→graveyard); polarity: Pipeline(ChosenTargets→graveyard)
 Incubation // Incongruity
@@ -11676,7 +11687,7 @@ Labyrinth Champion
 Labyrinth Guardian
 Labyrinth Raptor
 Labyrinth of Skophos
-Lace with Moonglove	timing: GrantKeywordEffect
+Lace with Moonglove
 Lacerate Flesh
 Lady Caleria
 Lady Evangela
@@ -15844,6 +15855,7 @@ Punk Frogs
 Puppet Conjurer
 Puppet Crafting
 Puppet Master	intent: Pipeline(Entity→hand); polarity: Aura>ConditionalOnCollectionEffect; polarity: Aura>GatherCardsEffect; polarity: Aura>MoveCollectionEffect
+Puppeteer Clique
 Pure Energy
 Pure Reflection
 Purelace
@@ -17000,6 +17012,7 @@ Risky Research
 Risky Shortcut
 Risona, Asari Commander
 Rite of Belzenlok
+Rite of Consumption
 Rite of Flame
 Rite of Harmony
 Rite of Oblivion
@@ -19673,6 +19686,7 @@ Splinterfright
 Split Up
 Split the Party	polarity: Pipeline(ControlledPermanents→hand)
 Splitskin Doll
+Splitting Headache
 Splitting the Powerstone
 Spock, Always Your Friend
 Spock, Logical Choice
@@ -24154,6 +24168,7 @@ Wort, Boggart Auntie
 Worthy Cost
 Worthy Knight
 Wose Pathfinder
+Wound Reflection
 Wrack with Madness
 Wraith, Vicious Vigilante
 Wrangle
