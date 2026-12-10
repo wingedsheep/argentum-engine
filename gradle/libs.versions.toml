@@ -8,11 +8,11 @@ kotlinxDatetime = "0.8.0"
 kotlinxSerializationJSON = "1.12.0"
 kotlinxCoroutines = "1.11.0"
 kotest = "6.2.7"
-mockk = "1.14.11"
+mockk = "1.14.13"
 springBoot = "4.1.2"
 springdocOpenapi = "3.2.0"
 kover = "0.9.11"
-classgraph = "6.0.1"
+classgraph = "6.0.3"
 testcontainers = "2.0.5"
 
 [libraries]
