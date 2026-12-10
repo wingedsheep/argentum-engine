@@ -38,6 +38,15 @@ class PunisherReadingAiTest : ScenarioTestBase() {
             }
         }
 
+        test("a punisher whose suffer discards the payer's hand hurts the slot and reads as discard") {
+            val tyrannize = cardRegistry.requireCard("Tyrannize")
+            withClue("Tyrannize: target player discards their hand unless they pay 7 life — either way a loss") {
+                com.wingedsheep.ai.engine.knowledge.TargetPolarityAnalyzer.forSpell(tyrannize) shouldBe listOf(TargetPolarity.HARMFUL)
+                CardIntentAnalyzer.analyze(tyrannize).tags shouldContain IntentTag.DISCARD
+                com.wingedsheep.ai.audit.AiReadingAudit.read(tyrannize).readFully shouldBe true
+            }
+        }
+
         test("an opponent's choice of losses that includes a discard reads as discard") {
             withClue("Thornplate Intimidator: sacrifice, discard or lose 3 life, the opponent's pick") {
                 intents.forEffect(trigger("Thornplate Intimidator").effect).tags shouldContain IntentTag.DISCARD

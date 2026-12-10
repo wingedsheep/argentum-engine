@@ -1,0 +1,1 @@
+- #5152 The AI aims "discard your hand unless you pay N life" punishers (Tyrannize) at an opponent and reads them as discard, and reads lands-you-control basic-type grants (Prismatic Omen) as mana fixing.

@@ -1003,6 +1003,16 @@ object TargetPolarityAnalyzer {
         for (slot in lossSlots(leaves, requirements)) {
             if (TargetPolarity.BENEFICIAL !in perSlot[slot]) perSlot[slot] += TargetPolarity.HARMFUL
         }
+        // "Target player discards their hand unless they pay 7 life" (Tyrannize): a punisher whose
+        // suffer strips the payer's own cards as a pipeline, which [punisherReading]'s per-leaf
+        // reading can't see. Paid or not, the slot loses something — its cards or the payment —
+        // so it reads as the loss the suffer is, read through [lossSlots] as a bare discard would be.
+        for (punisher in leaves.filterIsInstance<PayOrSufferEffect>()) {
+            val slot = slotOf(punisher.player, requirements) ?: continue
+            if (slot in lossSlots(targetLeaves(punisher.suffer), requirements) && TargetPolarity.BENEFICIAL !in perSlot[slot]) {
+                perSlot[slot] += TargetPolarity.HARMFUL
+            }
+        }
         for (slot in refillSlots(leaves, requirements)) {
             if (perSlot[slot].isEmpty()) perSlot[slot] += TargetPolarity.BENEFICIAL
         }

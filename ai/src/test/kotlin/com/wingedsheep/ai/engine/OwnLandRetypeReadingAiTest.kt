@@ -20,5 +20,11 @@ class OwnLandRetypeReadingAiTest : ScenarioTestBase() {
                 listOf(TargetPolarity.FLEXIBLE)
             AiReadingAudit.read(illusionist).readFully shouldBe true
         }
+
+        test("retyping every land we control until end of turn needs no intent either") {
+            // Elsewhere Flask: "each land you control becomes that type until end of turn" is the
+            // same fixing spread over our lands by a ForEachInGroup — no target, nothing to answer.
+            AiReadingAudit.read(cardRegistry.requireCard("Elsewhere Flask")).readFully shouldBe true
+        }
     }
 }

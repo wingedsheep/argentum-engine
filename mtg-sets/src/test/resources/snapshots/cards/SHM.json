@@ -1384,6 +1384,56 @@
     }
 }
 
+// Cauldron of Souls
+{
+    "name": "Cauldron of Souls",
+    "manaCost": "{5}",
+    "typeLine": "Artifact",
+    "oracleText": "{T}: Choose any number of target creatures. Each of those creatures gains persist until end of turn. (When it dies, if it had no -1/-1 counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it.)",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Cauldron of Souls:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "ForEach",
+                    "space": "IterationSpace.Targets",
+                    "body": {
+                        "type": "GrantKeyword",
+                        "keyword": "PERSIST",
+                        "target": {
+                            "type": "ContextTarget",
+                            "index": 0
+                        }
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "unlimited": true,
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "248",
+        "rarity": "RARE",
+        "artist": "Ron Brown",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/7/c7546996-aa71-45f2-93df-3e1f61b252a9.jpg?1783942712",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "If a nontoken creature that gains persist this way is put into a graveyard, that card will be returned to the battlefield with a -1/-1 counter on it. However, because it's a new object with no relation to its previous existence, the returned creature will not have persist."
+            }
+        ]
+    }
+}
+
 // Cemetery Puca
 {
     "name": "Cemetery Puca",
@@ -1524,6 +1574,74 @@
     "colorIdentityOverride": [
         "BLUE"
     ]
+}
+
+// Chainbreaker
+{
+    "name": "Chainbreaker",
+    "manaCost": "{2}",
+    "typeLine": "Artifact Creature — Scarecrow",
+    "oracleText": "This creature enters with two -1/-1 counters on it.\n{3}, {T}: Remove a -1/-1 counter from target creature.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Chainbreaker:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{3}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "RemoveCounters",
+                    "counterType": "MINUS_ONE_MINUS_ONE",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{3}, {T}: Remove a -1/-1 counter from target creature."
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithCounters",
+                "counterType": "MINUS_ONE_MINUS_ONE",
+                "count": 2,
+                "selfOnly": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "249",
+        "artist": "Jeff Miracola",
+        "flavorText": "Scarecrows deemed too malevolent to roam free are shackled to boulders or dolmen stones. Their animosity usually outlives the chains.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/9/094b023e-d5a3-4a57-adf0-898f3dcc8de2.jpg?1783942713"
+    }
 }
 
 // Cinderbones
@@ -3243,6 +3361,83 @@
     "colorIdentityOverride": [
         "RED"
     ]
+}
+
+// Elsewhere Flask
+{
+    "name": "Elsewhere Flask",
+    "manaCost": "{2}",
+    "typeLine": "Artifact",
+    "oracleText": "When this artifact enters, draw a card.\nSacrifice this artifact: Choose a basic land type. Each land you control becomes that type until end of turn.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Elsewhere Flask:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Elsewhere Flask:2",
+                "cost": "CostSacrificeSelf",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ChooseOption",
+                            "optionType": "BASIC_LAND_TYPE",
+                            "storeAs": "chosen0"
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Group",
+                                "filter": {
+                                    "baseFilter": "land ctrl:you"
+                                }
+                            },
+                            "body": {
+                                "type": "SetLandType",
+                                "target": "IterationEntity",
+                                "fromChosenValueKey": "chosen0"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "250",
+        "artist": "Carl Frank",
+        "flavorText": "One night Oona bottled the sky. The next night she aligned the stars and released it.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/2/9273a17d-114b-4d54-a2a5-1047df8caa9d.jpg?1783942712",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "All your lands will have the chosen land type and no other land type."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "Changing a land's type doesn't change its name or whether it's legendary or basic."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "Lands you control will have the mana ability of the basic land type you choose (for example, Forests can tap to produce green mana) and will lose all other innate abilities they had."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
 }
 
 // Elvish Hexhunter
@@ -7470,6 +7665,126 @@
     }
 }
 
+// Lurebound Scarecrow
+{
+    "name": "Lurebound Scarecrow",
+    "manaCost": "{3}",
+    "typeLine": "Artifact Creature — Scarecrow",
+    "oracleText": "As this creature enters, choose a color.\nWhen you control no permanents of the chosen color, sacrifice this creature.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "stateTriggeredAbilities": [
+            {
+                "id": "Lurebound Scarecrow:1",
+                "condition": {
+                    "type": "All",
+                    "conditions": [
+                        {
+                            "type": "CastChoiceMade",
+                            "slot": "COLOR"
+                        },
+                        {
+                            "type": "Exists",
+                            "player": "You",
+                            "zone": "Battlefield",
+                            "filter": {
+                                "cardPredicates": [
+                                    "IsPermanent",
+                                    "SharesChosenColorWithSource"
+                                ]
+                            },
+                            "negate": true
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "SacrificeTarget",
+                    "target": "Self"
+                },
+                "descriptionOverride": "When you control no permanents of the chosen color, sacrifice this creature"
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithChoice",
+                "choiceType": "COLOR"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "256",
+        "rarity": "UNCOMMON",
+        "artist": "Nils Hamm",
+        "flavorText": "It's a fool's race to run if all is lost if it be won.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/9/89503bf6-d720-4fd5-b2cf-fc1197bf0f16.jpg?1783942711",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "If you control a Lurebound Scarecrow but no color was chosen for it (perhaps because your Cemetery Puca turned into a Lurebound Scarecrow), the trigger condition will have an undefined value in it. It'll never trigger, so you won't have to sacrifice the Scarecrow."
+            }
+        ]
+    }
+}
+
+// Madblind Mountain
+{
+    "name": "Madblind Mountain",
+    "manaCost": "",
+    "typeLine": "Land — Mountain",
+    "oracleText": "({T}: Add {R}.)\nThis land enters tapped.\n{R}, {T}: Shuffle your library. Activate only if you control two or more red permanents.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Madblind Mountain:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{R}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": "ShuffleLibrary",
+                "restrictions": [
+                    {
+                        "type": "ActivationOnlyIfCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "AggregateBattlefield",
+                                "player": "You",
+                                "filter": "permanent red"
+                            },
+                            "operator": "GTE",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 2
+                            }
+                        }
+                    }
+                ]
+            }
+        ],
+        "replacementEffects": [
+            "EntersTapped"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "274",
+        "rarity": "UNCOMMON",
+        "artist": "Fred Fields",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/1/513adae2-6436-4284-9f23-87ef627e81b7.jpg"
+    }
+}
+
 // Mana Reflection
 {
     "name": "Mana Reflection",
@@ -7512,6 +7827,61 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Manaforge Cinder
+{
+    "name": "Manaforge Cinder",
+    "manaCost": "{B/R}",
+    "typeLine": "Creature — Elemental Shaman",
+    "oracleText": "{1}: Add {B} or {R}. Activate no more than three times each turn.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Manaforge Cinder:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}"
+                    }
+                },
+                "effect": {
+                    "type": "AddManaOfChoice",
+                    "colorSet": {
+                        "type": "ManaColorSet.Specific",
+                        "colors": [
+                            "BLACK",
+                            "RED"
+                        ]
+                    }
+                },
+                "timing": "ManaAbility",
+                "restrictions": [
+                    {
+                        "type": "MaxPerTurn",
+                        "count": 3
+                    }
+                ],
+                "isManaAbility": true,
+                "descriptionOverride": "{1}: Add {B} or {R}. Activate no more than three times each turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "191",
+        "artist": "Izzy",
+        "flavorText": "Cinder mystics set traps for sluaghs and other spirits of flame, seeking to extract the secrets of the fire their own hearts have lost.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/1/812f4eb6-06bb-4bc9-83da-0141f7ee4730.jpg?1783942725"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
     ]
 }
 
@@ -9627,6 +9997,51 @@
     ]
 }
 
+// Prismatic Omen
+{
+    "name": "Prismatic Omen",
+    "manaCost": "{1}{G}",
+    "typeLine": "Enchantment",
+    "oracleText": "Lands you control are every basic land type in addition to their other types.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantAdditionalTypesToGroup",
+                "filter": {
+                    "baseFilter": "land ctrl:you"
+                },
+                "addSubtypes": [
+                    "Plains",
+                    "Island",
+                    "Swamp",
+                    "Mountain",
+                    "Forest"
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "126",
+        "rarity": "RARE",
+        "artist": "John Avon",
+        "flavorText": "In times of portent, the land sculpts itself in accordance with the sigils burned on the sky.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/7/e75594cc-de47-49f2-9a8b-ba76c576368e.jpg?1783942741",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "Each land you control will have the land types Plains, Island, Swamp, Mountain, and Forest. They'll also have the mana ability of each basic land type (for example, Forests can tap to produce {G}). They'll still have their other subtypes and abilities."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "Giving a land extra basic land types doesn't change its name or whether it's legendary or basic."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Prismwake Merrow
 {
     "name": "Prismwake Merrow",
@@ -11121,6 +11536,69 @@
     }
 }
 
+// Rosheen Meanderer
+{
+    "name": "Rosheen Meanderer",
+    "manaCost": "{3}{R/G}",
+    "typeLine": "Legendary Creature — Giant Shaman",
+    "oracleText": "{T}: Add {C}{C}{C}{C}. Spend this mana only on costs that contain {X}.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Rosheen Meanderer:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddColorlessMana",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 4
+                    },
+                    "restriction": {
+                        "type": "CostsContainingSymbolOnly",
+                        "symbol": "com.wingedsheep.sdk.core.ManaSymbol.X"
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true,
+                "descriptionOverride": "{T}: Add {C}{C}{C}{C}. Spend this mana only on costs that contain {X}."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "214",
+        "rarity": "RARE",
+        "artist": "Aleksi Briclot",
+        "flavorText": "Night after night, Rosheen babbled about a bygone sunlit world, her every word dismissed as a madwoman's ravings.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/4/3424135d-70f3-4a67-8477-cbf7ced7e611.jpg?1783942721",
+        "rulings": [
+            {
+                "date": "2017-11-17",
+                "text": "A \"cost that contains {X}\" may be a spell's total cost, an activated ability's cost, a suspend cost, or a cost you're asked to pay as part of the resolution of a spell or ability (such as Condescend). A spell's total cost includes either its mana cost (printed in the upper right corner) or its alternative cost (such as flashback), as well as any additional costs (such as kicker). If it's something you can spend mana on, it's a cost. If that cost includes the {X} symbol in it, you can spend mana generated by Rosheen on that cost."
+            },
+            {
+                "date": "2017-11-17",
+                "text": "You can spend mana generated by Rosheen on any part of a cost that contains {X}. You're not limited to spending it only on the {X} part."
+            },
+            {
+                "date": "2017-11-17",
+                "text": "You can spend mana generated by Rosheen on a cost that includes {X} even if you've chosen an X of 0, or if the card specifies that you can spend only colored mana on X. (You'll have to spend Rosheen's mana on a different part of that cost, of course.)"
+            },
+            {
+                "date": "2017-11-17",
+                "text": "You don't have to spend all four mana on the same cost."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "GREEN"
+    ]
+}
+
 // Roughshod Mentor
 {
     "name": "Roughshod Mentor",
@@ -11685,6 +12163,50 @@
         "BLUE",
         "BLACK"
     ]
+}
+
+// Scrapbasket
+{
+    "name": "Scrapbasket",
+    "manaCost": "{4}",
+    "typeLine": "Artifact Creature — Scarecrow",
+    "oracleText": "{1}: This creature becomes all colors until end of turn.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Scrapbasket:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}"
+                    }
+                },
+                "effect": {
+                    "type": "ChangeColor",
+                    "target": "Self",
+                    "colors": [
+                        "WHITE",
+                        "BLUE",
+                        "BLACK",
+                        "RED",
+                        "GREEN"
+                    ]
+                },
+                "descriptionOverride": "{1}: This creature becomes all colors until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "262",
+        "artist": "Heather Hudson",
+        "flavorText": "Once a tool of kithkin farmers, scarecrows of all shapes now skitter and lurch across Shadowmoor, animated by residual rustic magics.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/c/3c7f0a6d-4127-4ea4-be16-2ed6b263a3f3.jpg?1783942709"
+    }
 }
 
 // Scuttlemutt
@@ -12308,6 +12830,57 @@
         "flavorText": "\"Are you tired? You look tired.\"",
         "imageUri": "https://cards.scryfall.io/normal/front/e/a/eaf51122-fd7c-40b5-b759-65e21c28e3d6.jpg?1783942735"
     }
+}
+
+// Sootstoke Kindler
+{
+    "name": "Sootstoke Kindler",
+    "manaCost": "{1}{B/R}",
+    "typeLine": "Creature — Elemental Shaman",
+    "oracleText": "Haste\n{T}: Target black or red creature gains haste until end of turn.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "HASTE"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Sootstoke Kindler:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "GrantKeyword",
+                    "keyword": "HASTE",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature black|red"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{T}: Target black or red creature gains haste until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "195",
+        "artist": "Mark Zug",
+        "flavorText": "\"Nothing warms my heart better than a spirit kindled with rage.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/b/4b2260b4-c069-4f59-9bd9-35745c98c518.jpg?1783942724"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
+    ]
 }
 
 // Sootwalkers
@@ -13105,6 +13678,61 @@
     }
 }
 
+// Tatterkite
+{
+    "name": "Tatterkite",
+    "manaCost": "{3}",
+    "typeLine": "Artifact Creature — Scarecrow",
+    "oracleText": "Flying\nThis creature can't have counters put on it.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "CantReceiveCounters",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "264",
+        "rarity": "UNCOMMON",
+        "artist": "Ron Brown",
+        "flavorText": "\"I rigged it together from wicker and scrap, yet somehow I find it unalterably perfect.\"\n—Braenna, cobblesmith",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/f/dfaf852c-b8a9-44d4-b2cd-3f1e071a8be9.jpg?1783942708",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "Tatterkite's ability prevents any kind of counter from being placed on it, not just -1/-1 counters."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "A spell or ability whose effect would put a counter on Tatterkite simply doesn't affect it. The spell or ability isn't countered. If it would put counters on any other creatures, it continues to do so."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "If Tatterkite is dealt damage by a creature with wither, that damage has no effect. It's not prevented; it just doesn't do anything. Abilities that trigger on damage being dealt will still trigger."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "You can't pay a cost that includes putting a counter on Tatterkite. For example, if Tatterkite is the only creature you control, you can't cast Scarscale Ritual because you can't pay the additional cost."
+            },
+            {
+                "date": "2008-05-01",
+                "text": "If Tatterkite would enter with counters on it, it enters but doesn't have those counters. For example, if an effect grants it persist and then it's destroyed, it returns to the battlefield without a -1/-1 counter on it."
+            }
+        ]
+    }
+}
+
 // Tattermunge Duo
 {
     "name": "Tattermunge Duo",
@@ -13587,6 +14215,127 @@
     }
 }
 
+// Torrent of Souls
+{
+    "name": "Torrent of Souls",
+    "manaCost": "{4}{B/R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Return up to one target creature card from your graveyard to the battlefield if {B} was spent to cast this spell. Creatures target player controls get +2/+0 and gain haste until end of turn if {R} was spent to cast this spell. (Do both if {B}{R} was spent.)",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "ManaSpentToCastIncludes",
+                            "requiredBlack": 1
+                        }
+                    },
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "destination": "Battlefield",
+                        "fromZone": "Graveyard"
+                    }
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "ManaSpentToCastIncludes",
+                            "requiredRed": 1
+                        }
+                    },
+                    "then": {
+                        "type": "ForEach",
+                        "space": {
+                            "type": "IterationSpace.Group",
+                            "filter": {
+                                "baseFilter": {
+                                    "cardPredicates": [
+                                        "IsCreature"
+                                    ],
+                                    "controllerPredicate": {
+                                        "type": "ControlledByReferencedPlayer",
+                                        "target": {
+                                            "type": "BoundVariable",
+                                            "name": "t1"
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "body": {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "ModifyStats",
+                                    "powerModifier": {
+                                        "type": "Fixed",
+                                        "amount": 2
+                                    },
+                                    "toughnessModifier": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    },
+                                    "target": "IterationEntity"
+                                },
+                                {
+                                    "type": "GrantKeyword",
+                                    "keyword": "HASTE",
+                                    "target": "IterationEntity"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "optional": true,
+                "filter": {
+                    "baseFilter": "creature own:you",
+                    "zone": "Graveyard"
+                },
+                "id": "t0"
+            },
+            {
+                "type": "TargetPlayer",
+                "id": "t1"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "199",
+        "rarity": "UNCOMMON",
+        "artist": "Ian Edward Ameling",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/d/4d1e3eff-d6b2-4758-ac50-91f79cd21b93.jpg?1783942724",
+        "rulings": [
+            {
+                "date": "2016-06-08",
+                "text": "This spell cares about what mana was spent to pay its total cost, not just what mana was spent to pay the hybrid mana symbol in its cost."
+            },
+            {
+                "date": "2016-06-08",
+                "text": "This spell checks on resolution to see if any mana of the appropriate colors were spent to pay its cost. It doesn't matter how much mana of that color was spent; the effect isn't multiplied."
+            },
+            {
+                "date": "2016-06-08",
+                "text": "If this spell is copied, the copy will not have had any colors of mana paid for it, no matter what colors were spent on the original spell."
+            }
+        ]
+    }
+}
+
 // Tower Above
 {
     "name": "Tower Above",
@@ -13931,6 +14680,76 @@
         "rarity": "RARE",
         "artist": "Jason Chan",
         "imageUri": "https://cards.scryfall.io/normal/front/1/1/119c24ba-4d1d-48ca-bc1c-ea0ed087de80.jpg"
+    }
+}
+
+// Tyrannize
+{
+    "name": "Tyrannize",
+    "manaCost": "{3}{B/R}{B/R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Target player discards their hand unless they pay 7 life.",
+    "script": {
+        "spellEffect": {
+            "type": "PayOrSuffer",
+            "cost": {
+                "type": "PayAtom",
+                "atom": {
+                    "type": "AtomPayLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 7
+                    }
+                }
+            },
+            "suffer": {
+                "type": "Composite",
+                "effects": [
+                    {
+                        "type": "GatherCards",
+                        "source": {
+                            "type": "FromZone",
+                            "zone": "Hand",
+                            "player": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        "storeAs": "discardedHand"
+                    },
+                    {
+                        "type": "MoveCollection",
+                        "from": "discardedHand",
+                        "destination": {
+                            "type": "ToZone",
+                            "zone": "Graveyard",
+                            "player": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        "moveType": "Discard"
+                    }
+                ]
+            },
+            "player": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "201",
+        "rarity": "RARE",
+        "artist": "Mark Tedin",
+        "flavorText": "\"I can stab you where it hurts, or where you will feel absolutely nothing.\"\n—Illulia of Nighthearth",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/9/69b7428b-8fff-4839-8b59-b268af0699c2.jpg?1783942723"
     }
 }
 
@@ -15037,6 +15856,198 @@
         "imageUri": "https://cards.scryfall.io/normal/front/4/3/43aa7e35-55ee-4e02-a8aa-ea2b267055d1.jpg"
     },
     "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Worldpurge
+{
+    "name": "Worldpurge",
+    "manaCost": "{4}{W/U}{W/U}{W/U}{W/U}",
+    "typeLine": "Sorcery",
+    "oracleText": "Return all permanents to their owners' hands. Each player chooses up to seven cards in their hand, then shuffles the rest into their library. Each player loses all unspent mana.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "BattlefieldMatching",
+                        "filter": "permanent"
+                    },
+                    "storeAs": "returnAllToHand_gathered"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "returnAllToHand_gathered",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Hand"
+                    }
+                },
+                {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "ActivePlayerFirst"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromZone",
+                                            "zone": "Hand"
+                                        },
+                                        "storeAs": "gathered1"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered1",
+                                        "selection": {
+                                            "type": "ChooseUpTo",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 7
+                                            }
+                                        },
+                                        "storeSelected": "selected2",
+                                        "storeRemainder": "remainder2",
+                                        "prompt": "Choose up to seven cards to keep; the rest are shuffled into your library.",
+                                        "selectedLabel": "Keep",
+                                        "remainderLabel": "Shuffle into library"
+                                    },
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "remainder2",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Library",
+                                            "placement": "Shuffled"
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "Each",
+                                "readsCollections": [
+                                    "gathered1",
+                                    "selected2",
+                                    "remainder2"
+                                ]
+                            },
+                            "body": {
+                                "type": "LoseUnspentMana",
+                                "target": {
+                                    "type": "PlayerRef",
+                                    "player": "You"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "156",
+        "rarity": "RARE",
+        "artist": "Chippy",
+        "flavorText": "The Aurora is not the only magic capable of remaking a world.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/6/d6f70fdb-264f-4545-97fa-3702168a66d4.jpg?1783942734"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
+    ]
+}
+
+// Wort, the Raidmother
+{
+    "name": "Wort, the Raidmother",
+    "manaCost": "{4}{R/G}{R/G}",
+    "typeLine": "Legendary Creature — Goblin Shaman",
+    "oracleText": "When Wort enters, create two 1/1 red and green Goblin Warrior creature tokens.\nEach red or green instant or sorcery spell you cast has conspire. (As you cast the spell, you may tap two untapped creatures you control that share a color with it. When you do, copy it and you may choose new targets for the copy.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Wort, the Raidmother:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "RED",
+                        "GREEN"
+                    ],
+                    "creatureTypes": [
+                        "Goblin",
+                        "Warrior"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/e/3/e36334f1-afe3-497c-82d9-aaf149934b54.jpg?1783942698"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantKeywordToOwnSpells",
+                "keyword": "CONSPIRE",
+                "spellFilter": {
+                    "cardPredicates": [
+                        {
+                            "type": "Or",
+                            "predicates": [
+                                "IsInstant",
+                                "IsSorcery"
+                            ]
+                        },
+                        {
+                            "type": "Or",
+                            "predicates": [
+                                {
+                                    "type": "HasColor",
+                                    "color": "RED"
+                                },
+                                {
+                                    "type": "HasColor",
+                                    "color": "GREEN"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "223",
+        "rarity": "RARE",
+        "artist": "Dave Allsop",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/3/535189ec-572f-44ed-9741-09b9f575fc40.jpg?1783942718"
+    },
+    "colorIdentityOverride": [
+        "RED",
         "GREEN"
     ]
 }
