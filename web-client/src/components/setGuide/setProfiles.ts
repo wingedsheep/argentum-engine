@@ -453,9 +453,9 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
     ],
   },
   MOR: {
-    tagline: 'Lorwyn\'s tribes pick a trade: Soldiers, Wizards, Rogues, Warriors and Shamans each get a mechanic, so drafting by class matters as much as by race.',
+    tagline: 'Lorwyn\'s tribes pick a trade: Rogues prowl, Soldiers reinforce, and every class gets a Banneret and a Kindred Equipment, so drafting by class matters as much as by race.',
     setting: 'Lorwyn, the sunlit fairy-tale plane, where its eight races now also band together by trade.',
-    gameplay: 'Morningtide is drafted after two packs of Lorwyn, and it layers a class on every tribe. Rogues prowl, casting spells cheaply after a Rogue deals combat damage; Soldiers reinforce, discarding a card to put +1/+1 counters on a creature at instant speed; kinship creatures reveal the top card each upkeep for a bonus when it shares a type. Bannerets make one race and one class cheaper, and the Kindred Equipment cycle attaches itself to each new member of its class. Games play like Lorwyn: tribal midrange where staying on type wins.',
+    gameplay: 'Morningtide is opened first, ahead of two packs of Lorwyn, and it layers a class on every tribe. Rogues prowl, casting spells cheaply after a Rogue deals combat damage; Soldiers reinforce, discarding a card to put +1/+1 counters on a creature at instant speed; kinship creatures reveal the top card each upkeep for a bonus when it shares a type. Bannerets make one race and one class cheaper, and the Kindred Equipment cycle attaches itself to each new member of its class. Games play like Lorwyn: tribal midrange where staying on type wins.',
     tips: [
       'Draft a class as well as a race: a Banneret or a Kindred Equipment rewards both, and changelings fit every one.',
       'Prowl only needs a Rogue to deal combat damage, so cheap evasive Rogues turn on the discount from turn two.',

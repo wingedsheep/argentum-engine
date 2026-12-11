@@ -268,7 +268,7 @@ object SetArchetypes {
                     "Bramblewood Paragon gives every Warrior a +1/+1 counter and trample, Brighthearth Banneret makes them cheaper, and Obsidian Battle-Axe hands haste to each new one. A beatdown deck that curves out and tramples through blockers.",
                     creatureTypes = listOf("Warrior", "Elf")),
                 Archetype("Elemental Shamans", listOf(Color.BLUE, Color.RED),
-                    "Rage Forger grows your Shamans and pings when they attack, Sunflare Shaman and Lightning Crafter turn Elementals into burn, and Primal Beyond fixes for Supreme Exemplar at the top. A flexible deck that trades damage for card advantage.",
+                    "Rage Forger grows your Shamans and pings when they attack, Sunflare Shaman turns the Elementals in your graveyard into burn, Lightning Crafter champions a Shaman to ping for 3, and Primal Beyond fixes for Supreme Exemplar at the top. A flexible deck that trades damage for card advantage.",
                     creatureTypes = listOf("Elemental", "Shaman")),
             )
         ),

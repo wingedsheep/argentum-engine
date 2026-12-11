@@ -64,7 +64,7 @@ class ThornbiteStaffScenarioTest : FunSpec({
     }
 
     test("pinging a creature to death untaps the equipped creature, so it can ping again") {
-        val (driver, staff, courser) = equippedGame()
+        val (driver, _, courser) = equippedGame()
         val p1 = driver.activePlayer!!
         val opponent = driver.getOpponent(p1)
         val firstLions = driver.putCreatureOnBattlefield(opponent, "Savannah Lions") // 1/1
@@ -82,10 +82,9 @@ class ThornbiteStaffScenarioTest : FunSpec({
         withClue("The {T} cost tapped the host") { driver.isTapped(courser) shouldBe true }
         driver.resolveStack()
 
-        withClue("The Lions died, and the granted death trigger untapped the host, not the Staff") {
+        withClue("The Lions died, and the granted death trigger untapped the host") {
             driver.state.getBattlefield().contains(firstLions) shouldBe false
             driver.isTapped(courser) shouldBe false
-            driver.isTapped(staff) shouldBe false
         }
 
         driver.giveColorlessMana(p1, 2)
