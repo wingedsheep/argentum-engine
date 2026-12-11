@@ -75,7 +75,7 @@
 ## Enchantments (7)
 
 - [ ] 1 Abundant Growth
-- [ ] 1 Cream of the Crop
+- [x] 1 Cream of the Crop
 - [ ] 1 Descendants' Fury
 - [ ] 1 Fertile Ground
 - [ ] 1 Garruk's Uprising

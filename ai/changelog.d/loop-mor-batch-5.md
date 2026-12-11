@@ -1,0 +1,1 @@
+- #TBD The AI weighs an edict that pays the sacrificing player back in tokens (Warren Weirding) as two-sided, aiming it at the opponent or at itself by what the board shows
