@@ -114,6 +114,13 @@ class CardIntentAnalyzerTest : ScenarioTestBase() {
             GraveyardSynergy.isPayoff(sarcophagus) shouldBe true
         }
 
+        test("an Aura that returns from the graveyard attached to a new host reads as recursion") {
+            val reins = cardRegistry.requireCard("Reins of the Vinesteed").script.triggeredAbilities.single()
+            CardIntentAnalyzer.analyzeEffect(reins.effect).tags shouldContain IntentTag.RECURSION
+            val takk = cardRegistry.requireCard("Takklemaggot").script.triggeredAbilities[1]
+            CardIntentAnalyzer.analyzeEffect(takk.effect).tags shouldContain IntentTag.RECURSION
+        }
+
         test("a repeatable tapper reads as a repeatable tapper") {
             val intent = intentOf("Icy Manipulator")
             intent.tags shouldContain IntentTag.TAPPER

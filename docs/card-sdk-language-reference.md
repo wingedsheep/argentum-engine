@@ -2466,6 +2466,10 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   enchant … return this card to the battlefield under your control attached to that creature":
   `PutOntoBattlefieldAttachedToChosen(Self, GameObjectFilter.Creature, chooser = Chooser.ControllerOfTriggeringEntity)`
   (the dead creature's last-known controller), gated on `Conditions.SourceInZone(GRAVEYARD)`.
+  The host filter is read with the resolving effect's context, so it may be trigger-relative: **Reins of the
+  Vinesteed**'s "return this card … attached to a creature that shares a creature type with that creature" is
+  `PutOntoBattlefieldAttachedToChosen(Self, GameObjectFilter.Creature.sharingCreatureTypeWith(EffectTarget.TriggeringEntity))`
+  — the dead creature's last-known creature types. (`MoveCollection`'s `auraHostFilter` reads the same way.)
 - `PutOntoBattlefieldAsNonAura(grantedTriggeredAbilities = [], chosenPlayer = null, target = Self,
   fromZone = GRAVEYARD)` — "return this card to the battlefield under your control as a non-Aura
   enchantment. It loses \"enchant creature\" and gains \"…\"", the inverse of `PutOntoBattlefieldAsAura`.
