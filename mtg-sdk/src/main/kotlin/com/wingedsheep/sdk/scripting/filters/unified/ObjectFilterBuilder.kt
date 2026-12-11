@@ -58,7 +58,10 @@ interface ObjectFilterBuilder<out Self> {
     /** Exclude a color */
     fun notColor(color: Color) = withCardPredicate(CardPredicate.NotColor(color))
 
-    /** Match the color chosen during the current effect's resolution (e.g. via ChooseColorThen). */
+    /**
+     * Match the color chosen during the current effect's resolution (e.g. via ChooseColorThen); in a
+     * static ability or a prevention shield's source filter, the color the source chose as it entered.
+     */
     fun withChosenColor() = withCardPredicate(CardPredicate.HasChosenColor)
 
     /** Restrict to monocolored objects (exactly one color). Colorless objects do not match. */
