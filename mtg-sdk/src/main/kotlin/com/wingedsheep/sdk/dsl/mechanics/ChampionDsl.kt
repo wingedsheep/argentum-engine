@@ -26,7 +26,7 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount
  * what Scryfall carries on all nine champion cards.
  */
 private fun championReminder(quality: String): String =
-    "Champion $quality (When this enters, sacrifice it unless you exile another $quality you " +
+    "Champion $quality (When this enters, sacrifice it unless you exile another ${bareNoun(quality)} you " +
         "control. When this leaves the battlefield, that card returns to the battlefield.)"
 
 /**
@@ -34,6 +34,9 @@ private fun championReminder(quality: String): String =
  * the word "creature"; only "Elemental" among the nine printed cards takes "an", but the rule is
  * general so a later Kindred quality gets it right too.
  */
+/** "a Goblin or Shaman" -> "Goblin or Shaman": "another" takes the bare noun phrase. */
+private fun bareNoun(quality: String): String = quality.removePrefix("an ").removePrefix("a ")
+
 private fun article(noun: String): String =
     if (noun.first().uppercaseChar() in "AEIOU") "an $noun" else "a $noun"
 
@@ -111,7 +114,7 @@ fun CardBuilder.champion(quality: GameObjectFilter, qualityDescription: String) 
                             // than behind a card-list overlay, so counters, auras and board context
                             // stay visible while deciding what to give up.
                             useTargetingUI = true,
-                            prompt = "Exile another $qualityDescription you control, " +
+                            prompt = "Exile another ${bareNoun(qualityDescription)} you control, " +
                                 "or choose nothing to sacrifice this permanent",
                             selectedLabel = "Exile"
                         ),
