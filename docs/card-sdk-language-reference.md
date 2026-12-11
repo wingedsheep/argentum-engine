@@ -3847,7 +3847,13 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   never re-steals. Or `Duration.WhileSourceAttachedToAffected` for "gain control … for as
   long as that Aura is attached to it" (Eriette, the Beguiler — the effect is sourced from the
   *Aura*, so the executor swaps the floating effect's source to the triggering attachment, and the
-  control ends the instant the Aura leaves, detaches, or re-attaches elsewhere). `StateProjector`
+  control ends the instant the Aura leaves, detaches, or re-attaches elsewhere). Or
+  `Duration.WhileAffectedEnchanted` for "for as long as that creature is enchanted" (Rootwater
+  Matriarch: `Effects.GainControl(target(TargetFilter.Creature), Duration.WhileAffectedEnchanted)`) —
+  keyed to the *affected* creature having at least one Aura attached, any Aura and anyone's, so it
+  outlives the source and survives one Aura being swapped for another; an unenchanted target is legal
+  but nothing happens. Not control-specific: any floating effect (`ModifyStats`, `GrantKeyword`, …)
+  takes it. `StateProjector`
   gates these per-frame for the instantaneous view; the
   one-way half of CR 611.2b ("for as long as" durations don't restart) is enforced by the
   `EndedDurationExpiryCheck` state-based action, which physically removes the effect the moment

@@ -1171,6 +1171,14 @@ class StateProjector {
                 }
             }
 
+            // "for as long as that creature is enchanted" (Rootwater Matriarch): keep only affected
+            // entities that currently have an Aura attached. Latched off by EndedDurationExpiryCheck.
+            if (floating.duration == Duration.WhileAffectedEnchanted) {
+                validAffectedEntities = validAffectedEntities.filterTo(LinkedHashSet()) { id ->
+                    GrantDurationGate.isEnchanted(state, id)
+                }
+            }
+
             // The per-affected-entity power gate for
             // [Duration.WhileSourceTappedAndAffectedPowerAtMostSource] is deferred to a
             // post-Layer-7 fix-up in [project] — we can't compare projected power here

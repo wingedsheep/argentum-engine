@@ -44,6 +44,7 @@ import com.wingedsheep.sdk.scripting.Duration
  * - [Duration.WhileSourceAttachedToAffected]: keeps only affected objects the source Aura/Equipment
  *   is still attached to — it leaving, detaching, or moving to another host all end it.
  * - [Duration.WhileAffectedTapped]: drops any affected object that is no longer tapped.
+ * - [Duration.WhileAffectedEnchanted]: drops any affected object that no longer has an Aura attached.
  * - [Duration.WhileAffectedHasCounter]: drops any affected object that no longer carries the counter.
  * - [Duration.WhileControlledByController]: drops any affected object the effect's controller no
  *   longer controls.
@@ -414,6 +415,14 @@ class EndedDurationExpiryCheck : StateBasedActionCheck {
                             state.getEntity(id)?.has<TappedComponent>() == true
                     }
                 }
+
+                Duration.WhileAffectedEnchanted ->
+                    // "for as long as that creature is enchanted" (Rootwater Matriarch) — keep only
+                    // affected entities that still have an Aura attached (CR 611.2b). One-way, and
+                    // entities that left the battlefield are reaped by zone-change cleanup.
+                    all.filterTo(LinkedHashSet()) { id ->
+                        !state.getBattlefield().contains(id) || GrantDurationGate.isEnchanted(state, id)
+                    }
 
                 else -> all
             }

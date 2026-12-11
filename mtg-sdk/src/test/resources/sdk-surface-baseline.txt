@@ -440,6 +440,7 @@ Duration.UntilPhase — Duration
 Duration.UntilSourceCastFromExile — Duration
 Duration.UntilYourNextTurn — Duration
 Duration.UntilYourNextUpkeep — Duration
+Duration.WhileAffectedEnchanted — Duration
 Duration.WhileAffectedHasCounter — Duration
 Duration.WhileAffectedTapped — Duration
 Duration.WhileControlledByController — Duration
