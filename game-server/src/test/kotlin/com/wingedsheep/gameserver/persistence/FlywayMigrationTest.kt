@@ -16,7 +16,6 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.datasource.DriverManagerDataSource
 import org.testcontainers.DockerClientFactory
 import org.testcontainers.postgresql.PostgreSQLContainer
-import org.testcontainers.utility.DockerImageName
 import java.sql.DriverManager
 
 /**
@@ -43,7 +42,7 @@ class FlywayMigrationTest : FunSpec({
     }
 
     test("migrations apply and support account/deck/stats round-trips").config(enabled = dockerAvailable) {
-        val postgres = PostgreSQLContainer(DockerImageName.parse("postgres:16-alpine"))
+        val postgres = PostgreSQLContainer(POSTGRES_TEST_IMAGE)
         postgres.start()
         try {
             migrateAll(postgres)
@@ -82,7 +81,7 @@ class FlywayMigrationTest : FunSpec({
     }
 
     test("V2 migration adds the stats schema and supports its aggregate queries").config(enabled = dockerAvailable) {
-        val postgres = PostgreSQLContainer(DockerImageName.parse("postgres:16-alpine"))
+        val postgres = PostgreSQLContainer(POSTGRES_TEST_IMAGE)
         postgres.start()
         try {
             migrateAll(postgres)
@@ -147,7 +146,7 @@ class FlywayMigrationTest : FunSpec({
     }
 
     test("V5 migration adds game_replays and supports the history replay join").config(enabled = dockerAvailable) {
-        val postgres = PostgreSQLContainer(DockerImageName.parse("postgres:16-alpine"))
+        val postgres = PostgreSQLContainer(POSTGRES_TEST_IMAGE)
         postgres.start()
         try {
             migrateAll(postgres)
@@ -193,7 +192,7 @@ class FlywayMigrationTest : FunSpec({
     }
 
     test("V6 migrates BIGINT account ids to UUID, preserving rows and foreign keys").config(enabled = dockerAvailable) {
-        val postgres = PostgreSQLContainer(DockerImageName.parse("postgres:16-alpine"))
+        val postgres = PostgreSQLContainer(POSTGRES_TEST_IMAGE)
         postgres.start()
         try {
             // Bring the schema up to V3 — the BIGINT-id era — and seed legacy data.
@@ -251,7 +250,7 @@ class FlywayMigrationTest : FunSpec({
     }
 
     test("V7 friends schema supports the request/accept round-trip and cascades").config(enabled = dockerAvailable) {
-        val postgres = PostgreSQLContainer(DockerImageName.parse("postgres:16-alpine"))
+        val postgres = PostgreSQLContainer(POSTGRES_TEST_IMAGE)
         postgres.start()
         try {
             migrateAll(postgres)
@@ -297,7 +296,7 @@ class FlywayMigrationTest : FunSpec({
     }
 
     test("V15 direct messages: one thread per pair, paged newest first, cascades").config(enabled = dockerAvailable) {
-        val postgres = PostgreSQLContainer(DockerImageName.parse("postgres:16-alpine"))
+        val postgres = PostgreSQLContainer(POSTGRES_TEST_IMAGE)
         postgres.start()
         try {
             migrateAll(postgres)
@@ -347,7 +346,7 @@ class FlywayMigrationTest : FunSpec({
     }
 
     test("databaseStats reports per-table row counts and sizes").config(enabled = dockerAvailable) {
-        val postgres = PostgreSQLContainer(DockerImageName.parse("postgres:16-alpine"))
+        val postgres = PostgreSQLContainer(POSTGRES_TEST_IMAGE)
         postgres.start()
         try {
             migrateAll(postgres)
@@ -396,7 +395,7 @@ class FlywayMigrationTest : FunSpec({
     }
 
     test("V9 adds tournament status and allows null ended_at for in-progress rows").config(enabled = dockerAvailable) {
-        val postgres = PostgreSQLContainer(DockerImageName.parse("postgres:16-alpine"))
+        val postgres = PostgreSQLContainer(POSTGRES_TEST_IMAGE)
         postgres.start()
         try {
             migrateAll(postgres)
@@ -437,7 +436,7 @@ class FlywayMigrationTest : FunSpec({
     }
 
     test("V10 makes game_replays the only replay home, seat-indexed and status-aware").config(enabled = dockerAvailable) {
-        val postgres = PostgreSQLContainer(DockerImageName.parse("postgres:16-alpine"))
+        val postgres = PostgreSQLContainer(POSTGRES_TEST_IMAGE)
         postgres.start()
         try {
             migrateAll(postgres)
@@ -526,7 +525,7 @@ class FlywayMigrationTest : FunSpec({
     }
 
     test("V11 gives pins a write-once column that the flush update leaves alone").config(enabled = dockerAvailable) {
-        val postgres = PostgreSQLContainer(DockerImageName.parse("postgres:16-alpine"))
+        val postgres = PostgreSQLContainer(POSTGRES_TEST_IMAGE)
         postgres.start()
         try {
             migrateAll(postgres)

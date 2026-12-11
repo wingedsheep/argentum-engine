@@ -18,7 +18,6 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.datasource.DriverManagerDataSource
 import org.testcontainers.DockerClientFactory
 import org.testcontainers.postgresql.PostgreSQLContainer
-import org.testcontainers.utility.DockerImageName
 import java.util.UUID
 
 /**
@@ -46,7 +45,7 @@ class StatsFilterQueryTest : FunSpec({
 
     beforeSpec {
         if (!dockerAvailable) return@beforeSpec
-        postgres = PostgreSQLContainer(DockerImageName.parse("postgres:16-alpine")).also { it.start() }
+        postgres = PostgreSQLContainer(POSTGRES_TEST_IMAGE).also { it.start() }
         Flyway.configure()
             .dataSource(postgres.jdbcUrl, postgres.username, postgres.password)
             .locations("classpath:db/migration")
