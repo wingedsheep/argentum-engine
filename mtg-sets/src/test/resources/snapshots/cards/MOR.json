@@ -853,6 +853,74 @@
     ]
 }
 
+// Chameleon Colossus
+{
+    "name": "Chameleon Colossus",
+    "manaCost": "{2}{G}{G}",
+    "typeLine": "Creature — Shapeshifter",
+    "oracleText": "Changeling (This card is every creature type.)\nProtection from black\n{2}{G}{G}: This creature gets +X/+X until end of turn, where X is its power.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "CHANGELING"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Protection",
+            "scope": {
+                "type": "ProtectionScope.Color",
+                "color": "BLACK"
+            }
+        }
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Chameleon Colossus:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{2}{G}{G}"
+                    }
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "IfPositive",
+                        "amount": {
+                            "type": "EntityProperty",
+                            "entity": "Self",
+                            "numericProperty": "Power"
+                        }
+                    },
+                    "toughnessModifier": {
+                        "type": "IfPositive",
+                        "amount": {
+                            "type": "EntityProperty",
+                            "entity": "Self",
+                            "numericProperty": "Power"
+                        }
+                    },
+                    "target": "Self"
+                },
+                "descriptionOverride": "{2}{G}{G}: This creature gets +X/+X until end of turn, where X is its power."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "116",
+        "rarity": "RARE",
+        "artist": "Darrell Riche",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/4/5459f1e6-7019-427d-9e2d-e494b3cd52d2.jpg?1783942781"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Changeling Sentinel
 {
     "name": "Changeling Sentinel",
@@ -1068,6 +1136,107 @@
     ]
 }
 
+// Cream of the Crop
+{
+    "name": "Cream of the Crop",
+    "manaCost": "{1}{G}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever a creature you control enters, you may look at the top X cards of your library, where X is that creature's power. If you do, put one of those cards on top of your library and the rest on the bottom of your library in any order.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Cream of the Crop:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "TopOfLibrary",
+                                    "count": {
+                                        "type": "EntityProperty",
+                                        "entity": "TriggeringEntity",
+                                        "numericProperty": "Power"
+                                    }
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "gathered0",
+                                "selection": {
+                                    "type": "ChooseExactly",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeSelected": "selected1",
+                                "storeRemainder": "remainder1",
+                                "prompt": "Put one card on top of your library",
+                                "selectedLabel": "Put on top of library",
+                                "remainderLabel": "Put on the bottom in any order"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "selected1",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Library",
+                                    "placement": "Top"
+                                },
+                                "order": "ControllerChooses"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "remainder1",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Library",
+                                    "placement": "Bottom"
+                                },
+                                "order": "ControllerChooses"
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "117",
+        "rarity": "RARE",
+        "artist": "Howard Lyon",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/3/030b0a9d-d0cf-4f3a-97b3-3e1d59226ee6.jpg?1783942781",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "If the creature has 0 power, this ability has no effect."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "The creature's power is checked as this ability resolves. If the creature has left the battlefield, use its last known information."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If the creature has 1 power, this ability lets you look at the top card of your library, then you'll have to leave it there."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Daily Regimen
 {
     "name": "Daily Regimen",
@@ -1175,6 +1344,43 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Deglamer
+{
+    "name": "Deglamer",
+    "manaCost": "{1}{G}",
+    "typeLine": "Instant",
+    "oracleText": "Choose target artifact or enchantment. Its owner shuffles it into their library.",
+    "script": {
+        "spellEffect": {
+            "type": "MoveToZone",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "destination": "Library",
+            "placement": "Shuffled"
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "artifact|enchantment"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "118",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "flavorText": "The more pleasant an illusion's garb, the more indecent its form laid bare.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/8/985b43aa-58f0-42fc-9ef0-a7925727d58f.jpg?1783942780"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -1589,6 +1795,88 @@
     ]
 }
 
+// Everbark Shaman
+{
+    "name": "Everbark Shaman",
+    "manaCost": "{4}{G}",
+    "typeLine": "Creature — Treefolk Shaman",
+    "oracleText": "{T}, Exile a Treefolk card from your graveyard: Search your library for up to two Forest cards, put them onto the battlefield tapped, then shuffle.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 5
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Everbark Shaman:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomExileFrom",
+                                "zone": "Graveyard",
+                                "filter": "Treefolk"
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Library",
+                                "filter": "land Forest"
+                            },
+                            "storeAs": "searchable",
+                            "search": true
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "searchable",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                }
+                            },
+                            "storeSelected": "found",
+                            "prompt": "Search your library for up to two Forest land cards to put onto the battlefield tapped",
+                            "selectedLabel": "Put onto the battlefield tapped"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "found",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield",
+                                "placement": "Tapped"
+                            }
+                        },
+                        "ShuffleLibrary",
+                        "EmitLibrarySearchedEvent"
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "121",
+        "artist": "Larry MacDougall",
+        "flavorText": "\"May you rise again, from seed to sapling to sentience.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/7/077ae521-a176-4d93-92b1-89ba674f86e4.jpg?1783942780"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Fencer Clique
 {
     "name": "Fencer Clique",
@@ -1630,6 +1918,85 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Fendeep Summoner
+{
+    "name": "Fendeep Summoner",
+    "manaCost": "{4}{B}",
+    "typeLine": "Creature — Treefolk Shaman",
+    "oracleText": "{T}: Up to two target Swamps each become 3/5 Treefolk Warrior creatures in addition to their other types until end of turn.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 5
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Fendeep Summoner:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "ForEach",
+                    "space": "IterationSpace.Targets",
+                    "body": {
+                        "type": "BecomeCreature",
+                        "target": {
+                            "type": "ContextTarget",
+                            "index": 0
+                        },
+                        "power": {
+                            "type": "Fixed",
+                            "amount": 3
+                        },
+                        "toughness": {
+                            "type": "Fixed",
+                            "amount": 5
+                        },
+                        "creatureTypes": [
+                            "Treefolk",
+                            "Warrior"
+                        ]
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "count": 2,
+                        "optional": true,
+                        "filter": {
+                            "baseFilter": "land Swamp"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{T}: Up to two target Swamps each become 3/5 Treefolk Warrior creatures in addition to their other types until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "61",
+        "rarity": "RARE",
+        "artist": "Jesper Ejsing",
+        "flavorText": "\"What is drowned is not forgotten. I will fulfill my oath. Come back to me, my brethren, as I have come back for you.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/0/10fb2b62-eea7-469f-b237-fdce20b8bdcf.jpg?1783942793",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "You may target zero, one, or two Swamps with this ability."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "A Swamp affected by this ability is still a land, still a Swamp, and may still be tapped for black mana. If it had any other card types or subtypes, it retains those as well. This ability doesn't affect the permanent's colors, if any."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "A Swamp affected by this ability is subject to the \"summoning sickness\" rule: If its controller hasn't continuously controlled it since the beginning of their most recent turn, it can't attack or be tapped for mana (or use any other {T} abilities)."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -2210,6 +2577,111 @@
         "artist": "Martina Pilcerova",
         "flavorText": "\"I pity them, never knowing the pleasures of a single familiar form, but at least they find a noble shape at times.\"\n—Desmera, perfect of Wren's Run",
         "imageUri": "https://cards.scryfall.io/normal/front/7/b/7bc76a7f-516f-4d0b-b024-39d5c8096a9f.jpg"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Gilt-Leaf Archdruid
+{
+    "name": "Gilt-Leaf Archdruid",
+    "manaCost": "{3}{G}{G}",
+    "typeLine": "Creature — Elf Druid",
+    "oracleText": "Whenever you cast a Druid spell, you may draw a card.\nTap seven untapped Druids you control: Gain control of all lands target player controls.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Gilt-Leaf Archdruid:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "HasSubtype",
+                                "subtype": "Druid"
+                            }
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Gilt-Leaf Archdruid:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomTapPermanents",
+                        "count": 7,
+                        "filter": "creature Druid"
+                    }
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsLand"
+                                ],
+                                "controllerPredicate": {
+                                    "type": "ControlledByReferencedPlayer",
+                                    "target": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "body": {
+                        "type": "GainControl",
+                        "target": "IterationEntity"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "Gain control of all lands target player controls."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "124",
+        "rarity": "RARE",
+        "artist": "Steve Prescott",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/9/a913f9b3-abbd-424b-8dea-061e15364fb0.jpg?1783942779",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "Since the activated ability doesn't have a tap symbol in its cost, you can tap creatures (including Gilt-Leaf Archdruid itself) that haven't been under your control since your most recent turn began to pay the cost."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "The second ability's effect has no duration. You retain control of those lands until the game ends or until some other effect causes them to change control."
+            }
+        ]
     },
     "colorIdentityOverride": [
         "GREEN"
@@ -3752,6 +4224,78 @@
     ]
 }
 
+// Lys Alana Bowmaster
+{
+    "name": "Lys Alana Bowmaster",
+    "manaCost": "{2}{G}",
+    "typeLine": "Creature — Elf Archer",
+    "oracleText": "Reach\nWhenever you cast an Elf spell, you may have this creature deal 2 damage to target creature with flying.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "REACH"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Lys Alana Bowmaster:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "HasSubtype",
+                                "subtype": "Elf"
+                            }
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "descriptionOverride": "you may have this creature deal 2 damage to target creature with flying."
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature kw:flying"
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "you may have this creature deal 2 damage to target creature with flying."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "130",
+        "artist": "Dan Murayama Scott",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/a/fac845bd-becd-4c58-9561-7cdf2adca058.jpg?1783942778",
+        "rulings": [
+            {
+                "date": "2020-11-10",
+                "text": "An ability that triggers when a player casts a spell resolves before the spell that caused it to trigger. It resolves even if that spell is countered."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Meadowboon
 {
     "name": "Meadowboon",
@@ -4362,6 +4906,91 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Murmuring Bosk
+{
+    "name": "Murmuring Bosk",
+    "manaCost": "",
+    "typeLine": "Land — Forest",
+    "oracleText": "({T}: Add {G}.)\nAs this land enters, you may reveal a Treefolk card from your hand. If you don't, this land enters tapped.\n{T}: Add {W} or {B}. This land deals 1 damage to you.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Murmuring Bosk:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddMana",
+                            "color": "WHITE"
+                        },
+                        {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 1
+                            },
+                            "target": {
+                                "type": "PlayerRef",
+                                "player": "You"
+                            }
+                        }
+                    ]
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Murmuring Bosk:2",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddMana",
+                            "color": "BLACK"
+                        },
+                        {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 1
+                            },
+                            "target": {
+                                "type": "PlayerRef",
+                                "player": "You"
+                            }
+                        }
+                    ]
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "OnEnterRunEffect",
+                "effect": {
+                    "type": "MayRevealCardFromHand",
+                    "filter": "Treefolk",
+                    "otherwise": "EnterTapped"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "147",
+        "rarity": "RARE",
+        "artist": "John Avon",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/d/7d4f8cc7-3d02-4cf2-920f-2cc32b58f397.jpg?1783942774"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLACK",
+        "GREEN"
     ]
 }
 
@@ -5142,6 +5771,61 @@
     ]
 }
 
+// Orchard Warden
+{
+    "name": "Orchard Warden",
+    "manaCost": "{4}{G}{G}",
+    "typeLine": "Creature — Treefolk Shaman",
+    "oracleText": "Whenever another Treefolk creature you control enters, you may gain life equal to that creature's toughness.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 6
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Orchard Warden:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature Treefolk ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "OTHER",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "GainLife",
+                        "amount": {
+                            "type": "EntityProperty",
+                            "entity": "TriggeringEntity",
+                            "numericProperty": "Toughness"
+                        }
+                    },
+                    "descriptionOverride": "Whenever another Treefolk creature you control enters, you may gain life equal to that creature's toughness."
+                },
+                "descriptionOverride": "Whenever another Treefolk creature you control enters, you may gain life equal to that creature's toughness."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "131",
+        "rarity": "UNCOMMON",
+        "artist": "Rebecca Guay",
+        "flavorText": "\"After the Rising, a treefolk's mind is as limber and green as its limbs, and is at its most receptive to our teachings.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/a/7a4e2c5c-26ad-4b13-934b-e545038b6729.jpg?1783942778",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "The creature's toughness is checked as this ability resolves. If the creature has left the battlefield, use its last known information."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Order of the Golden Cricket
 {
     "name": "Order of the Golden Cricket",
@@ -5184,6 +5868,95 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Pack's Disdain
+{
+    "name": "Pack's Disdain",
+    "manaCost": "{1}{B}",
+    "typeLine": "Instant",
+    "oracleText": "Choose a creature type. Target creature gets -1/-1 until end of turn for each permanent of the chosen type you control.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ChooseOption",
+                    "optionType": "CREATURE_TYPE",
+                    "storeAs": "chosen0"
+                },
+                {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Multiply",
+                        "amount": {
+                            "type": "AggregateBattlefield",
+                            "player": "You",
+                            "filter": {
+                                "cardPredicates": [
+                                    "IsPermanent",
+                                    {
+                                        "type": "HasSubtypeFromVariable",
+                                        "variableName": "chosen0"
+                                    }
+                                ]
+                            }
+                        },
+                        "multiplier": -1
+                    },
+                    "toughnessModifier": {
+                        "type": "Multiply",
+                        "amount": {
+                            "type": "AggregateBattlefield",
+                            "player": "You",
+                            "filter": {
+                                "cardPredicates": [
+                                    "IsPermanent",
+                                    {
+                                        "type": "HasSubtypeFromVariable",
+                                        "variableName": "chosen0"
+                                    }
+                                ]
+                            }
+                        },
+                        "multiplier": -1
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "73",
+        "artist": "Pete Venters",
+        "flavorText": "Like the sun to a flower, the adoring gaze of the tribe is sustenance to an elf. To be shunned is to wither.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/9/79713cf7-2715-44cc-9f15-4c809b82efb6.jpg?1783942791",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "Note that this spell counts the number of permanents you control of the chosen type, not just the number of creatures you control. It will also take your kindred permanents of the chosen type into account."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "You choose a target for this spell as you cast it, but you don't choose a creature type until the spell resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -5720,6 +6493,132 @@
     ]
 }
 
+// Recross the Paths
+{
+    "name": "Recross the Paths",
+    "manaCost": "{2}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield and the rest on the bottom of your library in any order. Clash with an opponent. If you win, return Recross the Paths to its owner's hand. (Each clashing player reveals the top card of their library, then puts that card on their choice of the top or bottom. A player wins if their card had a greater mana value.)",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherUntilMatch",
+                    "filter": "land",
+                    "storeMatch": "matched0",
+                    "storeRevealed": "revealed0"
+                },
+                {
+                    "type": "RevealCollection",
+                    "from": "revealed0"
+                },
+                {
+                    "type": "FilterCollection",
+                    "from": "revealed0",
+                    "collectionFilter": {
+                        "type": "ExcludeOtherCollection",
+                        "otherCollectionName": "matched0"
+                    },
+                    "storeMatching": "matching2"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "matched0",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Battlefield"
+                    }
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "matching2",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Library",
+                        "placement": "Bottom"
+                    },
+                    "order": "ControllerChooses"
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.DoAction",
+                        "action": {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "ChooseOpponentForSource",
+                                    "prompt": "Choose an opponent to clash with"
+                                },
+                                "Clash"
+                            ]
+                        },
+                        "successCriterion": {
+                            "type": "SuccessCriterion.CollectionNonEmpty",
+                            "name": "clashWon"
+                        }
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "Entity",
+                                    "entity": "Self"
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "gathered0",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Hand",
+                                    "player": {
+                                        "type": "OwnerOf",
+                                        "targetDescription": "this",
+                                        "entity": "Self"
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    "descriptionOverride": "Clash with an opponent. If you win, look at this card. Put those cards into a hand"
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "133",
+        "rarity": "UNCOMMON",
+        "artist": "Greg Hildebrandt",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/b/0bfe1d8e-ae3c-4144-a44b-e13ab33da95c.jpg?1783942777",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "If you win the clash, the spell moves from the stack to your hand as part of its resolution. It never hits the graveyard. If you don't win the clash, the spell is put into the graveyard from the stack as normal."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If the spell is countered or doesn't resolve for any reason (for example, if all its targets become illegal), none of its effects happen. There is no clash, and the spell card won't be returned to your hand."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "You put the revealed nonland cards on the bottom of your library before you clash."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If you have only nonland cards in your library, you reveal your entire library (one card at a time), rearrange it however you like, and then clash."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Redeem the Lost
 {
     "name": "Redeem the Lost",
@@ -6098,6 +6997,105 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Revive the Fallen
+{
+    "name": "Revive the Fallen",
+    "manaCost": "{1}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Return target creature card from a graveyard to its owner's hand. Clash with an opponent. If you win, return Revive the Fallen to its owner's hand. (Each clashing player reveals the top card of their library, then puts that card on their choice of the top or bottom. A player wins if their card had a greater mana value.)",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Hand"
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.DoAction",
+                        "action": {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "ChooseOpponentForSource",
+                                    "prompt": "Choose an opponent to clash with"
+                                },
+                                "Clash"
+                            ]
+                        },
+                        "successCriterion": {
+                            "type": "SuccessCriterion.CollectionNonEmpty",
+                            "name": "clashWon"
+                        }
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "Entity",
+                                    "entity": "Self"
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "gathered0",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Hand",
+                                    "player": {
+                                        "type": "OwnerOf",
+                                        "targetDescription": "this",
+                                        "entity": "Self"
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    "descriptionOverride": "Clash with an opponent. If you win, look at this card. Put those cards into a hand"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature",
+                    "zone": "Graveyard"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "76",
+        "rarity": "UNCOMMON",
+        "artist": "Steven Belledin",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/b/8b0aa3c8-9e11-4917-956b-35b77a100761.jpg?1783942790",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "If you win the clash, the spell moves from the stack to your hand as part of its resolution. It never hits the graveyard. If you don't win the clash, the spell is put into the graveyard from the stack as normal."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If the spell is countered or doesn't resolve for any reason (for example, if all its targets become illegal), none of its effects happen. There is no clash, and the spell card won't be returned to your hand."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -8369,6 +9367,164 @@
     ]
 }
 
+// Unstoppable Ash
+{
+    "name": "Unstoppable Ash",
+    "manaCost": "{3}{G}",
+    "typeLine": "Creature — Treefolk Warrior",
+    "oracleText": "Trample\nChampion a Treefolk or Warrior (When this enters, sacrifice it unless you exile another Treefolk or Warrior you control. When this leaves the battlefield, that card returns to the battlefield.)\nWhenever a creature you control becomes blocked, it gets +0/+5 until end of turn.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "TRAMPLE",
+        "CHAMPION"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Unstoppable Ash:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.DoAction",
+                        "action": {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherCards",
+                                    "source": {
+                                        "type": "BattlefieldMatching",
+                                        "filter": {
+                                            "cardPredicates": [
+                                                "IsPermanent",
+                                                {
+                                                    "type": "Or",
+                                                    "predicates": [
+                                                        {
+                                                            "type": "HasSubtype",
+                                                            "subtype": "Treefolk"
+                                                        },
+                                                        {
+                                                            "type": "HasSubtype",
+                                                            "subtype": "Warrior"
+                                                        }
+                                                    ]
+                                                }
+                                            ],
+                                            "statePredicates": [
+                                                {
+                                                    "type": "StateNot",
+                                                    "predicate": "IsSource"
+                                                }
+                                            ]
+                                        },
+                                        "player": "You"
+                                    },
+                                    "storeAs": "championCandidates"
+                                },
+                                {
+                                    "type": "SelectFromCollection",
+                                    "from": "championCandidates",
+                                    "selection": {
+                                        "type": "ChooseUpTo",
+                                        "count": {
+                                            "type": "Fixed",
+                                            "amount": 1
+                                        }
+                                    },
+                                    "storeSelected": "championChoice",
+                                    "prompt": "Exile another Treefolk or Warrior you control, or choose nothing to sacrifice this permanent",
+                                    "selectedLabel": "Exile",
+                                    "useTargetingUI": true
+                                },
+                                {
+                                    "type": "MoveCollection",
+                                    "from": "championChoice",
+                                    "destination": {
+                                        "type": "ToZone",
+                                        "zone": "Exile"
+                                    },
+                                    "linkToSource": true,
+                                    "storeMovedAs": "championedCards"
+                                }
+                            ]
+                        },
+                        "successCriterion": {
+                            "type": "SuccessCriterion.CollectionNonEmpty",
+                            "name": "championedCards"
+                        }
+                    },
+                    "then": "EmitChampionedEvent",
+                    "otherwise": "SacrificeSelf"
+                },
+                "descriptionOverride": "Champion a Treefolk or Warrior (When this enters, sacrifice it unless you exile another Treefolk or Warrior you control. When this leaves the battlefield, that card returns to the battlefield.)"
+            },
+            {
+                "id": "Unstoppable Ash:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": "FromLinkedExile",
+                            "storeAs": "linked_return"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "linked_return",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            },
+                            "underOwnersControl": true
+                        }
+                    ]
+                },
+                "descriptionOverride": "When this permanent leaves the battlefield, return the exiled card to the battlefield under its owner's control."
+            },
+            {
+                "id": "Unstoppable Ash:3",
+                "trigger": {
+                    "type": "BecomesBlockedEvent",
+                    "filter": "creature ctrl:you"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 5
+                    },
+                    "target": "TriggeringEntity"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "137",
+        "rarity": "RARE",
+        "artist": "Brian Snõddy",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/9/c9de6380-6203-41ae-b134-8633eb5df076.jpg?1783942777"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Vendilion Clique
 {
     "name": "Vendilion Clique",
@@ -8872,6 +10028,93 @@
     ]
 }
 
+// Warren Weirding
+{
+    "name": "Warren Weirding",
+    "manaCost": "{1}{B}",
+    "typeLine": "Kindred Sorcery — Goblin",
+    "oracleText": "Target player sacrifices a creature of their choice. If a Goblin is sacrificed this way, that player creates two 1/1 black Goblin Rogue creature tokens, and those tokens gain haste until end of turn.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForceSacrifice",
+                    "filter": "creature",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "SacrificedPermanentHadSubtype",
+                            "subtype": "Goblin"
+                        }
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "CreateToken",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                },
+                                "power": 1,
+                                "toughness": 1,
+                                "colors": [
+                                    "BLACK"
+                                ],
+                                "creatureTypes": [
+                                    "Goblin",
+                                    "Rogue"
+                                ],
+                                "imageUri": "https://cards.scryfall.io/normal/front/f/4/f44d5271-5d10-46b2-9ba2-5788d99de2e6.jpg?1783942839",
+                                "controller": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Collection",
+                                    "collection": "createdTokens"
+                                },
+                                "body": {
+                                    "type": "GrantKeyword",
+                                    "keyword": "HASTE",
+                                    "target": "IterationEntity"
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "82",
+        "rarity": "UNCOMMON",
+        "artist": "Matt Cavotta",
+        "flavorText": "\"And that's when it was discovered that boggarts have just half a brain.\"\n—*The Book of Other Folk*",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/0/b0c1288b-5515-497f-b15d-520a29322f5b.jpg?1783942788"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Waterspout Weavers
 {
     "name": "Waterspout Weavers",
@@ -8996,6 +10239,69 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Weed-Pruner Poplar
+{
+    "name": "Weed-Pruner Poplar",
+    "manaCost": "{4}{B}",
+    "typeLine": "Creature — Treefolk Assassin",
+    "oracleText": "At the beginning of your upkeep, target creature other than this creature gets -1/-1 until end of turn.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Weed-Pruner Poplar:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": -1
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": -1
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature",
+                        "excludeSelf": true
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "At the beginning of your upkeep, target creature other than this creature gets -1/-1 until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "83",
+        "artist": "Jeff Miracola",
+        "flavorText": "\"When Byoog reached down to pull up a bit of root for the stew, he didn't expect the root to pull back.\"\n—A tale of Auntie Wort",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/4/d44d2eb4-e5a3-4401-86cb-311374a2de04.jpg?1783942789",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "The ability is mandatory. If you're the only player who controls any other creatures, you must target one of your own creatures with the ability."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 

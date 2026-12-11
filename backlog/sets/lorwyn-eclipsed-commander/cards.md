@@ -45,7 +45,7 @@
 - [ ] Command Tower
 - [ ] Commander's Sphere
 - [ ] Contagion Clasp
-- [ ] Cream of the Crop
+- [x] Cream of the Crop
 - [ ] Cultivate
 - [ ] Descendants' Fury
 - [ ] Devoted Druid

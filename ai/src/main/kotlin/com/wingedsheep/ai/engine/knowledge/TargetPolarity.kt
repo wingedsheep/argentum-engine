@@ -1161,9 +1161,11 @@ object TargetPolarityAnalyzer {
                         } ->
                     TargetPolarity.FLEXIBLE
                 // "Target player sacrifices a creature, then gains life equal to its toughness"
-                // (Devour Flesh): an edict on an opponent, or a creature we no longer need cashed in
-                // for life on ourselves — which side it serves is the board's to say.
-                sacrificeRepaidInLife(slot, readings, leaves, requirements, definitions, source) -> TargetPolarity.FLEXIBLE
+                // (Devour Flesh), or "if a Goblin is sacrificed this way, that player creates two
+                // 1/1 Goblin tokens" (Warren Weirding): an edict on an opponent, or a creature we no
+                // longer need cashed in for life or bodies on ourselves — which side it serves is the
+                // board's to say.
+                sacrificeRepaid(slot, readings, leaves, requirements, definitions, source) -> TargetPolarity.FLEXIBLE
                 // "Prevent all damage that would be dealt to and dealt by target permanent an opponent
                 // controls" (Kiora, the Crashing Wave; Dovin's −1): shielding a permanent and silencing
                 // it takes it out of combat altogether. Which side that helps is the board's to say —
@@ -1220,9 +1222,10 @@ object TargetPolarityAnalyzer {
 
     /**
      * A player slot whose only harm is a forced sacrifice and whose only help is life the same
-     * player gains (Devour Flesh): open, since the sacrificed creature is the whole price.
+     * player gains (Devour Flesh) or tokens the same player creates (Warren Weirding): open, since
+     * the sacrificed creature is the whole price.
      */
-    private fun sacrificeRepaidInLife(
+    private fun sacrificeRepaid(
         slot: Int,
         readings: List<TargetPolarity>,
         leaves: List<Effect>,
@@ -1237,9 +1240,11 @@ object TargetPolarityAnalyzer {
                 .takeIf { it.isNotEmpty() }
                 ?.let { leaf to it.map { (_, polarity) -> polarity } }
         }
-        val beneficial = onSlot.filter { (_, polarities) -> TargetPolarity.BENEFICIAL in polarities }.map { it.first }
+        // A token gift reaches its player slot through [tokenGiftSlot], not [classify].
+        val gifts = leaves.filter { it is CreateTokenEffect && tokenGiftSlot(it, requirements)?.first == slot }
+        val beneficial = onSlot.filter { (_, polarities) -> TargetPolarity.BENEFICIAL in polarities }.map { it.first } + gifts
         val harmful = onSlot.filter { (_, polarities) -> TargetPolarity.HARMFUL in polarities }.map { it.first }
-        return beneficial.isNotEmpty() && beneficial.all { it is GainLifeEffect } &&
+        return beneficial.isNotEmpty() && beneficial.all { it is GainLifeEffect || it is CreateTokenEffect } &&
             harmful.isNotEmpty() && harmful.all { it is ForceSacrificeEffect }
     }
 
