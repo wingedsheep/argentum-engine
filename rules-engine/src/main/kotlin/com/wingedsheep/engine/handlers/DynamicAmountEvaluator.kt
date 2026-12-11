@@ -935,20 +935,17 @@ class DynamicAmountEvaluator(
                                     ?.get<com.wingedsheep.engine.state.components.player.LifeLostThisTurnComponent>() != null
                             }
                     }
-                    TurnTracker.DAMAGE_RECEIVED -> playerIds.sumOf { playerId ->
-                        state.getEntity(playerId)
-                            ?.get<com.wingedsheep.engine.state.components.player.DamageReceivedThisTurnComponent>()
-                            ?.amount ?: 0
-                    }
-                    // Opponents who have since lost the game still count (Chandra's Incinerator
-                    // ruling): their damage history stays on their entity, so widen EachOpponent
-                    // back past the active-player filter.
+                    // Damage dealt to opponents who have since lost the game still counts
+                    // (Notorious Throng, Chandra's Incinerator rulings): their damage history stays
+                    // on their entity, so widen EachOpponent back past the active-player filter.
+                    TurnTracker.DAMAGE_RECEIVED -> opponentsIncludingDeparted(state, amount.player, context, playerIds)
+                        .sumOf { playerId ->
+                            state.getEntity(playerId)
+                                ?.get<com.wingedsheep.engine.state.components.player.DamageReceivedThisTurnComponent>()
+                                ?.amount ?: 0
+                        }
                     TurnTracker.NONCOMBAT_DAMAGE_RECEIVED -> {
-                        val players = if (amount.player is Player.EachOpponent) {
-                            val ownTeam = state.teamOf(context.controllerId).toHashSet()
-                            state.turnOrder.filter { it !in ownTeam }
-                        } else playerIds
-                        players.sumOf { playerId ->
+                        opponentsIncludingDeparted(state, amount.player, context, playerIds).sumOf { playerId ->
                             state.getEntity(playerId)
                                 ?.get<com.wingedsheep.engine.state.components.player.DamageReceivedThisTurnComponent>()
                                 ?.noncombatAmount ?: 0
@@ -1932,6 +1929,22 @@ class DynamicAmountEvaluator(
             )
             is Player.OwnersOfLinkedExile -> TargetResolutionUtils.linkedExileOwners(state, context)
         }
+    }
+
+    /**
+     * [Player.EachOpponent] widened to every opposing seat in turn order, including opponents who
+     * have lost the game — for per-turn damage history that keeps counting after they leave. Any
+     * other [player] keeps its already-resolved [playerIds].
+     */
+    private fun opponentsIncludingDeparted(
+        state: GameState,
+        player: Player,
+        context: EffectContext,
+        playerIds: List<EntityId>
+    ): List<EntityId> {
+        if (player !is Player.EachOpponent) return playerIds
+        val ownTeam = state.teamOf(context.controllerId).toHashSet()
+        return state.turnOrder.filter { it !in ownTeam }
     }
 
     private fun resolveUnifiedZone(zone: Zone): Zone = zone

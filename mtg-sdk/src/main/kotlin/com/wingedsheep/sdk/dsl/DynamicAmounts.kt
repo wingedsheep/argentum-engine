@@ -990,7 +990,11 @@ object DynamicAmounts {
     fun untappedLandsAtTurnStart(player: Player = Player.You): DynamicAmount =
         DynamicAmount.TurnTracking(player, TurnTracker.UNTAPPED_LANDS_AT_TURN_START)
 
-    /** The damage [player] has been dealt this turn. */
+    /**
+     * The damage [player] has been dealt this turn, from any source. Over `Player.EachOpponent` it is
+     * "the damage dealt to your opponents this turn" (Notorious Throng), counting opponents who have
+     * since lost the game.
+     */
     fun damageReceivedThisTurn(player: Player = Player.You): DynamicAmount =
         DynamicAmount.TurnTracking(player, TurnTracker.DAMAGE_RECEIVED)
 
