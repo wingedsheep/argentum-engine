@@ -807,6 +807,36 @@
     ]
 }
 
+// Gaea's Herald
+{
+    "name": "Gaea's Herald",
+    "manaCost": "{1}{G}",
+    "typeLine": "Creature — Elf",
+    "oracleText": "Creature spells can't be countered.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantCantBeCountered",
+                "filter": "creature"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "80",
+        "rarity": "RARE",
+        "artist": "Dan Frazier",
+        "flavorText": "\"I bring word from Gaea. Fight on! She will never allow her children to die alone.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/a/aa52bc97-109a-4de5-b287-bce21dad6a9c.jpg?1783945613"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Gaea's Might
 {
     "name": "Gaea's Might",

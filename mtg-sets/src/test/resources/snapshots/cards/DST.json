@@ -1645,6 +1645,67 @@
     "colorIdentityOverride": []
 }
 
+// Shunt
+{
+    "name": "Shunt",
+    "manaCost": "{1}{R}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Change the target of target spell with a single target.",
+    "script": {
+        "spellEffect": "ChangeTarget",
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "statePredicates": [
+                            "HasSingleTarget"
+                        ]
+                    },
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "68",
+        "rarity": "RARE",
+        "artist": "Greg Hildebrandt",
+        "flavorText": "\"You might want to work on your aim.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/4/44ee290e-c22b-4fad-bf99-0630a2b89d68.jpg?1783944438",
+        "rulings": [
+            {
+                "date": "2007-07-15",
+                "text": "If a spell targets multiple things, you can't target it with Shunt, even if all but one of those targets has become illegal."
+            },
+            {
+                "date": "2007-07-15",
+                "text": "If a spell targets the same player or object multiple times, you can't target it with Shunt."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "You can't make a spell which is on the stack target itself."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "You choose the spell to target on announcement, but you pick the new target for that spell on resolution."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "If there is no other legal target for the spell, this does not change the target."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "This only targets the spell being changed, not the original or new target of the spell it is affecting."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Skullclamp
 {
     "name": "Skullclamp",

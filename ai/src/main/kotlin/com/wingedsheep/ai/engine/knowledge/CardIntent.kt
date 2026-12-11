@@ -774,7 +774,9 @@ enum class IntentTag {
      * A land-play lock on an opponent is the same denial one step earlier — the land never arrives:
      * Turf Wound's and Moonhold's "target player can't play lands this turn"
      * ([com.wingedsheep.sdk.scripting.effects.PreventLandPlaysThisTurnEffect]) and Ward of Bones's
-     * opponents-only [com.wingedsheep.sdk.scripting.PlayersCantPlayLands].
+     * opponents-only [com.wingedsheep.sdk.scripting.PlayersCantPlayLands]. Kismet's and Loxodon
+     * Gatekeeper's "lands your opponents control enter tapped" ([com.wingedsheep.sdk.scripting.PermanentsEnterTapped])
+     * is the same denial, the land's mana a turn late.
      */
     MANA_DENIAL,
 
@@ -814,6 +816,19 @@ enum class IntentTag {
      * animation Aura) is read elsewhere.
      */
     RECOLOR,
+
+    /**
+     * Rewrites a rule for every player alike — Furnace of Rath's and Dictate of the Twin Gods'
+     * "if a source would deal damage …, it deals double that damage instead" over any source and
+     * recipient, Root Maze's "artifacts and lands enter tapped", Upwelling's "players don't lose
+     * unspent mana as steps and phases end". It hits its controller as hard as the opponent, so it
+     * is neither a payoff nor a drawback: a build-around that favours whichever side the deck is
+     * built to exploit it (the aggressor under a damage doubler, the deck already on board under an
+     * entry tax). Tagged so the card reads as understood instead of a blank, and kept apart from the
+     * one-sided tags — [DAMAGE_AMPLIFIER] for "sources you control", [MANA_DENIAL] for an
+     * opponents-only entry tax — which would price it as pure upside. Priced like a hoser.
+     */
+    SYMMETRIC_RULE,
 }
 
 /** When a card's payoff happens — the axis the hold policy reasons about. */

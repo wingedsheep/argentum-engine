@@ -1101,6 +1101,7 @@ object AiReadingAudit {
         IntentTag.NO_HAND_SIZE_LIMIT -> "gives its controller no maximum hand size"
         IntentTag.BORROWED_ABILITIES -> "has the activated abilities of cards off the battlefield"
         IntentTag.RECOLOR -> "rewrites the colors or card types of cards and permanents across the board"
+        IntentTag.SYMMETRIC_RULE -> "changes a rule for every player alike (doubled damage, tapped entries, kept mana)"
         IntentTag.IMPULSE -> "exiles cards to play this turn"
         IntentTag.COST_REDUCER -> "makes your spells or abilities cheaper"
         else -> tag.name.lowercase(Locale.ROOT).replace('_', ' ')

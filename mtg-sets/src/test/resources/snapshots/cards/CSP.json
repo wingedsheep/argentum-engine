@@ -230,6 +230,57 @@
     ]
 }
 
+// Cryoclasm
+{
+    "name": "Cryoclasm",
+    "manaCost": "{2}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Destroy target Plains or Island. Cryoclasm deals 3 damage to that land's controller.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 3
+                    },
+                    "target": "TargetController"
+                },
+                {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "land Plains|Island"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "79",
+        "rarity": "UNCOMMON",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "flavorText": "The people of Terisiare had come to live on frozen fields as though on solid ground. Nothing reminded them of the difference more clearly than the rifts brought on by the Thaw.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/a/6a892711-a1a4-4402-957f-92077d00320d.jpg?1783943342"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Deathmark
 {
     "name": "Deathmark",
@@ -339,6 +390,60 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Karplusan Strider
+{
+    "name": "Karplusan Strider",
+    "manaCost": "{3}{G}",
+    "typeLine": "Creature — Yeti",
+    "oracleText": "This creature can't be the target of blue or black spells.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 4
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "CardsInZonesCantBeTargeted",
+                "zones": [
+                    "Battlefield"
+                ],
+                "filter": {
+                    "statePredicates": [
+                        "IsSource"
+                    ]
+                },
+                "spellFilter": {
+                    "cardPredicates": [
+                        {
+                            "type": "Or",
+                            "predicates": [
+                                {
+                                    "type": "HasColor",
+                                    "color": "BLUE"
+                                },
+                                {
+                                    "type": "HasColor",
+                                    "color": "BLACK"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "112",
+        "rarity": "UNCOMMON",
+        "artist": "Dan Murayama Scott",
+        "flavorText": "The strider's long, loping gait is an adaptation that allows it to move quickly in deep snow.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/4/44d27fdf-690b-4e93-8412-4f6fb0ed43db.jpg?1783943329"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 

@@ -201,6 +201,79 @@
     ]
 }
 
+// Guerrilla Tactics
+{
+    "name": "Guerrilla Tactics",
+    "manaCost": "{1}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Guerrilla Tactics deals 2 damage to any target.\nWhen a spell or ability an opponent controls causes you to discard this card, it deals 4 damage to any target.",
+    "script": {
+        "spellEffect": {
+            "type": "DealDamage",
+            "amount": {
+                "type": "Fixed",
+                "amount": 2
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "id": "t0"
+            }
+        ],
+        "triggeredAbilities": [
+            {
+                "id": "Guerrilla Tactics:1",
+                "trigger": {
+                    "type": "DiscardEvent",
+                    "cause": "DiscardedByOpponentEffect"
+                },
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 4
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "AnyTarget",
+                    "id": "t1"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "74a",
+        "artist": "Randy Asplund-Faith",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/1/51811f2a-7002-4ba7-98d8-5b09d887975c.jpg?1783947176",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "If it is discarded, the damage done by it is done by this card due to an ability and not by a spell."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "The second ability will trigger even on an optional discard caused by an opponent."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "Discarding as a cost to cast a spell will not trigger the ability. Only discarding as an effect will trigger the ability."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Lim-Dûl's Vault
 {
     "name": "Lim-Dûl's Vault",

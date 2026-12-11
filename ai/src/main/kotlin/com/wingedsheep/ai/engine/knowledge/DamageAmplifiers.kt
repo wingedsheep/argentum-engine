@@ -2,6 +2,7 @@ package com.wingedsheep.ai.engine.knowledge
 
 import com.wingedsheep.sdk.scripting.DoubleDamage
 import com.wingedsheep.sdk.scripting.EventPattern
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.ModifyDamageAmount
 import com.wingedsheep.sdk.scripting.ReplacementEffect
 import com.wingedsheep.sdk.scripting.effects.AmplifyDamageThisTurnEffect
@@ -29,6 +30,17 @@ internal object DamageAmplifiers {
         val event = scaledEvent(replacement) ?: return false
         if (event.damageType != DamageType.Any || event.amount != AmountFilter.Any) return false
         return event.recipient == Recipient.EnchantedPlayer || event.recipient == Recipient.EnchantedCreature
+    }
+
+    /**
+     * Every source's damage to every recipient scaled up alike — Furnace of Rath, Dictate of the
+     * Twin Gods. Not [reads]: the opponent's burn and attackers grow as much as ours, so it is a
+     * symmetric rule ([com.wingedsheep.ai.engine.knowledge.IntentTag.SYMMETRIC_RULE]), not a payoff.
+     */
+    fun symmetric(replacement: ReplacementEffect): Boolean {
+        val event = scaledEvent(replacement) ?: return false
+        return event.damageType == DamageType.Any && event.amount == AmountFilter.Any &&
+            event.source == GameObjectFilter.Any && event.recipient == Recipient.Any
     }
 
     /** The damage pattern [replacement] scales up unconditionally, or null. */
