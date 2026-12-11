@@ -14695,7 +14695,7 @@ Ondu Knotmaster
 Ondu Rising
 Ondu War Cleric
 One Dozen Eyes
-One Last Job	polarity: PutOntoBattlefieldAttachedToChosenEffect
+One Last Job
 One Ring to Rule Them All
 One Thousand Lashes
 One With the Wind
@@ -16695,6 +16695,7 @@ Reigning Victor
 Reincarnation	intent: Pipeline(graveyard→battlefield); polarity: CreateDelayedTriggerEffect
 Reinforced Bulwark
 Reinforced Ronin
+Reins of the Vinesteed
 Reiterating Bolt
 Reito Lantern
 Reito Sentinel
@@ -20884,7 +20885,7 @@ Taken by Nightmares
 Takeno, Samurai General
 Takenuma Bleeder
 Takenuma, Abandoned Mire
-Takklemaggot	intent: PutOntoBattlefieldAsNonAuraEffect; intent: PutOntoBattlefieldAttachedToChosenEffect
+Takklemaggot
 Tal Shiar Analyst
 Tal Shiar Operative
 Talara's Bane
