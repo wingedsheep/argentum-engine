@@ -2291,7 +2291,7 @@ Boggart Forager	intent: Pipeline(?→?); polarity: Pipeline(?→?)
 Boggart Harbinger
 Boggart Loggers
 Boggart Mischief
-Boggart Mob	intent: EmitChampionedEventEffect
+Boggart Mob
 Boggart Prankster
 Boggart Ram-Gang
 Boggart Shenanigans
@@ -2314,6 +2314,7 @@ Bold Biochemist
 Bold Defense
 Bold Impaler
 Boldwyr Aggressor
+Boldwyr Heavyweights
 Boldwyr Intimidator
 Bolg of the North
 Bolg's Company
@@ -2403,6 +2404,7 @@ Borborygmos Enraged
 Borborygmos and Fblthp
 Border Guard
 Border Patrol
+Borderland Behemoth
 Borderland Marauder
 Borderland Minotaur
 Borderland Ranger
@@ -3349,11 +3351,11 @@ Chandra, Torch of Defiance
 Chandra, the Firebrand
 Change of Fortune
 Change the Equation
-Changeling Berserker	intent: EmitChampionedEventEffect
-Changeling Hero	intent: EmitChampionedEventEffect
+Changeling Berserker
+Changeling Hero
 Changeling Outcast
 Changeling Sentinel
-Changeling Titan	intent: EmitChampionedEventEffect
+Changeling Titan
 Changeling Wayfinder
 Channel	intent: GrantPlayerActionEffect
 Channel Harm
@@ -4142,6 +4144,7 @@ Countersquall
 Countervailing Winds
 Countless Gears Renegade
 Country Roads
+Countryside Crusher
 Courage in Crisis
 Courageous Goblin
 Courageous Outrider
@@ -7299,6 +7302,7 @@ Fire Drake
 Fire Elemental
 Fire Giant's Fury
 Fire Imp
+Fire Juggler
 Fire Lord Azula
 Fire Lord Zuko
 Fire Magic
@@ -9987,6 +9991,7 @@ Hostile Hostel	intent: PhaseOutEffect
 Hostile Investigator
 Hostile Minotaur
 Hostile Negotiations
+Hostile Realm
 Hostile Takeover
 Hostility
 Hot Dog Cart
@@ -12073,6 +12078,7 @@ Lightning Berserker
 Lightning Blast
 Lightning Bolt
 Lightning Coils
+Lightning Crafter
 Lightning Dart
 Lightning Diadem
 Lightning Elemental
@@ -12437,6 +12443,7 @@ Lunar Rejection
 Lunarch Mantle
 Lunarch Veteran
 Lunatic Pandora
+Lunk Errant
 Lupine Prototype
 Lupinflower Village
 Lurching Rotbeast
@@ -13406,7 +13413,7 @@ Mist Leopard
 Mist Raven
 Mist-Cloaked Herald
 Mist-Syndicate Naga
-Mistbind Clique	intent: EmitChampionedEventEffect; polarity: Pipeline(BattlefieldMatching→?)
+Mistbind Clique	polarity: Pipeline(BattlefieldMatching→?)
 Mistblade Shinobi
 Mistbreath Elder
 Mistcaller
@@ -14367,7 +14374,7 @@ Notion Rain
 Notion Thief
 Notorious Assassin
 Nourish
-Nova Chaser	intent: EmitChampionedEventEffect
+Nova Chaser
 Nova Cleric
 Nova Hellkite
 Nova Pentacle
@@ -14516,6 +14523,7 @@ Obsessive Skinner
 Obsessive Stitcher
 Obsianus Golem
 Obsidian Acolyte
+Obsidian Battle-Axe
 Obsidian Fireheart
 Obsidian Giant
 Obsidian Order Operative
@@ -16182,6 +16190,7 @@ Rag Man
 Ragamuffin Raptor
 Ragavan, Nimble Pilferer
 Rage Extractor
+Rage Forger
 Rage Nimbus
 Rage Reflection
 Rage Thrower
@@ -16676,6 +16685,7 @@ Rekindled Flame
 Rekindling Phoenix
 Reknit
 Relearn
+Release the Ants
 Release the Dogs
 Release the Gremlins
 Release to the Wind
@@ -17174,6 +17184,7 @@ Roaming Ghostlight
 Roaming Throne
 Roar of Challenge
 Roar of Endless Song
+Roar of the Crowd
 Roar of the Kha
 Roar of the Wurm
 Roaring Earth
@@ -20146,6 +20157,7 @@ Stolen by the Fae
 Stomped by the Foot
 Stomper Cub
 Stomping Ground
+Stomping Slabs
 Stone Calendar
 Stone Catapult
 Stone Docent
@@ -20488,6 +20500,7 @@ Sundown Pass
 Sunfall
 Sunfire Balm
 Sunfire Torch
+Sunflare Shaman
 Sunforger
 Sunglasses of Urza
 Sungold Barrage
@@ -21623,7 +21636,7 @@ Thoughtweft Charge
 Thoughtweft Gambit
 Thoughtweft Imbuer
 Thoughtweft Lieutenant
-Thoughtweft Trio	intent: EmitChampionedEventEffect
+Thoughtweft Trio
 Thousand Moons Crackshot
 Thousand Moons Infantry
 Thousand Moons Smithy
@@ -21880,6 +21893,7 @@ Titan of Eternal Fire
 Titan of Industry
 Titan's Grave
 Titan's Presence
+Titan's Revenge
 Titan's Strength
 Titanbones, Towering Heart
 Titania's Command
@@ -23006,6 +23020,7 @@ Vengeful Archon
 Vengeful Bloodwitch
 Vengeful Creeper
 Vengeful Dead
+Vengeful Firebrand
 Vengeful Pharaoh
 Vengeful Possession
 Vengeful Reaper
@@ -23584,7 +23599,7 @@ Wandertale Mentor
 Wanderwine Distracter
 Wanderwine Farewell
 Wanderwine Hub
-Wanderwine Prophets	intent: EmitChampionedEventEffect
+Wanderwine Prophets
 Waning Wurm
 Wanted Griffin
 Wanted Scoundrels
@@ -24329,7 +24344,7 @@ Wrecking Beast
 Wrecking Crew
 Wrecking Gecko
 Wrecking Ogre
-Wren's Run Packmaster	intent: EmitChampionedEventEffect
+Wren's Run Packmaster
 Wren's Run Vanquisher
 Wrench
 Wrench Mind
