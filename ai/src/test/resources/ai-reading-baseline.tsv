@@ -439,7 +439,7 @@ Alaborn Zealot
 Alacrian Armory	intent: AddCardTypeEffect; intent: BecomeSaddledEffect; polarity: AddCardTypeEffect; polarity: BecomeSaddledEffect
 Alacrian Jaguar
 Aladdin
-Aladdin's Lamp	intent: ReplaceNextDrawWithEffect
+Aladdin's Lamp
 Aladdin's Ring
 Alandra, Sky Dreamer
 Alania's Pathmaker
@@ -15487,6 +15487,7 @@ Pixie Illusionist
 Pixie Queen
 Pizza Face, Gastromancer
 Placid Rottentail
+Plagiarize
 Plagon, Lord of the Beach
 Plague Beetle
 Plague Belcher
@@ -17078,7 +17079,7 @@ Rin and Seri, Inseparable
 Ring of Evos Isle
 Ring of Immortals
 Ring of Kalonia
-Ring of Ma'rûf	intent: ReplaceNextDrawWithEffect
+Ring of Ma'rûf
 Ring of Renewal
 Ring of Three Wishes
 Ring of Thune
@@ -24342,11 +24343,11 @@ Woolly Loxodon
 Woolly Thoctar
 Word of Binding
 Word of Command	intent: ControlPlayerDuringResolutionEffect; intent: LookAtTargetHandEffect; intent: Pipeline(hand→?); intent: WithManaSpendingObligationsEffect
-Words of War	intent: ReplaceNextDrawWithEffect; polarity: ReplaceNextDrawWithEffect
-Words of Waste	intent: ReplaceNextDrawWithEffect
-Words of Wilding	intent: ReplaceNextDrawWithEffect
+Words of War	polarity: ReplaceNextDrawWithEffect
+Words of Waste
+Words of Wilding
 Words of Wind	intent: ReplaceNextDrawWithEffect
-Words of Worship	intent: ReplaceNextDrawWithEffect
+Words of Worship
 Worf, Chief Tactical Officer
 Worf, Honor-Bound Warrior
 Worf, Intelligence Contractor	polarity: ForEachEffect
