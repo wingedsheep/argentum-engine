@@ -21,7 +21,6 @@ import com.wingedsheep.engine.mechanics.layers.addFloatingEffects
 import com.wingedsheep.engine.mechanics.layers.createFloatingEffect
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.battlefield.chosenColor
 import com.wingedsheep.engine.state.components.battlefield.chosenSubtype
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Subtype
@@ -211,10 +210,15 @@ class PreventDamageExecutor(
     /**
      * "The chosen color" for a shield being created: the color chosen while this effect resolves
      * (an enclosing `ChooseColorThen`) wins; otherwise the color chosen as the ability's source
-     * entered the battlefield ("As this enchantment enters, choose a color" — Story Circle).
+     * entered the battlefield ("As this enchantment enters, choose a color" — Story Circle), read
+     * from its last-known information when it has left play with the ability on the stack.
      */
     private fun chosenColorFor(state: GameState, context: EffectContext) =
-        context.chosenColor ?: context.sourceId?.let { state.getEntity(it) }?.chosenColor()
+        context.chosenColor ?: context.sourceId?.let {
+            com.wingedsheep.engine.state.components.stack.sourceChosenColors(
+                state, it, context.lastKnownSourceSnapshot
+            ).firstOrNull()
+        }
 
     private fun handleChosenSource(
         state: GameState,
