@@ -33,6 +33,7 @@ import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.events.DamageType
+import com.wingedsheep.sdk.scripting.effects.RedirectScope
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
 
 /**
@@ -579,7 +580,16 @@ internal class CardActiveEffectsProjector(
                 name = "Redirect $amountText",
                 description = modification.chosenSource?.let {
                     "The next damage from ${it.name} that would be dealt to this is redirected"
-                } ?: "The next $amountText damage that would be dealt to this is redirected",
+                } ?: if (modification.sourceFilter != null || modification.damageType != DamageType.Any) {
+                    // "All combat damage from unblocked creatures …" (Kjeldoran Royal Guard)
+                    buildString {
+                        append(if (modification.scope == RedirectScope.CONTINUOUS) "All " else "The next ")
+                        if (modification.damageType != DamageType.Any) append("${modification.damageType.description} ")
+                        append("damage")
+                        modification.sourceFilter?.let { append(" from ${it.pluralPermanentDescription}") }
+                        append(" that would be dealt to this is redirected")
+                    }
+                } else "The next $amountText damage that would be dealt to this is redirected",
                 icon = "redirect"
             )
         }

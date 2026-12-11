@@ -670,8 +670,24 @@ sealed interface SerializableModification {
         val optional: Boolean = false,
         val chosenSource: com.wingedsheep.engine.handlers.effects.combat.ChosenDamageSource? = null,
         val protectedRef: com.wingedsheep.engine.state.ObjectRef? = null,
-        val redirectToRef: com.wingedsheep.engine.state.ObjectRef? = null
-    ) : SerializableModification
+        val redirectToRef: com.wingedsheep.engine.state.ObjectRef? = null,
+        /**
+         * Only damage whose source matches this filter when the damage would be dealt — Kjeldoran
+         * Royal Guard's "by unblocked creatures". Read from the shield's controller's side.
+         */
+        val sourceFilter: com.wingedsheep.sdk.scripting.GameObjectFilter? = null,
+        /** Only combat or only noncombat damage; [com.wingedsheep.sdk.scripting.events.DamageType.Any] = both. */
+        val damageType: com.wingedsheep.sdk.scripting.events.DamageType = com.wingedsheep.sdk.scripting.events.DamageType.Any
+    ) : SerializableModification {
+        /**
+         * Whether this shield applies only to some damage instances bound for a covered recipient —
+         * one chosen source, a class of sources or one kind of damage — so it can't be judged from
+         * the recipient alone.
+         */
+        val keyedToInstance: Boolean
+            get() = chosenSource != null || sourceFilter != null ||
+                damageType != com.wingedsheep.sdk.scripting.events.DamageType.Any
+    }
 
     /**
      * Unified draw replacement shield: the next time the affected player would draw a card

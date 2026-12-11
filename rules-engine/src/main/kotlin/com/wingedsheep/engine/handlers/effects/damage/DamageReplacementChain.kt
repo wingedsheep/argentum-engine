@@ -731,6 +731,12 @@ object DamageReplacementChain {
                 }
                 is SerializableModification.RedirectNextDamage -> if (!redirectDisabled &&
                     (mod.chosenSource == null || mod.chosenSource!!.reference == (d.sourceRef ?: d.sourceId?.let(state::objectRef))) &&
+                    when (mod.damageType) {
+                        DamageType.Any -> true
+                        DamageType.Combat -> d.isCombatDamage
+                        DamageType.NonCombat -> !d.isCombatDamage
+                    } &&
+                    (mod.sourceFilter == null || sourceMatches(floating, mod.sourceFilter!!)) &&
                     OptionalDamageRedirect.redirectShieldCovers(viewState, floating, mod, d.targetId, evaluator)) {
                     val redirected = minOf(mod.amount ?: d.amount, d.amount)
                     if (redirected > 0) out += Candidate(key, "$hostName — redirect $redirected damage to ${name(state, mod.redirectToId)}", floating.sourceId,
