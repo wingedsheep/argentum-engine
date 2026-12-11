@@ -2748,6 +2748,82 @@
     ]
 }
 
+// Greatbow Doyen
+{
+    "name": "Greatbow Doyen",
+    "manaCost": "{4}{G}",
+    "typeLine": "Creature — Elf Archer",
+    "oracleText": "Other Archer creatures you control get +1/+1.\nWhenever an Archer you control deals damage to a creature, that Archer deals that much damage to that creature's controller.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Greatbow Doyen:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "recipient": {
+                        "type": "RecipientObject",
+                        "filter": "creature"
+                    },
+                    "sourceFilter": "permanent Archer ctrl:you"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "ContextProperty",
+                        "key": "TRIGGER_DAMAGE_AMOUNT"
+                    },
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": {
+                            "type": "ControllerOf",
+                            "targetDescription": "that creature",
+                            "entity": "DamageRecipient"
+                        }
+                    },
+                    "damageSource": "TriggeringEntity"
+                },
+                "descriptionOverride": "Whenever an Archer you control deals damage to a creature, that Archer deals that much damage to that creature's controller."
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 1,
+                "toughnessBonus": 1,
+                "filter": {
+                    "baseFilter": "creature Archer ctrl:you",
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "125",
+        "rarity": "RARE",
+        "artist": "Steven Belledin",
+        "flavorText": "\"My arrows will ever find you.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/0/a0f64e8a-2775-4f64-8728-36e7d613f54c.jpg?1783942779",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "The second ability triggers only when an Archer permanent you control deals damage to a creature. It won't trigger when an Archer spell you control deals damage."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "The ability will trigger whether the damage is combat damage or not."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Grimoire Thief
 {
     "name": "Grimoire Thief",

@@ -238,9 +238,21 @@ object TargetResolutionUtils {
                 (if (reference.index == 0) context.targets.firstOrNull() else context.positionalTarget(reference.index))?.toEntityId()
             else -> resolveEntity(reference, context, state)
         } ?: return null
+        if (reference == EffectTarget.DamageRecipient) return damageRecipientController(id, context, state)
         val lastKnown = context.lkiSnapshotFor(reference, id)
             ?.takeIf { isLostObject(reference, context, state) }
         return lastKnown?.controllerId ?: controllerOf(state, id)
+    }
+
+    /**
+     * "That creature's controller" for the permanent a deals-damage trigger's damage was dealt to:
+     * its controller now while it is still on the battlefield, else its controller when it was dealt
+     * the damage (CR 608.2h) — a creature that died to that damage is in its owner's graveyard, or
+     * gone altogether if it was a token.
+     */
+    private fun damageRecipientController(recipientId: EntityId, context: EffectContext, state: GameState): EntityId? {
+        if (recipientId in state.getBattlefield()) state.projectedState.getController(recipientId)?.let { return it }
+        return context.triggerContext?.damageRecipientControllerId ?: controllerOf(state, recipientId)
     }
 
     /** "Its owner": a card's owner wherever it is, else the one captured before it ceased to exist. */

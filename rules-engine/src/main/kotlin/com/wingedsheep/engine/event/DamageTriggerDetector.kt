@@ -215,6 +215,7 @@ class DamageTriggerDetector(
                         damageSourceId = sourceId,
                         damageRecipientId = damagedEntityId,
                         damageSourceControllerId = event.sourceLastKnown?.controllerId,
+                        damageRecipientControllerId = event.targetLastKnown?.controllerId,
                         damageAmount = event.amount
                     )
                 )
@@ -402,6 +403,7 @@ class DamageTriggerDetector(
                 damageSourceId = event.sourceId,
                 damageRecipientId = event.targetId,
                 damageSourceControllerId = event.sourceLastKnown?.controllerId,
+                damageRecipientControllerId = event.targetLastKnown?.controllerId,
                 triggeringPlayerId = event.targetId.takeIf { it in state.turnOrder },
                 damageAmount = event.amount,
                 recipientToughnessAtDamage = event.targetToughnessAtDamage
