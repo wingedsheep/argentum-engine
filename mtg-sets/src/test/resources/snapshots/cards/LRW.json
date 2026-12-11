@@ -1744,7 +1744,7 @@
                                         }
                                     },
                                     "storeSelected": "championChoice",
-                                    "prompt": "Exile another a Goblin you control, or choose nothing to sacrifice this permanent",
+                                    "prompt": "Exile another Goblin you control, or choose nothing to sacrifice this permanent",
                                     "selectedLabel": "Exile",
                                     "useTargetingUI": true
                                 },
@@ -1768,7 +1768,7 @@
                     "then": "EmitChampionedEvent",
                     "otherwise": "SacrificeSelf"
                 },
-                "descriptionOverride": "Champion a Goblin (When this enters, sacrifice it unless you exile another a Goblin you control. When this leaves the battlefield, that card returns to the battlefield.)"
+                "descriptionOverride": "Champion a Goblin (When this enters, sacrifice it unless you exile another Goblin you control. When this leaves the battlefield, that card returns to the battlefield.)"
             },
             {
                 "id": "Boggart Mob:2",
@@ -2860,7 +2860,7 @@
                                         }
                                     },
                                     "storeSelected": "championChoice",
-                                    "prompt": "Exile another a creature you control, or choose nothing to sacrifice this permanent",
+                                    "prompt": "Exile another creature you control, or choose nothing to sacrifice this permanent",
                                     "selectedLabel": "Exile",
                                     "useTargetingUI": true
                                 },
@@ -2884,7 +2884,7 @@
                     "then": "EmitChampionedEvent",
                     "otherwise": "SacrificeSelf"
                 },
-                "descriptionOverride": "Champion a creature (When this enters, sacrifice it unless you exile another a creature you control. When this leaves the battlefield, that card returns to the battlefield.)"
+                "descriptionOverride": "Champion a creature (When this enters, sacrifice it unless you exile another creature you control. When this leaves the battlefield, that card returns to the battlefield.)"
             },
             {
                 "id": "Changeling Berserker:2",
@@ -2986,7 +2986,7 @@
                                         }
                                     },
                                     "storeSelected": "championChoice",
-                                    "prompt": "Exile another a creature you control, or choose nothing to sacrifice this permanent",
+                                    "prompt": "Exile another creature you control, or choose nothing to sacrifice this permanent",
                                     "selectedLabel": "Exile",
                                     "useTargetingUI": true
                                 },
@@ -3010,7 +3010,7 @@
                     "then": "EmitChampionedEvent",
                     "otherwise": "SacrificeSelf"
                 },
-                "descriptionOverride": "Champion a creature (When this enters, sacrifice it unless you exile another a creature you control. When this leaves the battlefield, that card returns to the battlefield.)"
+                "descriptionOverride": "Champion a creature (When this enters, sacrifice it unless you exile another creature you control. When this leaves the battlefield, that card returns to the battlefield.)"
             },
             {
                 "id": "Changeling Hero:2",
@@ -3111,7 +3111,7 @@
                                         }
                                     },
                                     "storeSelected": "championChoice",
-                                    "prompt": "Exile another a creature you control, or choose nothing to sacrifice this permanent",
+                                    "prompt": "Exile another creature you control, or choose nothing to sacrifice this permanent",
                                     "selectedLabel": "Exile",
                                     "useTargetingUI": true
                                 },
@@ -3135,7 +3135,7 @@
                     "then": "EmitChampionedEvent",
                     "otherwise": "SacrificeSelf"
                 },
-                "descriptionOverride": "Champion a creature (When this enters, sacrifice it unless you exile another a creature you control. When this leaves the battlefield, that card returns to the battlefield.)"
+                "descriptionOverride": "Champion a creature (When this enters, sacrifice it unless you exile another creature you control. When this leaves the battlefield, that card returns to the battlefield.)"
             },
             {
                 "id": "Changeling Titan:2",
@@ -11583,7 +11583,7 @@
                                         }
                                     },
                                     "storeSelected": "championChoice",
-                                    "prompt": "Exile another a Faerie you control, or choose nothing to sacrifice this permanent",
+                                    "prompt": "Exile another Faerie you control, or choose nothing to sacrifice this permanent",
                                     "selectedLabel": "Exile",
                                     "useTargetingUI": true
                                 },
@@ -11607,7 +11607,7 @@
                     "then": "EmitChampionedEvent",
                     "otherwise": "SacrificeSelf"
                 },
-                "descriptionOverride": "Champion a Faerie (When this enters, sacrifice it unless you exile another a Faerie you control. When this leaves the battlefield, that card returns to the battlefield.)"
+                "descriptionOverride": "Champion a Faerie (When this enters, sacrifice it unless you exile another Faerie you control. When this leaves the battlefield, that card returns to the battlefield.)"
             },
             {
                 "id": "Mistbind Clique:2",
@@ -12727,7 +12727,7 @@
                                         }
                                     },
                                     "storeSelected": "championChoice",
-                                    "prompt": "Exile another an Elemental you control, or choose nothing to sacrifice this permanent",
+                                    "prompt": "Exile another Elemental you control, or choose nothing to sacrifice this permanent",
                                     "selectedLabel": "Exile",
                                     "useTargetingUI": true
                                 },
@@ -12751,7 +12751,7 @@
                     "then": "EmitChampionedEvent",
                     "otherwise": "SacrificeSelf"
                 },
-                "descriptionOverride": "Champion an Elemental (When this enters, sacrifice it unless you exile another an Elemental you control. When this leaves the battlefield, that card returns to the battlefield.)"
+                "descriptionOverride": "Champion an Elemental (When this enters, sacrifice it unless you exile another Elemental you control. When this leaves the battlefield, that card returns to the battlefield.)"
             },
             {
                 "id": "Nova Chaser:2",
@@ -17117,7 +17117,7 @@
                                         }
                                     },
                                     "storeSelected": "championChoice",
-                                    "prompt": "Exile another a Kithkin you control, or choose nothing to sacrifice this permanent",
+                                    "prompt": "Exile another Kithkin you control, or choose nothing to sacrifice this permanent",
                                     "selectedLabel": "Exile",
                                     "useTargetingUI": true
                                 },
@@ -17141,7 +17141,7 @@
                     "then": "EmitChampionedEvent",
                     "otherwise": "SacrificeSelf"
                 },
-                "descriptionOverride": "Champion a Kithkin (When this enters, sacrifice it unless you exile another a Kithkin you control. When this leaves the battlefield, that card returns to the battlefield.)"
+                "descriptionOverride": "Champion a Kithkin (When this enters, sacrifice it unless you exile another Kithkin you control. When this leaves the battlefield, that card returns to the battlefield.)"
             },
             {
                 "id": "Thoughtweft Trio:2",
@@ -18336,7 +18336,7 @@
                                         }
                                     },
                                     "storeSelected": "championChoice",
-                                    "prompt": "Exile another a Merfolk you control, or choose nothing to sacrifice this permanent",
+                                    "prompt": "Exile another Merfolk you control, or choose nothing to sacrifice this permanent",
                                     "selectedLabel": "Exile",
                                     "useTargetingUI": true
                                 },
@@ -18360,7 +18360,7 @@
                     "then": "EmitChampionedEvent",
                     "otherwise": "SacrificeSelf"
                 },
-                "descriptionOverride": "Champion a Merfolk (When this enters, sacrifice it unless you exile another a Merfolk you control. When this leaves the battlefield, that card returns to the battlefield.)"
+                "descriptionOverride": "Champion a Merfolk (When this enters, sacrifice it unless you exile another Merfolk you control. When this leaves the battlefield, that card returns to the battlefield.)"
             },
             {
                 "id": "Wanderwine Prophets:2",
@@ -19403,7 +19403,7 @@
                                         }
                                     },
                                     "storeSelected": "championChoice",
-                                    "prompt": "Exile another an Elf you control, or choose nothing to sacrifice this permanent",
+                                    "prompt": "Exile another Elf you control, or choose nothing to sacrifice this permanent",
                                     "selectedLabel": "Exile",
                                     "useTargetingUI": true
                                 },
@@ -19427,7 +19427,7 @@
                     "then": "EmitChampionedEvent",
                     "otherwise": "SacrificeSelf"
                 },
-                "descriptionOverride": "Champion an Elf (When this enters, sacrifice it unless you exile another an Elf you control. When this leaves the battlefield, that card returns to the battlefield.)"
+                "descriptionOverride": "Champion an Elf (When this enters, sacrifice it unless you exile another Elf you control. When this leaves the battlefield, that card returns to the battlefield.)"
             },
             {
                 "id": "Wren's Run Packmaster:2",

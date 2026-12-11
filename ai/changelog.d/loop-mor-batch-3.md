@@ -1,0 +1,1 @@
+- #5170 the AI reads champion cards' enters trigger (exile one of yours or sacrifice it) in full; the "became championed" announcement no longer reads as an unknown effect

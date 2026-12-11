@@ -78,6 +78,7 @@ import com.wingedsheep.sdk.scripting.effects.CantAttackGroupEffect
 import com.wingedsheep.sdk.scripting.effects.CantBlockEffect
 import com.wingedsheep.sdk.scripting.effects.EachPermanentBecomesCopyOfTargetEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.sdk.scripting.effects.EmitChampionedEventEffect
 import com.wingedsheep.sdk.scripting.effects.EmitKeywordCounterEventEffect
 import com.wingedsheep.sdk.scripting.effects.ExileAndReturnTransformedEffect
 import com.wingedsheep.sdk.scripting.effects.ExploreEffect
@@ -1300,6 +1301,11 @@ object AiReadingAudit {
         // after its +1/+1 counter on the source, for "whenever this creature trains" payoffs.
         // Bookkeeping like forage's; the counter beside it is the ability, read on its own leaf.
         if (leaf is EmitKeywordCounterEventEffect) return true
+        // Champion's "championed" announcement (Mistbind Clique, Lightning Crafter) only tells
+        // "whenever a permanent becomes championed" listeners what the ability's own gather / pick /
+        // exile pipeline already moved; it does nothing of its own. The trade itself — exile one of
+        // ours or sacrifice the champion — is read through those stages and SacrificeSelfEffect.
+        if (leaf is EmitChampionedEventEffect) return true
         // A Role made on the source itself — Faunsbane Troll's Monster Role, Cursed Courtier's
         // Cursed Role — is a counter on itself by another name: self-growth or the card's drawback,
         // with no target to aim and nothing to time. A Role on another creature reads PUMP or NEUTRALIZE.
