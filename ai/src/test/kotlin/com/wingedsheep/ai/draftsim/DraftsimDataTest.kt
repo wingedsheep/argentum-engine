@@ -143,14 +143,16 @@ class DraftsimDataTest : FunSpec({
     // against names we authored ourselves and so should be near-total.
     listOf("LTR", "MSH", "HOB", "FRA", "ATQ", "SCG", "LGN", "POR", "DOM", "MRD", "ONS", "INV",
         "KHM", "ZNR", "M21", "ELD", "LRW", "RAV", "CHK", "J22", "LEA", "LEB", "LEG", "ARN", "DRK", "FEM",
-        "PTK", "P02", "S99", "PIP", "BLC", "STX", "NCC", "C15", "CMD", "C17", "PZ2", "DDQ", "NEC", "MAT", "TRK", "RIX", "HOU", "XLN", "AKH", "KLD", "AER", "EMN", "SOI", "OGW", "BFZ", "ORI", "FRF", "DTK", "M15", "JOU", "THS", "DGM", "M14", "GTC", "M13", "RTR", "DKA", "ISD", "M12", "NPH", "MBS", "SOM", "M11", "ROE", "ZEN", "M10", "ARB", "CON", "ALA", "EVE", "SHM", "MOR",
+        "PTK", "P02", "S99", "PIP", "BLC", "STX", "NCC", "C15", "CMD", "C17", "PZ2", "DDQ", "NEC", "MAT", "TRK", "RIX", "HOU", "XLN", "AKH", "KLD", "AER", "EMN", "SOI", "OGW", "BFZ", "ORI", "FRF", "DTK", "M15", "JOU", "THS", "DGM", "M14", "GTC", "M13", "RTR", "DKA", "ISD", "M12", "NPH", "MBS", "SOM", "M11", "ROE", "ZEN", "M10", "ARB", "CON", "ALA", "EVE", "SHM", "MOR", "10E",
     ).forEach { code ->
         test("most $code cards in our registry resolve a Draftsim rating (name join works)") {
             val set = MtgSetCatalog.all.first { it.code == code }
             val ratings = DraftsimData.tablesFor(listOf(code)).ratings
 
-            val spells = set.cards.filterNot { it.typeLine.isBasicLand }
-            val resolved = spells.count { ratings.containsKey(DraftsimData.nameKey(it.name)) }
+            // A pure reprint set (10E) authors no canonical of its own: join its Printing rows instead.
+            val spells = set.cards.filterNot { it.typeLine.isBasicLand }.map { it.name }
+                .ifEmpty { set.printings.map { it.name } }
+            val resolved = spells.count { ratings.containsKey(DraftsimData.nameKey(it)) }
 
             withClue("resolved $resolved / ${spells.size} $code spells") {
                 (resolved.toDouble() / spells.size) shouldBeGreaterThan 0.9

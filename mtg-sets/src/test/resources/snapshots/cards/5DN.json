@@ -164,6 +164,44 @@
     ]
 }
 
+// Beacon of Destruction
+{
+    "name": "Beacon of Destruction",
+    "manaCost": "{3}{R}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Beacon of Destruction deals 5 damage to any target. Shuffle Beacon of Destruction into its owner's library.",
+    "script": {
+        "spellEffect": {
+            "type": "DealDamage",
+            "amount": {
+                "type": "Fixed",
+                "amount": 5
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "id": "t0"
+            }
+        ],
+        "selfLibraryPlacementOnResolve": "Shuffled"
+    },
+    "metadata": {
+        "collectorNumber": "61",
+        "rarity": "RARE",
+        "artist": "Greg Hildebrandt",
+        "flavorText": "The Great Furnace's blessing is a spectacular sight, but the best view comes at a high cost.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/0/c0fae532-7189-450e-aa7f-e639163278fc.jpg?1783944396"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Beacon of Immortality
 {
     "name": "Beacon of Immortality",
@@ -2790,6 +2828,66 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Vedalken Mastermind
+{
+    "name": "Vedalken Mastermind",
+    "manaCost": "{U}{U}",
+    "typeLine": "Creature — Vedalken Wizard",
+    "oracleText": "{U}, {T}: Return target permanent you control to its owner's hand.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Vedalken Mastermind:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{U}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Hand"
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "permanent ctrl:you"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{U}, {T}: Return target permanent you control to its owner's hand."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "40",
+        "rarity": "UNCOMMON",
+        "artist": "Darrell Riche",
+        "flavorText": "The vedalken see other beings from a cold distance, as either experimental subjects or objects of study.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/4/c4d8c7ed-62ce-4865-8f9e-5fcc8b23cff5.jpg?1783944402"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 

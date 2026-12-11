@@ -1,0 +1,1 @@
+- #TBD The AI reads "return target permanent you control to its owner's hand" (Vedalken Mastermind, Tolarian Sentinel) as a save of its own permanent, not removal.

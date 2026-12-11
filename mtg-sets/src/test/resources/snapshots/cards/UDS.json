@@ -2862,3 +2862,46 @@
         "GREEN"
     ]
 }
+
+// Yavimaya Enchantress
+{
+    "name": "Yavimaya Enchantress",
+    "manaCost": "{2}{G}",
+    "typeLine": "Creature — Human Druid",
+    "oracleText": "This creature gets +1/+1 for each enchantment on the battlefield.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantDynamicStats",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "Self"
+                },
+                "powerBonus": {
+                    "type": "AggregateBattlefield",
+                    "player": "Each",
+                    "filter": "enchantment"
+                },
+                "toughnessBonus": {
+                    "type": "AggregateBattlefield",
+                    "player": "Each",
+                    "filter": "enchantment"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "125",
+        "rarity": "UNCOMMON",
+        "artist": "Matthew D. Wilson",
+        "flavorText": "From each seed, a world. From each world, a thousand seeds.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/9/c9e3934e-6169-416e-92bb-359e41900c3b.jpg?1783946058"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}

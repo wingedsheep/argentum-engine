@@ -2086,6 +2086,37 @@
     ]
 }
 
+// Dehydration
+{
+    "name": "Dehydration",
+    "manaCost": "{3}{U}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature doesn't untap during its controller's untap step.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "DOESNT_UNTAP"
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "73",
+        "artist": "Val Mayerik",
+        "flavorText": "\"You say Saprazzo is a city built on water? I hope they have enough to wash the dust from my throat.\"\n—Sisay",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/c/2c9e4043-e7a6-4c68-aa03-ef2f88e46451.jpg?1783945968"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Devout Witness
 {
     "name": "Devout Witness",

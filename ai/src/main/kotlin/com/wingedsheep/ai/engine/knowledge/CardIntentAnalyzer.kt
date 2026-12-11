@@ -653,8 +653,8 @@ object CardIntentAnalyzer {
             hasHaste = Keyword.HASTE in card.keywords,
             targetsOnlyOurPermanents = targetsOnlyOurPermanents(scripts),
             protectionOnlyFromBlink = (roots.any { EffectWalker.blinkMoves(it).isNotEmpty() } ||
-                leaves.any { it === DELAYED_BLINK || it === OWN_STASH }) &&
-                leaves.none { it !== DELAYED_BLINK && it !== OWN_STASH && IntentTag.PROTECTION in tagsOf(it) } &&
+                leaves.any { it === DELAYED_BLINK || it === OWN_STASH || it === OWN_BOUNCE }) &&
+                leaves.none { it !== DELAYED_BLINK && it !== OWN_STASH && it !== OWN_BOUNCE && IntentTag.PROTECTION in tagsOf(it) } &&
                 scripts.flatMap { it.staticAbilities }.none { IntentTag.PROTECTION in tagsOf(it) },
             combatEnhancementOnlyFromUntap = leaves.any(::untapsOurCreatures) &&
                 leaves.none { !untapsOurCreatures(it) && IntentTag.COMBAT_ENHANCEMENT in tagsOf(it) } &&
@@ -955,6 +955,10 @@ object CardIntentAnalyzer {
                     // not removal — [OWN_STASH].
                     null -> when {
                         isOwnStash(leaf, requirements) -> listOf(OWN_STASH)
+                        // "{U}, {T}: Return target permanent you control to its owner's hand"
+                        // (Vedalken Mastermind, Tolarian Sentinel): our own permanent pulled out of
+                        // harm's way, or re-bought — [OWN_BOUNCE], never removal.
+                        bouncesOurOwnPermanent(leaf, requirements) -> listOf(OWN_BOUNCE)
                         // "Exile target creature or planeswalker you control. Reveal cards until …"
                         // (Identity Echo): a permanent of ours taken off the battlefield is the price
                         // or fuel of what follows, never an answer to the opponent's board.
@@ -1635,6 +1639,15 @@ object CardIntentAnalyzer {
      */
     internal fun removesOurOwnPermanent(leaf: MoveToZoneEffect, requirements: List<TargetRequirement>): Boolean =
         (leaf.destination == Zone.EXILE || leaf.destination == Zone.GRAVEYARD) &&
+            (leaf.fromZone == null || leaf.fromZone == Zone.BATTLEFIELD) &&
+            TargetPolarityAnalyzer.targetsOwnSide(leaf.target, requirements)
+
+    /**
+     * A return to hand aimed at a slot only our own permanents can fill ("target permanent you
+     * control"): a save or a re-buy of ours, never removal.
+     */
+    internal fun bouncesOurOwnPermanent(leaf: MoveToZoneEffect, requirements: List<TargetRequirement>): Boolean =
+        leaf.destination == Zone.HAND &&
             (leaf.fromZone == null || leaf.fromZone == Zone.BATTLEFIELD) &&
             TargetPolarityAnalyzer.targetsOwnSide(leaf.target, requirements)
 
@@ -3324,6 +3337,7 @@ object CardIntentAnalyzer {
     private fun tagsOf(effect: Effect): Set<IntentTag> = when {
         effect === DELAYED_BLINK -> setOf(IntentTag.PROTECTION)
         effect === OWN_STASH -> setOf(IntentTag.PROTECTION)
+        effect === OWN_BOUNCE -> setOf(IntentTag.PROTECTION)
         effect === TEMPORARY_EXILE -> setOf(IntentTag.REMOVAL)
         effect === GRAVEYARD_HATE_LEAF -> setOf(IntentTag.GRAVEYARD_HATE)
         else -> leafTagsOf(effect)
@@ -6193,6 +6207,16 @@ object CardIntentAnalyzer {
      */
     private val OWN_STASH: Effect = CompositeEffect(
         listOf(MoveToZoneEffect(EffectTarget.Self, Zone.EXILE, linkToSource = true)),
+    )
+
+    /**
+     * What [readingLeaves] reads "return target permanent you control to its owner's hand" as
+     * (Vedalken Mastermind, Tolarian Sentinel): our permanent saved from an answer, or re-bought for
+     * its enter trigger — [IntentTag.PROTECTION], never the removal a bounce of theirs is. Compared
+     * by identity.
+     */
+    private val OWN_BOUNCE: Effect = CompositeEffect(
+        listOf(MoveToZoneEffect(EffectTarget.Self, Zone.HAND)),
     )
 
     /**
