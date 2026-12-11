@@ -190,18 +190,20 @@ data class ReplaceNextDrawWithEffect(
     val player: EffectTarget = EffectTarget.Controller,
     val span: DrawReplacementSpan = DrawReplacementSpan.NEXT_DRAW
 ) : Effect {
-    override val description: String = when (span) {
+    override val description: String = describe(replacementEffect.description.replaceFirstChar { it.lowercase() })
+
+    private fun describe(instead: String): String = when (span) {
         DrawReplacementSpan.NEXT_DRAW ->
             if (player == EffectTarget.Controller) {
-                "The next time you would draw a card this turn, ${replacementEffect.description} instead"
+                "The next time you would draw a card this turn, $instead instead"
             } else {
-                "The next time ${player.description} would draw a card this turn, instead ${replacementEffect.description}"
+                "The next time ${player.description} would draw a card this turn, instead $instead"
             }
         DrawReplacementSpan.EACH_DRAW_THIS_TURN ->
             if (player == EffectTarget.Controller) {
-                "Until end of turn, if you would draw a card, ${replacementEffect.description} instead"
+                "Until end of turn, if you would draw a card, $instead instead"
             } else {
-                "Until end of turn, if ${player.description} would draw a card, instead that player skips that draw and ${replacementEffect.description}"
+                "Until end of turn, if ${player.description} would draw a card, instead that player skips that draw and $instead"
             }
     }
 
