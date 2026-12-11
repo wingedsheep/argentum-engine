@@ -276,7 +276,7 @@ class TargetEnumerationUtils(
             Zone.GRAVEYARD -> findValidGraveyardTargets(state, playerId, filter, sourceId)
             Zone.EXILE -> findValidExileTargets(state, playerId, filter, sourceId)
             Zone.ANTE -> findValidOwnerKeyedZoneTargets(state, playerId, filter, sourceId)
-            Zone.STACK -> findValidSpellTargets(state, playerId, filter)
+            Zone.STACK -> findValidSpellTargets(state, playerId, filter, sourceId)
             else -> emptyList()
         }
     }
@@ -321,9 +321,12 @@ class TargetEnumerationUtils(
     fun findValidSpellTargets(
         state: GameState,
         playerId: EntityId,
-        filter: TargetFilter
+        filter: TargetFilter,
+        sourceId: EntityId? = null
     ): List<EntityId> {
-        val context = PredicateContext(controllerId = playerId)
+        // The source rides along so a source-relative filter sees it ("target spell with the chosen
+        // name" — Declaration of Naught), as TargetFinder's authoritative spell-target scan does.
+        val context = PredicateContext(controllerId = playerId, sourceId = sourceId)
         // "Target spell" only matches actual spells — never triggered/activated abilities on the
         // stack. A spell is a card on the stack (CR 112.1); an ability on the stack is an ability,
         // not a spell (CR 113.3b/c, 113.7a). The base filter is `Any` (zone = STACK) and would

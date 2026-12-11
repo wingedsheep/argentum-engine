@@ -566,13 +566,16 @@ class TargetFinder(
         state: GameState,
         requirement: TargetObject,
         controllerId: EntityId,
+        sourceId: EntityId?,
         pipelineContext: PredicateContext? = null
     ): List<EntityId> {
         val filter = requirement.filter
         // Keep a pipeline-derived X: "counter target spell with mana value X" is offered against the
-        // X a cost pick announced (Kozilek, the Great Distortion's discard), not every spell.
+        // X a cost pick announced (Kozilek, the Great Distortion's discard), not every spell. The
+        // source rides along so a source-relative filter sees it — "target spell with the chosen
+        // name" reads the name Declaration of Naught chose as it entered (NameEqualsChosenComponent).
         val predicateContext = (pipelineContext ?: PredicateContext(controllerId = controllerId))
-            .copy(controllerId = controllerId)
+            .copy(controllerId = controllerId, sourceId = sourceId ?: pipelineContext?.sourceId)
         // Whether this requirement is allowed to target *abilities* on the stack, not just spells.
         // "Target spell" (the common case, base filter `Any`) must never reach an ability — a spell
         // is a card on the stack (CR 112.1) while an ability on the stack is a separate object kind
@@ -614,7 +617,7 @@ class TargetFinder(
         return when (filter.zone) {
             Zone.BATTLEFIELD -> findPermanentTargets(state, requirement, controllerId, sourceId, ignoreTargetingRestrictions, targetingSourceType, triggeringEntityId, pipelineContext)
             Zone.GRAVEYARD -> findGraveyardTargets(state, filter, controllerId, sourceId, pipelineContext)
-            Zone.STACK -> findSpellTargets(state, requirement, controllerId, pipelineContext)
+            Zone.STACK -> findSpellTargets(state, requirement, controllerId, sourceId, pipelineContext)
             else -> findCardTargetsInZone(state, filter, controllerId)
         }
     }
