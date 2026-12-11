@@ -50,6 +50,7 @@ val ObsidianBattleAxe = card("Obsidian Battle-Axe") {
         rarity = Rarity.UNCOMMON
         collectorNumber = "144"
         artist = "Jeff Easley"
+        flavorText = "It's the flint that sparks a warrior's rage."
         imageUri = "https://cards.scryfall.io/normal/front/c/7/c7978371-9ea8-4264-9a2f-38226ea25018.jpg?1783942775"
         ruling(
             "2008-04-01",

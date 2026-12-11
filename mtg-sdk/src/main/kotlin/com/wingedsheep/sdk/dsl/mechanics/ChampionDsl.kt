@@ -29,14 +29,14 @@ private fun championReminder(quality: String): String =
     "Champion $quality (When this enters, sacrifice it unless you exile another ${bareNoun(quality)} you " +
         "control. When this leaves the battlefield, that card returns to the battlefield.)"
 
+/** "a Goblin or Shaman" -> "Goblin or Shaman": "another" takes the bare noun phrase. */
+private fun bareNoun(quality: String): String = quality.removePrefix("an ").removePrefix("a ")
+
 /**
  * The indefinite article for a quality noun. Champion's printed qualities are a creature type or
  * the word "creature"; only "Elemental" among the nine printed cards takes "an", but the rule is
  * general so a later Kindred quality gets it right too.
  */
-/** "a Goblin or Shaman" -> "Goblin or Shaman": "another" takes the bare noun phrase. */
-private fun bareNoun(quality: String): String = quality.removePrefix("an ").removePrefix("a ")
-
 private fun article(noun: String): String =
     if (noun.first().uppercaseChar() in "AEIOU") "an $noun" else "a $noun"
 
