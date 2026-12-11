@@ -1,1 +1,1 @@
-- #TBD Reads "exile X target creature cards from your graveyard; for each exiled, …" pipelines (Midnight Ritual) as paying with its own graveyard cards instead of leaving the target unread
+- #5188 Reads "exile X target creature cards from your graveyard; for each exiled, …" pipelines (Midnight Ritual) as paying with its own graveyard cards instead of leaving the target unread
