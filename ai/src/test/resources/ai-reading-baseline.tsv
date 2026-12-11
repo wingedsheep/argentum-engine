@@ -1232,6 +1232,7 @@ Aunt May
 Auntie Blyte, Bad Influence
 Auntie's Hovel
 Auntie's Sentence
+Auntie's Snitch
 Aura Blast
 Aura Extraction
 Aura Finesse
@@ -4523,7 +4524,7 @@ Cyclone Summoner
 Cyclonic Rift
 Cyclopean Mummy
 Cyclopean Snare
-Cyclopean Tomb	intent: ForEach>RecordSourceObjectsEffect; intent: Pipeline(ChosenTargets→?); intent: Pipeline(SourceLinkedBattlefield→?); intent: RecordSourceObjectsEffect; intent: SetLandTypeEffect
+Cyclopean Tomb	intent: ForEach>RecordSourceObjectsEffect; intent: Pipeline(ChosenTargets→?); intent: Pipeline(SourceLinkedBattlefield→?); intent: RecordSourceObjectsEffect
 Cyclops Electromancer
 Cyclops Gladiator
 Cyclops Superconductor
@@ -5202,6 +5203,7 @@ Devout Lightcaster
 Devout Monk
 Devout Witness
 Dewdrop Cure
+Dewdrop Spy
 Dhund Operative
 Diabolic Edict
 Diabolic Intent
@@ -5722,7 +5724,7 @@ Dream Seizer
 Dream Spoilers
 Dream Strix
 Dream Thief
-Dream Thrush	intent: SetLandTypeEffect
+Dream Thrush
 Dream Trawler
 Dream Twist
 Dream's Grip
@@ -6015,6 +6017,7 @@ Earthshaker
 Earthshaker Dreadmaw
 Earthshaker Khenra
 Earthshape	timing: GrantEvasionKeywordEffect
+Earwig Squad
 East Wind Avatar
 East-Mark Cavalier
 Easterling Vanguard
@@ -7184,6 +7187,7 @@ Fervent Mastery
 Fervent Paincaster
 Fervent Strike
 Fervor
+Festercreep
 Festergloom
 Festerhide Boar
 Festering Evil
@@ -7518,6 +7522,7 @@ Flood Plain
 Flood of Recollection
 Flood of Tears
 Flood the Engine
+Floodchaser
 Flooded Grove
 Flooded Strand
 Floodfarm Verge
@@ -7939,7 +7944,7 @@ Gaea's Bounty
 Gaea's Courser
 Gaea's Cradle
 Gaea's Gift
-Gaea's Liege	intent: SetLandTypeEffect
+Gaea's Liege
 Gaea's Might
 Gaea's Protector
 Gaea's Revenge
@@ -11536,6 +11541,7 @@ Knollspine Dragon
 Knollspine Invocation
 Knotvine Mystic
 Knotvine Paladin
+Knowledge Exploitation
 Knowledge Pool
 Knowledge Seeker
 Knowledge Vault
@@ -14332,6 +14338,7 @@ Noctis, Prince of Lucis
 Nocturnal Hunger
 Nocturnal Raid
 Nog, Ambitious Cadet	intent: GrantStaticAbilityEffect; intent: GrantTriggeredAbilityEffect
+Noggin Whack
 Noggle Bandit
 Noggle Bridgebreaker
 Noggle Hedge-Mage
@@ -14695,6 +14702,7 @@ Onward // Victory
 Onyx Goblet
 Onyx Mage
 Onyx Talisman
+Oona's Blackguard
 Oona's Gatewarden
 Oona's Grace
 Oona's Prowler
@@ -15929,6 +15937,7 @@ Pull Under
 Pull from Tomorrow
 Pull from the Deep
 Pull from the Grave
+Pulling Teeth
 Pulsar Squadron Ace
 Pulse Tracker
 Pulse of Llanowar
@@ -16811,6 +16820,7 @@ Rescue from the Underworld
 Rescuer Sphinx
 Resculpt
 Research Assistant
+Research the Deep
 Resentful Revelation
 Reservoir Kraken
 Reservoir Walker
@@ -17561,6 +17571,7 @@ Sage Owl
 Sage of Ancient Lore
 Sage of Days
 Sage of Epityr
+Sage of Fables
 Sage of Hours
 Sage of Lat-Nam
 Sage of Mysteries
@@ -18777,6 +18788,7 @@ Sightless Brawler
 Sightless Ghoul
 Sigil Blessing
 Sigil Captain
+Sigil Tracer
 Sigil of Distinction
 Sigil of Sleep	polarity: Aura>MoveToZoneEffect
 Sigil of Valor
@@ -19190,7 +19202,7 @@ Slimebind
 Slimefoot's Survey
 Slimefoot, the Stowaway
 Slimy Dualleech
-Slimy Kavu	intent: SetLandTypeEffect
+Slimy Kavu
 Slimy Piper
 Sling-Gang Lieutenant
 Slingbow Trap
@@ -19216,6 +19228,7 @@ Slith Strider
 Slither Blade
 Slitherhead
 Slithering Cryptid
+Slithermuse
 Slitherwisp
 Sliver Construct
 Sliver Hive
@@ -20290,7 +20303,7 @@ Stream Hopper
 Stream of Acid
 Stream of Life
 Stream of Unconsciousness
-Streambed Aquitects	intent: SetLandTypeEffect
+Streambed Aquitects
 Street Riot
 Street Spasm
 Street Sweeper
@@ -21521,7 +21534,7 @@ Thelon's Chant
 Thelon's Curse	intent: GatedEffect; intent: Pipeline(ControlledPermanents→?)
 Thelonite Druid
 Thelonite Hermit
-Thelonite Monk	intent: SetLandTypeEffect
+Thelonite Monk
 Theoretical Necromancer
 Theorist's Proxy
 Theorist's Sanctum
@@ -21543,6 +21556,7 @@ Thief of Existence
 Thief of Hope
 Thief of Sanity
 Thief's Knife
+Thieves' Fortune
 Thieves' Guild Enforcer
 Thieves' Tools
 Thieving Otter
@@ -21815,7 +21829,7 @@ Tideforce Elemental
 Tidehollow Sculler
 Tidehollow Strix
 Tidepool Turtle
-Tideshaper Mystic	intent: SetLandTypeEffect
+Tideshaper Mystic
 Tidespout Tyrant
 Tidewater Minion
 Tidings
