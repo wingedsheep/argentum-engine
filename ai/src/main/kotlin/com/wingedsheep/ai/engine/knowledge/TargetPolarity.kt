@@ -919,6 +919,15 @@ object TargetPolarityAnalyzer {
                 !CardIntentAnalyzer.usesTheExiledCard(EffectWalker.payoffLeaves(effect))
             ) {
                 for (slot in hateGraveyardSlots(requirements)) perSlot[slot] += TargetPolarity.HARMFUL
+                // "Exile X target creature cards from your graveyard. For each creature card exiled
+                // this way, create a 2/2 black Zombie" (Midnight Ritual): confined to our own
+                // graveyard, the exile is the price of what it counts — the single-card exile from
+                // our own graveyard (Patchwork Crawler) on every slot, so our worst cards pay it. A
+                // slot whose name the effect then tutors for (Secret Salvage) is our pick instead.
+                val namedTutor = namedTutorSlots(effect, requirements)
+                for (slot in ownGraveyardSlots(requirements) - namedTutor.toSet()) {
+                    perSlot[slot] += TargetPolarity.HARMFUL
+                }
             }
             // "Return any number of target nonland, nontoken permanents you control to their owners'
             // hands. Draw a card for each card returned to your hand this way" (Paradoxical Outcome)
@@ -2221,6 +2230,12 @@ object TargetPolarityAnalyzer {
     private fun hateGraveyardSlots(requirements: List<TargetRequirement>): List<Int> = requirements.indices.filter { slot ->
         val filter = objectFilter(requirements[slot])
         filter?.zone == Zone.GRAVEYARD && !ownGraveyardOnly(filter)
+    }
+
+    /** The graveyard-card slots of [requirements] confined to our own graveyard. */
+    private fun ownGraveyardSlots(requirements: List<TargetRequirement>): List<Int> = requirements.indices.filter { slot ->
+        val filter = objectFilter(requirements[slot])
+        filter?.zone == Zone.GRAVEYARD && ownGraveyardOnly(filter)
     }
 
     /** The slots of [requirements] that choose a permanent: no player, and no card in another zone. */

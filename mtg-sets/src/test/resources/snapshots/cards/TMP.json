@@ -2945,6 +2945,68 @@
     "colorIdentityOverride": []
 }
 
+// Knight of Dusk
+{
+    "name": "Knight of Dusk",
+    "manaCost": "{1}{B}{B}",
+    "typeLine": "Creature — Human Knight",
+    "oracleText": "{B}{B}: Destroy target creature blocking this creature.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Knight of Dusk:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{B}{B}"
+                    }
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    "IsBlockingSource"
+                                ]
+                            }
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{B}{B}: Destroy target creature blocking this creature."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "140",
+        "rarity": "UNCOMMON",
+        "artist": "Ron Spencer",
+        "flavorText": "Fall like night upon the foe.\n—Motto of the Knights of Dusk",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/a/8aba09c4-9259-4743-9e4a-a63505f1efe6.jpg?1783946638"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Krakilin
 {
     "name": "Krakilin",

@@ -6085,7 +6085,7 @@ effect = Effects.Pipeline {
 | `StringListSlot` | `storedStringLists` | `eachPlayerChoosesCreatureType` | `GameObjectFilter.withSubtypeInStoredList(slot)` / `withoutSubtypeInStoredList(slot)` |
 
 **Pattern outputs** are typed handles too, for a card that reads what a `Patterns.*` helper wrote:
-`Patterns.Library.milled` (`mill`), `Patterns.Hand.discarded` (`discardCards` / `discardAnyNumber`),
+`Patterns.Library.milled` (`mill`), `Patterns.Library.exiledTop` (`exileTop`), `Patterns.Hand.discarded` (`discardCards` / `discardAnyNumber`),
 `Patterns.Hand.discardedHand` (`discardHand`), `Patterns.Hand.putFromHandCards` (`putFromHand`) —
 e.g. `Effects.DrawCards(Patterns.Hand.discardedHand.count)`,
 `Conditions.CollectionContainsMatch(Patterns.Library.milled, GameObjectFilter.Land)`.

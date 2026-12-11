@@ -247,6 +247,47 @@
     ]
 }
 
+// Evacuation
+{
+    "name": "Evacuation",
+    "manaCost": "{3}{U}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Return all creatures to their owners' hands.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "BattlefieldMatching",
+                        "filter": "creature"
+                    },
+                    "storeAs": "returnAllToHand_gathered"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "returnAllToHand_gathered",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Hand"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "30",
+        "rarity": "RARE",
+        "artist": "Rob Alexander",
+        "flavorText": "The first step of every exodus is from the blood and the fire onto the trail.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/c/1cb8ae53-a53f-4a0f-94f7-559aca041797.jpg?1783946569"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Fling
 {
     "name": "Fling",
