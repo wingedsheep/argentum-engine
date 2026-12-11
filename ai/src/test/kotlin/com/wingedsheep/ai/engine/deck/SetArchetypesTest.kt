@@ -807,6 +807,22 @@ class SetArchetypesTest : StringSpec({
         synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
     }
 
+    "Morningtide exposes its seven class-tribal archetypes" {
+        val synergies = SetArchetypes.getForSet("MOR")!!
+
+        synergies.setName shouldBe "Morningtide"
+        synergies.archetypes.associate { it.name to it.colors.toSet() } shouldBe mapOf(
+            "Kithkin Soldiers" to setOf(Color.WHITE, Color.GREEN),
+            "Merfolk Wizards" to setOf(Color.WHITE, Color.BLUE),
+            "Faerie Rogues" to setOf(Color.BLUE, Color.BLACK),
+            "Goblin Rogues" to setOf(Color.BLACK, Color.RED),
+            "Treefolk Shamans" to setOf(Color.BLACK, Color.GREEN),
+            "Warriors" to setOf(Color.RED, Color.GREEN),
+            "Elemental Shamans" to setOf(Color.BLUE, Color.RED),
+        )
+        synergies.archetypes.all { it.creatureTypes.isNotEmpty() } shouldBe true
+    }
+
     "Shadowmoor exposes one archetype per allied colour pair" {
         val synergies = SetArchetypes.getForSet("SHM")!!
 

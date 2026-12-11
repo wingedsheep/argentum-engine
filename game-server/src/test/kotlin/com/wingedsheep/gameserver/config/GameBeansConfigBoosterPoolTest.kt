@@ -965,6 +965,33 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         boosterGenerator.getBasicLands("SHM").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
     }
 
+    test("Morningtide draft pack is 11 commons, 3 uncommons and a rare, with Lorwyn basics") {
+        // Draft Booster (mtg.wtf/pack/mor): 11 commons, 3 uncommons and a rare — no mythics in 2008, no basic
+        // land slot (Morningtide printed none; Lorwyn's are supplied at deck building). The foil replacing a
+        // common in 9 packs of 40 is cosmetic.
+        val mor = boosterGenerator.availableSets["MOR"].shouldNotBeNull()
+        mor.fullyImplemented shouldBe true
+        mor.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0)
+        val eligible = mor.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
+        // Scryfall `set:mor is:booster -t:basic` (60 / 40 / 50): every card opens.
+        eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.COMMON to 60, Rarity.UNCOMMON to 40, Rarity.RARE to 50,
+        )
+        val eligibleNames = eligible.mapTo(hashSetOf()) { it.name }
+        repeat(500) {
+            val pack = boosterGenerator.generateBooster("MOR")
+            withClue("pack ${pack.map { it.name }}") {
+                pack.size shouldBe 15
+                pack.map { it.name }.toSet().size shouldBe 15
+                pack.all { it.name in eligibleNames } shouldBe true
+                pack.count { it.metadata.rarity == Rarity.COMMON } shouldBe 11
+                pack.count { it.metadata.rarity == Rarity.UNCOMMON } shouldBe 3
+                pack.count { it.metadata.rarity == Rarity.RARE } shouldBe 1
+            }
+        }
+        boosterGenerator.getBasicLands("MOR").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+    }
+
     test("Eventide draft pack is 11 commons, 3 uncommons and a rare, with Shadowmoor basics") {
         // Draft Booster (mtg.wtf/pack/eve): 11 commons, 3 uncommons and a rare — no mythics in 2008, no basic
         // land slot (Eventide printed none; Shadowmoor's are supplied at deck building). The foil replacing a

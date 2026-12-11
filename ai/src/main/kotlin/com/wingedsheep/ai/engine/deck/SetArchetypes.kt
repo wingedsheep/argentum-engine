@@ -245,6 +245,33 @@ object SetArchetypes {
                     creatureTypes = listOf("Treefolk")),
             )
         ),
+        "MOR" to SetSynergies(
+            setCode = "MOR",
+            setName = "Morningtide",
+            archetypes = listOf(
+                Archetype("Kithkin Soldiers", listOf(Color.WHITE, Color.GREEN),
+                    "Cheap Kithkin Soldiers come down fast, Ballyrush Banneret makes the next ones cheaper, and reinforce cards like Burrenton Bombardier double as +1/+1 counters from hand. A go-wide aggro deck that Veteran's Armaments rewards for attacking together.",
+                    creatureTypes = listOf("Kithkin", "Soldier")),
+                Archetype("Merfolk Wizards", listOf(Color.WHITE, Color.BLUE),
+                    "Stonybrook Banneret discounts your Merfolk and Wizards, Sage of Fables grows the Wizards that follow, and kinship creatures reward a deck full of one type. A tempo deck that draws extra cards and wins in the air or on the ground.",
+                    creatureTypes = listOf("Merfolk", "Wizard")),
+                Archetype("Faerie Rogues", listOf(Color.BLUE, Color.BLACK),
+                    "Evasive Faeries and Rogues connect early, then prowl casts Latchkey Faerie, Morsel Theft and Notorious Throng cheaply with their bonus. A tempo deck that rewards dealing combat damage every turn.",
+                    creatureTypes = listOf("Faerie", "Rogue")),
+                Archetype("Goblin Rogues", listOf(Color.BLACK, Color.RED),
+                    "Boggart Rogues attack early so prowl turns on: Stinkdrinker Bandit pumps unblocked Rogues, Noggin Whack strips cards and Earwig Squad exiles three cards from the opponent's library. An aggressive deck that punishes every unblocked hit.",
+                    creatureTypes = listOf("Goblin", "Rogue")),
+                Archetype("Treefolk Shamans", listOf(Color.BLACK, Color.GREEN),
+                    "Bosk Banneret ramps into Treefolk and Shamans, whose huge toughness walls up the ground while Everbark Shaman and Fendeep Summoner turn lands and graveyard into value. A slow midrange deck that wins the long game.",
+                    creatureTypes = listOf("Treefolk", "Shaman")),
+                Archetype("Warriors", listOf(Color.RED, Color.GREEN),
+                    "Bramblewood Paragon gives every Warrior a +1/+1 counter and trample, Brighthearth Banneret makes them cheaper, and Obsidian Battle-Axe hands haste to each new one. A beatdown deck that curves out and tramples through blockers.",
+                    creatureTypes = listOf("Warrior", "Elf")),
+                Archetype("Elemental Shamans", listOf(Color.BLUE, Color.RED),
+                    "Rage Forger grows your Shamans and pings when they attack, Sunflare Shaman and Lightning Crafter turn Elementals into burn, and Primal Beyond fixes for Supreme Exemplar at the top. A flexible deck that trades damage for card advantage.",
+                    creatureTypes = listOf("Elemental", "Shaman")),
+            )
+        ),
         "DOM" to SetSynergies(
             setCode = "DOM",
             setName = "Dominaria",

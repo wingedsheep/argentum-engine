@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-mor',
+    date: '2026-12-11',
+    kind: 'set',
+    setCode: 'MOR',
+    title: 'Morningtide is complete',
+    body:
+      "Lorwyn's tribes pick up their classes: kinship rewards a deck full of one creature type at every upkeep, prowl lets Rogues cast spells cheap after they connect, reinforce turns spare creatures in hand into +1/+1 counters, and the Bannerets make a tribe's spells cost less. Kithkin Soldiers, Faerie Rogues, Treefolk Shamans and Warriors each draft as their own deck.",
+    tryIf: 'tribal decks and building around one creature type',
+  },
+  {
     id: 'set-shm',
     date: '2026-12-10',
     kind: 'set',
