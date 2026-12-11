@@ -4157,7 +4157,7 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
         name: 'Fliers',
         colors: ['W', 'U'],
         keyCard: 'Skyhunter Patrol',
-        description: 'Take to the air with Suntail Hawk, Wild Griffin, Aven Cloudchaser, Skyhunter Patrol and Snapping Drake, pump them with Sky Weaver, and keep ground attackers out of the way with Pacifism and Twitch. A tempo deck that races in the sky while the ground stays stalled.',
+        description: 'Take to the air with Suntail Hawk, Wild Griffin, Aven Cloudchaser, Skyhunter Patrol and Snapping Drake, lend more creatures wings with Sky Weaver, and keep ground attackers out of the way with Pacifism and Twitch. A tempo deck that races in the sky while the ground stays stalled.',
       },
       {
         name: 'Control',

@@ -1749,7 +1749,7 @@ object SetArchetypes {
             setName = "Tenth Edition",
             archetypes = listOf(
                 Archetype("Fliers", listOf(Color.WHITE, Color.BLUE),
-                    "Take to the air with Suntail Hawk, Wild Griffin, Aven Cloudchaser, Skyhunter Patrol and Snapping Drake, pump them with Sky Weaver, and keep ground attackers out of the way with Pacifism and Twitch. A tempo deck that races in the sky while the ground stays stalled."),
+                    "Take to the air with Suntail Hawk, Wild Griffin, Aven Cloudchaser, Skyhunter Patrol and Snapping Drake, lend more creatures wings with Sky Weaver, and keep ground attackers out of the way with Pacifism and Twitch. A tempo deck that races in the sky while the ground stays stalled."),
                 Archetype("Control", listOf(Color.BLUE, Color.BLACK),
                     "Answer threats with Terror, Assassinate, Deathmark, Remove Soul and Cancel, refill with Tidings and Counsel of the Soratami, and finish with Consume Spirit or Air Elemental. A patient control deck that wins once the opponent runs out of threats."),
                 Archetype("Aggro", listOf(Color.BLACK, Color.RED),

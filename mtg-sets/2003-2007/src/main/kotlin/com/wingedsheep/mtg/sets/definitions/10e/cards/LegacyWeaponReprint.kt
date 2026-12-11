@@ -13,6 +13,7 @@ import com.wingedsheep.sdk.model.Rarity
  */
 val LegacyWeaponReprint = Printing(
     oracleId = "aa1a248d-2f76-4f15-b065-08f299af07b9",
+    scryfallId = "ae2ef7bf-6e5b-40a0-8b25-478323b64bdc",
     name = "Legacy Weapon",
     setCode = "10E",
     collectorNumber = "330",
