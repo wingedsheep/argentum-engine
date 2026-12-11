@@ -1733,7 +1733,7 @@ object TargetPolarityAnalyzer {
      * A slot's **library** searched and its cards put into the graveyard or exiled (Supreme
      * Inquisitor, Life's Finale) is that loss too: the caster picks the best cards out of the deck.
      * From a target opponent's library it is their loss even when we go on to play the card
-     * (Praetor's Grasp).
+     * (Praetor's Grasp), and so is a card cast straight out of it (Knowledge Exploitation).
      *
      * The player may also be named off an object slot: "search its owner's graveyard, hand, and
      * library for … and exile them" (Surgical Extraction) strips the owner of the target card, so
@@ -1826,6 +1826,12 @@ object TargetPolarityAnalyzer {
             if (leaf is AddCountersToCollectionEffect) {
                 return@mapNotNullTo slotOfHand[leaf.collectionName]
                     ?.takeIf { counterPolarity(leaf.counterType) == TargetPolarity.HARMFUL }
+            }
+            // "Search target opponent's library for an instant or sorcery card. You may cast that
+            // card without paying its mana cost" (Knowledge Exploitation): the spell is theirs, cast by us.
+            if (leaf is CastFromCollectionWithoutPayingCostEffect) {
+                return@mapNotNullTo slotOfHand[leaf.from]
+                    ?.takeIf { leaf.from in libraries && requirements[it] is TargetOpponent }
             }
             val move = leaf as? MoveCollectionEffect ?: return@mapNotNullTo null
             val zone = (move.destination as? CardDestination.ToZone)?.zone

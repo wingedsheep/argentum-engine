@@ -1,0 +1,1 @@
+- #PR Reads a card cast for free out of a target opponent's library (Knowledge Exploitation) as that opponent's loss, and a retype of any target land to a basic type (Floodchaser, Streambed Aquitects) as either-way with no intent needed

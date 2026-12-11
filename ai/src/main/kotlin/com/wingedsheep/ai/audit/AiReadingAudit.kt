@@ -754,7 +754,12 @@ object AiReadingAudit {
                 // turn" (Grixis Illusionist, Pixie Illusionist): fixing our own colours. Like an
                 // untap of our own land, its payoff is the mana ability the land now has, which the
                 // simulation sees on the board — nothing to answer, nothing to tag.
-                (leaf is SetLandTypeEffect && TargetPolarityAnalyzer.targetsOwnSide(leaf.target, reqs)) ||
+                // "Target land becomes an Island until end of turn" (Floodchaser, Streambed
+                // Aquitects) on any land is the same rewrite: an opponent's land retyped opens a
+                // landwalk or lifts an "can't attack unless defending player controls an Island" —
+                // its payoff is the combat the simulation then sees, and polarity keeps both sides open.
+                (leaf is SetLandTypeEffect && (TargetPolarityAnalyzer.targetsOwnSide(leaf.target, reqs) ||
+                    leaf.target is EffectTarget.ContextTarget || leaf.target is EffectTarget.BoundVariable)) ||
                 // "Skip your next turn" (Meditate, Magosi, the Waterveil's eon counter) is the price of
                 // what it rides with; an opponent's skip reads as an extra turn (CardIntentAnalyzer).
                 (leaf is SkipNextTurnEffect &&
