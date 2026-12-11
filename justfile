@@ -775,7 +775,7 @@ docker-logs:
 # Clear Redis data
 [group: 'env']
 redis-clear:
-    docker exec $(docker ps -q -f ancestor=redis:7-alpine) redis-cli FLUSHALL
+    docker exec $(docker ps -q -f ancestor=redis:8-alpine) redis-cli FLUSHALL
 
 # Start Ollama natively (GPU-accelerated, recommended for macOS)
 [group: 'ai']
