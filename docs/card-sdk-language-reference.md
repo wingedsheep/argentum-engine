@@ -6497,6 +6497,12 @@ A resolving nonpermanent spell retains its stack instance through serialized eff
   left in response makes the effect a no-op). Zagras, Thief of Heartbeats:
   `Triggers.a(GameObjectFilter.Creature.youControl()).dealsCombatDamage(Recipient.Object(GameObjectFilter.Planeswalker))`
   with `Effects.Destroy(EffectTarget.DamageRecipient)`.
+  **Its controller** — `Player.ControllerOf("that creature", EffectTarget.DamageRecipient)`, "that creature's controller" —
+  is read live while the recipient is still on the battlefield, else as it was when it was dealt the damage
+  (`TriggerContext.damageRecipientControllerId`, off the event's `targetLastKnown`): a creature the damage
+  killed still names the player who controlled it, even a token that has ceased to exist or a stolen
+  creature now in its owner's graveyard. Greatbow Doyen: `Triggers.a(GameObjectFilter.Permanent.withSubtype(Subtype.ARCHER).youControl()).dealsDamage(Recipient.Object(GameObjectFilter.Creature))`
+  with `Effects.DealDamage(DynamicAmounts.triggerDamageAmount(), EffectTarget.PlayerRef(Player.ControllerOf("that creature", EffectTarget.DamageRecipient)), damageSource = EffectTarget.TriggeringEntity)`.
 - `EffectTarget.ControllerOfDamageSource` — "that creature's controller" in a deals-damage trigger:
   the damage source's current controller while it is on the battlefield, else its controller when it
   dealt the damage (CR 608.2h; a token that died to the same combat damage still names a player).

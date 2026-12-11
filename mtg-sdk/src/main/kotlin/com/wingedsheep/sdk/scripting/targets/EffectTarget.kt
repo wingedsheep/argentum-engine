@@ -368,7 +368,9 @@ sealed interface EffectTarget {
      * [DamageSource]: a deals-damage trigger with a source filter binds [TriggeringEntity] to the
      * damage's *source*, so the damaged permanent needs its own name. On every other deals-damage
      * trigger it is the same object as [TriggeringEntity]. Fixed when the trigger fires and read
-     * live, so a recipient that left the battlefield in response makes the effect a no-op.
+     * live, so a recipient that left the battlefield in response makes the effect a no-op. Its
+     * controller (`Player.ControllerOf("that creature", DamageRecipient)`, "that creature's controller", Greatbow
+     * Doyen) falls back to the controller it had when it was dealt the damage once it has left.
      */
     @SerialName("DamageRecipient")
     @Serializable

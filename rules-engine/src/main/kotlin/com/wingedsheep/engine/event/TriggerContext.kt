@@ -119,6 +119,14 @@ data class TriggerContext(
      * the same combat damage has ceased to exist by then. Null when the event carries no snapshot.
      */
     val damageSourceControllerId: EntityId? = null,
+    /**
+     * The damaged permanent's controller at the instant the triggering damage was dealt (CR 603.10),
+     * read off the event's `targetLastKnown` — the recipient counterpart of [damageSourceControllerId].
+     * "That creature's controller" (Greatbow Doyen) still names a player once the damaged creature
+     * has died to that damage, including a token that has ceased to exist or a stolen creature now
+     * in its owner's graveyard. Null when the recipient is a player or the event carries no snapshot.
+     */
+    val damageRecipientControllerId: EntityId? = null,
     /** Last known power when the triggering entity left the battlefield (for dies/leaves triggers) */
     val lastKnownPower: Int? = null,
     /** Last known toughness when the triggering entity left the battlefield (for dies/leaves triggers) */
@@ -452,6 +460,7 @@ data class TriggerContext(
                     damageSourceId = event.sourceId,
                     damageRecipientId = event.targetId,
                     damageSourceControllerId = event.sourceLastKnown?.controllerId,
+                    damageRecipientControllerId = event.targetLastKnown?.controllerId,
                     triggeringPlayerId = event.targetLastKnown?.controllerId,
                     damageAmount = event.amount,
                     excessDamageAmount = event.excessAmount.takeIf { it > 0 },
