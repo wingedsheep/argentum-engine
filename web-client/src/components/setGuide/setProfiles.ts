@@ -452,6 +452,26 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Clash', inPlay: 'Both players reveal their top card for a bonus, which also lets you send bad draws to the bottom.' },
     ],
   },
+  MOR: {
+    tagline: 'Lorwyn\'s tribes pick a trade: Rogues prowl, Soldiers reinforce, and every class gets a Banneret and a Kindred Equipment, so drafting by class matters as much as by race.',
+    setting: 'Lorwyn, the sunlit fairy-tale plane, where its eight races now also band together by trade.',
+    gameplay: 'Morningtide is opened first, ahead of two packs of Lorwyn, and it layers a class on every tribe. Rogues prowl, casting spells cheaply after a Rogue deals combat damage; Soldiers reinforce, discarding a card to put +1/+1 counters on a creature at instant speed; kinship creatures reveal the top card each upkeep for a bonus when it shares a type. Bannerets make one race and one class cheaper, and the Kindred Equipment cycle attaches itself to each new member of its class. Games play like Lorwyn: tribal midrange where staying on type wins.',
+    tips: [
+      'Draft a class as well as a race: a Banneret or a Kindred Equipment rewards both, and changelings fit every one.',
+      'Prowl only needs a Rogue to deal combat damage, so cheap evasive Rogues turn on the discount from turn two.',
+      'Reinforce cards are both a creature and a combat trick; hold them until a block or removal spell makes the counters count.',
+    ],
+    tryIf: 'tribal synergy, cheap spells after a sneaky hit and creatures that build on each other',
+    power: 3, speed: 3, complexity: 4,
+    themes: ['tribal', 'counters'],
+    mechanics: [
+      { name: 'Prowl', inPlay: 'Cast the spell for its cheaper prowl cost if a Rogue of yours dealt combat damage to a player this turn.' },
+      { name: 'Reinforce', inPlay: 'Discard the card at instant speed to put +1/+1 counters on a creature, turning a spare creature into a combat trick.' },
+      { name: 'Kinship', inPlay: 'Each upkeep look at your top card; if it shares a creature type with the kinship creature, reveal it for a bonus.' },
+      { name: 'Bannerets', inPlay: 'Each Banneret makes spells of one race and one class cheaper, rewarding a deck built on that pair.' },
+      { name: 'Champion', inPlay: 'A strong creature exiles one of yours until it leaves, a cheap powerhouse that risks a two-for-one.' },
+    ],
+  },
   ALA: {
     tagline: 'Five shards, each three allied colours with a mechanic of its own: exalted, artifacts, unearth, devour and big creatures. Pick a shard and fix your mana for it.',
     setting: 'Alara, a plane split into five shards that each lost two colours of mana and grew into its own world.',

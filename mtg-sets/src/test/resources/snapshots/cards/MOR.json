@@ -946,6 +946,95 @@
     ]
 }
 
+// Cloak and Dagger
+{
+    "name": "Cloak and Dagger",
+    "manaCost": "{2}",
+    "typeLine": "Kindred Artifact — Rogue Equipment",
+    "oracleText": "Equipped creature gets +2/+0 and has shroud. (It can't be the target of spells or abilities.)\nWhenever a Rogue creature enters, you may attach this Equipment to it.\nEquip {3}",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Cloak and Dagger:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature Rogue",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AttachEquipment",
+                        "target": "TriggeringEntity"
+                    }
+                },
+                "descriptionOverride": "Whenever a Rogue creature enters, you may attach this Equipment to it."
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Cloak and Dagger:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{3}"
+                    }
+                },
+                "effect": {
+                    "type": "AttachEquipment",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "creature you control"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        },
+                        "id": "creature you control"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isEquipAbility": true
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 2,
+                "toughnessBonus": 0
+            },
+            {
+                "type": "GrantKeyword",
+                "keyword": "SHROUD"
+            }
+        ]
+    },
+    "equipCost": "{3}",
+    "metadata": {
+        "collectorNumber": "141",
+        "rarity": "UNCOMMON",
+        "artist": "Daren Bader",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/8/38bb3e3c-1a7d-4bc4-b69d-6a8e9f1b3fe7.jpg?1783942775",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "Each of these Equipment has a triggered ability that says \"Whenever a [creature type] creature enters, you may attach [this Equipment] to it.\" This triggers whenever any creature of the specified creature type enters, no matter who controls it. You may attach your Equipment to another player's creature this way, even though you can't do so with the equip ability."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If you attach an Equipment you control to another player's creature, you retain control of the Equipment, but you don't control the creature. Only you can activate the Equipment's equip ability, and if the Equipment's ability triggers again, you choose whether to move the Equipment. Only the creature's controller can activate any activated abilities the Equipment grants to the creature, and \"you\" in any abilities granted to the creature refers to that player."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
+}
+
 // Coordinated Barrage
 {
     "name": "Coordinated Barrage",
@@ -1529,6 +1618,137 @@
     "colorIdentityOverride": [
         "BLUE"
     ]
+}
+
+// Diviner's Wand
+{
+    "name": "Diviner's Wand",
+    "manaCost": "{3}",
+    "typeLine": "Kindred Artifact — Wizard Equipment",
+    "oracleText": "Equipped creature has \"Whenever you draw a card, this creature gets +1/+1 and gains flying until end of turn\" and \"{4}: Draw a card.\"\nWhenever a Wizard creature enters, you may attach this Equipment to it.\nEquip {3}",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Diviner's Wand:3",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature Wizard",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AttachEquipment",
+                        "target": "TriggeringEntity"
+                    }
+                },
+                "descriptionOverride": "Whenever a Wizard creature enters, you may attach this Equipment to it."
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Diviner's Wand:4",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{3}"
+                    }
+                },
+                "effect": {
+                    "type": "AttachEquipment",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "creature you control"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        },
+                        "id": "creature you control"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isEquipAbility": true
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantTriggeredAbility",
+                "ability": {
+                    "id": "Diviner's Wand:1",
+                    "trigger": "DrawEvent",
+                    "binding": "ANY",
+                    "effect": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "ModifyStats",
+                                "powerModifier": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "toughnessModifier": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "target": "Self"
+                            },
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "FLYING",
+                                "target": "Self"
+                            }
+                        ]
+                    },
+                    "descriptionOverride": "Whenever you draw a card, this creature gets +1/+1 and gains flying until end of turn."
+                }
+            },
+            {
+                "type": "GrantActivatedAbility",
+                "ability": {
+                    "id": "Diviner's Wand:2",
+                    "cost": {
+                        "type": "CostAtomWrapper",
+                        "atom": {
+                            "type": "AtomMana",
+                            "cost": "{4}"
+                        }
+                    },
+                    "effect": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "equipCost": "{3}",
+    "metadata": {
+        "collectorNumber": "142",
+        "rarity": "UNCOMMON",
+        "artist": "Wayne England",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/7/277eed87-6b78-456d-91fb-774c72b3ae8c.jpg?1783942775",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "Each of these Equipment has a triggered ability that says \"Whenever a [creature type] creature enters, you may attach [this Equipment] to it.\" This triggers whenever any creature of the specified creature type enters, no matter who controls it. You may attach your Equipment to another player's creature this way, even though you can't do so with the equip ability."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If you attach an Equipment you control to another player's creature, you retain control of the Equipment, but you don't control the creature. Only you can activate the Equipment's equip ability, and if the Equipment's ability triggers again, you choose whether to move the Equipment. Only the creature's controller can activate any activated abilities the Equipment grants to the creature, and \"you\" in any abilities granted to the creature refers to that player."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
 }
 
 // Door of Destinies
@@ -4372,6 +4592,129 @@
     ]
 }
 
+// Maralen of the Mornsong
+{
+    "name": "Maralen of the Mornsong",
+    "manaCost": "{1}{B}{B}",
+    "typeLine": "Legendary Creature — Elf Wizard",
+    "oracleText": "Players can't draw cards.\nAt the beginning of each player's draw step, that player loses 3 life, searches their library for a card, puts it into their hand, then shuffles.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Maralen of the Mornsong:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "DRAW",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "LoseLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 3
+                            },
+                            "target": {
+                                "type": "PlayerRef",
+                                "player": "TriggeringPlayer"
+                            }
+                        },
+                        {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherCards",
+                                    "source": {
+                                        "type": "FromZone",
+                                        "zone": "Library",
+                                        "player": "TriggeringPlayer"
+                                    },
+                                    "storeAs": "gathered0",
+                                    "search": true,
+                                    "searcher": "TriggeringPlayer"
+                                },
+                                {
+                                    "type": "SelectFromCollection",
+                                    "from": "gathered0",
+                                    "selection": {
+                                        "type": "ChooseExactly",
+                                        "count": {
+                                            "type": "Fixed",
+                                            "amount": 1
+                                        }
+                                    },
+                                    "chooser": "TriggeringPlayer",
+                                    "storeSelected": "selected1",
+                                    "prompt": "Search your library for a card",
+                                    "selectedLabel": "Put into hand"
+                                },
+                                {
+                                    "type": "MoveCollection",
+                                    "from": "selected1",
+                                    "destination": {
+                                        "type": "ToZone",
+                                        "zone": "Hand",
+                                        "player": "TriggeringPlayer"
+                                    }
+                                },
+                                {
+                                    "type": "ShuffleLibrary",
+                                    "target": {
+                                        "type": "PlayerRef",
+                                        "player": "TriggeringPlayer"
+                                    }
+                                },
+                                "EmitLibrarySearchedEvent"
+                            ]
+                        }
+                    ]
+                },
+                "descriptionOverride": "At the beginning of each player's draw step, that player loses 3 life, searches their library for a card, puts it into their hand, then shuffles."
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "PreventDraw",
+                "appliesTo": {
+                    "type": "DrawEvent",
+                    "player": "Each"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "65",
+        "rarity": "RARE",
+        "artist": "Mark Zug",
+        "flavorText": "Maralen sent Veesa, Endry, and Iliona—the Vendilion clique—on the gravest of tasks.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/a/ba98d363-194b-4bc0-b9fe-987c498ab6fa.jpg?1783942792",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "Maralen prevents players from drawing cards for any reason, including as a cost, as an effect, and as a result of the \"draw a card\" turn-based action during the draw step."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "While Maralen is on the battlefield, no player can lose the game due to being instructed to draw a card with an empty library."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "The effect of the triggered ability is mandatory. The life loss isn't a payment; you'll lose 3 life even if you have 3 or less life left. Unless your library is empty, you must put a card from your library into your hand."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Meadowboon
 {
     "name": "Meadowboon",
@@ -6137,6 +6480,106 @@
     "colorIdentityOverride": [
         "BLACK"
     ]
+}
+
+// Primal Beyond
+{
+    "name": "Primal Beyond",
+    "manaCost": "",
+    "typeLine": "Land",
+    "oracleText": "As this land enters, you may reveal an Elemental card from your hand. If you don't, this land enters tapped.\n{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast an Elemental spell or activate an ability of an Elemental.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Primal Beyond:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddColorlessMana",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Primal Beyond:2",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddManaOfChoice",
+                    "restriction": {
+                        "type": "AnyOf",
+                        "restrictions": [
+                            {
+                                "type": "SubtypeSpellsOnly",
+                                "subtypes": [
+                                    "Elemental"
+                                ]
+                            },
+                            {
+                                "type": "AllOf",
+                                "restrictions": [
+                                    {
+                                        "type": "AnyOf",
+                                        "restrictions": [
+                                            {
+                                                "type": "CardTypeSpellsOrAbilitiesOnly",
+                                                "cardType": "CREATURE",
+                                                "allowSpells": false,
+                                                "allowAbilities": true,
+                                                "permanentSourcesOnly": true
+                                            },
+                                            {
+                                                "type": "CardTypeSpellsOrAbilitiesOnly",
+                                                "cardType": "KINDRED",
+                                                "allowSpells": false,
+                                                "allowAbilities": true,
+                                                "permanentSourcesOnly": true
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "type": "SubtypeSpellsOrAbilitiesOnly",
+                                        "subtype": "Elemental"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "OnEnterRunEffect",
+                "effect": {
+                    "type": "MayRevealCardFromHand",
+                    "filter": "Elemental",
+                    "otherwise": "EnterTapped"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "149",
+        "rarity": "RARE",
+        "artist": "Mark Tedin",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/4/b4c28c1d-0ebf-4e95-8d0a-56be10cc0ef2.jpg?1783942773",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "The mana can't be spent to activate activated abilities of Elemental sources that aren't on the battlefield (such as the reinforce ability of an Elemental card in your hand)."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "You can use the mana produced by Primal Beyond's last ability to pay an alternative cost (such as evoke) or additional cost incurred while casting an Elemental spell. It's not limited to just that spell's mana cost."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
 }
 
 // Pulling Teeth
@@ -9217,6 +9660,135 @@
     ]
 }
 
+// Supreme Exemplar
+{
+    "name": "Supreme Exemplar",
+    "manaCost": "{6}{U}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "Flying\nChampion an Elemental (When this enters, sacrifice it unless you exile another Elemental you control. When this leaves the battlefield, that card returns to the battlefield.)",
+    "creatureStats": {
+        "power": 10,
+        "toughness": 10
+    },
+    "keywords": [
+        "FLYING",
+        "CHAMPION"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Supreme Exemplar:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.DoAction",
+                        "action": {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherCards",
+                                    "source": {
+                                        "type": "BattlefieldMatching",
+                                        "filter": {
+                                            "cardPredicates": [
+                                                "IsPermanent",
+                                                {
+                                                    "type": "HasSubtype",
+                                                    "subtype": "Elemental"
+                                                }
+                                            ],
+                                            "statePredicates": [
+                                                {
+                                                    "type": "StateNot",
+                                                    "predicate": "IsSource"
+                                                }
+                                            ]
+                                        },
+                                        "player": "You"
+                                    },
+                                    "storeAs": "championCandidates"
+                                },
+                                {
+                                    "type": "SelectFromCollection",
+                                    "from": "championCandidates",
+                                    "selection": {
+                                        "type": "ChooseUpTo",
+                                        "count": {
+                                            "type": "Fixed",
+                                            "amount": 1
+                                        }
+                                    },
+                                    "storeSelected": "championChoice",
+                                    "prompt": "Exile another Elemental you control, or choose nothing to sacrifice this permanent",
+                                    "selectedLabel": "Exile",
+                                    "useTargetingUI": true
+                                },
+                                {
+                                    "type": "MoveCollection",
+                                    "from": "championChoice",
+                                    "destination": {
+                                        "type": "ToZone",
+                                        "zone": "Exile"
+                                    },
+                                    "linkToSource": true,
+                                    "storeMovedAs": "championedCards"
+                                }
+                            ]
+                        },
+                        "successCriterion": {
+                            "type": "SuccessCriterion.CollectionNonEmpty",
+                            "name": "championedCards"
+                        }
+                    },
+                    "then": "EmitChampionedEvent",
+                    "otherwise": "SacrificeSelf"
+                },
+                "descriptionOverride": "Champion an Elemental (When this enters, sacrifice it unless you exile another Elemental you control. When this leaves the battlefield, that card returns to the battlefield.)"
+            },
+            {
+                "id": "Supreme Exemplar:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": "FromLinkedExile",
+                            "storeAs": "linked_return"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "linked_return",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            },
+                            "underOwnersControl": true
+                        }
+                    ]
+                },
+                "descriptionOverride": "When this permanent leaves the battlefield, return the exiled card to the battlefield under its owner's control."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "53",
+        "rarity": "RARE",
+        "artist": "Mark Tedin",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/b/2bea92ba-d6e3-4fba-be81-86b10852a9d1.jpg?1783942795"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Swell of Courage
 {
     "name": "Swell of Courage",
@@ -9421,6 +9993,142 @@
     "colorIdentityOverride": [
         "BLUE"
     ]
+}
+
+// Thornbite Staff
+{
+    "name": "Thornbite Staff",
+    "manaCost": "{2}",
+    "typeLine": "Kindred Artifact — Shaman Equipment",
+    "oracleText": "Equipped creature has \"{2}, {T}: This creature deals 1 damage to any target\" and \"Whenever a creature dies, untap this creature.\"\nWhenever a Shaman creature enters, you may attach this Equipment to it.\nEquip {4}",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Thornbite Staff:3",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature Shaman",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AttachEquipment",
+                        "target": "TriggeringEntity"
+                    }
+                },
+                "descriptionOverride": "Whenever a Shaman creature enters, you may attach this Equipment to it."
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Thornbite Staff:4",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{4}"
+                    }
+                },
+                "effect": {
+                    "type": "AttachEquipment",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "creature you control"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        },
+                        "id": "creature you control"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isEquipAbility": true
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantActivatedAbility",
+                "ability": {
+                    "id": "Thornbite Staff:1",
+                    "cost": {
+                        "type": "CostComposite",
+                        "costs": [
+                            {
+                                "type": "CostAtomWrapper",
+                                "atom": {
+                                    "type": "AtomMana",
+                                    "cost": "{2}"
+                                }
+                            },
+                            "CostTap"
+                        ]
+                    },
+                    "effect": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "damageSource": "Self"
+                    },
+                    "targetRequirements": [
+                        {
+                            "type": "AnyTarget",
+                            "id": "t0"
+                        }
+                    ]
+                }
+            },
+            {
+                "type": "GrantTriggeredAbility",
+                "ability": {
+                    "id": "Thornbite Staff:2",
+                    "trigger": {
+                        "type": "ZoneChangeEvent",
+                        "filter": "creature",
+                        "from": "Battlefield",
+                        "to": "Graveyard"
+                    },
+                    "binding": "ANY",
+                    "effect": {
+                        "type": "TapUntap",
+                        "target": "Self",
+                        "tap": false
+                    },
+                    "descriptionOverride": "Whenever a creature dies, untap this creature."
+                }
+            }
+        ]
+    },
+    "equipCost": "{4}",
+    "metadata": {
+        "collectorNumber": "145",
+        "rarity": "UNCOMMON",
+        "artist": "Jesper Ejsing",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/1/c1ab3225-64a9-411e-b22b-1869e958b8e5.jpg?1783942774",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "Each of these Equipment has a triggered ability that says \"Whenever a [creature type] creature enters, you may attach [this Equipment] to it.\" This triggers whenever any creature of the specified creature type enters, no matter who controls it. You may attach your Equipment to another player's creature this way, even though you can't do so with the equip ability."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If you attach an Equipment you control to another player's creature, you retain control of the Equipment, but you don't control the creature. Only you can activate the Equipment's equip ability, and if the Equipment's ability triggers again, you choose whether to move the Equipment. Only the creature's controller can activate any activated abilities the Equipment grants to the creature, and \"you\" in any abilities granted to the creature refers to that player."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
 }
 
 // Titan's Revenge
@@ -9861,6 +10569,130 @@
     "colorIdentityOverride": [
         "RED"
     ]
+}
+
+// Veteran's Armaments
+{
+    "name": "Veteran's Armaments",
+    "manaCost": "{2}",
+    "typeLine": "Kindred Artifact — Soldier Equipment",
+    "oracleText": "Equipped creature has \"Whenever this creature attacks or blocks, it gets +1/+1 until end of turn for each attacking creature.\"\nWhenever a Soldier creature enters, you may attach this Equipment to it.\nEquip {2}",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Veteran's Armaments:3",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature Soldier",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AttachEquipment",
+                        "target": "TriggeringEntity"
+                    }
+                },
+                "descriptionOverride": "Whenever a Soldier creature enters, you may attach this Equipment to it."
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Veteran's Armaments:4",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{2}"
+                    }
+                },
+                "effect": {
+                    "type": "AttachEquipment",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "creature you control"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        },
+                        "id": "creature you control"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isEquipAbility": true
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantTriggeredAbility",
+                "ability": {
+                    "id": "Veteran's Armaments:1",
+                    "trigger": "AttackEvent",
+                    "effect": {
+                        "type": "ModifyStats",
+                        "powerModifier": {
+                            "type": "AggregateBattlefield",
+                            "player": "Each",
+                            "filter": "creature attacking"
+                        },
+                        "toughnessModifier": {
+                            "type": "AggregateBattlefield",
+                            "player": "Each",
+                            "filter": "creature attacking"
+                        },
+                        "target": "Self"
+                    },
+                    "descriptionOverride": "Whenever this creature attacks, it gets +1/+1 until end of turn for each attacking creature."
+                }
+            },
+            {
+                "type": "GrantTriggeredAbility",
+                "ability": {
+                    "id": "Veteran's Armaments:2",
+                    "trigger": "BlockEvent",
+                    "effect": {
+                        "type": "ModifyStats",
+                        "powerModifier": {
+                            "type": "AggregateBattlefield",
+                            "player": "Each",
+                            "filter": "creature attacking"
+                        },
+                        "toughnessModifier": {
+                            "type": "AggregateBattlefield",
+                            "player": "Each",
+                            "filter": "creature attacking"
+                        },
+                        "target": "Self"
+                    },
+                    "descriptionOverride": "Whenever this creature blocks, it gets +1/+1 until end of turn for each attacking creature."
+                }
+            }
+        ]
+    },
+    "equipCost": "{2}",
+    "metadata": {
+        "collectorNumber": "146",
+        "rarity": "UNCOMMON",
+        "artist": "Alan Pollack",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/6/a6d0beb9-3381-423f-b54e-5490b892630a.jpg?1783942774",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "Each of these Equipment has a triggered ability that says \"Whenever a [creature type] creature enters, you may attach [this Equipment] to it.\" This triggers whenever any creature of the specified creature type enters, no matter who controls it. You may attach your Equipment to another player's creature this way, even though you can't do so with the equip ability."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If you attach an Equipment you control to another player's creature, you retain control of the Equipment, but you don't control the creature. Only you can activate the Equipment's equip ability, and if the Equipment's ability triggers again, you choose whether to move the Equipment. Only the creature's controller can activate any activated abilities the Equipment grants to the creature, and \"you\" in any abilities granted to the creature refers to that player."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
 }
 
 // Violet Pall
