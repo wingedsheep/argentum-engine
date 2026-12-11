@@ -832,6 +832,11 @@ object TargetPolarityAnalyzer {
                 perSlot[offenceWatch] += TargetPolarity.BENEFICIAL
                 continue
             }
+            val deathWatch = deathShieldSlot(leaf, requirements)
+            if (deathWatch != null) {
+                perSlot[deathWatch] += TargetPolarity.BENEFICIAL
+                continue
+            }
             val damageWatch = damageWatchSlot(leaf, requirements)
             if (damageWatch != null) {
                 perSlot[damageWatch] += TargetPolarity.FLEXIBLE
@@ -3659,6 +3664,26 @@ object TargetPolarityAnalyzer {
         // On a slot kept to our own creatures, a harm the payoff sets on the watched one is its
         // price (Delif's Cone: "if you do, it assigns no combat damage"), and still ours to pick.
         return if (!harmsWatched || isOwnSide(requirements[slot])) slot else null
+    }
+
+    /**
+     * "When target creature dies this turn, return that card to the battlefield under its owner's
+     * control" (Graceful Reprieve): a delayed trigger that watches a target, fires when it dies,
+     * and brings that very card back out of the graveyard — a shield against dying, so the
+     * creature to name is one of ours.
+     */
+    private fun deathShieldSlot(leaf: Effect, requirements: List<TargetRequirement>): Int? {
+        if (leaf !is CreateDelayedTriggerEffect) return null
+        val watched = leaf.watchedTarget ?: return null
+        val dies = leaf.trigger?.event as? EventPattern.ZoneChangeEvent ?: return null
+        if (dies.from != Zone.BATTLEFIELD || dies.to != Zone.GRAVEYARD) return null
+        val fired = EffectWalker.firedLeaves(leaf)
+        val returns = fired.isNotEmpty() && fired.all {
+            it is MoveToZoneEffect && (it.target == EffectTarget.TriggeringEntity || it.target == watched) &&
+                it.fromZone == Zone.GRAVEYARD && (it.destination == Zone.BATTLEFIELD || it.destination == Zone.HAND)
+        }
+        if (!returns) return null
+        return slotOf(watched, requirements)?.takeIf { it in objectSlots(requirements) }
     }
 
     /**

@@ -4903,10 +4903,18 @@ object CardIntentAnalyzer {
         // (Crypsis): untapping the shielded creature is spent on resolution — it can block or be
         // used again in the same fight the shield is for.
         val shielded = leaves.filter(::isExpiringProtection).mapNotNull { (it as? GrantKeywordEffect)?.target }
+        // "Clash with an opponent. If you win, return Redeem the Lost to its owner's hand": the
+        // spell going back is a rebuy the cast earns whenever it is cast, so it changes nothing
+        // about which window to cast the shield in.
+        val selfPiles = leaves.filterIsInstance<GatherCardsEffect>()
+            .filter { it.source == CardSource.Entity(EffectTarget.Self) }.map { it.storeAs }.toSet()
         return leaves.any(::isExpiringProtection) && leaves.all { leaf ->
             isExpiringPump(leaf) || isExpiringProtection(leaf) ||
                 (leaf is GrantKeywordEffect && leaf.duration == Duration.EndOfTurn) ||
                 (leaf is TapUntapEffect && !leaf.tap && leaf.target in shielded) ||
+                (leaf is GatherCardsEffect && leaf.storeAs in selfPiles) ||
+                (leaf is MoveCollectionEffect && leaf.from in selfPiles &&
+                    (leaf.destination as? CardDestination.ToZone)?.zone == Zone.HAND) ||
                 tagsOf(leaf).let { it.isNotEmpty() && it.all { tag -> tag in SPENT_ON_RESOLUTION } }
         }
     }

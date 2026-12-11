@@ -429,6 +429,70 @@
     ]
 }
 
+// Burrenton Bombardier
+{
+    "name": "Burrenton Bombardier",
+    "manaCost": "{2}{W}",
+    "typeLine": "Creature — Kithkin Soldier",
+    "oracleText": "Flying\nReinforce 2—{2}{W} ({2}{W}, Discard this card: Put two +1/+1 counters on target creature.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Burrenton Bombardier:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}{W}"
+                            }
+                        },
+                        "CostDiscardSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 2,
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "activateFromZone": "Hand",
+                "descriptionOverride": "Reinforce 2—{2}{W}: Put two +1/+1 counters on target creature."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "3",
+        "artist": "Ron Spencer",
+        "flavorText": "The flasks provide ballast, a means of steering, and—with a little luck—a way to deliver ward-spells to cohorts below.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/b/9bb44500-0c07-4fb6-9525-ab41621be1b0.jpg?1783942807"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Burrenton Shield-Bearers
 {
     "name": "Burrenton Shield-Bearers",
@@ -481,6 +545,92 @@
     ]
 }
 
+// Cenn's Tactician
+{
+    "name": "Cenn's Tactician",
+    "manaCost": "{W}",
+    "typeLine": "Creature — Kithkin Soldier",
+    "oracleText": "{W}, {T}: Put a +1/+1 counter on target Soldier creature.\nEach creature you control with a +1/+1 counter on it can block an additional creature each combat.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Cenn's Tactician:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{W}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 1,
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature Soldier"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "Put a +1/+1 counter on target Soldier creature."
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "CanBlockAdditionalForCreatureGroup",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            {
+                                "type": "HasCounter",
+                                "counterType": "PLUS_ONE_PLUS_ONE"
+                            }
+                        ],
+                        "controllerPredicate": "ControlledByYou"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "5",
+        "rarity": "UNCOMMON",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "flavorText": "The choke point was the plan, but devoted camaraderie was always her strategy.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/9/d998c949-4791-477f-ab8d-e625199623ad.jpg?1783942807",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "The second ability is cumulative. That is, each creature you control with any +1/+1 counters on it can block an additional creature for each Cenn's Tactician you control. Cenn's Tactician doesn't care whether the creature has any +1/+1 counters on it beyond the first."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Changeling Sentinel
 {
     "name": "Changeling Sentinel",
@@ -500,6 +650,90 @@
         "artist": "Chuck Lukacs",
         "flavorText": "There's nothing more unsettling than locking blades with something that looks just like you.",
         "imageUri": "https://cards.scryfall.io/normal/front/f/e/fe7e0c9f-000d-494d-86f6-95e8d2b59ac7.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Coordinated Barrage
+{
+    "name": "Coordinated Barrage",
+    "manaCost": "{W}",
+    "typeLine": "Instant",
+    "oracleText": "Choose a creature type. Coordinated Barrage deals damage to target attacking or blocking creature equal to the number of permanents you control of the chosen type.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ChooseOption",
+                    "optionType": "CREATURE_TYPE",
+                    "storeAs": "chosen0"
+                },
+                {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": {
+                            "cardPredicates": [
+                                "IsPermanent",
+                                {
+                                    "type": "HasSubtypeFromVariable",
+                                    "variableName": "chosen0"
+                                }
+                            ]
+                        }
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            {
+                                "type": "StateOr",
+                                "predicates": [
+                                    "IsAttacking",
+                                    "IsBlocking"
+                                ]
+                            }
+                        ]
+                    }
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "7",
+        "artist": "Franz Vohwinkel",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/d/8d0b26b0-cc31-458b-8a92-aa3392d0ca0f.jpg?1783942807",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "Note that this spell counts the number of permanents you control of the chosen type, not just the number of creatures you control. It will also take your kindred permanents of the chosen type into account."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "You choose a target for this spell as you cast it, but you don't choose a creature type until the spell resolves."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "Spells and abilities that prevent damage or regenerate the targeted creature must be cast or activated before the creature type is chosen."
+            }
+        ]
     },
     "colorIdentityOverride": [
         "WHITE"
@@ -721,6 +955,87 @@
     "colorIdentityOverride": []
 }
 
+// Earthbrawn
+{
+    "name": "Earthbrawn",
+    "manaCost": "{1}{G}",
+    "typeLine": "Instant",
+    "oracleText": "Target creature gets +3/+3 until end of turn.\nReinforce 1—{1}{G} ({1}{G}, Discard this card: Put a +1/+1 counter on target creature.)",
+    "script": {
+        "spellEffect": {
+            "type": "ModifyStats",
+            "powerModifier": {
+                "type": "Fixed",
+                "amount": 3
+            },
+            "toughnessModifier": {
+                "type": "Fixed",
+                "amount": 3
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Earthbrawn:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}{G}"
+                            }
+                        },
+                        "CostDiscardSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 1,
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t1"
+                    }
+                ],
+                "activateFromZone": "Hand",
+                "descriptionOverride": "Reinforce 1—{1}{G}: Put a +1/+1 counter on target creature."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "119",
+        "artist": "Kev Walker",
+        "flavorText": "Gremil finally felt in touch with nature—and felt a need to share the experience with others.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/7/478208df-9776-4354-b8a9-8da16ae1f50a.jpg?1783942780"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Fencer Clique
 {
     "name": "Fencer Clique",
@@ -881,6 +1196,79 @@
     ]
 }
 
+// Feudkiller's Verdict
+{
+    "name": "Feudkiller's Verdict",
+    "manaCost": "{4}{W}{W}",
+    "typeLine": "Kindred Sorcery — Giant",
+    "oracleText": "You gain 10 life. Then if you have more life than an opponent, create a 5/5 white Giant Warrior creature token.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 10
+                    }
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "LifeTotal",
+                                "player": "You"
+                            },
+                            "operator": "GT",
+                            "right": {
+                                "type": "LeastAmongPlayers",
+                                "players": "EachOpponent",
+                                "inner": {
+                                    "type": "LifeTotal",
+                                    "player": "You"
+                                }
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "CreateToken",
+                        "power": 5,
+                        "toughness": 5,
+                        "colors": [
+                            "WHITE"
+                        ],
+                        "creatureTypes": [
+                            "Giant",
+                            "Warrior"
+                        ],
+                        "imageUri": "https://cards.scryfall.io/normal/front/0/6/0661166a-7d6c-4cba-8190-8d3eedf7f58c.jpg?1783942773"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "9",
+        "rarity": "RARE",
+        "artist": "Dan Murayama Scott",
+        "flavorText": "\"There are all kinds of strengths, but if you have strength of soul, the others will follow.\"\n—Galanda Feudkiller",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/a/0a1fff8e-0379-4d56-b726-f5cc56e63d48.jpg?1783942807",
+        "rulings": [
+            {
+                "date": "2013-06-07",
+                "text": "Feudkiller's Verdict doesn't target an opponent. If you have more life than any opponent when that part of the effect happens, you'll put the token onto the battlefield."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Final-Sting Faerie
 {
     "name": "Final-Sting Faerie",
@@ -1038,6 +1426,66 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Graceful Reprieve
+{
+    "name": "Graceful Reprieve",
+    "manaCost": "{1}{W}",
+    "typeLine": "Instant",
+    "oracleText": "When target creature dies this turn, return that card to the battlefield under its owner's control.",
+    "script": {
+        "spellEffect": {
+            "type": "CreateDelayedTrigger",
+            "effect": {
+                "type": "MoveToZone",
+                "target": "TriggeringEntity",
+                "destination": "Battlefield",
+                "fromZone": "Graveyard"
+            },
+            "trigger": {
+                "event": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                }
+            },
+            "watchedTarget": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "fireOnce": true
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "11",
+        "rarity": "UNCOMMON",
+        "artist": "William O'Connor",
+        "flavorText": "\"In my moment of death, I had a vision of the world, dark and unwelcoming. I wanted to hide in the deepest meander, but the light pulled me back.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/8/38748fbe-0d3e-4697-b9c4-d93a4ac59f9a.jpg?1783942806",
+        "rulings": [
+            {
+                "date": "2017-03-14",
+                "text": "Graceful Reprieve's effect works only once. If the targeted creature leaves the battlefield and is then returned to the battlefield, it's considered to be a new creature. If that new creature is put into a graveyard, it won't come back a second time."
+            },
+            {
+                "date": "2017-03-14",
+                "text": "Graceful Reprieve can target a token creature, but since tokens cease to exist after they leave the battlefield, it won't be returned to the battlefield."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -1219,6 +1667,95 @@
             {
                 "date": "2016-06-08",
                 "text": "Since Heritage Druid's activated ability doesn't have a tap symbol in its cost, you can tap creatures that haven't been under your control since your most recent turn began (including Heritage Druid itself) to pay the cost."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Hunting Triad
+{
+    "name": "Hunting Triad",
+    "manaCost": "{3}{G}",
+    "typeLine": "Kindred Sorcery — Elf",
+    "oracleText": "Create three 1/1 green Elf Warrior creature tokens.\nReinforce 3—{3}{G} ({3}{G}, Discard this card: Put three +1/+1 counters on target creature.)",
+    "script": {
+        "spellEffect": {
+            "type": "CreateToken",
+            "count": {
+                "type": "Fixed",
+                "amount": 3
+            },
+            "power": 1,
+            "toughness": 1,
+            "colors": [
+                "GREEN"
+            ],
+            "creatureTypes": [
+                "Elf",
+                "Warrior"
+            ],
+            "imageUri": "https://cards.scryfall.io/normal/front/2/7/27b171ac-b2ef-4a80-92d1-6d9e71f3e3ca.jpg?1783942838"
+        },
+        "activatedAbilities": [
+            {
+                "id": "Hunting Triad:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{3}{G}"
+                            }
+                        },
+                        "CostDiscardSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 3,
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "activateFromZone": "Hand",
+                "descriptionOverride": "Reinforce 3—{3}{G}: Put three +1/+1 counters on target creature."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "127",
+        "rarity": "UNCOMMON",
+        "artist": "Jim Nelson",
+        "flavorText": "\"Eyeblights are easy to track. Just follow the imperfections.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/9/093f039a-47af-4284-a7ab-67971c2bc5b2.jpg?1783942778",
+        "rulings": [
+            {
+                "date": "2024-06-07",
+                "text": "This cards was originally printed with the \"tribal\" card type. That card type has been replaced with \"kindred\". This change does not affect the gameplay function of this card."
+            },
+            {
+                "date": "2024-06-07",
+                "text": "Kindred is a card type that allows noncreature cards to have creature types. For example, Echoes of Eternity is an Eldrazi (although not a creature) while on the battlefield and an Eldrazi card (although not a creature card) in zones other than the battlefield."
+            },
+            {
+                "date": "2024-06-07",
+                "text": "While it appears only on cards that already have other card types, kindred is a card type and will be counted by effects that refer to the number of card types among cards in a zone."
             }
         ]
     },
@@ -1604,6 +2141,73 @@
     ]
 }
 
+// Kinsbaile Borderguard
+{
+    "name": "Kinsbaile Borderguard",
+    "manaCost": "{1}{W}{W}",
+    "typeLine": "Creature — Kithkin Soldier",
+    "oracleText": "This creature enters with a +1/+1 counter on it for each other Kithkin you control.\nWhen this creature dies, create a 1/1 white Kithkin Soldier creature token for each counter on it.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Kinsbaile Borderguard:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "count": {
+                        "type": "LastKnownSourceCounters",
+                        "counterType": null
+                    },
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "WHITE"
+                    ],
+                    "creatureTypes": [
+                        "Kithkin",
+                        "Soldier"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/a/d/ad29eb21-7ee3-4a67-9601-a62ea0cbe4c0.jpg?1783942839"
+                }
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithDynamicCounters",
+                "count": {
+                    "type": "AggregateBattlefield",
+                    "player": "You",
+                    "filter": "permanent Kithkin",
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "14",
+        "rarity": "RARE",
+        "artist": "Christopher Moeller",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/2/82a2e219-9e84-4f54-88e2-3925e48c4827.jpg?1783942804",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "The last ability puts a token creature onto the battlefield for each counter of any kind that was on Kinsbaile Borderguard when it left the battlefield, not just for each +1/+1 counter that was on it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Kinsbaile Cavalier
 {
     "name": "Kinsbaile Cavalier",
@@ -1948,6 +2552,159 @@
     ]
 }
 
+// Luminescent Rain
+{
+    "name": "Luminescent Rain",
+    "manaCost": "{2}{G}",
+    "typeLine": "Instant",
+    "oracleText": "Choose a creature type. You gain 2 life for each permanent you control of that type.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ChooseOption",
+                    "optionType": "CREATURE_TYPE",
+                    "storeAs": "chosen0"
+                },
+                {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Multiply",
+                        "amount": {
+                            "type": "AggregateBattlefield",
+                            "player": "You",
+                            "filter": {
+                                "cardPredicates": [
+                                    "IsPermanent",
+                                    {
+                                        "type": "HasSubtypeFromVariable",
+                                        "variableName": "chosen0"
+                                    }
+                                ]
+                            }
+                        },
+                        "multiplier": 2
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "129",
+        "artist": "John Avon",
+        "flavorText": "Storms in Lorwyn don't patter on village rooftops, but rather drench the clachan in rays of amber light.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/f/5f9903cc-350c-44cf-9c0b-5df7922ed766.jpg?1783942777",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "Note that this spell counts the number of permanents you control of the chosen type, not just the number of creatures you control. It will also take your kindred permanents of the chosen type into account."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Meadowboon
+{
+    "name": "Meadowboon",
+    "manaCost": "{2}{W}{W}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "When this creature leaves the battlefield, put a +1/+1 counter on each creature target player controls.\nEvoke {3}{W} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "EVOKE"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Evoke",
+            "cost": "{3}{W}"
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Meadowboon:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "controllerPredicate": {
+                                    "type": "ControlledByReferencedPlayer",
+                                    "target": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "body": {
+                        "type": "AddCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "count": 1,
+                        "target": "IterationEntity"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetPlayer",
+                    "id": "t0"
+                },
+                "descriptionOverride": "When this creature leaves the battlefield, put a +1/+1 counter on each creature target player controls."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "17",
+        "rarity": "UNCOMMON",
+        "artist": "Steven Belledin",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/7/a7f7a4e9-08c3-4600-9eb5-03ed01ea0738.jpg?1783942803",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "Evoke doesn't change the timing of when you can cast the creature that has it. If you could cast that creature spell only when you could cast a sorcery, the same is true for cast it with evoke."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If a creature spell cast with evoke changes controllers before it enters, it will still be sacrificed when it enters. Similarly, if a creature cast with evoke changes controllers after it enters but before its sacrifice ability resolves, it will still be sacrificed. In both cases, the controller of the creature at the time it left the battlefield will control its leaves-the-battlefield ability."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "When you cast a spell by paying its evoke cost, its mana cost doesn't change. You just pay the evoke cost instead."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "Effects that cause you to pay more or less to cast a spell will cause you to pay that much more or less while casting it for its evoke cost, too. That's because they affect the total cost of the spell, not its mana cost."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "Whether evoke's sacrifice ability triggers when the creature enters depends on whether the spell's controller chose to pay the evoke cost, not whether they actually paid it (if it was reduced or otherwise altered by another ability, for example)."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If you're casting a spell \"without paying its mana cost,\" you can't use its evoke ability."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Merrow Witsniper
 {
     "name": "Merrow Witsniper",
@@ -2198,6 +2955,70 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Mosquito Guard
+{
+    "name": "Mosquito Guard",
+    "manaCost": "{W}",
+    "typeLine": "Creature — Kithkin Soldier",
+    "oracleText": "First strike\nReinforce 1—{1}{W} ({1}{W}, Discard this card: Put a +1/+1 counter on target creature.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "FIRST_STRIKE"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Mosquito Guard:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}{W}"
+                            }
+                        },
+                        "CostDiscardSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 1,
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "activateFromZone": "Hand",
+                "descriptionOverride": "Reinforce 1—{1}{W}: Put a +1/+1 counter on target creature."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "18",
+        "artist": "Randy Gallegos",
+        "flavorText": "His aim is as sure as a mosquito's sting, but with none of the warning.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/e/5e5bca35-5098-4100-815b-de141c82eb6a.jpg?1783942803"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -3114,6 +3935,106 @@
     ]
 }
 
+// Redeem the Lost
+{
+    "name": "Redeem the Lost",
+    "manaCost": "{1}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Target creature you control gains protection from the color of your choice until end of turn. Clash with an opponent. If you win, return Redeem the Lost to its owner's hand. (Each clashing player reveals the top card of their library, then puts that card on their choice of the top or bottom. A player wins if their card had a greater mana value.)",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ChooseColorThen",
+                    "then": {
+                        "type": "GrantProtectionFromChosenColor",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.DoAction",
+                        "action": {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "ChooseOpponentForSource",
+                                    "prompt": "Choose an opponent to clash with"
+                                },
+                                "Clash"
+                            ]
+                        },
+                        "successCriterion": {
+                            "type": "SuccessCriterion.CollectionNonEmpty",
+                            "name": "clashWon"
+                        }
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "Entity",
+                                    "entity": "Self"
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "gathered0",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Hand",
+                                    "player": {
+                                        "type": "OwnerOf",
+                                        "targetDescription": "this",
+                                        "entity": "Self"
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    "descriptionOverride": "Clash with an opponent. If you win, look at this card. Put those cards into a hand"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature ctrl:you"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "21",
+        "rarity": "UNCOMMON",
+        "artist": "Scott M. Fischer",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/a/6a0f1aa1-b5be-43f0-822d-c4fcf33270d9.jpg?1783942803",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "If you win the clash, the spell moves from the stack to your hand as part of its resolution. It never hits the graveyard. If you don't win the clash, the spell is put into the graveyard from the stack as normal."
+            },
+            {
+                "date": "2008-04-01",
+                "text": "If the spell is countered or doesn't resolve for any reason (for example, if all its targets become illegal), none of its effects happen. There is no clash, and the spell card won't be returned to your hand."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Reveillark
 {
     "name": "Reveillark",
@@ -3335,6 +4256,83 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Rustic Clachan
+{
+    "name": "Rustic Clachan",
+    "manaCost": "",
+    "typeLine": "Land",
+    "oracleText": "As this land enters, you may reveal a Kithkin card from your hand. If you don't, this land enters tapped.\n{T}: Add {W}.\nReinforce 1—{1}{W} ({1}{W}, Discard this card: Put a +1/+1 counter on target creature.)",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Rustic Clachan:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddMana",
+                    "color": "WHITE"
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Rustic Clachan:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}{W}"
+                            }
+                        },
+                        "CostDiscardSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 1,
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "activateFromZone": "Hand",
+                "descriptionOverride": "Reinforce 1—{1}{W}: Put a +1/+1 counter on target creature."
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "OnEnterRunEffect",
+                "effect": {
+                    "type": "MayRevealCardFromHand",
+                    "filter": "Kithkin",
+                    "otherwise": "EnterTapped"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "150",
+        "rarity": "RARE",
+        "artist": "Fred Fields",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/9/19bc170c-4a84-4c07-b481-b50b82f62f44.jpg?1783942773"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -4357,6 +5355,118 @@
     ]
 }
 
+// Stonehewer Giant
+{
+    "name": "Stonehewer Giant",
+    "manaCost": "{3}{W}{W}",
+    "typeLine": "Creature — Giant Warrior",
+    "oracleText": "Vigilance\n{1}{W}, {T}: Search your library for an Equipment card, put it onto the battlefield, attach it to a creature you control, then shuffle.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "VIGILANCE"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Stonehewer Giant:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}{W}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Library",
+                                "filter": "Equipment"
+                            },
+                            "storeAs": "gathered0",
+                            "search": true
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected1",
+                            "prompt": "Search your library for an Equipment card to put onto the battlefield"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            },
+                            "storeMovedAs": "moved2"
+                        },
+                        {
+                            "type": "ConditionalOnCollection",
+                            "collection": "moved2",
+                            "ifNotEmpty": {
+                                "type": "AttachToChosenHost",
+                                "attachment": {
+                                    "type": "PipelineTarget",
+                                    "collectionName": "moved2"
+                                },
+                                "hostFilter": {
+                                    "cardPredicates": [
+                                        "IsCreature"
+                                    ],
+                                    "controllerPredicate": "ControlledByYou"
+                                }
+                            }
+                        },
+                        "ShuffleLibrary",
+                        "EmitLibrarySearchedEvent"
+                    ]
+                },
+                "descriptionOverride": "{1}{W}, {T}: Search your library for an Equipment card, put it onto the battlefield, attach it to a creature you control, then shuffle."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "24",
+        "rarity": "RARE",
+        "artist": "Steve Prescott",
+        "flavorText": "\"No matter how strong, an unarmed fighter is no more than a fool.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/6/363c51c5-b0fc-4c84-b3d6-8cc17c2387a4.jpg?1783942802",
+        "rulings": [
+            {
+                "date": "2020-08-07",
+                "text": "Stonehewer Giant's ability doesn't target a creature. However, the creature must be able to be legally equipped by the Equipment. For example, you could attach the Equipment to a creature with shroud, but not to one with protection from artifacts."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "If there is no legal creature for you to attach the Equipment to, it remains on the battlefield unattached."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Stonybrook Banneret
 {
     "name": "Stonybrook Banneret",
@@ -4506,6 +5616,85 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Swell of Courage
+{
+    "name": "Swell of Courage",
+    "manaCost": "{3}{W}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Creatures you control get +2/+2 until end of turn.\nReinforce X—{X}{W}{W} ({X}{W}{W}, Discard this card: Put X +1/+1 counters on target creature.)",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": {
+                "type": "IterationSpace.Group",
+                "filter": {
+                    "baseFilter": "creature ctrl:you"
+                }
+            },
+            "body": {
+                "type": "ModifyStats",
+                "powerModifier": {
+                    "type": "Fixed",
+                    "amount": 2
+                },
+                "toughnessModifier": {
+                    "type": "Fixed",
+                    "amount": 2
+                },
+                "target": "IterationEntity"
+            }
+        },
+        "activatedAbilities": [
+            {
+                "id": "Swell of Courage:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{X}{W}{W}"
+                            }
+                        },
+                        "CostDiscardSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "AddDynamicCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "amount": "XValue",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "activateFromZone": "Hand",
+                "descriptionOverride": "Reinforce X—{X}{W}{W}: Put X +1/+1 counters on target creature."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "26",
+        "rarity": "UNCOMMON",
+        "artist": "Jim Nelson",
+        "flavorText": "Tideshaping is more than creating a few new puddles.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/6/162bba28-667d-4acd-97ed-3421d12e0453.jpg?1783942802"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
