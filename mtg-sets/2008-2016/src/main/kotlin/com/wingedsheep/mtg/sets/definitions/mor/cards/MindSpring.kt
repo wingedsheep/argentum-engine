@@ -1,4 +1,4 @@
-package com.wingedsheep.mtg.sets.definitions.blb.cards
+package com.wingedsheep.mtg.sets.definitions.mor.cards
 
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
@@ -24,9 +24,9 @@ val MindSpring = card("Mind Spring") {
 
     metadata {
         rarity = Rarity.RARE
-        collectorNumber = "389"
+        collectorNumber = "41"
         artist = "Mark Zug"
-        imageUri = "https://cards.scryfall.io/normal/front/e/7/e7e7d174-eb7c-41ad-a241-cfbfdc71e3a7.jpg?1721428086"
-        inBooster = false
+        flavorText = "Fragments of thought refract and multiply, surging in a geyser of dizzying insight."
+        imageUri = "https://cards.scryfall.io/normal/front/7/b/7b7cd9b6-1ea8-423d-8aa0-8699fffbcf50.jpg?1783942798"
     }
 }

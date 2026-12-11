@@ -50,6 +50,13 @@ class LibrarySearchLossReadingAiTest : ScenarioTestBase() {
             }
         }
 
+        test("a card cast for free out of the target opponent's library is that opponent's loss") {
+            // Knowledge Exploitation: "search target opponent's library for an instant or sorcery
+            // card. You may cast that card without paying its mana cost."
+            TargetPolarityAnalyzer.forSpell(card("Knowledge Exploitation")) shouldBe listOf(TargetPolarity.HARMFUL)
+            AiReadingAudit.read(card("Knowledge Exploitation")).readFully shouldBe true
+        }
+
         test("Supreme Inquisitor is not turned on our own library when the opponent can't be targeted") {
             val game = scenario()
                 .withPlayers()
