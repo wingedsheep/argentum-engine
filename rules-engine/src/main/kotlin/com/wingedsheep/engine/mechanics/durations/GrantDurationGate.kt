@@ -4,6 +4,8 @@ import com.wingedsheep.engine.core.untapCount
 import com.wingedsheep.engine.mechanics.layers.ActiveFloatingEffect
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
+import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
+import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.EncodedOnComponent
 import com.wingedsheep.engine.event.GrantedTriggeredAbility
@@ -147,7 +149,20 @@ object GrantDurationGate {
             !state.getBattlefield().contains(entityId) ||
                 state.getEntity(entityId)?.has<TappedComponent>() != true
 
+        Duration.WhileAffectedEnchanted ->
+            !state.getBattlefield().contains(entityId) || !isEnchanted(state, entityId)
+
         else -> false
+    }
+
+    /**
+     * "Enchanted" (CR 303.4): at least one Aura is attached to [entityId]. Reads base attachment
+     * and type data, so it is safe mid-projection — the same reading `StatePredicate.IsEnchanted`
+     * makes.
+     */
+    fun isEnchanted(state: GameState, entityId: EntityId): Boolean {
+        val attached = state.getEntity(entityId)?.get<AttachmentsComponent>()?.attachedIds ?: return false
+        return attached.any { state.getEntity(it)?.get<CardComponent>()?.typeLine?.isAura == true }
     }
 
     /**

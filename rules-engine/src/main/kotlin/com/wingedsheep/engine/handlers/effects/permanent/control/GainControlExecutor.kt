@@ -149,6 +149,7 @@ class GainControlExecutor : EffectExecutor<GainControlEffect> {
         Duration.WhileAffectedAttachedToSource,
         Duration.WhileControlledByController,
         Duration.WhileAffectedTapped,
+        Duration.WhileAffectedEnchanted,
         is Duration.WhileAffectedHasCounter -> true
         else -> false
     }

@@ -798,6 +798,7 @@ class CleanupPhaseManager(
                 is Duration.WhileControlledByController -> true  // Gated at projection by controller; cleared on leaving play
                 is Duration.WhileAffectedHasCounter -> true  // Gated per-frame by StateProjector (counter present); latched off by EndedDurationExpiryCheck when the counter leaves
                 is Duration.WhileAffectedTapped -> true  // Gated per-frame by StateProjector / activation-legality checks; latched off by EndedDurationExpiryCheck when the permanent untaps
+                is Duration.WhileAffectedEnchanted -> true  // Gated per-frame by StateProjector; latched off by EndedDurationExpiryCheck when its last Aura leaves
                 is Duration.UntilAfterAffectedControllersNextUntap -> true  // Expires after affected entity's controller's untap
                 is Duration.UntilPhase -> true  // Handle in phase transitions
                 is Duration.UntilCondition -> true  // Handle condition checking elsewhere

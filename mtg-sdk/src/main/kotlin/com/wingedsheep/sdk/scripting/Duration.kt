@@ -428,6 +428,32 @@ sealed interface Duration {
     }
 
     /**
+     * Effect lasts for as long as each *affected* permanent is enchanted — has at least one Aura
+     * attached to it (CR 611.2b "for as long as that creature is enchanted"; CR 303.4: an Aura
+     * *enchants* the permanent it's attached to). Which Aura, and whose, doesn't matter: swapping
+     * one Aura for another without a gap keeps the effect alive.
+     *
+     * The adjective sibling of [WhileAffectedTapped] and [WhileAffectedHasCounter]; neither takes
+     * this axis (one reads the tapped status, the other a counter), and a general
+     * "while the affected object matches a filter" duration can't be gated mid-projection, where
+     * the filter evaluator would need the projection being built. Attachment is base state, so
+     * `StateProjector` can read it per frame.
+     *
+     * Per-affected and one-way (CR 611.2b): once an affected permanent stops being enchanted the
+     * effect ends for it for good — `EndedDurationExpiryCheck` physically removes it, so a later
+     * Aura does NOT restart the effect. A creature that isn't enchanted when the effect would
+     * begin gets nothing (the duration ended before it began).
+     *
+     * Used by Rootwater Matriarch — "{T}: Gain control of target creature for as long as that
+     * creature is enchanted."
+     */
+    @SerialName("WhileAffectedEnchanted")
+    @Serializable
+    data object WhileAffectedEnchanted : Duration {
+        override val description = "for as long as that creature is enchanted"
+    }
+
+    /**
      * Effect lasts while the source permanent remains tapped AND each affected entity's
      * projected power stays less than or equal to the source's projected power. Gated
      * per-frame by `StateProjector`: the source-tapped half is enforced when the floating
@@ -567,6 +593,7 @@ object Durations {
         Duration.WhileSourceTapped(source)
 
     val WhileAffectedTapped = Duration.WhileAffectedTapped
+    val WhileAffectedEnchanted = Duration.WhileAffectedEnchanted
 
     fun whileYouControlSource(source: String = "this permanent") =
         Duration.WhileYouControlSource(source)

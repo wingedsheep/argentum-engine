@@ -4966,6 +4966,53 @@
     ]
 }
 
+// Rootwater Matriarch
+{
+    "name": "Rootwater Matriarch",
+    "manaCost": "{2}{U}{U}",
+    "typeLine": "Creature — Merfolk",
+    "oracleText": "{T}: Gain control of target creature for as long as that creature is enchanted.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Rootwater Matriarch:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "GainControl",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "duration": "WhileAffectedEnchanted"
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{T}: Gain control of target creature for as long as that creature is enchanted."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "83",
+        "rarity": "RARE",
+        "artist": "Randy Gallegos",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/c/ec46812d-0721-4e93-b1a7-1d38f477fab6.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Ruby Medallion
 {
     "name": "Ruby Medallion",
