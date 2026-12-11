@@ -1415,7 +1415,7 @@ function ModeTrendsPanel({
             cursor={{ fill: 'rgba(255,255,255,0.06)' }}
           />
           {mixKeys.map((k) => (
-            <Bar key={k} dataKey={k} stackId="mix" fill={colorByMode.get(k)} stroke="rgba(10,12,20,0.95)" strokeWidth={1} isAnimationActive={false} />
+            <Bar key={k} dataKey={k} stackId="mix" fill={colorByMode.get(k) ?? MIX_OTHER} stroke="rgba(10,12,20,0.95)" strokeWidth={1} isAnimationActive={false} />
           ))}
           {hasOther && (
             <Bar dataKey="other" stackId="mix" fill={MIX_OTHER} stroke="rgba(10,12,20,0.95)" strokeWidth={1} isAnimationActive={false} />
