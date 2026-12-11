@@ -1019,6 +1019,32 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         boosterGenerator.getBasicLands("EVE").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
     }
 
+    test("Tenth Edition draft pack is 10 commons, 3 uncommons and a rare") {
+        // Tenth Edition booster (mtg.wtf/pack/10e): 10 commons, 3 uncommons, a rare and a basic land
+        // (supplied at deck building). No mythics; the foil replacing a common in 1 pack of 7 is cosmetic.
+        val tenE = boosterGenerator.availableSets["10E"].shouldNotBeNull()
+        tenE.fullyImplemented shouldBe true
+        tenE.boosterStrategy shouldBe StandardBooster(commons = 10, mythicChance = 0.0)
+        val eligible = tenE.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
+        // Scryfall `set:10e is:booster -t:basic` (121 / 121 / 121): every card opens.
+        eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.COMMON to 121, Rarity.UNCOMMON to 121, Rarity.RARE to 121,
+        )
+        val eligibleNames = eligible.mapTo(hashSetOf()) { it.name }
+        repeat(1000) {
+            val pack = boosterGenerator.generateBooster("10E")
+            withClue("pack ${pack.map { it.name }}") {
+                pack.size shouldBe 14
+                pack.map { it.name }.toSet().size shouldBe 14
+                pack.all { it.name in eligibleNames } shouldBe true
+                pack.count { it.metadata.rarity == Rarity.COMMON } shouldBe 10
+                pack.count { it.metadata.rarity == Rarity.UNCOMMON } shouldBe 3
+                pack.count { it.metadata.rarity == Rarity.RARE } shouldBe 1
+            }
+        }
+        boosterGenerator.getBasicLands("10E").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+    }
+
     test("Magic 2010 draft pack is 10 commons, 3 uncommons and one rare or mythic") {
         // Draft Booster (mtg.wtf/pack/m10): 10 commons, 3 uncommons, a rare or mythic (rares 2/121, mythics 1/121)
         // and a basic land (supplied at deck building). The foil replacing a common in 9 packs of 40 is cosmetic.

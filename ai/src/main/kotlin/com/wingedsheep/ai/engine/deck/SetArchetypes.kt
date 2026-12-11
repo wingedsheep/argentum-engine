@@ -1744,6 +1744,26 @@ object SetArchetypes {
                     "Trade creatures early and turn each death into Eldrazi Spawn with Pawn of Ulamog, add more with Corpsehatch, and use the extra mana to reach big Eldrazi. A grindy midrange deck that wins the long game."),
             )
         ),
+        "10E" to SetSynergies(
+            setCode = "10E",
+            setName = "Tenth Edition",
+            archetypes = listOf(
+                Archetype("Fliers", listOf(Color.WHITE, Color.BLUE),
+                    "Take to the air with Suntail Hawk, Wild Griffin, Aven Cloudchaser, Skyhunter Patrol and Snapping Drake, pump them with Sky Weaver, and keep ground attackers out of the way with Pacifism and Twitch. A tempo deck that races in the sky while the ground stays stalled."),
+                Archetype("Control", listOf(Color.BLUE, Color.BLACK),
+                    "Answer threats with Terror, Assassinate, Deathmark, Remove Soul and Cancel, refill with Tidings and Counsel of the Soratami, and finish with Consume Spirit or Air Elemental. A patient control deck that wins once the opponent runs out of threats."),
+                Archetype("Aggro", listOf(Color.BLACK, Color.RED),
+                    "Attack early with Raging Goblin, Goblin Piker, Viashino Runner, Vampire Bats and Severed Legion, clear blockers with Shock, Incinerate and Terror, and Threaten a blocker into Nantuko Husk before Lava Axe finishes the job. A fast deck that keeps the opponent on the back foot."),
+                Archetype("Big Creatures", listOf(Color.RED, Color.GREEN),
+                    "Ramp with Llanowar Elves, Rampant Growth and Civic Wayfinder into Craw Wurm, Spined Wurm, Earth Elemental and Enormous Baloth, and burn away blockers with Incinerate and Blaze. A stompy midrange deck that wins on the ground."),
+                Archetype("Auras", listOf(Color.GREEN, Color.WHITE),
+                    "Draw cards off Yavimaya Enchantress while you stack Blanchwood Armor, Holy Strength, Treetop Bracers and Serra's Embrace on a sturdy creature, then push the team through with Overrun. A midrange deck that bets on one huge attacker at a time."),
+                Archetype("Burn Tempo", listOf(Color.BLUE, Color.RED),
+                    "Ping with Prodigal Pyromancer and Orcish Artillery, burn with Shock and Incinerate, and buy time with Unsummon, Boomerang and Flashfreeze while Arcane Teachings turns any creature into a pinger. A tempo deck that wins with spells as much as creatures."),
+                Archetype("Graveyard Value", listOf(Color.BLACK, Color.GREEN),
+                    "Trade creatures freely with Festering Goblin, Giant Spider and Rootwalla, sacrifice them to Nantuko Husk, then get them back with Gravedigger, Recover and Recollect. A grindy midrange deck that gets two uses out of every creature."),
+            )
+        ),
         "M10" to SetSynergies(
             setCode = "M10",
             setName = "Magic 2010",

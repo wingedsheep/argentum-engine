@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-10e',
+    date: '2026-12-11',
+    kind: 'set',
+    setCode: '10E',
+    title: 'Tenth Edition is complete',
+    body:
+      "The last of the classic core sets, now draftable: a clean, creature-driven format where Pacifism, Terror and Incinerate keep boards honest, fliers race over stalled ground, and green ramps into Enormous Baloth. Each colour pair drafts its own deck, from white-blue Skyhunters to black-green Gravedigger value.",
+    tryIf: 'classic core-set Limited with clean colour-pair decks',
+  },
+  {
     id: 'set-mor',
     date: '2026-12-11',
     kind: 'set',

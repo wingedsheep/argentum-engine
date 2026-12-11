@@ -4149,6 +4149,54 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  '10E': {
+    setCode: '10E',
+    setName: 'Tenth Edition',
+    archetypes: [
+      {
+        name: 'Fliers',
+        colors: ['W', 'U'],
+        keyCard: 'Skyhunter Patrol',
+        description: 'Take to the air with Suntail Hawk, Wild Griffin, Aven Cloudchaser, Skyhunter Patrol and Snapping Drake, pump them with Sky Weaver, and keep ground attackers out of the way with Pacifism and Twitch. A tempo deck that races in the sky while the ground stays stalled.',
+      },
+      {
+        name: 'Control',
+        colors: ['U', 'B'],
+        keyCard: 'Terror',
+        description: 'Answer threats with Terror, Assassinate, Deathmark, Remove Soul and Cancel, refill with Tidings and Counsel of the Soratami, and finish with Consume Spirit or Air Elemental. A patient control deck that wins once the opponent runs out of threats.',
+      },
+      {
+        name: 'Aggro',
+        colors: ['B', 'R'],
+        keyCard: 'Incinerate',
+        description: 'Attack early with Raging Goblin, Goblin Piker, Viashino Runner, Vampire Bats and Severed Legion, clear blockers with Shock, Incinerate and Terror, and Threaten a blocker into Nantuko Husk before Lava Axe finishes the job. A fast deck that keeps the opponent on the back foot.',
+      },
+      {
+        name: 'Big Creatures',
+        colors: ['R', 'G'],
+        keyCard: 'Enormous Baloth',
+        description: 'Ramp with Llanowar Elves, Rampant Growth and Civic Wayfinder into Craw Wurm, Spined Wurm, Earth Elemental and Enormous Baloth, and burn away blockers with Incinerate and Blaze. A stompy midrange deck that wins on the ground.',
+      },
+      {
+        name: 'Auras',
+        colors: ['G', 'W'],
+        keyCard: 'Blanchwood Armor',
+        description: 'Draw cards off Yavimaya Enchantress while you stack Blanchwood Armor, Holy Strength, Treetop Bracers and Serra\'s Embrace on a sturdy creature, then push the team through with Overrun. A midrange deck that bets on one huge attacker at a time.',
+      },
+      {
+        name: 'Burn Tempo',
+        colors: ['U', 'R'],
+        keyCard: 'Prodigal Pyromancer',
+        description: 'Ping with Prodigal Pyromancer and Orcish Artillery, burn with Shock and Incinerate, and buy time with Unsummon, Boomerang and Flashfreeze while Arcane Teachings turns any creature into a pinger. A tempo deck that wins with spells as much as creatures.',
+      },
+      {
+        name: 'Graveyard Value',
+        colors: ['B', 'G'],
+        keyCard: 'Gravedigger',
+        description: 'Trade creatures freely with Festering Goblin, Giant Spider and Rootwalla, sacrifice them to Nantuko Husk, then get them back with Gravedigger, Recover and Recollect. A grindy midrange deck that gets two uses out of every creature.',
+      },
+    ],
+  },
   M10: {
     setCode: 'M10',
     setName: 'Magic 2010',

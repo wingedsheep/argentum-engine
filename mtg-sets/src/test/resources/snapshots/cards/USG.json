@@ -3927,6 +3927,69 @@
     ]
 }
 
+// No Rest for the Wicked
+{
+    "name": "No Rest for the Wicked",
+    "manaCost": "{1}{B}",
+    "typeLine": "Enchantment",
+    "oracleText": "Sacrifice this enchantment: Return to your hand all creature cards in your graveyard that were put there from the battlefield this turn.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "No Rest for the Wicked:1",
+                "cost": "CostSacrificeSelf",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Graveyard",
+                                "filter": {
+                                    "cardPredicates": [
+                                        "IsCreature"
+                                    ],
+                                    "statePredicates": [
+                                        "PutIntoGraveyardFromBattlefieldThisTurn"
+                                    ]
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Sacrifice this enchantment: Return to your hand all creature cards in your graveyard that were put there from the battlefield this turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "142",
+        "rarity": "UNCOMMON",
+        "artist": "Carl Critchlow",
+        "flavorText": "\"The soul? Here, we have no use for such frivolities.\"\n—Sitrik, birth priest",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/9/d9f9b2b0-65aa-42a1-b9f8-563b194ca5b1.jpg?1783946344",
+        "rulings": [
+            {
+                "date": "2007-07-15",
+                "text": "It doesn't matter who controlled the creature cards when they were on the battlefield. As long as they were put into your graveyard, you get to put them into your hand."
+            },
+            {
+                "date": "2007-07-15",
+                "text": "If you sacrifice No Rest for the Wicked on the same turn you cast it, all creature cards that were put into your graveyard from the battlefield that turn will be returned to your hand, including any that were put into your graveyard before No Rest for the Wicked entered the battlefield."
+            }
+        ]
+    }
+}
+
 // Oppression
 {
     "name": "Oppression",
@@ -5457,6 +5520,72 @@
         "artist": "Ron Spencer",
         "flavorText": "The imps' warbling cries echo through Phyrexia's towers like those of mourning doves in a cathedral.",
         "imageUri": "https://cards.scryfall.io/normal/front/9/3/93aba9d5-5f96-4aba-8248-74398b8bfe9d.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Sleeper Agent
+{
+    "name": "Sleeper Agent",
+    "manaCost": "{B}",
+    "typeLine": "Creature — Phyrexian Minion",
+    "oracleText": "When this creature enters, target opponent gains control of it.\nAt the beginning of your upkeep, this creature deals 2 damage to you.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Sleeper Agent:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "GiveControlToTargetPlayer",
+                    "permanent": "Self",
+                    "newController": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetOpponent",
+                    "id": "t0"
+                }
+            },
+            {
+                "id": "Sleeper Agent:2",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": "Controller"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "159",
+        "rarity": "RARE",
+        "artist": "Randy Gallegos",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/1/b1b2c4bd-2397-4ebd-b4fb-3b3e9c6c7dec.jpg?1783946338",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "This card is a bit weird. When it enters under your control, you give control of it to an opponent. After that it damages them each turn because the \"you\" on the card means its controller."
+            }
+        ]
     },
     "colorIdentityOverride": [
         "BLACK"

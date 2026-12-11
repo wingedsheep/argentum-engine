@@ -4006,7 +4006,12 @@ object CardIntentAnalyzer {
                     graveyardExileTags(effect.body, eachPlayer = space.players) +
                     revealUntilMillTags(effect.body, eachPlayer = space.players) +
                     eachPlayerMillTags(effect.body, space.players) +
-                    visitedPlayerSacrificeTags(effect.body, space.players)
+                    visitedPlayerSacrificeTags(effect.body, space.players) +
+                    // "Each player loses 1 life for each creature they control" (Stronghold
+                    // Discipline): a loop over every player visits the opponents too, so the life
+                    // each visited player loses by its own `you` is the same symmetric clock a
+                    // direct "each player loses N life" reads as.
+                    (if (space.players == Player.Each) visitedOpponentLossTags(effect.body) else emptySet())
                 // "Untap all lands you control" (Emrakul, the Exigent Doom's cast trigger): every
                 // land of ours taps for mana again, the same payoff as the mana it makes.
                 space is IterationSpace.Group && untapsOurLands(space.filter, effect.body) -> inner + IntentTag.RAMP
