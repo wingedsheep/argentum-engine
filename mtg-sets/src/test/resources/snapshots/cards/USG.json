@@ -1118,6 +1118,44 @@
     ]
 }
 
+// Chimeric Staff
+{
+    "name": "Chimeric Staff",
+    "manaCost": "{4}",
+    "typeLine": "Artifact",
+    "oracleText": "{X}: This artifact becomes an X/X Construct artifact creature until end of turn.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Chimeric Staff:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{X}"
+                    }
+                },
+                "effect": {
+                    "type": "BecomeCreature",
+                    "power": "XValue",
+                    "toughness": "XValue",
+                    "creatureTypes": [
+                        "Construct"
+                    ]
+                },
+                "descriptionOverride": "{X}: This artifact becomes an X/X Construct artifact creature until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "288",
+        "rarity": "RARE",
+        "artist": "Michael Sutfin",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/2/a27c228b-8339-49d1-af0c-05e7d7ba4c9d.jpg?1783946307"
+    },
+    "colorIdentityOverride": []
+}
+
 // Citanul Flute
 {
     "name": "Citanul Flute",
@@ -3866,6 +3904,55 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Pariah
+{
+    "name": "Pariah",
+    "manaCost": "{2}{W}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nAll damage that would be dealt to you is dealt to enchanted creature instead.",
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "RedirectDamage",
+                "redirectTo": "EnchantedCreature",
+                "appliesTo": {
+                    "type": "DamageEvent",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "You"
+                    }
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "28",
+        "rarity": "RARE",
+        "artist": "Jon J Muth",
+        "flavorText": "\"It is *not* sad,\" Radiant chided the lesser angel. \"It is right. Every society must have its outcasts.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/4/0447f9e1-792b-4200-9ef3-7cd95c326b88.jpg?1783946372",
+        "rulings": [
+            {
+                "date": "2024-04-12",
+                "text": "If you would be dealt combat damage, the damage dealt to the enchanted creature instead is still combat damage."
+            },
+            {
+                "date": "2024-04-12",
+                "text": "If you control multiple Pariahs enchanting different creatures, you choose which redirection effect to apply. You can't divide damage dealt by one source or combat damage dealt by multiple creatures simultaneously."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 

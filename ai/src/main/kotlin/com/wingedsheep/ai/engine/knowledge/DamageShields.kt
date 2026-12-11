@@ -28,13 +28,19 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * A redirect onto the shield's own body is the same shield: "all damage that would be dealt to you
  * and other permanents you control is dealt to this creature instead" (Palisade Giant, Ancient
  * Adamantoise, Martyrs of Korlis) keeps the damage off us and our other permanents, soaked by a
- * high-toughness body. A redirect elsewhere (Harsh Judgment's "to that spell's controller") is not.
+ * high-toughness body. So is one onto the permanent it is attached to — Pariah's "all damage that
+ * would be dealt to you is dealt to enchanted creature instead", Pariah's Shield's "equipped
+ * creature": the host soaks it, ours or (an Aura on an opponent's creature) theirs. A redirect
+ * elsewhere (Harsh Judgment's "to that spell's controller") is not.
  */
 internal object DamageShields {
+    /** Where a [RedirectDamage] shield sends the damage: its own body, or the permanent it is attached to. */
+    private val SOAKERS = setOf(EffectTarget.Self, EffectTarget.EnchantedCreature, EffectTarget.EquippedCreature)
+
     fun reads(replacement: ReplacementEffect): Boolean {
         val pattern = when (replacement) {
             is PreventDamage -> replacement.appliesTo
-            is RedirectDamage -> if (replacement.redirectTo == EffectTarget.Self) replacement.appliesTo else return false
+            is RedirectDamage -> if (replacement.redirectTo in SOAKERS) replacement.appliesTo else return false
             else -> return false
         }
         val event = pattern as? EventPattern.DamageEvent ?: return false

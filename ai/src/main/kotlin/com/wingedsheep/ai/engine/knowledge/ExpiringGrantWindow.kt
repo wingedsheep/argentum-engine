@@ -1954,6 +1954,13 @@ internal object ExpiringGrantWindow {
                 leaf is GrantActivatedAbilityEffect && leaf.duration == Duration.EndOfTurn &&
                     CardIntentAnalyzer.grantsOwnFightTrick(leaf.ability) ->
                     payoffs += Payoff(PayoffKind.CREATURE, leaf.target)
+                // "This land becomes a 1/1 black Skeleton creature with '{B}: Regenerate this
+                // creature' until end of turn" (Spawning Pool): the ability lives on the body the
+                // same effect animates and is gone at cleanup with it — it rides on the animation,
+                // watching the same permanent, and is timed as the animation is.
+                leaf is GrantActivatedAbilityEffect && leaf.duration == Duration.EndOfTurn &&
+                    leaves.any { it is BecomeCreatureEffect && it.duration == Duration.EndOfTurn && it.target == leaf.target } ->
+                    watchRiders += leaf.target
                 // "Switch target creature's power and toughness until end of turn" (Turtleshell
                 // Changeling, Strange Inversion): the creature's stats reshaped for this fight only.
                 leaf is SwitchPowerToughnessEffect && leaf.duration == Duration.EndOfTurn ->

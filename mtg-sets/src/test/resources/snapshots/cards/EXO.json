@@ -342,6 +342,34 @@
     ]
 }
 
+// High Ground
+{
+    "name": "High Ground",
+    "manaCost": "{W}",
+    "typeLine": "Enchantment",
+    "oracleText": "Each creature you control can block an additional creature each combat.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "CanBlockAdditionalForCreatureGroup",
+                "filter": {
+                    "baseFilter": "creature ctrl:you"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "7",
+        "rarity": "UNCOMMON",
+        "artist": "rk post",
+        "flavorText": "In war, as in society, position is everything.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/c/1c5239dc-f51b-48c0-91a2-ed6551aaff32.jpg?1783946532"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Maniacal Rage
 {
     "name": "Maniacal Rage",

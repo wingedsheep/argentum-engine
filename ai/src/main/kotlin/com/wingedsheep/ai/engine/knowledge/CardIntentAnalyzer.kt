@@ -5584,11 +5584,16 @@ object CardIntentAnalyzer {
         // "… are artifacts" (Encroaching Mycosynth): a board-wide type rewrite —
         // the same kind of rule change as a recolor, its payoff the type checks it switches on
         // (enchantment and artifact removal, "for each artifact you control"). A grant on the source
-        // or its host (a man-land, an animation Aura) keeps its own reading, a CREATURE grant is
-        // an animation (March of the Machines), and a LAND grant is mana (Ashaya's "nontoken
-        // creatures you control are Forest lands"), not a rewrite.
+        // or its host (a man-land, an animation Aura) keeps its own reading, and a LAND grant is mana
+        // (Ashaya's "nontoken creatures you control are Forest lands"), not a rewrite.
+        // A battlefield-wide CREATURE grant (March of the Machines' "each noncreature artifact is an
+        // artifact creature", Starfield of Nyx's enchantments) is the same rewrite: its payoff is the
+        // creature checks it switches on across the board — bodies out of our artifacts, and 0-cost
+        // ones of theirs dying as 0/0s. One narrowed to the source's host keeps its own reading.
         is com.wingedsheep.sdk.scripting.GrantCardType ->
-            if (static.filter.scope == Scope.Battlefield && static.cardType != "CREATURE" && static.cardType != "LAND") {
+            if (static.filter.scope == Scope.Battlefield && static.cardType != "LAND" &&
+                StatePredicate.IsAttachedToBySource !in static.filter.baseFilter.statePredicates
+            ) {
                 setOf(IntentTag.RECOLOR)
             } else {
                 emptySet()
@@ -5621,11 +5626,16 @@ object CardIntentAnalyzer {
         // ("each player") is a symmetric price — unless it names a card its controller chose
         // (Nevermore's "spells with the chosen name"): we name what the opponent wants to cast, so
         // it is the same ban. An Aura's on its enchanted player is the polarity reader's question.
-        is PlayersCantCastSpells ->
-            if (static.affected in OPPONENT_PLAYERS ||
+        // One over its controller alone (Steel Golem's "you can't cast creature spells", Experimental
+        // Frenzy's "… from your hand") is the price of the card, as a tax on our own spells is.
+        is PlayersCantCastSpells -> when {
+            static.affected in OPPONENT_PLAYERS ||
                 (static.affected == Player.Each &&
-                    static.spellFilter.cardPredicates.any { it is CardPredicate.NameEqualsChosenComponent })
-            ) setOf(IntentTag.CAST_BAN) else emptySet()
+                    static.spellFilter.cardPredicates.any { it is CardPredicate.NameEqualsChosenComponent }) ->
+                setOf(IntentTag.CAST_BAN)
+            static.affected == Player.You -> setOf(IntentTag.OWN_SPELL_TAX)
+            else -> emptySet()
+        }
         // "Each player can't cast more than one spell each turn" (Rule of Law, High Noon), "enchanted
         // player can't …" (Curse of Exhaustion, which the polarity reader aims at an opponent): a
         // cast cap over the opponents. One over its controller alone is a price, not a lock. Unlike a

@@ -526,7 +526,8 @@ enum class IntentTag {
     /**
      * Makes its controller's own spells cost more — Geist-Fueled Scarecrow's "creature spells you
      * cast cost {1} more", the Invasion Leeches' "white spells you cast cost {W} more", Derelor's
-     * "black spells you cast cost {B} more". A drawback on the card, like [COMBAT_RESTRICTION]: the
+     * "black spells you cast cost {B} more" — or forbids some of them outright, Steel Golem's "you
+     * can't cast creature spells". A drawback on the card, like [COMBAT_RESTRICTION]: the
      * price of an oversized body, never a payoff. Tagged so the static reads as understood instead
      * of "abilities not recognised", and kept apart from [SPELL_TAX] (which taxes the opponent and
      * counts as disruption) and [COST_REDUCER] (a discount) — either would price the tax as a plus.
@@ -808,8 +809,9 @@ enum class IntentTag {
      * Widened to every board-wide rewrite of a characteristic, not just color: a battlefield-scoped
      * non-creature [com.wingedsheep.sdk.scripting.GrantCardType] — Enchanted Evening's "All
      * permanents are enchantments in addition to their other types", Mycosynth Lattice's "… are
-     * artifacts" — switches type checks on the same way. A type grant on the source or its host (a
-     * man-land, an animation Aura) and a CREATURE grant (an animation) are read elsewhere.
+     * artifacts", March of the Machines's "each noncreature artifact is an artifact creature" —
+     * switches type checks on the same way. A type grant on the source or its host (a man-land, an
+     * animation Aura) is read elsewhere.
      */
     RECOLOR,
 }

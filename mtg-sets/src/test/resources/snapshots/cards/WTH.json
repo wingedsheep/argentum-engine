@@ -105,6 +105,62 @@
     ]
 }
 
+// Aura of Silence
+{
+    "name": "Aura of Silence",
+    "manaCost": "{1}{W}{W}",
+    "typeLine": "Enchantment",
+    "oracleText": "Artifact and enchantment spells your opponents cast cost {2} more to cast.\nSacrifice this enchantment: Destroy target artifact or enchantment.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Aura of Silence:1",
+                "cost": "CostSacrificeSelf",
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "artifact|enchantment"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifySpellCost",
+                "target": {
+                    "type": "OpponentsCast",
+                    "filter": "artifact|enchantment"
+                },
+                "modification": {
+                    "type": "IncreaseGeneric",
+                    "amount": 2
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "7",
+        "rarity": "UNCOMMON",
+        "artist": "D. Alexander Gregory",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/7/57e6c366-b8c7-4f66-b8e1-82dc69c0081c.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Benalish Knight
 {
     "name": "Benalish Knight",
@@ -986,6 +1042,53 @@
     "colorIdentityOverride": [
         "BLUE"
     ]
+}
+
+// Steel Golem
+{
+    "name": "Steel Golem",
+    "manaCost": "{3}",
+    "typeLine": "Artifact Creature — Golem",
+    "oracleText": "You can't cast creature spells.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 4
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "PlayersCantCastSpells",
+                "affected": "You",
+                "spellFilter": {
+                    "cardPredicates": [
+                        "IsCreature"
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "157",
+        "rarity": "UNCOMMON",
+        "artist": "Donato Giancola",
+        "flavorText": "\"Although I would give my life to protect Gerrard, my conscience will not let me take another's. There are many who would not hesitate.\"\n—Karn, silver golem",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/a/9aa927e0-5a65-4ac1-8eca-c000bb8080e7.jpg?1783946713",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "A \"creature spell\" is any spell with the type Creature, even if it has other types such as Artifact or Enchantment. Older cards of type Summon are also Creature spells."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "You can put creatures onto the battlefield by means other than casting them."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "Yes, this only affects you."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
 }
 
 // Thunderbolt

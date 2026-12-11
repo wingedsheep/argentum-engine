@@ -988,7 +988,12 @@ object AiReadingAudit {
             // lifelink" (Paragon of the Amesha): the source's own type change rides on the pump and
             // grants beside it, so it is timed as the whole ability is.
             val ridesOnSelfGrant = expiring is SetCreatureSubtypesEffect && expiring.target == EffectTarget.Self && isRead(effect)
-            if (isRead(leaf) || ridesOnRemoval || ridesOnCopy || spentWithCast || flashSpentWithCast || colourOnly || ridesOnGrant || ridesOnSelfGrant || ridesOnCounter || ridesOnDamage || ridesOnDividedDamage) {
+            // "This land becomes a 1/1 black Skeleton creature with '{B}: Regenerate this creature'
+            // until end of turn" (Spawning Pool): the granted ability lives on the body the same effect
+            // animates and leaves with it at cleanup, so it is timed as the animation is.
+            val ridesOnAnimation = expiring is GrantActivatedAbilityEffect &&
+                leaves.any { it is BecomeCreatureEffect && it.duration == Duration.EndOfTurn && it.target == expiring.target && isRead(it) }
+            if (isRead(leaf) || ridesOnRemoval || ridesOnCopy || spentWithCast || flashSpentWithCast || colourOnly || ridesOnGrant || ridesOnSelfGrant || ridesOnAnimation || ridesOnCounter || ridesOnDamage || ridesOnDividedDamage) {
                 sink += Finding(
                     Check.TIMING, read = true, reason = "knows when to spend this until-end-of-turn effect",
                     effectType = label, step = step(leaves, leaf)?.index?.plus(1), stepText = stepText(leaf),
@@ -1066,7 +1071,7 @@ object AiReadingAudit {
         IntentTag.TAPPER -> "taps things"
         IntentTag.CAST_BAN -> "stops opponents casting spells"
         IntentTag.SPELL_TAX -> "makes opponents' spells cost more"
-        IntentTag.OWN_SPELL_TAX -> "makes its controller's own spells cost more (a drawback)"
+        IntentTag.OWN_SPELL_TAX -> "makes its controller's own spells cost more, or forbids them (a drawback)"
         IntentTag.FORCED_ATTACK -> "makes an opponent's creatures attack"
         IntentTag.MILL -> "mills opponents toward running out of cards"
         IntentTag.TRIBAL_ENABLER -> "grants a chosen creature type to enable tribal payoffs"
