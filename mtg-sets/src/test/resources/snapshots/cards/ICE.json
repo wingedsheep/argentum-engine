@@ -1933,6 +1933,53 @@
     ]
 }
 
+// Kjeldoran Royal Guard
+{
+    "name": "Kjeldoran Royal Guard",
+    "manaCost": "{3}{W}{W}",
+    "typeLine": "Creature — Human Soldier",
+    "oracleText": "{T}: All combat damage that would be dealt to you by unblocked creatures this turn is dealt to this creature instead.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 5
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Kjeldoran Royal Guard:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "RedirectNextDamage",
+                    "protectedTargets": [
+                        "Controller"
+                    ],
+                    "redirectTo": "Self",
+                    "scope": "CONTINUOUS",
+                    "sourceFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            "IsUnblocked"
+                        ]
+                    },
+                    "damageType": "DamageCombat"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "38",
+        "rarity": "RARE",
+        "artist": "Allen Williams",
+        "flavorText": "\"Honorable in battle, generous in death.\"\n—Motto of the Kjeldoran Royal Guard",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/6/66343008-c38a-48a9-b767-fd2243103690.jpg?1783947522"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Kjeldoran Skycaptain
 {
     "name": "Kjeldoran Skycaptain",

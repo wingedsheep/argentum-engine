@@ -87,6 +87,7 @@ import com.wingedsheep.sdk.scripting.events.DamageType
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.effects.PreventDamageEffect
 import com.wingedsheep.sdk.scripting.effects.RedirectDamageFromChosenSourceEffect
+import com.wingedsheep.sdk.scripting.effects.RedirectNextDamageEffect
 import com.wingedsheep.sdk.scripting.effects.PreventionSourceFilter
 import com.wingedsheep.sdk.scripting.effects.PreventionDirection
 import com.wingedsheep.sdk.scripting.effects.SetBaseStatsEffect
@@ -1866,6 +1867,13 @@ internal object ExpiringGrantWindow {
                 leaf is RedirectDamageFromChosenSourceEffect && leaf.duration == Duration.EndOfTurn &&
                     leaf.protectedFilter == null ->
                     payoffs += Payoff(PayoffKind.SHIELD, leaf.protectedTarget)
+                // "All damage that would be dealt to you this turn by target attacking creature" (Shimian
+                // Night Stalker), "all combat damage that would be dealt to you by unblocked creatures
+                // this turn" (Kjeldoran Royal Guard): the same one-recipient shield, spent only if
+                // damage comes at it this turn.
+                leaf is RedirectNextDamageEffect && leaf.duration == Duration.EndOfTurn &&
+                    leaf.protectedFilter == null && !leaf.optional && leaf.protectedTargets.size == 1 ->
+                    payoffs += Payoff(PayoffKind.SHIELD, leaf.protectedTargets.single())
                 // "This turn, each creature you control enters with an additional +1/+1 counter on
                 // it" (Zameck Guildmage): see [PayoffKind.ENTRY]. It lands on no permanent.
                 countersEntriesThisTurn(leaf) -> payoffs += Payoff(PayoffKind.ENTRY, null)

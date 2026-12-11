@@ -7562,9 +7562,12 @@ object Effects {
         protectedFilter: com.wingedsheep.sdk.scripting.GameObjectFilter? = null,
         optional: Boolean = false,
         fromSource: EffectTarget? = null,
-        duration: com.wingedsheep.sdk.scripting.Duration = com.wingedsheep.sdk.scripting.Duration.EndOfTurn
+        duration: com.wingedsheep.sdk.scripting.Duration = com.wingedsheep.sdk.scripting.Duration.EndOfTurn,
+        sourceFilter: com.wingedsheep.sdk.scripting.GameObjectFilter? = null,
+        damageType: com.wingedsheep.sdk.scripting.events.DamageType = com.wingedsheep.sdk.scripting.events.DamageType.Any
     ): Effect = com.wingedsheep.sdk.scripting.effects.RedirectNextDamageEffect(
-        protectedTargets, redirectTo, amount, scope, protectedFilter, optional, fromSource, duration
+        protectedTargets, redirectTo, amount, scope, protectedFilter, optional, fromSource, duration,
+        sourceFilter, damageType
     )
 
     /** All combat damage [target] would deal this turn is dealt to its controller instead (Goblin Psychopath). */

@@ -65,7 +65,9 @@ class RedirectNextDamageExecutor : EffectExecutor<RedirectNextDamageEffect> {
                 // redirect-to permanent that leaves the battlefield ends the shield (CR 400.7) — a
                 // flickered "that creature" comes back as a new object and soaks nothing.
                 protectedRef = if (fromSource != null) protectedIds.singleOrNull()?.let(state::objectRef) else null,
-                redirectToRef = state.objectRef(redirectToId)
+                redirectToRef = state.objectRef(redirectToId),
+                sourceFilter = effect.sourceFilter,
+                damageType = effect.damageType
             ),
             affectedEntities = protectedIds,
             duration = effect.duration,

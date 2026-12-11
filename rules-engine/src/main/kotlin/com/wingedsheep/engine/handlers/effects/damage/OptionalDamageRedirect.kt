@@ -249,7 +249,7 @@ object OptionalDamageRedirect {
         fun walk(targetId: EntityId, applied: Set<EntityId>): List<Route> {
             val covering = state.floatingEffects.filter { floating ->
                 val mod = floating.effect.modification
-                mod is SerializableModification.RedirectNextDamage && !mod.optional && mod.chosenSource == null &&
+                mod is SerializableModification.RedirectNextDamage && !mod.optional && !mod.keyedToInstance &&
                     floating.id !in applied && redirectShieldCovers(state, floating, mod, targetId, predicateEvaluator)
             }
             if (covering.isEmpty()) return listOf(Route(targetId, emptyList()))
@@ -259,11 +259,11 @@ object OptionalDamageRedirect {
             }
         }
         if (state.floatingEffects.none { it.effect.modification is SerializableModification.RedirectNextDamage }) return emptyList()
-        // An optional ("you may") or source-keyed shield on the same damage answers through its own
-        // path; a route chosen here would override it, so such an instance keeps timestamp order.
+        // An optional ("you may") or instance-keyed (one source, a class of sources, one kind of
+        // damage) shield on the same damage answers through its own path; a route chosen here would override it, so such an instance keeps timestamp order.
         val otherKindCovers = state.floatingEffects.any { floating ->
             val mod = floating.effect.modification
-            mod is SerializableModification.RedirectNextDamage && (mod.optional || mod.chosenSource != null) &&
+            mod is SerializableModification.RedirectNextDamage && (mod.optional || mod.keyedToInstance) &&
                 redirectShieldCovers(state, floating, mod, instance.targetId, predicateEvaluator)
         }
         if (otherKindCovers) return emptyList()
