@@ -577,6 +577,13 @@ object LimitedCardRater {
             is ModifySpellCost -> if (CardIntentAnalyzer.ownSpellsOnly(static.target) &&
                 CardIntentAnalyzer.taxes(static.modification)
             ) return -0.2
+            // "You can't cast creature spells" (Steel Golem): some of our own spells can't be cast at
+            // all while it is out — a steeper price than a tax. One that only applies some of the
+            // time (Fires of Invention's "only during your turn") costs about what a tax does.
+            is com.wingedsheep.sdk.scripting.PlayersCantCastSpells ->
+                if (static.affected == com.wingedsheep.sdk.scripting.references.Player.You) {
+                    return if (static.condition == null) -0.5 else -0.2
+                }
             // "As you cascade, you may put a land card from among the exiled cards onto the battlefield
             // tapped" (Averna, the Chaos Bloom): a land per cascade, so it pays off only in a deck that
             // cascades — half a ramp term, like a conditional static.

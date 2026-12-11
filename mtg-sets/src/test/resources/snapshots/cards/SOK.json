@@ -56,6 +56,47 @@
     ]
 }
 
+// Hail of Arrows
+{
+    "name": "Hail of Arrows",
+    "manaCost": "{X}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Hail of Arrows deals X damage divided as you choose among any number of target attacking creatures.",
+    "script": {
+        "spellEffect": {
+            "type": "DividedDamage",
+            "totalDamage": 0,
+            "dynamicTotal": "XValue"
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "unlimited": true,
+                "filter": {
+                    "baseFilter": "creature attacking"
+                },
+                "dynamicMaxCount": "XValue"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "11",
+        "rarity": "UNCOMMON",
+        "artist": "Anthony S. Waters",
+        "flavorText": "\"Do not let a single shaft loose until my word. And when I give that word, do not leave a single shaft in Eiganjo.\"\n—General Takeno",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/4/c4a57083-e82c-41aa-94b9-2e6db97f7159.jpg?1783944172",
+        "rulings": [
+            {
+                "date": "2005-06-01",
+                "text": "You choose how the damage will be divided among the target creatures at the time you cast Hail of Arrows. Each target must be dealt at least 1 damage. If any of those creatures becomes an illegal target before Hail of Arrows resolves, the division of damage among the remaining creatures doesn't change."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Hidetsugu's Second Rite
 {
     "name": "Hidetsugu's Second Rite",

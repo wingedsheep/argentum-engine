@@ -1,0 +1,1 @@
+- #5187 Hangs Pariah on an opponent's creature (it soaks the damage meant for us), reads Heart of Light as an either-way Aura, times a manland's granted ability (Spawning Pool) with its animation, and reads own-spell bans (Steel Golem) as a drawback and March of the Machines as a board-wide type rewrite

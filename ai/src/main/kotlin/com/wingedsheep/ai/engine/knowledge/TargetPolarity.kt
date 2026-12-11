@@ -56,6 +56,7 @@ import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
 import com.wingedsheep.sdk.scripting.GrantStaticAbility
 import com.wingedsheep.sdk.scripting.PreventActivatedAbilities
 import com.wingedsheep.sdk.scripting.UntapSelfDuringOtherUntapSteps
+import com.wingedsheep.sdk.scripting.RedirectDamage
 import com.wingedsheep.sdk.scripting.RedirectZoneChange
 import com.wingedsheep.sdk.scripting.RedirectZoneChangeWith
 import com.wingedsheep.sdk.scripting.ReplacementEffect
@@ -3266,12 +3267,26 @@ object TargetPolarityAnalyzer {
         filter.scope == Scope.AttachedTo ||
             (filter.scope == Scope.Battlefield && StatePredicate.IsAttachedToBySource in filter.baseFilter.statePredicates)
 
-    /** "Prevent all combat damage that would be dealt to enchanted creature", any source. */
-    private fun hostCombatDamageProtection(replacement: ReplacementEffect): Boolean {
+    /**
+     * "Prevent all combat damage that would be dealt to enchanted creature" (Gaseous Form), or all
+     * damage of any kind (Heart of Light), from any source.
+     */
+    private fun hostDamageProtection(replacement: ReplacementEffect): Boolean {
         if (replacement !is PreventDamage || replacement.amount != null || replacement.half || replacement.allBut != null) return false
         val event = replacement.appliesTo as? EventPattern.DamageEvent ?: return false
         return event.recipient == Recipient.EnchantedCreature && event.source == GameObjectFilter.Any &&
-            event.damageType == DamageType.Combat
+            (event.damageType == DamageType.Combat || event.damageType == DamageType.Any)
+    }
+
+    /**
+     * "All damage that would be dealt to you is dealt to enchanted creature instead" (Pariah): the
+     * host soaks every point aimed at the Aura's controller. On an opponent's creature that is a
+     * shield for us paid for with their creature's life, so it reads as a curse on the host.
+     */
+    internal fun hostSoaksControllersDamage(replacement: ReplacementEffect): Boolean {
+        if (replacement !is RedirectDamage || replacement.condition != null || replacement.redirectTo != EffectTarget.EnchantedCreature) return false
+        val event = replacement.appliesTo as? EventPattern.DamageEvent ?: return false
+        return event.recipient == Recipient.You
     }
 
     /**
@@ -3452,12 +3467,12 @@ object TargetPolarityAnalyzer {
         // (Sandskin, Ghostly Possession) takes the host out of combat on both sides: an attacker
         // that can't hurt anyone, or a blocker that never dies. Either side can want it, so the
         // pair is FLEXIBLE and the simulation picks the host.
-        val combatInert = card.script.replacementEffects.any(::hostDamagePrevention) &&
-            card.script.replacementEffects.any(::hostCombatDamageProtection)
+        val damageInert = card.script.replacementEffects.any(::hostDamagePrevention) &&
+            card.script.replacementEffects.any(::hostDamageProtection)
         for (replacement in card.script.replacementEffects) {
             when {
                 replacement.affectsOnlyTheAuraItself() -> Unit
-                combatInert && (hostCombatDamageProtection(replacement) || hostDamagePrevention(replacement)) ->
+                damageInert && (hostDamageProtection(replacement) || hostDamagePrevention(replacement)) ->
                     readings += TargetPolarity.FLEXIBLE
                 // "Nontoken creatures you control enter as a copy of enchanted creature" (Infinite
                 // Reflection): the host is only the copy source — untouched, and worth copying
@@ -3474,6 +3489,9 @@ object TargetPolarityAnalyzer {
                 // "If a card would be put into enchanted player's graveyard from anywhere, instead …"
                 // (Wheel of Sun and Moon): the host loses its graveyard — hate aimed at an opponent.
                 hostGraveyardDenial(replacement) -> readings += TargetPolarity.HARMFUL
+                // "All damage that would be dealt to you is dealt to enchanted creature instead"
+                // (Pariah): the host takes the hits meant for us — best on an opponent's creature.
+                hostSoaksControllersDamage(replacement) -> readings += TargetPolarity.HARMFUL
                 else -> readings += TargetPolarity.UNKNOWN
             }
         }

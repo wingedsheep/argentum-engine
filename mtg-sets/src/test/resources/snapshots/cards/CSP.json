@@ -400,6 +400,34 @@
     ]
 }
 
+// Luminesce
+{
+    "name": "Luminesce",
+    "manaCost": "{W}",
+    "typeLine": "Instant",
+    "oracleText": "Prevent all damage that black sources and red sources would deal this turn.",
+    "script": {
+        "spellEffect": {
+            "type": "PreventDamageShield",
+            "direction": "FromTarget",
+            "sourceFilter": {
+                "type": "PreventFromMatching",
+                "filter": "black|red"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "14",
+        "rarity": "UNCOMMON",
+        "artist": "Daren Bader",
+        "flavorText": "\"The White Shield is not the burnished metal you lash to your forearm but the conviction that burns in your chest.\"\n—Lucilde Fiksdotter, leader of the Order of the White Shield",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/8/38e8fe10-a4b7-4504-849f-a5c8379e587d.jpg?1783943368"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Mishra's Bauble
 {
     "name": "Mishra's Bauble",

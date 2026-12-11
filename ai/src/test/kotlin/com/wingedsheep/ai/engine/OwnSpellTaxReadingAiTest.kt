@@ -1,5 +1,6 @@
 package com.wingedsheep.ai.engine
 
+import com.wingedsheep.ai.audit.AiCardRating
 import com.wingedsheep.ai.engine.knowledge.CardIntent
 import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.IntentTag
@@ -18,6 +19,7 @@ import io.kotest.matchers.shouldBe
  * Unread, each was "abilities not recognised" and the draft heuristic priced the Scarecrow as a
  * vanilla 4/4 for four. It is the price of the body, so it reads as OWN_SPELL_TAX — never the
  * opponent-facing SPELL_TAX nor a COST_REDUCER, either of which would count the tax as a plus.
+ * Steel Golem's "you can't cast creature spells" forbids rather than taxes, and reads the same.
  */
 class OwnSpellTaxReadingAiTest : ScenarioTestBase() {
 
@@ -35,6 +37,18 @@ class OwnSpellTaxReadingAiTest : ScenarioTestBase() {
             }
             withClue("Thalia, the Survivor taxes the opponent") {
                 tags("Thalia, the Survivor") shouldNotContain IntentTag.OWN_SPELL_TAX
+            }
+        }
+
+        test("a ban on its controller's own spells is the same drawback, never an opponent-facing cast ban") {
+            val golem = registered("Steel Golem")
+            val intent = CardIntentAnalyzer.analyze(golem)
+            intent.tags shouldContain IntentTag.OWN_SPELL_TAX
+            intent.tags shouldNotContain IntentTag.CAST_BAN
+            intent.affectsOpponent shouldBe false
+            AiCardRating.of(golem, listOf("WTH")).intent.unrecognised shouldBe false
+            withClue("Steel Golem's draft terms: ${LimitedCardRater.explain(golem).heuristic}") {
+                LimitedCardRater.explain(golem).heuristic.filter { it.part.startsWith("Static") }.sumOf { it.value } shouldBeLessThan 0.0
             }
         }
 

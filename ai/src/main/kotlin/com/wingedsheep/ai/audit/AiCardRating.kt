@@ -397,7 +397,7 @@ object AiCardRating {
         IntentTag.BORROWED_ABILITIES to "Borrows activated abilities from other cards",
         IntentTag.RECOLOR to "Rewrites colors or card types across the board",
         IntentTag.SPELL_TAX to "Taxes opponents' spells",
-        IntentTag.OWN_SPELL_TAX to "Taxes its controller's own spells",
+        IntentTag.OWN_SPELL_TAX to "Taxes or restricts its controller's own spells",
         IntentTag.COMBAT_RESTRICTION to "Combat restriction",
         IntentTag.EXTRA_BLOCKING to "Blocks more attackers",
     )

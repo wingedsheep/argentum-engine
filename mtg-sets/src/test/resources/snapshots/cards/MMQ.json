@@ -1468,6 +1468,46 @@
     ]
 }
 
+// Cho-Manno, Revolutionary
+{
+    "name": "Cho-Manno, Revolutionary",
+    "manaCost": "{2}{W}{W}",
+    "typeLine": "Legendary Creature — Human Rebel",
+    "oracleText": "Prevent all damage that would be dealt to Cho-Manno.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "PreventDamage",
+                "appliesTo": {
+                    "type": "DamageEvent",
+                    "recipient": {
+                        "type": "RecipientObject",
+                        "filter": {
+                            "statePredicates": [
+                                "IsSource"
+                            ]
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "11",
+        "rarity": "RARE",
+        "artist": "Greg Hildebrandt & Tim Hildebrandt",
+        "flavorText": "\"Mercadia's masks can no longer hide the truth. Our day has come at last.\"\n—Cho-Manno",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/d/3dc51393-de63-4ce3-ab02-c695e4448018.jpg?1783945983"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Cinder Elemental
 {
     "name": "Cinder Elemental",

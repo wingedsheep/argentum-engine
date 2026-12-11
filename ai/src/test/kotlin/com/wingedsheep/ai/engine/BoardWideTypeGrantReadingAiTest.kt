@@ -17,8 +17,9 @@ import io.kotest.matchers.shouldBe
  * board-wide recolor already earns. Unread, Enchanted Evening was "abilities not recognised" and
  * an unreadable permanent.
  *
- * A type grant on the source (Invasion of Zendikar's land back face) and an animation
- * (March of the Machines' CREATURE grant) keep their own readings.
+ * March of the Machines' "each noncreature artifact is an artifact creature" is the same rewrite
+ * for the creature type, and was "abilities not recognised" until it read as one. A type grant on
+ * the source (Invasion of Zendikar's land back face) keeps its own reading.
  */
 class BoardWideTypeGrantReadingAiTest : ScenarioTestBase() {
 
@@ -31,8 +32,9 @@ class BoardWideTypeGrantReadingAiTest : ScenarioTestBase() {
             }
         }
 
-        test("an animation is not a type rewrite") {
-            CardIntentAnalyzer.analyze(card("March of the Machines")).tags shouldNotContain IntentTag.RECOLOR
+        test("a board-wide creature grant is a type rewrite, and March of the Machines is understood") {
+            CardIntentAnalyzer.analyze(card("March of the Machines")).tags shouldContain IntentTag.RECOLOR
+            AiCardRating.of(card("March of the Machines"), listOf("MRD")).intent.unrecognised shouldBe false
         }
 
         test("a land grant is not a type rewrite") {

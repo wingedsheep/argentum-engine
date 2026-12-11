@@ -38,6 +38,58 @@
     ]
 }
 
+// Heart of Light
+{
+    "name": "Heart of Light",
+    "manaCost": "{2}{W}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature (Target a creature as you cast this. This card enters attached to that creature.)\nPrevent all damage that would be dealt to and dealt by enchanted creature.",
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "PreventDamage",
+                "appliesTo": {
+                    "type": "DamageEvent",
+                    "recipient": {
+                        "type": "RecipientObject",
+                        "filter": {
+                            "statePredicates": [
+                                "IsAttachedToBySource"
+                            ]
+                        }
+                    }
+                }
+            },
+            {
+                "type": "PreventDamage",
+                "appliesTo": {
+                    "type": "DamageEvent",
+                    "source": {
+                        "statePredicates": [
+                            "IsAttachedToBySource"
+                        ]
+                    }
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "6",
+        "artist": "Luca Zontini",
+        "flavorText": "\"There is a shining in the mortal heart that even the kami cannot reach.\"\n—Sensei Golden-Tail",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/8/d8566f5e-0ec5-4c9b-8b5b-4e580b20522a.jpg?1783944215"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Higure, the Still Wind
 {
     "name": "Higure, the Still Wind",
