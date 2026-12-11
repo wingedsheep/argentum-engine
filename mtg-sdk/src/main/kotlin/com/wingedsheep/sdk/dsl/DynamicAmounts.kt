@@ -1,6 +1,7 @@
 package com.wingedsheep.sdk.dsl
 
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.ManaType
 import com.wingedsheep.sdk.scripting.costs.CardMeasure
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
@@ -170,10 +171,10 @@ object DynamicAmounts {
 
     /** The amount of unspent mana in [player]'s pool — only mana of [color] when one is given. */
     fun unspentMana(player: Player, color: Color? = null): DynamicAmount =
-        DynamicAmount.UnspentMana(player, color?.let { com.wingedsheep.sdk.core.ManaType.of(it) })
+        DynamicAmount.UnspentMana(player, color?.let { ManaType.of(it) })
 
-    /** The amount of unspent mana of [type] in [player]'s pool — [com.wingedsheep.sdk.core.ManaType.COLORLESS] included. */
-    fun unspentMana(player: Player, type: com.wingedsheep.sdk.core.ManaType): DynamicAmount =
+    /** The amount of unspent mana of [type] in [player]'s pool — [ManaType.COLORLESS] included. */
+    fun unspentMana(player: Player, type: ManaType): DynamicAmount =
         DynamicAmount.UnspentMana(player, type)
 
     /** The greatest number of creatures [player] controls that share a creature type. */
