@@ -59,14 +59,21 @@ val jsLibrary = tasks.named<KotlinJsIrLink>("compileProductionLibraryKotlinJs") 
     // itself, so a plain compile — what `test` and `just search-js` run — skips all of that.
     setFinalizedBy(emptyList<Any>())
 }
+// Since Kotlin 2.5 the link writes only the .mjs; the .d.mts comes from this separate task, which
+// the plugin likewise finalizes with an npm-backed TypeScript validation we skip for the same reason.
+val jsTypeScriptDefinitions = tasks.named("jsProductionLibraryGenerateTypeScriptDefinitions") {
+    setFinalizedBy(emptyList<Any>())
+}
 // Read without the task wiring a Provider would carry, which would bring the sync task back.
 val jsLibraryDir = provider { jsLibrary.get().destinationDirectory.get().asFile }
+val jsTypeScriptDefinitionsDir = provider { jsTypeScriptDefinitions.get().outputs.files.singleFile }
 
 val syncWebClientSearch = tasks.register<Sync>("syncWebClientSearch") {
     group = "build"
     description = "Copies the compiled JS search module into web-client/src/generated/mtg-search."
-    dependsOn(jsLibrary)
-    from(jsLibraryDir) { include("*.mjs", "*.d.mts") }
+    dependsOn(jsLibrary, jsTypeScriptDefinitions)
+    from(jsLibraryDir) { include("*.mjs") }
+    from(jsTypeScriptDefinitionsDir) { include("*.d.mts") }
     into(webClientSearchDir)
     preserve { include("README.md") }
 }
@@ -74,9 +81,10 @@ val syncWebClientSearch = tasks.register<Sync>("syncWebClientSearch") {
 val verifyWebClientSearch = tasks.register("verifyWebClientSearch") {
     group = "verification"
     description = "Fails when web-client/src/generated/mtg-search is stale. Fix: just search-js."
-    dependsOn(jsLibrary)
+    dependsOn(jsLibrary, jsTypeScriptDefinitions)
     mustRunAfter(syncWebClientSearch) // `just search-js test` checks the fresh copy
     val built = jsLibraryDir
+    val builtDefinitions = jsTypeScriptDefinitionsDir
     val checkedIn = webClientSearchDir.asFile
     inputs.dir(checkedIn)
     doLast {
@@ -88,7 +96,8 @@ val verifyWebClientSearch = tasks.register("verifyWebClientSearch") {
             if (!line.startsWith("initMetadataFor")) line
             else line.replace(bracketList) { m -> m.groupValues[1].split(", ").sorted().joinToString(", ", "[", "]") }
         }
-        val stale = built.get().listFiles { f -> f.name.endsWith(".mjs") || f.name.endsWith(".d.mts") }!!
+        val stale = (built.get().listFiles { f -> f.name.endsWith(".mjs") }!! +
+            builtDefinitions.get().listFiles { f -> f.name.endsWith(".d.mts") }!!)
             .filter { file ->
                 val copy = checkedIn.resolve(file.name)
                 !copy.exists() || canonical(copy.readText()) != canonical(file.readText())
