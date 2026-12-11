@@ -1118,6 +1118,66 @@
     ]
 }
 
+// Declaration of Naught
+{
+    "name": "Declaration of Naught",
+    "manaCost": "{U}{U}",
+    "typeLine": "Enchantment",
+    "oracleText": "As this enchantment enters, choose a card name.\n{U}: Counter target spell with the chosen name.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Declaration of Naught:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{U}"
+                    }
+                },
+                "effect": "Counter",
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "NameEqualsChosenComponent"
+                                ]
+                            },
+                            "zone": "Stack"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithChoice",
+                "choiceType": "CARD_NAME",
+                "cardNamePool": "ANY"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "29",
+        "rarity": "RARE",
+        "artist": "Rob Alexander",
+        "flavorText": "Every story, even a faerie tale, comes to an end.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/e/2e67d62f-9629-463b-a445-4181f6fafd0f.jpg?1783942800",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "You can name either half of a split card, but not both. If a player casts the half with the chosen name, it can be targeted by the second ability. In addition, if a player casts a fused split spell with the chosen name, it can be targeted by the second ability."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Dewdrop Spy
 {
     "name": "Dewdrop Spy",

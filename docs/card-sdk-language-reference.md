@@ -7921,6 +7921,10 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
   Lands with the chosen name …"). Also answered from last-known information: an activated-ability trigger's
   `sourceFilter` matches a source its own cost sacrificed by its frozen name (Kai Winn, Faithless Leader —
   `Triggers.anOpponent.activatesAbility(of = GameObjectFilter.Any.namedFromChosenComponent(), includeManaAbilities = true)`).
+  Works on spell targets too: the ability's source is passed when stack targets are offered and re-checked, so
+  `target(TargetFilter.SpellOnStack.namedFromChosenComponent())` is "target spell with the chosen name" (Declaration
+  of Naught). A face-down permanent or a spell cast face down has no name and never matches (likewise `.named` /
+  `.namedFromVariable`).
 - `.ofChosenCardTypeComponent(slot = ChoiceSlot.CARD_TYPE)` — `CardPredicate.CardTypeEqualsChosenComponent`:
   the card-type analogue of `.namedFromChosenComponent`. Matches cards whose **card type** equals the type
   **durably chosen by the source permanent** (read from its `CastChoicesComponent` under `slot`). Same

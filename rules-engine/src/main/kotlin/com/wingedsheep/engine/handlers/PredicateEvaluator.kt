@@ -19,6 +19,7 @@ import com.wingedsheep.engine.handlers.predicates.hasDealtDamage
 import com.wingedsheep.engine.handlers.predicates.receivedCounterThisTurn
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.mechanics.layers.ProjectedValues
+import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
@@ -861,6 +862,15 @@ class PredicateEvaluator(
     }
 
     /**
+     * A face-down permanent or a spell cast face down has no name (CR 708.2a), so no name
+     * predicate matches it.
+     */
+    private fun isNameless(container: ComponentContainer, projectedValues: ProjectedValues?): Boolean =
+        projectedValues?.isFaceDown == true ||
+            container.has<FaceDownComponent>() ||
+            container.get<SpellOnStackComponent>()?.castFaceDown == true
+
+    /**
      * Evaluate a CardPredicate against an entity using projected state.
      */
     fun matchesCardPredicate(
@@ -1064,7 +1074,7 @@ class PredicateEvaluator(
             // batch combat-damage detector, which relies on this evaluator alone to keep a
             // face-down creature out of a name-filtered trigger.
             is CardPredicate.NameEquals ->
-                projectedValues?.isFaceDown != true && card.name == predicate.name
+                !isNameless(container, projectedValues) && card.name == predicate.name
 
             // CR 709 + Central Elevator ruling: a Room card may be found only if none of its
             // door names matches an *unlocked* door name of a Room the searcher controls. A Room
@@ -1588,7 +1598,7 @@ class PredicateEvaluator(
             is CardPredicate.NameEqualsChosen -> {
                 val chosenName = context?.chosenValues?.get(predicate.variableName) ?: return false
                 // Nameless while face down (CR 708.2a) — see [CardPredicate.NameEquals] above.
-                projectedValues?.isFaceDown != true && card.name.equals(chosenName, ignoreCase = true)
+                !isNameless(container, projectedValues) && card.name.equals(chosenName, ignoreCase = true)
             }
 
             // Source-component name reference: the name durably chosen by the source permanent as it
@@ -1597,7 +1607,9 @@ class PredicateEvaluator(
             // context supplies the granting permanent as the source.
             is CardPredicate.NameEqualsChosenComponent -> {
                 val chosenName = context?.let { chosenComponentText(state, it, predicate.slot) } ?: return false
-                card.name.equals(chosenName, ignoreCase = true)
+                // Nameless while face down, on the battlefield or as a face-down spell (CR 708.2a) —
+                // a morph cast face down is no "spell with the chosen name" (Declaration of Naught).
+                !isNameless(container, projectedValues) && card.name.equals(chosenName, ignoreCase = true)
             }
 
             // Pipeline-variable card-type reference (Alrund): the type chosen earlier in this resolution.
