@@ -1224,6 +1224,62 @@
     ]
 }
 
+// Mortal Combat
+{
+    "name": "Mortal Combat",
+    "manaCost": "{2}{B}{B}",
+    "typeLine": "Enchantment",
+    "oracleText": "At the beginning of your upkeep, if twenty or more creature cards are in your graveyard, you win the game.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Mortal Combat:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": "WinGame",
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "Count",
+                        "player": "You",
+                        "zone": "Graveyard",
+                        "filter": "creature"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 20
+                    }
+                },
+                "descriptionOverride": "At the beginning of your upkeep, if twenty or more creature cards are in your graveyard, you win the game."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "71",
+        "rarity": "RARE",
+        "artist": "Mike Ploog",
+        "flavorText": "The crowd roared, the fighters bled, and the dead piled high in the pits. Only the Cabal could win.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/1/21146226-ff05-40d5-bc4e-42f2263104b1.jpg?1783945154",
+        "rulings": [
+            {
+                "date": "2007-07-15",
+                "text": "If you don't have twenty or more creature cards in your graveyard by the time your upkeep starts, the ability won't trigger that turn."
+            },
+            {
+                "date": "2007-07-15",
+                "text": "Mortal Combat's ability has an \"intervening 'if' clause,\" so the condition is checked again when the triggered ability resolves. If you don't still have twenty creature cards in your graveyard, the ability does nothing."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Mortiphobia
 {
     "name": "Mortiphobia",

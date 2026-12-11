@@ -50,6 +50,9 @@ object LibraryPatterns {
     /** The cards the most recent [mill] put into the graveyard, as a typed handle. */
     val milled: CollectionSlot = CollectionSlot("milled")
 
+    /** The cards the most recent [exileTop] exiled, as a typed handle. */
+    val exiledTop: CollectionSlot = CollectionSlot("exiled_top")
+
     fun lookAtTopAndKeep(
         count: Int,
         keepCount: Int,
@@ -1041,10 +1044,10 @@ object LibraryPatterns {
             listOf(
                 GatherCardsEffect(
                     source = CardSource.TopOfLibrary(count, player),
-                    storeAs = "exiled_top"
+                    storeAs = exiledTop.key
                 ),
                 MoveCollectionEffect(
-                    from = "exiled_top",
+                    from = exiledTop.key,
                     destination = CardDestination.ToZone(Zone.EXILE, player)
                 )
             )

@@ -348,6 +348,73 @@
     ]
 }
 
+// Aura Graft
+{
+    "name": "Aura Graft",
+    "manaCost": "{1}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Gain control of target Aura that's attached to a permanent. Attach it to another permanent it can enchant.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GainControl",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "AttachToChosenHost",
+                    "attachment": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "hostFilter": {
+                        "cardPredicates": [
+                            "IsPermanent"
+                        ]
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsEnchantment",
+                            {
+                                "type": "HasSubtype",
+                                "subtype": "Aura"
+                            }
+                        ],
+                        "statePredicates": [
+                            {
+                                "type": "IsAttachedTo",
+                                "filter": "permanent"
+                            }
+                        ]
+                    }
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "62",
+        "rarity": "UNCOMMON",
+        "artist": "Ray Lago",
+        "flavorText": "\"It's not really stealing. It's more like extended borrowing.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/7/c7553877-7df2-42f7-98a3-1a07f66a4905.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Auramancer
 {
     "name": "Auramancer",
@@ -654,6 +721,72 @@
         "artist": "Kev Walker",
         "flavorText": "In a world still pained from burns, some are born already scarred.",
         "imageUri": "https://cards.scryfall.io/normal/front/5/7/57f5d024-f137-4ea8-be02-7de46dee95fd.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Aven Windreader
+{
+    "name": "Aven Windreader",
+    "manaCost": "{3}{U}{U}",
+    "typeLine": "Creature — Bird Soldier Wizard",
+    "oracleText": "Flying\n{1}{U}: Target player reveals the top card of their library.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Aven Windreader:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}{U}"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "player": "TargetPlayer"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "RevealCollection",
+                            "from": "gathered0"
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{1}{U}: Target player reveals the top card of their library."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "65",
+        "artist": "Greg Hildebrandt",
+        "flavorText": "The tiniest ripple tells a story ten fathoms deep.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/f/9fd2f2cb-a0f1-4844-a692-bcaf1899d41c.jpg?1783945266"
     },
     "colorIdentityOverride": [
         "BLUE"
@@ -6716,6 +6849,51 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Time Stretch
+{
+    "name": "Time Stretch",
+    "manaCost": "{8}{U}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "Target player takes two extra turns after this one.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "TakeExtraTurn",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "TakeExtraTurn",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "108",
+        "rarity": "RARE",
+        "artist": "Paolo Parente",
+        "flavorText": "There's lots of time like the present.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/4/d4c3d626-880c-422a-ac09-a79a52847477.jpg?1783945253"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 

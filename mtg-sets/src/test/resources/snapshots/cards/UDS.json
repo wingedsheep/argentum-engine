@@ -2355,6 +2355,52 @@
     ]
 }
 
+// Thieving Magpie
+{
+    "name": "Thieving Magpie",
+    "manaCost": "{2}{U}{U}",
+    "typeLine": "Creature — Bird",
+    "oracleText": "Flying\nWhenever this creature deals damage to an opponent, draw a card.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Thieving Magpie:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "EachOpponent"
+                    }
+                },
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "49",
+        "rarity": "UNCOMMON",
+        "artist": "Una Fricker",
+        "flavorText": "Rayne once made several unkind comparisons between the bird's naked opportunism and Urza's.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/b/2b6b23b9-4569-40ff-988f-ad1d5d3fe573.jpg?1783946076"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Thran Dynamo
 {
     "name": "Thran Dynamo",
