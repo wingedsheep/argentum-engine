@@ -1,0 +1,248 @@
+{
+  "Afflict": [
+    "removal",
+    "creature-removal"
+  ],
+  "Assassinate": [
+    "removal",
+    "creature-removal"
+  ],
+  "Aura of Silence": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Aven Cloudchaser": [
+    "removal",
+    "enchantment-removal"
+  ],
+  "Ballista Squad": [
+    "removal",
+    "creature-removal"
+  ],
+  "Beacon of Destruction": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Blaze": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Bloodfire Colossus": [
+    "removal",
+    "creature-removal"
+  ],
+  "Bogardan Firefiend": [
+    "removal",
+    "creature-removal"
+  ],
+  "Boomerang": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Cone of Flame": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Consume Spirit": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Creeping Mold": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Cruel Edict": [
+    "removal",
+    "creature-removal"
+  ],
+  "Deathmark": [
+    "removal",
+    "creature-removal"
+  ],
+  "Dehydration": [
+    "removal",
+    "creature-removal"
+  ],
+  "Demolish": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Demystify": [
+    "removal",
+    "enchantment-removal"
+  ],
+  "Essence Drain": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Evacuation": [
+    "removal",
+    "creature-removal"
+  ],
+  "Femeref Archers": [
+    "removal",
+    "creature-removal"
+  ],
+  "Festering Goblin": [
+    "removal",
+    "creature-removal"
+  ],
+  "Grave Pact": [
+    "removal",
+    "creature-removal"
+  ],
+  "Guerrilla Tactics": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Hurricane": [
+    "removal",
+    "creature-removal"
+  ],
+  "Icy Manipulator": [
+    "removal",
+    "creature-removal"
+  ],
+  "Incinerate": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Kamahl, Pit Fighter": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Knight of Dusk": [
+    "removal",
+    "creature-removal"
+  ],
+  "Legacy Weapon": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Mogg Fanatic": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Naturalize": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Nekrataal": [
+    "removal",
+    "creature-removal"
+  ],
+  "Orcish Artillery": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Pacifism": [
+    "removal",
+    "creature-removal"
+  ],
+  "Persuasion": [
+    "removal",
+    "creature-removal"
+  ],
+  "Plague Wind": [
+    "removal",
+    "creature-removal"
+  ],
+  "Prodigal Pyromancer": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Pyroclasm": [
+    "removal",
+    "creature-removal"
+  ],
+  "Rod of Ruin": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Royal Assassin": [
+    "removal",
+    "creature-removal"
+  ],
+  "Seismic Assault": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Shatterstorm": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Shivan Hellkite": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Shock": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Siege-Gang Commander": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Smash": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Soulblast": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Spitting Earth": [
+    "removal",
+    "creature-removal"
+  ],
+  "Tempest of Light": [
+    "removal",
+    "enchantment-removal"
+  ],
+  "Terror": [
+    "removal",
+    "creature-removal"
+  ],
+  "Threaten": [
+    "removal",
+    "creature-removal"
+  ],
+  "Unsummon": [
+    "removal",
+    "creature-removal"
+  ],
+  "Viridian Shaman": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Wrath of God": [
+    "removal",
+    "creature-removal"
+  ]
+}

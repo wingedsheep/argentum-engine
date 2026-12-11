@@ -822,6 +822,8 @@ object LimitedCardRater {
                 null -> when {
                 // "Exile target creature you control" into a linked pile: a stash, worth a blink.
                 CardIntentAnalyzer.isOwnStash(effect, targets) -> 0.3
+                // "Return target permanent you control to its owner's hand": a save, not a bounce of theirs.
+                CardIntentAnalyzer.bouncesOurOwnPermanent(effect, targets) -> 0.3
                 effect.byDestruction -> DESTROY_SCORE     // destroy
                 effect.destination == Zone.EXILE -> 1.6    // exile (better than destroy)
                 effect.destination == Zone.HAND -> 0.8     // bounce

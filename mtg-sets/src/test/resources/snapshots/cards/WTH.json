@@ -156,6 +156,57 @@
     ]
 }
 
+// Bogardan Firefiend
+{
+    "name": "Bogardan Firefiend",
+    "manaCost": "{2}{R}",
+    "typeLine": "Creature — Elemental Spirit",
+    "oracleText": "When this creature dies, it deals 2 damage to target creature.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Bogardan Firefiend:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "91",
+        "artist": "Terese Nielsen",
+        "flavorText": "\"The next one who tells me to relax and curl up by a fire is dead.\"\n—Mirri of the *Weatherlight*",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/0/80ff9650-d25f-4c6b-b96e-794b50af3f14.jpg?1783946729"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Buried Alive
 {
     "name": "Buried Alive",
@@ -595,6 +646,52 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Fog Elemental
+{
+    "name": "Fog Elemental",
+    "manaCost": "{2}{U}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "Flying\nWhen this creature attacks or blocks, sacrifice it at end of combat.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Fog Elemental:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "CreateDelayedTrigger",
+                    "step": "END_COMBAT",
+                    "effect": "SacrificeSelf"
+                }
+            },
+            {
+                "id": "Fog Elemental:2",
+                "trigger": "BlockEvent",
+                "effect": {
+                    "type": "CreateDelayedTrigger",
+                    "step": "END_COMBAT",
+                    "effect": "SacrificeSelf"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "40",
+        "artist": "Jon J Muth",
+        "flavorText": "\"I've seen fog so thick you could cut it, but none that could cut me.\"\n—Tahngarth of the *Weatherlight*",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/8/28b454d0-7dc7-419f-aefa-f20f37444658.jpg?1783946742"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 

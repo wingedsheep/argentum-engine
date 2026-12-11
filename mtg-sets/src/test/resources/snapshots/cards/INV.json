@@ -12335,54 +12335,6 @@
     ]
 }
 
-// Shimmering Wings
-{
-    "name": "Shimmering Wings",
-    "manaCost": "{U}",
-    "typeLine": "Enchantment — Aura",
-    "oracleText": "Enchant creature\nEnchanted creature has flying.\n{U}: Return this Aura to its owner's hand.",
-    "script": {
-        "activatedAbilities": [
-            {
-                "id": "Shimmering Wings:1",
-                "cost": {
-                    "type": "CostAtomWrapper",
-                    "atom": {
-                        "type": "AtomMana",
-                        "cost": "{U}"
-                    }
-                },
-                "effect": {
-                    "type": "MoveToZone",
-                    "target": "Self",
-                    "destination": "Hand"
-                },
-                "descriptionOverride": "{U}: Return this Aura to its owner's hand."
-            }
-        ],
-        "staticAbilities": [
-            {
-                "type": "GrantKeyword",
-                "keyword": "FLYING"
-            }
-        ],
-        "auraTarget": {
-            "type": "TargetObject",
-            "filter": {
-                "baseFilter": "creature"
-            }
-        }
-    },
-    "metadata": {
-        "collectorNumber": "72",
-        "artist": "Carl Critchlow",
-        "imageUri": "https://cards.scryfall.io/normal/front/9/6/9615a6c2-1732-4a04-9be1-cc0a8d39de3f.jpg?1562925242"
-    },
-    "colorIdentityOverride": [
-        "BLUE"
-    ]
-}
-
 // Shivan Emissary
 {
     "name": "Shivan Emissary",

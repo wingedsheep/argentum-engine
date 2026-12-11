@@ -41,6 +41,19 @@ class CardIntentAnalyzerTest : ScenarioTestBase() {
     )
 
     init {
+        test("bouncing a permanent of our own is a save, not removal") {
+            listOf("Vedalken Mastermind", "Tolarian Sentinel").forEach { name ->
+                withClue(name) {
+                    val intent = intentOf(name)
+                    intent.tags shouldNotContain IntentTag.REMOVAL
+                    intent.tags shouldContain IntentTag.PROTECTION
+                }
+            }
+            withClue("a bounce of anyone's creature is still removal") {
+                intentOf("Unsummon").tags shouldContain IntentTag.REMOVAL
+            }
+        }
+
         test("a control Aura steals its host, and moving it steals the new one") {
             listOf("Control Magic", "Illusory Gains").forEach { name ->
                 withClue(name) { intentOf(name).tags shouldContain IntentTag.REMOVAL }

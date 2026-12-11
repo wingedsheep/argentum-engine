@@ -1374,6 +1374,79 @@
     "colorIdentityOverride": []
 }
 
+// Stampeding Wildebeests
+{
+    "name": "Stampeding Wildebeests",
+    "manaCost": "{2}{G}{G}",
+    "typeLine": "Creature — Antelope Beast",
+    "oracleText": "Trample\nAt the beginning of your upkeep, return a green creature you control to its owner's hand.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 4
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Stampeding Wildebeests:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "filter": "creature green",
+                                "player": "You"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected1",
+                            "prompt": "Return a green creature you control to its owner's hand",
+                            "useTargetingUI": true
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "121",
+        "rarity": "UNCOMMON",
+        "artist": "Randy Gallegos",
+        "flavorText": "Prayers for rain are answered with the thunder of hooves.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/d/ddb5f524-fad6-4a63-b20f-3348a844fefa.jpg?1783946980"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Summer Bloom
 {
     "name": "Summer Bloom",

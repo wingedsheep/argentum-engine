@@ -299,6 +299,49 @@
     ]
 }
 
+// Elvish Berserker
+{
+    "name": "Elvish Berserker",
+    "manaCost": "{G}",
+    "typeLine": "Creature — Elf Berserker",
+    "oracleText": "Whenever this creature becomes blocked, it gets +1/+1 until end of turn for each creature blocking it.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Elvish Berserker:1",
+                "trigger": "BecomesBlockedEvent",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "EntityProperty",
+                        "entity": "TriggeringEntity",
+                        "numericProperty": "BlockerCount"
+                    },
+                    "toughnessModifier": {
+                        "type": "EntityProperty",
+                        "entity": "TriggeringEntity",
+                        "numericProperty": "BlockerCount"
+                    },
+                    "target": "TriggeringEntity"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "110",
+        "artist": "Paolo Parente",
+        "flavorText": "Their fury scatters enemies like a pile of dry leaves.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/f/dfa69a8e-1b75-4d93-918d-d772cec69e99.jpg?1783946506"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Maniacal Rage
 {
     "name": "Maniacal Rage",
@@ -755,6 +798,55 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Seismic Assault
+{
+    "name": "Seismic Assault",
+    "manaCost": "{R}{R}{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "Discard a land card: This enchantment deals 2 damage to any target.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Seismic Assault:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomDiscard",
+                        "filter": "land"
+                    }
+                },
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "AnyTarget",
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "101",
+        "rarity": "RARE",
+        "artist": "Dermot Power",
+        "flavorText": "The flowstone seemed for a moment to assume Greven's rage—it lunged like a wild beast at the *Weatherlight*.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/c/cc494af5-4da4-43f5-a193-426ef84d80a7.jpg?1783946508"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 

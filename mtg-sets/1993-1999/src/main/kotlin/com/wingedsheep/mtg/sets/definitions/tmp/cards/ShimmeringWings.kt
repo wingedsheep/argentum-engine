@@ -1,4 +1,4 @@
-package com.wingedsheep.mtg.sets.definitions.inv.cards
+package com.wingedsheep.mtg.sets.definitions.tmp.cards
 
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
@@ -12,7 +12,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 
 /**
- * Shimmering Wings
+ * Shimmering Wings — Tempest #87
  * {U}
  * Enchantment — Aura
  * Enchant creature
@@ -41,8 +41,9 @@ val ShimmeringWings = card("Shimmering Wings") {
 
     metadata {
         rarity = Rarity.COMMON
-        collectorNumber = "72"
-        artist = "Carl Critchlow"
-        imageUri = "https://cards.scryfall.io/normal/front/9/6/9615a6c2-1732-4a04-9be1-cc0a8d39de3f.jpg?1562925242"
+        collectorNumber = "87"
+        artist = "Steve Luke"
+        flavorText = "The brighter the wings, the deeper the impact crater."
+        imageUri = "https://cards.scryfall.io/normal/front/a/6/a6a8dc46-04c7-479a-90c1-b55e6c67e0e3.jpg?1783946651"
     }
 }
