@@ -1,0 +1,1 @@
+- #TBD Reads rules rewritten for every player alike (Furnace of Rath, Root Maze, Upwelling) as a symmetric build-around instead of a blank permanent, opponents-only enter-tapped lands (Kismet) as mana denial, and "creature spells can't be countered" (Gaea's Herald) as protection for its spells

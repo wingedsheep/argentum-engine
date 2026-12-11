@@ -1155,6 +1155,9 @@ object LimitedCardRater {
         // Recoloring every card and spell: it switches color checks on or off, which in a Limited
         // deck almost never matters on its own — about what information is worth.
         IntentTag.RECOLOR to 0.05,
+        // A rule over every player alike (Furnace of Rath, Root Maze, Upwelling) helps whichever side
+        // the deck is built to exploit it and costs a card either way: a build-around, priced like a hoser.
+        IntentTag.SYMMETRIC_RULE to 0.1,
         IntentTag.CARD_SELECTION to 0.15,
         IntentTag.LIFEGAIN to 0.1,
     )

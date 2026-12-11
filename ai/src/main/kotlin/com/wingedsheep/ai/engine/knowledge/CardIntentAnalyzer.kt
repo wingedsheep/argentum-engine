@@ -32,6 +32,7 @@ import com.wingedsheep.sdk.scripting.ReduceActivatedAbilityCost
 import com.wingedsheep.sdk.scripting.RedirectZoneChange
 import com.wingedsheep.sdk.scripting.RedirectZoneChangeWith
 import com.wingedsheep.sdk.scripting.ReplaceLifeGainWith
+import com.wingedsheep.sdk.scripting.PermanentsEnterTapped
 import com.wingedsheep.sdk.scripting.ReplacementEffect
 import com.wingedsheep.sdk.scripting.SpellCostTarget
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
@@ -784,6 +785,10 @@ object CardIntentAnalyzer {
      */
     private fun standingReplacementTags(replacement: ReplacementEffect): Set<IntentTag> = buildSet {
         if (DamageAmplifiers.reads(replacement)) add(IntentTag.DAMAGE_AMPLIFIER)
+        // "If a source would deal damage to a permanent or player, it deals double that damage …
+        // instead" (Furnace of Rath, Dictate of the Twin Gods): every player's damage grows alike.
+        if (DamageAmplifiers.symmetric(replacement)) add(IntentTag.SYMMETRIC_RULE)
+        addAll(entryTaxTags(replacement))
         if (DamageShields.reads(replacement) || LossShields.reads(replacement)) add(IntentTag.PROTECTION)
         if (DiscardShields.reads(replacement)) add(IntentTag.DISCARD_SHIELD)
         if (PreventionLocks.reads(replacement)) add(IntentTag.PREVENTION_LOCK)
@@ -795,6 +800,25 @@ object CardIntentAnalyzer {
         if (LifeGainLocks.reads(replacement)) {
             add(IntentTag.LIFEGAIN_LOCK)
             if (replacement is ReplaceLifeGainWith) EffectWalker.leaves(replacement.replacementEffect).forEach { addAll(tagsOf(it)) }
+        }
+    }
+
+    /**
+     * A standing "… enter the battlefield tapped" over other permanents ([PermanentsEnterTapped]).
+     * Over every player's (Root Maze's "artifacts and lands enter tapped") it slows its controller
+     * as much as the opponent — [IntentTag.SYMMETRIC_RULE]. Over the opponents' lands alone (Kismet,
+     * Loxodon Gatekeeper) their mana arrives a turn late — [IntentTag.MANA_DENIAL]. One that puts
+     * permanents onto the battlefield tapped and attacking is a token rider, not a tax.
+     */
+    private fun entryTaxTags(replacement: ReplacementEffect): Set<IntentTag> {
+        if (replacement !is PermanentsEnterTapped || replacement.attackDefender != null) return emptySet()
+        val event = replacement.appliesTo as? EventPattern.ZoneChangeEvent ?: return emptySet()
+        if (event.to != Zone.BATTLEFIELD) return emptySet()
+        return when (event.filter.controllerPredicate) {
+            null -> setOf(IntentTag.SYMMETRIC_RULE)
+            ControllerPredicate.ControlledByOpponent ->
+                if (CardPredicate.IsLand in event.filter.cardPredicates) setOf(IntentTag.MANA_DENIAL) else emptySet()
+            else -> emptySet()
         }
     }
 
@@ -5689,6 +5713,15 @@ object CardIntentAnalyzer {
         // A composite static is each of its parts (a conditional one is read above, by the
         // ability it gates).
         is CompositeStaticAbility -> static.abilities.flatMapTo(HashSet()) { tagsOf(it) }
+        // "Creature spells can't be countered" (Gaea's Herald), "… you control can't be countered"
+        // (Destiny Spinner): the standing form of Autumn's Veil's shield over our spells. One aimed
+        // at the opponents' spells alone would only blank our own counterspells, and reads nothing.
+        is com.wingedsheep.sdk.scripting.GrantCantBeCountered ->
+            if (static.filter.controllerPredicate == ControllerPredicate.ControlledByOpponent) emptySet()
+            else setOf(IntentTag.PROTECTION)
+        // "Players don't lose unspent mana as steps and phases end" (Upwelling): every player
+        // banks mana across steps and turns alike — a symmetric rule, not ramp of ours.
+        com.wingedsheep.sdk.scripting.PreventManaPoolEmptying -> setOf(IntentTag.SYMMETRIC_RULE)
         else -> emptySet()
     }
 
@@ -5817,8 +5850,9 @@ object CardIntentAnalyzer {
         if (scripts.any { script -> script.activatedAbilities.any { !it.isManaAbility } }) return Speed.ACTIVATED
         if (scripts.any { it.staticAbilities.isNotEmpty() } || IntentTag.ANTHEM in tags || Keyword.EXALTED in card.keywords ||
             IntentTag.DAMAGE_AMPLIFIER in tags || IntentTag.LIFEGAIN_LOCK in tags ||
-            IntentTag.PREVENTION_LOCK in tags ||
-            scripts.any { script -> script.replacementEffects.any(DamageShields::reads) }) return Speed.STATIC
+            IntentTag.PREVENTION_LOCK in tags || IntentTag.SYMMETRIC_RULE in tags ||
+            scripts.any { script -> script.replacementEffects.any { DamageShields.reads(it) || it is PermanentsEnterTapped } }
+        ) return Speed.STATIC
         return Speed.SORCERY
     }
 

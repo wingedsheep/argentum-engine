@@ -2230,6 +2230,53 @@
     ]
 }
 
+// Furnace of Rath
+{
+    "name": "Furnace of Rath",
+    "manaCost": "{1}{R}{R}{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "If a source would deal damage to a permanent or player, it deals double that damage to that permanent or player instead.",
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "DoubleDamage",
+                "appliesTo": "DamageEvent"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "177",
+        "rarity": "RARE",
+        "artist": "John Matson",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/0/606abea6-109a-4dd5-99cf-0d5ce492d7f0.jpg?1783946630",
+        "rulings": [
+            {
+                "date": "2005-08-01",
+                "text": "If multiple effects modify how damage will be dealt, the player who would be dealt damage or the controller of the creature that would be dealt damage chooses the order to apply the effects. For example, Mending Hands says, \"Prevent the next 4 damage that would be dealt to any target this turn.\" Suppose a spell would deal 5 damage to a player who has cast Mending Hands targeting themselves. That player can either (a) prevent 4 damage first and then let Furnace of Rath double the remaining 1 damage, taking 2 damage, or (b) double the damage to 10 and then prevent 4 damage, taking 6 damage."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "If a spell or ability damages multiple things, divide up the damage before applying this effect. This means you can't normally end up with an odd amount of damage on something."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "The trample rules cause damage to be divided before it is doubled."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "If you have two of these on the battlefield, the damage is multiplied by 4."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "The multiplied damage counts in all ways as if it came from the original source. Furnace of Rath is not the source."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Fylamarid
 {
     "name": "Fylamarid",
@@ -4852,6 +4899,43 @@
     ]
 }
 
+// Root Maze
+{
+    "name": "Root Maze",
+    "manaCost": "{G}",
+    "typeLine": "Enchantment",
+    "oracleText": "Artifacts and lands enter tapped.",
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "PermanentsEnterTapped",
+                "appliesTo": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "artifact",
+                    "to": "Battlefield"
+                }
+            },
+            {
+                "type": "PermanentsEnterTapped",
+                "appliesTo": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "land",
+                    "to": "Battlefield"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "250",
+        "rarity": "RARE",
+        "artist": "Rebecca Guay",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/9/99a12b74-f191-4362-81ab-77590ae5e68f.jpg?1783946612"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Rootbreaker Wurm
 {
     "name": "Rootbreaker Wurm",
@@ -6588,6 +6672,44 @@
         "artist": "Terese Nielsen",
         "flavorText": "\"I concede it was a cheap shot, but it was the only one I could afford.\"\n—Gerrard of the *Weatherlight*",
         "imageUri": "https://cards.scryfall.io/normal/front/c/0/c09c0da6-37a7-42ba-b264-18898ee372f0.jpg?1562056397"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Sudden Impact
+{
+    "name": "Sudden Impact",
+    "manaCost": "{3}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Sudden Impact deals damage to target player equal to the number of cards in that player's hand.",
+    "script": {
+        "spellEffect": {
+            "type": "DealDamage",
+            "amount": {
+                "type": "Count",
+                "player": "TargetPlayer",
+                "zone": "Hand"
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "208",
+        "rarity": "UNCOMMON",
+        "artist": "Alan Pollack",
+        "flavorText": "The *Predator* roared like an unruly beast, and the *Weatherlight* suddenly listed. \"No!\" screamed Hanna.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/d/1d7fd516-4b0d-407f-b0c2-d656ad160b8d.jpg?1783946623"
     },
     "colorIdentityOverride": [
         "RED"

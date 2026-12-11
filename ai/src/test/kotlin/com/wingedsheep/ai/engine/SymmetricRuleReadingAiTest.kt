@@ -1,0 +1,61 @@
+package com.wingedsheep.ai.engine
+
+import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
+import com.wingedsheep.ai.engine.knowledge.IntentTag
+import com.wingedsheep.ai.engine.knowledge.Speed
+import com.wingedsheep.engine.support.ScenarioTestBase
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.shouldBe
+
+/**
+ * Rules rewritten for every player alike — Furnace of Rath's doubled damage, Root Maze's tapped
+ * entries, Upwelling's kept mana — read as [IntentTag.SYMMETRIC_RULE], never as the one-sided
+ * payoff ([IntentTag.DAMAGE_AMPLIFIER], [IntentTag.MANA_DENIAL]) the same effect type is when it
+ * only hits the opponent. Gaea's Herald's "creature spells can't be countered" is the standing
+ * shield over our spells Autumn's Veil grants for a turn. Unread, the two replacement-only
+ * enchantments priced as a blank permanent and the statics as "abilities not recognised".
+ */
+class SymmetricRuleReadingAiTest : ScenarioTestBase() {
+
+    private fun card(name: String) = cardRegistry.getCard(name)!!
+
+    init {
+        test("a symmetric damage doubler reads as a symmetric rule, not our amplifier") {
+            for (name in listOf("Furnace of Rath", "Dictate of the Twin Gods")) {
+                val intent = CardIntentAnalyzer.analyze(card(name))
+                withClue(name) {
+                    intent.tags shouldContain IntentTag.SYMMETRIC_RULE
+                    intent.tags shouldNotContain IntentTag.DAMAGE_AMPLIFIER
+                }
+            }
+            // Dictate has flash (instant speed); Furnace is a plain standing rule.
+            CardIntentAnalyzer.analyze(card("Furnace of Rath")).speed shouldBe Speed.STATIC
+        }
+
+        test("an entry tax over every player is a symmetric rule; over the opponents' lands it is mana denial") {
+            val maze = CardIntentAnalyzer.analyze(card("Root Maze"))
+            maze.tags shouldContain IntentTag.SYMMETRIC_RULE
+            maze.tags shouldNotContain IntentTag.MANA_DENIAL
+            maze.speed shouldBe Speed.STATIC
+            val kismet = CardIntentAnalyzer.analyze(card("Kismet")).tags
+            kismet shouldContain IntentTag.MANA_DENIAL
+            kismet shouldNotContain IntentTag.SYMMETRIC_RULE
+        }
+
+        test("mana that never empties is a symmetric rule") {
+            CardIntentAnalyzer.analyze(card("Upwelling")).tags shouldContain IntentTag.SYMMETRIC_RULE
+        }
+
+        test("creature spells that can't be countered shield our spells") {
+            CardIntentAnalyzer.analyze(card("Gaea's Herald")).tags shouldContain IntentTag.PROTECTION
+        }
+
+        test("a symmetric rule prices above a blank permanent but below a one-sided amplifier") {
+            val furnace = CardIntentAnalyzer.priorLadder(CardIntentAnalyzer.analyzeInPlay(card("Furnace of Rath")))
+                .maxOf { it.value }
+            withClue("Furnace prior") { (furnace > 0.5 && furnace < 2.0) shouldBe true }
+        }
+    }
+}
