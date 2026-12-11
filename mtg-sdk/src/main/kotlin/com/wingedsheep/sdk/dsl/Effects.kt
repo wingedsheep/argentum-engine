@@ -181,6 +181,7 @@ import com.wingedsheep.sdk.scripting.effects.DrawUpToEffect
 import com.wingedsheep.sdk.scripting.effects.RemoveFromCombatEffect
 import com.wingedsheep.sdk.scripting.effects.RepeatCondition
 import com.wingedsheep.sdk.scripting.effects.RepeatWhileEffect
+import com.wingedsheep.sdk.scripting.effects.DrawReplacementSpan
 import com.wingedsheep.sdk.scripting.effects.ReplaceNextDrawWithEffect
 import com.wingedsheep.sdk.scripting.effects.ChooseOptionEffect
 import com.wingedsheep.sdk.scripting.effects.NoteCreatureTypeEffect
@@ -982,6 +983,16 @@ object Effects {
      */
     fun ReplaceNextDraw(effect: Effect, player: EffectTarget = EffectTarget.Controller): Effect =
         ReplaceNextDrawWithEffect(effect, player)
+
+    /**
+     * Until end of turn, replace each draw [player] would make with [effect] instead — every draw,
+     * not just the next one. Plagiarize: "Until end of turn, if target player would draw a card,
+     * instead that player skips that draw and you draw a card" —
+     * `ReplaceDrawsThisTurn(DrawCards(1), player = ContextTarget(0))`. The replacement stays the
+     * caster's, so "you" in [effect] is still the caster.
+     */
+    fun ReplaceDrawsThisTurn(effect: Effect, player: EffectTarget = EffectTarget.Controller): Effect =
+        ReplaceNextDrawWithEffect(effect, player, DrawReplacementSpan.EACH_DRAW_THIS_TURN)
 
     /**
      * Each player discards a card or loses [lifeLoss] life, their choice (Strongarm Tactics).

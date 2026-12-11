@@ -2259,6 +2259,14 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   replacement stays its controller's ("you" is still the caster), and its effect reads the player whose
   draw it replaced as `Player.TriggeringPlayer` — so "they exile the top card of their library. They may
   play it this turn" is `Patterns.Exile.impulse(1, player = Player.TriggeringPlayer)`.
+- `ReplaceDrawsThisTurn(effect, player?)` — the turn-long sibling: until end of turn, *every* draw
+  `player` would make is replaced by `effect` (`ReplaceNextDrawWithEffect` with
+  `span = DrawReplacementSpan.EACH_DRAW_THIS_TURN`; `ReplaceNextDraw` is `NEXT_DRAW`). The shield is an
+  `EndOfTurn` floating effect, never spent; each card of a multi-card draw is replaced separately (CR
+  121.2), and the replacement draw isn't re-replaced by the same shield (CR 614.5), so aiming it at the
+  caster is a plain draw. **Plagiarize**: "Until end of turn, if target player would draw a card, instead
+  that player skips that draw and you draw a card" —
+  `ReplaceDrawsThisTurn(Effects.DrawCards(1), player = target(Targets.Player))`.
 
 ### Destruction & exile
 
