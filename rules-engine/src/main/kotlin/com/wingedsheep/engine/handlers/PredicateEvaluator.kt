@@ -862,9 +862,6 @@ class PredicateEvaluator(
     }
 
     /**
-     * Evaluate a CardPredicate against an entity using projected state.
-     */
-    /**
      * A face-down permanent or a spell cast face down has no name (CR 708.2a), so no name
      * predicate matches it.
      */
@@ -873,6 +870,9 @@ class PredicateEvaluator(
             container.has<FaceDownComponent>() ||
             container.get<SpellOnStackComponent>()?.castFaceDown == true
 
+    /**
+     * Evaluate a CardPredicate against an entity using projected state.
+     */
     fun matchesCardPredicate(
         state: GameState,
         projected: ProjectedState,

@@ -98,8 +98,9 @@ class DeclarationOfNaughtScenarioTest : ScenarioTestBase() {
                 .withPlayers("Player", "Opponent")
                 .withCardInHand(1, "Declaration of Naught")
                 .withCardInHand(1, "Titanic Bulvox")
-                .withLandsOnBattlefield(1, "Island", 3)
-                .withLandsOnBattlefield(1, "Forest", 3)
+                // Islands only: whatever pays the {3} face-down cost, {U} is still left for the ability,
+                // so an empty target list can only mean the spell isn't a legal target.
+                .withLandsOnBattlefield(1, "Island", 7)
                 .withActivePlayer(1)
                 .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                 .build()
