@@ -95,6 +95,7 @@ Academy Journeymage
 Academy Loremaster
 Academy Manufactor
 Academy Raider
+Academy Researchers
 Academy Ruins
 Academy Wall
 Accelerate
@@ -309,6 +310,7 @@ Agility Bobblehead	combat: ForEach>GrantCantBeBlockedExceptByEffect; timing: For
 Agna Qel'a
 Agonasaur Rex
 Agonizing Demise
+Agonizing Memories
 Agonizing Remorse
 Agonizing Syphon
 Agony Warp
@@ -1241,6 +1243,7 @@ Aura Extraction
 Aura Finesse
 Aura Fracture
 Aura Gnarlid
+Aura Graft
 Aura Mutation
 Aura Shards
 Aura of Dominion
@@ -1335,6 +1338,7 @@ Aven Trooper
 Aven Warhawk
 Aven Wind Guide
 Aven Wind Mage
+Aven Windreader
 Aven of Enduring Hope
 Avenger of Zendikar
 Avenger of the Fallen
@@ -1699,6 +1703,7 @@ Beacon Bolt
 Beacon of Destiny
 Beacon of Destruction
 Beacon of Immortality
+Beacon of Unrest
 Beaming Defiance
 Beamsaw Prospector
 Beamsplitter Mage
@@ -3240,6 +3245,7 @@ Center Soul
 Central Elevator // Promising Stairs
 Cephalid Broker
 Cephalid Coliseum
+Cephalid Constable
 Cephalid Inkmage
 Cephalid Inkshrouder
 Cephalid Looter
@@ -6680,6 +6686,7 @@ Eureka
 Eureka Moment
 Eusocial Engineering
 Eutropia the Twice-Favored
+Evacuation
 Evanescent Intellect
 Evangel of Heliod
 Evangel of Synthesis
@@ -11533,6 +11540,7 @@ Knight of Autumn
 Knight of Cliffhaven
 Knight of Dawn's Light
 Knight of Doves
+Knight of Dusk
 Knight of Dusk's Shadow
 Knight of Glory
 Knight of Grace
@@ -13214,6 +13222,7 @@ Midnight Mayhem
 Midnight Oil
 Midnight Reaper
 Midnight Recovery
+Midnight Ritual
 Midnight Scavengers
 Midnight Snack
 Midnight Tilling
@@ -13268,6 +13277,7 @@ Minamo, School at Water's Edge
 Minas Morgul, Dark Fortress
 Minas Tirith
 Minas Tirith Garrison
+Mind Bend
 Mind Bomb
 Mind Carver
 Mind Control
@@ -13712,6 +13722,7 @@ Morphic Pool
 Morphling
 Morsel Theft
 Morselhoarder
+Mortal Combat
 Mortal Obstinacy
 Mortal's Ardor
 Mortal's Resolve
@@ -17905,6 +17916,7 @@ Scaled Wurm
 Scaleguard Sentinels
 Scales of Shale
 Scalestorm Summoner
+Scalpelexis
 Scampering Scorcher
 Scampering Surveyor
 Scapeshift
@@ -20579,6 +20591,7 @@ Sunhome, Fortress of the Legion
 Sunken Citadel
 Sunken City
 Sunken Hollow
+Sunken Hope
 Sunken Ruins
 Sunlance
 Sunlit Hoplite
@@ -21453,7 +21466,7 @@ The Inner Light
 The Irencrag	intent: BecomeArtifactEffect
 The Jolly Balloon Man
 The Kami War
-The Kenriths' Royal Funeral	polarity: DrawCardsEffect; polarity: LoseLifeEffect; polarity: Pipeline(ChosenTargets→exile); polarity: StoreNumberEffect
+The Kenriths' Royal Funeral
 The Key to the Vault
 The Kingpin of Crime	intent: GrantStaticAbilityEffect
 The Lady of the Mountain
@@ -21611,6 +21624,7 @@ Thief's Knife
 Thieves' Fortune
 Thieves' Guild Enforcer
 Thieves' Tools
+Thieving Magpie
 Thieving Otter
 Thieving Skydiver
 Thieving Sprite
@@ -21918,6 +21932,7 @@ Time Elemental
 Time Reversal
 Time Sieve
 Time Stop
+Time Stretch	polarity: TakeExtraTurnEffect
 Time Vault
 Time Walk
 Time Warp	polarity: TakeExtraTurnEffect
