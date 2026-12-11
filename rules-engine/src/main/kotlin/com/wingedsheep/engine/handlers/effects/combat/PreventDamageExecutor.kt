@@ -181,7 +181,8 @@ class PreventDamageExecutor(
      * - "sources of the color of your choice" (Avacyn, Guardian Angel) reads the color chosen while
      *   this effect resolves (an enclosing `ChooseColorThen`). Only the color is pinned: whether
      *   a source has it is read when the damage would be dealt, so a source that turns that
-     *   color later is covered.
+     *   color later is covered. With no enclosing choice, the color chosen as the source
+     *   entered is read instead (see [chosenColorFor]).
      * Null when the filter asks for a choice that was never made.
      */
     private fun bindChosenValues(
@@ -194,7 +195,7 @@ class PreventDamageExecutor(
         val needsColor = CardPredicate.HasChosenColor in predicates
         if (!needsType && !needsColor) return filter
         val chosenType = if (needsType) context.sourceId?.let { state.getEntity(it) }?.chosenSubtype() ?: return null else null
-        val chosenColor = if (needsColor) context.chosenColor ?: return null else null
+        val chosenColor = if (needsColor) chosenColorFor(state, context) ?: return null else null
         return filter.copy(
             cardPredicates = predicates.map {
                 when {
@@ -205,6 +206,19 @@ class PreventDamageExecutor(
             }
         )
     }
+
+    /**
+     * "The chosen color" for a shield being created: the color chosen while this effect resolves
+     * (an enclosing `ChooseColorThen`) wins; otherwise the color chosen as the ability's source
+     * entered the battlefield ("As this enchantment enters, choose a color" — Story Circle), read
+     * from its last-known information when it has left play with the ability on the stack.
+     */
+    private fun chosenColorFor(state: GameState, context: EffectContext) =
+        context.chosenColor ?: context.sourceId?.let {
+            com.wingedsheep.engine.state.components.stack.sourceChosenColors(
+                state, it, context.lastKnownSourceSnapshot
+            ).firstOrNull()
+        }
 
     private fun handleChosenSource(
         state: GameState,
@@ -219,7 +233,13 @@ class PreventDamageExecutor(
         // stack spells, which have no projection, on their base characteristics. The filter is
         // evaluated *relative to the ability's source*, so it can name something hanging off it —
         // "the card exiled with this artifact" (Mourner's Shield).
-        val predicateContext = PredicateContext(controllerId = controllerId, sourceId = context.sourceId)
+        // "A source of your choice of the chosen color" (Story Circle) reads the color chosen as
+        // the source entered when nothing chose one during this resolution.
+        val predicateContext = PredicateContext(
+            controllerId = controllerId,
+            sourceId = context.sourceId,
+            chosenColor = chosenColorFor(state, context)
+        )
         val sourceIds = (state.getBattlefield() + state.stack).filter { entityId ->
             state.getEntity(entityId)?.get<CardComponent>() != null &&
                 predicateEvaluator.matches(state, state.projectedState, entityId, eligible, predicateContext)
