@@ -20262,7 +20262,9 @@ of `AddMana`, `AddColorlessMana` and `AddDynamicMana` / `AddManaInAnyCombination
   the last-known controller and cleared at end of turn.
 - `OPPONENT_CREATURES_EXILED` — opponent creatures you exiled.
 - `OPPONENTS_WHO_LOST_LIFE` — count of opponents who lost life.
-- `DAMAGE_RECEIVED` — damage received by player.
+- `DAMAGE_RECEIVED` — damage received by player this turn. Over `Player.EachOpponent` it sums every
+  opponent, including ones who have since lost the game (Notorious Throng's "the damage dealt to your
+  opponents this turn"). Facade `DynamicAmounts.damageReceivedThisTurn(player)`.
 - `NONCOMBAT_DAMAGE_RECEIVED` — the noncombat slice of `DAMAGE_RECEIVED`: noncombat damage dealt to
   the player this turn from any source (prevented damage doesn't count; life gained doesn't net
   against it). Over `Player.EachOpponent` it sums every opponent, including ones who have since lost
