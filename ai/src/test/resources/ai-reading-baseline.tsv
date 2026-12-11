@@ -2792,6 +2792,7 @@ Burning-Yard Trainer
 Burnished Hart
 Burnout Bashtronaut
 Burr Grafter
+Burrenton Bombardier
 Burrenton Forge-Tender
 Burrenton Shield-Bearers
 Burrog Banemaker
@@ -3213,6 +3214,7 @@ Cemetery Recruitment
 Cemetery Tampering	intent: Pipeline(FromLinkedExile|TopOfLibrary→graveyard); intent: Pipeline(TopOfLibrary→exile|library); intent: PlayFromCollectionWithoutPayingCostEffect
 Cenn's Enlistment
 Cenn's Heir
+Cenn's Tactician
 Cenote Scout
 Censor
 Centaur Archer
@@ -4029,6 +4031,7 @@ Cool but Rude
 Cooped Up
 Cooperation	polarity: Aura>GrantKeyword
 Coordinated Assault
+Coordinated Barrage
 Coordinated Charge
 Coordinated Clobbering	polarity: ForEachEffect; polarity: Pipeline(ChosenTargets→?)
 Coordinated Maneuver
@@ -5998,6 +6001,7 @@ Earthbending Lesson
 Earthbending Student
 Earthbind
 Earthblighter
+Earthbrawn
 Earthcraft
 Earthen Ally
 Earthen Arms
@@ -7198,6 +7202,7 @@ Fetid Horror
 Fetid Imp
 Fetid Pools
 Fettergeist
+Feudkiller's Verdict
 Fever Charm
 Fevered Convulsions
 Fevered Visions
@@ -8838,6 +8843,7 @@ Grabby Giant
 Graceblade Artisan
 Graceful Adept
 Graceful Cat
+Graceful Reprieve
 Graceful Takedown
 Graduation Day
 Graf Harvest
@@ -10111,6 +10117,7 @@ Hunting Cheetah
 Hunting Drake
 Hunting Kavu
 Hunting Pack
+Hunting Triad
 Huntmaster Liger
 Huntmaster of the Fells
 Hurkyl's Final Meditation
@@ -11404,6 +11411,7 @@ Kinjalli's Sunwing
 Kinnan, Bonder Prodigy
 Kinsbaile Aspirant
 Kinsbaile Balloonist
+Kinsbaile Borderguard
 Kinsbaile Cavalier
 Kinsbaile Skirmisher
 Kinscaer Harpoonist
@@ -12412,6 +12420,7 @@ Lumengrid Warden
 Luminarch Ascension
 Luminarch Aspirant
 Luminate Primordial
+Luminescent Rain
 Luminollusk
 Luminous Angel
 Luminous Bonds
@@ -12937,6 +12946,7 @@ Maze's End
 Maze's Mantle
 Mazemind Tome
 Mazirek, Kraul Death Priest
+Meadowboon
 Meandering River
 Meandering Towershell
 Meanders Guide
@@ -12983,7 +12993,7 @@ Meletis Astronomer
 Meletis Charlatan
 Melira's Keepers
 Melira, Sylvok Outcast
-Melira, the Living Cure	polarity: CreateDelayedTriggerEffect
+Melira, the Living Cure
 Melkotian Adjudicator
 Meloku the Clouded Mirror
 Melt Terrain
@@ -13670,6 +13680,7 @@ Mortis Dogs
 Mortuary Mire
 Mortus Strider
 Moseo, Vein's New Dean
+Mosquito Guard
 Moss Diamond
 Moss Kami
 Moss Monster
@@ -16597,6 +16608,7 @@ Redcap Heelslasher
 Redcap Melee
 Redcap Raiders
 Redcap Thief
+Redeem the Lost
 Redirect
 Redirect Lightning
 Rediscover the Way
@@ -17462,6 +17474,7 @@ Rust-Shield Rampager
 Rusted Relic
 Rusted Sentinel
 Rusted Slasher
+Rustic Clachan
 Rustler Rampage
 Rustmouth Ogre
 Rustrazor Butcher
@@ -20160,6 +20173,7 @@ Stoneforge Acolyte
 Stoneforge Masterwork
 Stoneforge Mystic
 Stonefury
+Stonehewer Giant
 Stonehorn Chanter
 Stonehorn Dignitary
 Stonerise Spirit
@@ -20647,6 +20661,7 @@ Sweatworks Brawler
 Sweep Away
 Sweet Oblivion
 Sweettooth Witch
+Swell of Courage
 Swell of Growth
 Swelter	polarity: ForEachEffect
 Sweltering Suns
