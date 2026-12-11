@@ -11,6 +11,12 @@ plugins {
     alias(libs.plugins.kover)
 }
 
+// The Spring Boot BOM (io.spring.dependency-management) manages Kotlin and kotlinx-serialization
+// at its own, older versions; without these overrides the server's runtime classpath silently
+// resolved kotlinx-serialization-core/json-jvm below the version the serialization plugin targets.
+extra["kotlin.version"] = libs.versions.kotlin.get()
+extra["kotlin-serialization.version"] = libs.versions.kotlinxSerializationJSON.get()
+
 dependencies {
     implementation(project(":rules-engine"))
     implementation(project(":mtg-sdk"))

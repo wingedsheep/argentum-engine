@@ -17,6 +17,8 @@ export declare namespace SearchKey {
 }
 export declare class CompiledQuery {
     private constructor();
+    matches(card: any): boolean;
+    matchedPrintedName(card: any): Nullable<string>;
     get errors(): Array<QueryError>;
     get isEmpty(): boolean;
     get isAdvanced(): boolean;
@@ -25,8 +27,6 @@ export declare class CompiledQuery {
     get constrainsName(): boolean;
     get isConjunction(): boolean;
     get topLevelTermSpans(): Int32Array;
-    matches(card: any): boolean;
-    matchedPrintedName(card: any): Nullable<string>;
 }
 export declare namespace CompiledQuery {
     /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
