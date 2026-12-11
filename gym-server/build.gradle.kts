@@ -6,6 +6,12 @@ plugins {
     alias(libs.plugins.springDependencyManagement)
 }
 
+// The Spring Boot BOM (io.spring.dependency-management) manages Kotlin and kotlinx-serialization
+// at its own, older versions; pin them to ours, as game-server does, so the runtime classpath
+// matches the compiler and the serialization plugin.
+extra["kotlin.version"] = libs.versions.kotlin.get()
+extra["kotlin-serialization.version"] = libs.versions.kotlinxSerializationJSON.get()
+
 dependencies {
     // HTTP transport for the gym. The gym module is transport-agnostic
     // — all game logic lives there; this module is a thin Spring shell.
