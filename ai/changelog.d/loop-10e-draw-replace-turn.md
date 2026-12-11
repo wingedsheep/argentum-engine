@@ -1,1 +1,1 @@
-- #TBD The AI reads draw-replacement shields (Plagiarize, the Words cycle) as what they do instead of the draw — card draw, life gain, tokens — and aims a targeted one (Plagiarize) at an opponent
+- #5182 The AI reads draw-replacement shields (Plagiarize, the Words cycle) as what they do instead of the draw — card draw, life gain, tokens — and aims a targeted one (Plagiarize) at an opponent
