@@ -1301,6 +1301,7 @@ Avatar Destiny
 Avatar Enthusiasts
 Avatar Kyoshi, Earthbender
 Avatar of Burgeoning Echoes
+Avatar of Might
 Avatar of the Resolute
 Avatar's Wrath	polarity: CantCastSpellsFromNonHandZonesEffect; polarity: EmitBendEventEffect; polarity: GrantMayPlayFromExileEffect; polarity: Pipeline(BattlefieldMatching→exile)
 Aven Archer
@@ -4381,6 +4382,7 @@ Crushing Vines
 Crustacean Commando
 Crux of Fate
 Cry of the Carnarium
+Cryoclasm
 Cryogen Relic	intent: AddCountersEffect
 Cryoshatter
 Cryotheory Adept
@@ -5875,6 +5877,7 @@ Dub
 Dubious Challenge
 Dubious Delicacy
 Duchess, Wayward Tavernkeep	intent: AddCountersEffect
+Duct Crawler
 Due Diligence
 Due Respect
 Duel Tactics
@@ -7936,6 +7939,7 @@ Furnace Scamp
 Furnace Skullbomb	polarity: AddCountersEffect
 Furnace Strider
 Furnace Whelp
+Furnace of Rath
 Furor of the Bitten
 Furtive Analyst
 Furtive Courier
@@ -7974,6 +7978,7 @@ Gaea's Bounty
 Gaea's Courser
 Gaea's Cradle
 Gaea's Gift
+Gaea's Herald
 Gaea's Liege
 Gaea's Might
 Gaea's Protector
@@ -9233,6 +9238,7 @@ Guardians of Oboro
 Guardians' Pledge
 Gudul Lurker
 Guerrilla Gorilla
+Guerrilla Tactics
 Guidance Failure
 Guide of Souls
 Guided Strike
@@ -10147,6 +10153,7 @@ Hunted Nightmare	intent: AddCountersToCollectionEffect; intent: Pipeline(Control
 Hunted Phantasm
 Hunted Troll
 Hunted Witness
+Hunted Wumpus
 Hunter Sliver
 Hunter of Eyeblights
 Hunter's Ambush
@@ -11243,6 +11250,7 @@ Karona's Zealot
 Karona, False God	intent: GainControlByActivePlayerEffect
 Karoo Meerkat
 Karplusan Forest
+Karplusan Strider
 Karrthus, Tyrant of Jund
 Karsus Depthguard
 Karumonix, the Rat King
@@ -12263,6 +12271,7 @@ Llanowar Greenwidow
 Llanowar Knight
 Llanowar Loamspeaker
 Llanowar Scout
+Llanowar Sentinel
 Llanowar Stalker
 Llanowar Tribe
 Llanowar Vanguard
@@ -17030,6 +17039,7 @@ Rhonas's Last Stand
 Rhonas's Monument
 Rhonas's Stalwart
 Rhovanion Rampager	intent: Pipeline(BattlefieldMatching→graveyard)
+Rhox
 Rhox Bodyguard
 Rhox Brute
 Rhox Charger
@@ -17344,6 +17354,7 @@ Room of Refuge
 Roost of Drakes
 Root Elemental
 Root Manipulation
+Root Maze
 Root Out
 Root Sliver
 Root Snare
@@ -18784,6 +18795,7 @@ Shu General
 Shu Grain Caravan
 Shu Soldier-Farmers
 Shu Yun, the Silent Tempest
+Shunt
 Shuri, Wakandan Inventor
 Shuttle Ace
 Sibling Rivalry
@@ -20463,6 +20475,7 @@ Succumb to Temptation
 Succumb to the Cold
 Sudden Breakthrough
 Sudden Disappearance
+Sudden Impact
 Sudden Insight
 Sudden Reclamation
 Sudden Setback
