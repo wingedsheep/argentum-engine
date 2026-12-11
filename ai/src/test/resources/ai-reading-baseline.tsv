@@ -11505,6 +11505,7 @@ Kitsune, Dragon's Daughter
 Kjeldoran Dead
 Kjeldoran Knight
 Kjeldoran Phalanx
+Kjeldoran Royal Guard
 Kjeldoran Skycaptain
 Kjeldoran Skyknight
 Kjeldoran Warrior
@@ -15236,7 +15237,7 @@ Persistent Marshstalker
 Persistent Petitioners
 Persistent Specimen
 Person of Interest
-Personal Incarnation	timing: RedirectNextDamageEffect
+Personal Incarnation
 Personal Sanctuary
 Personal Tutor
 Personify
@@ -16504,7 +16505,7 @@ Razaketh, the Foulblooded
 Raze the Effigy
 Raze to the Ground
 Razia's Purification
-Razia, Boros Archangel	timing: RedirectNextDamageEffect
+Razia, Boros Archangel
 Razor Barrier
 Razor Boomerang
 Razor Golem
@@ -18627,7 +18628,7 @@ Shigeki, Jukai Visionary
 Shiko, Paragon of the Way
 Shilgengar, Sire of Famine
 Shimatsu the Bloodcloaked
-Shimian Night Stalker	timing: RedirectNextDamageEffect
+Shimian Night Stalker
 Shimian Specter
 Shimmer Dragon
 Shimmer Myr
@@ -22994,7 +22995,7 @@ Varolz, the Scar-Striped
 Varragoth, Bloodsky Sire	polarity: ForEachEffect
 Vash, Freelance Archaeologist
 Vassal Soul
-Vassal's Duty	timing: RedirectNextDamageEffect
+Vassal's Duty
 Vastlands Scavenger
 Vastwood Animist
 Vastwood Fortification
@@ -24584,7 +24585,7 @@ Zealot's Conviction
 Zealous Conscripts
 Zealous Display
 Zealous Guardian
-Zealous Inquisitor	timing: RedirectNextDamageEffect
+Zealous Inquisitor
 Zealous Lorecaster
 Zealous Persecution
 Zealous Strike
