@@ -42,7 +42,7 @@ val LlanowarSentinel = card("Llanowar Sentinel") {
         rarity = Rarity.COMMON
         collectorNumber = "134"
         artist = "Douglas Shuler"
-        flavorText = "\"The forest has as many eyes as leaves.\"\n—Mirri of the Weatherlight"
+        flavorText = "\"The forest has as many eyes as leaves.\"\n—Mirri of the *Weatherlight*"
         imageUri = "https://cards.scryfall.io/normal/front/6/f/6f37ea4b-66e2-4ad5-ae7f-d02fd59131bd.jpg?1783946719"
     }
 }

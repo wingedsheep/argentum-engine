@@ -52,7 +52,7 @@ class SymmetricRuleReadingAiTest : ScenarioTestBase() {
             CardIntentAnalyzer.analyze(card("Gaea's Herald")).tags shouldContain IntentTag.PROTECTION
         }
 
-        test("a symmetric rule prices above a blank permanent but below a one-sided amplifier") {
+        test("a symmetric rule prices above a blank permanent and stays modest") {
             val furnace = CardIntentAnalyzer.priorLadder(CardIntentAnalyzer.analyzeInPlay(card("Furnace of Rath")))
                 .maxOf { it.value }
             withClue("Furnace prior") { (furnace > 0.5 && furnace < 2.0) shouldBe true }

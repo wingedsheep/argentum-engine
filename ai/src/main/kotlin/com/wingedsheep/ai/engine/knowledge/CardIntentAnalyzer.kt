@@ -5714,8 +5714,10 @@ object CardIntentAnalyzer {
         // ability it gates).
         is CompositeStaticAbility -> static.abilities.flatMapTo(HashSet()) { tagsOf(it) }
         // "Creature spells can't be countered" (Gaea's Herald), "… you control can't be countered"
-        // (Destiny Spinner): the standing form of Autumn's Veil's shield over our spells. One aimed
-        // at the opponents' spells alone would only blank our own counterspells, and reads nothing.
+        // (Destiny Spinner): the standing form of Autumn's Veil's shield over our spells. A form with
+        // no controller scope ("Spells can't be countered") shields the opponents' spells too, but
+        // is still read as protection on purpose: its controller builds around it. One aimed at the
+        // opponents' spells alone would only blank our own counterspells, and reads nothing.
         is com.wingedsheep.sdk.scripting.GrantCantBeCountered ->
             if (static.filter.controllerPredicate == ControllerPredicate.ControlledByOpponent) emptySet()
             else setOf(IntentTag.PROTECTION)

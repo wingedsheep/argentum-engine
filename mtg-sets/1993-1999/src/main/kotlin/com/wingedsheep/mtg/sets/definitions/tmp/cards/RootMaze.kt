@@ -48,6 +48,7 @@ val RootMaze = card("Root Maze") {
         rarity = Rarity.RARE
         collectorNumber = "250"
         artist = "Rebecca Guay"
+        flavorText = "\"We should step up repairs. I think the forest has plans for us.\"\n—Crovax"
         imageUri = "https://cards.scryfall.io/normal/front/9/9/99a12b74-f191-4362-81ab-77590ae5e68f.jpg?1783946612"
     }
 }
