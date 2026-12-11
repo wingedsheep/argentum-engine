@@ -9,8 +9,12 @@ services:
     command: redis-server --appendonly yes
 
   # Durable storage for accounts, saved decks, and match stats. Only used when ACCOUNTS_ENABLED=true.
+  # From PostgreSQL 18 the image keeps PGDATA at /var/lib/postgresql/<major>/docker and declares
+  # /var/lib/postgresql as its VOLUME, so the volume mounts there, not at .../data. A major-version
+  # bump needs a dump/restore into a fresh volume; the old volume (postgres_data, PostgreSQL 16) is
+  # left in place as a backup.
   postgres:
-    image: postgres:16-alpine
+    image: postgres:19-alpine
     restart: always
     environment:
       - POSTGRES_DB=${ACCOUNTS_DB_NAME:-argentum}
@@ -19,7 +23,7 @@ services:
     networks:
       - app_network
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres19_data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${ACCOUNTS_DB_USER:-argentum} -d ${ACCOUNTS_DB_NAME:-argentum}"]
       interval: 5s
@@ -95,4 +99,4 @@ networks:
 
 volumes:
   redis_data:
-  postgres_data:
+  postgres19_data:
