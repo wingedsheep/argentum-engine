@@ -53,5 +53,15 @@ class PlayerDamageIntentTest : ScenarioTestBase() {
             CardIntentAnalyzer.analyzeEffect(Effects.LoseLife(2, EffectTarget.Controller)).tags shouldNotContain
                 IntentTag.DAMAGE_TO_PLAYERS
         }
+
+        test("each player losing life in a loop over every player drains the opponents too") {
+            // Stronghold Discipline's "each player loses 1 life for each creature they control".
+            CardIntentAnalyzer.analyze(cardRegistry.getCard("Stronghold Discipline")!!).tags shouldContain
+                IntentTag.DAMAGE_TO_PLAYERS
+            // Over only ourselves, the same loss is a price.
+            CardIntentAnalyzer.analyzeEffect(
+                Effects.ForEachPlayer(Player.You, Effects.LoseLife(2, EffectTarget.Controller))
+            ).tags shouldNotContain IntentTag.DAMAGE_TO_PLAYERS
+        }
     }
 }

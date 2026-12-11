@@ -2748,6 +2748,38 @@
     ]
 }
 
+// Stronghold Discipline
+{
+    "name": "Stronghold Discipline",
+    "manaCost": "{2}{B}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Each player loses 1 life for each creature they control.",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": {
+                "type": "IterationSpace.Players",
+                "players": "Each"
+            },
+            "body": {
+                "type": "LoseLife",
+                "amount": {
+                    "type": "AggregateBattlefield",
+                    "player": "You",
+                    "filter": "creature"
+                },
+                "target": "Controller"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "73",
+        "artist": "Li Tie",
+        "flavorText": "\"Crovax never passes up an opportunity to cause widespread misery.\"\n—Belbe",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/6/46fa5472-5341-47cd-884e-fe2fcca12c0d.jpg"
+    }
+}
+
 // Stronghold Machinist
 {
     "name": "Stronghold Machinist",

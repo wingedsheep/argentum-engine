@@ -1,0 +1,1 @@
+- #5190 The AI reads "each player loses life for each creature they control" (Stronghold Discipline) as a symmetric drain on its opponents, and no longer counts a per-player creature count as a payoff for widening its own board

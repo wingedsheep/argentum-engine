@@ -518,6 +518,11 @@ object SynergyAxes {
                 // token the deck has made. Only the token-only group counts here — a fold over every
                 // creature we control is a mass pump, not a wide-board payoff.
                 is ForEachEffect -> {
+                    // A loop over players rebinds `you` to the player visited, as the folds above
+                    // do: "each player loses 1 life for each creature they control" (Stronghold
+                    // Discipline) counts every board, so it is no payoff for widening ours.
+                    val players = (node.space as? IterationSpace.Players)?.players
+                    if (players != null && players != Player.You) return emptySet()
                     val group = (node.space as? IterationSpace.Group)?.filter?.baseFilter
                     if (group != null && CardPredicate.IsToken in group.cardPredicates && ownedBy(Player.You, group)) {
                         return setOf(SynergyAxis.TOKENS) + visit(node.body)

@@ -20,7 +20,8 @@ class SetGuideProfileCoverageTest : FunSpec({
         .resolve("web-client/src/components/setGuide/setProfiles.ts")
         .toFile()
         .readText()
-    val profiled = Regex("""^ {2}([A-Z0-9]{2,5}): \{""", RegexOption.MULTILINE)
+    // A code that starts with a digit (10E) is a quoted key: `'10E': {`.
+    val profiled = Regex("""^ {2}'?([A-Z0-9]{2,5})'?: \{""", RegexOption.MULTILINE)
         .findAll(source.substringAfter("export const SET_PROFILES"))
         .map { it.groupValues[1] }
         .toSet()

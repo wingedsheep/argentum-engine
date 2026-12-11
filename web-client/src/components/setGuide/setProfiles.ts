@@ -802,6 +802,23 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Devotion', inPlay: 'Gods and devotion payoffs reward heavy commitment to one or two colours, making splashes costlier.' },
     ],
   },
+  '10E': {
+    tagline: 'The last classic core set: a clean, creature-driven format of reprints where Pacifism, Terror and Incinerate keep boards honest and fliers, wurms and Weavers decide races.',
+    setting: 'A core set of reprints gathered from across Magic\'s first fourteen years.',
+    gameplay: 'Games are straightforward and creature-driven, decided by curve, combat tricks and the removal at common. White and blue race in the air with Skyhunters and Snapping Drake, red and green ramp into Craw Wurm and Enormous Baloth, and black grinds with Gravedigger and Terror. The Weaver cycle, Prodigal Pyromancer and Orcish Artillery reward a deck built around them, and Consume Spirit and Blaze end long games.',
+    tips: [
+      'Removal like Pacifism, Terror, Assassinate, Incinerate and Shock is plentiful: pick it early.',
+      'Each Weaver boosts only creatures of its two allied colours, so it only pulls its weight in one of those pairs.',
+      'Pingers like Prodigal Pyromancer and Orcish Artillery dominate boards of X/1s: kill them on sight or draft them high.',
+    ],
+    tryIf: 'classic core-set Limited with clean colour-pair decks',
+    power: 3, speed: 3, complexity: 2,
+    themes: ['flyers', 'bigThings', 'aggro'],
+    mechanics: [
+      { name: 'Weavers', inPlay: 'Each Weaver spends mana to boost a creature of one of its two allied colours (power, toughness, flying, haste or trample), so a board with one turns every combat into a bluff.' },
+      { name: 'X spells', inPlay: 'Blaze and Consume Spirit scale with your mana, so they are removal early and a finisher late.' },
+    ],
+  },
   M10: {
     tagline: 'The core set that rewrote the rules: a classic, creature-driven format with Lightning Bolt and Doom Blade at common, Baneslayer Angel at mythic and five planeswalkers on top.',
     setting: 'A core set gathered from across the Multiverse, led by Ajani, Chandra, Garruk, Jace and Liliana.',
