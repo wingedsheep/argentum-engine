@@ -667,8 +667,9 @@ server-accounts PORT="8080":
     set -euo pipefail
     if [ -f .env ]; then set -a; . ./.env; set +a; fi
     # Named for the PostgreSQL major: a 16 data directory can't be opened by 19, and from 18 on the
-    # image's volume is /var/lib/postgresql. An older argentum-accounts-db container (16) is left
-    # alone; remove it and its argentum_accounts_db volume by hand once you don't need the data.
+    # image's volume is /var/lib/postgresql. An older argentum-accounts-db container (16) is only
+    # stopped, to free port 5433; remove it and its argentum_accounts_db volume by hand once you
+    # don't need the data.
     db=argentum-accounts-db-19
     if ! docker container inspect "$db" >/dev/null 2>&1; then
       if docker container inspect argentum-accounts-db >/dev/null 2>&1; then docker stop argentum-accounts-db >/dev/null; fi
