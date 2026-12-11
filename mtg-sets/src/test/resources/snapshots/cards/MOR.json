@@ -958,7 +958,7 @@
 // Earthbrawn
 {
     "name": "Earthbrawn",
-    "manaCost": "{G}",
+    "manaCost": "{1}{G}",
     "typeLine": "Instant",
     "oracleText": "Target creature gets +3/+3 until end of turn.\nReinforce 1—{1}{G} ({1}{G}, Discard this card: Put a +1/+1 counter on target creature.)",
     "script": {
@@ -5622,7 +5622,7 @@
 // Swell of Courage
 {
     "name": "Swell of Courage",
-    "manaCost": "{2}{W}{W}",
+    "manaCost": "{3}{W}{W}",
     "typeLine": "Instant",
     "oracleText": "Creatures you control get +2/+2 until end of turn.\nReinforce X—{X}{W}{W} ({X}{W}{W}, Discard this card: Put X +1/+1 counters on target creature.)",
     "script": {

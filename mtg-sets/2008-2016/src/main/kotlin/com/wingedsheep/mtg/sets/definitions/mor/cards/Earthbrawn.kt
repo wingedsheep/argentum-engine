@@ -10,7 +10,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 /**
  * Earthbrawn
- * {G}
+ * {1}{G}
  * Instant
  *
  * Target creature gets +3/+3 until end of turn.
@@ -19,7 +19,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Reinforce is the Burrenton Bombardier shape: an activated ability from hand with [Costs.DiscardSelf].
  */
 val Earthbrawn = card("Earthbrawn") {
-    manaCost = "{G}"
+    manaCost = "{1}{G}"
     colorIdentity = "G"
     typeLine = "Instant"
     oracleText = "Target creature gets +3/+3 until end of turn.\n" +

@@ -14,7 +14,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Swell of Courage
- * {2}{W}{W}
+ * {3}{W}{W}
  * Instant
  *
  * Creatures you control get +2/+2 until end of turn.
@@ -24,7 +24,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * {X} in the cost, read back by [DynamicAmounts.xValue] — Roaring Earth's channel.
  */
 val SwellOfCourage = card("Swell of Courage") {
-    manaCost = "{2}{W}{W}"
+    manaCost = "{3}{W}{W}"
     colorIdentity = "W"
     typeLine = "Instant"
     oracleText = "Creatures you control get +2/+2 until end of turn.\n" +
