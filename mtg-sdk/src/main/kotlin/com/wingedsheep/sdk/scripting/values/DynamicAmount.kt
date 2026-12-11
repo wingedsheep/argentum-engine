@@ -1,6 +1,7 @@
 package com.wingedsheep.sdk.scripting.values
 
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.ManaType
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.scripting.GameObjectFilter
@@ -891,18 +892,20 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
     }
 
     /**
-     * The amount of unspent mana currently in a player's mana pool. With [color] null it is the
+     * The amount of unspent mana currently in a player's mana pool. With [manaType] null it is the
      * whole pool (all colours plus colorless plus any restricted-mana entries — the pool's
      * `total`): "as long as you have six or more unspent mana" (Ozai, the Phoenix King). With a
-     * [color] it counts only that colour's mana, restricted entries of that colour included:
-     * "gets +1/+1 for each unspent green mana you have" (Omnath, Locus of Mana).
+     * [manaType] it counts only mana of that type (CR 106.1b), restricted entries of that type
+     * included: "gets +1/+1 for each unspent green mana you have" (Omnath, Locus of Mana);
+     * [ManaType.COLORLESS] is the colorless share, which Doubling Cube's "each type of unspent
+     * mana" counts on its own.
      */
     @SerialName("UnspentMana")
     @Serializable
-    data class UnspentMana(val player: Player, val color: Color? = null) : DynamicAmount {
+    data class UnspentMana(val player: Player, val manaType: ManaType? = null) : DynamicAmount {
         override val description: String =
-            if (color == null) "${player.possessive} unspent mana"
-            else "${player.possessive} unspent ${color.displayName.lowercase()} mana"
+            if (manaType == null) "${player.possessive} unspent mana"
+            else "${player.possessive} unspent ${manaType.displayName.lowercase()} mana"
     }
 
     /**

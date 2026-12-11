@@ -5365,12 +5365,12 @@
                 "powerBonus": {
                     "type": "UnspentMana",
                     "player": "You",
-                    "color": "GREEN"
+                    "manaType": "GREEN"
                 },
                 "toughnessBonus": {
                     "type": "UnspentMana",
                     "player": "You",
-                    "color": "GREEN"
+                    "manaType": "GREEN"
                 }
             }
         ]
