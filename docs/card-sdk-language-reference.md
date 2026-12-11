@@ -19238,13 +19238,18 @@ both spellings, and the ability its bare-noun line grants says "Regenerate this 
 ### Player & game
 
 - `LifeTotal(player)` — current life total.
-- `UnspentMana(player, color = null)` — unspent mana in that player's mana pool. With no `color` it is
+- `UnspentMana(player, manaType = null)` — unspent mana in that player's mana pool. With no `manaType` it is
   the whole pool (all colours + colorless + restricted entries, i.e. the pool's `total`): "as long as
   you have six or more unspent mana" (Ozai, the Phoenix King) via
   `Conditions.YouHaveUnspentManaAtLeast(n)` / `CompareAmounts(UnspentMana(You), GTE, Fixed(n))`. With a
-  `color` it counts only that colour's mana, restricted entries of that colour included: "Omnath gets
-  +1/+1 for each unspent green mana you have" is `GrantDynamicStats(GroupFilter.source(),
-  DynamicAmounts.unspentMana(Player.You, Color.GREEN), …)` (Omnath, Locus of Mana).
+  `ManaType` (CR 106.1b: `WHITE`…`GREEN`, `COLORLESS`) it counts only that type's mana, restricted
+  entries of that type included: "Omnath gets +1/+1 for each unspent green mana you have" is
+  `GrantDynamicStats(GroupFilter.source(), DynamicAmounts.unspentMana(Player.You, Color.GREEN), …)`
+  (Omnath, Locus of Mana — the `Color` overload maps to its `ManaType`). "Double the amount of each
+  type of unspent mana you have" (Doubling Cube) composes one `AddMana(color,
+  unspentMana(You, ManaType.<colour>))` per colour plus `AddColorlessMana(unspentMana(You,
+  ManaType.COLORLESS))`: each type reads only its own count, so the order doesn't matter, and the
+  added mana is unrestricted while restricted mana still counts (the card's ruling).
 - `HandSize(player)` — cards in hand.
 - `Speed(player)` — that player's speed, 0–4 (Aetherdrift, CR 702.179; facade
   `DynamicAmounts.speed(player)`). Powers "where X is your speed" (Point the Way, The Speed Demon,

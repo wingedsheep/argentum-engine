@@ -865,6 +865,101 @@
     ]
 }
 
+// Doubling Cube
+{
+    "name": "Doubling Cube",
+    "manaCost": "{2}",
+    "typeLine": "Artifact",
+    "oracleText": "{3}, {T}: Double the amount of each type of unspent mana you have.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Doubling Cube:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{3}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddMana",
+                            "color": "WHITE",
+                            "amount": {
+                                "type": "UnspentMana",
+                                "player": "You",
+                                "manaType": "WHITE"
+                            }
+                        },
+                        {
+                            "type": "AddMana",
+                            "color": "BLUE",
+                            "amount": {
+                                "type": "UnspentMana",
+                                "player": "You",
+                                "manaType": "BLUE"
+                            }
+                        },
+                        {
+                            "type": "AddMana",
+                            "color": "BLACK",
+                            "amount": {
+                                "type": "UnspentMana",
+                                "player": "You",
+                                "manaType": "BLACK"
+                            }
+                        },
+                        {
+                            "type": "AddMana",
+                            "color": "RED",
+                            "amount": {
+                                "type": "UnspentMana",
+                                "player": "You",
+                                "manaType": "RED"
+                            }
+                        },
+                        {
+                            "type": "AddMana",
+                            "color": "GREEN",
+                            "amount": {
+                                "type": "UnspentMana",
+                                "player": "You",
+                                "manaType": "GREEN"
+                            }
+                        },
+                        {
+                            "type": "AddColorlessMana",
+                            "amount": {
+                                "type": "UnspentMana",
+                                "player": "You",
+                                "manaType": "COLORLESS"
+                            }
+                        }
+                    ]
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "116",
+        "rarity": "RARE",
+        "artist": "Mark Tedin",
+        "flavorText": "The cube's surface is pockmarked with jagged runes that seem to shift when unobserved.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/2/220d3a38-10f8-4d4a-84b8-f17b10a2cd6c.jpg"
+    }
+}
+
 // Dross Crocodile
 {
     "name": "Dross Crocodile",

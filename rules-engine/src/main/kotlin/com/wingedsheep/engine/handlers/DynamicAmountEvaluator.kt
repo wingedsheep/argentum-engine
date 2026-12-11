@@ -465,15 +465,20 @@ class DynamicAmountEvaluator(
 
             // Unspent mana in the player's pool: the whole pool (Ozai, the Phoenix King's "six or
             // more unspent mana") or one colour of it, restricted entries of that colour included
-            // (Omnath, Locus of Mana's "each unspent green mana"). Reads the base-state
+            // (Omnath, Locus of Mana's "each unspent green mana"), colorless counted as a type of
+            // its own (Doubling Cube, CR 106.1b). Reads the base-state
             // ManaPoolComponent, which is unaffected by continuous projection.
             is DynamicAmount.UnspentMana -> {
                 val playerIds = resolveUnifiedPlayerIds(state, amount.player, context, projectedState)
                 val playerId = playerIds.firstOrNull() ?: return 0
                 val pool = state.getEntity(playerId)?.get<ManaPoolComponent>() ?: return 0
-                val color = amount.color
-                if (color == null) pool.total
-                else pool.getAmount(color) + pool.restrictedMana.count { it.color == color }
+                val type = amount.manaType
+                if (type == null) pool.total
+                else {
+                    val color = type.color
+                    val unrestricted = if (color == null) pool.colorless else pool.getAmount(color)
+                    unrestricted + pool.restrictedMana.count { it.color == color }
+                }
             }
 
             // How many counters of a given kind a player has (poison, energy — CR 122.1, 107.14).
