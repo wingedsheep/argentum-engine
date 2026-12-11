@@ -1,1 +1,1 @@
-- #TBD Times a turn-long redirection shield over its own life (Kjeldoran Royal Guard, Shimian Night Stalker) like a prevention shield: held until something can attack it, never tapped for on its own turn
+- #5184 Times a turn-long redirection shield over its own life (Kjeldoran Royal Guard, Shimian Night Stalker) like a prevention shield: held until something can attack it, never tapped for on its own turn
