@@ -1,0 +1,1 @@
+- #5177 Reads "return this card / target Aura or Equipment from your graveyard to the battlefield attached to a creature" (Reins of the Vinesteed, Takklemaggot, One Last Job) as recursion, and names the best graveyard card for it

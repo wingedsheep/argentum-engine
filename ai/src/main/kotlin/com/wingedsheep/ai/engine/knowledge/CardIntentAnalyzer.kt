@@ -3351,6 +3351,13 @@ object CardIntentAnalyzer {
             else -> removalTags(effect.target)
         }
 
+        // "Return this card from your graveyard to the battlefield attached to a creature …"
+        // (Reins of the Vinesteed, Takklemaggot, One Last Job's Aura/Equipment mode): the card comes
+        // back to the battlefield from the graveyard — recursion, like a reanimating MoveToZone.
+        is PutOntoBattlefieldAttachedToChosenEffect -> setOf(IntentTag.RECURSION)
+        is PutOntoBattlefieldAsNonAuraEffect ->
+            if (effect.fromZone == Zone.GRAVEYARD) setOf(IntentTag.RECURSION) else emptySet()
+
         is MoveUntilSourceLeavesEffect -> when {
             !hitsAnotherPermanent(effect.target) -> emptySet()
             effect.destination == Zone.EXILE -> removalTags(effect.target) + IntentTag.EXILE_REMOVAL

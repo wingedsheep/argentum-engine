@@ -57,7 +57,9 @@ object CopyAuraEntry {
         // still chosen per Aura (CR 303.4f), among the hosts that also match; "you" is the effect's
         // controller whoever ends up controlling the Aura.
         val hostFilter = (effect as? MoveCollectionEffect)?.auraHostFilter
-        val hostFilterContext = PredicateContext(controllerId = context.controllerId, sourceId = context.sourceId)
+        // Read with the effect's whole context so a trigger-relative host filter
+        // (SharesCreatureTypeWithTriggeringEntity) compares against its trigger.
+        val hostFilterContext = PredicateContext.fromEffectContext(context)
         for ((id, controller) in entrants.entries.sortedBy { order[it.value] ?: Int.MAX_VALUE }) {
             val choice = context.entryCopies[id]?.takeIf { it.copiedCard != null }
             if (id in prepared.entryAuraHosts) continue

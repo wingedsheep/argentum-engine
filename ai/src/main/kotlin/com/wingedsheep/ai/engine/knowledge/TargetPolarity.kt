@@ -63,6 +63,7 @@ import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.effects.BecomeCreatureEffect
 import com.wingedsheep.sdk.scripting.effects.ChangeTargetEffect
+import com.wingedsheep.sdk.scripting.effects.PutOntoBattlefieldAttachedToChosenEffect
 import com.wingedsheep.sdk.scripting.effects.ChangeTriggeringObjectTargetsEffect
 import com.wingedsheep.sdk.scripting.effects.ChooseActionEffect
 import com.wingedsheep.sdk.scripting.effects.ChoosePileEffect
@@ -1450,6 +1451,12 @@ object TargetPolarityAnalyzer {
      * opponent's permanent by its negated value, and returned the worst one.
      */
     private fun recursionSlot(leaf: Effect, requirements: List<TargetRequirement>): Int? {
+        // "Return target Aura or Equipment card from your graveyard to the battlefield attached to
+        // a creature you control" (One Last Job): the same return to the battlefield, host chosen later.
+        if (leaf is PutOntoBattlefieldAttachedToChosenEffect) {
+            val slot = slotOf(leaf.target, requirements) ?: return null
+            return slot.takeIf { (requirements[slot] as? TargetObject)?.filter?.zone == Zone.GRAVEYARD }
+        }
         if (leaf !is MoveToZoneEffect || leaf.faceDown != null) return null
         if (leaf.destination != Zone.HAND && leaf.destination != Zone.BATTLEFIELD && leaf.destination != Zone.LIBRARY) return null
         val slot = slotOf(leaf.target, requirements) ?: return null

@@ -8,6 +8,7 @@ import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.PutOntoBattlefieldAttachedToChosenContinuation
 import com.wingedsheep.engine.core.TargetRequirementInfo
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.TargetFinder
 import com.wingedsheep.engine.handlers.effects.ChooserResolution
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
@@ -86,14 +87,18 @@ class PutOntoBattlefieldAttachedToChosenExecutor(
         )?.let { return it }
         val paidToEnter = com.wingedsheep.engine.handlers.effects.EffectEntryPayments.paid(context, cardId)
 
-        // Hosts that match the effect's host filter (e.g. "a creature you control").
+        // Hosts that match the effect's host filter (e.g. "a creature you control"). The filter is
+        // read with the resolving effect's context, so a trigger-relative host ("a creature that
+        // shares a creature type with that creature" — Reins of the Vinesteed) compares against the
+        // triggering object, including its last-known types once it has died.
         val hostRequirement = TargetObject(filter = TargetFilter(baseFilter = effect.hostFilter))
         var legalHosts = targetFinder.findLegalTargets(
             state = state,
             requirement = hostRequirement,
             controllerId = controllerId,
             sourceId = cardId,
-            ignoreTargetingRestrictions = true
+            ignoreTargetingRestrictions = true,
+            pipelineContext = PredicateContext.fromEffectContext(context)
         )
 
         // For an Aura, narrow to hosts it can legally enchant (Rule 303.4f).

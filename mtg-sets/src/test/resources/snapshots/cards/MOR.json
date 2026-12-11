@@ -6795,6 +6795,81 @@
     ]
 }
 
+// Reins of the Vinesteed
+{
+    "name": "Reins of the Vinesteed",
+    "manaCost": "{3}{G}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature gets +2/+2.\nWhen enchanted creature dies, you may return this card from your graveyard to the battlefield attached to a creature that shares a creature type with that creature.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Reins of the Vinesteed:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ATTACHED",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "SourceInZone",
+                            "zones": [
+                                "Graveyard"
+                            ]
+                        }
+                    },
+                    "then": {
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.MayDecide",
+                            "prompt": "Return Reins of the Vinesteed attached to a creature that shares a creature type?"
+                        },
+                        "then": {
+                            "type": "PutOntoBattlefieldAttachedToChosen",
+                            "target": "Self",
+                            "hostFilter": {
+                                "cardPredicates": [
+                                    "IsCreature",
+                                    {
+                                        "type": "SharesCreatureTypeWith",
+                                        "entity": "TriggeringEntity"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "descriptionOverride": "When enchanted creature dies, you may return this card from your graveyard to the battlefield attached to a creature that shares a creature type with that creature."
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 2,
+                "toughnessBonus": 2
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "134",
+        "artist": "Jim Pavelec",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/0/407a0ef5-a63e-4013-b3d9-b42f2c42c7a4.jpg?1783942777"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Release the Ants
 {
     "name": "Release the Ants",
