@@ -54,6 +54,9 @@ class DamageToDepartedOpponentsTest : FunSpec({
 
     test("your own damage taken never counts as your opponents'") {
         val d = driver()
-        d.amount(DynamicAmounts.damageReceivedThisTurn(Player.You)) shouldBe 0
+        d.replaceState(d.state.updateEntity(d.player1) { it.withComponent(DamageReceivedThisTurnComponent(amount = 4)) })
+        d.opponentLoses()
+        d.amount(DynamicAmounts.damageReceivedThisTurn(Player.You)) shouldBe 4
+        d.amount(DynamicAmounts.damageReceivedThisTurn(Player.EachOpponent)) shouldBe 5
     }
 })
