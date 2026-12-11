@@ -3350,6 +3350,10 @@ object CardIntentAnalyzer {
         is AmplifyDamageThisTurnEffect ->
             if (DamageAmplifiers.reads(effect)) setOf(IntentTag.DAMAGE_AMPLIFIER) else emptySet()
         is ReflexiveTriggerEffect -> analyzeEffect(effect.reflexiveEffect, effect.reflexiveTargetRequirements).tags
+        // "The next time you would draw a card this turn, gain 5 life instead" (Words of Worship);
+        // "until end of turn, if target player would draw a card, … you draw a card" (Plagiarize):
+        // the shield is for what it does in the draw's place — life, a token, a draw of the caster's.
+        is ReplaceNextDrawWithEffect -> analyzeEffect(effect.replacementEffect).tags
         is MoveToZoneEffect -> when {
             // A group-targeted move is a wrath; a single-target one is spot removal. Both only
             // count as removal when they take *someone else's* permanent off the battlefield.

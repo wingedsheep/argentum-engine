@@ -1752,6 +1752,47 @@
     ]
 }
 
+// Plagiarize
+{
+    "name": "Plagiarize",
+    "manaCost": "{3}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Until end of turn, if target player would draw a card, instead that player skips that draw and you draw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "ReplaceNextDrawWith",
+            "replacementEffect": {
+                "type": "DrawCards",
+                "count": {
+                    "type": "Fixed",
+                    "amount": 1
+                }
+            },
+            "player": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "span": "EACH_DRAW_THIS_TURN"
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "44",
+        "rarity": "RARE",
+        "artist": "Ben Thompson",
+        "flavorText": "\"Are you thinking what I'm thinking?\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/3/333bbcba-19a7-4307-abe7-7cffa3569e4d.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Putrid Imp
 {
     "name": "Putrid Imp",

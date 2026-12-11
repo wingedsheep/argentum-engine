@@ -131,6 +131,7 @@ import com.wingedsheep.sdk.scripting.TriggerBinding
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.events.DamageType
 import com.wingedsheep.sdk.scripting.effects.ReflexiveTriggerEffect
+import com.wingedsheep.sdk.scripting.effects.ReplaceNextDrawWithEffect
 import com.wingedsheep.sdk.scripting.effects.CounterTargetSource
 import com.wingedsheep.sdk.scripting.effects.CreateAuraTokenEffect
 import com.wingedsheep.sdk.scripting.effects.ChangeWordInTextEffect
@@ -2842,6 +2843,10 @@ object TargetPolarityAnalyzer {
                     slot to if (decks) TargetPolarity.FLEXIBLE else TargetPolarity.BENEFICIAL
                 }
             }
+            // "Until end of turn, if target player would draw a card, instead that player skips that
+            // draw and you draw a card" (Plagiarize): a draw replacement aimed at a player takes their
+            // draws away — whatever happens instead is the caster's — so it is a curse on the slot.
+            is ReplaceNextDrawWithEffect -> leaf.player.asPlayerSlot()?.let { it to TargetPolarity.HARMFUL } ?: return emptyList()
             // "Any number of target players each gain 6 life" (Hunters' Feast) names each target as
             // `PlayerRef(ContextPlayer(i))` inside its loop: the same gift (or curse) as a slot.
             is GainLifeEffect -> leaf.target.asPlayerSlot()?.let { it to TargetPolarity.BENEFICIAL } ?: return emptyList()
