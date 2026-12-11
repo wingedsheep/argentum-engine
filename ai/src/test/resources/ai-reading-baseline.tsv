@@ -3285,6 +3285,7 @@ Chalk Outline
 Challenger Troll
 Chamber Sentry
 Chambered Nautilus
+Chameleon Colossus
 Chameleon, Master of Disguise
 Champion Lancer
 Champion of Arashin
@@ -4236,6 +4237,7 @@ Crazed Skirge
 Creakwood Ghoul
 Creakwood Liege
 Creakwood Safewright
+Cream of the Crop
 Creative Outburst
 Creature Bond
 Creeperhulk
@@ -4998,6 +5000,7 @@ Deftblade Elite	intent: ProvokeEffect; polarity: ProvokeEffect; timing: PreventD
 Defy Death
 Defy Gravity
 Dega Disciple
+Deglamer
 Deicide
 Deification
 Deity of Scars
@@ -6671,6 +6674,7 @@ Even the Score
 Evendo Brushrazer
 Evendo, Waking Haven
 Ever After
+Everbark Shaman
 Evercoat Ursine	intent: Pipeline(TopOfLibrary→exile|library)
 Everdawn Champion
 Evereth, Viceroy of Plunder
@@ -7148,6 +7152,7 @@ Femeref Scouts
 Fen Hauler
 Fencer Clique
 Fencing Ace
+Fendeep Summoner
 Feral Abomination
 Feral Animist
 Feral Contest
@@ -8353,6 +8358,7 @@ Gilded Sentinel
 Gilder Bairn
 Gilgamesh, Master-at-Arms
 Gilt-Leaf Ambush
+Gilt-Leaf Archdruid
 Gilt-Leaf Palace
 Gilt-Leaf Seer
 Gilt-Leaf Winnower
@@ -12486,6 +12492,7 @@ Lynx
 Lyra Dawnbringer
 Lyra, Archangel of Dawn
 Lyra, Tolarian Archangel
+Lys Alana Bowmaster
 Lys Alana Dignitary
 Lys Alana Huntmaster
 Lys Alana Informant
@@ -13805,6 +13812,7 @@ Murk Strider
 Murkfiend Liege
 Murky Sewer
 Murmuration
+Murmuring Bosk
 Murmuring Mystic
 Murmuring Phantasm
 Murmuring Volume
@@ -14764,6 +14772,7 @@ Orc General
 Orc Sureshot
 Orchard Spirit
 Orchard Strider
+Orchard Warden
 Orcish Artillery
 Orcish Bowmasters
 Orcish Captain	polarity: mixed(ModifyStatsEffect)
@@ -14966,6 +14975,7 @@ Pack Leader
 Pack Mastiff
 Pack Rat
 Pack's Betrayal
+Pack's Disdain
 Pack's Favor
 Packsong Pup
 Pact of Negation
@@ -16602,6 +16612,7 @@ Reconstruct History
 Reconstructed Thopter
 Reconstruction
 Recover
+Recross the Paths
 Recruiter of the Guard
 Recruitment Officer
 Recumbent Bliss
@@ -16951,6 +16962,7 @@ Revitalizing Repast
 Revival // Revenge
 Revival of the Ancestors
 Revive
+Revive the Fallen
 Revive the Shire
 Reviving Dose
 Reviving Melody
@@ -22735,6 +22747,7 @@ Unstable Glyphbridge	intent: CantAttackGroupEffect
 Unstable Hulk
 Unstable Mutation
 Unstable Obelisk
+Unstoppable Ash
 Unstoppable Ogre
 Unstoppable Plan
 Unstoppable Slasher
@@ -23706,6 +23719,7 @@ Warren Pilferers
 Warren Soultrader
 Warren Torchmaster
 Warren Warleader
+Warren Weirding
 Warren-Scourge Elf
 Warrior's Blades
 Warrior's Charge
@@ -23854,6 +23868,7 @@ Wedding Security
 Wedgelight Rammer
 Wee Dragonauts
 Weed Strangle
+Weed-Pruner Poplar
 Weftblade Enhancer
 Weftstalker Ardent
 Weftwalking
