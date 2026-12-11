@@ -3271,7 +3271,7 @@ object TargetPolarityAnalyzer {
      * "Prevent all combat damage that would be dealt to enchanted creature" (Gaseous Form), or all
      * damage of any kind (Heart of Light), from any source.
      */
-    private fun hostCombatDamageProtection(replacement: ReplacementEffect): Boolean {
+    private fun hostDamageProtection(replacement: ReplacementEffect): Boolean {
         if (replacement !is PreventDamage || replacement.amount != null || replacement.half || replacement.allBut != null) return false
         val event = replacement.appliesTo as? EventPattern.DamageEvent ?: return false
         return event.recipient == Recipient.EnchantedCreature && event.source == GameObjectFilter.Any &&
@@ -3467,12 +3467,12 @@ object TargetPolarityAnalyzer {
         // (Sandskin, Ghostly Possession) takes the host out of combat on both sides: an attacker
         // that can't hurt anyone, or a blocker that never dies. Either side can want it, so the
         // pair is FLEXIBLE and the simulation picks the host.
-        val combatInert = card.script.replacementEffects.any(::hostDamagePrevention) &&
-            card.script.replacementEffects.any(::hostCombatDamageProtection)
+        val damageInert = card.script.replacementEffects.any(::hostDamagePrevention) &&
+            card.script.replacementEffects.any(::hostDamageProtection)
         for (replacement in card.script.replacementEffects) {
             when {
                 replacement.affectsOnlyTheAuraItself() -> Unit
-                combatInert && (hostCombatDamageProtection(replacement) || hostDamagePrevention(replacement)) ->
+                damageInert && (hostDamageProtection(replacement) || hostDamagePrevention(replacement)) ->
                     readings += TargetPolarity.FLEXIBLE
                 // "Nontoken creatures you control enter as a copy of enchanted creature" (Infinite
                 // Reflection): the host is only the copy source — untouched, and worth copying

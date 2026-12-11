@@ -40,6 +40,7 @@ val ChimericStaff = card("Chimeric Staff") {
         rarity = Rarity.RARE
         collectorNumber = "288"
         artist = "Michael Sutfin"
+        flavorText = "A snake in the grasp."
         imageUri = "https://cards.scryfall.io/normal/front/a/2/a27c228b-8339-49d1-af0c-05e7d7ba4c9d.jpg?1783946307"
     }
 }

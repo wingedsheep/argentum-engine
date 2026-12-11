@@ -5587,12 +5587,14 @@ object CardIntentAnalyzer {
         // or its host (a man-land, an animation Aura) keeps its own reading, and a LAND grant is mana
         // (Ashaya's "nontoken creatures you control are Forest lands"), not a rewrite.
         // A battlefield-wide CREATURE grant (March of the Machines' "each noncreature artifact is an
-        // artifact creature", Starfield of Nyx's enchantments) is the same rewrite: its payoff is the
+        // artifact creature") is the same rewrite: its payoff is the
         // creature checks it switches on across the board — bodies out of our artifacts, and 0-cost
-        // ones of theirs dying as 0/0s. One narrowed to the source's host keeps its own reading.
+        // ones of theirs dying as 0/0s. One narrowed to the source's host, or to one side's permanents
+        // (Starfield of Nyx's "enchantments you control"), keeps its own reading.
         is com.wingedsheep.sdk.scripting.GrantCardType ->
             if (static.filter.scope == Scope.Battlefield && static.cardType != "LAND" &&
-                StatePredicate.IsAttachedToBySource !in static.filter.baseFilter.statePredicates
+                StatePredicate.IsAttachedToBySource !in static.filter.baseFilter.statePredicates &&
+                (static.cardType != "CREATURE" || static.filter.baseFilter.controllerPredicate == null)
             ) {
                 setOf(IntentTag.RECOLOR)
             } else {
