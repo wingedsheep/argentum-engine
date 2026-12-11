@@ -1,0 +1,2 @@
+- #TBD The AI holds a protection trick whose only other effect is a clash rebuy of itself (Redeem the Lost) for a fight or a response, as it does Gods Willing.
+- #TBD The AI aims a "when target creature dies this turn, return it" shield (Graceful Reprieve) at its own creature, in response to removal.

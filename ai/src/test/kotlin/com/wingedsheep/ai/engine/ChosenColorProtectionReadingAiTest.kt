@@ -41,11 +41,11 @@ class ChosenColorProtectionReadingAiTest : ScenarioTestBase() {
             AiProfile.LIVE,
         )
 
-    private fun board(s: ScenarioBuilder, active: Int) = s.withPlayers()
+    private fun board(s: ScenarioBuilder, active: Int, trick: String = "Center Soul") = s.withPlayers()
         .withActivePlayer(active)
         .withLandsOnBattlefield(1, "Plains", 2)
         .withCardOnBattlefield(1, "Serra Angel")
-        .withCardInHand(1, "Center Soul")
+        .withCardInHand(1, trick)
         .withLandsOnBattlefield(2, "Swamp", 3)
         .withCardInHand(2, "Murder")
         .withCardOnBattlefield(2, "Grizzly Bears")
@@ -54,7 +54,9 @@ class ChosenColorProtectionReadingAiTest : ScenarioTestBase() {
 
     init {
         test("the color choice is read through to the protection grant it wraps") {
-            for (name in listOf("Center Soul", "Gods Willing")) {
+            // Redeem the Lost's clash-won rebuy ("return Redeem the Lost to its owner's hand") is
+            // earned whenever it is cast, so it leaves the shield a trick to hold.
+            for (name in listOf("Center Soul", "Gods Willing", "Redeem the Lost")) {
                 val card = cardRegistry.requireCard(name)
                 val reading = AiReadingAudit.read(card)
                 withClue("$name: $reading") { reading.readFully shouldBe true }
@@ -73,6 +75,13 @@ class ChosenColorProtectionReadingAiTest : ScenarioTestBase() {
         test("Center Soul is not cast in our own main phase with nothing to protect against") {
             val result = decide(PuzzleCategory.PRIORITY_TIMING, { s -> board(s, 1) }) { shouldNotCast("Center Soul") }
             withClue("an until-end-of-turn shield is a response, not a main-phase play: chose ${result.move} — ${result.failure}") {
+                result.passed shouldBe true
+            }
+        }
+
+        test("Redeem the Lost's clash rebuy doesn't make it a main-phase play") {
+            val result = decide(PuzzleCategory.PRIORITY_TIMING, { s -> board(s, 1, "Redeem the Lost") }) { shouldNotCast("Redeem the Lost") }
+            withClue("the rebuy rides on the shield's window: chose ${result.move} — ${result.failure}") {
                 result.passed shouldBe true
             }
         }
