@@ -1,6 +1,5 @@
 package com.wingedsheep.engine.mechanics.combat
 
-import com.wingedsheep.engine.state.components.battlefield.chosenCreatureOf
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
@@ -42,7 +41,6 @@ import com.wingedsheep.sdk.scripting.CantBlockUnless
 import com.wingedsheep.sdk.scripting.CantBlockUnlessCoBlocker
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
-import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 
 /**
@@ -1534,21 +1532,8 @@ internal class BlockPhaseManager(
         filter: GroupFilter,
         attackerSet: Set<EntityId>,
     ): List<EntityId> {
-        val candidates: List<EntityId> = when (val scope = filter.scope) {
-            is Scope.AttachedTo -> listOfNotNull(state.getEntity(sourceId)?.get<AttachedToComponent>()?.targetId)
-            is Scope.Self -> listOf(sourceId)
-            is Scope.SoulbondPair ->
-                com.wingedsheep.engine.mechanics.SoulbondPairing.pairOf(state, sourceId).toList()
-            is Scope.ChosenCreature -> listOfNotNull(state.chosenCreatureOf(sourceId))
-            is Scope.Specific -> listOf(scope.entityId)
-            is Scope.Battlefield -> attackerSet.toList()
-        }
-        return candidates.filter { id ->
-            id in attackerSet &&
-                predicateEvaluator.matches(
-                    state, projected, id, filter.baseFilter,
-                    PredicateContext(sourceId = sourceId, controllerId = controllerId)
-                )
+        return attackerSet.filter { id ->
+            predicateEvaluator.matchesCombatGroup(state, projected, sourceId, id, filter, controllerId)
         }
     }
 

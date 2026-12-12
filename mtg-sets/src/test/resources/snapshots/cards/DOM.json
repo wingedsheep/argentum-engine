@@ -3414,7 +3414,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "land"
+                                "group": {
+                                    "baseFilter": "land"
+                                }
                             },
                             "storeAs": "destroyAll_gathered"
                         },
@@ -5191,11 +5193,13 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsNonenchantment"
-                                    ],
-                                    "controllerPredicate": "ControlledByOpponent"
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsNonenchantment"
+                                        ],
+                                        "controllerPredicate": "ControlledByOpponent"
+                                    }
                                 }
                             },
                             "storeAs": "gathered0"
@@ -5236,14 +5240,16 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "statePredicates": [
-                                        {
-                                            "type": "HasCounter",
-                                            "counterType": "AIM"
-                                        }
-                                    ],
-                                    "controllerPredicate": "ControlledByOpponent"
+                                "group": {
+                                    "baseFilter": {
+                                        "statePredicates": [
+                                            {
+                                                "type": "HasCounter",
+                                                "counterType": "AIM"
+                                            }
+                                        ],
+                                        "controllerPredicate": "ControlledByOpponent"
+                                    }
                                 }
                             },
                             "storeAs": "gathered0"
@@ -8692,14 +8698,16 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature",
-                                        {
-                                            "type": "Not",
-                                            "predicate": "IsArtifact"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature",
+                                            {
+                                                "type": "Not",
+                                                "predicate": "IsArtifact"
+                                            }
+                                        ]
+                                    }
                                 }
                             },
                             "storeAs": "destroyAll_gathered"
@@ -10578,30 +10586,32 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": {
-                                        "cardPredicates": [
-                                            "IsCreature",
-                                            {
-                                                "type": "NotSubtype",
-                                                "subtype": "Merfolk"
-                                            },
-                                            {
-                                                "type": "NotSubtype",
-                                                "subtype": "Kraken"
-                                            },
-                                            {
-                                                "type": "NotSubtype",
-                                                "subtype": "Leviathan"
-                                            },
-                                            {
-                                                "type": "NotSubtype",
-                                                "subtype": "Octopus"
-                                            },
-                                            {
-                                                "type": "NotSubtype",
-                                                "subtype": "Serpent"
-                                            }
-                                        ]
+                                    "group": {
+                                        "baseFilter": {
+                                            "cardPredicates": [
+                                                "IsCreature",
+                                                {
+                                                    "type": "NotSubtype",
+                                                    "subtype": "Merfolk"
+                                                },
+                                                {
+                                                    "type": "NotSubtype",
+                                                    "subtype": "Kraken"
+                                                },
+                                                {
+                                                    "type": "NotSubtype",
+                                                    "subtype": "Leviathan"
+                                                },
+                                                {
+                                                    "type": "NotSubtype",
+                                                    "subtype": "Octopus"
+                                                },
+                                                {
+                                                    "type": "NotSubtype",
+                                                    "subtype": "Serpent"
+                                                }
+                                            ]
+                                        }
                                     }
                                 },
                                 "storeAs": "returnAllToHand_gathered"
@@ -11329,7 +11339,9 @@
                                         "type": "GatherCards",
                                         "source": {
                                             "type": "BattlefieldMatching",
-                                            "filter": "land"
+                                            "group": {
+                                                "baseFilter": "land"
+                                            }
                                         },
                                         "storeAs": "gathered0"
                                     },
@@ -12750,7 +12762,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature tapped"
+                                "group": {
+                                    "baseFilter": "creature tapped"
+                                }
                             },
                             "storeAs": "returnAllToHand_gathered"
                         },
@@ -13337,12 +13351,14 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": {
-                            "cardPredicates": [
-                                "IsNonland",
-                                "IsPermanent",
-                                "IsNonlegendary"
-                            ]
+                        "group": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsNonland",
+                                    "IsPermanent",
+                                    "IsNonlegendary"
+                                ]
+                            }
                         }
                     },
                     "storeAs": "gathered0"

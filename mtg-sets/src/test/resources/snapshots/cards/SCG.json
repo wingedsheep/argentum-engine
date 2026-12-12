@@ -1725,8 +1725,10 @@
                                     "type": "GatherCards",
                                     "source": {
                                         "type": "BattlefieldMatching",
-                                        "filter": "creature ctrl:you",
-                                        "excludeSelf": true
+                                        "group": {
+                                            "baseFilter": "creature ctrl:you",
+                                            "excludeSelf": true
+                                        }
                                     },
                                     "storeAs": "stored0"
                                 },
@@ -2103,7 +2105,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature"
+                                "group": {
+                                    "baseFilter": "creature"
+                                }
                             },
                             "storeAs": "destroyAll_gathered"
                         },
@@ -2376,7 +2380,10 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "excludeSelf": true
+                        "group": {
+                            "baseFilter": {},
+                            "excludeSelf": true
+                        }
                     },
                     "storeAs": "linked_exile"
                 },

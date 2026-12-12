@@ -3640,7 +3640,9 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": "land",
+                                    "group": {
+                                        "baseFilter": "land"
+                                    },
                                     "player": "You"
                                 },
                                 "storeAs": "gathered0"

@@ -10010,9 +10010,11 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature",
-                                "player": "You",
-                                "excludeSelf": true
+                                "group": {
+                                    "baseFilter": "creature",
+                                    "excludeSelf": true
+                                },
+                                "player": "You"
                             },
                             "storeAs": "gathered0"
                         },
@@ -14337,7 +14339,9 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": "artifact Equipment",
+                                    "group": {
+                                        "baseFilter": "artifact Equipment"
+                                    },
                                     "player": "You",
                                     "includeAttachments": true
                                 },

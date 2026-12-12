@@ -15954,7 +15954,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature|Vehicle"
+                                "group": {
+                                    "baseFilter": "creature|Vehicle"
+                                }
                             },
                             "storeAs": "destroyAll_gathered"
                         },

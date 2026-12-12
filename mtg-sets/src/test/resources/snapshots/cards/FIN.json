@@ -285,12 +285,14 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature",
-                                        "IsLegendary"
-                                    ],
-                                    "controllerPredicate": "ControlledByYou"
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature",
+                                            "IsLegendary"
+                                        ],
+                                        "controllerPredicate": "ControlledByYou"
+                                    }
                                 }
                             },
                             "storeAs": "gathered0"
@@ -1902,7 +1904,9 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": "artifact Equipment",
+                                    "group": {
+                                        "baseFilter": "artifact Equipment"
+                                    },
                                     "player": "You"
                                 },
                                 "storeAs": "gathered0"
@@ -7832,7 +7836,9 @@
                                         "type": "GatherCards",
                                         "source": {
                                             "type": "BattlefieldMatching",
-                                            "filter": "creature Samurai",
+                                            "group": {
+                                                "baseFilter": "creature Samurai"
+                                            },
                                             "player": "You"
                                         },
                                         "storeAs": "gathered6"
@@ -7940,7 +7946,9 @@
                                         "type": "GatherCards",
                                         "source": {
                                             "type": "BattlefieldMatching",
-                                            "filter": "creature Samurai",
+                                            "group": {
+                                                "baseFilter": "creature Samurai"
+                                            },
                                             "player": "You"
                                         },
                                         "storeAs": "gathered6"
@@ -12553,7 +12561,9 @@
                                     "type": "GatherCards",
                                     "source": {
                                         "type": "BattlefieldMatching",
-                                        "filter": "creature|artifact",
+                                        "group": {
+                                            "baseFilter": "creature|artifact"
+                                        },
                                         "player": "You"
                                     },
                                     "storeAs": "gathered0"
@@ -20508,30 +20518,32 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature",
-                                        {
-                                            "type": "NotSubtype",
-                                            "subtype": "Kraken"
-                                        },
-                                        {
-                                            "type": "NotSubtype",
-                                            "subtype": "Leviathan"
-                                        },
-                                        {
-                                            "type": "NotSubtype",
-                                            "subtype": "Merfolk"
-                                        },
-                                        {
-                                            "type": "NotSubtype",
-                                            "subtype": "Octopus"
-                                        },
-                                        {
-                                            "type": "NotSubtype",
-                                            "subtype": "Serpent"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature",
+                                            {
+                                                "type": "NotSubtype",
+                                                "subtype": "Kraken"
+                                            },
+                                            {
+                                                "type": "NotSubtype",
+                                                "subtype": "Leviathan"
+                                            },
+                                            {
+                                                "type": "NotSubtype",
+                                                "subtype": "Merfolk"
+                                            },
+                                            {
+                                                "type": "NotSubtype",
+                                                "subtype": "Octopus"
+                                            },
+                                            {
+                                                "type": "NotSubtype",
+                                                "subtype": "Serpent"
+                                            }
+                                        ]
+                                    }
                                 }
                             },
                             "storeAs": "returnAllToHand_gathered"
@@ -23968,7 +23980,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "artifact|creature"
+                        "group": {
+                            "baseFilter": "artifact|creature"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },
@@ -26764,7 +26778,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "land",
+                                "group": {
+                                    "baseFilter": "land"
+                                },
                                 "player": "You"
                             },
                             "storeAs": "gathered0"

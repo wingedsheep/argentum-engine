@@ -95,13 +95,7 @@ class EachPermanentBecomesCopyOfTargetExecutor(
                 listOf(affectedId)
             }
         } else {
-            BattlefieldFilterUtils.findMatchingOnBattlefield(
-                state,
-                effect.filter.baseFilter,
-                context,
-                excludeSelfId = if (effect.filter.excludeSelf) context.sourceId else null,
-                predicateEvaluator = predicateEvaluator
-            )
+            BattlefieldFilterUtils.resolveGroup(state, effect.filter, context, predicateEvaluator)
                 // "each OTHER … becomes a copy of that …" — the copy source keeps its own identity
                 // (and any counter just placed on it), so exclude the target from the affected set.
                 .filterNot { effect.excludeTarget && it == targetId }

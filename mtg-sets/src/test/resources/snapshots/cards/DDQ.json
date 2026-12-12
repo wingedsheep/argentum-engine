@@ -275,7 +275,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "land"
+                        "group": {
+                            "baseFilter": "land"
+                        }
                     },
                     "storeAs": "gathered1"
                 },

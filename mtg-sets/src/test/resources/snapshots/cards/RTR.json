@@ -3120,14 +3120,16 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": {
-                            "cardPredicates": [
-                                "IsNonland",
-                                "IsPermanent"
-                            ],
-                            "controllerPredicate": {
-                                "type": "ControllerNot",
-                                "predicate": "ControlledByYou"
+                        "group": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsNonland",
+                                    "IsPermanent"
+                                ],
+                                "controllerPredicate": {
+                                    "type": "ControllerNot",
+                                    "predicate": "ControlledByYou"
+                                }
                             }
                         }
                     },
@@ -3765,14 +3767,16 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": {
-                                        "cardPredicates": [
-                                            "IsPermanent",
-                                            {
-                                                "type": "NameEqualsChosen",
-                                                "variableName": "cardName2"
-                                            }
-                                        ]
+                                    "group": {
+                                        "baseFilter": {
+                                            "cardPredicates": [
+                                                "IsPermanent",
+                                                {
+                                                    "type": "NameEqualsChosen",
+                                                    "variableName": "cardName2"
+                                                }
+                                            ]
+                                        }
                                     },
                                     "excludeChosenTargets": true
                                 },
@@ -12938,7 +12942,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature"
+                        "group": {
+                            "baseFilter": "creature"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },
@@ -14098,13 +14104,15 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": {
-                            "cardPredicates": [
-                                "IsArtifact"
-                            ],
-                            "controllerPredicate": {
-                                "type": "ControllerNot",
-                                "predicate": "ControlledByYou"
+                        "group": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsArtifact"
+                                ],
+                                "controllerPredicate": {
+                                    "type": "ControllerNot",
+                                    "predicate": "ControlledByYou"
+                                }
                             }
                         }
                     },

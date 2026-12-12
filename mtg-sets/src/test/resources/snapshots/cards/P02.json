@@ -1200,8 +1200,10 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature ctrl:you",
-                                "excludeSelf": true
+                                "group": {
+                                    "baseFilter": "creature ctrl:you",
+                                    "excludeSelf": true
+                                }
                             },
                             "storeAs": "returnAllToHand_gathered"
                         },
@@ -2842,7 +2844,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature ctrl:target-opponent"
+                                "group": {
+                                    "baseFilter": "creature ctrl:target-opponent"
+                                }
                             },
                             "storeAs": "destroyAll_gathered"
                         },
@@ -3185,7 +3189,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "land Swamp ctrl:you"
+                                "group": {
+                                    "baseFilter": "land Swamp ctrl:you"
+                                }
                             },
                             "storeAs": "destroyAll_gathered"
                         },
@@ -3271,7 +3277,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature tapped"
+                                "group": {
+                                    "baseFilter": "creature tapped"
+                                }
                             },
                             "storeAs": "destroyAll_gathered"
                         },

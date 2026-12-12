@@ -585,9 +585,11 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature",
-                                "player": "You",
-                                "excludeSelf": true
+                                "group": {
+                                    "baseFilter": "creature",
+                                    "excludeSelf": true
+                                },
+                                "player": "You"
                             },
                             "storeAs": "gathered0"
                         },
@@ -2094,7 +2096,9 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": "creature Dragon"
+                                    "group": {
+                                        "baseFilter": "creature Dragon"
+                                    }
                                 },
                                 "storeAs": "destroyAll_gathered"
                             },
@@ -2119,14 +2123,16 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": {
-                                        "cardPredicates": [
-                                            "IsCreature",
-                                            {
-                                                "type": "NotSubtype",
-                                                "subtype": "Dragon"
-                                            }
-                                        ]
+                                    "group": {
+                                        "baseFilter": {
+                                            "cardPredicates": [
+                                                "IsCreature",
+                                                {
+                                                    "type": "NotSubtype",
+                                                    "subtype": "Dragon"
+                                                }
+                                            ]
+                                        }
                                     }
                                 },
                                 "storeAs": "destroyAll_gathered"
@@ -9751,9 +9757,11 @@
                                         "type": "GatherCards",
                                         "source": {
                                             "type": "BattlefieldMatching",
-                                            "filter": "creature",
-                                            "player": "You",
-                                            "excludeSelf": true
+                                            "group": {
+                                                "baseFilter": "creature",
+                                                "excludeSelf": true
+                                            },
+                                            "player": "You"
                                         },
                                         "storeAs": "gathered0"
                                     },

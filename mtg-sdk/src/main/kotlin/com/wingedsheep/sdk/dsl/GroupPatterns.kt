@@ -50,10 +50,7 @@ object GroupPatterns {
 
     fun returnAllToHand(filter: GroupFilter): CompositeEffect = CompositeEffect(listOf(
         GatherCardsEffect(
-            source = CardSource.BattlefieldMatching(
-                filter = filter.baseFilter,
-                excludeSelf = filter.excludeSelf
-            ),
+            source = CardSource.BattlefieldMatching(filter),
             storeAs = "returnAllToHand_gathered"
         ),
         MoveCollectionEffect(

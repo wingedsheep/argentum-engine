@@ -481,7 +481,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "permanent Nightmare"
+                                "group": {
+                                    "baseFilter": "permanent Nightmare"
+                                }
                             },
                             "storeAs": "gathered0"
                         },

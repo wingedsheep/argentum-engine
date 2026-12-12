@@ -165,7 +165,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "permanent Zombie",
+                        "group": {
+                            "baseFilter": "permanent Zombie"
+                        },
                         "player": "You"
                     },
                     "storeAs": "gathered0"

@@ -108,7 +108,9 @@
                         "type": "GatherCards",
                         "source": {
                             "type": "BattlefieldMatching",
-                            "filter": "creature attacking own:you"
+                            "group": {
+                                "baseFilter": "creature attacking own:you"
+                            }
                         },
                         "storeAs": "gathered0"
                     },
@@ -3548,19 +3550,21 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": {
-                            "cardPredicates": [
-                                {
-                                    "type": "Or",
-                                    "predicates": [
-                                        "IsCreature",
-                                        "IsPlaneswalker"
-                                    ]
+                        "group": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    {
+                                        "type": "Or",
+                                        "predicates": [
+                                            "IsCreature",
+                                            "IsPlaneswalker"
+                                        ]
+                                    }
+                                ],
+                                "controllerPredicate": {
+                                    "type": "ControllerNot",
+                                    "predicate": "ControlledByYou"
                                 }
-                            ],
-                            "controllerPredicate": {
-                                "type": "ControllerNot",
-                                "predicate": "ControlledByYou"
                             }
                         }
                     },
@@ -3761,9 +3765,11 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "permanent",
-                                "player": "You",
-                                "excludeSelf": true
+                                "group": {
+                                    "baseFilter": "permanent",
+                                    "excludeSelf": true
+                                },
+                                "player": "You"
                             },
                             "storeAs": "gathered0"
                         },
@@ -7448,7 +7454,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "permanent Wall ctrl:opponent"
+                                "group": {
+                                    "baseFilter": "permanent Wall ctrl:opponent"
+                                }
                             },
                             "storeAs": "destroyAll_gathered"
                         },

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.mana
 
+import com.wingedsheep.engine.mechanics.matchesStaticGroup
 import com.wingedsheep.engine.handlers.costs.CostAtomAmounts
 import com.wingedsheep.engine.state.LifePaymentPurpose
 import com.wingedsheep.engine.core.ManaAbilitySourcesContinuation
@@ -2831,21 +2832,14 @@ class ManaSolver private constructor(
         }
         for (grantor in manaStatics.manaAbilityGrantors) {
             val grant = grantor.grant
-            when (grant.filter.scope) {
-                // "Enchanted land has …" (Nature's Embrace) / "this permanent has …": the
-                // recipient is fixed, so there is no filter to match.
-                Scope.AttachedTo -> { if (grantor.attachedToId == entityId) result.add(grant.ability); continue }
-                Scope.Self -> { if (grantor.granterId == entityId) result.add(grant.ability); continue }
-                else -> {}
+            // The index already captured the attachment for this state.
+            val matches = if (grant.filter.scope == Scope.AttachedTo) {
+                grantor.attachedToId == entityId && entityId !in grant.filter.excludedEntities
+            } else {
+                predicateEvaluator.matchesStaticGroup(
+                    state, state.projectedState, grantor.granterId, entityId, grant.filter, grantor.granterControllerId
+                )
             }
-            if (grant.filter.excludeSelf && grantor.granterId == entityId) continue
-            val matches = predicateEvaluator.matches(
-                state,
-                state.projectedState,
-                entityId,
-                grant.filter.baseFilter,
-                PredicateContext(controllerId = grantor.granterControllerId, sourceId = grantor.granterId)
-            )
             if (matches) {
                 result.add(grant.ability)
             }

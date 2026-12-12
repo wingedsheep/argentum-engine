@@ -1,7 +1,7 @@
 package com.wingedsheep.engine.legalactions.utils
 
+import com.wingedsheep.engine.mechanics.matchesStaticGroup
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
-import com.wingedsheep.engine.state.components.battlefield.chosenCreatureOf
 import com.wingedsheep.engine.state.components.battlefield.liveStaticAbilities
 import com.wingedsheep.engine.state.manaAbilitySourceAllowed
 import com.wingedsheep.engine.core.CastSpell
@@ -27,7 +27,6 @@ import com.wingedsheep.engine.mechanics.mana.anyTargetInGroup
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.PendingOneSpellAnyManaType
-import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.CastFromTopOfLibraryUsesThisTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.EnteredThisTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.GraveyardPlayPermissionUsedComponent
@@ -75,7 +74,6 @@ import com.wingedsheep.sdk.scripting.PreventActivatedAbilities
 import com.wingedsheep.sdk.scripting.PreventCycling
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.RestrictSpellsCastPerTurn
-import com.wingedsheep.sdk.scripting.filters.unified.Scope
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.engine.handlers.effects.AnnouncedDivision
 import com.wingedsheep.sdk.scripting.effects.Effect
@@ -1149,10 +1147,7 @@ class CastPermissionUtils(
      * delta is **positive for a net reduction** and negative for a net tax — reductions and
      * increases on the same ability cancel before either is applied to the cost.
      *
-     * The filter scope is resolved directly: `Scope.Self` → the static's own source;
-     * `Scope.AttachedTo` → the permanent the static's source (an Aura/Equipment) is attached to;
-     * any other (battlefield) scope → the source's base filter matched against [sourceId] under
-     * projected state.
+     * The group is read relative to the permanent carrying the cost modifier.
      *
      * A `onceOnlyKind` reduction contributes nothing unless the ability is of that [onceOnlyKind],
      * and a `keyword` one unless
@@ -1179,7 +1174,7 @@ class CastPermissionUtils(
         for (entityId in state.getBattlefield()) {
             val card = state.getEntity(entityId)?.get<CardComponent>() ?: continue
             val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
-            val controllerId by lazy { state.getEntity(entityId)?.get<ControllerComponent>()?.playerId }
+            val controllerId by lazy { state.projectedState.getController(entityId) }
             for (printed in cardDef.liveStaticAbilities(state, entityId)) {
                 // A "during your turn" tax (Tithe Taker) is a ConditionalStaticAbility around the
                 // cost static; its condition is read against the static's controller.
@@ -1252,7 +1247,7 @@ class CastPermissionUtils(
      * Whether a cost static on [staticSourceId] (controlled by [owner]) sees the activation of an
      * ability of [sourceId] by [activatorId], per its [reach]:
      * - `MATCHING_PERMANENTS` — the source matches [filter]'s scope (see
-     *   [activatedAbilityReductionApplies]), and for a reduction only while the source is on the
+     *   [matchesStaticGroup]), and for a reduction only while the source is on the
      *   battlefield ([sourceInScope] carries that; a tax passes `true`, reaching any zone).
      * - `ACTIVATED_BY_YOU` / `ACTIVATED_BY_OPPONENTS` — the activator, not the source's zone or
      *   controller, decides ("abilities you / your opponents activate": a hand card's cycling counts),
@@ -1271,7 +1266,7 @@ class CastPermissionUtils(
         val activatorMatches = when (reach) {
             ActivatedAbilityReach.MATCHING_PERMANENTS ->
                 return sourceInScope &&
-                    activatedAbilityReductionApplies(state, staticSourceId, filter, sourceId)
+                    predicateEvaluator.matchesStaticGroup(state, state.projectedState, staticSourceId, sourceId, filter, owner)
             ActivatedAbilityReach.ACTIVATED_BY_YOU -> activatorId == owner
             ActivatedAbilityReach.ACTIVATED_BY_OPPONENTS -> state.isOpponentOf(activatorId, owner)
         }
@@ -1305,40 +1300,6 @@ class CastPermissionUtils(
         return sources.any { snapshot ->
             !(filter.excludeSelf && snapshot.entityId == staticSourceId) &&
                 predicateEvaluator.matchesSnapshot(state, snapshot, filter.baseFilter, context)
-        }
-    }
-
-    /**
-     * Whether a [ReduceActivatedAbilityCost] on [staticSourceId] reaches the ability source [sourceId].
-     *
-     * `filter.excludeSelf` is honored here rather than left to the projection layer (which never sees
-     * this static): a `GroupFilter(..., excludeSelf = true)` is the "**other** permanents you control"
-     * wording, so the static's own source must not discount its own abilities (Boom Scholar's own
-     * exhaust ability costs full price).
-     */
-    private fun activatedAbilityReductionApplies(
-        state: GameState,
-        staticSourceId: EntityId,
-        filter: com.wingedsheep.sdk.scripting.filters.unified.GroupFilter,
-        sourceId: EntityId
-    ): Boolean = if (filter.excludeSelf && staticSourceId == sourceId) false else when (filter.scope) {
-        is com.wingedsheep.sdk.scripting.filters.unified.Scope.Self -> staticSourceId == sourceId
-        is com.wingedsheep.sdk.scripting.filters.unified.Scope.AttachedTo ->
-            state.getEntity(staticSourceId)
-                ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
-                ?.targetId == sourceId
-        else -> {
-            val projected = state.projectedState
-            predicateEvaluator.matches(
-                state, projected, sourceId, filter.baseFilter,
-                // sourceId = the *static's* permanent, not the ability's: name-keyed predicates
-                // (`NameEqualsChosenComponent`, Skyseer's Chariot) read the chosen name off the
-                // permanent that carries the static.
-                PredicateContext(
-                    sourceId = staticSourceId,
-                    controllerId = state.getEntity(staticSourceId)?.get<ControllerComponent>()?.playerId ?: staticSourceId
-                )
-            )
         }
     }
 
@@ -1804,7 +1765,7 @@ class CastPermissionUtils(
                 }
                 if (ability !is com.wingedsheep.sdk.scripting.GrantActivatedAbility) continue
                 if (projected.hasLostAllAbilities(permanentId)) continue
-                if (grantReaches(state, projected, permanentId, container, ability, entityId)) {
+                if (grantReaches(state, projected, permanentId, ability, entityId)) {
                     result.add(StaticGrantedAbility(ability.ability, permanentId))
                 }
             }
@@ -1821,7 +1782,7 @@ class CastPermissionUtils(
             // indexed for auto-pay (ManaStaticsIndex reads printed grants); no card does that yet.
             for (held in projected.getStaticAbilities(permanentId)) {
                 if (held !is com.wingedsheep.sdk.scripting.GrantActivatedAbility) continue
-                if (grantReaches(state, projected, permanentId, container, held, entityId)) {
+                if (grantReaches(state, projected, permanentId, held, entityId)) {
                     result.add(StaticGrantedAbility(held.ability, permanentId))
                 }
             }
@@ -1862,35 +1823,11 @@ class CastPermissionUtils(
         state: GameState,
         projected: ProjectedState,
         permanentId: EntityId,
-        container: com.wingedsheep.engine.state.ComponentContainer,
         ability: GrantActivatedAbility,
         entityId: EntityId,
     ): Boolean {
         if (state.logicalZone(entityId)?.zoneType != ability.recipientZone) return false
-        return when (val scope = ability.filter.scope) {
-            is Scope.Battlefield -> {
-                if (ability.filter.excludeSelf && permanentId == entityId) return false
-                val granterController = projected.getController(permanentId) ?: return false
-                predicateEvaluator.matches(
-                    state,
-                    projected,
-                    entityId,
-                    ability.filter.baseFilter,
-                    PredicateContext(controllerId = granterController, sourceId = permanentId)
-                )
-            }
-            is Scope.AttachedTo ->
-                container.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()?.targetId == entityId
-            is Scope.Self -> permanentId == entityId
-            // Soulbond payoff (CR 702.95b): "each of those creatures has …" hands the
-            // ability to both halves of the granter's pair — Deadeye Navigator's blink
-            // ability appears on the Navigator and on the creature it's paired with. The
-            // granter stays the Navigator, so the ability's cost and controller are read
-            // from it, while `{T}` / self-references bind to the receiver.
-            is Scope.SoulbondPair -> com.wingedsheep.engine.mechanics.SoulbondPairing.isInPairOf(state, permanentId, entityId)
-            is Scope.Specific -> scope.entityId == entityId
-            is Scope.ChosenCreature -> state.chosenCreatureOf(permanentId) == entityId
-        }
+        return predicateEvaluator.matchesStaticGroup(state, projected, permanentId, entityId, ability.filter)
     }
 
     /**
@@ -1916,40 +1853,8 @@ class CastPermissionUtils(
             val granter = state.getEntity(granterId) ?: continue
             if (!state.getBattlefield().contains(granterId)) continue
             if (granter.has<FaceDownComponent>()) continue
-            if (state.logicalZone(entityId)?.zoneType != grantAbility.recipientZone) continue
-            when (val scope = grantAbility.filter.scope) {
-                is Scope.Battlefield -> {
-                    if (grantAbility.filter.excludeSelf && granterId == entityId) continue
-                    val granterController = projected.getController(granterId) ?: continue
-                    val matches = predicateEvaluator.matches(
-                        state,
-                        projected,
-                        entityId,
-                        grantAbility.filter.baseFilter,
-                        PredicateContext(controllerId = granterController, sourceId = granterId)
-                    )
-                    if (matches) result.add(StaticGrantedAbility(grantAbility.ability, granterId))
-                }
-                is Scope.AttachedTo -> {
-                    val attachedTo = granter.get<AttachedToComponent>()
-                    if (attachedTo != null && attachedTo.targetId == entityId) {
-                        result.add(StaticGrantedAbility(grantAbility.ability, granterId))
-                    }
-                }
-                is Scope.Self -> {
-                    if (granterId == entityId) result.add(StaticGrantedAbility(grantAbility.ability, granterId))
-                }
-                is Scope.SoulbondPair -> {
-                    if (com.wingedsheep.engine.mechanics.SoulbondPairing.isInPairOf(state, granterId, entityId)) {
-                        result.add(StaticGrantedAbility(grantAbility.ability, granterId))
-                    }
-                }
-                is Scope.Specific -> {
-                    if (scope.entityId == entityId) result.add(StaticGrantedAbility(grantAbility.ability, granterId))
-                }
-                is Scope.ChosenCreature -> {
-                    if (state.chosenCreatureOf(granterId) == entityId) result.add(StaticGrantedAbility(grantAbility.ability, granterId))
-                }
+            if (grantReaches(state, projected, granterId, grantAbility, entityId)) {
+                result.add(StaticGrantedAbility(grantAbility.ability, granterId))
             }
         }
         return result
@@ -1983,22 +1888,9 @@ class CastPermissionUtils(
                 val granterController = projected.getController(granterId) ?: continue
 
                 // Does [entityId] match the grantedTo filter of this static?
-                val gainsAbilities = when (val scope = gain.grantedTo.scope) {
-                    is com.wingedsheep.sdk.scripting.filters.unified.Scope.Self -> granterId == entityId
-                    is com.wingedsheep.sdk.scripting.filters.unified.Scope.Specific -> scope.entityId == entityId
-                    is com.wingedsheep.sdk.scripting.filters.unified.Scope.ChosenCreature -> state.chosenCreatureOf(granterId) == entityId
-                    is com.wingedsheep.sdk.scripting.filters.unified.Scope.SoulbondPair ->
-                        com.wingedsheep.engine.mechanics.SoulbondPairing.isInPairOf(state, granterId, entityId)
-                    is com.wingedsheep.sdk.scripting.filters.unified.Scope.AttachedTo ->
-                        granter.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()?.targetId == entityId
-                    is com.wingedsheep.sdk.scripting.filters.unified.Scope.Battlefield -> {
-                        if (gain.grantedTo.excludeSelf && granterId == entityId) false
-                        else predicateEvaluator.matches(
-                            state, projected, entityId, gain.grantedTo.baseFilter,
-                            PredicateContext(controllerId = granterController, sourceId = granterId)
-                        )
-                    }
-                }
+                val gainsAbilities = predicateEvaluator.matchesStaticGroup(
+                    state, projected, granterId, entityId, gain.grantedTo, granterController
+                )
                 if (!gainsAbilities) continue
 
                 // Collect copies of the source permanents' printed activated abilities. An ability the
@@ -2062,22 +1954,9 @@ class CastPermissionUtils(
             for (ability in cardDef.script.effectiveStaticAbilities(classLevel)) {
                 val any = ability as? com.wingedsheep.sdk.scripting.SpendAnyManaTypeForActivatedAbilities ?: continue
                 val granterController = projected.getController(granterId) ?: continue
-                val applies = when (val scope = any.filter.scope) {
-                    is com.wingedsheep.sdk.scripting.filters.unified.Scope.Self -> granterId == sourceId
-                    is com.wingedsheep.sdk.scripting.filters.unified.Scope.Specific -> scope.entityId == sourceId
-                    is com.wingedsheep.sdk.scripting.filters.unified.Scope.ChosenCreature -> state.chosenCreatureOf(granterId) == sourceId
-                    is com.wingedsheep.sdk.scripting.filters.unified.Scope.SoulbondPair ->
-                        com.wingedsheep.engine.mechanics.SoulbondPairing.isInPairOf(state, granterId, sourceId)
-                    is com.wingedsheep.sdk.scripting.filters.unified.Scope.AttachedTo ->
-                        granter.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()?.targetId == sourceId
-                    is com.wingedsheep.sdk.scripting.filters.unified.Scope.Battlefield -> {
-                        if (any.filter.excludeSelf && granterId == sourceId) false
-                        else predicateEvaluator.matches(
-                            state, projected, sourceId, any.filter.baseFilter,
-                            PredicateContext(controllerId = granterController, sourceId = granterId)
-                        )
-                    }
-                }
+                val applies = predicateEvaluator.matchesStaticGroup(
+                    state, projected, granterId, sourceId, any.filter, granterController
+                )
                 if (applies) result.add(any)
             }
         }
@@ -2374,25 +2253,7 @@ fun donorGrantReaches(
     ability: com.wingedsheep.sdk.scripting.HasAllActivatedAbilitiesOfCards,
     predicateEvaluator: com.wingedsheep.engine.handlers.PredicateEvaluator,
     projected: ProjectedState = state.projectedState,
-): Boolean = when (val scope = ability.receivedBy.scope) {
-    is com.wingedsheep.sdk.scripting.filters.unified.Scope.Self -> granterId == receiverId
-    is com.wingedsheep.sdk.scripting.filters.unified.Scope.Specific -> scope.entityId == receiverId
-    is com.wingedsheep.sdk.scripting.filters.unified.Scope.ChosenCreature -> state.chosenCreatureOf(granterId) == receiverId
-    is com.wingedsheep.sdk.scripting.filters.unified.Scope.AttachedTo ->
-        state.getEntity(granterId)?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()?.targetId == receiverId
-    is com.wingedsheep.sdk.scripting.filters.unified.Scope.SoulbondPair ->
-        com.wingedsheep.engine.mechanics.SoulbondPairing.isInPairOf(state, granterId, receiverId)
-    is com.wingedsheep.sdk.scripting.filters.unified.Scope.Battlefield -> {
-        if (ability.receivedBy.excludeSelf && granterId == receiverId) false
-        else {
-            val granterController = projected.getController(granterId)
-            granterController != null && predicateEvaluator.matches(
-                state, projected, receiverId, ability.receivedBy.baseFilter,
-                PredicateContext(controllerId = granterController, sourceId = granterId)
-            )
-        }
-    }
-}
+): Boolean = predicateEvaluator.matchesStaticGroup(state, projected, granterId, receiverId, ability.receivedBy)
 
 /**
  * The activated abilities of every card in [sourceId]'s donor pool — the engine half of

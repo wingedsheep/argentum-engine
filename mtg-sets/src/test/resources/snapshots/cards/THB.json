@@ -5650,9 +5650,11 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "enchantment",
-                                "player": "You",
-                                "excludeSelf": true
+                                "group": {
+                                    "baseFilter": "enchantment",
+                                    "excludeSelf": true
+                                },
+                                "player": "You"
                             },
                             "storeAs": "gathered0"
                         },
@@ -14249,7 +14251,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature"
+                                "group": {
+                                    "baseFilter": "creature"
+                                }
                             },
                             "storeAs": "destroyAll_gathered"
                         },

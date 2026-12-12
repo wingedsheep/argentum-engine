@@ -8520,12 +8520,25 @@ unanswerable there and never matches; a creature still entering with counters re
 real opponent test (a Two-Headed Giant teammate is not one, CR 102.3), and "a creature" means a
 creature — damage to a planeswalker or battle doesn't satisfy `AnyCreature`.
 
-### `GroupFilter` — static-ability scope
+### `GroupFilter` — battlefield groups and static-ability scope
 
-- `GroupFilter.CreaturesYouControl` — your creatures.
-- `GroupFilter.CreaturesOpponentControls` — their creatures.
+Use the same group for iteration, a group effect, or a pipeline collection.
+For example, `val others = GroupFilter.AllCreaturesYouControl.otherThanTarget()` works with
+`Patterns.Group.returnAllToHand(others)` and with `gather(others)` inside `Effects.Pipeline`.
+The exclusion follows target slot zero. If that target becomes illegal, the next legal target stays
+in the group. Use `gather(others, excludeChosenTargets = true)` to spare every chosen target.
+`Patterns.Exile.exileGroupAndLink` also spares the source.
+
+`CardSource.BattlefieldMatching` stores a `group`. Passing a plain `GameObjectFilter` builds one
+with the supplied source and trigger exclusions. A group can also use
+`GroupFilter.ChosenSubtypeCreatures(slot)` to read a pipeline choice. A missing choice matches
+nothing. The engine reads projected characteristics when it gathers the group.
+
+
+- `GroupFilter.AllCreaturesYouControl` — your creatures.
+- `GroupFilter.AllCreaturesOpponentsControl` — their creatures.
 - `GroupFilter.AllCreatures` — every creature on the battlefield.
-- `GroupFilter.All(filter)` — custom group.
+- `GroupFilter(filter)` — custom group.
 - `GroupFilter.allPermanentsWithSubtype("Bat")` — the **bare tribal noun** ("Bats you control get
   +1/+0", "destroy all Goblins"): a bare creature-type noun names every *permanent* with the subtype.
   `GroupFilter.allCreaturesWithSubtype("Goblin")` is only for the adjectival "Goblin creatures".

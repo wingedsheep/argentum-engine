@@ -4280,29 +4280,31 @@
                                     "type": "GatherCards",
                                     "source": {
                                         "type": "BattlefieldMatching",
-                                        "filter": {
-                                            "cardPredicates": [
-                                                "IsPermanent",
-                                                {
-                                                    "type": "Or",
-                                                    "predicates": [
-                                                        {
-                                                            "type": "HasSubtype",
-                                                            "subtype": "Goblin"
-                                                        },
-                                                        {
-                                                            "type": "HasSubtype",
-                                                            "subtype": "Shaman"
-                                                        }
-                                                    ]
-                                                }
-                                            ],
-                                            "statePredicates": [
-                                                {
-                                                    "type": "StateNot",
-                                                    "predicate": "IsSource"
-                                                }
-                                            ]
+                                        "group": {
+                                            "baseFilter": {
+                                                "cardPredicates": [
+                                                    "IsPermanent",
+                                                    {
+                                                        "type": "Or",
+                                                        "predicates": [
+                                                            {
+                                                                "type": "HasSubtype",
+                                                                "subtype": "Goblin"
+                                                            },
+                                                            {
+                                                                "type": "HasSubtype",
+                                                                "subtype": "Shaman"
+                                                            }
+                                                        ]
+                                                    }
+                                                ],
+                                                "statePredicates": [
+                                                    {
+                                                        "type": "StateNot",
+                                                        "predicate": "IsSource"
+                                                    }
+                                                ]
+                                            }
                                         },
                                         "player": "You"
                                     },
@@ -9693,20 +9695,22 @@
                                     "type": "GatherCards",
                                     "source": {
                                         "type": "BattlefieldMatching",
-                                        "filter": {
-                                            "cardPredicates": [
-                                                "IsPermanent",
-                                                {
-                                                    "type": "HasSubtype",
-                                                    "subtype": "Elemental"
-                                                }
-                                            ],
-                                            "statePredicates": [
-                                                {
-                                                    "type": "StateNot",
-                                                    "predicate": "IsSource"
-                                                }
-                                            ]
+                                        "group": {
+                                            "baseFilter": {
+                                                "cardPredicates": [
+                                                    "IsPermanent",
+                                                    {
+                                                        "type": "HasSubtype",
+                                                        "subtype": "Elemental"
+                                                    }
+                                                ],
+                                                "statePredicates": [
+                                                    {
+                                                        "type": "StateNot",
+                                                        "predicate": "IsSource"
+                                                    }
+                                                ]
+                                            }
                                         },
                                         "player": "You"
                                     },
@@ -10259,29 +10263,31 @@
                                     "type": "GatherCards",
                                     "source": {
                                         "type": "BattlefieldMatching",
-                                        "filter": {
-                                            "cardPredicates": [
-                                                "IsPermanent",
-                                                {
-                                                    "type": "Or",
-                                                    "predicates": [
-                                                        {
-                                                            "type": "HasSubtype",
-                                                            "subtype": "Treefolk"
-                                                        },
-                                                        {
-                                                            "type": "HasSubtype",
-                                                            "subtype": "Warrior"
-                                                        }
-                                                    ]
-                                                }
-                                            ],
-                                            "statePredicates": [
-                                                {
-                                                    "type": "StateNot",
-                                                    "predicate": "IsSource"
-                                                }
-                                            ]
+                                        "group": {
+                                            "baseFilter": {
+                                                "cardPredicates": [
+                                                    "IsPermanent",
+                                                    {
+                                                        "type": "Or",
+                                                        "predicates": [
+                                                            {
+                                                                "type": "HasSubtype",
+                                                                "subtype": "Treefolk"
+                                                            },
+                                                            {
+                                                                "type": "HasSubtype",
+                                                                "subtype": "Warrior"
+                                                            }
+                                                        ]
+                                                    }
+                                                ],
+                                                "statePredicates": [
+                                                    {
+                                                        "type": "StateNot",
+                                                        "predicate": "IsSource"
+                                                    }
+                                                ]
+                                            }
                                         },
                                         "player": "You"
                                     },

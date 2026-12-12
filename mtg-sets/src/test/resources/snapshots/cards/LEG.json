@@ -78,7 +78,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "land Forest"
+                        "group": {
+                            "baseFilter": "land Forest"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },
@@ -2497,7 +2499,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature black"
+                        "group": {
+                            "baseFilter": "creature black"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },
@@ -5739,17 +5743,19 @@
                         "type": "GatherCards",
                         "source": {
                             "type": "BattlefieldMatching",
-                            "filter": {
-                                "cardPredicates": [
-                                    "IsCreature"
-                                ],
-                                "statePredicates": [
-                                    {
-                                        "type": "BlockPairedWithEntity",
-                                        "reference": "TriggeringEntity",
-                                        "direction": "BLOCKED_BY"
-                                    }
-                                ]
+                            "group": {
+                                "baseFilter": {
+                                    "cardPredicates": [
+                                        "IsCreature"
+                                    ],
+                                    "statePredicates": [
+                                        {
+                                            "type": "BlockPairedWithEntity",
+                                            "reference": "TriggeringEntity",
+                                            "direction": "BLOCKED_BY"
+                                        }
+                                    ]
+                                }
                             }
                         },
                         "storeAs": "destroyAll_gathered"
@@ -5855,20 +5861,22 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": {
-                            "cardPredicates": [
-                                "IsCreature"
-                            ],
-                            "statePredicates": [
-                                {
-                                    "type": "BlockPairedWithEntity",
-                                    "reference": {
-                                        "type": "BoundVariable",
-                                        "name": "t0"
-                                    },
-                                    "direction": "BLOCKED_BY"
-                                }
-                            ]
+                        "group": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    {
+                                        "type": "BlockPairedWithEntity",
+                                        "reference": {
+                                            "type": "BoundVariable",
+                                            "name": "t0"
+                                        },
+                                        "direction": "BLOCKED_BY"
+                                    }
+                                ]
+                            }
                         }
                     },
                     "storeAs": "gathered0"
@@ -6837,14 +6845,16 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature",
-                                        {
-                                            "type": "NotColor",
-                                            "color": "BLACK"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature",
+                                            {
+                                                "type": "NotColor",
+                                                "color": "BLACK"
+                                            }
+                                        ]
+                                    }
                                 }
                             },
                             "storeAs": "destroyAll_gathered"
@@ -12431,57 +12441,59 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": {
-                            "anyOf": [
-                                {
-                                    "anyOf": [
-                                        {
-                                            "cardPredicates": [
-                                                "IsEnchantment"
-                                            ],
-                                            "controllerPredicate": {
-                                                "type": "ControllerAnd",
-                                                "predicates": [
-                                                    "OwnedByYou",
-                                                    "ControlledByYou"
-                                                ]
+                        "group": {
+                            "baseFilter": {
+                                "anyOf": [
+                                    {
+                                        "anyOf": [
+                                            {
+                                                "cardPredicates": [
+                                                    "IsEnchantment"
+                                                ],
+                                                "controllerPredicate": {
+                                                    "type": "ControllerAnd",
+                                                    "predicates": [
+                                                        "OwnedByYou",
+                                                        "ControlledByYou"
+                                                    ]
+                                                }
+                                            },
+                                            {
+                                                "cardPredicates": [
+                                                    "IsEnchantment",
+                                                    {
+                                                        "type": "HasSubtype",
+                                                        "subtype": "Aura"
+                                                    }
+                                                ],
+                                                "statePredicates": [
+                                                    {
+                                                        "type": "IsAttachedTo",
+                                                        "filter": "permanent ctrl:you"
+                                                    }
+                                                ],
+                                                "controllerPredicate": "OwnedByYou"
                                             }
-                                        },
-                                        {
-                                            "cardPredicates": [
-                                                "IsEnchantment",
-                                                {
-                                                    "type": "HasSubtype",
-                                                    "subtype": "Aura"
-                                                }
-                                            ],
-                                            "statePredicates": [
-                                                {
-                                                    "type": "IsAttachedTo",
-                                                    "filter": "permanent ctrl:you"
-                                                }
-                                            ],
-                                            "controllerPredicate": "OwnedByYou"
-                                        }
-                                    ]
-                                },
-                                {
-                                    "cardPredicates": [
-                                        "IsEnchantment",
-                                        {
-                                            "type": "HasSubtype",
-                                            "subtype": "Aura"
-                                        }
-                                    ],
-                                    "statePredicates": [
-                                        {
-                                            "type": "IsAttachedTo",
-                                            "filter": "creature attacking ctrl:opponent"
-                                        }
-                                    ],
-                                    "controllerPredicate": "OwnedByYou"
-                                }
-                            ]
+                                        ]
+                                    },
+                                    {
+                                        "cardPredicates": [
+                                            "IsEnchantment",
+                                            {
+                                                "type": "HasSubtype",
+                                                "subtype": "Aura"
+                                            }
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "IsAttachedTo",
+                                                "filter": "creature attacking ctrl:opponent"
+                                            }
+                                        ],
+                                        "controllerPredicate": "OwnedByYou"
+                                    }
+                                ]
+                            }
                         }
                     },
                     "storeAs": "returnAllToHand_gathered"
@@ -12501,49 +12513,51 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "anyOf": [
-                                        {
-                                            "anyOf": [
-                                                {
-                                                    "cardPredicates": [
-                                                        "IsEnchantment"
-                                                    ],
-                                                    "controllerPredicate": "ControlledByYou"
-                                                },
-                                                {
-                                                    "cardPredicates": [
-                                                        "IsEnchantment",
-                                                        {
-                                                            "type": "HasSubtype",
-                                                            "subtype": "Aura"
-                                                        }
-                                                    ],
-                                                    "statePredicates": [
-                                                        {
-                                                            "type": "IsAttachedTo",
-                                                            "filter": "permanent ctrl:you"
-                                                        }
-                                                    ]
-                                                }
-                                            ]
-                                        },
-                                        {
-                                            "cardPredicates": [
-                                                "IsEnchantment",
-                                                {
-                                                    "type": "HasSubtype",
-                                                    "subtype": "Aura"
-                                                }
-                                            ],
-                                            "statePredicates": [
-                                                {
-                                                    "type": "IsAttachedTo",
-                                                    "filter": "creature attacking ctrl:opponent"
-                                                }
-                                            ]
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "anyOf": [
+                                            {
+                                                "anyOf": [
+                                                    {
+                                                        "cardPredicates": [
+                                                            "IsEnchantment"
+                                                        ],
+                                                        "controllerPredicate": "ControlledByYou"
+                                                    },
+                                                    {
+                                                        "cardPredicates": [
+                                                            "IsEnchantment",
+                                                            {
+                                                                "type": "HasSubtype",
+                                                                "subtype": "Aura"
+                                                            }
+                                                        ],
+                                                        "statePredicates": [
+                                                            {
+                                                                "type": "IsAttachedTo",
+                                                                "filter": "permanent ctrl:you"
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "cardPredicates": [
+                                                    "IsEnchantment",
+                                                    {
+                                                        "type": "HasSubtype",
+                                                        "subtype": "Aura"
+                                                    }
+                                                ],
+                                                "statePredicates": [
+                                                    {
+                                                        "type": "IsAttachedTo",
+                                                        "filter": "creature attacking ctrl:opponent"
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    }
                                 }
                             },
                             "storeAs": "destroyAll_gathered"

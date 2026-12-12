@@ -2344,7 +2344,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature",
+                        "group": {
+                            "baseFilter": "creature"
+                        },
                         "excludeChosenTargets": true
                     },
                     "storeAs": "airbendChosen"
@@ -2543,7 +2545,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature nontoken",
+                                "group": {
+                                    "baseFilter": "creature nontoken"
+                                },
                                 "player": {
                                     "type": "BoundVariable",
                                     "name": "t0"
@@ -5695,16 +5699,18 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature",
-                                        {
-                                            "type": "CompareNumericProperty",
-                                            "property": "MANA_VALUE",
-                                            "operator": "LTE",
-                                            "amount": "XValue"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature",
+                                            {
+                                                "type": "CompareNumericProperty",
+                                                "property": "MANA_VALUE",
+                                                "operator": "LTE",
+                                                "amount": "XValue"
+                                            }
+                                        ]
+                                    }
                                 }
                             },
                             "storeAs": "destroyAll_gathered"
@@ -19457,7 +19463,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "permanent mv>=3 ctrl:opponent"
+                                "group": {
+                                    "baseFilter": "permanent mv>=3 ctrl:opponent"
+                                }
                             },
                             "storeAs": "gathered0"
                         },
@@ -19839,7 +19847,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature"
+                                "group": {
+                                    "baseFilter": "creature"
+                                }
                             },
                             "storeAs": "destroyAll_gathered"
                         },

@@ -709,7 +709,9 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": "creature token"
+                                    "group": {
+                                        "baseFilter": "creature token"
+                                    }
                                 },
                                 "storeAs": "returnAllToHand_gathered"
                             },
@@ -733,7 +735,9 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": "creature nontoken"
+                                    "group": {
+                                        "baseFilter": "creature nontoken"
+                                    }
                                 },
                                 "storeAs": "returnAllToHand_gathered"
                             },

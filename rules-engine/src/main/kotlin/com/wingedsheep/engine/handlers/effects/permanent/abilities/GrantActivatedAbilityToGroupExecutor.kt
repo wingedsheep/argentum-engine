@@ -27,9 +27,7 @@ class GrantActivatedAbilityToGroupExecutor(
         effect: GrantActivatedAbilityToGroupEffect,
         context: EffectContext
     ): EffectResult {
-        val filter = effect.filter
-        val excludeSelfId = if (filter.excludeSelf) context.sourceId else null
-        val matched = BattlefieldFilterUtils.findMatchingOnBattlefield(state, filter.baseFilter, context, excludeSelfId, predicateEvaluator = predicateEvaluator)
+        val matched = BattlefieldFilterUtils.resolveGroup(state, effect.filter, context, predicateEvaluator)
 
         if (matched.isEmpty()) {
             return EffectResult.success(state)

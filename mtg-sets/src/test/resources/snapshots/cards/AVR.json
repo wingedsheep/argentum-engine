@@ -1278,7 +1278,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "Aura"
+                                "group": {
+                                    "baseFilter": "Aura"
+                                }
                             },
                             "storeAs": "gathered0"
                         },
@@ -1355,7 +1357,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "Aura"
+                                "group": {
+                                    "baseFilter": "Aura"
+                                }
                             },
                             "storeAs": "gathered0"
                         },
@@ -2525,19 +2529,21 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature"
-                                    ],
-                                    "statePredicates": [
-                                        {
-                                            "type": "StateNot",
-                                            "predicate": "IsPaired"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "StateNot",
+                                                "predicate": "IsPaired"
+                                            }
+                                        ]
+                                    },
+                                    "excludeSelf": true
                                 },
-                                "player": "You",
-                                "excludeSelf": true
+                                "player": "You"
                             },
                             "storeAs": "gathered0"
                         },
@@ -3304,7 +3310,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "nonland permanent"
+                        "group": {
+                            "baseFilter": "nonland permanent"
+                        }
                     },
                     "storeAs": "returnAllToHand_gathered"
                 },
@@ -3420,19 +3428,21 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature"
-                                    ],
-                                    "statePredicates": [
-                                        {
-                                            "type": "StateNot",
-                                            "predicate": "IsPaired"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "StateNot",
+                                                "predicate": "IsPaired"
+                                            }
+                                        ]
+                                    },
+                                    "excludeSelf": true
                                 },
-                                "player": "You",
-                                "excludeSelf": true
+                                "player": "You"
                             },
                             "storeAs": "gathered0"
                         },
@@ -3823,19 +3833,21 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature"
-                                    ],
-                                    "statePredicates": [
-                                        {
-                                            "type": "StateNot",
-                                            "predicate": "IsPaired"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "StateNot",
+                                                "predicate": "IsPaired"
+                                            }
+                                        ]
+                                    },
+                                    "excludeSelf": true
                                 },
-                                "player": "You",
-                                "excludeSelf": true
+                                "player": "You"
                             },
                             "storeAs": "gathered0"
                         },
@@ -4165,19 +4177,21 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature"
-                                    ],
-                                    "statePredicates": [
-                                        {
-                                            "type": "StateNot",
-                                            "predicate": "IsPaired"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "StateNot",
+                                                "predicate": "IsPaired"
+                                            }
+                                        ]
+                                    },
+                                    "excludeSelf": true
                                 },
-                                "player": "You",
-                                "excludeSelf": true
+                                "player": "You"
                             },
                             "storeAs": "gathered0"
                         },
@@ -4308,7 +4322,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "permanent",
+                                "group": {
+                                    "baseFilter": "permanent"
+                                },
                                 "player": "You"
                             },
                             "storeAs": "gathered0"
@@ -4991,19 +5007,21 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature"
-                                    ],
-                                    "statePredicates": [
-                                        {
-                                            "type": "StateNot",
-                                            "predicate": "IsPaired"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "StateNot",
+                                                "predicate": "IsPaired"
+                                            }
+                                        ]
+                                    },
+                                    "excludeSelf": true
                                 },
-                                "player": "You",
-                                "excludeSelf": true
+                                "player": "You"
                             },
                             "storeAs": "gathered0"
                         },
@@ -5247,19 +5265,21 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature"
-                                    ],
-                                    "statePredicates": [
-                                        {
-                                            "type": "StateNot",
-                                            "predicate": "IsPaired"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "StateNot",
+                                                "predicate": "IsPaired"
+                                            }
+                                        ]
+                                    },
+                                    "excludeSelf": true
                                 },
-                                "player": "You",
-                                "excludeSelf": true
+                                "player": "You"
                             },
                             "storeAs": "gathered0"
                         },
@@ -6093,19 +6113,21 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature"
-                                    ],
-                                    "statePredicates": [
-                                        {
-                                            "type": "StateNot",
-                                            "predicate": "IsPaired"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "StateNot",
+                                                "predicate": "IsPaired"
+                                            }
+                                        ]
+                                    },
+                                    "excludeSelf": true
                                 },
-                                "player": "You",
-                                "excludeSelf": true
+                                "player": "You"
                             },
                             "storeAs": "gathered0"
                         },
@@ -6303,9 +6325,11 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature",
-                                "player": "You",
-                                "excludeSelf": true
+                                "group": {
+                                    "baseFilter": "creature",
+                                    "excludeSelf": true
+                                },
+                                "player": "You"
                             },
                             "storeAs": "gathered0"
                         },
@@ -7346,19 +7370,21 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature"
-                                    ],
-                                    "statePredicates": [
-                                        {
-                                            "type": "StateNot",
-                                            "predicate": "IsPaired"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "StateNot",
+                                                "predicate": "IsPaired"
+                                            }
+                                        ]
+                                    },
+                                    "excludeSelf": true
                                 },
-                                "player": "You",
-                                "excludeSelf": true
+                                "player": "You"
                             },
                             "storeAs": "gathered0"
                         },
@@ -8533,19 +8559,21 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature"
-                                    ],
-                                    "statePredicates": [
-                                        {
-                                            "type": "StateNot",
-                                            "predicate": "IsPaired"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "StateNot",
+                                                "predicate": "IsPaired"
+                                            }
+                                        ]
+                                    },
+                                    "excludeSelf": true
                                 },
-                                "player": "You",
-                                "excludeSelf": true
+                                "player": "You"
                             },
                             "storeAs": "gathered0"
                         },
@@ -8819,19 +8847,21 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature"
-                                    ],
-                                    "statePredicates": [
-                                        {
-                                            "type": "StateNot",
-                                            "predicate": "IsPaired"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "StateNot",
+                                                "predicate": "IsPaired"
+                                            }
+                                        ]
+                                    },
+                                    "excludeSelf": true
                                 },
-                                "player": "You",
-                                "excludeSelf": true
+                                "player": "You"
                             },
                             "storeAs": "gathered0"
                         },
@@ -9053,19 +9083,21 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature"
-                                    ],
-                                    "statePredicates": [
-                                        {
-                                            "type": "StateNot",
-                                            "predicate": "IsPaired"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "StateNot",
+                                                "predicate": "IsPaired"
+                                            }
+                                        ]
+                                    },
+                                    "excludeSelf": true
                                 },
-                                "player": "You",
-                                "excludeSelf": true
+                                "player": "You"
                             },
                             "storeAs": "gathered0"
                         },
@@ -10867,19 +10899,21 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature"
-                                    ],
-                                    "statePredicates": [
-                                        {
-                                            "type": "StateNot",
-                                            "predicate": "IsPaired"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "StateNot",
+                                                "predicate": "IsPaired"
+                                            }
+                                        ]
+                                    },
+                                    "excludeSelf": true
                                 },
-                                "player": "You",
-                                "excludeSelf": true
+                                "player": "You"
                             },
                             "storeAs": "gathered0"
                         },
@@ -11350,19 +11384,21 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature"
-                                    ],
-                                    "statePredicates": [
-                                        {
-                                            "type": "StateNot",
-                                            "predicate": "IsPaired"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "StateNot",
+                                                "predicate": "IsPaired"
+                                            }
+                                        ]
+                                    },
+                                    "excludeSelf": true
                                 },
-                                "player": "You",
-                                "excludeSelf": true
+                                "player": "You"
                             },
                             "storeAs": "gathered0"
                         },
@@ -11581,19 +11617,21 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature"
-                                    ],
-                                    "statePredicates": [
-                                        {
-                                            "type": "StateNot",
-                                            "predicate": "IsPaired"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "StateNot",
+                                                "predicate": "IsPaired"
+                                            }
+                                        ]
+                                    },
+                                    "excludeSelf": true
                                 },
-                                "player": "You",
-                                "excludeSelf": true
+                                "player": "You"
                             },
                             "storeAs": "gathered0"
                         },
@@ -11847,19 +11885,21 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature"
-                                    ],
-                                    "statePredicates": [
-                                        {
-                                            "type": "StateNot",
-                                            "predicate": "IsPaired"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "StateNot",
+                                                "predicate": "IsPaired"
+                                            }
+                                        ]
+                                    },
+                                    "excludeSelf": true
                                 },
-                                "player": "You",
-                                "excludeSelf": true
+                                "player": "You"
                             },
                             "storeAs": "gathered0"
                         },
@@ -12164,19 +12204,21 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature"
-                                    ],
-                                    "statePredicates": [
-                                        {
-                                            "type": "StateNot",
-                                            "predicate": "IsPaired"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "StateNot",
+                                                "predicate": "IsPaired"
+                                            }
+                                        ]
+                                    },
+                                    "excludeSelf": true
                                 },
-                                "player": "You",
-                                "excludeSelf": true
+                                "player": "You"
                             },
                             "storeAs": "gathered0"
                         },
@@ -12362,7 +12404,9 @@
                         "type": "GatherCards",
                         "source": {
                             "type": "BattlefieldMatching",
-                            "filter": "creature own:you"
+                            "group": {
+                                "baseFilter": "creature own:you"
+                            }
                         },
                         "storeAs": "gathered0"
                     },
@@ -13158,19 +13202,21 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature"
-                                    ],
-                                    "statePredicates": [
-                                        {
-                                            "type": "StateNot",
-                                            "predicate": "IsPaired"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "StateNot",
+                                                "predicate": "IsPaired"
+                                            }
+                                        ]
+                                    },
+                                    "excludeSelf": true
                                 },
-                                "player": "You",
-                                "excludeSelf": true
+                                "player": "You"
                             },
                             "storeAs": "gathered0"
                         },
@@ -14163,19 +14209,21 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature"
-                                    ],
-                                    "statePredicates": [
-                                        {
-                                            "type": "StateNot",
-                                            "predicate": "IsPaired"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "StateNot",
+                                                "predicate": "IsPaired"
+                                            }
+                                        ]
+                                    },
+                                    "excludeSelf": true
                                 },
-                                "player": "You",
-                                "excludeSelf": true
+                                "player": "You"
                             },
                             "storeAs": "gathered0"
                         },
@@ -14349,19 +14397,21 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature"
-                                    ],
-                                    "statePredicates": [
-                                        {
-                                            "type": "StateNot",
-                                            "predicate": "IsPaired"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "StateNot",
+                                                "predicate": "IsPaired"
+                                            }
+                                        ]
+                                    },
+                                    "excludeSelf": true
                                 },
-                                "player": "You",
-                                "excludeSelf": true
+                                "player": "You"
                             },
                             "storeAs": "gathered0"
                         },

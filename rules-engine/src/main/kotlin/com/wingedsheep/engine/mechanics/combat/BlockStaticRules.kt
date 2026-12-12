@@ -1,14 +1,10 @@
 package com.wingedsheep.engine.mechanics.combat
 
-import com.wingedsheep.engine.state.components.battlefield.chosenCreatureOf
 import com.wingedsheep.engine.handlers.EffectContext
-import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
-import com.wingedsheep.engine.mechanics.SoulbondPairing
 import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
@@ -16,7 +12,6 @@ import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.*
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
-import com.wingedsheep.sdk.scripting.filters.unified.Scope
 
 /** Rule-changing block statics are read after projection, with the same source on every path. */
 class BlockStaticRules(
@@ -68,17 +63,7 @@ class BlockStaticRules(
     }
 
     private fun covers(holder: EntityId, filter: GroupFilter, blocker: EntityId): Boolean {
-        val inScope = when (val scope = filter.scope) {
-            Scope.Self -> holder == blocker
-            Scope.Battlefield -> true
-            Scope.AttachedTo -> state.getEntity(holder)?.get<AttachedToComponent>()?.targetId == blocker
-            Scope.SoulbondPair -> SoulbondPairing.isInPairOf(state, holder, blocker)
-            Scope.ChosenCreature -> state.chosenCreatureOf(holder) == blocker
-            is Scope.Specific -> scope.entityId == blocker
-        }
-        return inScope && !(filter.excludeSelf && holder == blocker) &&
-            predicates.matches(state, projected, blocker, filter.baseFilter,
-                PredicateContext(sourceId = holder, controllerId = projected.getController(holder) ?: holder))
+        return predicates.matchesCombatGroup(state, projected, holder, blocker, filter, projected.getController(holder) ?: holder)
     }
 
     fun maxBlocks(blocker: EntityId): Int =

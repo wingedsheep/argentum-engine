@@ -136,7 +136,7 @@ data class GroupFilter(
     val description: String
         get() = buildDescription()
 
-    private val excludesOthers: Boolean
+    internal val excludesOthers: Boolean
         get() = excludeSelf || excludeTarget || excludeTriggeringEntity || excludedEntities.isNotEmpty()
 
     private fun buildDescription(): String = when (scope) {

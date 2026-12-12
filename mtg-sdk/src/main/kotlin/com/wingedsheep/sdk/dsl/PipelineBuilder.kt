@@ -291,6 +291,20 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         return slot
     }
 
+    /** Gather the same group a for-each loop would visit, including its scope and exclusions. */
+    fun gather(
+        group: GroupFilter,
+        player: Player = Player.Each,
+        includeAttachments: Boolean = false,
+        excludeChosenTargets: Boolean = false,
+        revealed: Boolean = false,
+        name: String? = null
+    ): CollectionSlot = gather(
+        source = CardSource.BattlefieldMatching(group, player, includeAttachments, excludeChosenTargets),
+        revealed = revealed,
+        name = name
+    )
+
     /** Gather battlefield permanents matching [filter] ([CardSource.BattlefieldMatching] shorthand). */
     fun gather(
         filter: GameObjectFilter,

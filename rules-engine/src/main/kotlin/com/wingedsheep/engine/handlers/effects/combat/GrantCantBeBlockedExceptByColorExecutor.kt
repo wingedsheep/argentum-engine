@@ -31,12 +31,7 @@ class GrantCantBeBlockedExceptByColorExecutor(
         effect: GrantCantBeBlockedExceptByColorEffect,
         context: EffectContext
     ): EffectResult {
-        val filter = effect.filter
-        val excludeSelfId = if (filter.excludeSelf) context.sourceId else null
-        val affectedEntities = BattlefieldFilterUtils.findMatchingOnBattlefield(
-            state, filter.baseFilter, context, excludeSelfId,
-            predicateEvaluator = predicateEvaluator
-        ).toSet()
+        val affectedEntities = BattlefieldFilterUtils.resolveGroup(state, effect.filter, context, predicateEvaluator).toSet()
 
         if (affectedEntities.isEmpty()) {
             return EffectResult.success(state)

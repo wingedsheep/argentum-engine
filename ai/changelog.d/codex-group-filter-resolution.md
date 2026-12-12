@@ -1,0 +1,1 @@
+- #5200 The AI recognizes when a return-to-hand effect affects a single permanent and no longer counts it as a board wipe.

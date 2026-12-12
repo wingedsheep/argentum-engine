@@ -20,7 +20,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "permanent token Nightmare ctrl:you"
+                                "group": {
+                                    "baseFilter": "permanent token Nightmare ctrl:you"
+                                }
                             },
                             "storeAs": "gathered0"
                         },

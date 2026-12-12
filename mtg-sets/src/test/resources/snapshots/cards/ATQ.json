@@ -2059,15 +2059,17 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsPermanent",
-                                        "IsNontoken",
-                                        {
-                                            "type": "OriginallyPrintedInSet",
-                                            "setCode": "ATQ"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsPermanent",
+                                            "IsNontoken",
+                                            {
+                                                "type": "OriginallyPrintedInSet",
+                                                "setCode": "ATQ"
+                                            }
+                                        ]
+                                    }
                                 }
                             },
                             "storeAs": "sacrificeAll_gathered"
@@ -2218,7 +2220,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "artifact own:target-player"
+                        "group": {
+                            "baseFilter": "artifact own:target-player"
+                        }
                     },
                     "storeAs": "returnAllToHand_gathered"
                 },
@@ -3524,7 +3528,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "artifact"
+                        "group": {
+                            "baseFilter": "artifact"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },
@@ -4031,10 +4037,12 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": {
-                                        "statePredicates": [
-                                            "CreatedBySource"
-                                        ]
+                                    "group": {
+                                        "baseFilter": {
+                                            "statePredicates": [
+                                                "CreatedBySource"
+                                            ]
+                                        }
                                     }
                                 },
                                 "storeAs": "gathered0"
@@ -4262,7 +4270,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "artifact ctrl:you"
+                        "group": {
+                            "baseFilter": "artifact ctrl:you"
+                        }
                     },
                     "storeAs": "gathered0"
                 },

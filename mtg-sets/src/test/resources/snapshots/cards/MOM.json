@@ -5135,22 +5135,24 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": {
-                                        "cardPredicates": [
-                                            "IsNonland",
-                                            "IsPermanent",
-                                            "IsNonartifact",
-                                            {
-                                                "type": "NotSubtype",
-                                                "subtype": "Phyrexian"
-                                            }
-                                        ],
-                                        "statePredicates": [
-                                            {
-                                                "type": "StateNot",
-                                                "predicate": "IsSource"
-                                            }
-                                        ]
+                                    "group": {
+                                        "baseFilter": {
+                                            "cardPredicates": [
+                                                "IsNonland",
+                                                "IsPermanent",
+                                                "IsNonartifact",
+                                                {
+                                                    "type": "NotSubtype",
+                                                    "subtype": "Phyrexian"
+                                                }
+                                            ],
+                                            "statePredicates": [
+                                                {
+                                                    "type": "StateNot",
+                                                    "predicate": "IsSource"
+                                                }
+                                            ]
+                                        }
                                     }
                                 },
                                 "storeAs": "destroyAll_gathered"
@@ -10521,11 +10523,13 @@
                                         "type": "GatherCards",
                                         "source": {
                                             "type": "BattlefieldMatching",
-                                            "filter": {
-                                                "cardPredicates": [
-                                                    "IsCreature",
-                                                    "IsLegendary"
-                                                ]
+                                            "group": {
+                                                "baseFilter": {
+                                                    "cardPredicates": [
+                                                        "IsCreature",
+                                                        "IsLegendary"
+                                                    ]
+                                                }
                                             }
                                         },
                                         "storeAs": "destroyAll_gathered"
@@ -10551,11 +10555,13 @@
                                         "type": "GatherCards",
                                         "source": {
                                             "type": "BattlefieldMatching",
-                                            "filter": {
-                                                "cardPredicates": [
-                                                    "IsCreature",
-                                                    "IsNonlegendary"
-                                                ]
+                                            "group": {
+                                                "baseFilter": {
+                                                    "cardPredicates": [
+                                                        "IsCreature",
+                                                        "IsNonlegendary"
+                                                    ]
+                                                }
                                             }
                                         },
                                         "storeAs": "destroyAll_gathered"
@@ -14759,14 +14765,16 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": {
-                                        "cardPredicates": [
-                                            "IsCreature",
-                                            {
-                                                "type": "NotSubtype",
-                                                "subtype": "Phyrexian"
-                                            }
-                                        ]
+                                    "group": {
+                                        "baseFilter": {
+                                            "cardPredicates": [
+                                                "IsCreature",
+                                                {
+                                                    "type": "NotSubtype",
+                                                    "subtype": "Phyrexian"
+                                                }
+                                            ]
+                                        }
                                     }
                                 },
                                 "storeAs": "returnAllToHand_gathered"
@@ -22191,7 +22199,9 @@
                                         "type": "GatherCards",
                                         "source": {
                                             "type": "BattlefieldMatching",
-                                            "filter": "permanent Incubator token",
+                                            "group": {
+                                                "baseFilter": "permanent Incubator token"
+                                            },
                                             "player": "You"
                                         },
                                         "storeAs": "gathered0"
@@ -23331,9 +23341,11 @@
                                     "type": "GatherCards",
                                     "source": {
                                         "type": "BattlefieldMatching",
-                                        "filter": "creature untapped",
-                                        "player": "You",
-                                        "excludeSelf": true
+                                        "group": {
+                                            "baseFilter": "creature untapped",
+                                            "excludeSelf": true
+                                        },
+                                        "player": "You"
                                     },
                                     "storeAs": "gathered0"
                                 },

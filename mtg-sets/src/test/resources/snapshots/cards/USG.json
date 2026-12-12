@@ -3073,7 +3073,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "land"
+                                "group": {
+                                    "baseFilter": "land"
+                                }
                             },
                             "storeAs": "gathered0"
                         },
@@ -3475,7 +3477,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "enchantment"
+                        "group": {
+                            "baseFilter": "enchantment"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },
@@ -3680,14 +3684,16 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": {
-                            "cardPredicates": [
-                                "IsArtifact",
-                                {
-                                    "type": "ManaValueAtMostDynamic",
-                                    "amount": "XValue"
-                                }
-                            ]
+                        "group": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsArtifact",
+                                    {
+                                        "type": "ManaValueAtMostDynamic",
+                                        "amount": "XValue"
+                                    }
+                                ]
+                            }
                         }
                     },
                     "storeAs": "destroyAll_gathered"
@@ -4190,7 +4196,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "land"
+                                "group": {
+                                    "baseFilter": "land"
+                                }
                             },
                             "storeAs": "gathered0"
                         },
@@ -4702,7 +4710,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "land"
+                                "group": {
+                                    "baseFilter": "land"
+                                }
                             },
                             "storeAs": "gathered0"
                         },
@@ -6456,7 +6466,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature kw:flying"
+                        "group": {
+                            "baseFilter": "creature kw:flying"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },

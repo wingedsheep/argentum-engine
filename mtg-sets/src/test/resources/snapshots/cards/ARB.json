@@ -2370,19 +2370,21 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": {
-                            "cardPredicates": [
-                                "IsCreature"
-                            ],
-                            "statePredicates": [
-                                {
-                                    "type": "StateOr",
-                                    "predicates": [
-                                        "IsBlocking",
-                                        "IsBlocked"
-                                    ]
-                                }
-                            ]
+                        "group": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    {
+                                        "type": "StateOr",
+                                        "predicates": [
+                                            "IsBlocking",
+                                            "IsBlocked"
+                                        ]
+                                    }
+                                ]
+                            }
                         }
                     },
                     "storeAs": "destroyAll_gathered"
@@ -4555,13 +4557,15 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": {
-                            "cardPredicates": [
-                                {
-                                    "type": "NameEqualsChosen",
-                                    "variableName": "cardName1"
-                                }
-                            ]
+                        "group": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    {
+                                        "type": "NameEqualsChosen",
+                                        "variableName": "cardName1"
+                                    }
+                                ]
+                            }
                         }
                     },
                     "storeAs": "gathered2"
@@ -5699,7 +5703,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature",
+                                "group": {
+                                    "baseFilter": "creature"
+                                },
                                 "player": "You"
                             },
                             "storeAs": "gathered0"

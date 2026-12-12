@@ -1017,7 +1017,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "nonland permanent"
+                                "group": {
+                                    "baseFilter": "nonland permanent"
+                                }
                             },
                             "storeAs": "destroyAll_gathered"
                         },
@@ -2156,7 +2158,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "artifact",
+                                "group": {
+                                    "baseFilter": "artifact"
+                                },
                                 "player": "You"
                             },
                             "storeAs": "gathered0"
@@ -4718,7 +4722,9 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": "creature"
+                                    "group": {
+                                        "baseFilter": "creature"
+                                    }
                                 },
                                 "storeAs": "gathered0"
                             },

@@ -3180,7 +3180,9 @@
                                         "type": "GatherCards",
                                         "source": {
                                             "type": "BattlefieldMatching",
-                                            "filter": "land",
+                                            "group": {
+                                                "baseFilter": "land"
+                                            },
                                             "player": "You"
                                         },
                                         "storeAs": "gathered0"
@@ -4186,19 +4188,21 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature"
-                                    ],
-                                    "statePredicates": [
-                                        {
-                                            "type": "IsAttackingDefenderOf",
-                                            "reference": {
-                                                "type": "BoundVariable",
-                                                "name": "t0"
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "IsAttackingDefenderOf",
+                                                "reference": {
+                                                    "type": "BoundVariable",
+                                                    "name": "t0"
+                                                }
                                             }
-                                        }
-                                    ]
+                                        ]
+                                    }
                                 }
                             },
                             "storeAs": "gathered0"
@@ -6922,7 +6926,9 @@
                                             "type": "GatherCards",
                                             "source": {
                                                 "type": "BattlefieldMatching",
-                                                "filter": "land"
+                                                "group": {
+                                                    "baseFilter": "land"
+                                                }
                                             },
                                             "storeAs": "gathered0"
                                         },
@@ -9963,15 +9969,17 @@
                                         "type": "GatherCards",
                                         "source": {
                                             "type": "BattlefieldMatching",
-                                            "filter": {
-                                                "cardPredicates": [
-                                                    "IsCreature",
-                                                    {
-                                                        "type": "NotKeyword",
-                                                        "keyword": "FLYING"
-                                                    }
-                                                ],
-                                                "controllerPredicate": "ControlledByYou"
+                                            "group": {
+                                                "baseFilter": {
+                                                    "cardPredicates": [
+                                                        "IsCreature",
+                                                        {
+                                                            "type": "NotKeyword",
+                                                            "keyword": "FLYING"
+                                                        }
+                                                    ],
+                                                    "controllerPredicate": "ControlledByYou"
+                                                }
                                             }
                                         },
                                         "storeAs": "gathered1"
@@ -11276,25 +11284,27 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": {
-                                        "cardPredicates": [
-                                            "IsCreature",
-                                            {
-                                                "type": "NotSubtype",
-                                                "subtype": "Wall"
-                                            }
-                                        ],
-                                        "statePredicates": [
-                                            {
-                                                "type": "StateNot",
-                                                "predicate": "AttackedThisTurn"
-                                            },
-                                            {
-                                                "type": "ControlledContinuouslySince",
-                                                "since": "TURN_BEGAN"
-                                            }
-                                        ],
-                                        "controllerPredicate": "ControlledByActivePlayer"
+                                    "group": {
+                                        "baseFilter": {
+                                            "cardPredicates": [
+                                                "IsCreature",
+                                                {
+                                                    "type": "NotSubtype",
+                                                    "subtype": "Wall"
+                                                }
+                                            ],
+                                            "statePredicates": [
+                                                {
+                                                    "type": "StateNot",
+                                                    "predicate": "AttackedThisTurn"
+                                                },
+                                                {
+                                                    "type": "ControlledContinuouslySince",
+                                                    "since": "TURN_BEGAN"
+                                                }
+                                            ],
+                                            "controllerPredicate": "ControlledByActivePlayer"
+                                        }
                                     }
                                 },
                                 "storeAs": "destroyAll_gathered"
@@ -12386,7 +12396,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "enchantment"
+                        "group": {
+                            "baseFilter": "enchantment"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },
@@ -12444,7 +12456,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "land Island"
+                        "group": {
+                            "baseFilter": "land Island"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },

@@ -1792,7 +1792,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature tapped"
+                        "group": {
+                            "baseFilter": "creature tapped"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },
@@ -3013,7 +3015,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature ctrl:target-opponent"
+                                "group": {
+                                    "baseFilter": "creature ctrl:target-opponent"
+                                }
                             },
                             "storeAs": "destroyAll_gathered"
                         },
@@ -3251,7 +3255,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "land"
+                        "group": {
+                            "baseFilter": "land"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },

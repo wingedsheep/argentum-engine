@@ -1229,7 +1229,9 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": "land",
+                                    "group": {
+                                        "baseFilter": "land"
+                                    },
                                     "player": "You"
                                 },
                                 "storeAs": "gathered0"
@@ -5961,7 +5963,9 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": "artifact"
+                                    "group": {
+                                        "baseFilter": "artifact"
+                                    }
                                 },
                                 "storeAs": "gathered0"
                             },
@@ -5985,7 +5989,9 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": "creature"
+                                    "group": {
+                                        "baseFilter": "creature"
+                                    }
                                 },
                                 "storeAs": "gathered0"
                             },
@@ -6009,7 +6015,9 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": "enchantment"
+                                    "group": {
+                                        "baseFilter": "enchantment"
+                                    }
                                 },
                                 "storeAs": "gathered0"
                             },
@@ -6509,7 +6517,9 @@
                                         "type": "GatherCards",
                                         "source": {
                                             "type": "BattlefieldMatching",
-                                            "filter": "enchantment",
+                                            "group": {
+                                                "baseFilter": "enchantment"
+                                            },
                                             "player": "You"
                                         },
                                         "storeAs": "gathered0"
@@ -7808,7 +7818,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "nonland permanent mv<=1"
+                                "group": {
+                                    "baseFilter": "nonland permanent mv<=1"
+                                }
                             },
                             "storeAs": "destroyAll_gathered"
                         },
@@ -19592,17 +19604,19 @@
                                     "type": "GatherCards",
                                     "source": {
                                         "type": "BattlefieldMatching",
-                                        "filter": {
-                                            "cardPredicates": [
-                                                "IsPermanent",
-                                                {
-                                                    "type": "SharesCardTypeWith",
-                                                    "entity": {
-                                                        "type": "BoundVariable",
-                                                        "name": "t0"
+                                        "group": {
+                                            "baseFilter": {
+                                                "cardPredicates": [
+                                                    "IsPermanent",
+                                                    {
+                                                        "type": "SharesCardTypeWith",
+                                                        "entity": {
+                                                            "type": "BoundVariable",
+                                                            "name": "t0"
+                                                        }
                                                     }
-                                                }
-                                            ]
+                                                ]
+                                            }
                                         },
                                         "player": "You"
                                     },

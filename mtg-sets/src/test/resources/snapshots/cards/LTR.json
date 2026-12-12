@@ -11759,7 +11759,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature"
+                                "group": {
+                                    "baseFilter": "creature"
+                                }
                             },
                             "storeAs": "gathered0"
                         },
@@ -12478,11 +12480,13 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature",
-                                        "IsNonlegendary"
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature",
+                                            "IsNonlegendary"
+                                        ]
+                                    }
                                 }
                             },
                             "storeAs": "destroyAll_gathered"
@@ -13027,7 +13031,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "Food",
+                                "group": {
+                                    "baseFilter": "Food"
+                                },
                                 "player": "You"
                             },
                             "storeAs": "gathered0"
@@ -17781,7 +17787,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature pow>=3"
+                        "group": {
+                            "baseFilter": "creature pow>=3"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },

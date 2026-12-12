@@ -2,7 +2,6 @@ package com.wingedsheep.engine.handlers.predicates
 
 import com.wingedsheep.engine.handlers.CapturedObjectBinding
 import com.wingedsheep.engine.handlers.EffectContext
-import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.BattlefieldFilterUtils
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
@@ -29,7 +28,6 @@ import com.wingedsheep.sdk.scripting.effects.ModalEffect
 import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.MoveToZoneEffect
 import com.wingedsheep.sdk.scripting.effects.MoveType
-import com.wingedsheep.sdk.scripting.references.Player
 
 /**
  * The battlefield permanents the spell or ability [stackObjectId] would destroy if it resolved
@@ -103,7 +101,7 @@ private class DestructionPreview(private val state: GameState, private val evalu
             }
 
             is GatherCardsEffect -> (effect.source as? CardSource.BattlefieldMatching)?.let { source ->
-                gathered[effect.storeAs] = gatherBattlefield(source, context)
+                gathered[effect.storeAs] = BattlefieldFilterUtils.gatherBattlefield(state, source, context, evaluator)
             }
 
             is MoveCollectionEffect -> {
@@ -136,21 +134,6 @@ private class DestructionPreview(private val state: GameState, private val evalu
         }
     }
 
-    private fun gatherBattlefield(source: CardSource.BattlefieldMatching, context: EffectContext): List<EntityId> {
-        val playerId = if (source.player != Player.Each) {
-            TargetResolutionUtils.resolvePlayerRef(source.player, context, state) ?: context.controllerId
-        } else null
-        val filter = if (playerId != null) source.filter.youControl() else source.filter
-        val predicateContext = PredicateContext.fromEffectContext(context)
-            .let { if (playerId != null) it.copy(controllerId = playerId) else it }
-        val chosenIds = if (source.excludeChosenTargets) context.targets.mapNotNull { it.entityIdOrNull() }.toSet()
-        else emptySet()
-        return BattlefieldFilterUtils.findMatchingOnBattlefield(
-            state, filter, predicateContext, if (source.excludeSelf) context.sourceId else null,
-            predicateEvaluator = evaluator,
-        ).filter { (!source.excludeTriggering || it != context.triggeringEntityId) && it !in chosenIds }
-    }
-
     /** The per-iteration contexts of a `ForEachEffect`, bound the way its executor binds them. */
     private fun forEachContexts(space: IterationSpace, context: EffectContext): List<EffectContext> = when (space) {
         IterationSpace.Targets -> context.targets.map { target ->
@@ -163,21 +146,9 @@ private class DestructionPreview(private val state: GameState, private val evalu
                 .mapNotNull { it.entityIdOrNull() }
                 .map { bindIteration(context, it) }
         }
-        is IterationSpace.Group -> {
-            val filter = space.filter
-            if (filter.chosenSubtypeKey != null) emptyList()
-            else {
-                val excludeTarget = if (filter.excludeTarget) context.targets.firstOrNull()?.entityIdOrNull() else null
-                BattlefieldFilterUtils.findMatchingOnBattlefield(
-                    state, filter.baseFilter, context, if (filter.excludeSelf) context.sourceId else null,
-                    predicateEvaluator = evaluator,
-                ).filter {
-                    it != excludeTarget && it !in filter.excludedEntities &&
-                        (!filter.excludeTriggeringEntity || it != context.triggeringEntityId)
-                }
-                    .map { bindIteration(context, it) }
-            }
-        }
+        is IterationSpace.Group ->
+            BattlefieldFilterUtils.resolveGroup(state, space.filter, context, evaluator)
+                .map { bindIteration(context, it) }
         else -> emptyList()
     }
 

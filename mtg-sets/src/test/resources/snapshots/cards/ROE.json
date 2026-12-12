@@ -120,11 +120,13 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": {
-                            "cardPredicates": [
-                                "IsPermanent",
-                                "IsColored"
-                            ]
+                        "group": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsPermanent",
+                                    "IsColored"
+                                ]
+                            }
                         }
                     },
                     "storeAs": "sacrificeAll_gathered"
@@ -1952,7 +1954,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature mv<=3"
+                        "group": {
+                            "baseFilter": "creature mv<=3"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },
@@ -6615,9 +6619,11 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "permanent ctrl:you",
-                                "excludeSelf": true,
-                                "excludeTriggering": true
+                                "group": {
+                                    "baseFilter": "permanent ctrl:you",
+                                    "excludeSelf": true,
+                                    "excludeTriggeringEntity": true
+                                }
                             },
                             "storeAs": "sacrificeAll_gathered"
                         },
@@ -6738,7 +6744,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature",
+                        "group": {
+                            "baseFilter": "creature"
+                        },
                         "player": "You"
                     },
                     "storeAs": "gathered0"

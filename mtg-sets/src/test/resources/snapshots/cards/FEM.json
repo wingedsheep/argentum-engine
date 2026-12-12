@@ -4536,7 +4536,9 @@
                                         "type": "GatherCards",
                                         "source": {
                                             "type": "BattlefieldMatching",
-                                            "filter": "land Plains"
+                                            "group": {
+                                                "baseFilter": "land Plains"
+                                            }
                                         },
                                         "storeAs": "gathered4"
                                     },
@@ -4568,7 +4570,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "land Plains"
+                                "group": {
+                                    "baseFilter": "land Plains"
+                                }
                             },
                             "storeAs": "gathered7"
                         },

@@ -11225,9 +11225,11 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": "creature",
-                                    "player": "You",
-                                    "excludeSelf": true
+                                    "group": {
+                                        "baseFilter": "creature",
+                                        "excludeSelf": true
+                                    },
+                                    "player": "You"
                                 },
                                 "storeAs": "gathered0"
                             },
@@ -20320,7 +20322,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature"
+                        "group": {
+                            "baseFilter": "creature"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },

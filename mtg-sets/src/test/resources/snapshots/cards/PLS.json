@@ -2062,7 +2062,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature",
+                                "group": {
+                                    "baseFilter": "creature"
+                                },
                                 "player": "TriggeringPlayer"
                             },
                             "storeAs": "gathered0"

@@ -2901,7 +2901,16 @@ object CardIntentAnalyzer {
                 continue
             }
             val (player, filter) = when (val source = leaf.source) {
-                is CardSource.BattlefieldMatching -> source.player to source.filter
+                is CardSource.BattlefieldMatching -> {
+                    if (source.group.scope != Scope.Battlefield) {
+                        // A named object is at most spot removal. Returning our own source is a self-bounce.
+                        if (source.group.scope != Scope.Self && source.player != Player.You) {
+                            groups.putIfAbsent(leaf.storeAs, false)
+                        }
+                        continue
+                    }
+                    source.player to source.filter
+                }
                 is CardSource.ControlledPermanents -> source.player to source.filter
                 // "Defending player exiles two permanents they control" (Bane of Bala Ged), and the
                 // zone-gathered sweepers/edicts (Sunfall, Flood of Tears, Doomfall): the battlefield

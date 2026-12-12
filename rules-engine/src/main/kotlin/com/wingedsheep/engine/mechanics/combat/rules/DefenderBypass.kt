@@ -1,7 +1,7 @@
 package com.wingedsheep.engine.mechanics.combat.rules
 
+import com.wingedsheep.engine.mechanics.matchesStaticGroup
 import com.wingedsheep.engine.handlers.EffectContext
-import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
@@ -76,14 +76,12 @@ object DefenderBypass {
             val permCard = permanent.get<CardComponent>() ?: continue
             val abilities = cardRegistry.getCard(permCard.cardDefinitionId)?.staticAbilities ?: continue
             val grants = abilities.filterIsInstance<CanAttackDespiteDefender>()
-                .filter { it.filter.scope is Scope.Battlefield }
+                .filter { it.filter.scope != Scope.Self }
             if (grants.isEmpty()) continue
             val permController = projected.getController(permanentId) ?: continue
-            val predicateContext = PredicateContext(controllerId = permController, sourceId = permanentId)
             val effectContext = EffectContext(sourceId = permanentId, controllerId = permController)
             for (grant in grants) {
-                if (grant.filter.excludeSelf && permanentId == entityId) continue
-                if (!predicateEvaluator.matches(state, projected, entityId, grant.filter.baseFilter, predicateContext)) continue
+                if (!predicateEvaluator.matchesStaticGroup(state, projected, permanentId, entityId, grant.filter, permController)) continue
                 if (conditionHolds(state, grant, effectContext, predicateEvaluator = predicateEvaluator)) return true
             }
         }

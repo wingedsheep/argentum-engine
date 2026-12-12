@@ -216,15 +216,17 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsLand"
-                                    ],
-                                    "controllerPredicate": {
-                                        "type": "ControlledByReferencedPlayer",
-                                        "target": {
-                                            "type": "BoundVariable",
-                                            "name": "t2"
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsLand"
+                                        ],
+                                        "controllerPredicate": {
+                                            "type": "ControlledByReferencedPlayer",
+                                            "target": {
+                                                "type": "BoundVariable",
+                                                "name": "t2"
+                                            }
                                         }
                                     }
                                 }
@@ -2159,7 +2161,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "permanent",
+                        "group": {
+                            "baseFilter": "permanent"
+                        },
                         "player": "You"
                     },
                     "storeAs": "gathered0"
@@ -6875,8 +6879,10 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "nonland permanent",
-                                "excludeSelf": true
+                                "group": {
+                                    "baseFilter": "nonland permanent",
+                                    "excludeSelf": true
+                                }
                             },
                             "storeAs": "returnAllToHand_gathered"
                         },
@@ -7362,7 +7368,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "own:you"
+                                "group": {
+                                    "baseFilter": "own:you"
+                                }
                             },
                             "storeAs": "gathered0"
                         },
@@ -9646,8 +9654,10 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "land",
-                                "excludeSelf": true
+                                "group": {
+                                    "baseFilter": "land",
+                                    "excludeSelf": true
+                                }
                             },
                             "storeAs": "linked_exile"
                         },
@@ -11169,7 +11179,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "nonland permanent nonartifact"
+                                "group": {
+                                    "baseFilter": "nonland permanent nonartifact"
+                                }
                             },
                             "storeAs": "destroyAll_gathered"
                         },

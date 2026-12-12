@@ -8977,7 +8977,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature nonland"
+                        "group": {
+                            "baseFilter": "creature nonland"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },
@@ -11605,7 +11607,9 @@
                                         "type": "GatherCards",
                                         "source": {
                                             "type": "BattlefieldMatching",
-                                            "filter": "land",
+                                            "group": {
+                                                "baseFilter": "land"
+                                            },
                                             "player": "You"
                                         },
                                         "storeAs": "gathered0"

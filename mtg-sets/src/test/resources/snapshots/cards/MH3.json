@@ -606,7 +606,9 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": "nonland permanent ctrl:opponent"
+                                    "group": {
+                                        "baseFilter": "nonland permanent ctrl:opponent"
+                                    }
                                 },
                                 "storeAs": "gathered0"
                             },
@@ -1824,7 +1826,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature",
+                                "group": {
+                                    "baseFilter": "creature"
+                                },
                                 "player": "You"
                             },
                             "storeAs": "gathered1"
@@ -4660,9 +4664,11 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature",
-                                "player": "You",
-                                "excludeSelf": true
+                                "group": {
+                                    "baseFilter": "creature",
+                                    "excludeSelf": true
+                                },
+                                "player": "You"
                             },
                             "storeAs": "gathered0"
                         },
@@ -6183,7 +6189,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature ctrl:you"
+                                "group": {
+                                    "baseFilter": "creature ctrl:you"
+                                }
                             },
                             "storeAs": "sacrificeAll_gathered"
                         },
@@ -19740,7 +19748,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature untapped",
+                        "group": {
+                            "baseFilter": "creature untapped"
+                        },
                         "player": "TargetPlayer"
                     },
                     "storeAs": "gathered0"
@@ -20745,7 +20755,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature",
+                                "group": {
+                                    "baseFilter": "creature"
+                                },
                                 "player": "You"
                             },
                             "storeAs": "gathered0"
@@ -22069,14 +22081,16 @@
                                     "type": "GatherCards",
                                     "source": {
                                         "type": "BattlefieldMatching",
-                                        "filter": {
-                                            "cardPredicates": [
-                                                "IsNonland",
-                                                "IsPermanent"
-                                            ],
-                                            "controllerPredicate": {
-                                                "type": "ControllerNot",
-                                                "predicate": "ControlledByYou"
+                                        "group": {
+                                            "baseFilter": {
+                                                "cardPredicates": [
+                                                    "IsNonland",
+                                                    "IsPermanent"
+                                                ],
+                                                "controllerPredicate": {
+                                                    "type": "ControllerNot",
+                                                    "predicate": "ControlledByYou"
+                                                }
                                             }
                                         }
                                     },
@@ -24016,24 +24030,26 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        {
-                                            "type": "Or",
-                                            "predicates": [
-                                                "IsArtifact",
-                                                "IsCreature",
-                                                "IsEnchantment"
-                                            ]
-                                        },
-                                        {
-                                            "type": "ManaValueAtMostDynamic",
-                                            "amount": {
-                                                "type": "VariableReference",
-                                                "variableName": "paid"
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            {
+                                                "type": "Or",
+                                                "predicates": [
+                                                    "IsArtifact",
+                                                    "IsCreature",
+                                                    "IsEnchantment"
+                                                ]
+                                            },
+                                            {
+                                                "type": "ManaValueAtMostDynamic",
+                                                "amount": {
+                                                    "type": "VariableReference",
+                                                    "variableName": "paid"
+                                                }
                                             }
-                                        }
-                                    ]
+                                        ]
+                                    }
                                 }
                             },
                             "storeAs": "destroyAll_gathered"

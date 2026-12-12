@@ -3206,7 +3206,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature|planeswalker"
+                        "group": {
+                            "baseFilter": "creature|planeswalker"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },
@@ -10565,26 +10567,28 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": {
-                            "cardPredicates": [
-                                "IsCreature",
-                                {
-                                    "type": "NotSubtype",
-                                    "subtype": "Kraken"
-                                },
-                                {
-                                    "type": "NotSubtype",
-                                    "subtype": "Leviathan"
-                                },
-                                {
-                                    "type": "NotSubtype",
-                                    "subtype": "Octopus"
-                                },
-                                {
-                                    "type": "NotSubtype",
-                                    "subtype": "Serpent"
-                                }
-                            ]
+                        "group": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature",
+                                    {
+                                        "type": "NotSubtype",
+                                        "subtype": "Kraken"
+                                    },
+                                    {
+                                        "type": "NotSubtype",
+                                        "subtype": "Leviathan"
+                                    },
+                                    {
+                                        "type": "NotSubtype",
+                                        "subtype": "Octopus"
+                                    },
+                                    {
+                                        "type": "NotSubtype",
+                                        "subtype": "Serpent"
+                                    }
+                                ]
+                            }
                         }
                     },
                     "storeAs": "returnAllToHand_gathered"

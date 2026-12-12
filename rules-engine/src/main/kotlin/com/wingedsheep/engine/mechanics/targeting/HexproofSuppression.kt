@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.targeting
 
+import com.wingedsheep.engine.mechanics.matchesStaticGroup
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
@@ -9,7 +10,6 @@ import com.wingedsheep.engine.state.components.battlefield.SuppressesHexproofFor
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.SuppressHexproofForGroup
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
-import com.wingedsheep.sdk.scripting.filters.unified.Scope
 import com.wingedsheep.sdk.scripting.references.Player
 
 /**
@@ -75,15 +75,8 @@ object HexproofSuppression {
         casterId: EntityId,
         predicateEvaluator: PredicateEvaluator
     ): Boolean = suppressorsFor(state, projected, casterId).any { suppressor ->
-        val ctx = PredicateContext(controllerId = suppressor.youId, sourceId = suppressor.holderId)
-        suppressor.filters.any { groupFilter ->
-            when {
-                groupFilter.scope !is Scope.Battlefield -> false
-                groupFilter.excludeSelf && targetId == suppressor.holderId -> false
-                else -> predicateEvaluator.matches(
-                    state, projected, targetId, groupFilter.baseFilter, ctx
-                )
-            }
+        suppressor.filters.any { group ->
+            predicateEvaluator.matchesStaticGroup(state, projected, suppressor.holderId, targetId, group, suppressor.youId)
         }
     }
 

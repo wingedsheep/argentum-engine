@@ -1,24 +1,17 @@
 package com.wingedsheep.engine.mechanics.combat
 
-import com.wingedsheep.engine.handlers.PredicateContext
+import com.wingedsheep.engine.mechanics.matchesStaticGroup
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
 import com.wingedsheep.engine.state.components.combat.BlockedComponent
 import com.wingedsheep.engine.state.components.combat.BlockingComponent
-import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AssignCombatDamageAsUnblocked
 import com.wingedsheep.sdk.scripting.AssignDamageEqualToToughness
-import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
-import com.wingedsheep.sdk.scripting.StaticAbility
-import com.wingedsheep.sdk.scripting.filters.unified.Scope
-import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 
 /**
  * Helpers for calculating the amount of combat damage a creature assigns.
@@ -196,43 +189,15 @@ internal object CombatDamageUtils {
         // toughness > power gate. Stored as a projected keyword string.
         if (projected.hasKeyword(creatureId, AbilityFlag.ASSIGNS_COMBAT_DAMAGE_AS_TOUGHNESS)) return ToughnessDamageSource(null)
 
-        // The creature itself (e.g., Streetwise Negotiator, filter scope = Self). Face-up text only:
-        // a face-down permanent has none of its card's abilities (CR 708.2), and reading them would
-        // both misapply the rule and name the hidden card in the client's readout.
-        val selfAbilities = state.faceUpCardDefinition(creatureId, cardRegistry)?.staticAbilities.orEmpty()
-        if (matches(selfAbilities, Scope.Self, power, toughness)) return ToughnessDamageSource(creatureId)
-
-        // Equipment/Aura attached to the creature (e.g., Bark of Doran, filter scope = AttachedTo)
-        val attachments = state.getEntity(creatureId)?.get<AttachmentsComponent>()?.attachedIds.orEmpty()
-        for (attachId in attachments) {
-            val abilities = state.faceUpCardDefinition(attachId, cardRegistry)?.staticAbilities.orEmpty()
-            if (matches(abilities, Scope.AttachedTo, power, toughness)) return ToughnessDamageSource(attachId)
+        val grants = CombatStaticScan.collect(state, cardRegistry, predicateEvaluator) {
+            it as? AssignDamageEqualToToughness
         }
-
-        // Global permanents with Scope.Battlefield (e.g., Tapestry Warden: "creatures you control")
-        // The source may equal the creature (e.g., Tapestry Warden applying to itself).
-        //
-        // Printed abilities *and* ones granted at runtime and recorded in
-        // [GameState.grantedStaticAbilities] — the point-of-use read every granted `StaticAbility`
-        // kind needs, in the shape `BlockPhaseManager` already uses for `CantBeBlockedByMoreThan`.
-        // Reading it here rather than through projection is what keeps the affected set dynamic in
-        // the way CR 611.2c demands of a rules modification: `power`/`toughness` are the *final*
-        // projected values, so a creature pumped after the effect began is covered, and one whose
-        // power outgrows its toughness stops being. The Kingpin of Crime's "until end of turn,
-        // creatures you control with toughness greater than their power assign combat damage equal
-        // to their toughness" is the durational form of Bedrock Tortoise's printed sentence, and
-        // grants exactly this ability to itself.
-        // Indexed once rather than re-scanned per permanent: this runs for every creature assigning
-        // combat damage, and the list is empty in the overwhelmingly common case.
-        val grantsByEntity = state.grantedStaticAbilities.groupBy { it.entityId }
-        for (permanentId in state.getBattlefield()) {
-            val printed = state.faceUpCardDefinition(permanentId, cardRegistry)?.staticAbilities.orEmpty()
-            val granted = grantsByEntity[permanentId]?.map { it.ability }.orEmpty()
-            val abilities = if (granted.isEmpty()) printed else printed + granted
-            if (abilities.isEmpty()) continue
-            if (matchesBattlefield(state, projected, permanentId, creatureId, abilities, power, toughness, predicateEvaluator = predicateEvaluator)) return ToughnessDamageSource(permanentId)
+        for ((holder, controller, ability) in grants) {
+            if (ability.onlyWhenToughnessGreaterThanPower && toughness <= power) continue
+            if (predicateEvaluator.matchesStaticGroup(state, projected, holder, creatureId, ability.filter, controller)) {
+                return ToughnessDamageSource(holder)
+            }
         }
-
         return null
     }
 
@@ -255,74 +220,10 @@ internal object CombatDamageUtils {
         cardRegistry: CardRegistry,
         predicateEvaluator: PredicateEvaluator
     ): Boolean {
-        val grantsByEntity = state.grantedStaticAbilities.groupBy { it.entityId }
-        fun abilitiesOf(permanentId: EntityId): List<AssignCombatDamageAsUnblocked> {
-            val container = state.getEntity(permanentId) ?: return emptyList()
-            if (container.has<FaceDownComponent>()) return emptyList()
-            // "Loses all abilities" (Lignify) strips the printed ability, not a later runtime grant.
-            val printed = if (projected.hasLostAllAbilities(permanentId)) emptyList() else
-                container.get<CardComponent>()?.cardDefinitionId
-                    ?.let { cardRegistry.getCard(it)?.staticAbilities }.orEmpty()
-            val granted = grantsByEntity[permanentId]?.map { it.ability }.orEmpty()
-            return (printed + granted).filterIsInstance<AssignCombatDamageAsUnblocked>()
+        return CombatStaticScan.collect(state, cardRegistry, predicateEvaluator) {
+            it as? AssignCombatDamageAsUnblocked
+        }.any { (holder, controller, ability) ->
+            predicateEvaluator.matchesStaticGroup(state, projected, holder, creatureId, ability.filter, controller)
         }
-
-        if (abilitiesOf(creatureId).any { it.filter.scope == Scope.Self }) return true
-
-        for (sourceId in state.getBattlefield()) {
-            val abilities = abilitiesOf(sourceId).filter { it.filter.scope is Scope.Battlefield }
-            if (abilities.isEmpty()) continue
-            val sourceController = projected.getController(sourceId) ?: continue
-            val context = PredicateContext(controllerId = sourceController, sourceId = sourceId)
-            for (ability in abilities) {
-                if (ability.filter.excludeSelf && sourceId == creatureId) continue
-                if (predicateEvaluator.matches(state, projected, creatureId, ability.filter.baseFilter, context)) return true
-            }
-        }
-        return false
-    }
-
-    private fun matchesBattlefield(
-        state: GameState,
-        projected: ProjectedState,
-        sourceId: EntityId,
-        creatureId: EntityId,
-        abilities: List<StaticAbility>,
-        power: Int,
-        toughness: Int,
-        predicateEvaluator: PredicateEvaluator
-    ): Boolean {
-        val sourceController = projected.getController(sourceId) ?: return false
-        val predicateContext = PredicateContext(controllerId = sourceController, sourceId = sourceId)
-        for (ability in abilities) {
-            val unwrapped = if (ability is ConditionalStaticAbility) ability.ability else ability
-            if (unwrapped !is AssignDamageEqualToToughness) continue
-            if (unwrapped.filter.scope !is Scope.Battlefield) continue
-            // Honor excludeSelf: skip if this ability excludes the source and creature is the source
-            if (unwrapped.filter.excludeSelf && sourceId == creatureId) continue
-            if (unwrapped.onlyWhenToughnessGreaterThanPower && toughness <= power) continue
-            // Defer the full filter check (controller, type, subtype, keywords, state) to the
-            // shared PredicateEvaluator so new battlefield-scope uses (e.g. "Each Equipment-
-            // bearing creature you control") are honored without per-call special-casing.
-            if (!predicateEvaluator.matches(state, projected, creatureId, unwrapped.filter.baseFilter, predicateContext)) continue
-            return true
-        }
-        return false
-    }
-
-    private fun matches(
-        abilities: List<StaticAbility>,
-        expectedScope: Scope,
-        power: Int,
-        toughness: Int,
-    ): Boolean {
-        for (ability in abilities) {
-            val unwrapped = if (ability is ConditionalStaticAbility) ability.ability else ability
-            if (unwrapped !is AssignDamageEqualToToughness) continue
-            if (unwrapped.filter.scope != expectedScope) continue
-            if (unwrapped.onlyWhenToughnessGreaterThanPower && toughness <= power) continue
-            return true
-        }
-        return false
     }
 }

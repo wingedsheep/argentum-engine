@@ -551,7 +551,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "artifact Equipment",
+                        "group": {
+                            "baseFilter": "artifact Equipment"
+                        },
                         "player": "You"
                     },
                     "storeAs": "gathered2"
@@ -2887,7 +2889,9 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": "creature"
+                                    "group": {
+                                        "baseFilter": "creature"
+                                    }
                                 },
                                 "storeAs": "destroyAll_gathered"
                             },
@@ -2961,7 +2965,9 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": "planeswalker"
+                                    "group": {
+                                        "baseFilter": "planeswalker"
+                                    }
                                 },
                                 "storeAs": "destroyAll_gathered"
                             },
@@ -3762,7 +3768,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature ctrl:opponent"
+                                "group": {
+                                    "baseFilter": "creature ctrl:opponent"
+                                }
                             },
                             "storeAs": "gathered0"
                         },
@@ -4649,21 +4657,23 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsNonland",
-                                        "IsPermanent",
-                                        {
-                                            "type": "Not",
-                                            "predicate": {
-                                                "type": "HasAnyOfSubtypes",
-                                                "subtypes": [
-                                                    "Giant",
-                                                    "Wizard"
-                                                ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsNonland",
+                                            "IsPermanent",
+                                            {
+                                                "type": "Not",
+                                                "predicate": {
+                                                    "type": "HasAnyOfSubtypes",
+                                                    "subtypes": [
+                                                        "Giant",
+                                                        "Wizard"
+                                                    ]
+                                                }
                                             }
-                                        }
-                                    ]
+                                        ]
+                                    }
                                 }
                             },
                             "storeAs": "returnAllToHand_gathered"
@@ -5152,7 +5162,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature"
+                        "group": {
+                            "baseFilter": "creature"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },
@@ -16436,7 +16448,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "artifact Equipment",
+                        "group": {
+                            "baseFilter": "artifact Equipment"
+                        },
                         "player": "You"
                     },
                     "storeAs": "gathered1"
@@ -18388,20 +18402,22 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": {
-                                        "cardPredicates": [
-                                            "IsNonland",
-                                            "IsPermanent",
-                                            {
-                                                "type": "ManaValueAtMostDynamic",
-                                                "amount": {
-                                                    "type": "VariableReference",
-                                                    "variableName": "sarulfRemovedCounters"
+                                    "group": {
+                                        "baseFilter": {
+                                            "cardPredicates": [
+                                                "IsNonland",
+                                                "IsPermanent",
+                                                {
+                                                    "type": "ManaValueAtMostDynamic",
+                                                    "amount": {
+                                                        "type": "VariableReference",
+                                                        "variableName": "sarulfRemovedCounters"
+                                                    }
                                                 }
-                                            }
-                                        ]
-                                    },
-                                    "excludeSelf": true
+                                            ]
+                                        },
+                                        "excludeSelf": true
+                                    }
                                 },
                                 "storeAs": "gathered2"
                             },

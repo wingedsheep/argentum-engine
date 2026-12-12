@@ -1140,7 +1140,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "artifact ctrl:opponent"
+                        "group": {
+                            "baseFilter": "artifact ctrl:opponent"
+                        }
                     },
                     "storeAs": "gathered0"
                 },
@@ -5219,7 +5221,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "artifact|enchantment"
+                                "group": {
+                                    "baseFilter": "artifact|enchantment"
+                                }
                             },
                             "storeAs": "destroyAll_gathered"
                         },
@@ -6976,7 +6980,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature"
+                        "group": {
+                            "baseFilter": "creature"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },
@@ -8537,15 +8543,17 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": {
-                                        "cardPredicates": [
-                                            "IsCreature"
-                                        ],
-                                        "statePredicates": [
-                                            "IsFaceUp",
-                                            "HasDisguiseAbility"
-                                        ],
-                                        "controllerPredicate": "ControlledByYou"
+                                    "group": {
+                                        "baseFilter": {
+                                            "cardPredicates": [
+                                                "IsCreature"
+                                            ],
+                                            "statePredicates": [
+                                                "IsFaceUp",
+                                                "HasDisguiseAbility"
+                                            ],
+                                            "controllerPredicate": "ControlledByYou"
+                                        }
                                     }
                                 },
                                 "storeAs": "gathered0"
@@ -11603,7 +11611,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature facedown",
+                                "group": {
+                                    "baseFilter": "creature facedown"
+                                },
                                 "player": "You"
                             },
                             "storeAs": "gathered1"
@@ -15798,7 +15808,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature"
+                                "group": {
+                                    "baseFilter": "creature"
+                                }
                             },
                             "storeAs": "destroyAll_gathered"
                         },

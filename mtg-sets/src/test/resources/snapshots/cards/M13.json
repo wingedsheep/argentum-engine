@@ -4298,7 +4298,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature",
+                                "group": {
+                                    "baseFilter": "creature"
+                                },
                                 "player": "You"
                             },
                             "storeAs": "gathered0"
@@ -5974,7 +5976,12 @@
             "effects": [
                 {
                     "type": "GatherCards",
-                    "source": "BattlefieldMatching",
+                    "source": {
+                        "type": "BattlefieldMatching",
+                        "group": {
+                            "baseFilter": {}
+                        }
+                    },
                     "storeAs": "gathered0"
                 },
                 {

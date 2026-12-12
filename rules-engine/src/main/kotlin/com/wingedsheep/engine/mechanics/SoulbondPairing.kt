@@ -59,5 +59,5 @@ object SoulbondPairing {
      * unpaired, including when `entityId == sourceId`.
      */
     fun isInPairOf(state: GameState, sourceId: EntityId, entityId: EntityId): Boolean =
-        entityId in pairOf(state, sourceId)
+        partnerOf(state, sourceId)?.let { entityId == sourceId || entityId == it } ?: false
 }
