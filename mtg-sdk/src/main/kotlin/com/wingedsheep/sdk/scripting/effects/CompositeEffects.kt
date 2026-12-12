@@ -1,5 +1,6 @@
 package com.wingedsheep.sdk.scripting.effects
 
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
@@ -713,6 +714,21 @@ data class ReflexiveTriggerEffect(
 }
 
 /**
+ * Announce that the cost of the source permanent's [keyword] was paid — "when this creature's echo
+ * cost is paid" (Shah of Naar Isle). Emits `KeywordCostPaidEvent`, the event
+ * [com.wingedsheep.sdk.scripting.EventPattern.KeywordCostPaidEvent] watches; changes nothing else.
+ *
+ * Wired in by the keyword's own builder ([com.wingedsheep.sdk.dsl.echo]) as the
+ * [PayOrSufferEffect.onPaid] of its upkeep payment. Card authors should not use it directly.
+ */
+@SerialName("EmitKeywordCostPaidEvent")
+@Serializable
+data class EmitKeywordCostPaidEventEffect(val keyword: Keyword) : Effect {
+    // Intentionally blank: this is an internal keyword-ability tail with no player-facing text.
+    override val description: String = ""
+}
+
+/**
  * Generic "unless" effect for punisher mechanics.
  * "Do [suffer], unless you [cost]."
  *
@@ -723,6 +739,9 @@ data class ReflexiveTriggerEffect(
  *
  * @property cost The cost that can be paid to avoid the consequence
  * @property suffer The consequence if the cost is not paid
+ * @property onPaid What happens once the cost *is* paid, in the same resolution, under the ability's
+ *   controller. Null (the default) when paying only avoids [suffer]. Echo uses it to announce that
+ *   its cost was paid. For "you may [cost]. If you do, …", with nothing suffered, use `Effects.MayPay`.
  * @property player Who must make the choice (defaults to controller)
  * @property consequenceDescription The prompt's words for what happens if the cost isn't paid
  */
@@ -748,15 +767,20 @@ data class PayOrSufferEffect(
      * Write this out whenever [player] is not the controller, and whenever the generated text would
      * name a placeholder the player can't resolve.
      */
-    val consequenceDescription: String? = null
+    val consequenceDescription: String? = null,
+    val onPaid: Effect? = null
 ) : Effect {
-    override val description: String = "${suffer.description} unless you ${cost.description}"
+    override val description: String = buildString {
+        append("${suffer.description} unless you ${cost.description}")
+        onPaid?.description?.takeIf { it.isNotBlank() }?.let { append(". If you do, $it") }
+    }
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newCost = cost.applyTextReplacement(replacer)
         val newSuffer = suffer.applyTextReplacement(replacer)
-        return if (newCost !== cost || newSuffer !== suffer)
-            copy(cost = newCost, suffer = newSuffer) else this
+        val newIfPaid = onPaid?.applyTextReplacement(replacer)
+        return if (newCost !== cost || newSuffer !== suffer || newIfPaid !== onPaid)
+            copy(cost = newCost, suffer = newSuffer, onPaid = newIfPaid) else this
     }
 }
 

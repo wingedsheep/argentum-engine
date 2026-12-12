@@ -3323,23 +3323,19 @@
                 },
                 "binding": "ANY",
                 "effect": {
-                    "type": "Gated",
-                    "gate": {
-                        "type": "Gate.MayPay",
-                        "cost": {
-                            "type": "PayManaCost",
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomMana",
                             "cost": "{1}{R}"
                         }
                     },
-                    "then": {
-                        "type": "Composite",
-                        "effects": []
-                    },
-                    "otherwise": {
-                        "type": "SacrificeTarget",
-                        "target": "Self"
-                    },
-                    "descriptionOverride": "Pay echo {1}{R}, or sacrifice this permanent?"
+                    "suffer": "SacrificeSelf",
+                    "onPaid": {
+                        "type": "EmitKeywordCostPaidEvent",
+                        "keyword": "ECHO"
+                    }
                 },
                 "interveningIf": {
                     "type": "All",

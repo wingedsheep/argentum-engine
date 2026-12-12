@@ -88,7 +88,7 @@ class PayOrSufferExecutor(
             val snapshot = context.lastKnownSourceSnapshot
             val sourceName = if (snapshot?.wasFaceDown == true) "Face-down source" else
                 state.getEntity(sourceId)?.get<CardComponent>()?.name ?: snapshot?.name ?: "the source"
-            return handleSharedCounterCost(state, effect, context, counterCost, sourceId, sourceName, payingPlayerId)
+            return handleSharedPayment(state, effect, context, PayCost.Atom(counterCost), sourceId, sourceName, payingPlayerId)
         }
 
         // Other rails still require their source characteristics (including OwnManaCost).
@@ -103,6 +103,16 @@ class PayOrSufferExecutor(
         // opponent's "unless you discard / sacrifice" can't be paid that way, so it is suffered.
         if (effect.cost is PayCost.Atom && forbidsPayment(state, payingPlayerId, effect.cost, context)) {
             return executeSufferEffect(state, effect.suffer, context)
+        }
+
+        // "If you do, …": the shared service already pays every cost with a paid and a declined
+        // follow-up, so a cost with a paid branch goes through it whole. One that can't be paid has
+        // no paid branch to run, and falls through to the handlers below, which know when skipping
+        // the question would give away a hidden hand (#3340).
+        if (effect.onPaid != null) {
+            payableCost(state, effect.cost, context, payingPlayerId)?.let { cost ->
+                return handleSharedPayment(state, effect, context, cost, sourceId, sourceCard.name, payingPlayerId)
+            }
         }
 
         return when (val cost = effect.cost) {
@@ -171,7 +181,7 @@ class PayOrSufferExecutor(
                 is CostAtom.ExileFromGraveyardForTotal ->
                     EffectResult.error(state, "ExileFromGraveyardForTotal is not a PayOrSuffer cost")
                 is CostAtom.VariablePermanents -> EffectResult.error(state, "VariablePermanents payment for PayOrSuffer not supported")
-                is CostAtom.PayPlayerCounters, is CostAtom.RemoveCounters -> handleSharedCounterCost(state, effect, context, atom, sourceId, sourceCard.name, payingPlayerId)
+                is CostAtom.PayPlayerCounters, is CostAtom.RemoveCounters -> handleSharedPayment(state, effect, context, cost, sourceId, sourceCard.name, payingPlayerId)
             }
         }
     }
@@ -994,13 +1004,39 @@ class PayOrSufferExecutor(
 
 
     /**
-     * Handles a remove counters cost - player must remove the specified number of counters from the specified entities.
+     * [cost] as the shared service can pay it: a computed life amount needs the resolution's
+     * context, which only this executor holds, so it is evaluated here. Everything else is concrete.
      */
-    private fun handleSharedCounterCost(
+    private fun concreteCost(state: GameState, cost: PayCost, context: EffectContext): PayCost =
+        if (cost is PayCost.DynamicLife) {
+            PayCost.Atom(CostAtom.PayLife(
+                maxOf(0, dynamicAmountEvaluator.evaluate(state, cost.amount, context, state.projectedState))
+            ))
+        } else cost
+
+    /**
+     * [cost] made [concreteCost] and narrowed to what [playerId] can and may pay: a choice keeps only
+     * its payable options. Null when nothing is left.
+     */
+    private fun payableCost(state: GameState, cost: PayCost, context: EffectContext, playerId: EntityId): PayCost? {
+        if (cost is PayCost.Choice) {
+            return cost.options.mapNotNull { payableCost(state, it, context, playerId) }
+                .takeIf { it.isNotEmpty() }?.let { PayCost.Choice(it) }
+        }
+        return concreteCost(state, cost, context)
+            .takeIf { !forbidsPayment(state, playerId, it, context) && canPayCost(state, playerId, it, context) }
+    }
+
+    /**
+     * Pays [cost] through [CostPaymentService], with [PayOrSufferEffect.suffer] as its declined
+     * follow-up and [PayOrSufferEffect.onPaid] as its paid one. Counter costs always come this way,
+     * and so does any cost that has a paid branch.
+     */
+    private fun handleSharedPayment(
         state: GameState,
         effect: PayOrSufferEffect,
         context: EffectContext,
-        cost: CostAtom,
+        cost: PayCost,
         sourceId: EntityId,
         sourceName: String,
         controllerId: EntityId
@@ -1008,11 +1044,12 @@ class PayOrSufferExecutor(
         val payment = costPaymentService().pay(
             state = state,
             payerId = controllerId,
-            cost = PayCost.Atom(cost),
+            cost = cost,
             sourceId = sourceId,
             ctx = CostPaymentContext(
                 effectContext = context,
                 objectReferences = context.objectReferences,
+                onPaid = effect.onPaid,
                 onDeclined = effect.suffer,
                 targets = context.targets,
                 namedTargets = context.pipeline.namedTargets,
@@ -1026,7 +1063,10 @@ class PayOrSufferExecutor(
             is PaymentResult.Unaffordable ->
                 executeSufferEffect(state, effect.suffer, context)
             is PaymentResult.Paid ->
-                EffectResult.success(payment.state, payment.events)
+                effect.onPaid?.let { onPaid ->
+                    val paid = executeEffect?.invoke(payment.state, onPaid, context)
+                    paid?.copy(events = payment.events + paid.events)
+                } ?: EffectResult.success(payment.state, payment.events)
             is PaymentResult.Declined ->
                 executeSufferEffect(state, effect.suffer, context)
         }
@@ -1152,7 +1192,7 @@ class PayOrSufferExecutor(
                 is CostAtom.RemoveCounters -> {
                     // Can pay if there are permanents matching the filter with enough counters.
                     // Don't exclude the source — removing counters from the source itself is a
-                    // legitimate payment, matching the logic in handleSharedCounterCost.
+                    // legitimate payment, matching the logic in handleSharedPayment.
                     val candidates = if (atom.self) listOf(sourceId)
                     else BattlefieldFilterUtils.findMatchingOnBattlefield(
                         state, atom.filter.youControl(),

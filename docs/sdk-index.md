@@ -865,6 +865,7 @@ Families:
 - `EmitDiscoveredEventEffect(value: Int)` — Emit a `DiscoveredEvent` after a discover finishes resolving — the discover twin of EmitSurveiledEventEffect.
 - `EmitExploitedEventEffect` — Emit an `ExploitedEvent` (CR 702.110b) for each creature the source just sacrificed as its exploit ability resolved.
 - `EmitExploredEventEffect(target: EffectTarget, revealedCardWasLand: Boolean?)` — Tail marker that emits the "a permanent explored" event (CR 701.44), mirroring EmitSurveiledEventEffect.
+- `EmitKeywordCostPaidEventEffect(keyword: Keyword)` — Announce that the cost of the source permanent's keyword was paid — "when this creature's echo cost is paid" (Shah of Naar Isle).
 - `EmitKeywordCounterEventEffect(keyword: Keyword)` — Emit the keyword-action event of a self-growing keyword ability after that ability's +1/+1 counter placement resolves — the training/evolve twin of EmitExploitedEventEffect / `EmitScriedEventEffect`.
 - `EmitLibrarySearchedEventEffect` — Emit a `LibrarySearchedEvent` after a library-search pipeline finishes resolving — the search twin of EmitScriedEventEffect.
 - `EmitManifestedDreadEventEffect(graveyardCollection: String)` — Emit a `ManifestedDreadEvent` after a manifest-dread pipeline finishes resolving — the manifest-dread twin of EmitScriedEventEffect.
@@ -1024,7 +1025,7 @@ Families:
 - `PayLifeEffect(amount: Int)` — Pay life cost effect.
 - `PayManaCostEffect(cost: ManaCost, waterbend: Boolean)` — Non-optional mana payment during resolution.
 - `PayManaCostRepeatedlyEffect(cost: ManaCost, maxTimes: Int?, storeCountAs: String)` — "Pay cost up to maxTimes times" / "…any number of times" — a **repeatable** optional mana payment made during resolution, whose payoff scales with *how many times* it was paid (Hawkeye, Master Mark…
-- `PayOrSufferEffect(cost: PayCost, suffer: Effect, player: EffectTarget, consequenceDescription: String?)` — Generic "unless" effect for punisher mechanics.
+- `PayOrSufferEffect(cost: PayCost, suffer: Effect, player: EffectTarget, consequenceDescription: String?, onPaid: Effect?)` — Generic "unless" effect for punisher mechanics.
 - `PhaseInLinkedToSourceEffect` — Phase in every permanent that was phased out "until source leaves" by the effect's source (matched on the stored source link).
 - `PhaseOutEffect(target: EffectTarget, cantPhaseIn: Duration?)` — Phase out the target permanent (and anything attached to it).
 - `PhaseOutUntilLeavesEffect(target: EffectTarget, tapOnPhaseIn: Boolean)` — Phase a target permanent out **indefinitely**, linked to the effect's source: it stays phased out (it does not phase in at its controller's untap step) until the source leaves the battlefield, at w…
@@ -1270,6 +1271,7 @@ Families:
 - `EventPattern.FoughtEvent(filter: GameObjectFilter)` — Whenever a creature matching filter fights (CR 701.14) — "whenever a creature you control fights" (Foe-Razer Regent).
 - `EventPattern.GiftGivenEvent(player: Player)` — When a player gives a gift (Bloomburrow gift mechanic).
 - `EventPattern.InvestigatedEvent(player: Player, firstTimeEachTurn: Boolean)` — Whenever player investigates — CR 701.16a, "create a Clue token".
+- `EventPattern.KeywordCostPaidEvent(keyword: Keyword, filter: GameObjectFilter)` — When the cost of a permanent's keyword ability is paid — "when this creature's echo cost is paid" (Shah of Naar Isle).
 - `EventPattern.LandPlayedEvent(fromZoneOtherThan: Zone?, player: Player, fromZone: Zone?)` — Whenever player plays a land (CR 305.1 — the special land-play action).
 - `EventPattern.LearnEvent(player: Player)` — When a player would learn (CR 701.48).
 - `EventPattern.LeaveBattlefieldWithoutDyingEvent(filter: GameObjectFilter, excludeSelf: Boolean)` — Whenever one or more creatures you control leave the battlefield without dying.

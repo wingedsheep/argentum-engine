@@ -882,6 +882,18 @@ class TriggerMatcher(
                     (trigger.maximumResult?.let { event.result <= it } ?: true) &&
                     (trigger.naturalResult?.let { event.natural == it } ?: true)
             }
+            is EventPattern.KeywordCostPaidEvent -> {
+                // "When this creature's echo cost is paid" (Shah of Naar Isle): the permanent is
+                // still on the battlefield, so this matches in the regular battlefield trigger loop.
+                if (event !is com.wingedsheep.engine.core.KeywordCostPaidEvent) return false
+                if (event.keyword != trigger.keyword) return false
+                if (binding == TriggerBinding.SELF && event.permanentId != sourceId) return false
+                if (binding == TriggerBinding.OTHER && event.permanentId == sourceId) return false
+                trigger.filter == GameObjectFilter.Any || predicateEvaluator.matches(
+                    state, state.projectedState, event.permanentId, trigger.filter,
+                    com.wingedsheep.engine.handlers.PredicateContext(controllerId = controllerId, sourceId = sourceId)
+                )
+            }
             is EventPattern.TrainedEvent -> {
                 if (event !is com.wingedsheep.engine.core.TrainedEvent) return false
                 // "When THIS creature trains" (Savior of Ollenbock): SELF binding restricts to the

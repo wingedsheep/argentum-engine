@@ -85,6 +85,7 @@ import com.wingedsheep.engine.handlers.effects.permanent.types.BecomeSaddledExec
 import com.wingedsheep.engine.handlers.effects.permanent.types.BecomeCrewedExecutor
 import com.wingedsheep.engine.handlers.effects.permanent.types.BecomeMonstrousExecutor
 import com.wingedsheep.engine.handlers.effects.permanent.types.BecomeRenownedExecutor
+import com.wingedsheep.engine.handlers.effects.permanent.types.EmitKeywordCostPaidEventExecutor
 import com.wingedsheep.engine.handlers.effects.permanent.types.BecomeSolvedExecutor
 import com.wingedsheep.engine.handlers.effects.permanent.types.ChangeCreatureTypeTextExecutor
 import com.wingedsheep.engine.handlers.effects.permanent.types.ChangeWordInTextExecutor
@@ -193,6 +194,7 @@ class PermanentExecutors(
         BecomeSaddledExecutor(),
         BecomeCrewedExecutor(),
         BecomeRenownedExecutor(),
+        EmitKeywordCostPaidEventExecutor(),
         BecomeMonstrousExecutor(amountEvaluator),
         BecomeSolvedExecutor(),
         BecomePreparedExecutor(cardRegistry),

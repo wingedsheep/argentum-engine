@@ -1516,6 +1516,10 @@ options or the chosen cost's own prompt (Indulgent Tormentor: "draw a card unles
 sacrifices a creature of their choice or pays 3 life" draws for *you*). A life cost is payable while the
 payer's life total is **at least** the amount (CR 119.4), so a player at exactly 3 may pay 3 life.
 
+**`onPaid`** is what happens once the cost is paid ("… unless you [cost]. If you do, …"), under the ability's
+controller in the same resolution; null (the default) when paying only avoids the `suffer`. For "you may [cost].
+If you do, …", with nothing suffered, use `Effects.MayPay`.
+
 **`consequenceDescription`** is the prompt's words for what happens if the cost isn't paid ("Pay {2}
 or **…**?"), and every `Costs.pay` variant's prompt renders it. Null generates the clause from
 `suffer`, which is right while the payer is the ability's controller. It stops being right the moment
@@ -9335,7 +9339,7 @@ spellsOnly, abilitiesOnly, firstTimeEachTurn, includeSpellTargets, players, ofBa
 targetsOnlyIt)`,
 `getsCounters(type?, by?, firstTimeEachTurn?, batch?, orPlayer?)`, `losesCounters(type?, lastRemoved?,
 byDamagePrevention?, by?, perCounter?)`, `trains()`, `evolves()`, `champions()`, `crews()`, `saddles()`, `becomesCrewed()`, `becomesSaddled()`,
-`becomesRenowned()`, `becomesMonstrous()`, `becomesPlotted()`, `explores(revealed?)`, `connives()`, `becomesAttached(to,
+`becomesRenowned()`, `becomesMonstrous()`, `keywordCostPaid(keyword)`, `becomesPlotted()`, `explores(revealed?)`, `connives()`, `becomesAttached(to,
 controller)`, `becomesUnattached(from, controller)`, `controlChanges(direction, toOpponent?)`,
 `isCast()`, `isCycled()`, `isDiscarded()`, `isSacrificed()`, `doorUnlocked()`, and on `attached`
 only, `beginningOf(step)` (the enchanted creature's controller's step) and
@@ -10880,6 +10884,12 @@ Triggers.you.casts(GameObjectFilter.Noncreature or
   per permanent object — the designation is sticky and renown's intervening-`if` blocks a repeat —
   so there is no "first time each turn" axis. This is the *moment it flips*; the standing state is
   `Conditions.SourceIsRenowned` / `.renowned()`.
+- `Triggers.<subject>.keywordCostPaid(keyword)` — the cost of a permanent's keyword ability is paid.
+  SELF with `Keyword.ECHO` = "when this creature's echo cost is paid" (Shah of Naar Isle). Backed by
+  `EventPattern.KeywordCostPaidEvent` + the engine `KeywordCostPaidEvent`, with the permanent as the
+  triggering entity. It watches the payment, so a paid {0} fires it and a declined cost doesn't. Only
+  keywords whose builder announces the payment fire it: the internal `EmitKeywordCostPaidEventEffect(keyword)`
+  as the `onPaid` of their `PayOrSuffer`. Today that is `echo(…)`.
 - `Triggers.<subject>.becomesMonstrous()` — a permanent gains the monstrous designation
   (CR 701.37b) when a monstrosity ability resolves on it. SELF = "when this creature becomes
   monstrous" (Ember Swallower). Backed by `EventPattern.BecameMonstrousEvent` + the engine
@@ -16864,13 +16874,14 @@ MacCready, Lamplight Mayor (granted).
   Mystic Remora. Engine test: `CumulativeUpkeepTest`.
 - `Echo` — "Echo [cost] (At the beginning of your upkeep, if this came under your control since the beginning of
   your last upkeep, sacrifice it unless you pay its echo cost.)" (CR 702.30). Display-only keyword; wire it with the
-  `card { echo(ManaCost.parse("{1}{R}")) }` builder helper, which composes `Triggers.you.beginningOf(UPKEEP)` with
+  `card { echo(ManaCost.parse("{1}{R}")) }` builder helper, or `echo(Costs.pay.…)` for any other cost ("Echo—Discard a
+  card" is `echo(Costs.pay.Discard())`). It composes `Triggers.you.beginningOf(UPKEEP)` with
   the intervening if `All(SourceInZone(BATTLEFIELD), Not(SourceMatches(Any.controlledSinceYourLastUpkeep())))` →
-  `MayPay(PayMana(cost), then = Nothing, otherwise = SacrificeTarget(Self))`. It is owed on the first upkeep after
+  `PayOrSuffer(cost, suffer = SacrificeSelfEffect, onPaid = EmitKeywordCostPaidEventEffect(ECHO))`; the last part fires
+  `Triggers.self.keywordCostPaid(Keyword.ECHO)` ("when this creature's echo cost is paid", Shah of Naar Isle). It is owed on the first upkeep after
   the permanent entered or came under your control, never again while you keep it, and anew after a blink or a
   control change (see "Continuous control" under state predicates). An unaffordable cost skips straight to the
-  sacrifice. **Scope:** mana echo costs; Time Spiral's non-mana ones ("Echo—Discard a card") aren't covered.
-  Mogg War Marshal. Engine test: `EchoTest`.
+  sacrifice. Mogg War Marshal (mana), Deepcavern Imp (discard). Engine test: `EchoTest`.
 - `Unleash` — "Unleash (You may have this creature enter with a +1/+1 counter on it. It can't block as long as it has a
   +1/+1 counter on it.)" (CR 702.98). Display-only keyword; wire it with the `card { unleash() }` builder helper
   (`dsl/mechanics/UnleashDsl.kt`), which composes the Riot/Tribute shape: an `EntersWithChoice(ChoiceType.MODE,

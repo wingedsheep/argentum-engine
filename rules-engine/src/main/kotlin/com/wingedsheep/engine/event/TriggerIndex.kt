@@ -99,6 +99,7 @@ enum class TriggerCategory {
     FOUGHT,
     EXPLOITED,
     TRAINED,
+    KEYWORD_COST_PAID,
     EVOLVED,
     DIE_ROLLED,
     ENLISTED,
@@ -357,6 +358,7 @@ class TriggerIndex(
                 is SdkGameEvent.ExploitedEvent -> EXPLOITED_LIST
                 is SdkGameEvent.DieRolledEvent -> DIE_ROLLED_LIST
                 is SdkGameEvent.TrainedEvent -> TRAINED_LIST
+                is SdkGameEvent.KeywordCostPaidEvent -> KEYWORD_COST_PAID_LIST
                 is SdkGameEvent.EvolvedEvent -> EVOLVED_LIST
                 is SdkGameEvent.EnlistedEvent -> ENLISTED_LIST
                 is SdkGameEvent.ExertedEvent -> EXERTED_LIST
@@ -472,6 +474,7 @@ class TriggerIndex(
             is com.wingedsheep.engine.core.DieRolledEvent -> DIE_ROLLED_LIST
             is com.wingedsheep.engine.core.DiceRolledEvent -> DIE_ROLLED_LIST
             is com.wingedsheep.engine.core.TrainedEvent -> TRAINED_LIST
+            is com.wingedsheep.engine.core.KeywordCostPaidEvent -> KEYWORD_COST_PAID_LIST
             is com.wingedsheep.engine.core.EvolvedEvent -> EVOLVED_LIST
             is com.wingedsheep.engine.core.EnlistedEvent -> ENLISTED_LIST
             is com.wingedsheep.engine.core.ExertedEvent -> EXERTED_LIST
@@ -642,6 +645,7 @@ class TriggerIndex(
         private val EXPLOITED_LIST = listOf(TriggerCategory.EXPLOITED)
         private val DIE_ROLLED_LIST = listOf(TriggerCategory.DIE_ROLLED)
         private val TRAINED_LIST = listOf(TriggerCategory.TRAINED)
+        private val KEYWORD_COST_PAID_LIST = listOf(TriggerCategory.KEYWORD_COST_PAID)
         private val EVOLVED_LIST = listOf(TriggerCategory.EVOLVED)
         private val ENLISTED_LIST = listOf(TriggerCategory.ENLISTED)
         private val EXERTED_LIST = listOf(TriggerCategory.EXERTED)
