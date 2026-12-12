@@ -94,6 +94,7 @@ internal fun describeSteps(effects: List<Effect>, render: (Effect) -> String): S
             ?: fuseRevealFromHand(effects, i, namedPlayers)
             ?: fuseZoneMove(effects, i)
             ?: fuseTargetsMove(effects, i)
+            ?: fuseKeepCount(effects, i)
             ?: fuseKeepCategories(effects, i)
             ?: fuseBattlefieldGather(effects, i, render)
         if (fused != null) {
@@ -395,6 +396,47 @@ private fun MoveCollectionEffect.isPlainMove(expectedType: MoveType = MoveType.D
     order == CardOrder.Preserve && moveType == expectedType && !linkToSource && !unlinkFromSource &&
         faceDown == null && !lookableInExile && !noRegenerate && !underOwnersControl && addCounterType == null &&
         !markEnteredViaSourceAbility && filter == null && attachTo == null
+
+/** Shared wording for a keep prompt and its stack preview. */
+internal fun GameObjectFilter.keepNounPhrase(count: DynamicAmount, scope: String): String {
+    val fixed = (count as? DynamicAmount.Fixed)?.amount
+    val noun = permanentNounPhrase(plural = fixed != 1, scope = scope)
+    return when (fixed) {
+        1 -> "$indefiniteArticle $noun"
+        null -> noun
+        else -> "${numberToWord(fixed)} $noun"
+    }
+}
+
+/** Every choice finishes before the combined remainder moves. */
+private fun fuseKeepCount(effects: List<Effect>, start: Int): Pair<String, Int>? {
+    val loop = effects[start] as? ForEachEffect ?: return null
+    if (loop.space != IterationSpace.Players(Player.ActivePlayerFirst)) return null
+    val steps = (loop.body as? CompositeEffect)?.effects ?: return null
+    if (steps.size != 2) return null
+    val gather = steps[0] as? GatherCardsEffect ?: return null
+    val keep = steps[1] as? SelectFromCollectionEffect ?: return null
+    val count = (keep.selection as? SelectionMode.ChooseExactly)?.count ?: return null
+    if (gather.revealed || gather.search || keep.from != gather.storeAs || keep.chooser != Chooser.Controller ||
+        keep.filter != GameObjectFilter.Any || keep.matchChosenCreatureType || keep.restrictions.isNotEmpty()
+    ) return null
+    val rest = loop.collectCollections[keep.storeRemainder ?: return null] ?: return null
+    val move = effects.getOrNull(start + 1) as? MoveCollectionEffect ?: return null
+    if (move != MoveCollectionEffect(rest, CardDestination.ToZone(Zone.GRAVEYARD), moveType = move.moveType)) return null
+    val source = gather.source
+    if (source == CardSource.FromZone(Zone.HAND) && move.moveType == MoveType.Discard &&
+        count == DynamicAmount.LeastAmongPlayers(inner = DynamicAmount.AggregateZone(Player.You, Zone.HAND))
+    ) return "Each player discards down to the smallest hand size" to 2
+    if (source !is CardSource.ControlledPermanents || source.player != Player.You || move.moveType != MoveType.Sacrifice) return null
+    val filter = source.filter
+    val picks = when {
+        count is DynamicAmount.Fixed -> filter.keepNounPhrase(count, "they control")
+        count == DynamicAmount.LeastAmongPlayers(inner = DynamicAmount.AggregateBattlefield(Player.You, filter)) ->
+            "as many ${filter.permanentNounPhrase(plural = true)} as the player with the fewest"
+        else -> return null
+    }
+    return "Each player chooses $picks, then sacrifices the rest" to 2
+}
 
 /** A keep choice and the sacrifice of its complement are one instruction. */
 private fun fuseKeepCategories(effects: List<Effect>, start: Int): Pair<String, Int>? {

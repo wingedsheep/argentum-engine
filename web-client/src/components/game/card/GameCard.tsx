@@ -272,7 +272,7 @@ function GameCardImpl({
   const {
     isInTargetingMode, isValidTarget, isSelectedTarget, isBeingCast, isBeingCycled, costIfSacrificed,
     hasPendingDecision, isChooseTargetsDecision, isValidDecisionTarget, isManaPaymentWindow,
-    isTriggerYesNo, isDecisionSubject,
+    isTriggerYesNo, isDecisionSubject, previouslyChosen,
     hasDecisionSelection, isValidDecisionSelection, isSelectedDecisionOption,
     isDistributeTarget, distributeAllocated, distributeRemaining, distributeMinPerTarget, distributeMaxForCard,
     counterCreature, counterDistInner,
@@ -1050,7 +1050,7 @@ function GameCardImpl({
     // Green highlight for selected targets (already chosen in targeting mode)
     borderStyle = `3px solid ${SELECTED_COLOR}`
     boxShadow = `0 0 20px ${SELECTED_GLOW}, 0 0 40px ${SELECTED_SHADOW}`
-  } else if (isSelectedDecisionOption) {
+  } else if (isSelectedDecisionOption || (previouslyChosen && !isValidDecisionSelection)) {
     // Green highlight for selected decision options
     borderStyle = `3px solid ${SELECTED_COLOR}`
     boxShadow = `0 0 20px ${SELECTED_GLOW}, 0 0 40px ${SELECTED_SHADOW}`
@@ -2644,6 +2644,19 @@ function GameCardImpl({
             <ManaCost cost={handCostInfo.cost} size={responsive.badges.manaCostFontSize} gap={1} />
           </div>
         </div>
+      )}
+
+      {previouslyChosen && (
+        <span style={{
+          position: 'absolute', top: '50%', left: '50%',
+          transform: `translate(-50%, -50%) rotate(${-totalRotateDeg}deg)`,
+          transition: counterRotateTransition,
+          background: '#123c2f', color: '#e1fff0', border: `1px solid ${SELECTED_COLOR}`,
+          borderRadius: 4, padding: responsive.badges.badgePaddingTight,
+          fontSize: responsive.badges.manaCostFontSize, fontWeight: 700, pointerEvents: 'none', zIndex: 15,
+        }}>
+          Chosen
+        </span>
       )}
 
       {/* Count badge for grouped cards */}

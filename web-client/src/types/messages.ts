@@ -418,6 +418,7 @@ export interface SelectCardsDecision extends PendingDecisionBase {
   readonly remainderLabel?: string | null
   /** Cards shown to the player but not selectable (used for "look at" effects) */
   readonly nonSelectableOptions?: readonly EntityId[]
+  readonly previouslyChosenPermanents?: readonly EntityId[]
   /** When true, at most one card of each card type may be selected */
   readonly onePerCardType?: boolean
   /** When true, at most one card of each colour may be selected (colourless unconstrained) */

@@ -948,9 +948,12 @@ export function useSplitOutTargetIds(): ReadonlySet<EntityId> {
   const stackCards = useStackCards()
   const targetingState = useGameStore(selectTargetingState)
   const decisionSubjectId = useGameStore((s) => s.pendingDecision?.context.subjectEntityId)
+  const priorPicks = useGameStore((s) =>
+    s.pendingDecision?.type === 'SelectCardsDecision' ? s.pendingDecision.previouslyChosenPermanents : undefined,
+  )
   return useMemo(() => {
     const selected = targetingState?.selectedTargets
-    if (stackCards.length === 0 && (!selected || selected.length === 0) && !decisionSubjectId) {
+    if (stackCards.length === 0 && (!selected || selected.length === 0) && !decisionSubjectId && !priorPicks?.length) {
       return EMPTY_ID_SET
     }
     const ids = new Set<EntityId>()
@@ -962,8 +965,9 @@ export function useSplitOutTargetIds(): ReadonlySet<EntityId> {
     }
     if (selected) for (const id of selected) ids.add(id)
     if (decisionSubjectId) ids.add(decisionSubjectId)
+    if (priorPicks) for (const id of priorPicks) ids.add(id)
     return ids
-  }, [stackCards, targetingState, decisionSubjectId])
+  }, [stackCards, targetingState, decisionSubjectId, priorPicks])
 }
 
 /**

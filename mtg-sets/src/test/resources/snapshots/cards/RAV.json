@@ -12602,51 +12602,59 @@
     "oracleText": "Each player chooses three permanents they control, then sacrifices the rest.",
     "script": {
         "spellEffect": {
-            "type": "ForEach",
-            "space": {
-                "type": "IterationSpace.Players",
-                "players": "Each"
-            },
-            "body": {
-                "type": "Composite",
-                "effects": [
-                    {
-                        "type": "GatherCards",
-                        "source": {
-                            "type": "ControlledPermanents",
-                            "filter": "permanent"
-                        },
-                        "storeAs": "gathered0"
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "ActivePlayerFirst"
                     },
-                    {
-                        "type": "SelectFromCollection",
-                        "from": "gathered0",
-                        "selection": {
-                            "type": "ChooseExactly",
-                            "count": {
-                                "type": "Fixed",
-                                "amount": 3
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "ControlledPermanents",
+                                    "filter": "permanent"
+                                },
+                                "storeAs": "gathered1"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "gathered1",
+                                "selection": {
+                                    "type": "ChooseExactly",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 3
+                                    }
+                                },
+                                "storeSelected": "selected2",
+                                "storeRemainder": "remainder2",
+                                "prompt": "Choose three permanents you control to keep. Sacrifice the rest.",
+                                "selectedLabel": "Keep",
+                                "remainderLabel": "Sacrifice",
+                                "useTargetingUI": true
                             }
-                        },
-                        "storeSelected": "selected1",
-                        "storeRemainder": "remainder1",
-                        "prompt": "Choose three permanents you control to keep; the rest are sacrificed.",
-                        "selectedLabel": "Keep",
-                        "remainderLabel": "Sacrifice",
-                        "useTargetingUI": true,
-                        "alwaysPrompt": true
+                        ]
                     },
-                    {
-                        "type": "MoveCollection",
-                        "from": "remainder1",
-                        "destination": {
-                            "type": "ToZone",
-                            "zone": "Graveyard"
-                        },
-                        "moveType": "Sacrifice"
+                    "collectCollections": {
+                        "selected2": "collected3",
+                        "remainder2": "collected4"
                     }
-                ]
-            }
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "collected4",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard"
+                    },
+                    "moveType": "Sacrifice"
+                }
+            ]
         }
     },
     "metadata": {

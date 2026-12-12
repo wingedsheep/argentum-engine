@@ -38,6 +38,7 @@ export interface CardInteractionState {
   readonly isManaPaymentWindow: boolean
   readonly isTriggerYesNo: boolean
   readonly isDecisionSubject: boolean
+  readonly previouslyChosen: boolean
   // Decision selection (SelectCardsDecision with useTargetingUI)
   readonly hasDecisionSelection: boolean
   readonly isValidDecisionSelection: boolean
@@ -303,6 +304,7 @@ export function selectCardInteraction(state: GameStore, input: CardInteractionIn
     isManaPaymentWindow: decision?.type === 'SelectManaSourcesDecision',
     isTriggerYesNo,
     isDecisionSubject,
+    previouslyChosen: decision?.type === 'SelectCardsDecision' && listHas(decision.previouslyChosenPermanents, cardId),
     hasDecisionSelection: decisionSelection !== null,
     isValidDecisionSelection,
     isSelectedDecisionOption,

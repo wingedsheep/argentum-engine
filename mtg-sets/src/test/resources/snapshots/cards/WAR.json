@@ -14706,7 +14706,7 @@
                                 },
                                 "storeSelected": "selected2",
                                 "storeRemainder": "remainder2",
-                                "prompt": "Choose a creature or planeswalker to keep. The rest are sacrificed.",
+                                "prompt": "Choose a creature or planeswalker you control to keep. Sacrifice the rest.",
                                 "selectedLabel": "Keep",
                                 "remainderLabel": "Sacrifice",
                                 "useTargetingUI": true

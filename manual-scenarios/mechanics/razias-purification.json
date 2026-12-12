@@ -1,0 +1,23 @@
+{
+  "mode": "SELF",
+  "player1Name": "Alice",
+  "player2Name": "Bob",
+  "player1": {
+    "hand": ["Razia's Purification"],
+    "battlefield": [
+      {"name": "Plains"}, {"name": "Island"}, {"name": "Swamp"},
+      {"name": "Mountain"}, {"name": "Forest"}, {"name": "Cloudpost"}
+    ],
+    "library": ["Forest", "Island"]
+  },
+  "player2": {
+    "battlefield": [
+      {"name": "Grizzly Bears"}, {"name": "Hill Giant"},
+      {"name": "Serra Angel"}, {"name": "Wind Drake"}
+    ],
+    "library": ["Island", "Island"]
+  },
+  "phase": "PRECOMBAT_MAIN",
+  "activePlayer": 1,
+  "priorityPlayer": 1
+}

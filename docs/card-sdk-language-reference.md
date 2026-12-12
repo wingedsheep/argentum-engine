@@ -6161,6 +6161,7 @@ with cards):
 | `captureControllers(from, asLastBlockedBy?)` | `CaptureControllersEffect` |
 | `forEachCaptured(collection, original, controllers) { count -> … }` | `ForEachCapturedControllerEffect` |
 | `forEachPlayer(players) { … }` → the block once per player (`Player.You` = that player), with every collection made before the loop still readable inside; what the block gathers stays per-player. "Each player creates a Rat for each 1 life they paid this way" (Plague of Vermin) | `ForEachEffect(IterationSpace.Players(players, readsCollections = …))` |
+| `eachPlayerKeepsAndSacrificesRest(count, filter = Permanent)` → each player keeps that many matching permanents and sacrifices the rest after everyone chooses | `ForEachEffect` collecting remainders → `MoveCollectionEffect` |
 | `forEachPlayerCollecting(players) { …; listOf(slotA, slotB) }` → the per-iteration collections unioned across players | `ForEachPlayerCollectingEffect` |
 | `forEachInGroupCollecting(filter) { …; listOf(slotA) }` → the per-member collections unioned across every battlefield object matching `filter` (visited object = `IterationEntity`). Rakdos, the Showstopper: `val (tails) = forEachInGroupCollecting(GroupFilter(Creature.notSubtype(DEMON).notSubtype(DEVIL).notSubtype(IMP))) { val heads = runStoringNumber { Effects.FlipCoins(1, storeHeadsAs = it) }; listOf(storeEntity(onlyIf = Compare(heads.amount, EQ, Fixed(0)))) }` then `destroy(tails)` | `ForEachInGroupCollectingEffect` |
 | `forEachInGroupAccumulating(filter) { soFar -> …; slot }` → `forEachInGroupCollecting` for one collection whose **running union is visible to the body** as `soFar` (everything earlier iterations recorded), so repeated finds stay distinct. Doubling Chant: `val found = forEachInGroupAccumulating(GroupFilter(Creature.youControl())) { soFar -> run(May(Pipeline { val same = gather(FromZone(LIBRARY, You, Creature.sharingNameWith(IterationEntity)), search = true); pick = chooseUpTo(1, exclude(same, soFar)) })); pick }` (the May's inline pipeline hands its handle out through a captured local `var`) then `move(found, battlefield)` — two Grizzly Bears find two different Bears | `ForEachInGroupCollectingEffect` |
@@ -6206,6 +6207,21 @@ effect = Effects.Pipeline {
         sourceRead = CopySourceRead.ANY_ZONE,
         exceptions = CopyExceptions(addedKeywords = setOf(Keyword.FLYING)),
     ))
+}
+```
+
+**`eachPlayerKeepsAndSacrificesRest(count, filter)`** takes an `Int` or `DynamicAmount`.
+Players choose in turn order starting with the active player. Anyone with too few matching
+permanents keeps all of them automatically. The count is evaluated for each chooser before
+any sacrifice. Earlier battlefield picks stay visible to later choosers. A later call sees the battlefield after the earlier sacrifice.
+
+```kotlin
+// Razia's Purification
+effect = Effects.Pipeline { eachPlayerKeepsAndSacrificesRest(3) }
+
+// Balance's land step
+effect = Effects.Pipeline {
+    eachPlayerKeepsAndSacrificesRest(DynamicAmounts.fewestControlledBySinglePlayer(Filters.Land), Filters.Land)
 }
 ```
 

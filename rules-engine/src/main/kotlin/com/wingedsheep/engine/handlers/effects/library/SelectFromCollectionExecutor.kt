@@ -18,6 +18,7 @@ import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.CompelledAction
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
+import com.wingedsheep.sdk.scripting.effects.IterationSpace
 import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.MoveType
 import com.wingedsheep.sdk.scripting.effects.Chooser
@@ -51,6 +52,21 @@ class SelectFromCollectionExecutor(
     private val faceCastable: (state: GameState, casterId: EntityId, cardId: EntityId, face: Int) -> Boolean,
 ) : EffectExecutor<SelectFromCollectionEffect> {
     private val amountEvaluator = predicateEvaluator.amounts
+
+    /** Only the current player loop's collected battlefield picks are public. Never expose hand choices. */
+    private fun previousPicks(state: GameState, effect: SelectFromCollectionEffect): List<EntityId> {
+        if (!effect.useTargetingUI) return emptyList()
+        val loop = state.continuationStack.lastOrNull { it is ForEachContinuation } as? ForEachContinuation
+            ?: return emptyList()
+        if (loop.effect.space !is IterationSpace.Players) return emptyList()
+        val body = loop.effect.body
+        if (body != effect && (body !is CompositeEffect || effect !in body.effects)) return emptyList()
+        val aggregate = loop.effect.collectCollections[effect.storeSelected] ?: return emptyList()
+        val picks = loop.effectContext.pipeline.storedCollections[aggregate].orEmpty()
+        if (picks.isEmpty()) return emptyList()
+        val battlefield = state.getBattlefield()
+        return picks.filter { it in battlefield }
+    }
 
     override val effectType: KClass<SelectFromCollectionEffect> = SelectFromCollectionEffect::class
 
@@ -667,6 +683,7 @@ class SelectFromCollectionExecutor(
             selectedLabel = if (controlledSearch) "Exile — you may play it" else effect.selectedLabel,
             remainderLabel = effect.remainderLabel,
             useTargetingUI = effect.useTargetingUI,
+            previouslyChosenPermanents = previousPicks(state, effect),
             nonSelectableOptions = nonSelectableCards,
             onePerCardType = effect.restrictions.any { it is SelectionRestriction.OnePerCardType },
             onePerColor = effect.restrictions.any { it is SelectionRestriction.OnePerColor },

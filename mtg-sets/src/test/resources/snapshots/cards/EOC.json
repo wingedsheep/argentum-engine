@@ -840,7 +840,7 @@
                                 },
                                 "storeSelected": "selected2",
                                 "storeRemainder": "remainder2",
-                                "prompt": "Choose six lands you control to keep; the rest are sacrificed.",
+                                "prompt": "Choose six lands you control to keep. Sacrifice the rest.",
                                 "selectedLabel": "Keep",
                                 "remainderLabel": "Sacrifice",
                                 "useTargetingUI": true
@@ -848,12 +848,13 @@
                         ]
                     },
                     "collectCollections": {
-                        "remainder2": "collected3"
+                        "selected2": "collected3",
+                        "remainder2": "collected4"
                     }
                 },
                 {
                     "type": "MoveCollection",
-                    "from": "collected3",
+                    "from": "collected4",
                     "destination": {
                         "type": "ToZone",
                         "zone": "Graveyard"

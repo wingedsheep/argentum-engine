@@ -11,6 +11,7 @@ import com.wingedsheep.sdk.model.EntityId
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import com.wingedsheep.engine.core.Outcome
 
 /**
@@ -43,17 +44,19 @@ class RaziasPurificationScenarioTest : FunSpec({
         state.projectedState.getBattlefieldControlledBy(player)
 
     /**
-     * Cast the Purification from [caster] and answer every keep-selection by taking the first
-     * options offered, which is all a count assertion needs.
+     * Cast the Purification from [caster] and resolve up to the first choice.
      */
-    fun GameTestDriver.castAndKeepFirst(caster: EntityId) {
+    fun GameTestDriver.castPurification(caster: EntityId) {
         val spell = putCardInHand(caster, "Razia's Purification")
         giveColorlessMana(caster, 4)
         giveMana(caster, Color.RED, 1)
         giveMana(caster, Color.WHITE, 1)
         castSpell(caster, spell).outcome shouldBe Outcome.Done
         bothPass()
+    }
 
+    fun GameTestDriver.castAndKeepFirst(caster: EntityId) {
+        castPurification(caster)
         var guard = 0
         while (isPaused && guard++ < 20) {
             val decision = pendingDecision
@@ -65,6 +68,34 @@ class RaziasPurificationScenarioTest : FunSpec({
         }
         guard = 0
         while (stackSize > 0 && guard++ < 50) bothPass()
+    }
+
+    test("neither board changes until the last player has chosen") {
+        val driver = newDriver()
+        driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
+        val active = driver.activePlayer!!
+        val other = driver.getOpponent(active)
+        for (player in listOf(active, other)) {
+            repeat(4) { driver.putCreatureOnBattlefield(player, "Grizzly Bears") }
+        }
+        val firstBoard = driver.permanentsOf(active)
+        val secondBoard = driver.permanentsOf(other)
+        driver.castPurification(active)
+        fun keep(player: EntityId, board: List<EntityId>) {
+            val decision = driver.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>()
+            decision.playerId shouldBe player
+            decision.options.toSet() shouldBe board.toSet()
+            decision.previouslyChosenPermanents shouldBe if (player == active) emptyList() else firstBoard.take(3)
+            decision.minSelections shouldBe 3
+            decision.maxSelections shouldBe 3
+            driver.submitCardSelection(player, board.take(3)).error shouldBe null
+        }
+        keep(active, firstBoard)
+        driver.permanentsOf(active) shouldBe firstBoard
+        driver.permanentsOf(other) shouldBe secondBoard
+        keep(other, secondBoard)
+        driver.permanentsOf(active) shouldBe firstBoard.take(3)
+        driver.permanentsOf(other) shouldBe secondBoard.take(3)
     }
 
     test("every player keeps exactly three permanents and sacrifices the rest") {
