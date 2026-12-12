@@ -37,6 +37,7 @@ import com.wingedsheep.sdk.scripting.effects.SecretChoiceEffect
 import com.wingedsheep.sdk.scripting.effects.IterationSpace
 import com.wingedsheep.sdk.scripting.effects.GatedEffect
 import com.wingedsheep.sdk.scripting.effects.MoveToZoneEffect
+import com.wingedsheep.sdk.scripting.effects.PayOrSufferEffect
 import com.wingedsheep.sdk.scripting.effects.RepeatDynamicTimesEffect
 import com.wingedsheep.sdk.scripting.effects.RepeatWhileEffect
 import com.wingedsheep.sdk.scripting.effects.SacrificeTargetEffect
@@ -413,6 +414,9 @@ object EffectWalker {
         when {
             leaf is ConditionalOnCollectionEffect ->
                 listOfNotNull(leaf.ifNotEmpty, leaf.ifEmpty).flatMap { payoffLeaves(it) }
+            // "… unless you [cost]. If you do, [ifPaid]": the punisher stays a leaf for the readers that
+            // open its suffer, and the paid branch is read beside it.
+            leaf is PayOrSufferEffect -> listOf(leaf) + leaf.ifPaid?.let { payoffLeaves(it) }.orEmpty()
             leaf is RepeatDynamicTimesEffect -> payoffLeaves(leaf.body)
             leaf is RepeatWhileEffect -> payoffLeaves(leaf.body)
             leaf is FlipCoinEffect -> listOfNotNull(leaf.wonEffect, leaf.lostEffect).flatMap { payoffLeaves(it) }

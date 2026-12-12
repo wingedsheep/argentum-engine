@@ -5088,14 +5088,17 @@ object Effects {
 
     /**
      * "[player] may [cost]. If they don't, [suffer]." — a punisher choice made at resolution.
-     * [consequenceDescription] overrides the rendered "if they don't" clause.
+     * [consequenceDescription] overrides the rendered "if they don't" clause; [ifPaid] is what
+     * happens when they do.
      */
     fun PayOrSuffer(
         cost: PayCost,
         suffer: Effect,
         player: EffectTarget = EffectTarget.Controller,
-        consequenceDescription: String? = null
-    ): Effect = com.wingedsheep.sdk.scripting.effects.PayOrSufferEffect(cost, suffer, player, consequenceDescription)
+        consequenceDescription: String? = null,
+        ifPaid: Effect? = null
+    ): Effect =
+        com.wingedsheep.sdk.scripting.effects.PayOrSufferEffect(cost, suffer, player, consequenceDescription, ifPaid)
 
     /**
      * A reflexive trigger (CR 603.12): do [action] (optionally — "you may"), and *when you do*,

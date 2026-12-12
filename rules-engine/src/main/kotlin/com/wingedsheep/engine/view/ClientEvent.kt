@@ -2006,6 +2006,9 @@ is PermanentsSacrificedEvent -> {
             // Same for "whenever this creature evolves" (Watchful Radstag): the evolve counter is
             // already surfaced by its own CountersAddedEvent.
             is EvolvedEvent,
+            // Internal signal that fires "when this creature's echo cost is paid" (Shah of Naar
+            // Isle); the payment itself is already surfaced by its own mana / discard / sacrifice events.
+            is KeywordCostPaidEvent,
             // Internal signal that fires "when a [quality] is championed with this creature"
             // watcher triggers (Mistbind Clique); the exile itself is already surfaced by its own
             // zone-change event, so no separate client event.

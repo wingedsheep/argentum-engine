@@ -2209,6 +2209,24 @@ data class TrainedEvent(
 ) : GameEvent
 
 /**
+ * The cost of a permanent's keyword ability was paid — today only echo's upkeep payment. Drives
+ * "when this creature's echo cost is paid"
+ * ([com.wingedsheep.sdk.scripting.EventPattern.KeywordCostPaidEvent], Shah of Naar Isle). Whatever
+ * the payment itself did (mana spent, a card discarded) has already emitted its own events.
+ *
+ * @property permanentId The permanent whose keyword cost was paid (the trigger's subject).
+ * @property keyword The keyword whose cost it was.
+ * @property controllerId The player whose ability asked for the payment.
+ */
+@Serializable
+@SerialName("KeywordCostPaidEvent")
+data class KeywordCostPaidEvent(
+    val permanentId: EntityId,
+    val keyword: com.wingedsheep.sdk.core.Keyword,
+    val controllerId: EntityId
+) : GameEvent
+
+/**
  * A creature evolved (CR 702.100b): one or more +1/+1 counters were put on it as a result of its
  * evolve ability resolving. The evolve twin of [TrainedEvent], emitted by
  * `EmitKeywordCounterEventExecutor` at the tail of `evolveTriggeredAbility()` only when the counter

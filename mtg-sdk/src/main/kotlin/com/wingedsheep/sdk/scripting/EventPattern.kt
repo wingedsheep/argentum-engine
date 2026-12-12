@@ -1,5 +1,6 @@
 package com.wingedsheep.sdk.scripting
 
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.BendType
 import com.wingedsheep.sdk.core.Step
@@ -2190,6 +2191,31 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         val filter: GameObjectFilter = GameObjectFilter.Any
     ) : EventPattern {
         override val description: String = describeObjectForEvent(filter) + " becomes renowned"
+
+        override fun applyTextReplacement(replacer: TextReplacer): EventPattern {
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newFilter !== filter) copy(filter = newFilter) else this
+        }
+    }
+
+    /**
+     * When the cost of a permanent's [keyword] ability is paid — "when this creature's echo cost is
+     * paid" (Shah of Naar Isle). It watches the *payment*, whatever was paid, so a cost of {0}
+     * counts and a declined or unaffordable one never does.
+     *
+     * Binding SELF = "this creature's [keyword] cost"; ANY with a [filter] = any matching
+     * permanent's. Only keywords whose builder announces the payment
+     * ([com.wingedsheep.sdk.scripting.effects.EmitKeywordCostPaidEventEffect]) ever fire it; today
+     * that is [Keyword.ECHO].
+     */
+    @SerialName("KeywordCostPaidEvent")
+    @Serializable
+    data class KeywordCostPaidEvent(
+        val keyword: Keyword,
+        val filter: GameObjectFilter = GameObjectFilter.Any
+    ) : EventPattern {
+        override val description: String =
+            describeObjectForEvent(filter) + "'s ${keyword.displayName.lowercase()} cost is paid"
 
         override fun applyTextReplacement(replacer: TextReplacer): EventPattern {
             val newFilter = filter.applyTextReplacement(replacer)

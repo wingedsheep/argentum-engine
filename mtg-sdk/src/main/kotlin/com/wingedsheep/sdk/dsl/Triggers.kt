@@ -2,6 +2,7 @@ package com.wingedsheep.sdk.dsl
 
 import com.wingedsheep.sdk.core.BendType
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.ControlChangeDirection
@@ -638,6 +639,13 @@ class ObjectTriggerSubject internal constructor(
 
     /** "becomes renowned" (CR 702.112b). */
     fun becomesRenowned(): TriggerSpec = spec(BecameRenownedEvent(filter = filterOrAny))
+
+    /**
+     * "'s [keyword] cost is paid" — `Triggers.self.keywordCostPaid(Keyword.ECHO)` is "when this
+     * creature's echo cost is paid" (Shah of Naar Isle).
+     */
+    fun keywordCostPaid(keyword: Keyword): TriggerSpec =
+        spec(KeywordCostPaidEvent(keyword = keyword, filter = filterOrAny))
 
     /** "becomes monstrous" (CR 701.37b). */
     fun becomesMonstrous(): TriggerSpec = spec(BecameMonstrousEvent(filter = filterOrAny))

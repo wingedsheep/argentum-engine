@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.core.SelectCardsDecision
+import com.wingedsheep.engine.core.SelectManaSourcesDecision
 import com.wingedsheep.engine.core.YesNoDecision
 import com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
@@ -10,10 +12,14 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.dsl.Costs
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.echo
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
@@ -38,8 +44,50 @@ class EchoTest : FunSpec({
         echo(ManaCost.parse("{1}{R}"))
     }
 
+    val discardEcho = card("Test Discard Echo") {
+        manaCost = "{B}"
+        typeLine = "Creature — Imp"
+        power = 2
+        toughness = 2
+        oracleText = "Echo—Discard a card."
+        echo(Costs.pay.Discard())
+    }
+
+    val landEcho = card("Test Land Echo") {
+        manaCost = "{R}"
+        typeLine = "Creature — Elemental"
+        power = 6
+        toughness = 4
+        oracleText = "Echo—Sacrifice two lands."
+        echo(Costs.pay.Sacrifice(GameObjectFilter.Land, count = 2))
+    }
+
+    // "When this creature's echo cost is paid" beside "whenever a creature's echo cost is paid".
+    val freeEcho = card("Test Free Echo") {
+        manaCost = "{R}"
+        typeLine = "Creature — Efreet"
+        power = 6
+        toughness = 6
+        oracleText = "Echo {0}\nWhen this creature's echo cost is paid, you gain 3 life."
+        echo(ManaCost.parse("{0}"))
+        triggeredAbility {
+            trigger = Triggers.self.keywordCostPaid(Keyword.ECHO)
+            effect = Effects.GainLife(3)
+        }
+    }
+
+    val echoWatcher = card("Test Echo Watcher") {
+        manaCost = "{R}"
+        typeLine = "Enchantment"
+        oracleText = "Whenever a creature's echo cost is paid, you gain 1 life."
+        triggeredAbility {
+            trigger = Triggers.a(GameObjectFilter.Creature).keywordCostPaid(Keyword.ECHO)
+            effect = Effects.GainLife(1)
+        }
+    }
+
     fun driver(): GameTestDriver = GameTestDriver().apply {
-        registerCards(TestCards.all + listOf(echoBear))
+        registerCards(TestCards.all + listOf(echoBear, discardEcho, landEcho, freeEcho, echoWatcher))
         initMirrorMatch(deck = Deck.of("Mountain" to 40), startingLife = 20)
         passPriorityUntil(Step.PRECOMBAT_MAIN)
     }
@@ -221,5 +269,132 @@ class EchoTest : FunSpec({
         d.giveMana(me, Color.RED, 2)
         d.bothPass()
         d.pendingDecision shouldBe null
+    }
+
+    test("mana echo lets you pick which lands to tap when no mana is floating") {
+        val d = driver()
+        val me = d.activePlayer!!
+        val bear = d.putPermanentOnBattlefield(me, "Test Echo Bear")
+        repeat(2) { d.putPermanentOnBattlefield(me, "Mountain") }
+
+        d.toNextUpkeepOf(me)
+        d.bothPass()
+        d.submitYesNo(me, true)
+        d.pendingDecision.shouldBeInstanceOf<SelectManaSourcesDecision>()
+        d.submitManaAutoPayOrDecline(me, true)
+        d.pendingDecision shouldBe null
+        d.onBattlefield(bear) shouldBe true
+    }
+
+    test("a discard echo: discarding a card keeps it") {
+        val d = driver()
+        val me = d.activePlayer!!
+        val imp = d.putPermanentOnBattlefield(me, "Test Discard Echo")
+
+        d.toNextUpkeepOf(me)
+        val card = d.getHand(me).first()
+        d.bothPass()
+        val ask = d.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>()
+        ask.playerId shouldBe me
+        ask.prompt shouldBe "Discard a card, or sacrifice Test Discard Echo?"
+        d.submitCardSelection(me, listOf(card))
+        d.getGraveyard(me) shouldContain card
+        d.onBattlefield(imp) shouldBe true
+    }
+
+    test("a discard echo: choosing no card sacrifices it and discards nothing") {
+        val d = driver()
+        val me = d.activePlayer!!
+        val imp = d.putPermanentOnBattlefield(me, "Test Discard Echo")
+
+        d.toNextUpkeepOf(me)
+        val handSize = d.getHandSize(me)
+        d.bothPass()
+        d.submitCardSelection(me, emptyList())
+        d.onBattlefield(imp) shouldBe false
+        d.getHandSize(me) shouldBe handSize
+    }
+
+    test("a discard echo with an empty hand is sacrificed without a prompt") {
+        val d = driver()
+        val me = d.activePlayer!!
+        val imp = d.putPermanentOnBattlefield(me, "Test Discard Echo")
+
+        d.toNextUpkeepOf(me)
+        d.getHand(me).toList().forEach { d.moveToGraveyard(it) }
+        d.bothPass()
+        d.pendingDecision shouldBe null
+        d.onBattlefield(imp) shouldBe false
+    }
+
+    test("a sacrifice-two-lands echo takes exactly two lands, and one land can't pay it") {
+        val d = driver()
+        val me = d.activePlayer!!
+        val elemental = d.putPermanentOnBattlefield(me, "Test Land Echo")
+        val lands = List(3) { d.putPermanentOnBattlefield(me, "Mountain") }
+
+        d.toNextUpkeepOf(me)
+        d.bothPass()
+        d.submitCardSelection(me, lands.take(2))
+        d.onBattlefield(elemental) shouldBe true
+        lands.map { d.onBattlefield(it) } shouldBe listOf(false, false, true)
+
+        val second = d.putPermanentOnBattlefield(me, "Test Land Echo")
+        d.toNextUpkeepOf(me)
+        d.bothPass()
+        d.pendingDecision shouldBe null
+        d.onBattlefield(second) shouldBe false
+        d.onBattlefield(lands[2]) shouldBe true
+        d.onBattlefield(elemental) shouldBe true
+    }
+
+    test("paying the echo cost fires 'when this creature's echo cost is paid', even for {0}") {
+        val d = driver()
+        val me = d.activePlayer!!
+        val efreet = d.putPermanentOnBattlefield(me, "Test Free Echo")
+
+        d.toNextUpkeepOf(me)
+        d.bothPass()
+        d.pendingDecision.shouldBeInstanceOf<YesNoDecision>()
+        d.submitYesNo(me, true)
+        d.onBattlefield(efreet) shouldBe true
+        d.stackSize shouldBe 1
+        d.bothPass()
+        d.getLifeTotal(me) shouldBe 23
+    }
+
+    test("declining the echo cost doesn't fire it") {
+        val d = driver()
+        val me = d.activePlayer!!
+        val efreet = d.putPermanentOnBattlefield(me, "Test Free Echo")
+
+        d.toNextUpkeepOf(me)
+        d.bothPass()
+        d.submitYesNo(me, false)
+        d.onBattlefield(efreet) shouldBe false
+        d.stackSize shouldBe 0
+        d.getLifeTotal(me) shouldBe 20
+    }
+
+    test("another creature's echo payment fires only the any-creature watcher, whatever was paid") {
+        val d = driver()
+        val me = d.activePlayer!!
+        val efreet = d.putPermanentOnBattlefield(me, "Test Free Echo")
+        d.toNextUpkeepOf(me)
+        d.bothPass()
+        d.submitYesNo(me, true)
+        d.bothPass()
+        d.getLifeTotal(me) shouldBe 23
+
+        d.putPermanentOnBattlefield(me, "Test Echo Watcher")
+        d.putPermanentOnBattlefield(me, "Test Discard Echo")
+        d.toNextUpkeepOf(me)
+        d.stackSize shouldBe 1
+        d.bothPass()
+        d.submitCardSelection(me, listOf(d.getHand(me).first()))
+        d.stackSize shouldBe 1
+        d.bothPass()
+        d.getLifeTotal(me) shouldBe 24
+        d.onBattlefield(efreet) shouldBe true
     }
 })

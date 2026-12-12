@@ -597,6 +597,12 @@ data class TriggerContext(
                     triggeringEntityId = event.entityId,
                     triggeringPlayerId = event.controllerId
                 )
+                // A keyword's cost was paid: the permanent is "it", and the player whose ability asked
+                // for the payment the triggering player.
+                is com.wingedsheep.engine.core.KeywordCostPaidEvent -> TriggerContext(
+                    triggeringEntityId = event.permanentId,
+                    triggeringPlayerId = event.controllerId
+                )
                 // Fight (CR 701.14): the fighter is "it" and its controller the triggering player.
                 is com.wingedsheep.engine.core.CreatureFoughtEvent -> TriggerContext(
                     triggeringEntityId = event.creatureId,

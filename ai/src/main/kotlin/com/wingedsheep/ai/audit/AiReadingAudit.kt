@@ -79,6 +79,7 @@ import com.wingedsheep.sdk.scripting.effects.CantBlockEffect
 import com.wingedsheep.sdk.scripting.effects.EachPermanentBecomesCopyOfTargetEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.EmitChampionedEventEffect
+import com.wingedsheep.sdk.scripting.effects.EmitKeywordCostPaidEventEffect
 import com.wingedsheep.sdk.scripting.effects.EmitKeywordCounterEventEffect
 import com.wingedsheep.sdk.scripting.effects.ExileAndReturnTransformedEffect
 import com.wingedsheep.sdk.scripting.effects.ExploreEffect
@@ -1312,6 +1313,9 @@ object AiReadingAudit {
         // after its +1/+1 counter on the source, for "whenever this creature trains" payoffs.
         // Bookkeeping like forage's; the counter beside it is the ability, read on its own leaf.
         if (leaf is EmitKeywordCounterEventEffect) return true
+        // "Its echo cost was paid": the marker echo's own payment emits for "when this creature's echo
+        // cost is paid" payoffs (Shah of Naar Isle), which are read on their own ability.
+        if (leaf is EmitKeywordCostPaidEventEffect) return true
         // Champion's "championed" announcement (Mistbind Clique, Lightning Crafter) only tells
         // "whenever a permanent becomes championed" listeners what the ability's own gather / pick /
         // exile pipeline already moved; it does nothing of its own. The trade itself — exile one of

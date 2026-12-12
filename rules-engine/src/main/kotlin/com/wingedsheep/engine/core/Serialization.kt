@@ -207,6 +207,7 @@ val engineSerializersModule = SerializersModule {
         subclass(PermanentsSacrificedEvent::class)
         subclass(ExploitedEvent::class)
         subclass(TrainedEvent::class)
+        subclass(KeywordCostPaidEvent::class)
         subclass(EvolvedEvent::class)
         subclass(ChampionedEvent::class)
         subclass(StatsModifiedEvent::class)

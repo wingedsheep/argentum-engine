@@ -296,7 +296,9 @@ class CostPaymentService(private val services: EngineServices) {
             playerId = payerId,
             sourceId = sourceId,
             sourceName = sourceName,
-            prompt = "${cost.description.replaceFirstChar { it.uppercase() }}?",
+            // As in [yesNoPrompt], a pay-or-suffer caller names what declining costs.
+            prompt = cost.description.replaceFirstChar { it.uppercase() } +
+                (ctx.consequence?.let { ", or $it?" } ?: "?"),
             options = options,
             minSelections = 0,
             maxSelections = count,
