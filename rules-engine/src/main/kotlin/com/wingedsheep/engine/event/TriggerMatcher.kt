@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.event
 
+import com.wingedsheep.engine.handlers.predicates.matchesFilterTree
 import com.wingedsheep.engine.mechanics.ManaValues
 import com.wingedsheep.engine.mechanics.layers.containsKeyword
 import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
@@ -1662,14 +1663,6 @@ class TriggerMatcher(
 
         // Check filter
         if (trigger.filter != GameObjectFilter.Any) {
-            // A heterogeneous OR union (`Artifact or Creature.tapped()`) carries its branches in
-            // anyOf, each a complete filter — match if any branch matches. (A homogeneous OR
-            // instead collapses to a single CardPredicate.Or handled below.)
-            if (trigger.filter.anyOf.isNotEmpty()) {
-                return trigger.filter.anyOf.any { branch ->
-                    matchesZoneChangeTrigger(trigger.copy(filter = branch), binding, event, sourceId, controllerId, state)
-                }
-            }
             val projected = state.projectedState
             // Check card predicates (creature type, subtype, etc.)
             // Note: entity may not exist in state if it was a token cleaned up by SBAs.
@@ -1832,38 +1825,13 @@ class TriggerMatcher(
                 }
             }
 
-            for (predicate in trigger.filter.cardPredicates) {
-                if (!matchesLkiPredicate(predicate)) return false
-            }
-            // Check state predicates (face-down, tapped, etc.)
-            for (predicate in trigger.filter.statePredicates) {
-                if (!matchesStatePredicateForZoneChangeTrigger(predicate, state, event, sourceId)) return false
-            }
-            // Check controller predicate. Control predicates (youControl) prefer the dying
-            // creature's last-known controller over its owner so stolen creatures (Threaten /
-            // Mind Control) and tokens whose creator owns them but doesn't control them group
-            // correctly. Owner predicates (ownedByYou) instead read the card's owner: "put into
-            // YOUR graveyard from the battlefield" cares about ownership, since a permanent
-            // always goes to its owner's graveyard regardless of who last controlled it
-            // (CR 400.3, e.g. Soulcatchers' Aerie).
-            //
-            // The three sources are ordered by which one can actually answer "who controlled it
-            // as it changed zones":
-            //  - leaving the battlefield: the entity is gone, so the LKI snapshot is the only
-            //    answer (CR 603.10);
-            //  - entering the battlefield: the permanent is live, so its projected controller is
-            //    authoritative — and it is NOT the owner whenever the entry carried a control
-            //    override. Reanimating a card out of its owner's graveyard under your control
-            //    (Virtue of Persistence, Shark Shredder) makes you the controller while the
-            //    opponent still owns it, so falling back to `ownerId` fired *their* "whenever a
-            //    creature you control enters" triggers off *your* permanent;
-            //  - anything that never touched the battlefield (a mill, a discard) has no
-            //    controller at all, and `ownerId` is the right and only reading.
-            trigger.filter.controllerPredicate?.let { pred ->
+            // Control uses the last controller on departure, projected control on entry,
+            // and ownership between other zones. Ownership always follows the card.
+            fun matchesController(pred: ControllerPredicate): Boolean {
                 val effectiveController = event.lastKnown?.controllerId
                     ?: projected.getController(event.entityId)
                     ?: event.ownerId
-                val controllerMatches = pred.evaluateWith { leaf ->
+                return pred.evaluateWith { leaf ->
                     when (leaf) {
                         is ControllerPredicate.ControlledByYou -> effectiveController == controllerId
                         is ControllerPredicate.ControlledByOpponent -> effectiveController != controllerId
@@ -1884,7 +1852,13 @@ class TriggerMatcher(
                         else -> null // leaf kinds this LKI site can't evaluate don't constrain
                     }
                 }
-                if (!controllerMatches) return false
+            }
+
+            return trigger.filter.matchesFilterTree { node ->
+                val controller = node.controllerPredicate
+                node.cardPredicates.all { matchesLkiPredicate(it) } &&
+                    node.statePredicates.all { matchesStatePredicateForZoneChangeTrigger(it, state, event, sourceId) } &&
+                    (controller == null || matchesController(controller))
             }
         }
 

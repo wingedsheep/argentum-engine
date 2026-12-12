@@ -200,10 +200,7 @@ import com.wingedsheep.sdk.scripting.values.EntityNumericProperty
 import com.wingedsheep.sdk.scripting.GrantDynamicStats
 import com.wingedsheep.sdk.scripting.GrantWard
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
-import com.wingedsheep.sdk.scripting.predicates.CardPredicate
-import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
 import com.wingedsheep.sdk.scripting.ModifyStats
-import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.StaticAbility
 
 /**
@@ -1735,82 +1732,16 @@ class StaticAbilityHandler(
             is com.wingedsheep.sdk.scripting.filters.unified.Scope.Battlefield -> { /* fall through */ }
         }
 
-        val baseFilter = filter.baseFilter
-        val controllerPredicate = baseFilter.controllerPredicate
-        val hasExcludeSelf = filter.excludeSelf
-        val hasTappedPredicate = baseFilter.statePredicates.any { it == StatePredicate.IsTapped }
-        val hasFaceDownPredicate = baseFilter.statePredicates.any { it == StatePredicate.IsFaceDown }
-        val subtypePredicate = baseFilter.cardPredicates.filterIsInstance<CardPredicate.HasSubtype>().firstOrNull()
-        val hasAnyOfSubtypes = baseFilter.cardPredicates.any { it is CardPredicate.HasAnyOfSubtypes }
-
-        // Check if the card predicates are creature-compatible (empty, IsCreature only, or IsCreature + subtype).
-        // Non-creature type predicates (e.g., IsPlaneswalker) must fall through to Generic.
-        val hasNonCreatureTypePredicate = baseFilter.cardPredicates.any {
-            it != CardPredicate.IsCreature && it !is CardPredicate.HasSubtype && it !is CardPredicate.HasAnyOfSubtypes
+        // Only exact matches can use a shortcut. Inferring one from the presence
+        // of a subtype or tap predicate loses the remaining restrictions.
+        return when (filter) {
+            GroupFilter.AllCreatures -> AffectsFilter.AllCreatures
+            GroupFilter.AllCreaturesYouControl -> AffectsFilter.AllCreaturesYouControl
+            GroupFilter.AllCreaturesOpponentsControl -> AffectsFilter.AllCreaturesOpponentsControl
+            GroupFilter.AllOtherCreatures -> AffectsFilter.AllOtherCreatures
+            GroupFilter.OtherCreaturesYouControl -> AffectsFilter.OtherCreaturesYouControl
+            GroupFilter.OtherTappedCreaturesYouControl -> AffectsFilter.OtherTappedCreaturesYouControl
+            else -> AffectsFilter.Generic(filter)
         }
-        if (hasNonCreatureTypePredicate) {
-            return AffectsFilter.Generic(filter)
-        }
-
-        // Chosen subtype filters must go through Generic so resolveGenericFilter can
-        // read CastChoicesComponent from the source entity
-        if (filter.chosenSubtypeKey != null) {
-            return AffectsFilter.Generic(filter)
-        }
-
-        // Pinned exclusions (a resolved "other than target") are honoured only by the generic resolver.
-        if (filter.excludedEntities.isNotEmpty()) {
-            return AffectsFilter.Generic(filter)
-        }
-
-        // Handle "face-down creatures" pattern (e.g., "Face-down creatures get +1/+1")
-        // Only use the simple filter when there's no controller restriction;
-        // with a controller predicate (e.g., "you control"), fall through to Generic.
-        if (hasFaceDownPredicate && controllerPredicate == null) {
-            return AffectsFilter.FaceDownCreatures
-        }
-
-        // Handle "other [subtype] creatures" pattern (e.g., "Other Bird creatures get +1/+1")
-        // Only use the simple filter when there's no controller restriction;
-        // with a controller predicate (e.g., "you control"), fall through to Generic.
-        if (hasExcludeSelf && subtypePredicate != null && controllerPredicate == null) {
-            return AffectsFilter.OtherCreaturesWithSubtype(subtypePredicate.subtype.value)
-        }
-
-        // Handle "other tapped creatures you control" pattern
-        if (hasExcludeSelf && hasTappedPredicate && controllerPredicate == ControllerPredicate.ControlledByYou) {
-            return AffectsFilter.OtherTappedCreaturesYouControl
-        }
-
-        // Handle "other creatures you control" pattern
-        if (hasExcludeSelf && subtypePredicate == null && !hasAnyOfSubtypes && controllerPredicate == ControllerPredicate.ControlledByYou && baseFilter.statePredicates.isEmpty()) {
-            return AffectsFilter.OtherCreaturesYouControl
-        }
-
-        // Handle "other creatures" pattern (only when no other restrictions)
-        if (hasExcludeSelf && subtypePredicate == null && !hasAnyOfSubtypes && controllerPredicate == null && baseFilter.statePredicates.isEmpty()) {
-            return AffectsFilter.AllOtherCreatures
-        }
-
-        // Handle "[subtype] creatures" pattern without controller restriction
-        if (subtypePredicate != null && controllerPredicate == null) {
-            return AffectsFilter.WithSubtype(subtypePredicate.subtype.value)
-        }
-
-        // Handle controller-only filters (no subtype or other complex predicates).
-        // Only predicates this fast path understands map to the simple filters; anything
-        // else (composed And/Or/Not, referenced-player, …) must keep full predicate
-        // evaluation via Generic rather than silently widening to AllCreatures.
-        if (subtypePredicate == null && !hasAnyOfSubtypes && baseFilter.statePredicates.isEmpty()) {
-            return when (controllerPredicate) {
-                ControllerPredicate.ControlledByYou -> AffectsFilter.AllCreaturesYouControl
-                ControllerPredicate.ControlledByOpponent -> AffectsFilter.AllCreaturesOpponentsControl
-                null, ControllerPredicate.ControlledByAny -> AffectsFilter.AllCreatures
-                else -> AffectsFilter.Generic(filter)
-            }
-        }
-
-        // Fallback: use Generic filter to preserve full predicate evaluation
-        return AffectsFilter.Generic(filter)
     }
 }
