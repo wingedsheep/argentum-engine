@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
@@ -74,6 +75,11 @@ class ThreeDreamsScenarioTest : FunSpec({
         d.castSpell(d.player1, threeDreams).error shouldBe null
         d.bothPass()
 
+        val search = d.pendingDecision as SelectCardsDecision
+        search.librarySearch shouldBe true
+        search.maxSelections shouldBe 0
+        search.declineLabel shouldBe "Fail to find"
+        d.submitCardSelection(d.player1, emptyList()).error shouldBe null
         withClue("an all-Plains library holds no Auras, so the spell simply finds nothing") {
             d.getHandSize(d.player1) shouldBe handBefore - 1
         }

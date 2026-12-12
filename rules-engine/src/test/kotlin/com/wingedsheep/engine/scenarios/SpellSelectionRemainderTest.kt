@@ -8,12 +8,7 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
-import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
-import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
-import com.wingedsheep.sdk.scripting.effects.SelectFromCollectionEffect
-import com.wingedsheep.sdk.scripting.effects.SelectionMode
 import io.kotest.matchers.shouldBe
 
 class SpellSelectionRemainderTest : ScenarioTestBase() {
@@ -21,15 +16,11 @@ class SpellSelectionRemainderTest : ScenarioTestBase() {
         manaCost = "{0}"
         typeLine = "Sorcery"
         spell {
-            effect = GatherCardsEffect(CardSource.FromZone(Zone.HAND), "hand") then
-                SelectFromCollectionEffect(
-                    from = "hand",
-                    selection = SelectionMode.ChooseSpell(),
-                    filter = GameObjectFilter.Nonland,
-                    storeSelected = "selected",
-                    storeRemainder = "rest"
-                ) then
-                MoveCollectionEffect("rest", CardDestination.ToZone(Zone.EXILE))
+            effect = Effects.Pipeline {
+                val hand = gather(CardSource.FromZone(Zone.HAND))
+                val (_, rest) = chooseSpellSplit(hand, filter = GameObjectFilter.Nonland)
+                exile(rest)
+            }
         }
     }
 

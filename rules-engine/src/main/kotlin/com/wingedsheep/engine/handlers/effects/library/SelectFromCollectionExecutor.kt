@@ -28,6 +28,7 @@ import com.wingedsheep.sdk.scripting.effects.SelectFromCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.SelectionMode
 import com.wingedsheep.sdk.scripting.effects.SelectionRestriction
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlin.reflect.KClass
 
 /**
@@ -280,7 +281,7 @@ class SelectFromCollectionExecutor(
         // Restrictions can tighten the maximum number of selectable cards (e.g.,
         // OnePerCardType caps the max at the most cards that can each claim a distinct type).
         // They are also propagated into the continuation for response-time normalization.
-        val restrictionCeiling = restrictionCeiling(effect.restrictions, state, context, eligibleCards, controllerPermanentColors)
+        val limits = selectionLimits(effect.restrictions, state, context, eligibleCards, controllerPermanentColors)
 
         // Which cards are eligible is hidden when the pool was built from hidden cards, or when
         // this step reads the characteristics of a card some player can't see. Either way, how
@@ -288,7 +289,10 @@ class SelectFromCollectionExecutor(
         val readsCards = effect.filter != GameObjectFilter.Any || effect.matchChosenCreatureType ||
             readsCharacteristics || controllerPermanentColors != null
         val hiddenDeciders = if (readsCards) {
-            (poolDeciders + HiddenPools.hiddenOwners(state, cards, visibility, context.pipeline.storedCollections)).distinct()
+            // Cards with undefined characteristics were already excluded from these checks.
+            // Their hidden identity cannot affect the restriction ceiling.
+            val owners = HiddenPools.hiddenOwners(state, characteristicEligible, visibility, context.pipeline.storedCollections)
+            (poolDeciders + owners).distinct()
         } else {
             poolDeciders
         }
@@ -301,46 +305,52 @@ class SelectFromCollectionExecutor(
             collections += LibrarySearchControl.narrowPool(prior, effect.from, cards, selected)
             return EffectResult.success(stateAfter).copy(updatedCollections = collections)
         }
-        // Nothing the chooser could pick, asked anyway: the empty selection is the only answer, so
-        // the decision is forced and auto-answers. A look ([SelectFromCollectionEffect.showAllCards])
-        // keeps showing the cards, as it always has.
-        fun askWithNothingEligible(): EffectResult =
-            if (effect.showAllCards && cards.isNotEmpty()) {
-                createDecision(state, context, effect, emptyList(), 0, 0, decidingPlayerId, allCards = cards, nonSelectableCards = cards, controllerPermanentColors = controllerPermanentColors, hiddenDeciders = hiddenDeciders)
-            } else {
-                createDecision(state, context, effect, emptyList(), 0, 0, decidingPlayerId, allCards = cards, hiddenDeciders = hiddenDeciders)
-            }
+
+        // A positive request capped at zero by hidden cards
+        // (e.g. distinct names in a library search) must still ask, just like a nonempty pool.
+        fun noPicks(requested: Int): EffectResult {
+            // Optional looks display the pool even when nothing can be picked. Exact choices
+            // only show ineligible cards alongside a decision that would otherwise be needed.
+            val look = effect.showAllCards && effect.selection !is SelectionMode.ChooseExactly
+            val mustAsk = look || (requested > 0 && limits.payment > 0 && eligibilityHidden)
+            if (!mustAsk) return selectedWithoutAsking(emptyList())
+            return createDecision(
+                state, context, effect, emptyList(), 0, 0, decidingPlayerId,
+                allCards = cards, nonSelectableCards = if (effect.showAllCards) cards else emptyList(),
+                controllerPermanentColors = controllerPermanentColors, hiddenDeciders = hiddenDeciders
+            )
+        }
+
+        fun requestedCount(amount: DynamicAmount): Int =
+            amountEvaluator.evaluate(state, amount, context).coerceAtLeast(0)
+
+        fun availableCount(requested: Int): Int =
+            minOf(requested, limits.payment, minOf(limits.cards, eligibleCards.size)).coerceAtLeast(0)
 
         return when (val selection = effect.selection) {
             is SelectionMode.ChooseSpell -> error("Spell selection is handled before card filtering")
-            // Auto-select all eligible: no decision is ever asked, so none can leak.
             is SelectionMode.All -> selectedWithoutAsking(eligibleCards)
 
             is SelectionMode.ChooseExactly -> {
-                val requested = amountEvaluator.evaluate(state, selection.count, context)
-                val count = minOf(requested, restrictionCeiling)
-                if (count == 0 || (eligibleCards.isEmpty() && !eligibilityHidden)) {
-                    // Zero requested, or visibly nothing eligible — auto-select nothing
-                    return selectedWithoutAsking(emptyList())
-                }
-                if (eligibleCards.isEmpty()) return askWithNothingEligible()
-                if (count >= eligibleCards.size && effect.restrictions.isEmpty() && !effect.alwaysPrompt && !eligibilityHidden) {
+                val requested = requestedCount(selection.count)
+                val count = availableCount(requested)
+                if (count == 0) return noPicks(requested)
+                if (count == eligibleCards.size && effect.restrictions.isEmpty() && !effect.alwaysPrompt && !eligibilityHidden) {
                     // Must select all eligible, and everyone can see so — no choice needed. Over
                     // hidden cards it is asked: selecting every option is then the only answer,
                     // which auto-answers as forced.
                     selectedWithoutAsking(eligibleCards)
                 } else {
-                    val clamped = minOf(count, eligibleCards.size)
                     val nonSelectable = if (effect.showAllCards) cards.filter { it !in eligibleCards } else emptyList()
-                    val conditionalMinimums = conditionalMinimumsFor(state, context, effect.from, effect.restrictions, eligibleCards, clamped)
-                    val minSelections = conditionalMinimums.minOfOrNull { it.minimumSelections } ?: clamped
+                    val conditionalMinimums = conditionalMinimumsFor(state, context, effect.from, effect.restrictions, eligibleCards, count)
+                    val minSelections = conditionalMinimums.minOfOrNull { it.minimumSelections } ?: count
                     createDecision(
                         state,
                         context,
                         effect,
                         eligibleCards,
                         minSelections,
-                        clamped,
+                        count,
                         decidingPlayerId,
                         allCards = cards,
                         nonSelectableCards = nonSelectable,
@@ -351,47 +361,23 @@ class SelectFromCollectionExecutor(
                 }
             }
 
-            is SelectionMode.ChooseUpTo -> {
-                val requested = amountEvaluator.evaluate(state, selection.count, context)
-                val count = minOf(requested, restrictionCeiling)
-                if (count <= 0 && !effect.showAllCards) {
-                    // "Up to zero" is no choice at all — a dynamic count that came out 0 (Hurkyl,
-                    // Master Wizard's per-type pick for a type you didn't cast) selects nothing.
-                    return selectedWithoutAsking(emptyList())
-                }
-                if (eligibleCards.isEmpty()) {
-                    // Show all cards even though none are selectable (e.g., "look at top 3, you may
-                    // reveal a creature or land"); over a hidden pool, ask with nothing to pick.
-                    if ((effect.showAllCards && cards.isNotEmpty()) || eligibilityHidden) return askWithNothingEligible()
-                    return selectedWithoutAsking(emptyList())
-                }
+            is SelectionMode.ChooseUpTo, SelectionMode.ChooseAnyNumber -> {
+                val requested = if (selection is SelectionMode.ChooseUpTo) requestedCount(selection.count) else Int.MAX_VALUE
+                val count = availableCount(requested)
+                if (count == 0) return noPicks(requested)
                 val nonSelectable = if (effect.showAllCards) cards.filter { it !in eligibleCards } else emptyList()
-                createDecision(state, context, effect, eligibleCards, 0, minOf(count, eligibleCards.size), decidingPlayerId, allCards = cards, nonSelectableCards = nonSelectable, controllerPermanentColors = controllerPermanentColors, hiddenDeciders = hiddenDeciders)
+                createDecision(
+                    state, context, effect, eligibleCards, 0, count, decidingPlayerId,
+                    allCards = cards, nonSelectableCards = nonSelectable,
+                    controllerPermanentColors = controllerPermanentColors, hiddenDeciders = hiddenDeciders
+                )
             }
 
             is SelectionMode.Random -> {
-                // No player decision — engine randomly picks N cards
-                val count = minOf(amountEvaluator.evaluate(state, selection.count, context), restrictionCeiling)
+                val count = availableCount(requestedCount(selection.count))
+                // Preserve the seeded shuffle even at zero for existing game replays.
                 val (shuffledEligible, stateAfterShuffle) = state.nextRandom { shuffle(eligibleCards) }
                 selectedWithoutAsking(shuffledEligible.take(count), stateAfterShuffle)
-            }
-
-            is SelectionMode.ChooseAnyNumber -> {
-                // Player picks 0 to all eligible cards
-                if (eligibleCards.isEmpty()) {
-                    // Show all cards even though none are selectable (caster still sees the
-                    // reveal); over a hidden pool, ask with nothing to pick.
-                    if ((effect.showAllCards && cards.isNotEmpty()) || eligibilityHidden) return askWithNothingEligible()
-                    return selectedWithoutAsking(emptyList())
-                }
-                val maxSelectable = minOf(eligibleCards.size, restrictionCeiling)
-                if (maxSelectable <= 0 && !effect.showAllCards) {
-                    // A restriction ceiling of zero (e.g. MaxAffordablePayment with no mana
-                    // available) makes the choice vacuous — skip the prompt, select nothing.
-                    return selectedWithoutAsking(emptyList())
-                }
-                val nonSelectable = if (effect.showAllCards) cards.filter { it !in eligibleCards } else emptyList()
-                createDecision(state, context, effect, eligibleCards, 0, maxSelectable, decidingPlayerId, allCards = cards, nonSelectableCards = nonSelectable, controllerPermanentColors = controllerPermanentColors, hiddenDeciders = hiddenDeciders)
             }
         }
     }
@@ -443,15 +429,18 @@ class SelectFromCollectionExecutor(
         )
     }
 
-    private fun restrictionCeiling(
+    // Payment depends on public resources. Only the card limit can reveal hidden information.
+    private data class SelectionLimits(val payment: Int = Int.MAX_VALUE, val cards: Int = Int.MAX_VALUE)
+
+    private fun selectionLimits(
         restrictions: List<SelectionRestriction>,
         state: GameState,
         context: EffectContext,
         eligibleCards: List<EntityId>,
         controllerPermanentColors: Set<com.wingedsheep.sdk.core.Color>? = null
-    ): Int {
-        if (restrictions.isEmpty()) return Int.MAX_VALUE
-        var ceiling = Int.MAX_VALUE
+    ): SelectionLimits {
+        var payment = Int.MAX_VALUE
+        var cards = Int.MAX_VALUE
         for (restriction in restrictions) {
             val limit = when (restriction) {
                 is SelectionRestriction.OnePerCardType ->
@@ -559,9 +548,10 @@ class SelectFromCollectionExecutor(
                     minOf(manaCap, lifeCap)
                 }
             }
-            if (limit < ceiling) ceiling = limit
+            if (restriction is SelectionRestriction.MaxAffordablePayment) payment = minOf(payment, limit)
+            else cards = minOf(cards, limit)
         }
-        return ceiling
+        return SelectionLimits(payment, cards)
     }
 
     private fun spellFaces(

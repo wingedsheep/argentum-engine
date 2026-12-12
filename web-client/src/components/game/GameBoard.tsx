@@ -1861,9 +1861,15 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
       })()}
 
       {isMulti && <EliminationNotice topOffset={effectiveTopOffset} />}
-      {/* Below the elimination notice in a pod, so the two never overlap. */}
-      <AutoAnswerNotice topOffset={effectiveTopOffset + (isMulti ? 36 : 0)} />
-      <TriggerOrderNotice topOffset={effectiveTopOffset + (isMulti ? 36 : 0)} />
+      {/* Let notices wrap without guessing the height of the one above. */}
+      <div style={{
+        position: 'fixed', top: effectiveTopOffset + 52 + (isMulti ? 36 : 0), left: 0, right: 0,
+        zIndex: 120, pointerEvents: 'none', display: 'flex', flexDirection: 'column',
+        alignItems: 'center', gap: 8,
+      }}>
+        <AutoAnswerNotice />
+        <TriggerOrderNotice />
+      </div>
 
       {/* Attack-restriction explainer — "attack left/right" (CR 803.1) and similar
           restrictions are invisible on the board itself, so say exactly who can be

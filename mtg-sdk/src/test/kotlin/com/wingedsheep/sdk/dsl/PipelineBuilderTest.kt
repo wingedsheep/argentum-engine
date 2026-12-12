@@ -262,6 +262,47 @@ class PipelineBuilderTest : DescribeSpec({
 
     describe("secondary outputs are only serialized when requested") {
 
+        it("a random split accepts a computed count and keeps both named outputs") {
+            val built = Effects.Pipeline {
+                val count = storeNumber(DynamicAmount.Fixed(2), name = "n")
+                val pile = gather(CardSource.FromZone(Zone.HAND))
+                val (picked, rest) = chooseRandomSplit(
+                    count.amount, pile, GameObjectFilter.Creature, name = "picked", remainderName = "rest"
+                )
+                exile(picked)
+                toGraveyard(rest)
+            } as CompositeEffect
+            val select = built.effects[2].shouldBeInstanceOf<SelectFromCollectionEffect>()
+            select.selection shouldBe SelectionMode.Random(DynamicAmount.VariableReference("n"))
+            select.filter shouldBe GameObjectFilter.Creature
+            select.storeSelected shouldBe "picked"
+            select.storeRemainder shouldBe "rest"
+            built.effects[3].shouldBeInstanceOf<MoveCollectionEffect>().from shouldBe "picked"
+            built.effects[4].shouldBeInstanceOf<MoveCollectionEffect>().from shouldBe "rest"
+        }
+
+        it("a split spell choice adds only the remainder to an otherwise identical selection") {
+            fun build(split: Boolean) = Effects.Pipeline {
+                val hand = gather(CardSource.FromZone(Zone.HAND))
+                if (split) {
+                    chooseSpellSplit(hand, required = true, showAllCards = true, alwaysPrompt = true)
+                } else {
+                    chooseSpell(hand, required = true, showAllCards = true, alwaysPrompt = true)
+                }
+            } as CompositeEffect
+            val plain = build(false).effects.last().shouldBeInstanceOf<SelectFromCollectionEffect>()
+            build(true).effects.last() shouldBe plain.copy(storeRemainder = "remainder1")
+        }
+
+        it("rejects a remainder that aliases its selection") {
+            shouldThrow<IllegalArgumentException> {
+                Effects.Pipeline {
+                    val hand = gather(CardSource.FromZone(Zone.HAND))
+                    chooseRandomSplit(1, hand, name = "same", remainderName = "same")
+                }
+            }
+        }
+
         it("chooseExactly leaves storeRemainder null; chooseExactlySplit sets it") {
             val withoutRemainder = Effects.Pipeline {
                 val pile = gather(CardSource.TopOfLibrary(DynamicAmount.Fixed(3)))

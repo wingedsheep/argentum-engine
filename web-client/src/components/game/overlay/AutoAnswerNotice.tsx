@@ -12,7 +12,7 @@ const NOTICE_MS = 4000
  * answer was — "No Dragon card to reveal", "Fail to find". It doesn't block anything: it fades on
  * its own, and a click dismisses it early.
  */
-export function AutoAnswerNotice({ topOffset = 0 }: { topOffset?: number }) {
+export function AutoAnswerNotice() {
   const notice = useGameStore((s) => s.autoAnswerNotice)
   const dismiss = useGameStore((s) => s.dismissAutoAnswerNotice)
 
@@ -33,17 +33,19 @@ export function AutoAnswerNotice({ topOffset = 0 }: { topOffset?: number }) {
       onClick={dismiss}
       title="Only one answer was legal, so it was given for you. You can turn this off in Preferences."
       style={{
-        position: 'fixed',
-        top: topOffset + 52,
-        left: '50%',
-        transform: 'translateX(-50%)',
-        zIndex: 120,
+        pointerEvents: 'auto',
         display: 'inline-flex',
         alignItems: 'center',
-        gap: 8,
+        flexWrap: 'wrap',
+        justifyContent: 'center',
+        gap: '3px 8px',
+        width: 'max-content',
+        boxSizing: 'border-box',
+        textAlign: 'center',
+        overflowWrap: 'anywhere',
         maxWidth: 'min(640px, calc(100vw - 32px))',
         padding: '6px 14px',
-        borderRadius: 999,
+        borderRadius: 16,
         border: '1px solid rgba(148, 163, 184, 0.55)',
         background: 'rgba(12, 12, 18, 0.92)',
         boxShadow: '0 0 14px rgba(148, 163, 184, 0.25)',
@@ -56,12 +58,12 @@ export function AutoAnswerNotice({ topOffset = 0 }: { topOffset?: number }) {
       }}
     >
       <span style={{ color: '#94a3b8', fontWeight: 700, whiteSpace: 'nowrap' }}>Answered for you</span>
-      {notice.sourceName && <span style={{ fontWeight: 800, whiteSpace: 'nowrap' }}>{notice.sourceName}</span>}
-      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{notice.text}</span>
+      {notice.sourceName && <span style={{ fontWeight: 800 }}>{notice.sourceName}</span>}
+      <span style={{ overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical' }}>{notice.text}</span>
       <style>{`
         @keyframes autoAnswerNoticeIn {
-          from { opacity: 0; transform: translateX(-50%) translateY(-6px); }
-          to { opacity: 1; transform: translateX(-50%) translateY(0); }
+          from { opacity: 0; transform: translateY(-6px); }
+          to { opacity: 1; transform: translateY(0); }
         }
       `}</style>
     </div>

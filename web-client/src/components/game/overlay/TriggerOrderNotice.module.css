@@ -1,10 +1,8 @@
 /* "The game ordered your triggers" — a one-off tip under the top bar, see TriggerOrderNotice.tsx. */
 
 .notice {
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 120;
+  pointer-events: auto;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -20,8 +18,8 @@
 }
 
 @keyframes triggerOrderNoticeIn {
-  from { opacity: 0; transform: translateX(-50%) translateY(-6px); }
-  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .icon {
