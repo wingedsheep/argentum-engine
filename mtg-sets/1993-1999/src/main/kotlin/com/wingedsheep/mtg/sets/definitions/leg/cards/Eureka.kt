@@ -24,7 +24,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  * starting with the caster ([Player.EachStartingWithYou] — not the active player, which differs when
  * Eureka is cast on another player's turn, e.g. under Leyline of Anticipation) may put up to one
  * permanent card from their own hand onto the battlefield under their control. The round unions
- * what everyone put down (`forEachPlayerCollecting`), and the loop repeats while that union is
+ * what everyone put down (`collectFrom`), and the loop repeats while that union is
  * non-empty — so it ends only after a full round in which every player declined, and a player who
  * passed in an earlier round may still put a card down in a later one (the 2004-10-04 rulings).
  *
@@ -41,7 +41,7 @@ val Eureka = card("Eureka") {
     spell {
         var putThisRound: CollectionSlot? = null
         val round = Effects.Pipeline {
-            val (put) = forEachPlayerCollecting(Player.EachStartingWithYou) {
+            val put = collectFrom(Player.EachStartingWithYou) {
                 val permanents = gather(CardSource.FromZone(Zone.HAND, Player.You, GameObjectFilter.Permanent))
                 val chosen = chooseUpTo(
                     1,
@@ -50,7 +50,7 @@ val Eureka = card("Eureka") {
                     prompt = "You may put a permanent card from your hand onto the battlefield"
                 )
                 move(chosen, CardDestination.ToZone(Zone.BATTLEFIELD, Player.You))
-                listOf(chosen)
+                chosen
             }
             putThisRound = put
         }

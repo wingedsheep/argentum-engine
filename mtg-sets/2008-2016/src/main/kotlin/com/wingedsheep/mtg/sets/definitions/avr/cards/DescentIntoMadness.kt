@@ -23,7 +23,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * counters on this enchantment.
  *
  * Rulings (2012-05-01): the active player chooses first, then each other player in turn order, and
- * every chosen card is exiled at the same time — `forEachPlayerCollecting(ActivePlayerFirst)` gathers
+ * every chosen card is exiled at the same time — `collectFrom(ActivePlayerFirst)` gathers
  * the picks and one `exile` moves them. A player with fewer than X cards in hand and permanents
  * exiles all of them. If the enchantment has left the battlefield by resolution, X is the number of
  * despair counters it had when it left — `countersOnSelf` falls back to its last-known count.
@@ -41,15 +41,13 @@ val DescentIntoMadness = card("Descent into Madness") {
         description = "Put a despair counter on this enchantment, then each player exiles X permanents they " +
             "control and/or cards from their hand, where X is the number of despair counters on this enchantment."
         effect = Effects.AddCounters(CounterType.DESPAIR, 1, EffectTarget.Self) then Effects.Pipeline {
-            val (chosen) = forEachPlayerCollecting(Player.ActivePlayerFirst) {
+            val chosen = collectFrom(Player.ActivePlayerFirst) {
                 val pool = gather(CardSource.FromMultipleZones(listOf(Zone.HAND, Zone.BATTLEFIELD), Player.You))
-                listOf(
-                    chooseExactly(
-                        DynamicAmounts.countersOnSelf(CounterType.DESPAIR),
-                        from = pool,
-                        chooser = Chooser.Controller,
-                        prompt = "Exile permanents you control and/or cards from your hand"
-                    )
+                chooseExactly(
+                    DynamicAmounts.countersOnSelf(CounterType.DESPAIR),
+                    from = pool,
+                    chooser = Chooser.Controller,
+                    prompt = "Exile permanents you control and/or cards from your hand"
                 )
             }
             exile(chosen)

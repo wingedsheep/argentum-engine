@@ -22,7 +22,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  * hand (counted after the lands are gone), then creatures (counted after the discards, so a land
  * creature sacrificed in part one isn't counted again).
  *
- * Each part is `forEachPlayerCollecting(ActivePlayerFirst)`: every player, in APNAP order, keeps
+ * Each part collects choices in APNAP order. Every player keeps
  * exactly N of their own objects — N being [DynamicAmounts.fewestControlledBySinglePlayer] (or
  * [DynamicAmounts.leastAmongPlayers] over hand size), measured once per player — and the unkept
  * remainder is collected across the table. Only after every player has chosen is that collection
@@ -49,17 +49,16 @@ val Balance = card("Balance") {
             )
 
             // Part two: cards in hand, counted after the lands are gone.
-            val (cardsToDiscard) = forEachPlayerCollecting(Player.ActivePlayerFirst) {
+            val cardsToDiscard = collectFrom(Player.ActivePlayerFirst) {
                 val hand = gather(CardSource.FromZone(Zone.HAND, Player.You))
-                val (_, rest) = chooseExactlySplit(
+                chooseExactlySplit(
                     DynamicAmounts.leastAmongPlayers(DynamicAmounts.cardsInYourHand()),
                     from = hand,
                     chooser = Chooser.Controller,
                     selectedLabel = "Keep",
                     remainderLabel = "Discard",
                     prompt = "Choose cards to keep; the rest are discarded."
-                )
-                listOf(rest)
+                ).remainder
             }
             discard(cardsToDiscard)
 

@@ -12,7 +12,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetPlayer
  * Scrambleverse — Magic 2012 #153
  * {6}{R}{R} · Sorcery
  *
- * One random player per nonland permanent (`forEachInGroupCollecting` over a snapshot of the
+ * One random player per nonland permanent (`collectFrom` over a snapshot of the
  * nonland permanents, each visit drawing a player with `selectTarget(atRandom = true)` — a
  * non-targeting choice, so hexproof and shroud don't matter), who then gains control of that
  * permanent; every scrambled permanent is then untapped together. The draws are independent of
@@ -29,14 +29,14 @@ val Scrambleverse = card("Scrambleverse") {
 
     spell {
         effect = Effects.Pipeline {
-            val (scrambled) = forEachInGroupCollecting(GroupFilter(GameObjectFilter.NonlandPermanent)) {
+            val scrambled = collectFrom(GroupFilter(GameObjectFilter.NonlandPermanent)) {
                 val player = selectTarget(
                     TargetPlayer(descriptionOverride = "a player"),
                     nonTargeting = true,
                     atRandom = true
                 )
                 run(Effects.GiveControl(EffectTarget.IterationEntity, player.asTarget))
-                listOf(storeEntity())
+                storeEntity()
             }
             run(Effects.TapCollection(scrambled, tap = false))
         }

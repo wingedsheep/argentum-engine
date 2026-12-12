@@ -37,7 +37,7 @@ val BreachTheMultiverse = card("Breach the Multiverse") {
     spell {
         effect = Effects.Pipeline {
             run(Effects.ForEachPlayer(players = Player.Each, effects = Patterns.Library.mill(10).effects))
-            val (chosen) = forEachPlayerCollecting(Player.ActivePlayerFirst) {
+            val chosen = collectFrom(Player.ActivePlayerFirst) {
                 val candidates = gather(
                     CardSource.FromZone(
                         zone = Zone.GRAVEYARD,
@@ -45,13 +45,12 @@ val BreachTheMultiverse = card("Breach the Multiverse") {
                         filter = GameObjectFilter.Creature or GameObjectFilter.Planeswalker
                     )
                 )
-                val pick = chooseExactly(
+                chooseExactly(
                     1,
                     from = candidates,
                     chooser = Chooser.SourceController,
                     prompt = "Choose a creature or planeswalker card in this graveyard"
                 )
-                listOf(pick)
             }
             move(chosen, CardDestination.ToZone(Zone.BATTLEFIELD))
             run(

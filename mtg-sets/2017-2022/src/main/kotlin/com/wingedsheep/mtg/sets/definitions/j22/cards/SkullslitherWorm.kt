@@ -33,9 +33,7 @@ val SkullslitherWorm = card("Skullslither Worm") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         effect = Effects.Pipeline {
-            val cant = forEachPlayerCollecting(Player.EachOpponent) {
-                listOf(storePlayer(onlyIf = Conditions.EmptyHand))
-            }.single()
+            val cant = filter(Player.EachOpponent, Conditions.EmptyHand)
             run(Effects.EachOpponentDiscards(1))
             run(Effects.AddDynamicCounters(CounterType.PLUS_ONE_PLUS_ONE, cant.count * 2, EffectTarget.Self))
         }

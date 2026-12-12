@@ -12,6 +12,9 @@ import com.wingedsheep.sdk.scripting.effects.ConditionalOnCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.DealDamageEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.ForEachCapturedControllerEffect
+import com.wingedsheep.sdk.scripting.effects.ForEachEffect
+import com.wingedsheep.sdk.scripting.effects.IterationSpace
+import com.wingedsheep.sdk.scripting.effects.StorePlayerEffect
 import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
 import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.MoveType
@@ -20,6 +23,7 @@ import com.wingedsheep.sdk.scripting.effects.RevealHandEffect
 import com.wingedsheep.sdk.scripting.effects.SelectFromCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.SelectionMode
 import com.wingedsheep.sdk.scripting.effects.ShuffleLibraryEffect
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -40,6 +44,86 @@ class PipelineBuilderTest : DescribeSpec({
 
     fun jsonOf(effect: Effect): String =
         CardSerialization.compactJson.encodeToString(Effect.serializer(), effect)
+
+    describe("collecting pipeline results") {
+        it("collects one choice from each player without changing the generated slots") {
+            val concise = Effects.Pipeline {
+                val choices = collectFrom(Player.ActivePlayerFirst) {
+                    chooseExactly(1, gather(CardSource.FromZone(Zone.HAND)))
+                }
+                discard(choices)
+            }
+            val explicit = Effects.Pipeline {
+                val (choices) = forEachPlayerCollecting(Player.ActivePlayerFirst) {
+                    listOf(chooseExactly(1, gather(CardSource.FromZone(Zone.HAND))))
+                }
+                discard(choices)
+            }
+            jsonOf(concise) shouldBe jsonOf(explicit)
+        }
+
+        it("collects a group result with the same iteration binding") {
+            val group = GroupFilter(GameObjectFilter.Creature)
+            val concise = Effects.Pipeline { destroy(collectFrom(group) { storeEntity() }) }
+            val explicit = Effects.Pipeline {
+                val (creatures) = forEachInGroupCollecting(group) { listOf(storeEntity()) }
+                destroy(creatures)
+            }
+            jsonOf(concise) shouldBe jsonOf(explicit)
+        }
+
+        it("filters players before the next effect changes their hands") {
+            val concise = Effects.Pipeline {
+                val empty = filter(Player.EachOpponent, Conditions.EmptyHand)
+                run(Effects.EachOpponentDiscards(1))
+                run(Effects.GainLife(empty.count))
+            }
+            val explicit = Effects.Pipeline {
+                val (empty) = forEachPlayerCollecting(Player.EachOpponent) {
+                    listOf(storePlayer(onlyIf = Conditions.EmptyHand))
+                }
+                run(Effects.EachOpponentDiscards(1))
+                run(Effects.GainLife(empty.count))
+            }
+            jsonOf(concise) shouldBe jsonOf(explicit)
+        }
+
+        it("preserves nested keys and publishes outputs in return order, including a reversed pair") {
+            val effect = Effects.Pipeline {
+                forEachPlayerCollecting(Player.Each) {
+                    val current = storePlayer()
+                    val others = collectFrom(Player.EachOpponent) { storePlayer() }
+                    listOf(others, current)
+                }
+            }
+            val expected = CompositeEffect(listOf(
+                ForEachEffect(
+                    space = IterationSpace.Players(Player.Each),
+                    body = CompositeEffect(listOf(
+                        StorePlayerEffect(storeAs = "players1"),
+                        ForEachEffect(
+                            space = IterationSpace.Players(Player.EachOpponent),
+                            body = StorePlayerEffect(storeAs = "players3"),
+                            collectCollections = mapOf("players3" to "collected4")
+                        )
+                    )),
+                    collectCollections = mapOf("collected4" to "collected5", "players1" to "collected6")
+                )
+            ))
+            jsonOf(effect) shouldBe jsonOf(expected)
+        }
+
+        it("rejects returning a slot twice instead of silently dropping one aggregate") {
+            shouldThrow<IllegalArgumentException> {
+                Effects.Pipeline {
+                    forEachPlayerCollecting(Player.Each) {
+                        val players = storePlayer()
+                        listOf(players, players)
+                    }
+                }
+            }.message shouldBe "forEachPlayerCollecting { } must return distinct collection slots"
+        }
+    }
 
     describe("byte-identical serialization against hand-built trees") {
 

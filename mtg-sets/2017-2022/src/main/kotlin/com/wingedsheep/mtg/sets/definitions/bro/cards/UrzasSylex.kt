@@ -22,7 +22,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  * When Urza's Sylex is put into exile from the battlefield, you may pay {2}. If you do, search your
  * library for a planeswalker card, reveal it, put it into your hand, then shuffle.
  *
- * The wipe is Promise of Loyalty's shape: [forEachPlayerCollecting] walks the table in turn order,
+ * The wipe is Promise of Loyalty's shape: [collectFrom] walks the table in turn order,
  * each player keeping exactly six of their own lands ([SelectionMode.ChooseExactly] clamps to "all of
  * them" for a player with six or fewer), and the union of everyone's keeps outlives the loop. Every
  * permanent on the battlefield is then gathered once and the ones not kept are destroyed together —
@@ -49,16 +49,14 @@ val UrzasSylex = card("Urza's Sylex") {
             Costs.ExileSelf
         )
         effect = Effects.Pipeline {
-            val (kept) = forEachPlayerCollecting(Player.ActivePlayerFirst) {
+            val kept = collectFrom(Player.ActivePlayerFirst) {
                 val lands = gather(CardSource.ControlledPermanents(Player.You, GameObjectFilter.Land))
-                listOf(
-                    chooseExactly(
-                        6,
-                        from = lands,
-                        selectedLabel = "Keep",
-                        prompt = "Choose six lands you control. All other permanents will be destroyed.",
-                        useTargetingUI = true
-                    )
+                chooseExactly(
+                    6,
+                    from = lands,
+                    selectedLabel = "Keep",
+                    prompt = "Choose six lands you control. All other permanents will be destroyed.",
+                    useTargetingUI = true
                 )
             }
             val everything = gather(GameObjectFilter.Permanent)

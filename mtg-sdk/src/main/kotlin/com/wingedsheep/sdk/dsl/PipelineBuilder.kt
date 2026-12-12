@@ -28,6 +28,7 @@ import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.FilterCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.FlipOntoBattlefieldEffect
 import com.wingedsheep.sdk.scripting.effects.ForEachCapturedControllerEffect
+import com.wingedsheep.sdk.scripting.effects.ForEachEffect
 import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
 import com.wingedsheep.sdk.scripting.effects.keepNounPhrase
 import com.wingedsheep.sdk.scripting.effects.GatherSubtypesEffect
@@ -243,15 +244,14 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         return key
     }
 
-    private fun nested(block: PipelineBuilder.() -> Unit): List<Effect> =
-        PipelineBuilder(shared).apply(block).steps.toList()
-
-    /** A nested branch body: a single step stays bare; multiple steps wrap in a [CompositeEffect]. */
-    private fun nestedAsEffect(block: PipelineBuilder.() -> Unit): Effect {
-        val body = nested(block)
-        require(body.isNotEmpty()) { "Pipeline branch block must add at least one step" }
-        return body.singleOrNull() ?: CompositeEffect(body)
+    /** A nested body keeps a single step bare and wraps several steps in a [CompositeEffect]. */
+    private fun asBody(label: String): Effect {
+        require(steps.isNotEmpty()) { "$label must add at least one step" }
+        return steps.singleOrNull() ?: CompositeEffect(steps.toList())
     }
+
+    private fun nestedAsEffect(block: PipelineBuilder.() -> Unit): Effect =
+        PipelineBuilder(shared).apply(block).asBody("Pipeline branch block")
 
     // =========================================================================
     // Gather
@@ -1344,12 +1344,33 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         nextIndex()
         val inner = PipelineBuilder(shared)
         inner.block()
-        require(inner.steps.isNotEmpty()) { "forEachPlayer { } must add at least one step" }
-        steps += com.wingedsheep.sdk.scripting.effects.ForEachEffect(
-            space = com.wingedsheep.sdk.scripting.effects.IterationSpace.Players(players, readsCollections = before),
-            body = inner.steps.singleOrNull() ?: CompositeEffect(inner.steps.toList())
+        val body = inner.asBody("forEachPlayer { }")
+        steps += ForEachEffect(
+            space = IterationSpace.Players(players, readsCollections = before),
+            body = body
         )
     }
+
+    /**
+     * Collect one result per iteration into a single slot. Inside [block], `Player.You` is the
+     * current player. Each iteration starts with fresh collections. Gather what you need inside
+     * the block. Use [forEachPlayerCollecting] when several results must stay separate.
+     *
+     *     val discards = collectFrom(Player.ActivePlayerFirst) {
+     *         chooseExactly(1, gather(CardSource.FromZone(Zone.HAND)), prompt = "Choose a card to discard")
+     *     }
+     *     discard(discards)
+     */
+    fun collectFrom(players: Player, block: PipelineBuilder.() -> CollectionSlot): CollectionSlot =
+        forEachPlayerCollecting(players) { listOf(block()) }.single()
+
+    /** As for players, with each matching permanent bound to [EffectTarget.IterationEntity]. */
+    fun collectFrom(group: GroupFilter, block: PipelineBuilder.() -> CollectionSlot): CollectionSlot =
+        forEachInGroupCollecting(group) { listOf(block()) }.single()
+
+    /** Snapshot players satisfying [condition] in a fresh collection scope with `Player.You` bound to each. */
+    fun filter(players: Player, condition: Condition): CollectionSlot =
+        collectFrom(players) { storePlayer(onlyIf = condition) }
 
     /**
      * Run [block] once per player matching [players] (the iterated player is `Player.You` inside,
@@ -1361,18 +1382,8 @@ class PipelineBuilder private constructor(private val shared: Shared) {
     fun forEachPlayerCollecting(
         players: Player,
         block: PipelineBuilder.() -> List<CollectionSlot>
-    ): List<CollectionSlot> {
-        nextIndex()
-        val inner = PipelineBuilder(shared)
-        val collected = inner.block()
-        require(inner.steps.isNotEmpty()) { "forEachPlayerCollecting { } must add at least one step" }
-        val aggregates = collected.map { CollectionSlot(slotKey("collected", nextIndex(), null)) }
-        steps += com.wingedsheep.sdk.scripting.effects.ForEachPlayerCollectingEffect(
-            players = players,
-            effects = inner.steps.toList(),
-            collectCollections = collected.zip(aggregates).associate { (each, all) -> each.key to all.key }
-        )
-        return aggregates
+    ): List<CollectionSlot> = collecting("forEachPlayerCollecting", block) { body, outputs, _ ->
+        ForEachEffect(IterationSpace.Players(players), body, outputs)
     }
 
     /**
@@ -1412,18 +1423,8 @@ class PipelineBuilder private constructor(private val shared: Shared) {
     fun forEachInGroupCollecting(
         filter: GroupFilter,
         block: PipelineBuilder.() -> List<CollectionSlot>
-    ): List<CollectionSlot> {
-        nextIndex()
-        val inner = PipelineBuilder(shared)
-        val collected = inner.block()
-        require(inner.steps.isNotEmpty()) { "forEachInGroupCollecting { } must add at least one step" }
-        val aggregates = collected.map { CollectionSlot(slotKey("collected", nextIndex(), null)) }
-        steps += com.wingedsheep.sdk.scripting.effects.ForEachInGroupCollectingEffect(
-            filter = filter,
-            effects = inner.steps.toList(),
-            collectCollections = collected.zip(aggregates).associate { (each, all) -> each.key to all.key }
-        )
-        return aggregates
+    ): List<CollectionSlot> = collecting("forEachInGroupCollecting", block) { body, outputs, _ ->
+        ForEachEffect(IterationSpace.Group(filter), body, outputs)
     }
 
     /**
@@ -1466,12 +1467,11 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         val aggregate = CollectionSlot(slotKey("collected", nextIndex(), null))
         val inner = PipelineBuilder(shared)
         val each = inner.block(aggregate)
-        require(inner.steps.isNotEmpty()) { "$verb { } must add at least one step" }
+        val body = inner.asBody("$verb { }")
         require(each.key != aggregate.key) { "$verb { } must return this iteration's slot, not soFar" }
-        steps += com.wingedsheep.sdk.scripting.effects.ForEachEffect(
+        steps += ForEachEffect(
             space = space,
-            body = if (inner.steps.size == 1) inner.steps.single()
-                else com.wingedsheep.sdk.scripting.effects.CompositeEffect(inner.steps.toList()),
+            body = body,
             collectCollections = mapOf(each.key to aggregate.key)
         )
         return aggregate
@@ -1497,23 +1497,29 @@ class PipelineBuilder private constructor(private val shared: Shared) {
      * the returned aggregates hold every pass. "Starting with you, each player may pay any amount of
      * life. Repeat this process until no one pays life" (Plague of Vermin) repeats while the pass's
      * payers are non-empty: `repeatCollecting(repeatWhile = { (paid) -> WhileCondition(
-     * CollectionContainsMatch(paid)) }) { listOf(forEachPlayerCollecting(…) { … }.single()) }`.
+     * CollectionContainsMatch(paid)) }) { listOf(collectFrom(…) { … }) }`.
      */
     fun repeatCollecting(
         repeatWhile: (List<CollectionSlot>) -> RepeatCondition,
         block: PipelineBuilder.() -> List<CollectionSlot>
+    ): List<CollectionSlot> = collecting("repeatCollecting", block) { body, outputs, pass ->
+        RepeatWhileEffect(body, repeatWhile(pass), outputs)
+    }
+
+    /** Allocate outputs in return order, after the body, so nested loops keep stable slot names. */
+    private fun collecting(
+        verb: String,
+        block: PipelineBuilder.() -> List<CollectionSlot>,
+        loop: (Effect, Map<String, String>, List<CollectionSlot>) -> Effect
     ): List<CollectionSlot> {
         nextIndex()
         val inner = PipelineBuilder(shared)
-        val collected = inner.block()
-        require(inner.steps.isNotEmpty()) { "repeatCollecting { } must add at least one step" }
-        val aggregates = collected.map { CollectionSlot(slotKey("collected", nextIndex(), null)) }
-        steps += RepeatWhileEffect(
-            body = inner.steps.singleOrNull() ?: CompositeEffect(inner.steps.toList()),
-            repeatCondition = repeatWhile(collected),
-            collectCollections = collected.zip(aggregates).associate { (each, all) -> each.key to all.key }
-        )
-        return aggregates
+        val local = inner.block()
+        val body = inner.asBody("$verb { }")
+        require(local.distinct().size == local.size) { "$verb { } must return distinct collection slots" }
+        val outputs = local.associate { it.key to slotKey("collected", nextIndex(), null) }
+        steps += loop(body, outputs, local)
+        return outputs.values.map(::CollectionSlot)
     }
 
     /**
@@ -1528,9 +1534,9 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         nextIndex()
         val inner = PipelineBuilder(shared)
         val repeatCondition = inner.block()
-        require(inner.steps.isNotEmpty()) { "repeatProcess { } must add at least one step" }
+        val body = inner.asBody("repeatProcess { }")
         steps += RepeatWhileEffect(
-            body = inner.steps.singleOrNull() ?: CompositeEffect(inner.steps.toList()),
+            body = body,
             repeatCondition = repeatCondition,
         )
     }

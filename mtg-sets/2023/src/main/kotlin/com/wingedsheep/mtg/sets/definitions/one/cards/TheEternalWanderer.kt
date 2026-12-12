@@ -81,16 +81,14 @@ val TheEternalWanderer = card("The Eternal Wanderer") {
 
     loyaltyAbility(-4) {
         effect = Effects.Pipeline {
-            val (kept) = forEachPlayerCollecting(Player.ActivePlayerFirst) {
+            val kept = collectFrom(Player.ActivePlayerFirst) {
                 val creatures = gather(GameObjectFilter.Creature, player = Player.You)
-                listOf(
-                    chooseExactly(
-                        1,
-                        from = creatures,
-                        chooser = Chooser.SourceController,
-                        prompt = "Choose a creature this player keeps",
-                        useTargetingUI = true
-                    )
+                chooseExactly(
+                    1,
+                    from = creatures,
+                    chooser = Chooser.SourceController,
+                    prompt = "Choose a creature this player keeps",
+                    useTargetingUI = true
                 )
             }
             val all = gather(GameObjectFilter.Creature)

@@ -46,9 +46,9 @@ val RankleMasterOfPranks = card("Rankle, Master of Pranks") {
             modes = listOf(
                 mode("Each player discards a card") {
                     effect = Effects.Pipeline(descriptionOverride = "Each player discards a card.") {
-                        val (toDiscard) = forEachPlayerCollecting(Player.ActivePlayerFirst) {
+                        val toDiscard = collectFrom(Player.ActivePlayerFirst) {
                             val hand = gather(CardSource.FromZone(Zone.HAND, Player.You))
-                            listOf(chooseExactly(1, hand, prompt = "Choose a card to discard"))
+                            chooseExactly(1, hand, prompt = "Choose a card to discard")
                         }
                         discard(toDiscard)
                     }

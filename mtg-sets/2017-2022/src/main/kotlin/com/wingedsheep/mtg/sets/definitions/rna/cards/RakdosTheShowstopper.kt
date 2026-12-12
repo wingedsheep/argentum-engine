@@ -16,7 +16,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
  * {4}{B}{R} · Legendary Creature — Demon · 6 / 6
  *
  * One coin per non-Demon/Devil/Imp creature, flipped one creature at a time
- * (`forEachInGroupCollecting`), each creature recorded only when its coin comes up tails
+ * (`collectFrom`), each creature recorded only when its coin comes up tails
  * (`storeEntity(onlyIf = …)`); then every recorded creature is destroyed in one simultaneous
  * destroy, after all the flips. Rakdos is a Demon, so it never flips for itself.
  */
@@ -35,7 +35,7 @@ val RakdosTheShowstopper = card("Rakdos, the Showstopper") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         effect = Effects.Pipeline {
-            val (tails) = forEachInGroupCollecting(
+            val tails = collectFrom(
                 GroupFilter(
                     GameObjectFilter.Creature
                         .notSubtype(Subtype.DEMON)
@@ -44,7 +44,7 @@ val RakdosTheShowstopper = card("Rakdos, the Showstopper") {
                 )
             ) {
                 val heads = runStoringNumber { Effects.FlipCoins(1, storeHeadsAs = it) }
-                listOf(storeEntity(onlyIf = Conditions.CompareAmounts(heads.amount, ComparisonOperator.EQ, 0)))
+                storeEntity(onlyIf = Conditions.CompareAmounts(heads.amount, ComparisonOperator.EQ, 0))
             }
             destroy(tails)
         }

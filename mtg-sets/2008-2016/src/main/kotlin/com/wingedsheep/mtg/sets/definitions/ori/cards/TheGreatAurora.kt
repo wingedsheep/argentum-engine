@@ -63,14 +63,12 @@ val TheGreatAurora = card("The Great Aurora") {
                 run(Effects.DrawCards(thatMany.amount))
             }
 
-            val (lands) = forEachPlayerCollecting(Player.ActivePlayerFirst) {
+            val lands = collectFrom(Player.ActivePlayerFirst) {
                 val handLands = gather(CardSource.FromZone(Zone.HAND, Player.You, GameObjectFilter.Land))
-                listOf(
-                    chooseAnyNumber(
-                        handLands,
-                        prompt = "Choose any number of land cards to put onto the battlefield",
-                        selectedLabel = "Put onto the battlefield",
-                    )
+                chooseAnyNumber(
+                    handLands,
+                    prompt = "Choose any number of land cards to put onto the battlefield",
+                    selectedLabel = "Put onto the battlefield",
                 )
             }
             move(lands, CardDestination.ToZone(Zone.BATTLEFIELD), underOwnersControl = true)

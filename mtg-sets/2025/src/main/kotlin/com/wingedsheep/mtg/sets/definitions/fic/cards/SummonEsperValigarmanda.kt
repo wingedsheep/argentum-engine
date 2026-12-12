@@ -65,16 +65,14 @@ val SummonEsperValigarmanda = card("Summon: Esper Valigarmanda") {
 
     sagaChapter(1) {
         effect = Effects.Pipeline {
-            val (picked) = forEachPlayerCollecting(Player.Each) {
+            val picked = collectFrom(Player.Each) {
                 val graveyard = gather(CardSource.FromZone(Zone.GRAVEYARD, Player.You, instantOrSorcery))
-                listOf(
-                    chooseExactly(
-                        1,
-                        from = graveyard,
-                        chooser = Chooser.SourceController,
-                        prompt = "Exile an instant or sorcery card from this graveyard",
-                        selectedLabel = "Exile",
-                    )
+                chooseExactly(
+                    1,
+                    from = graveyard,
+                    chooser = Chooser.SourceController,
+                    prompt = "Exile an instant or sorcery card from this graveyard",
+                    selectedLabel = "Exile",
                 )
             }
             exile(picked, linkToSource = true)

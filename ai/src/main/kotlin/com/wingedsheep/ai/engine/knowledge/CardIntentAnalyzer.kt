@@ -1719,7 +1719,7 @@ object CardIntentAnalyzer {
         addAll(regrowthTags(root, ownPile))
         if (refilledOwnGraveyards(readingLeaves(root)).isNotEmpty()) add(IntentTag.RECURSION)
         addAll(wishTags(root))
-        addAll(graveyardExileTags(root))
+        addAll(graveyardExileTags(root, pileCast = pileCast))
         addAll(targetGraveyardShuffleTags(root))
         addAll(libraryExileTags(root))
         addAll(revealUntilMillTags(root))
@@ -1780,8 +1780,9 @@ object CardIntentAnalyzer {
         // "{X}, {T}: Copy the exiled card. You may cast the copy without paying its mana cost"
         // (Isochron Scepter, Elite Arcanist): an ability casting the pile — or copies of it — for
         // free makes every card put there a banked [IntentTag.FREE_SPELL].
-        if (scripts.any { script -> EffectWalker.slots(script).any { castsPileFree(throughPlayerLoops(EffectWalker.leaves(it.effect)) { e -> EffectWalker.payoffLeaves(e) }) } }) {
-            add(IntentTag.FREE_SPELL)
+        for (script in scripts) for (slot in EffectWalker.slots(script)) {
+            val leaves = throughPlayerLoops(EffectWalker.leaves(slot.effect)) { EffectWalker.payoffLeaves(it) }
+            addAll(linkedCastTags(leaves))
         }
     }
 
@@ -1798,20 +1799,23 @@ object CardIntentAnalyzer {
             else listOf(leaf)
         }
 
-    /** Whether [leaves] gather the source's linked-exile pile and cast it, or copies of it, without paying. */
-    private fun castsPileFree(leaves: List<Effect>): Boolean {
-        val pile = leaves.mapNotNullTo(HashSet()) { leaf ->
-            (leaf as? GatherCardsEffect)?.takeIf { it.source is CardSource.FromLinkedExile }?.storeAs
+    /** How the controller can use the cards or copies gathered from this source's linked pile. */
+    private fun linkedCastTags(leaves: List<Effect>): Set<IntentTag> {
+        if (leaves.none { it is CastFromCollectionWithoutPayingCostEffect || it is GrantMayPlayFromExileEffect }) {
+            return emptySet()
         }
-        if (pile.isEmpty()) return false
-        do {
-            val before = pile.size
-            for (leaf in leaves) {
-                pile += derivedCollections(leaf, pile)
-                if (leaf is CopyCollectionIntoCollectionEffect && leaf.from in pile) pile += leaf.storeAs
+        val pile = linkedPile(leaves, includeCopies = true)
+        if (pile.isEmpty()) return emptySet()
+        return buildSet {
+            for (leaf in leaves) when (leaf) {
+                is CastFromCollectionWithoutPayingCostEffect -> if (leaf.from in pile) {
+                    if (!leaf.payManaCost) add(IntentTag.FREE_SPELL)
+                    else if (leaf.caster == Chooser.Controller) add(IntentTag.IMPULSE)
+                }
+                is GrantMayPlayFromExileEffect -> if (leaf.from in pile && grantsToUs(leaf)) add(IntentTag.IMPULSE)
+                else -> Unit
             }
-        } while (pile.size != before)
-        return leaves.any { it is CastFromCollectionWithoutPayingCostEffect && !it.payManaCost && it.from in pile }
+        }
     }
 
     /** Whether [filter] (or one of its `or` branches) is "cards exiled with this" ([StatePredicate.ExiledWithSource]). */
@@ -1886,14 +1890,8 @@ object CardIntentAnalyzer {
 
     /** Whether [leaves] gather the source's linked-exile pile and move those cards to [zone]. */
     private fun releasesPile(leaves: List<Effect>, zone: Zone): Boolean {
-        val pile = leaves.mapNotNullTo(HashSet()) { leaf ->
-            (leaf as? GatherCardsEffect)?.takeIf { it.source is CardSource.FromLinkedExile }?.storeAs
-        }
+        val pile = linkedPile(leaves)
         if (pile.isEmpty()) return false
-        do {
-            val before = pile.size
-            for (leaf in leaves) pile += derivedCollections(leaf, pile)
-        } while (pile.size != before)
         return leaves.any { leaf ->
             (leaf is MoveCollectionEffect && leaf.from in pile &&
                 (leaf.destination as? CardDestination.ToZone)?.zone == zone) ||
@@ -1980,13 +1978,31 @@ object CardIntentAnalyzer {
         return leaves.isNotEmpty() && leaves.all { it is SacrificeTargetEffect && it.target == EffectTarget.Self }
     }
 
+    private fun linkedPile(leaves: List<Effect>, includeCopies: Boolean = false): Set<String> =
+        closedCollections(leaves, includeCopies) { it is CardSource.FromLinkedExile }
+
     /** The collections [leaves] gather from a source [accepts], with everything derived from them. */
-    private fun closedCollections(leaves: List<Effect>, accepts: (CardSource) -> Boolean): Set<String> {
+    private fun closedCollections(
+        leaves: List<Effect>,
+        includeCopies: Boolean = false,
+        accepts: (CardSource) -> Boolean
+    ): Set<String> {
         val names = leaves.mapNotNullTo(HashSet()) { leaf -> (leaf as? GatherCardsEffect)?.takeIf { accepts(it.source) }?.storeAs }
+        return derivedFrom(leaves, names, includeCopies)
+    }
+
+    private fun derivedFrom(
+        leaves: List<Effect>,
+        names: MutableSet<String>,
+        includeCopies: Boolean = false
+    ): Set<String> {
         if (names.isEmpty()) return names
         do {
             val before = names.size
-            for (leaf in leaves) names += derivedCollections(leaf, names)
+            for (leaf in leaves) {
+                names += derivedCollections(leaf, names)
+                if (includeCopies && leaf is CopyCollectionIntoCollectionEffect && leaf.from in names) names += leaf.storeAs
+            }
         } while (names.size != before)
         return names
     }
@@ -2378,20 +2394,24 @@ object CardIntentAnalyzer {
      */
     private fun manifestTags(root: Effect): Set<IntentTag> {
         val leaves = readingLeaves(root)
-        val seed = leaves.mapNotNullTo(HashSet()) { leaf ->
-            val source = (leaf as? GatherCardsEffect)?.source as? CardSource.TopOfLibrary ?: return@mapNotNullTo null
-            leaf.storeAs.takeIf { source.player == Player.You && !source.isScry && !source.isSurveil }
+        val seed = closedCollections(leaves) {
+            it is CardSource.TopOfLibrary && it.player == Player.You && !it.isScry && !it.isSurveil
         }
         if (seed.isEmpty()) return emptySet()
-        do {
-            val before = seed.size
-            for (leaf in leaves) seed += derivedCollections(leaf, seed)
-        } while (seed.size != before)
         val manifests = leaves.any { leaf ->
             leaf is MoveCollectionEffect && leaf.from in seed && leaf.faceDown != null &&
                 (leaf.destination as? CardDestination.ToZone)?.let { it.zone == Zone.BATTLEFIELD && it.player == Player.You } == true
         }
         return if (manifests) setOf(IntentTag.TOKEN_MAKER) else emptySet()
+    }
+
+    internal fun manifestsFromHand(body: Effect): Boolean {
+        val leaves = readingLeaves(body)
+        val hand = closedCollections(leaves) { it is CardSource.FromZone && it.zone == Zone.HAND && it.player == Player.You }
+        return leaves.any {
+            it is MoveCollectionEffect && it.from in hand && it.faceDown == FaceDownMode.MANIFEST &&
+                it.destination == CardDestination.ToZone(Zone.BATTLEFIELD)
+        }
     }
 
     private fun isLandOnly(filter: GameObjectFilter): Boolean =
@@ -2548,31 +2568,48 @@ object CardIntentAnalyzer {
      * `MoveToZoneEffect` spelling does in [readingLeaves]. Our own graveyard exiled is a cost or
      * fuel (delve, escape-likes), never an answer.
      */
-    private fun graveyardExileTags(root: Effect, eachPlayer: Player? = null): Set<IntentTag> {
+    private fun graveyardExileTags(
+        root: Effect,
+        eachPlayer: Player? = null,
+        pileCast: Set<IntentTag> = emptySet()
+    ): Set<IntentTag> {
         val leaves = readingLeaves(root)
         // Exiled to be cast from exile (Mnemonic Betrayal, Shadow of the Enemy): a theft, not hate.
         if (usesTheExiledCard(leaves)) return emptySet()
         // Inside "each player …" / "each opponent …" ([eachPlayer]), `You` is the player iterated,
         // whose graveyard is an opponent's too.
         val iteratesOpponents = eachPlayer == Player.Each || eachPlayer in OPPONENT_PLAYERS
-        val seed = leaves.mapNotNullTo(HashSet()) { leaf ->
-            val source = (leaf as? GatherCardsEffect)?.source as? CardSource.FromZone ?: return@mapNotNullTo null
-            leaf.storeAs.takeIf { source.zone == Zone.GRAVEYARD && (source.player != Player.You || iteratesOpponents) }
-        }
+        val seed = opposingGraveyardCards(leaves, iteratesOpponents)
         if (seed.isEmpty()) return emptySet()
-        do {
-            val before = seed.size
-            for (leaf in leaves) seed += derivedCollections(leaf, seed)
-        } while (seed.size != before)
         // "Each player shuffles their graveyard into their library" (Survive) takes every
         // opponent's graveyard away as surely as an exile does. A lone
         // player's graveyard shuffled back (Elixir of Immortality, Gaea's Blessing) is a refill.
         val takenTo = if (iteratesOpponents) setOf(Zone.EXILE, Zone.LIBRARY) else setOf(Zone.EXILE)
-        val exiles = leaves.any { leaf ->
-            leaf is MoveCollectionEffect && leaf.from in seed &&
-                (leaf.destination as? CardDestination.ToZone)?.zone in takenTo
+        return buildSet {
+            for (move in leaves.filterIsInstance<MoveCollectionEffect>()) {
+                if (move.from !in seed) continue
+                val zone = (move.destination as? CardDestination.ToZone)?.zone ?: continue
+                if (zone !in takenTo) continue
+                // A later chapter can cast the cards put aside now (King Narfi's Betrayal).
+                val banked = zone == Zone.EXILE && move.linkToSource && pileCast.isNotEmpty()
+                add(if (banked) IntentTag.RECURSION else IntentTag.GRAVEYARD_HATE)
+            }
         }
-        return if (exiles) setOf(IntentTag.GRAVEYARD_HATE) else emptySet()
+    }
+
+    /** A player loop can choose from each graveyard and exile the combined picks afterwards. */
+    private fun opposingGraveyardCards(leaves: List<Effect>, iteratesOpponents: Boolean): Set<String> {
+        val sources = leaves.mapNotNullTo(HashSet()) { leaf ->
+            val source = (leaf as? GatherCardsEffect)?.source as? CardSource.FromZone ?: return@mapNotNullTo null
+            leaf.storeAs.takeIf { source.zone == Zone.GRAVEYARD && (source.player != Player.You || iteratesOpponents) }
+        }
+        for (loop in leaves.filterIsInstance<ForEachEffect>()) {
+            val players = (loop.space as? IterationSpace.Players)?.players ?: continue
+            if (loop.collectCollections.isEmpty()) continue
+            val inner = opposingGraveyardCards(readingLeaves(loop.body), players in SYMMETRIC_PLAYERS || players in OPPONENT_PLAYERS)
+            sources += loop.collectCollections.filterKeys { it in inner }.values
+        }
+        return derivedFrom(leaves, sources)
     }
 
     /**
@@ -2871,6 +2908,19 @@ object CardIntentAnalyzer {
         for (leaf in leaves) {
             val loop = leaf as? ForEachEffect
             val players = (loop?.space as? IterationSpace.Players)?.players
+            // A group loop can mark the visited permanent conditionally (e.g. on tails)
+            // and destroy the marked group together after the last visit.
+            val group = (loop?.space as? IterationSpace.Group)?.filter
+            if (loop != null && group != null && loop.collectCollections.isNotEmpty()) {
+                if (onlyOurCreatures(group)) continue
+                val marked = closedCollections(readingLeaves(loop.body)) { it == CardSource.Entity(EffectTarget.IterationEntity) }
+                for ((each, all) in loop.collectCollections) {
+                    if (each !in marked) continue
+                    groups[all] = !pickedByTheFight(group)
+                    if (groupHitsYou(group)) ours += all
+                }
+                continue
+            }
             if (loop != null && players != null && loop.collectCollections.isNotEmpty()) {
                 val (inner, innerOurs) = boardGroups(readingLeaves(loop.body), players)
                 for ((each, all) in loop.collectCollections) {
@@ -3142,10 +3192,12 @@ object CardIntentAnalyzer {
             it is MoveCollectionEffect && it.from in fromOurTop &&
                 (it.destination as? CardDestination.ToZone)?.let { to -> to.zone == Zone.HAND && to.player == Player.You } == true
         }
-        val grantsThemToUs = leaves.any { it is GrantMayPlayFromExileEffect && it.from in fromAnyTop && isLastingImpulse(it, turnAhead) }
-        // The same grant closing at this turn's cleanup, timed by us (Act on Impulse, Scion of
-        // Opulence): cards to spend now, not cards banked — [IntentTag.IMPULSE].
-        val grantsThemThisTurn = leaves.any { it is GrantMayPlayFromExileEffect && it.from in fromAnyTop && grantsToUs(it) }
+        // A later Saga chapter can grant access to cards banked by an earlier chapter.
+        val grants = leaves.filterIsInstance<GrantMayPlayFromExileEffect>().filter(::grantsToUs)
+        val playable = if (grants.isEmpty()) emptySet() else
+            fromAnyTop + linkedPile(leaves)
+        val grantsThemToUs = grants.any { it.from in playable && isLastingImpulse(it, turnAhead) }
+        val grantsThemThisTurn = grants.any { it.from in playable }
         val castsThemNow = leaves.any { it is CastAnyNumberFromCollectionWithoutPayingCostEffect && it.from in fromAnyTop }
         val offersThemToOurHand = EffectWalker.payoffLeaves(root).any {
             it is ForEachEffect && (it.space as? IterationSpace.Collection)?.collection in fromOurTop &&

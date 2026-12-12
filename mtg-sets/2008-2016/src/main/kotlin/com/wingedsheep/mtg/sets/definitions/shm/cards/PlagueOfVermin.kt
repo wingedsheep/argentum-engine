@@ -17,7 +17,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  * Starting with you, each player may pay any amount of life. Repeat this process until no one pays
  * life. Each player creates a 1/1 black Rat creature token for each 1 life they paid this way.
  *
- * One round is `forEachPlayerCollecting(EachStartingWithYou)` over a `MayPayAnyAmountOfLife` whose
+ * One round is `collectFrom(EachStartingWithYou)` over a `MayPayAnyAmountOfLife` whose
  * branch records the payer once per life paid (`storePlayer(times = X)`) — a tally. The round
  * repeats while anyone paid in it, so the process only ends after a full round of declines, and a
  * player who declined may pay again next round (ruling). Every round's tally is aggregated by the
@@ -37,14 +37,14 @@ val PlagueOfVermin = card("Plague of Vermin") {
                     RepeatCondition.WhileCondition(Conditions.CollectionContainsMatch(paidThisRound))
                 }
             ) {
-                val (paidThisRound) = forEachPlayerCollecting(Player.EachStartingWithYou) {
+                val paidThisRound = collectFrom(Player.EachStartingWithYou) {
                     var paid: CollectionSlot? = null
                     run(
                         Effects.MayPayAnyAmountOfLife(
                             Effects.Pipeline { paid = storePlayer(times = DynamicAmounts.xValue(), name = "lifePaid") }
                         )
                     )
-                    listOf(checkNotNull(paid))
+                    checkNotNull(paid)
                 }
                 listOf(paidThisRound)
             }

@@ -50,30 +50,21 @@ val PapalymoTotolymo = card("Papalymo Totolymo") {
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{4}"), Costs.Tap, Costs.SacrificeSelf)
         effect = Effects.Pipeline {
-            val losers = forEachPlayerCollecting(Player.EachOpponent) {
-                listOf(
-                    storePlayer(
-                        onlyIf = Conditions.CompareAmounts(
-                            DynamicAmounts.lifeLostThisTurn(),
-                            ComparisonOperator.GTE,
-                            1,
-                        )
-                    )
-                )
-            }.single()
-            val chosen = forEachPlayerCollecting(losers.asPlayers) {
+            val losers = filter(
+                Player.EachOpponent,
+                Conditions.CompareAmounts(DynamicAmounts.lifeLostThisTurn(), ComparisonOperator.GTE, 1)
+            )
+            val chosen = collectFrom(losers.asPlayers) {
                 val creatures = gather(GameObjectFilter.Creature, Player.You)
                 val greatest = filter(creatures, CollectionFilter.GreatestPower)
-                listOf(
-                    chooseExactly(
-                        1,
-                        from = greatest,
-                        useTargetingUI = true,
-                        prompt = "Sacrifice a creature with the greatest power among creatures you control",
-                        selectedLabel = "Sacrifice",
-                    )
+                chooseExactly(
+                    1,
+                    from = greatest,
+                    useTargetingUI = true,
+                    prompt = "Sacrifice a creature with the greatest power among creatures you control",
+                    selectedLabel = "Sacrifice",
                 )
-            }.single()
+            }
             sacrifice(chosen)
         }
         description = "Each opponent who lost life this turn sacrifices a creature with the greatest " +

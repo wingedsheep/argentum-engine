@@ -52,7 +52,7 @@ val BraidsArisenNightmare = card("Braids, Arisen Nightmare") {
             )
             sacrifice(sacrificed)
             ifNotEmpty(sacrificed) {
-                val refused = forEachPlayerCollecting(Player.EachOpponent) {
+                val refused = collectFrom(Player.EachOpponent) {
                     val theirs = gather(
                         GameObjectFilter.Permanent.sharingCardTypeWith(EffectTarget.SacrificedAsCost()),
                         Player.You,
@@ -66,8 +66,8 @@ val BraidsArisenNightmare = card("Braids, Arisen Nightmare") {
                         selectedLabel = "Sacrifice",
                     )
                     sacrifice(answer)
-                    listOf(storePlayer(onlyIf = Conditions.Not(Conditions.CollectionContainsMatch(answer))))
-                }.single()
+                    storePlayer(onlyIf = Conditions.Not(Conditions.CollectionContainsMatch(answer)))
+                }
                 run(Effects.ForEachPlayer(refused.asPlayers, Effects.LoseLife(2, EffectTarget.Controller)))
                 run(Effects.DrawCards(refused.count))
             }

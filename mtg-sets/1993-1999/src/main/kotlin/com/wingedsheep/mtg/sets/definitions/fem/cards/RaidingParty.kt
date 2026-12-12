@@ -28,7 +28,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * destroyed is the complement of that accumulated set — including Plains belonging to players who
  * spared none.
  *
- * Three pipeline pieces carry it: [ForEachPlayerCollectingEffect] runs a fresh sub-pipeline per
+ * Three pipeline pieces carry it: `collectFrom` runs a fresh sub-pipeline per
  * player in APNAP order and appends each player's picks into one shared collection; the
  * spare-count is the selection's own `_count` doubled; and a `FilterCollectionEffect` over
  * `CollectionFilter.ExcludeOtherCollection` takes the battlefield's Plains *minus* everything spared.
@@ -50,7 +50,7 @@ val RaidingParty = card("Raiding Party") {
     activatedAbility {
         cost = Costs.Sacrifice(GameObjectFilter.Permanent.withSubtype(Subtype.ORC))
         effect = Effects.Pipeline {
-            val (allSpared) = forEachPlayerCollecting(Player.ActivePlayerFirst) {
+            val allSpared = collectFrom(Player.ActivePlayerFirst) {
                 val tappable = gather(
                     CardSource.ControlledPermanents(
                         player = Player.You,
@@ -67,14 +67,13 @@ val RaidingParty = card("Raiding Party") {
                 val plains = gather(
                     CardSource.BattlefieldMatching(filter = GameObjectFilter.Land.withSubtype(Subtype.PLAINS))
                 )
-                val spared = chooseUpTo(
+                chooseUpTo(
                     tapped.count * 2,
                     from = plains,
                     chooser = Chooser.Controller,
                     useTargetingUI = true,
                     prompt = "Choose up to two Plains for each creature you tapped"
                 )
-                listOf(spared)
             }
             // Everything left over — the complement of what every player spared between them.
             val allPlains = gather(
