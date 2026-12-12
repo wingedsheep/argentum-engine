@@ -3259,7 +3259,8 @@
                         "type": "DrawUpTo",
                         "maxCards": 3
                     }
-                }
+                },
+                "descriptionOverride": "When this creature's echo cost is paid, each opponent may draw up to three cards."
             }
         ]
     },
