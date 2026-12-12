@@ -324,8 +324,10 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature tapped",
-                                "excludeSelf": true
+                                "group": {
+                                    "baseFilter": "creature tapped",
+                                    "excludeSelf": true
+                                }
                             },
                             "storeAs": "returnAllToHand_gathered"
                         },

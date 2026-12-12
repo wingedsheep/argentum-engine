@@ -491,8 +491,10 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature",
-                                "excludeSelf": true
+                                "group": {
+                                    "baseFilter": "creature",
+                                    "excludeSelf": true
+                                }
                             },
                             "storeAs": "returnAllToHand_gathered"
                         },
@@ -1465,9 +1467,11 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": "permanent",
-                                    "player": "You",
-                                    "excludeSelf": true
+                                    "group": {
+                                        "baseFilter": "permanent",
+                                        "excludeSelf": true
+                                    },
+                                    "player": "You"
                                 },
                                 "storeAs": "gathered0"
                             },
@@ -2308,7 +2312,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "nonland permanent"
+                                "group": {
+                                    "baseFilter": "nonland permanent"
+                                }
                             },
                             "storeAs": "gathered0"
                         },
@@ -6440,7 +6446,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature"
+                                "group": {
+                                    "baseFilter": "creature"
+                                }
                             },
                             "storeAs": "destroyAll_gathered"
                         },

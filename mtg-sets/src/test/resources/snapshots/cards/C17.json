@@ -828,17 +828,19 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature",
-                                        {
-                                            "type": "Not",
-                                            "predicate": {
-                                                "type": "HasSubtypeFromVariable",
-                                                "variableName": "chosen0"
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature",
+                                            {
+                                                "type": "Not",
+                                                "predicate": {
+                                                    "type": "HasSubtypeFromVariable",
+                                                    "variableName": "chosen0"
+                                                }
                                             }
-                                        }
-                                    ]
+                                        ]
+                                    }
                                 }
                             },
                             "storeAs": "destroyAll_gathered"

@@ -1744,7 +1744,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "nonland permanent"
+                        "group": {
+                            "baseFilter": "nonland permanent"
+                        }
                     },
                     "storeAs": "returnAllToHand_gathered"
                 },

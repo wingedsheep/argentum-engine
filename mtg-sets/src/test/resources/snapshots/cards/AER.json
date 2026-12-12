@@ -8925,7 +8925,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature ctrl:opponent"
+                        "group": {
+                            "baseFilter": "creature ctrl:opponent"
+                        }
                     },
                     "storeAs": "gathered0"
                 },
@@ -10408,7 +10410,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "artifact",
+                                "group": {
+                                    "baseFilter": "artifact"
+                                },
                                 "player": "You"
                             },
                             "storeAs": "gathered0"

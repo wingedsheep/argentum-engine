@@ -2007,7 +2007,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature tapped"
+                        "group": {
+                            "baseFilter": "creature tapped"
+                        }
                     },
                     "storeAs": "gathered0"
                 },
@@ -2015,7 +2017,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature untapped"
+                        "group": {
+                            "baseFilter": "creature untapped"
+                        }
                     },
                     "storeAs": "gathered1"
                 },
@@ -4116,7 +4120,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature",
+                        "group": {
+                            "baseFilter": "creature"
+                        },
                         "player": {
                             "type": "BoundVariable",
                             "name": "t0"
@@ -4417,11 +4423,13 @@
                                     "type": "GatherCards",
                                     "source": {
                                         "type": "BattlefieldMatching",
-                                        "filter": {
-                                            "cardPredicates": [
-                                                "IsCreature",
-                                                "HasChosenColor"
-                                            ]
+                                        "group": {
+                                            "baseFilter": {
+                                                "cardPredicates": [
+                                                    "IsCreature",
+                                                    "HasChosenColor"
+                                                ]
+                                            }
                                         }
                                     },
                                     "storeAs": "gathered0"
@@ -8308,7 +8316,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "artifact|creature|land"
+                        "group": {
+                            "baseFilter": "artifact|creature|land"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },
@@ -10040,7 +10050,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature Reflection"
+                                "group": {
+                                    "baseFilter": "creature Reflection"
+                                }
                             },
                             "storeAs": "destroyAll_gathered"
                         },
@@ -11407,7 +11419,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature"
+                        "group": {
+                            "baseFilter": "creature"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },
@@ -13331,16 +13345,18 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature",
-                                        {
-                                            "type": "SharesColorWith",
-                                            "entity": "TriggeringEntity"
-                                        }
-                                    ]
-                                },
-                                "excludeTriggering": true
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature",
+                                            {
+                                                "type": "SharesColorWith",
+                                                "entity": "TriggeringEntity"
+                                            }
+                                        ]
+                                    },
+                                    "excludeTriggeringEntity": true
+                                }
                             },
                             "storeAs": "destroyAll_gathered"
                         },
@@ -17359,22 +17375,24 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": {
-                                        "cardPredicates": [
-                                            {
-                                                "type": "Or",
-                                                "predicates": [
-                                                    "IsArtifact",
-                                                    "IsCreature"
-                                                ]
-                                            },
-                                            {
-                                                "type": "CompareNumericProperty",
-                                                "property": "MANA_VALUE",
-                                                "operator": "EQ",
-                                                "amount": "XValue"
-                                            }
-                                        ]
+                                    "group": {
+                                        "baseFilter": {
+                                            "cardPredicates": [
+                                                {
+                                                    "type": "Or",
+                                                    "predicates": [
+                                                        "IsArtifact",
+                                                        "IsCreature"
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "CompareNumericProperty",
+                                                    "property": "MANA_VALUE",
+                                                    "operator": "EQ",
+                                                    "amount": "XValue"
+                                                }
+                                            ]
+                                        }
                                     }
                                 },
                                 "storeAs": "destroyAll_gathered"
@@ -17588,10 +17606,12 @@
                         "type": "GatherCards",
                         "source": {
                             "type": "BattlefieldMatching",
-                            "filter": {
-                                "cardPredicates": [
-                                    "HasChosenColor"
-                                ]
+                            "group": {
+                                "baseFilter": {
+                                    "cardPredicates": [
+                                        "HasChosenColor"
+                                    ]
+                                }
                             }
                         },
                         "storeAs": "gathered0"

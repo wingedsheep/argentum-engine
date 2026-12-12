@@ -1245,7 +1245,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature",
+                                "group": {
+                                    "baseFilter": "creature"
+                                },
                                 "player": "You"
                             },
                             "storeAs": "gathered0"
@@ -1403,7 +1405,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature green",
+                                "group": {
+                                    "baseFilter": "creature green"
+                                },
                                 "player": "You"
                             },
                             "storeAs": "gathered0"

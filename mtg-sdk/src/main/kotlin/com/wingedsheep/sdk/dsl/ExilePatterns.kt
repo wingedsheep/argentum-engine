@@ -43,10 +43,7 @@ object ExilePatterns {
         storeAs: String = "linked_exile"
     ): CompositeEffect = CompositeEffect(listOf(
         GatherCardsEffect(
-            source = CardSource.BattlefieldMatching(
-                filter = filter.baseFilter,
-                excludeSelf = true
-            ),
+            source = CardSource.BattlefieldMatching(filter.other()),
             storeAs = storeAs
         ),
         MoveCollectionEffect(

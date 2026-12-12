@@ -541,7 +541,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "land Island"
+                        "group": {
+                            "baseFilter": "land Island"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },
@@ -1534,7 +1536,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature|land"
+                        "group": {
+                            "baseFilter": "creature|land"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },
@@ -3501,7 +3505,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature green"
+                        "group": {
+                            "baseFilter": "creature green"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },
@@ -5779,7 +5785,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature white"
+                        "group": {
+                            "baseFilter": "creature white"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },

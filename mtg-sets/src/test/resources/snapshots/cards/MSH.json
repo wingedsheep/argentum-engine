@@ -17396,17 +17396,19 @@
                                                 "type": "GatherCards",
                                                 "source": {
                                                     "type": "BattlefieldMatching",
-                                                    "filter": {
-                                                        "cardPredicates": [
-                                                            "IsCreature",
-                                                            "ManaValueIsOdd"
-                                                        ],
-                                                        "statePredicates": [
-                                                            {
-                                                                "type": "StateNot",
-                                                                "predicate": "IsSource"
-                                                            }
-                                                        ]
+                                                    "group": {
+                                                        "baseFilter": {
+                                                            "cardPredicates": [
+                                                                "IsCreature",
+                                                                "ManaValueIsOdd"
+                                                            ],
+                                                            "statePredicates": [
+                                                                {
+                                                                    "type": "StateNot",
+                                                                    "predicate": "IsSource"
+                                                                }
+                                                            ]
+                                                        }
                                                     }
                                                 },
                                                 "storeAs": "destroyAll_gathered"
@@ -17432,17 +17434,19 @@
                                                 "type": "GatherCards",
                                                 "source": {
                                                     "type": "BattlefieldMatching",
-                                                    "filter": {
-                                                        "cardPredicates": [
-                                                            "IsCreature",
-                                                            "ManaValueIsEven"
-                                                        ],
-                                                        "statePredicates": [
-                                                            {
-                                                                "type": "StateNot",
-                                                                "predicate": "IsSource"
-                                                            }
-                                                        ]
+                                                    "group": {
+                                                        "baseFilter": {
+                                                            "cardPredicates": [
+                                                                "IsCreature",
+                                                                "ManaValueIsEven"
+                                                            ],
+                                                            "statePredicates": [
+                                                                {
+                                                                    "type": "StateNot",
+                                                                    "predicate": "IsSource"
+                                                                }
+                                                            ]
+                                                        }
                                                     }
                                                 },
                                                 "storeAs": "destroyAll_gathered"
@@ -21673,7 +21677,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature"
+                        "group": {
+                            "baseFilter": "creature"
+                        }
                     },
                     "storeAs": "gathered0"
                 },

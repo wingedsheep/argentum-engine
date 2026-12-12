@@ -4010,7 +4010,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "enchantment Aura"
+                        "group": {
+                            "baseFilter": "enchantment Aura"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },
@@ -4717,14 +4719,16 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": {
-                            "cardPredicates": [
-                                "IsEnchantment",
-                                {
-                                    "type": "NotSubtype",
-                                    "subtype": "Aura"
-                                }
-                            ]
+                        "group": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsEnchantment",
+                                    {
+                                        "type": "NotSubtype",
+                                        "subtype": "Aura"
+                                    }
+                                ]
+                            }
                         }
                     },
                     "storeAs": "destroyAll_gathered"

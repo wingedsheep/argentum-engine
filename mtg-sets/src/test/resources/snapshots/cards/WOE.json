@@ -5190,16 +5190,18 @@
                         "type": "GatherCards",
                         "source": {
                             "type": "BattlefieldMatching",
-                            "filter": {
-                                "cardPredicates": [
-                                    "IsCreature",
-                                    {
-                                        "type": "CompareNumericProperty",
-                                        "property": "POWER",
-                                        "operator": "GTE",
-                                        "amount": "XValue"
-                                    }
-                                ]
+                            "group": {
+                                "baseFilter": {
+                                    "cardPredicates": [
+                                        "IsCreature",
+                                        {
+                                            "type": "CompareNumericProperty",
+                                            "property": "POWER",
+                                            "operator": "GTE",
+                                            "amount": "XValue"
+                                        }
+                                    ]
+                                }
                             }
                         },
                         "storeAs": "destroyAll_gathered"
@@ -5619,7 +5621,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature"
+                        "group": {
+                            "baseFilter": "creature"
+                        }
                     },
                     "storeAs": "faerieSlumberPartyCreatures"
                 },
@@ -10431,9 +10435,11 @@
                                                 "type": "GatherCards",
                                                 "source": {
                                                     "type": "BattlefieldMatching",
-                                                    "filter": "creature",
-                                                    "player": "You",
-                                                    "excludeSelf": true
+                                                    "group": {
+                                                        "baseFilter": "creature",
+                                                        "excludeSelf": true
+                                                    },
+                                                    "player": "You"
                                                 },
                                                 "storeAs": "gathered0"
                                             },
@@ -17848,7 +17854,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature Reflection ctrl:you"
+                                "group": {
+                                    "baseFilter": "creature Reflection ctrl:you"
+                                }
                             },
                             "storeAs": "sacrificeAll_gathered"
                         },
@@ -18195,7 +18203,9 @@
                                         "type": "GatherCards",
                                         "source": {
                                             "type": "BattlefieldMatching",
-                                            "filter": "creature",
+                                            "group": {
+                                                "baseFilter": "creature"
+                                            },
                                             "player": "You"
                                         },
                                         "storeAs": "gathered0"

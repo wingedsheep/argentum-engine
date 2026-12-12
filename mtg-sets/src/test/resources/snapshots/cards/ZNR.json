@@ -353,14 +353,16 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature"
-                                    ],
-                                    "statePredicates": [
-                                        "IsEquipped"
-                                    ],
-                                    "controllerPredicate": "ControlledByYou"
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "statePredicates": [
+                                            "IsEquipped"
+                                        ],
+                                        "controllerPredicate": "ControlledByYou"
+                                    }
                                 }
                             },
                             "storeAs": "gathered0"
@@ -3070,7 +3072,9 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": "land",
+                                    "group": {
+                                        "baseFilter": "land"
+                                    },
                                     "player": "You"
                                 },
                                 "storeAs": "confoundingConundrumLands"
@@ -7178,7 +7182,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "land",
+                                "group": {
+                                    "baseFilter": "land"
+                                },
                                 "player": "You"
                             },
                             "storeAs": "gathered0"
@@ -10361,7 +10367,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "artifact Equipment",
+                                "group": {
+                                    "baseFilter": "artifact Equipment"
+                                },
                                 "player": "You"
                             },
                             "storeAs": "gathered1"
@@ -11532,7 +11540,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "nonland permanent"
+                        "group": {
+                            "baseFilter": "nonland permanent"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },
@@ -12152,7 +12162,9 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": "land",
+                                    "group": {
+                                        "baseFilter": "land"
+                                    },
                                     "player": "You"
                                 },
                                 "storeAs": "gathered0"
@@ -13024,7 +13036,9 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": "artifact Equipment",
+                                    "group": {
+                                        "baseFilter": "artifact Equipment"
+                                    },
                                     "player": "You",
                                     "includeAttachments": true
                                 },
@@ -14600,7 +14614,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature|planeswalker mv<=3"
+                        "group": {
+                            "baseFilter": "creature|planeswalker mv<=3"
+                        }
                     },
                     "storeAs": "gathered0"
                 },
@@ -17394,7 +17410,9 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": "land",
+                                    "group": {
+                                        "baseFilter": "land"
+                                    },
                                     "player": "You"
                                 },
                                 "storeAs": "gathered0"
@@ -19180,7 +19198,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "land",
+                                "group": {
+                                    "baseFilter": "land"
+                                },
                                 "player": "You"
                             },
                             "storeAs": "gathered0"

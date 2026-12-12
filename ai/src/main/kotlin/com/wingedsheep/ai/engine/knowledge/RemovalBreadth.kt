@@ -120,7 +120,7 @@ object RemovalBreadth {
         is ForEachEffect -> (leaf.space as? IterationSpace.Group)?.filter
             ?.takeIf { it.scope is Scope.Battlefield }?.baseFilter
         is GatherCardsEffect -> (leaf.source as? CardSource.BattlefieldMatching)
-            ?.takeIf { it.player != Player.You }?.filter
+            ?.takeIf { it.player != Player.You && it.group.scope == Scope.Battlefield }?.filter
         else -> null
     }
 

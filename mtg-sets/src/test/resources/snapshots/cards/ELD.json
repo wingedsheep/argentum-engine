@@ -13671,14 +13671,16 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature",
-                                        {
-                                            "type": "NotSubtype",
-                                            "subtype": "Giant"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature",
+                                            {
+                                                "type": "NotSubtype",
+                                                "subtype": "Giant"
+                                            }
+                                        ]
+                                    }
                                 }
                             },
                             "storeAs": "destroyAll_gathered"
@@ -13900,17 +13902,19 @@
                                     "type": "GatherCards",
                                     "source": {
                                         "type": "BattlefieldMatching",
-                                        "filter": {
-                                            "cardPredicates": [
-                                                "IsCreature",
-                                                {
-                                                    "type": "NotSubtype",
-                                                    "subtype": "Human"
-                                                }
-                                            ],
-                                            "statePredicates": [
-                                                "IsUntapped"
-                                            ]
+                                        "group": {
+                                            "baseFilter": {
+                                                "cardPredicates": [
+                                                    "IsCreature",
+                                                    {
+                                                        "type": "NotSubtype",
+                                                        "subtype": "Human"
+                                                    }
+                                                ],
+                                                "statePredicates": [
+                                                    "IsUntapped"
+                                                ]
+                                            }
                                         },
                                         "player": "You"
                                     },
@@ -19686,9 +19690,11 @@
                                         "type": "GatherCards",
                                         "source": {
                                             "type": "BattlefieldMatching",
-                                            "filter": "creature",
-                                            "player": "You",
-                                            "excludeSelf": true
+                                            "group": {
+                                                "baseFilter": "creature",
+                                                "excludeSelf": true
+                                            },
+                                            "player": "You"
                                         },
                                         "storeAs": "gathered0"
                                     },

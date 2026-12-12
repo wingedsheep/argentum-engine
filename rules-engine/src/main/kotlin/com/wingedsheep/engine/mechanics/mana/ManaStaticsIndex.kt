@@ -198,11 +198,7 @@ class ManaStaticsIndex private constructor(
                         if (ability !is GrantActivatedAbility) continue
                         if (ability.recipientZone != com.wingedsheep.sdk.core.Zone.BATTLEFIELD) continue
                         if (projected.hasLostAllAbilities(permanentId)) continue
-                        when (ability.filter.scope) {
-                            Scope.Battlefield, Scope.Self -> {}
-                            Scope.AttachedTo -> if (attachedTo == null) continue
-                            else -> continue
-                        }
+                        if (ability.filter.scope == Scope.AttachedTo && attachedTo == null) continue
                         if (!ability.ability.isManaAbility) continue
                         val granterController = projected.getController(permanentId) ?: continue
                         (grantors ?: mutableListOf<ManaAbilityGrantor>().also { grantors = it })

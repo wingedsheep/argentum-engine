@@ -8683,27 +8683,29 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "anyOf": [
-                                        {
-                                            "cardPredicates": [
-                                                "IsCreature"
-                                            ],
-                                            "statePredicates": [
-                                                "IsAttachedToBySource"
-                                            ]
-                                        },
-                                        {
-                                            "cardPredicates": [
-                                                "IsCreature",
-                                                {
-                                                    "type": "NameEquals",
-                                                    "name": "Vecna"
-                                                }
-                                            ],
-                                            "controllerPredicate": "ControlledByYou"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "anyOf": [
+                                            {
+                                                "cardPredicates": [
+                                                    "IsCreature"
+                                                ],
+                                                "statePredicates": [
+                                                    "IsAttachedToBySource"
+                                                ]
+                                            },
+                                            {
+                                                "cardPredicates": [
+                                                    "IsCreature",
+                                                    {
+                                                        "type": "NameEquals",
+                                                        "name": "Vecna"
+                                                    }
+                                                ],
+                                                "controllerPredicate": "ControlledByYou"
+                                            }
+                                        ]
+                                    }
                                 }
                             },
                             "storeAs": "gathered0"
@@ -16249,25 +16251,27 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        {
-                                            "type": "Or",
-                                            "predicates": [
-                                                "IsCreature",
-                                                "IsPlaneswalker"
-                                            ]
-                                        },
-                                        {
-                                            "type": "ManaValueAtMostDynamic",
-                                            "amount": {
-                                                "type": "VariableReference",
-                                                "variableName": "voids"
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            {
+                                                "type": "Or",
+                                                "predicates": [
+                                                    "IsCreature",
+                                                    "IsPlaneswalker"
+                                                ]
+                                            },
+                                            {
+                                                "type": "ManaValueAtMostDynamic",
+                                                "amount": {
+                                                    "type": "VariableReference",
+                                                    "variableName": "voids"
+                                                }
                                             }
-                                        }
-                                    ]
-                                },
-                                "excludeSelf": true
+                                        ]
+                                    },
+                                    "excludeSelf": true
+                                }
                             },
                             "storeAs": "gathered2"
                         },

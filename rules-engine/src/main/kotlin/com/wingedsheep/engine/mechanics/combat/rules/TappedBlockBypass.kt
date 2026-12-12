@@ -1,18 +1,14 @@
 package com.wingedsheep.engine.mechanics.combat.rules
 
-import com.wingedsheep.engine.state.components.battlefield.chosenCreatureOf
-import com.wingedsheep.engine.handlers.PredicateContext
+import com.wingedsheep.engine.mechanics.matchesStaticGroup
 import com.wingedsheep.engine.handlers.PredicateEvaluator
-import com.wingedsheep.engine.mechanics.SoulbondPairing
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.CanBlockAsThoughUntapped
-import com.wingedsheep.sdk.scripting.filters.unified.Scope
 
 /**
  * Single source of truth for "is this creature's tapped status stopping it from blocking?".
@@ -60,19 +56,10 @@ object TappedBlockBypass {
             val grants = abilities.filterIsInstance<CanBlockAsThoughUntapped>()
             if (grants.isEmpty()) continue
             val permController = projected.getController(permanentId) ?: continue
-            val predicateContext = PredicateContext(controllerId = permController, sourceId = permanentId)
             for (grant in grants) {
-                val covers = when (val scope = grant.filter.scope) {
-                    is Scope.Self -> permanentId == entityId
-                    is Scope.Specific -> scope.entityId == entityId
-                    is Scope.AttachedTo -> permanent.get<AttachedToComponent>()?.targetId == entityId
-                    is Scope.SoulbondPair -> SoulbondPairing.isInPairOf(state, permanentId, entityId)
-                    is Scope.ChosenCreature -> state.chosenCreatureOf(permanentId) == entityId
-                    is Scope.Battlefield ->
-                        !(grant.filter.excludeSelf && permanentId == entityId) &&
-                            predicateEvaluator.matches(state, projected, entityId, grant.filter.baseFilter, predicateContext)
-                }
-                if (covers) return true
+                if (predicateEvaluator.matchesStaticGroup(
+                        state, projected, permanentId, entityId, grant.filter, permController
+                    )) return true
             }
         }
         return false

@@ -9642,20 +9642,22 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsNonland",
-                                        "IsPermanent"
-                                    ],
-                                    "statePredicates": [
-                                        {
-                                            "type": "StateNot",
-                                            "predicate": {
-                                                "type": "HasCounter",
-                                                "counterType": "FATE"
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsNonland",
+                                            "IsPermanent"
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "StateNot",
+                                                "predicate": {
+                                                    "type": "HasCounter",
+                                                    "counterType": "FATE"
+                                                }
                                             }
-                                        }
-                                    ]
+                                        ]
+                                    }
                                 }
                             },
                             "storeAs": "destroyAll_gathered"
@@ -11080,15 +11082,17 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature",
-                                        "IsNonartifact",
-                                        {
-                                            "type": "NotColor",
-                                            "color": "BLACK"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature",
+                                            "IsNonartifact",
+                                            {
+                                                "type": "NotColor",
+                                                "color": "BLACK"
+                                            }
+                                        ]
+                                    }
                                 }
                             },
                             "storeAs": "destroyAll_gathered"
@@ -12695,7 +12699,9 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": "creature pow<=2"
+                                    "group": {
+                                        "baseFilter": "creature pow<=2"
+                                    }
                                 },
                                 "storeAs": "destroyAll_gathered"
                             },
@@ -12720,7 +12726,9 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": "creature pow>=3"
+                                    "group": {
+                                        "baseFilter": "creature pow>=3"
+                                    }
                                 },
                                 "storeAs": "destroyAll_gathered"
                             },
@@ -14749,7 +14757,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "enchantment"
+                        "group": {
+                            "baseFilter": "enchantment"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },
@@ -16918,16 +16928,18 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsPermanent"
-                                    ],
-                                    "statePredicates": [
-                                        {
-                                            "type": "StateNot",
-                                            "predicate": "IsSource"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsPermanent"
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "StateNot",
+                                                "predicate": "IsSource"
+                                            }
+                                        ]
+                                    }
                                 }
                             },
                             "storeAs": "destroyAll_gathered"

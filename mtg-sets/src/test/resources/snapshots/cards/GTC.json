@@ -162,7 +162,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature attacking"
+                        "group": {
+                            "baseFilter": "creature attacking"
+                        }
                     },
                     "storeAs": "returnAllToHand_gathered"
                 },
@@ -5585,8 +5587,10 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "permanent",
-                                "excludeSelf": true
+                                "group": {
+                                    "baseFilter": "permanent",
+                                    "excludeSelf": true
+                                }
                             },
                             "storeAs": "gathered0"
                         },
@@ -7420,7 +7424,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature",
+                                "group": {
+                                    "baseFilter": "creature"
+                                },
                                 "player": "You"
                             },
                             "storeAs": "gathered0"

@@ -3356,11 +3356,13 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": {
-                                        "cardPredicates": [
-                                            "IsCreature",
-                                            "ManaValueIsOdd"
-                                        ]
+                                    "group": {
+                                        "baseFilter": {
+                                            "cardPredicates": [
+                                                "IsCreature",
+                                                "ManaValueIsOdd"
+                                            ]
+                                        }
                                     }
                                 },
                                 "storeAs": "gathered0"
@@ -3385,11 +3387,13 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": {
-                                        "cardPredicates": [
-                                            "IsCreature",
-                                            "ManaValueIsEven"
-                                        ]
+                                    "group": {
+                                        "baseFilter": {
+                                            "cardPredicates": [
+                                                "IsCreature",
+                                                "ManaValueIsEven"
+                                            ]
+                                        }
                                     }
                                 },
                                 "storeAs": "gathered0"
@@ -7266,16 +7270,18 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature"
-                                    ],
-                                    "statePredicates": [
-                                        {
-                                            "type": "IsBlockingEntity",
-                                            "reference": "TriggeringEntity"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "IsBlockingEntity",
+                                                "reference": "TriggeringEntity"
+                                            }
+                                        ]
+                                    }
                                 }
                             },
                             "storeAs": "gathered0"
@@ -11659,7 +11665,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "nonland permanent ctrl:opponent"
+                        "group": {
+                            "baseFilter": "nonland permanent ctrl:opponent"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },
@@ -15416,20 +15424,22 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsNonland",
-                                        "IsPermanent"
-                                    ],
-                                    "controllerPredicate": {
-                                        "type": "ControllerAnd",
-                                        "predicates": [
-                                            "OwnedByYou",
-                                            "ControlledByYou"
-                                        ]
-                                    }
-                                },
-                                "excludeSelf": true
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsNonland",
+                                            "IsPermanent"
+                                        ],
+                                        "controllerPredicate": {
+                                            "type": "ControllerAnd",
+                                            "predicates": [
+                                                "OwnedByYou",
+                                                "ControlledByYou"
+                                            ]
+                                        }
+                                    },
+                                    "excludeSelf": true
+                                }
                             },
                             "storeAs": "gathered0"
                         },

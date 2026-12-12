@@ -220,57 +220,8 @@ class GatherCardsExecutor(
                 }
             }
 
-            is CardSource.BattlefieldMatching -> {
-                val resolvedPlayerId = if (source.player != Player.Each) {
-                    resolvePlayer(source.player, context, state)
-                        ?: return EffectResult.error(state, "Could not resolve player for GatherCards BattlefieldMatching")
-                } else null
-                val baseFilter = if (resolvedPlayerId != null) source.filter.youControl() else source.filter
-                val excludeSelfId = if (source.excludeSelf) context.sourceId else null
-                val predicateContext = PredicateContext.fromEffectContext(context).let {
-                    if (resolvedPlayerId != null) it.copy(controllerId = resolvedPlayerId) else it
-                }
-                val matched = BattlefieldFilterUtils.findMatchingOnBattlefield(
-                    state, baseFilter, predicateContext, excludeSelfId,
-                    predicateEvaluator = predicateEvaluator
-                )
-                val afterTriggering = if (source.excludeTriggering) {
-                    matched.filter { it != context.triggeringEntityId }
-                } else {
-                    matched
-                }
-                // Exclude the spell/ability's chosen targets ("airbend all *other* creatures",
-                // where "other" is relative to the chosen target — Avatar's Wrath).
-                val afterExclusion = if (source.excludeChosenTargets) {
-                    val chosenIds = context.targets.mapNotNull { chosen ->
-                        when (chosen) {
-                            is com.wingedsheep.engine.state.components.stack.ChosenTarget.Permanent -> chosen.entityId
-                            is com.wingedsheep.engine.state.components.stack.ChosenTarget.Card -> chosen.cardId
-                            is com.wingedsheep.engine.state.components.stack.ChosenTarget.Spell -> chosen.spellEntityId
-                            is com.wingedsheep.engine.state.components.stack.ChosenTarget.Player -> null
-                        }
-                    }.toSet()
-                    afterTriggering.filter { it !in chosenIds }
-                } else {
-                    afterTriggering
-                }
-                if (source.includeAttachments) {
-                    val withAttachments = afterExclusion.toMutableList()
-                    for (entityId in afterExclusion) {
-                        val attachments = state.getEntity(entityId)?.get<AttachmentsComponent>()
-                        if (attachments != null) {
-                            for (attachedId in attachments.attachedIds) {
-                                if (attachedId !in withAttachments) {
-                                    withAttachments.add(attachedId)
-                                }
-                            }
-                        }
-                    }
-                    withAttachments
-                } else {
-                    afterExclusion
-                }
-            }
+            is CardSource.BattlefieldMatching ->
+                BattlefieldFilterUtils.gatherBattlefield(state, source, context, predicateEvaluator)
 
             is CardSource.AttachedTo -> {
                 // Permanents attached to the resolved host — a permanent or a player — that match the

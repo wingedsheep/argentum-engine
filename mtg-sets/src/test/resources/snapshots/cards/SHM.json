@@ -4463,7 +4463,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "artifact|enchantment"
+                                "group": {
+                                    "baseFilter": "artifact|enchantment"
+                                }
                             },
                             "storeAs": "destroyAll_gathered"
                         },
@@ -7951,14 +7953,16 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": {
-                            "cardPredicates": [
-                                "IsCreature",
-                                {
-                                    "type": "NotColor",
-                                    "color": "WHITE"
-                                }
-                            ]
+                        "group": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature",
+                                    {
+                                        "type": "NotColor",
+                                        "color": "WHITE"
+                                    }
+                                ]
+                            }
                         }
                     },
                     "storeAs": "destroyAll_gathered"
@@ -10215,10 +10219,12 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": {
-                                        "statePredicates": [
-                                            "IsTriggeringEntity"
-                                        ]
+                                    "group": {
+                                        "baseFilter": {
+                                            "statePredicates": [
+                                                "IsTriggeringEntity"
+                                            ]
+                                        }
                                     }
                                 },
                                 "storeAs": "gathered0"
@@ -16002,7 +16008,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "permanent"
+                        "group": {
+                            "baseFilter": "permanent"
+                        }
                     },
                     "storeAs": "returnAllToHand_gathered"
                 },

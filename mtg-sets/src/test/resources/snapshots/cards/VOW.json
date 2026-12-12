@@ -4604,7 +4604,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "nonland permanent"
+                        "group": {
+                            "baseFilter": "nonland permanent"
+                        }
                     },
                     "storeAs": "gathered0"
                 },
@@ -6602,14 +6604,16 @@
                                     "type": "GatherCards",
                                     "source": {
                                         "type": "BattlefieldMatching",
-                                        "filter": {
-                                            "cardPredicates": [
-                                                "IsCreature",
-                                                {
-                                                    "type": "NotSubtype",
-                                                    "subtype": "Demon"
-                                                }
-                                            ]
+                                        "group": {
+                                            "baseFilter": {
+                                                "cardPredicates": [
+                                                    "IsCreature",
+                                                    {
+                                                        "type": "NotSubtype",
+                                                        "subtype": "Demon"
+                                                    }
+                                                ]
+                                            }
                                         },
                                         "player": "You"
                                     },
@@ -15401,7 +15405,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature mv<=2"
+                        "group": {
+                            "baseFilter": "creature mv<=2"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },
@@ -15423,7 +15429,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature"
+                        "group": {
+                            "baseFilter": "creature"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },
@@ -18491,7 +18499,9 @@
                                     "type": "GatherCards",
                                     "source": {
                                         "type": "BattlefieldMatching",
-                                        "filter": "land Forest",
+                                        "group": {
+                                            "baseFilter": "land Forest"
+                                        },
                                         "player": "You"
                                     },
                                     "storeAs": "gathered0"

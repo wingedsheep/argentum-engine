@@ -925,7 +925,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "permanent",
+                                "group": {
+                                    "baseFilter": "permanent"
+                                },
                                 "player": "You"
                             },
                             "storeAs": "gathered0"
@@ -5085,7 +5087,9 @@
                         "type": "GatherCards",
                         "source": {
                             "type": "BattlefieldMatching",
-                            "filter": "creature own:you"
+                            "group": {
+                                "baseFilter": "creature own:you"
+                            }
                         },
                         "storeAs": "gathered0"
                     },
@@ -5855,14 +5859,16 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": {
-                            "cardPredicates": [
-                                "IsCreature",
-                                {
-                                    "type": "NotColor",
-                                    "color": "BLUE"
-                                }
-                            ]
+                        "group": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature",
+                                    {
+                                        "type": "NotColor",
+                                        "color": "BLUE"
+                                    }
+                                ]
+                            }
                         }
                     },
                     "storeAs": "returnAllToHand_gathered"
@@ -7436,7 +7442,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "land",
+                                "group": {
+                                    "baseFilter": "land"
+                                },
                                 "player": "You"
                             },
                             "storeAs": "gathered0"

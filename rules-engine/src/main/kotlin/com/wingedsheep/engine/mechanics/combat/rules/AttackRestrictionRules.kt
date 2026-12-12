@@ -1,6 +1,6 @@
 package com.wingedsheep.engine.mechanics.combat.rules
 
-import com.wingedsheep.engine.state.components.battlefield.chosenCreatureOf
+import com.wingedsheep.engine.mechanics.combat.matchesCombatGroup
 import com.wingedsheep.engine.handlers.CapturedObjectBinding
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.ObjectReferenceEnvironment
@@ -27,9 +27,6 @@ import com.wingedsheep.sdk.scripting.CompositeStaticAbility
 import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
 import com.wingedsheep.engine.state.components.identity.TextChanges
-import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
-import com.wingedsheep.engine.mechanics.SoulbondPairing
-import com.wingedsheep.sdk.scripting.filters.unified.Scope
 
 // =========================================================================
 // Per-creature attack restrictions (AttackRestrictionRule)
@@ -463,17 +460,7 @@ private fun coversAttacker(
     filter: com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 ): Boolean {
     val attacker = ctx.attackerId
-    val inScope = when (val scope = filter.scope) {
-        Scope.Self -> holder == attacker
-        Scope.Battlefield -> true
-        Scope.AttachedTo -> ctx.state.getEntity(holder)?.get<AttachedToComponent>()?.targetId == attacker
-        Scope.SoulbondPair -> SoulbondPairing.isInPairOf(ctx.state, holder, attacker)
-        Scope.ChosenCreature -> ctx.state.chosenCreatureOf(holder) == attacker
-        is Scope.Specific -> scope.entityId == attacker
-    }
-    return inScope && !(filter.excludeSelf && holder == attacker) &&
-        predicateEvaluator.matches(ctx.state, ctx.projected, attacker, filter.baseFilter,
-            PredicateContext(sourceId = holder, controllerId = you))
+    return predicateEvaluator.matchesCombatGroup(ctx.state, ctx.projected, holder, attacker, filter, you)
 }
 
 private fun findDefendingPlayer(ctx: AttackCheckContext, defenderId: EntityId): EntityId {

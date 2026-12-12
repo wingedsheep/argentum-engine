@@ -3,11 +3,17 @@ package com.wingedsheep.engine.handlers.effects
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils.toEntityId
+import com.wingedsheep.engine.mechanics.includes
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.engine.state.components.stack.ChosenTarget
+import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
+import com.wingedsheep.sdk.scripting.filters.unified.Scope
+import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Utility functions for finding entities on the battlefield matching filters.
@@ -52,47 +58,56 @@ object BattlefieldFilterUtils {
         return findMatchingOnBattlefield(state, filter, PredicateContext.fromEffectContext(context), excludeSelfId, predicateEvaluator = predicateEvaluator)
     }
 
-    /**
-     * Resolve a group filter to the battlefield entities it matches, honoring a
-     * chosen-subtype key and the filter's excludeSelf / excludeTarget / excludeTriggeringEntity flags.
-     * Shared by `ForEach` group loops and effects whose source is an `EffectTarget.GroupRef`.
-     */
+    /** Both the real pipeline and its destruction preview must gather the same objects. */
+    internal fun gatherBattlefield(
+        state: GameState,
+        source: CardSource.BattlefieldMatching,
+        context: EffectContext,
+        predicateEvaluator: PredicateEvaluator
+    ): List<EntityId> {
+        val controllers = if (source.player == Player.Each) null else
+            TargetResolutionUtils.resolvePlayerTargets(EffectTarget.PlayerRef(source.player), state, context)
+        if (controllers != null && controllers.isEmpty()) return emptyList()
+        val group = if (source.excludeChosenTargets) {
+            source.group.copy(excludedEntities = source.group.excludedEntities + context.targets.map { it.toEntityId() })
+        } else source.group
+        return resolveGroup(state, group, context, predicateEvaluator, controllers, source.includeAttachments)
+    }
+
+    /** Snapshot a group in battlefield order. Relative references use the same object bindings as single effects. */
     fun resolveGroup(
         state: GameState,
         filter: GroupFilter,
         context: EffectContext,
-        predicateEvaluator: PredicateEvaluator
+        predicateEvaluator: PredicateEvaluator,
+        controllers: List<EntityId>? = null,
+        includeAttachments: Boolean = false
     ): List<EntityId> {
-        // If the filter references a chosen subtype, resolve it from context
-        val chosenSubtype = filter.chosenSubtypeKey?.let { key ->
-            context.pipeline.chosenValues[key]
-        }
-        // If a chosen subtype key is specified but no value was chosen, return empty
-        if (filter.chosenSubtypeKey != null && chosenSubtype == null) {
-            return emptyList()
-        }
-
-        val excludeSelfId = if (filter.excludeSelf) context.sourceId else null
-        // excludeTarget removes the spell/ability's first chosen target — used for "each other X
-        // with the same controller" relative to a targeted permanent (Fear, Fire, Foes!).
-        val excludeTargetId = if (filter.excludeTarget) {
-            when (val first = context.targets.firstOrNull()) {
-                is ChosenTarget.Permanent -> first.entityId
-                is ChosenTarget.Card -> first.cardId
-                else -> null
-            }
+        val subtype = filter.chosenSubtypeKey?.let { context.pipeline.chosenValues[it] ?: return emptyList() }
+        val excludedIds = ResolutionFilterBaker.bakeExclusions(filter, context, state).excludedEntities
+        val source = if (filter.excludeSelf || filter.scope != Scope.Battlefield) {
+            context.resolveTarget(EffectTarget.Self, state)
         } else null
-        val matched = findMatchingOnBattlefield(state, filter.baseFilter, context, excludeSelfId, predicateEvaluator = predicateEvaluator)
-            .filter { excludeTargetId == null || it != excludeTargetId }
-            .filter { !filter.excludeTriggeringEntity || it != context.triggeringEntityId }
-            .filter { it !in filter.excludedEntities }
-
-        // Additionally filter by chosen subtype if specified
-        return if (chosenSubtype != null) {
-            val projected = state.projectedState
-            matched.filter { projected.hasSubtype(it, chosenSubtype) }
-        } else {
-            matched
+        fun excluded(id: EntityId) = id in excludedIds || (filter.excludeSelf && id == source)
+        val scope = when (filter.scope) {
+            Scope.AttachedTo -> Scope.Specific(context.resolveTarget(EffectTarget.EnchantedPermanent, state) ?: return emptyList())
+            Scope.ChosenCreature -> Scope.Specific(context.resolveTarget(EffectTarget.ChosenCreature, state) ?: return emptyList())
+            else -> filter.scope
         }
+        val projected = state.projectedState
+        val predicates = PredicateContext.fromEffectContext(context)
+        val matched = state.getBattlefield().filter { id ->
+            if (excluded(id) || (subtype != null && !projected.hasSubtype(id, subtype))) return@filter false
+            if (controllers != null && projected.getController(id) !in controllers) return@filter false
+            if (scope != Scope.Battlefield) return@filter scope.includes(state, source, id)
+            predicateEvaluator.matches(state, projected, id, filter.baseFilter, predicates)
+        }
+        if (!includeAttachments) return matched
+
+        val result = matched.toMutableSet()
+        for (id in matched) {
+            state.getEntity(id)?.get<AttachmentsComponent>()?.attachedIds?.filterNotTo(result, ::excluded)
+        }
+        return result.toList()
     }
 }

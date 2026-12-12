@@ -110,50 +110,31 @@ class BattlefieldStaticsIndex private constructor(
                 }
 
                 // Face-down permanents have no abilities (CR 708.2).
-                if (container.has<FaceDownComponent>()) continue
+                if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(permanentId)) continue
                 val card = container.get<CardComponent>() ?: continue
                 val sourceControllerId = projected.getController(permanentId) ?: continue
                 val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
                 val classLevel = container.get<ClassLevelComponent>()?.currentLevel
-                for (ability in cardDef.script.effectiveStaticAbilities(classLevel)) {
-                    when {
-                        // Battlefield scope is the lord/sliver grant. SoulbondPair is the same
-                        // shape read through a different membership test — "each of those creatures
-                        // has '<triggered ability>'" (Tandem Lookout) — and it has to be collected
-                        // here too, or the layer system projects the pair while the trigger never
-                        // fires. `getStaticGrantedFromProviders` branches on the scope to decide
-                        // which test to apply.
-                        ability is GrantTriggeredAbility &&
-                            (ability.filter.scope is Scope.Battlefield || ability.filter.scope is Scope.SoulbondPair) ->
-                            (triggerGrants
-                                ?: mutableListOf<TriggerIndex.GrantProviderEntry>().also { triggerGrants = it })
-                                .add(TriggerIndex.GrantProviderEntry(ability, sourceControllerId, permanentId))
-
-                        ability is GrantWard && ability.filter.scope is Scope.Battlefield ->
+                for (printed in cardDef.script.effectiveStaticAbilities(classLevel)) {
+                    val grant = if (printed is ConditionalStaticAbility) printed.ability else printed
+                    // Self and attachment grants have dedicated readers in TriggerAbilityResolver.
+                    val scope = when (grant) {
+                        is GrantTriggeredAbility -> grant.filter.scope
+                        is GrantWard -> grant.filter.scope
+                        else -> continue
+                    }
+                    if (!scope.usesProviderIndex()) continue
+                    if (printed is ConditionalStaticAbility && !conditionEvaluator.evaluate(
+                            state, printed.condition, EffectContext(sourceId = permanentId, controllerId = sourceControllerId)
+                        )) continue
+                    when (grant) {
+                        is GrantTriggeredAbility ->
+                            (triggerGrants ?: mutableListOf<TriggerIndex.GrantProviderEntry>().also { triggerGrants = it })
+                                .add(TriggerIndex.GrantProviderEntry(grant, sourceControllerId, permanentId))
+                        is GrantWard ->
                             (wardGrants ?: mutableListOf<WardGrantProvider>().also { wardGrants = it })
-                                .add(WardGrantProvider(permanentId, ability, sourceControllerId))
-
-                        // "As long as <condition>, <group> have ward <cost>" (Thorin Oakenshield's
-                        // enduring-story ward). The layer system already projects the WARD keyword
-                        // through the ConditionalStaticAbility wrapper, but the *trigger* is built
-                        // here from the raw static list — so without this branch the badge appears
-                        // and nothing ever triggers, which is the worse of the two failure modes.
-                        // Mirrors the AttachedTo-scope unwrap in
-                        // `TriggerAbilityResolver.getAttachedWardTriggeredAbilities`, gate and all.
-                        ability is ConditionalStaticAbility -> {
-                            val grant = ability.ability
-                            if (grant is GrantWard && grant.filter.scope is Scope.Battlefield) {
-                                val context = EffectContext(
-                                    sourceId = permanentId,
-                                    controllerId = sourceControllerId,
-                                )
-                                if (conditionEvaluator.evaluate(state, ability.condition, context)) {
-                                    (wardGrants
-                                        ?: mutableListOf<WardGrantProvider>().also { wardGrants = it })
-                                        .add(WardGrantProvider(permanentId, grant, sourceControllerId))
-                                }
-                            }
-                        }
+                                .add(WardGrantProvider(permanentId, grant, sourceControllerId))
+                        else -> Unit
                     }
                 }
             }
@@ -165,7 +146,7 @@ class BattlefieldStaticsIndex private constructor(
                 val statics = container.get<EmblemStaticAbilityComponent>() ?: continue
                 val emblemControllerId = container.get<ControllerComponent>()?.playerId ?: continue
                 for (ability in statics.abilities) {
-                    if (ability is GrantWard && ability.filter.scope is Scope.Battlefield) {
+                    if (ability is GrantWard && ability.filter.scope.usesProviderIndex()) {
                         (wardGrants ?: mutableListOf<WardGrantProvider>().also { wardGrants = it })
                             .add(WardGrantProvider(emblemId, ability, emblemControllerId))
                     }
@@ -178,7 +159,7 @@ class BattlefieldStaticsIndex private constructor(
             // Scope.Self branch for the "this permanent gains ward" half).
             for (grant in state.grantedStaticAbilities) {
                 val ward = grant.ability as? GrantWard ?: continue
-                if (ward.filter.scope !is Scope.Battlefield || grant.layerTimestamp == null) continue
+                if (!ward.filter.scope.usesProviderIndex() || grant.layerTimestamp == null) continue
                 if (!state.getBattlefield().contains(grant.entityId)) continue
                 // Face-down permanents have no abilities (CR 708.2), granted ones included.
                 if (state.getEntity(grant.entityId)?.has<FaceDownComponent>() != false) continue
@@ -201,3 +182,5 @@ class BattlefieldStaticsIndex private constructor(
         }
     }
 }
+
+private fun Scope.usesProviderIndex(): Boolean = this != Scope.Self && this != Scope.AttachedTo

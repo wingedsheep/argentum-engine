@@ -1,14 +1,13 @@
 package com.wingedsheep.engine.mechanics.combat.rules
 
+import com.wingedsheep.engine.mechanics.combat.matchesCombatGroup
 import com.wingedsheep.engine.mechanics.targeting.TypeQualityProtection
-import com.wingedsheep.engine.state.components.battlefield.chosenCreatureOf
 import com.wingedsheep.engine.mechanics.targeting.OpponentCardTypeProtection
 import com.wingedsheep.engine.mechanics.targeting.SourceKindProtection
 import com.wingedsheep.engine.mechanics.targeting.ColorProtection
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
-import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.sdk.core.Color
@@ -291,25 +290,12 @@ internal inline fun <reified T : com.wingedsheep.sdk.scripting.StaticAbility> ho
 ): List<Pair<EntityId, T>> {
     val result = mutableListOf<Pair<EntityId, T>>()
     for (hostId in ctx.state.getBattlefield()) {
-        val container = ctx.state.getEntity(hostId) ?: continue
         for (ability in ctx.printedStatics(hostId).filterIsInstance<T>()) {
             val filter = filterOf(ability)
-            val scopeMatches = when (val scope = filter.scope) {
-                is Scope.AttachedTo -> container.get<AttachedToComponent>()?.targetId == ctx.attackerId
-                is Scope.Specific -> scope.entityId == ctx.attackerId
-                is Scope.Battlefield -> true
-                is Scope.SoulbondPair ->
-                    com.wingedsheep.engine.mechanics.SoulbondPairing.isInPairOf(ctx.state, hostId, ctx.attackerId)
-                is Scope.ChosenCreature -> ctx.state.chosenCreatureOf(hostId) == ctx.attackerId
-                is Scope.Self -> false // covered by each rule's read of the attacker's own statics
-            }
-            if (!scopeMatches) continue
-            // "Other creatures …": the host never grants the clause to itself.
-            if (hostId == ctx.attackerId && filter.excludeSelf) continue
+            if (filter.scope == Scope.Self) continue
             val hostController = ctx.projected.getController(hostId) ?: continue
-            val baseMatches = predicateEvaluator.matches(
-                ctx.state, ctx.projected, ctx.attackerId, filter.baseFilter,
-                PredicateContext(sourceId = hostId, controllerId = hostController)
+            val baseMatches = predicateEvaluator.matchesCombatGroup(
+                ctx.state, ctx.projected, hostId, ctx.attackerId, filter, hostController
             )
             if (baseMatches) result.add(hostId to ability)
         }

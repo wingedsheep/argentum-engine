@@ -3932,7 +3932,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature"
+                        "group": {
+                            "baseFilter": "creature"
+                        }
                     },
                     "storeAs": "gathered0"
                 },
@@ -4881,20 +4883,22 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": {
-                            "cardPredicates": [
-                                "IsCreature",
-                                {
-                                    "type": "CompareNumericProperty",
-                                    "property": "TOUGHNESS",
-                                    "operator": "LTE",
-                                    "amount": {
-                                        "type": "AggregateBattlefield",
-                                        "player": "You",
-                                        "filter": "land Island"
+                        "group": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature",
+                                    {
+                                        "type": "CompareNumericProperty",
+                                        "property": "TOUGHNESS",
+                                        "operator": "LTE",
+                                        "amount": {
+                                            "type": "AggregateBattlefield",
+                                            "player": "You",
+                                            "filter": "land Island"
+                                        }
                                     }
-                                }
-                            ]
+                                ]
+                            }
                         }
                     },
                     "storeAs": "returnAllToHand_gathered"
@@ -16863,14 +16867,16 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": {
-                                        "cardPredicates": [
-                                            "IsCreature",
-                                            {
-                                                "type": "NotSubtype",
-                                                "subtype": "Horror"
-                                            }
-                                        ]
+                                    "group": {
+                                        "baseFilter": {
+                                            "cardPredicates": [
+                                                "IsCreature",
+                                                {
+                                                    "type": "NotSubtype",
+                                                    "subtype": "Horror"
+                                                }
+                                            ]
+                                        }
                                     }
                                 },
                                 "storeAs": "returnAllToHand_gathered"

@@ -684,18 +684,20 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsPermanent",
-                                        "IsNontoken",
-                                        {
-                                            "type": "OriginallyPrintedInSet",
-                                            "setCode": "ARN"
-                                        }
-                                    ]
-                                },
-                                "excludeSelf": true,
-                                "excludeTriggering": true
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsPermanent",
+                                            "IsNontoken",
+                                            {
+                                                "type": "OriginallyPrintedInSet",
+                                                "setCode": "ARN"
+                                            }
+                                        ]
+                                    },
+                                    "excludeSelf": true,
+                                    "excludeTriggeringEntity": true
+                                }
                             },
                             "storeAs": "sacrificeAll_gathered"
                         },
@@ -1277,13 +1279,15 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature"
-                                    ],
-                                    "statePredicates": [
-                                        "HasLeastPowerAmongAllCreatures"
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "statePredicates": [
+                                            "HasLeastPowerAmongAllCreatures"
+                                        ]
+                                    }
                                 }
                             },
                             "storeAs": "leastPower_gathered"

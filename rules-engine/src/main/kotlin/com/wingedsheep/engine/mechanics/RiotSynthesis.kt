@@ -1,6 +1,5 @@
 package com.wingedsheep.engine.mechanics
 
-import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.EntryCharacteristics
 import com.wingedsheep.engine.registry.CardRegistry
@@ -90,12 +89,7 @@ object RiotSynthesis {
             val srcController = state.projectedState.getController(sourceId) ?: continue
             for (ability in def.staticAbilities) {
                 if (ability !is GrantKeyword || ability.keyword != keyword.name) continue
-                if (ability.filter.excludeSelf && sourceId == entityId) continue
-                val context = PredicateContext(sourceId = sourceId, controllerId = srcController)
-                if (predicateEvaluator.matches(
-                        state, projected, entityId, ability.filter.baseFilter, context
-                    )
-                ) {
+                if (predicateEvaluator.matchesStaticGroup(state, projected, sourceId, entityId, ability.filter, srcController)) {
                     count++
                 }
             }

@@ -206,7 +206,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "land"
+                                "group": {
+                                    "baseFilter": "land"
+                                }
                             },
                             "storeAs": "gathered0"
                         },
@@ -923,7 +925,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "land"
+                                "group": {
+                                    "baseFilter": "land"
+                                }
                             },
                             "storeAs": "gathered0"
                         },
@@ -1760,7 +1764,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "land"
+                                "group": {
+                                    "baseFilter": "land"
+                                }
                             },
                             "storeAs": "gathered0"
                         },
@@ -2742,7 +2748,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "land"
+                                "group": {
+                                    "baseFilter": "land"
+                                }
                             },
                             "storeAs": "gathered0"
                         },

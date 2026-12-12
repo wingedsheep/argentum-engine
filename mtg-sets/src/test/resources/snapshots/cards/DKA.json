@@ -8644,7 +8644,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "nonland permanent",
+                        "group": {
+                            "baseFilter": "nonland permanent"
+                        },
                         "player": "TargetPlayer"
                     },
                     "storeAs": "gathered0"
@@ -10215,7 +10217,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "permanent Human"
+                                "group": {
+                                    "baseFilter": "permanent Human"
+                                }
                             },
                             "storeAs": "destroyAll_gathered"
                         },

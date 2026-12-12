@@ -2,7 +2,11 @@ package com.wingedsheep.ai.engine
 
 import com.wingedsheep.ai.engine.deck.CommanderDeckRoles
 import com.wingedsheep.ai.engine.deck.DeckRole
+import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
+import com.wingedsheep.ai.engine.knowledge.IntentTag
 import com.wingedsheep.ai.engine.knowledge.RemovalBreadth
+import com.wingedsheep.sdk.dsl.Patterns
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.mtg.sets.MtgSetCatalog
 import com.wingedsheep.sdk.model.CardDefinition
 import io.kotest.core.spec.style.FunSpec
@@ -19,6 +23,14 @@ class RemovalBreadthTest : FunSpec({
 
     val byName by lazy { MtgSetCatalog.all.flatMap { it.cards }.distinctBy { it.name }.associateBy { it.name } }
     fun card(name: String): CardDefinition = byName[name] ?: error("'$name' is not in the corpus")
+
+    test("returning a named permanent is not a board sweep") {
+        fun tags(group: GroupFilter) = CardIntentAnalyzer.analyzeEffect(Patterns.Group.returnAllToHand(group)).tags
+        tags(GroupFilter.source()) shouldNotContain IntentTag.SWEEPER
+        tags(GroupFilter.attachedCreature()) shouldNotContain IntentTag.SWEEPER
+        tags(GroupFilter.attachedCreature()) shouldContain IntentTag.REMOVAL
+        tags(GroupFilter.AllCreatures) shouldContain IntentTag.SWEEPER
+    }
 
     test("colour hosers and land destruction are narrow; real removal is not") {
         RemovalBreadth.isNarrow(card("Execute")) shouldBe true

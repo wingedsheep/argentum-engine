@@ -1069,7 +1069,9 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": "permanent"
+                                    "group": {
+                                        "baseFilter": "permanent"
+                                    }
                                 },
                                 "storeAs": "destroyAll_gathered"
                             },
@@ -3226,11 +3228,13 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": {
-                            "cardPredicates": [
-                                "IsCreature",
-                                "IsNonenchantment"
-                            ]
+                        "group": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature",
+                                    "IsNonenchantment"
+                                ]
+                            }
                         }
                     },
                     "storeAs": "destroyAll_gathered"
@@ -7793,7 +7797,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "enchantment",
+                                "group": {
+                                    "baseFilter": "enchantment"
+                                },
                                 "player": "You"
                             },
                             "storeAs": "gathered0"
@@ -8324,21 +8330,23 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature",
-                                        {
-                                            "type": "CompareNumericProperty",
-                                            "property": "TOUGHNESS",
-                                            "operator": "LTE",
-                                            "amount": {
-                                                "type": "AggregateBattlefield",
-                                                "player": "You",
-                                                "filter": "land Island"
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature",
+                                            {
+                                                "type": "CompareNumericProperty",
+                                                "property": "TOUGHNESS",
+                                                "operator": "LTE",
+                                                "amount": {
+                                                    "type": "AggregateBattlefield",
+                                                    "player": "You",
+                                                    "filter": "land Island"
+                                                }
                                             }
-                                        }
-                                    ],
-                                    "controllerPredicate": "ControlledByOpponent"
+                                        ],
+                                        "controllerPredicate": "ControlledByOpponent"
+                                    }
                                 }
                             },
                             "storeAs": "returnAllToHand_gathered"

@@ -9,6 +9,8 @@ import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.effects.ZonePlacement
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
+import com.wingedsheep.sdk.scripting.filters.unified.Scope
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
@@ -59,7 +61,7 @@ sealed interface CardSource {
             is FromZone -> filter.changed()?.let { copy(filter = it) }
             is FromMultipleZones -> filter.changed()?.let { copy(filter = it) }
             is ControlledPermanents -> filter.changed()?.let { copy(filter = it) }
-            is BattlefieldMatching -> filter.changed()?.let { copy(filter = it) }
+            is BattlefieldMatching -> group.applyTextReplacement(replacer).takeIf { it !== group }?.let { copy(group = it) }
             is AttachedTo -> filter.changed()?.let { copy(filter = it) }
             else -> null
         } ?: this
@@ -215,28 +217,36 @@ sealed interface CardSource {
     @SerialName("BattlefieldMatching")
     @Serializable
     data class BattlefieldMatching(
-        val filter: GameObjectFilter = GameObjectFilter.Companion.Any,
+        val group: GroupFilter,
         val player: Player = Player.Each,
-        val excludeSelf: Boolean = false,
         val includeAttachments: Boolean = false,
-        /**
-         * Exclude the triggering entity from the gathered set. Used by "all *other*
-         * creatures … with it" triggered effects (Spreading Plague), where "it" is the
-         * triggering creature, which itself matches a "shares a [property] with it" filter.
-         */
-        val excludeTriggering: Boolean = false,
-        /**
-         * Exclude the spell/ability's chosen targets (`EffectContext.targets`) from the gathered
-         * set. Used by "choose … target [X], then [do something to] all *other* [X]" effects where
-         * "other" is relative to a chosen target rather than the source or triggering entity —
-         * e.g. Avatar's Wrath ("Choose up to one target creature, then airbend all other
-         * creatures."). Harmless when there is no target (nothing to exclude).
-         */
+        /** Exclude every chosen target (Avatar's Wrath), while group.otherThanTarget() excludes slot zero. */
         val excludeChosenTargets: Boolean = false
     ) : CardSource {
+        constructor(
+            filter: GameObjectFilter = GameObjectFilter.Any,
+            player: Player = Player.Each,
+            excludeSelf: Boolean = false,
+            includeAttachments: Boolean = false,
+            excludeTriggering: Boolean = false,
+            excludeChosenTargets: Boolean = false
+        ) : this(
+            GroupFilter(filter, excludeSelf = excludeSelf, excludeTriggeringEntity = excludeTriggering),
+            player, includeAttachments, excludeChosenTargets
+        )
+
+        val filter: GameObjectFilter get() = group.baseFilter
+        val excludeSelf: Boolean get() = group.excludeSelf
+
         override val description: String = buildString {
-            if (excludeSelf || excludeTriggering || excludeChosenTargets) append("all other ") else append("all ")
-            append("${filter.description} permanents on the battlefield")
+            if (group.scope == Scope.Battlefield) {
+                // A bare predicate ("of the chosen color") needs the explicit permanent noun.
+                append("all ")
+                if (group.excludesOthers || excludeChosenTargets) append("other ")
+                append("${filter.description} permanents on the battlefield")
+            } else {
+                append(group.description)
+            }
             if (includeAttachments) append(" and all permanents attached to them")
             if (player != Player.Each) {
                 append(" ${player.possessive} control")

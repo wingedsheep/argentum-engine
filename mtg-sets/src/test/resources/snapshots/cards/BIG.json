@@ -1739,7 +1739,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "nonland permanent mv<=1"
+                        "group": {
+                            "baseFilter": "nonland permanent mv<=1"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },

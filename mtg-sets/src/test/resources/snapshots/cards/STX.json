@@ -1853,15 +1853,17 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": {
-                                        "cardPredicates": [
-                                            "IsNonland",
-                                            "IsPermanent",
-                                            {
-                                                "type": "Not",
-                                                "predicate": "IsCreature"
-                                            }
-                                        ]
+                                    "group": {
+                                        "baseFilter": {
+                                            "cardPredicates": [
+                                                "IsNonland",
+                                                "IsPermanent",
+                                                {
+                                                    "type": "Not",
+                                                    "predicate": "IsCreature"
+                                                }
+                                            ]
+                                        }
                                     }
                                 },
                                 "storeAs": "destroyAll_gathered"
@@ -3628,7 +3630,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "nonland permanent mv<=2"
+                                "group": {
+                                    "baseFilter": "nonland permanent mv<=2"
+                                }
                             },
                             "storeAs": "destroyAll_gathered"
                         },
@@ -4336,7 +4340,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "nonland permanent"
+                                "group": {
+                                    "baseFilter": "nonland permanent"
+                                }
                             },
                             "storeAs": "destroyAll_gathered"
                         },
@@ -13532,7 +13538,9 @@
                                             "type": "GatherCards",
                                             "source": {
                                                 "type": "BattlefieldMatching",
-                                                "filter": "creature",
+                                                "group": {
+                                                    "baseFilter": "creature"
+                                                },
                                                 "player": "You"
                                             },
                                             "storeAs": "multipleChoiceCreatures"
@@ -18436,7 +18444,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature|planeswalker"
+                                "group": {
+                                    "baseFilter": "creature|planeswalker"
+                                }
                             },
                             "storeAs": "gathered0"
                         },

@@ -5806,10 +5806,12 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "statePredicates": [
-                                        "CreatedBySource"
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "statePredicates": [
+                                            "CreatedBySource"
+                                        ]
+                                    }
                                 }
                             },
                             "storeAs": "gathered0"
@@ -13513,7 +13515,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature"
+                                "group": {
+                                    "baseFilter": "creature"
+                                }
                             },
                             "storeAs": "destroyAll_gathered"
                         },

@@ -4652,7 +4652,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature|planeswalker",
+                        "group": {
+                            "baseFilter": "creature|planeswalker"
+                        },
                         "player": {
                             "type": "BoundVariable",
                             "name": "t0"
@@ -18002,22 +18004,24 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": {
-                            "cardPredicates": [
-                                {
-                                    "type": "Or",
-                                    "predicates": [
-                                        "IsArtifact",
-                                        "IsCreature"
-                                    ]
-                                },
-                                {
-                                    "type": "CompareNumericProperty",
-                                    "property": "MANA_VALUE",
-                                    "operator": "LTE",
-                                    "amount": "XValue"
-                                }
-                            ]
+                        "group": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    {
+                                        "type": "Or",
+                                        "predicates": [
+                                            "IsArtifact",
+                                            "IsCreature"
+                                        ]
+                                    },
+                                    {
+                                        "type": "CompareNumericProperty",
+                                        "property": "MANA_VALUE",
+                                        "operator": "LTE",
+                                        "amount": "XValue"
+                                    }
+                                ]
+                            }
                         }
                     },
                     "storeAs": "destroyAll_gathered"
@@ -18426,7 +18430,9 @@
                                             "type": "GatherCards",
                                             "source": {
                                                 "type": "BattlefieldMatching",
-                                                "filter": "permanent",
+                                                "group": {
+                                                    "baseFilter": "permanent"
+                                                },
                                                 "player": "You"
                                             },
                                             "storeAs": "gathered0"

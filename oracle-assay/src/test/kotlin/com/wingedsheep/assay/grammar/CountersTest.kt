@@ -130,6 +130,7 @@ class CountersTest : StringSpec({
     "a word the SDK does not name as a counter is not a counter kind" {
         (CounterType.of("growing") in CounterType.KNOWN) shouldBe false
         declines("Put a growing counter on target creature.")
+        declines("~ enters with X growing counters on it.")
     }
 
     "the two-word kinds read despite the leaf taking a single regex match" {
@@ -186,7 +187,10 @@ class CountersTest : StringSpec({
         fragment("~ enters with X oil counters on it.").script.replacementEffects.single()
             .shouldBeInstanceOf<EntersWithDynamicCounters>()
             .counterType shouldBe CounterType.OIL
-        declines("~ enters with X tower counters on it.")
+        roundTrips("~ enters with X tower counters on it.")
+        fragment("~ enters with X tower counters on it.").script.replacementEffects.single()
+            .shouldBeInstanceOf<EntersWithDynamicCounters>()
+            .counterType shouldBe CounterType.TOWER
     }
 
     // Stag Beetle's sentence, with the amount vocabulary this band does not own. What matters here is

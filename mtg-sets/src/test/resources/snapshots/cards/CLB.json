@@ -594,7 +594,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature nontoken"
+                        "group": {
+                            "baseFilter": "creature nontoken"
+                        }
                     },
                     "storeAs": "gathered0"
                 },
@@ -605,7 +607,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "creature"
+                                "group": {
+                                    "baseFilter": "creature"
+                                }
                             },
                             "storeAs": "destroyAll_gathered"
                         },
@@ -3372,7 +3376,9 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": "creature",
+                                    "group": {
+                                        "baseFilter": "creature"
+                                    },
                                     "player": "You"
                                 },
                                 "storeAs": "gathered0"

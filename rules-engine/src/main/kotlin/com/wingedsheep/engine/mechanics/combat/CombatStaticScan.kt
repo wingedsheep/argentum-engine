@@ -1,14 +1,15 @@
 package com.wingedsheep.engine.mechanics.combat
 
+import com.wingedsheep.engine.mechanics.includes
+import com.wingedsheep.engine.mechanics.matchesStaticGroup
+import com.wingedsheep.engine.mechanics.layers.ProjectedState
+import com.wingedsheep.sdk.scripting.filters.unified.Scope
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
-import com.wingedsheep.engine.mechanics.SoulbondPairing
 import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
-import com.wingedsheep.engine.state.components.battlefield.chosenCreatureOf
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
@@ -18,7 +19,6 @@ import com.wingedsheep.sdk.scripting.CompositeStaticAbility
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
-import com.wingedsheep.sdk.scripting.filters.unified.Scope
 
 /**
  * The combat statics that are enforced at declaration rather than projected ([GoadRules],
@@ -78,17 +78,23 @@ internal object CombatStaticScan {
         creatureId: EntityId,
     ): Boolean {
         val projected = state.projectedState
-        val inScope = when (val scope = filter.scope) {
-            Scope.Self -> holder == creatureId
-            Scope.Battlefield -> true
-            Scope.AttachedTo -> state.getEntity(holder)?.get<AttachedToComponent>()?.targetId == creatureId
-            Scope.SoulbondPair -> SoulbondPairing.isInPairOf(state, holder, creatureId)
-            Scope.ChosenCreature -> state.chosenCreatureOf(holder) == creatureId
-            is Scope.Specific -> scope.entityId == creatureId
-        }
-        return inScope && !(filter.excludeSelf && holder == creatureId) &&
-            projected.isCreature(creatureId) &&
-            predicates.matches(state, projected, creatureId, filter.baseFilter,
-                PredicateContext(sourceId = holder, controllerId = controller))
+        return projected.isCreature(creatureId) &&
+            predicates.matchesCombatGroup(state, projected, holder, creatureId, filter, controller)
     }
+}
+
+/** Combat restrictions can further qualify a relative scope, such as a tapped equipped creature. */
+internal fun PredicateEvaluator.matchesCombatGroup(
+    state: GameState,
+    projected: ProjectedState,
+    holder: EntityId,
+    candidate: EntityId,
+    filter: GroupFilter,
+    controller: EntityId
+): Boolean = if (filter.scope == Scope.Battlefield) {
+    matchesStaticGroup(state, projected, holder, candidate, filter, controller)
+} else {
+    filter.scope.includes(state, holder, candidate) &&
+        !(filter.excludeSelf && holder == candidate) && candidate !in filter.excludedEntities &&
+        matches(state, projected, candidate, filter.baseFilter, PredicateContext(sourceId = holder, controllerId = controller))
 }

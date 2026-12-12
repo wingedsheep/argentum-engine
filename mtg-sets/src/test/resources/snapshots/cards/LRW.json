@@ -815,7 +815,9 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": "artifact"
+                                    "group": {
+                                        "baseFilter": "artifact"
+                                    }
                                 },
                                 "storeAs": "destroyAll_gathered"
                             },
@@ -840,7 +842,9 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": "enchantment"
+                                    "group": {
+                                        "baseFilter": "enchantment"
+                                    }
                                 },
                                 "storeAs": "destroyAll_gathered"
                             },
@@ -865,7 +869,9 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": "creature mv<=3"
+                                    "group": {
+                                        "baseFilter": "creature mv<=3"
+                                    }
                                 },
                                 "storeAs": "destroyAll_gathered"
                             },
@@ -890,7 +896,9 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": "creature mv>=4"
+                                    "group": {
+                                        "baseFilter": "creature mv>=4"
+                                    }
                                 },
                                 "storeAs": "destroyAll_gathered"
                             },
@@ -1714,20 +1722,22 @@
                                     "type": "GatherCards",
                                     "source": {
                                         "type": "BattlefieldMatching",
-                                        "filter": {
-                                            "cardPredicates": [
-                                                "IsPermanent",
-                                                {
-                                                    "type": "HasSubtype",
-                                                    "subtype": "Goblin"
-                                                }
-                                            ],
-                                            "statePredicates": [
-                                                {
-                                                    "type": "StateNot",
-                                                    "predicate": "IsSource"
-                                                }
-                                            ]
+                                        "group": {
+                                            "baseFilter": {
+                                                "cardPredicates": [
+                                                    "IsPermanent",
+                                                    {
+                                                        "type": "HasSubtype",
+                                                        "subtype": "Goblin"
+                                                    }
+                                                ],
+                                                "statePredicates": [
+                                                    {
+                                                        "type": "StateNot",
+                                                        "predicate": "IsSource"
+                                                    }
+                                                ]
+                                            }
                                         },
                                         "player": "You"
                                     },
@@ -2834,16 +2844,18 @@
                                     "type": "GatherCards",
                                     "source": {
                                         "type": "BattlefieldMatching",
-                                        "filter": {
-                                            "cardPredicates": [
-                                                "IsCreature"
-                                            ],
-                                            "statePredicates": [
-                                                {
-                                                    "type": "StateNot",
-                                                    "predicate": "IsSource"
-                                                }
-                                            ]
+                                        "group": {
+                                            "baseFilter": {
+                                                "cardPredicates": [
+                                                    "IsCreature"
+                                                ],
+                                                "statePredicates": [
+                                                    {
+                                                        "type": "StateNot",
+                                                        "predicate": "IsSource"
+                                                    }
+                                                ]
+                                            }
                                         },
                                         "player": "You"
                                     },
@@ -2960,16 +2972,18 @@
                                     "type": "GatherCards",
                                     "source": {
                                         "type": "BattlefieldMatching",
-                                        "filter": {
-                                            "cardPredicates": [
-                                                "IsCreature"
-                                            ],
-                                            "statePredicates": [
-                                                {
-                                                    "type": "StateNot",
-                                                    "predicate": "IsSource"
-                                                }
-                                            ]
+                                        "group": {
+                                            "baseFilter": {
+                                                "cardPredicates": [
+                                                    "IsCreature"
+                                                ],
+                                                "statePredicates": [
+                                                    {
+                                                        "type": "StateNot",
+                                                        "predicate": "IsSource"
+                                                    }
+                                                ]
+                                            }
                                         },
                                         "player": "You"
                                     },
@@ -3085,16 +3099,18 @@
                                     "type": "GatherCards",
                                     "source": {
                                         "type": "BattlefieldMatching",
-                                        "filter": {
-                                            "cardPredicates": [
-                                                "IsCreature"
-                                            ],
-                                            "statePredicates": [
-                                                {
-                                                    "type": "StateNot",
-                                                    "predicate": "IsSource"
-                                                }
-                                            ]
+                                        "group": {
+                                            "baseFilter": {
+                                                "cardPredicates": [
+                                                    "IsCreature"
+                                                ],
+                                                "statePredicates": [
+                                                    {
+                                                        "type": "StateNot",
+                                                        "predicate": "IsSource"
+                                                    }
+                                                ]
+                                            }
                                         },
                                         "player": "You"
                                     },
@@ -11553,20 +11569,22 @@
                                     "type": "GatherCards",
                                     "source": {
                                         "type": "BattlefieldMatching",
-                                        "filter": {
-                                            "cardPredicates": [
-                                                "IsPermanent",
-                                                {
-                                                    "type": "HasSubtype",
-                                                    "subtype": "Faerie"
-                                                }
-                                            ],
-                                            "statePredicates": [
-                                                {
-                                                    "type": "StateNot",
-                                                    "predicate": "IsSource"
-                                                }
-                                            ]
+                                        "group": {
+                                            "baseFilter": {
+                                                "cardPredicates": [
+                                                    "IsPermanent",
+                                                    {
+                                                        "type": "HasSubtype",
+                                                        "subtype": "Faerie"
+                                                    }
+                                                ],
+                                                "statePredicates": [
+                                                    {
+                                                        "type": "StateNot",
+                                                        "predicate": "IsSource"
+                                                    }
+                                                ]
+                                            }
                                         },
                                         "player": "You"
                                     },
@@ -11646,15 +11664,17 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsLand"
-                                    ],
-                                    "controllerPredicate": {
-                                        "type": "ControlledByReferencedPlayer",
-                                        "target": {
-                                            "type": "BoundVariable",
-                                            "name": "t0"
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsLand"
+                                        ],
+                                        "controllerPredicate": {
+                                            "type": "ControlledByReferencedPlayer",
+                                            "target": {
+                                                "type": "BoundVariable",
+                                                "name": "t0"
+                                            }
                                         }
                                     }
                                 }
@@ -12697,20 +12717,22 @@
                                     "type": "GatherCards",
                                     "source": {
                                         "type": "BattlefieldMatching",
-                                        "filter": {
-                                            "cardPredicates": [
-                                                "IsPermanent",
-                                                {
-                                                    "type": "HasSubtype",
-                                                    "subtype": "Elemental"
-                                                }
-                                            ],
-                                            "statePredicates": [
-                                                {
-                                                    "type": "StateNot",
-                                                    "predicate": "IsSource"
-                                                }
-                                            ]
+                                        "group": {
+                                            "baseFilter": {
+                                                "cardPredicates": [
+                                                    "IsPermanent",
+                                                    {
+                                                        "type": "HasSubtype",
+                                                        "subtype": "Elemental"
+                                                    }
+                                                ],
+                                                "statePredicates": [
+                                                    {
+                                                        "type": "StateNot",
+                                                        "predicate": "IsSource"
+                                                    }
+                                                ]
+                                            }
                                         },
                                         "player": "You"
                                     },
@@ -15928,7 +15950,9 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": "enchantment ctrl:opponent"
+                                    "group": {
+                                        "baseFilter": "enchantment ctrl:opponent"
+                                    }
                                 },
                                 "storeAs": "destroyAll_gathered"
                             },
@@ -17087,20 +17111,22 @@
                                     "type": "GatherCards",
                                     "source": {
                                         "type": "BattlefieldMatching",
-                                        "filter": {
-                                            "cardPredicates": [
-                                                "IsPermanent",
-                                                {
-                                                    "type": "HasSubtype",
-                                                    "subtype": "Kithkin"
-                                                }
-                                            ],
-                                            "statePredicates": [
-                                                {
-                                                    "type": "StateNot",
-                                                    "predicate": "IsSource"
-                                                }
-                                            ]
+                                        "group": {
+                                            "baseFilter": {
+                                                "cardPredicates": [
+                                                    "IsPermanent",
+                                                    {
+                                                        "type": "HasSubtype",
+                                                        "subtype": "Kithkin"
+                                                    }
+                                                ],
+                                                "statePredicates": [
+                                                    {
+                                                        "type": "StateNot",
+                                                        "predicate": "IsSource"
+                                                    }
+                                                ]
+                                            }
                                         },
                                         "player": "You"
                                     },
@@ -18306,20 +18332,22 @@
                                     "type": "GatherCards",
                                     "source": {
                                         "type": "BattlefieldMatching",
-                                        "filter": {
-                                            "cardPredicates": [
-                                                "IsPermanent",
-                                                {
-                                                    "type": "HasSubtype",
-                                                    "subtype": "Merfolk"
-                                                }
-                                            ],
-                                            "statePredicates": [
-                                                {
-                                                    "type": "StateNot",
-                                                    "predicate": "IsSource"
-                                                }
-                                            ]
+                                        "group": {
+                                            "baseFilter": {
+                                                "cardPredicates": [
+                                                    "IsPermanent",
+                                                    {
+                                                        "type": "HasSubtype",
+                                                        "subtype": "Merfolk"
+                                                    }
+                                                ],
+                                                "statePredicates": [
+                                                    {
+                                                        "type": "StateNot",
+                                                        "predicate": "IsSource"
+                                                    }
+                                                ]
+                                            }
                                         },
                                         "player": "You"
                                     },
@@ -19373,20 +19401,22 @@
                                     "type": "GatherCards",
                                     "source": {
                                         "type": "BattlefieldMatching",
-                                        "filter": {
-                                            "cardPredicates": [
-                                                "IsPermanent",
-                                                {
-                                                    "type": "HasSubtype",
-                                                    "subtype": "Elf"
-                                                }
-                                            ],
-                                            "statePredicates": [
-                                                {
-                                                    "type": "StateNot",
-                                                    "predicate": "IsSource"
-                                                }
-                                            ]
+                                        "group": {
+                                            "baseFilter": {
+                                                "cardPredicates": [
+                                                    "IsPermanent",
+                                                    {
+                                                        "type": "HasSubtype",
+                                                        "subtype": "Elf"
+                                                    }
+                                                ],
+                                                "statePredicates": [
+                                                    {
+                                                        "type": "StateNot",
+                                                        "predicate": "IsSource"
+                                                    }
+                                                ]
+                                            }
                                         },
                                         "player": "You"
                                     },

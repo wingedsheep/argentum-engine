@@ -162,17 +162,19 @@
                                 "type": "GatherCards",
                                 "source": {
                                     "type": "BattlefieldMatching",
-                                    "filter": {
-                                        "cardPredicates": [
-                                            "IsCreature"
-                                        ],
-                                        "controllerPredicate": {
-                                            "type": "ControllerNot",
-                                            "predicate": {
-                                                "type": "ControlledByReferencedPlayer",
-                                                "target": {
-                                                    "type": "PlayerRef",
-                                                    "player": "ControllerOfSource"
+                                    "group": {
+                                        "baseFilter": {
+                                            "cardPredicates": [
+                                                "IsCreature"
+                                            ],
+                                            "controllerPredicate": {
+                                                "type": "ControllerNot",
+                                                "predicate": {
+                                                    "type": "ControlledByReferencedPlayer",
+                                                    "target": {
+                                                        "type": "PlayerRef",
+                                                        "player": "ControllerOfSource"
+                                                    }
                                                 }
                                             }
                                         }

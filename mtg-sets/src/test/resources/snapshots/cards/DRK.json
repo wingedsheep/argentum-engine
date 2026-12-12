@@ -1140,10 +1140,12 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "statePredicates": [
-                                        "CreatedBySource"
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "statePredicates": [
+                                            "CreatedBySource"
+                                        ]
+                                    }
                                 }
                             },
                             "storeAs": "gathered0"
@@ -5477,21 +5479,23 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsCreature"
-                                    ],
-                                    "statePredicates": [
-                                        "IsUntapped",
-                                        {
-                                            "type": "StateNot",
-                                            "predicate": "AttackedThisTurn"
-                                        },
-                                        {
-                                            "type": "StateNot",
-                                            "predicate": "CouldNotHaveAttackedThisTurn"
-                                        }
-                                    ]
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "statePredicates": [
+                                            "IsUntapped",
+                                            {
+                                                "type": "StateNot",
+                                                "predicate": "AttackedThisTurn"
+                                            },
+                                            {
+                                                "type": "StateNot",
+                                                "predicate": "CouldNotHaveAttackedThisTurn"
+                                            }
+                                        ]
+                                    }
                                 }
                             },
                             "storeAs": "destroyAll_gathered"
@@ -6031,7 +6035,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "permanent Goblin"
+                        "group": {
+                            "baseFilter": "permanent Goblin"
+                        }
                     },
                     "storeAs": "destroyAll_gathered"
                 },

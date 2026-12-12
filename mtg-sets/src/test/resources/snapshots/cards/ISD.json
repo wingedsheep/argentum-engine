@@ -3692,7 +3692,9 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": "creature"
+                        "group": {
+                            "baseFilter": "creature"
+                        }
                     },
                     "storeAs": "gathered0"
                 },
@@ -10308,7 +10310,9 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "BattlefieldMatching",
-                                "filter": "enchantment"
+                                "group": {
+                                    "baseFilter": "enchantment"
+                                }
                             },
                             "storeAs": "destroyAll_gathered"
                         },
@@ -11545,14 +11549,16 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "BattlefieldMatching",
-                        "filter": {
-                            "cardPredicates": [
-                                "IsCreature",
-                                {
-                                    "type": "NameEqualsChosen",
-                                    "variableName": "cardName1"
-                                }
-                            ]
+                        "group": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature",
+                                    {
+                                        "type": "NameEqualsChosen",
+                                        "variableName": "cardName1"
+                                    }
+                                ]
+                            }
                         }
                     },
                     "storeAs": "gathered2"

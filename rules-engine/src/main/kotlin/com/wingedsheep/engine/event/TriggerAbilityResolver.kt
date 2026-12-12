@@ -1,13 +1,12 @@
 package com.wingedsheep.engine.event
 
+import com.wingedsheep.engine.mechanics.matchesStaticGroup
 import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
-import com.wingedsheep.engine.mechanics.SoulbondPairing
 import com.wingedsheep.engine.mechanics.battle.Battles
 import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.handlers.EffectContext
-import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.SuppressesWardForGroupComponent
@@ -460,21 +459,10 @@ class TriggerAbilityResolver(
 
         return buildList {
             for (entry in grantProviders) {
-                // CR 702.95b's "both creatures" — the scope IS the membership test, so it replaces
-                // the filter check below rather than adding to it (an unpaired source reaches
-                // nobody, which is what makes "as long as this creature is paired" need no
-                // condition of its own).
-                if (entry.grant.filter.scope is Scope.SoulbondPair) {
-                    if (SoulbondPairing.isInPairOf(state, entry.sourceEntityId, entityId)) {
-                        add(perGranter(state, entry.grant.ability, entry.sourceEntityId))
-                    }
-                    continue
-                }
-                // "Other creatures you control have …" — the granting permanent must not grant
-                // the ability to itself (Bria, Riptide Rogue once got prowess twice).
-                if (entry.grant.filter.excludeSelf && entityId == entry.sourceEntityId) continue
-                val context = PredicateContext(controllerId = entry.sourceControllerId, sourceId = entry.sourceEntityId)
-                if (predicateEvaluator.matches(state, projected, entityId, entry.grant.filter.baseFilter, context)) {
+                val reaches = predicateEvaluator.matchesStaticGroup(
+                    state, projected, entry.sourceEntityId, entityId, entry.grant.filter, entry.sourceControllerId
+                )
+                if (reaches) {
                     add(perGranter(state, entry.grant.ability, entry.sourceEntityId))
                 }
             }
@@ -727,10 +715,7 @@ class TriggerAbilityResolver(
             val permanentId = provider.sourceId
             val sourceControllerId = provider.sourceControllerId
 
-            if (ability.filter.excludeSelf && entityId == permanentId) continue
-            // The full filter, read off projected state — same evaluation as the trigger grants.
-            val context = PredicateContext(controllerId = sourceControllerId, sourceId = permanentId)
-            if (!predicateEvaluator.matches(state, projected, entityId, ability.filter.baseFilter, context)) continue
+            if (!predicateEvaluator.matchesStaticGroup(state, projected, permanentId, entityId, ability.filter, sourceControllerId)) continue
 
             result.add(createWardTriggeredAbility(ability.cost, "granted_${permanentId.value}"))
         }
@@ -1081,15 +1066,8 @@ class TriggerAbilityResolver(
     ): Boolean {
         return statics.wardSuppressors.any { suppressor ->
             val suppressorId = suppressor.sourceId
-            val ctx = PredicateContext(controllerId = suppressor.sourceControllerId, sourceId = suppressorId)
-            suppressor.component.filters.any { groupFilter ->
-                when {
-                    groupFilter.scope !is com.wingedsheep.sdk.scripting.filters.unified.Scope.Battlefield -> false
-                    groupFilter.excludeSelf && entityId == suppressorId -> false
-                    else -> predicateEvaluator.matches(
-                        state, projected, entityId, groupFilter.baseFilter, ctx
-                    )
-                }
+            suppressor.component.filters.any { group ->
+                predicateEvaluator.matchesStaticGroup(state, projected, suppressorId, entityId, group, suppressor.sourceControllerId)
             }
         }
     }
