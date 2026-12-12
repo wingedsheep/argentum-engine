@@ -1,5 +1,8 @@
 package com.wingedsheep.ai.engine
 
+import com.wingedsheep.ai.audit.AiReadingAudit
+import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
+import com.wingedsheep.ai.engine.knowledge.IntentTag
 import com.wingedsheep.ai.draftsim.DraftsimData
 import com.wingedsheep.ai.draftsim.DraftsimScorer
 import com.wingedsheep.ai.draftsim.DraftsimSetTables
@@ -28,6 +31,20 @@ class CreatureTypeSynergyTest : FunSpec({
     fun card(name: String): CardDefinition = byName[name] ?: error("'$name' is not in the corpus")
     fun read(name: String) = SynergyAxes.of(card(name))
     val goblin = Subtype("Goblin")
+
+    test("group type choices and team base changes have a timing window") {
+        val standardize = card("Standardize")
+        val tags = CardIntentAnalyzer.analyze(standardize).tags
+        tags shouldContain IntentTag.TRIBAL_ENABLER
+        tags shouldContain IntentTag.COMBAT_TRICK
+        AiReadingAudit.read(standardize).readFully shouldBe true
+        AiReadingAudit.read(card("Mirror Entity")).readFully shouldBe true
+    }
+
+    test("sharing a type with each member of a stored group rewards a common tribe") {
+        read("Cryptic Gateway").rewardsChosenTribe shouldBe true
+        read("Winnowing").rewardsChosenTribe shouldBe true
+    }
 
     test("a lord asks for its type; members, token makers and changelings feed it") {
         // "Other Goblins get +1/+1 and have mountainwalk": a static filter naming Goblin.

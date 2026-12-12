@@ -1,0 +1,1 @@
+- #5208 The AI holds temporary team type changes and X/X activations for combat and values shared creature types when drafting Cryptic Gateway and Winnowing.

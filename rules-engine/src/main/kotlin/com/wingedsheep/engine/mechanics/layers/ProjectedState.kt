@@ -3,12 +3,15 @@ package com.wingedsheep.engine.mechanics.layers
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Supertype
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
+
+private val allCreatureTypes = Subtype.ALL_CREATURE_TYPES.toSet()
 
 /**
  * An active "this object is also the chosen creature type" (or "every creature type") grant that
@@ -288,7 +291,7 @@ class ProjectedState(
      * normal Layer 4 projection ([getSubtypes]). Returns empty (fast path) when no such grant is
      * active, which is the common case.
      *
-     * Read by the subtype predicates in `PredicateEvaluator` and by `SelectFromCollectionExecutor`
+     * Read by the subtype predicates in `PredicateEvaluator`
      * for objects with no projection entry, so a Leyline-granted type drives type-matters checks
      * (targeting "a Zombie spell" / "a Zombie card in your graveyard", search filters, …).
      */
@@ -487,6 +490,29 @@ class ProjectedState(
 
     /** CR 205.4f — a world permanent, subject to the world rule (CR 704.5k). */
     fun isWorld(entityId: EntityId): Boolean = hasType(entityId, "WORLD")
+
+    /**
+     * Subtypes in any zone. A battlefield projection is authoritative even when empty, since
+     * type changes can remove all printed types, including those supplied by Changeling.
+     * Use the caller’s [state] for other zones because it may model an alternate spell face.
+     */
+    fun subtypesOf(state: GameState, entityId: EntityId): Set<String> {
+        projectedValues[entityId]?.let { return it.subtypes }
+        val card = state.getEntity(entityId)?.get<CardComponent>() ?: return emptySet()
+        val grants = crossZoneGrantedSubtypes(state, entityId)
+        val printed = card.typeLine.subtypes
+        val changeling = Keyword.CHANGELING in card.baseKeywords
+        if (changeling && printed.all { it.value in allCreatureTypes } && grants.all { it in allCreatureTypes }) {
+            return allCreatureTypes
+        }
+        if (!changeling && printed.isEmpty()) return grants
+        if (!changeling && grants.isEmpty() && printed.size == 1) return setOf(printed.first().value)
+        return buildSet {
+            printed.forEach { add(it.value) }
+            if (changeling) addAll(allCreatureTypes)
+            addAll(grants)
+        }
+    }
 
     fun getSubtypes(entityId: EntityId): Set<String> = projectedValues[entityId]?.subtypes ?: emptySet()
 

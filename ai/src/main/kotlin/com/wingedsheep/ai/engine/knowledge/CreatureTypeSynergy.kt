@@ -179,7 +179,7 @@ internal object CreatureTypeSynergy {
                     "HasAnyOfSubtypes", "SubtypeSpellsOnly" -> (element["subtypes"] as? JsonArray)
                         ?.mapNotNullTo(out) { (it as? JsonPrimitive)?.contentOrNull }
                     // Not a creature type, so [rewarded] drops it; [asksForASharedType] reads it.
-                    "SharesCreatureTypeWith" -> out += SHARED_TYPE
+                    "SharesCreatureTypeWith", "HasSubtypeInEachStoredGroup" -> out += SHARED_TYPE
                 }
                 element.values.forEach { collect(it, out) }
             }

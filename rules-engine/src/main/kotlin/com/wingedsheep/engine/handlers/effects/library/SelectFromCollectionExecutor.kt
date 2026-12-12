@@ -16,8 +16,6 @@ import com.wingedsheep.engine.state.LifePaymentPurpose
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.sdk.model.EntityId
-import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.scripting.CompelledAction
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
@@ -206,33 +204,20 @@ class SelectFromCollectionExecutor(
             )
         }
 
-        // Apply filter to narrow selectable cards (e.g., "creature card" for Animal Magnetism)
-        var eligibleCards = if (effect.filter != GameObjectFilter.Any) {
+        // A type chosen during resolution is an additional condition on the whole filter,
+        // including a union. Use the same projected subtype rules as a literal type.
+        val chosenType = context.chosenCreatureType
+        val filter = if (effect.matchChosenCreatureType && chosenType != null) {
+            effect.filter.withSubtype(chosenType)
+        } else effect.filter
+        var eligibleCards = if (filter == GameObjectFilter.Any) {
+            characteristicEligible
+        } else {
             val predicateContext = PredicateContext.fromEffectContext(context)
             characteristicEligible.filter { cardId ->
-                val filter = if (cardId in unknown) com.wingedsheep.engine.handlers.effects.EffectDiscardDestinations
-                    .filterForUndefinedCharacteristics(effect.filter) ?: return@filter false else effect.filter
-                predicateEvaluator.matches(state, state.projectedState, cardId, filter, predicateContext)
-            }
-        } else {
-            characteristicEligible
-        }
-
-        // Additionally filter by chosen creature type if requested.
-        // Cards with the Changeling keyword (Rule 702.73) have every creature type and
-        // therefore match regardless of the chosen type — even outside the battlefield.
-        if (effect.matchChosenCreatureType) {
-            val chosenType = context.chosenCreatureType
-            if (chosenType != null) {
-                eligibleCards = eligibleCards.filter { cardId ->
-                    val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: return@filter false
-                    Keyword.CHANGELING in cardComponent.baseKeywords ||
-                        cardComponent.typeLine.hasSubtype(Subtype(chosenType)) ||
-                        // Cross-zone "is the chosen type" grants (Conspiracy / Leyline of
-                        // Transformation) make non-battlefield creature cards count as the type.
-                        state.projectedState.crossZoneGrantedSubtypes(state, cardId)
-                            .any { it.equals(chosenType, ignoreCase = true) }
-                }
+                val applicable = if (cardId in unknown) com.wingedsheep.engine.handlers.effects.EffectDiscardDestinations
+                    .filterForUndefinedCharacteristics(filter) ?: return@filter false else filter
+                predicateEvaluator.matches(state, state.projectedState, cardId, applicable, predicateContext)
             }
         }
 
@@ -286,8 +271,7 @@ class SelectFromCollectionExecutor(
         // Which cards are eligible is hidden when the pool was built from hidden cards, or when
         // this step reads the characteristics of a card some player can't see. Either way, how
         // many are eligible must not decide whether the chooser is asked.
-        val readsCards = effect.filter != GameObjectFilter.Any || effect.matchChosenCreatureType ||
-            readsCharacteristics || controllerPermanentColors != null
+        val readsCards = filter != GameObjectFilter.Any || readsCharacteristics
         val hiddenDeciders = if (readsCards) {
             // Cards with undefined characteristics were already excluded from these checks.
             // Their hidden identity cannot affect the restriction ceiling.

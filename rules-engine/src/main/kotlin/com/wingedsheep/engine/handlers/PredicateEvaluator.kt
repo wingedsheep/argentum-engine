@@ -473,8 +473,7 @@ class PredicateEvaluator(
                 val sourceId = context.sourceId ?: return false
                 val chosen = context.lastKnownSourceSnapshot?.takeIf { it.entityId == sourceId }?.chosenSubtype
                     ?: state.getEntity(sourceId)?.chosenSubtype() ?: return false
-                snapshot.subtypes.any { it.equals(chosen, ignoreCase = true) } ||
-                    (snapshot.keywords.containsKeyword(Keyword.CHANGELING) && chosen in Subtype.ALL_CREATURE_TYPES)
+                snapshot.subtypes.hasSubtype(chosen)
             }
             is CardPredicate.HasSubtype ->
                 typeLine?.hasSubtype(predicate.subtype)
@@ -689,25 +688,6 @@ class PredicateEvaluator(
     }
 
     /**
-     * Whether an object with **no battlefield projection entry** (a spell on the stack, a card in
-     * hand/library/graveyard/exile) effectively has [subtype]. Honors its printed subtypes,
-     * Changeling (all creature types in all zones, Rule 702.73), and cross-zone "is the chosen
-     * type" grants (Conspiracy / Leyline of Transformation — see
-     * [ProjectedState.crossZoneGrantedSubtypes]). Battlefield permanents never reach this helper;
-     * their subtypes come from the projected `subtypes` set.
-     */
-    private fun matchesBaseSubtype(
-        state: GameState,
-        projected: ProjectedState,
-        entityId: EntityId,
-        card: CardComponent,
-        subtype: Subtype
-    ): Boolean =
-        card.typeLine.hasSubtype(subtype) ||
-            (Keyword.CHANGELING in card.baseKeywords && subtype.value in Subtype.ALL_CREATURE_TYPES) ||
-            projected.crossZoneGrantedSubtypes(state, entityId).any { it.equals(subtype.value, ignoreCase = true) }
-
-    /**
      * The last-known information (CR 608.2h) a "shares a type with <reference>" read takes once its
      * reference has left the battlefield — "a permanent that shares a card type with it", where *it*
      * is the permanent sacrificed a moment earlier (Braids, Arisen Nightmare). The departed object
@@ -732,10 +712,8 @@ class PredicateEvaluator(
     }
 
     /**
-     * The subtypes a "shares a creature type with it" reference has: the triggering creature's
-     * last-known projected subtypes once it has left the battlefield (CR 608.2h — a dead token is
-     * gone, and a dead Changeling's card in the graveyard only lists its printed types), else its
-     * projected subtypes, else its printed ones (a spell on the stack, a card in another zone).
+     * A departed triggering creature keeps its last-known types for this comparison.
+     * Its new zone may grant different types or the object may no longer exist.
      */
     private fun referenceSubtypes(
         state: GameState,
@@ -746,62 +724,7 @@ class PredicateEvaluator(
         if (referenceId == context?.triggeringEntityId) {
             context.resolution?.triggerContext?.lastKnownSubtypes?.let { return it }
         }
-        if (projected.getProjectedValues(referenceId) != null) return projected.getSubtypes(referenceId)
-        return offBattlefieldSubtypes(state, referenceId)
-    }
-
-    /**
-     * The subtypes of an object projection doesn't cover (a spell on the stack, a card in another
-     * zone): its printed ones, or every creature type for a Changeling, which has them in all zones
-     * (CR 702.73a) — Volo, Guide to Monsters reading a Changeling creature spell.
-     */
-    private fun offBattlefieldSubtypes(state: GameState, entityId: EntityId): Set<String> {
-        val card = state.getEntity(entityId)?.get<CardComponent>() ?: return emptySet()
-        val printed = card.typeLine.subtypes.mapTo(mutableSetOf()) { it.value }
-        return if (Keyword.CHANGELING in card.baseKeywords) printed + ALL_CREATURE_TYPE_SET else printed
-    }
-
-    /**
-     * Whether [entityId] shares a creature type with [referenceSubtypes]. A Changeling card off
-     * the battlefield has every creature type (CR 702.73a); on the battlefield projection already
-     * folds that in.
-     */
-    private fun sharesCreatureType(
-        state: GameState,
-        projected: ProjectedState,
-        entityId: EntityId,
-        card: CardComponent,
-        projectedValues: ProjectedValues?,
-        referenceSubtypes: Set<String>
-    ): Boolean {
-        if (referenceSubtypes.isEmpty()) return false
-        if (projectedValues == null && Keyword.CHANGELING in card.baseKeywords &&
-            referenceSubtypes.any { it in Subtype.ALL_CREATURE_TYPES }
-        ) return true
-        val entitySubtypes = effectiveSubtypes(state, projected, entityId, card, projectedValues)
-        return entitySubtypes.any { entitySubtype ->
-            referenceSubtypes.any { it.equals(entitySubtype, ignoreCase = true) }
-        }
-    }
-
-    /**
-     * The creature/other subtypes an object effectively has for "shares a type with" / chosen-type
-     * comparisons. Battlefield permanents use their projected subtype set (a face-down one has only
-     * the subtypes it gained, CR 708.2a); non-battlefield objects use their printed subtypes plus any cross-zone "is the
-     * chosen type" grants ([ProjectedState.crossZoneGrantedSubtypes]). Changeling is intentionally
-     * *not* folded in here (callers that honor Changeling check it separately), preserving the
-     * pre-existing semantics of the share/chosen predicates.
-     */
-    private fun effectiveSubtypes(
-        state: GameState,
-        projected: ProjectedState,
-        entityId: EntityId,
-        card: CardComponent,
-        projectedValues: ProjectedValues?
-    ): Set<String> {
-        if (projectedValues != null) return projectedValues.subtypes
-        return card.typeLine.subtypes.map { it.value }.toSet() +
-            projected.crossZoneGrantedSubtypes(state, entityId)
+        return projected.subtypesOf(state, referenceId)
     }
 
     /**
@@ -970,6 +893,14 @@ class PredicateEvaluator(
         val card = container.get<CardComponent>() ?: return false
         val projectedValues = projected.getProjectedValues(entityId)
 
+        fun hasSubtype(type: String) = projected.subtypesOf(state, entityId).hasSubtype(type)
+
+        fun sharesSubtype(types: Collection<String>): Boolean {
+            if (types.isEmpty()) return false
+            val subtypes = projected.subtypesOf(state, entityId)
+            return types.any { type -> subtypes.hasSubtype(type) }
+        }
+
         // Use projected types/colors/keywords if available, otherwise fall back to base.
         // The projected `types` set includes supertypes (LEGENDARY, BASIC, SNOW, ...) baked in
         // by StateProjector — mirror that here so predicates like IsLegendary work for non-
@@ -1031,22 +962,13 @@ class PredicateEvaluator(
             CardPredicate.IsMonocolored -> colors.size == 1
             is CardPredicate.HasExactlyColors -> colors.size == predicate.count
 
-            // Subtype predicates - use projected subtypes when available (for text-changing effects).
-            // A face-down permanent's projection starts with no subtypes (CR 708.2a) and holds any it gained.
-            is CardPredicate.HasSubtype ->
-                projectedValues?.subtypes?.any { it.equals(predicate.subtype.value, ignoreCase = true) }
-                    ?: matchesBaseSubtype(state, projected, entityId, card, predicate.subtype)
-            is CardPredicate.NotSubtype ->
-                projectedValues?.subtypes?.none { it.equals(predicate.subtype.value, ignoreCase = true) }
-                    ?: !matchesBaseSubtype(state, projected, entityId, card, predicate.subtype)
-            is CardPredicate.HasAnyOfSubtypes ->
-                predicate.subtypes.any { subtype ->
-                    projectedValues?.subtypes?.any { it.equals(subtype.value, ignoreCase = true) }
-                        ?: matchesBaseSubtype(state, projected, entityId, card, subtype)
-                }
-            is CardPredicate.HasBasicLandType ->
-                projectedValues?.subtypes?.any { it.equals(predicate.landType, ignoreCase = true) }
-                    ?: card.typeLine.hasSubtype(com.wingedsheep.sdk.core.Subtype(predicate.landType))
+            is CardPredicate.HasSubtype -> hasSubtype(predicate.subtype.value)
+            is CardPredicate.NotSubtype -> !hasSubtype(predicate.subtype.value)
+            is CardPredicate.HasAnyOfSubtypes -> {
+                val subtypes = projected.subtypesOf(state, entityId)
+                predicate.subtypes.any { subtypes.hasSubtype(it.value) }
+            }
+            is CardPredicate.HasBasicLandType -> hasSubtype(predicate.landType)
 
             // Name predicates
             // A face-down permanent has no name (CR 708.2a), so it matches no name predicate —
@@ -1308,10 +1230,7 @@ class PredicateEvaluator(
                 val chosenType = state.getEntity(sourceId)
                     ?.chosenCreatureType()
                     ?: return true
-                val hasSubtype = projectedValues?.subtypes?.any { it.equals(chosenType, ignoreCase = true) }
-                    ?: (card.typeLine.hasSubtype(Subtype(chosenType)) ||
-                        projected.crossZoneGrantedSubtypes(state, entityId).any { it.equals(chosenType, ignoreCase = true) })
-                !hasSubtype
+                !hasSubtype(chosenType)
             }
 
             // CR 702.51c: tapped to pay for the source's convoke — and still that same object
@@ -1336,20 +1255,12 @@ class PredicateEvaluator(
 
             CardPredicate.SharesCreatureTypeWithSource -> {
                 val sourceId = context?.sourceId ?: return false
-                // Source may be a spell on the stack (e.g., Amplify resolution-time reveal) —
-                // projection only covers the battlefield, so fall back to base CardComponent.
-                val sourceSubtypes = if (projected.getProjectedValues(sourceId) != null) projected.getSubtypes(sourceId)
-                    else offBattlefieldSubtypes(state, sourceId)
-                // A Changeling spell shares every creature type with the source (Folk Hero).
-                sharesCreatureType(state, projected, entityId, card, projectedValues, sourceSubtypes)
+                sharesSubtype(projected.subtypesOf(state, sourceId))
             }
 
             CardPredicate.SharesCreatureTypeWithTriggeringEntity -> {
                 val triggeringId = context?.triggeringEntityId ?: return false
-                sharesCreatureType(
-                    state, projected, entityId, card, projectedValues,
-                    referenceSubtypes(state, projected, triggeringId, context)
-                )
+                sharesSubtype(referenceSubtypes(state, projected, triggeringId, context))
             }
 
             CardPredicate.HasChosenSubtype -> {
@@ -1361,18 +1272,13 @@ class PredicateEvaluator(
                     ?.chosenSubtype
                     ?: state.getEntity(sourceId)?.chosenSubtype()
                     ?: return false
-                val entitySubtypes = effectiveSubtypes(state, projected, entityId, card, projectedValues)
-                entitySubtypes.any { it.equals(chosenType, ignoreCase = true) } ||
-                    // Changeling: has all creature types in all zones
-                    (Keyword.CHANGELING in card.baseKeywords &&
-                        chosenType in Subtype.ALL_CREATURE_TYPES)
+                hasSubtype(chosenType)
             }
 
             is CardPredicate.SharesCreatureTypeWith -> {
                 val referenceId = resolveEntity(state, predicate.entity, context, projected) ?: return false
                 val lastKnown = referenceLastKnown(projected, predicate.entity, referenceId, context)
-                sharesCreatureType(
-                    state, projected, entityId, card, projectedValues,
+                sharesSubtype(
                     lastKnown?.subtypes ?: referenceSubtypes(state, projected, referenceId, context)
                 )
             }
@@ -1523,15 +1429,11 @@ class PredicateEvaluator(
 
             is CardPredicate.DoesNotShareCreatureTypeWithPermanentYouControl -> {
                 val controllerId = context?.controllerId ?: return false
-                // No shared type when no permanent you control shares any creature type with the
-                // candidate. [sharesCreatureType] reads a face-down candidate as typeless and a
-                // Changeling card outside the battlefield as every creature type (CR 702.73a), so
-                // the `Not` form — "shares a creature type with a creature you control" (Descendants'
-                // Path) — sees a changeling in the library as sharing.
+                val subtypes = projected.subtypesOf(state, entityId)
                 state.getBattlefield().none { otherId ->
                     projected.getController(otherId) == controllerId &&
                         matches(state, projected, otherId, predicate.filter, context) &&
-                        sharesCreatureType(state, projected, entityId, card, projectedValues, projected.getSubtypes(otherId))
+                        projected.getSubtypes(otherId).any { subtypes.hasSubtype(it) }
                 }
             }
 
@@ -1617,31 +1519,18 @@ class PredicateEvaluator(
 
             is CardPredicate.HasSubtypeFromVariable -> {
                 val chosenType = context?.chosenValues?.get(predicate.variableName) ?: return false
-                val entitySubtypes = projectedValues?.subtypes ?: card.typeLine.subtypes.map { it.value }.toSet()
-                entitySubtypes.any { it.equals(chosenType, ignoreCase = true) } ||
-                    // Changeling: has all creature types in all zones
-                    (Keyword.CHANGELING in card.baseKeywords &&
-                        chosenType in Subtype.ALL_CREATURE_TYPES)
+                hasSubtype(chosenType)
             }
 
             is CardPredicate.HasSubtypeInStoredList -> {
                 val storedTypes = context?.storedStringLists?.get(predicate.listName) ?: return false
-                val entitySubtypes = projectedValues?.subtypes ?: card.typeLine.subtypes.map { it.value }.toSet()
-                entitySubtypes.any { subtype ->
-                    storedTypes.any { it.equals(subtype, ignoreCase = true) }
-                }
+                sharesSubtype(storedTypes)
             }
 
             is CardPredicate.HasSubtypeInEachStoredGroup -> {
                 val groups = context?.storedSubtypeGroups?.get(predicate.groupName) ?: return false
-                if (groups.isEmpty()) return false
-                val entitySubtypes = projectedValues?.subtypes ?: card.typeLine.subtypes.map { it.value }.toSet()
-                if (entitySubtypes.isEmpty()) return false
-                groups.all { group ->
-                    entitySubtypes.any { entitySubtype ->
-                        group.any { it.equals(entitySubtype, ignoreCase = true) }
-                    }
-                }
+                val subtypes = projected.subtypesOf(state, entityId)
+                groups.isNotEmpty() && groups.all { group -> group.any { subtypes.hasSubtype(it) } }
             }
 
             // Composite predicates
@@ -3142,8 +3031,8 @@ class PredicateEvaluator(
 private fun splitCardNames(name: String): List<String> =
     if (" // " in name) name.split(" // ").map { it.trim() } else listOf(name)
 
-/** Every creature type, as a set: a Changeling's subtypes off the battlefield. */
-private val ALL_CREATURE_TYPE_SET: Set<String> = Subtype.ALL_CREATURE_TYPES.toSet()
+private fun Set<String>.hasSubtype(type: String): Boolean =
+    type in this || any { it.equals(type, ignoreCase = true) }
 
 /**
  * Context for predicate evaluation, providing player references.
