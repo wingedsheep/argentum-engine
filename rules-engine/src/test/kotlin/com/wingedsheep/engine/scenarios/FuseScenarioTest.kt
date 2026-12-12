@@ -41,7 +41,7 @@ class FuseScenarioTest : ScenarioTestBase() {
         face("Right $name") {
             manaCost = if (x) "{X}{W}" else "{1}{W}"
             typeLine = "Sorcery"
-            spell { effect = if (x) Effects.GainLife(DynamicAmount.XValue) else Effects.GainLife(DynamicAmount.Count(Player.You, Zone.HAND)) }
+            spell { effect = if (x) Effects.GainLife(DynamicAmount.XValue) else Effects.GainLife(DynamicAmount.AggregateZone(Player.You, Zone.HAND)) }
         }
     }
     init {

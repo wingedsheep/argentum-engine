@@ -1,6 +1,7 @@
 package com.wingedsheep.ai.engine.knowledge
 
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.ContextPropertyKey
@@ -10,7 +11,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
 class AmountSignTest : FunSpec({
-    val count = DynamicAmount.Count(Player.You, Zone.GRAVEYARD)
+    val count = DynamicAmount.AggregateZone(Player.You, Zone.GRAVEYARD)
 
     test("fixed amounts read by their value") {
         AmountSign.of(DynamicAmount.Fixed(3)) shouldBe AmountSign.GAIN
@@ -26,7 +27,16 @@ class AmountSignTest : FunSpec({
 
     test("a difference of two counts could go either way") {
         AmountSign.of(DynamicAmount.Subtract(count, count)) shouldBe AmountSign.UNKNOWN
-        AmountSign.of(DynamicAmount.IfPositive(DynamicAmount.Subtract(count, count))) shouldBe AmountSign.GAIN
+        AmountSign.of(DynamicAmounts.nonNegative(DynamicAmount.Subtract(count, count))) shouldBe AmountSign.GAIN
+    }
+
+    test("zero floors an unknown value in either order and a loss becomes exactly zero") {
+        val life = DynamicAmounts.lifeTotal(Player.You)
+        val zero = DynamicAmounts.fixed(0)
+        AmountSign.of(DynamicAmounts.nonNegative(life)) shouldBe AmountSign.GAIN
+        AmountSign.of(DynamicAmounts.max(life, zero)) shouldBe AmountSign.GAIN
+        AmountSign.of(DynamicAmounts.nonNegative(DynamicAmounts.fixed(-1))) shouldBe AmountSign.ZERO
+        AmountSign.of(DynamicAmounts.max(life, DynamicAmounts.fixed(-1))) shouldBe AmountSign.UNKNOWN
     }
 
     test("a power is floored at zero (CR 107.1b): a gain, its negation a loss, a difference unknown") {
@@ -37,7 +47,7 @@ class AmountSignTest : FunSpec({
     }
 
     test("a life total or a pipeline variable is not assumed non-negative") {
-        AmountSign.of(DynamicAmount.YourLifeTotal) shouldBe AmountSign.UNKNOWN
+        AmountSign.of(DynamicAmount.LifeTotal(Player.You)) shouldBe AmountSign.UNKNOWN
         AmountSign.of(DynamicAmount.VariableReference("x")) shouldBe AmountSign.UNKNOWN
     }
 

@@ -23,9 +23,6 @@ val RegalBunnicorn = card("Regal Bunnicorn") {
     typeLine = "Creature — Rabbit Unicorn"
     oracleText = "Regal Bunnicorn's power and toughness are each equal to the number of nonland permanents you control."
 
-    // `AggregateBattlefield`, not `Count(…, BATTLEFIELD, …)`: the SDK spells one battlefield tally
-    // twice and the corpus writes the aggregate 603 times against the other's 49. Same value, same
-    // evaluation — one printed form per model, so the majority spelling is the one to carry.
     dynamicStats(DynamicAmounts.battlefield(Player.You, Filters.NonlandPermanent).count())
 
     metadata {

@@ -1901,7 +1901,7 @@
                 "condition": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard"
                     },
@@ -1971,7 +1971,7 @@
                             "amount": 8
                         },
                         "right": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Hand"
                         }
@@ -1980,7 +1980,7 @@
                 "interveningIf": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Hand"
                     },
@@ -2675,15 +2675,13 @@
                     "effect": {
                         "type": "ModifyStats",
                         "powerModifier": {
-                            "type": "Count",
+                            "type": "AggregateBattlefield",
                             "player": "You",
-                            "zone": "Battlefield",
                             "filter": "creature"
                         },
                         "toughnessModifier": {
-                            "type": "Count",
+                            "type": "AggregateBattlefield",
                             "player": "You",
-                            "zone": "Battlefield",
                             "filter": "creature"
                         },
                         "target": {
@@ -5774,9 +5772,8 @@
                 "effect": {
                     "type": "CreateToken",
                     "count": {
-                        "type": "Count",
+                        "type": "AggregateBattlefield",
                         "player": "You",
-                        "zone": "Battlefield",
                         "filter": "creature Villain nontoken ctrl:you"
                     },
                     "power": 3,

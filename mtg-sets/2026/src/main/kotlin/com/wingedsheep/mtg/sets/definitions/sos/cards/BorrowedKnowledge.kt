@@ -20,7 +20,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  * Both modes share the "discard your hand" prefix ([Patterns.Hand.discardHand], which gathers the
  * hand into the `discardedHand` collection then discards it). The two modes differ only in how
  * many cards are then drawn:
- *  - Mode 1 draws `Count(TargetOpponent, HAND)` — read at resolution after the discard (the
+ *  - Mode 1 draws `DynamicAmounts.count(TargetOpponent, HAND)` — read at resolution after the discard (the
  *    discard never touches the opponent's hand, so ordering is harmless).
  *  - Mode 2 draws `VariableReference("discardedHand_count")` — the size of the gathered collection
  *    that `discardHand` discarded ("the number of cards discarded this way"). `GatherCardsEffect`

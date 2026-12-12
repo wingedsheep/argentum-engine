@@ -20,7 +20,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  * Whenever you cast a spell, each opponent reveals cards from the top of their library until
  * they reveal a land card, then puts those cards into their graveyard.
  *
- * The characteristic-defining P/T is [dynamicStats] with a [DynamicAmount.Count] over all
+ * The characteristic-defining P/T is [dynamicStats] with a `DynamicAmounts.count` over all
  * opponents' graveyards (Soulless One pattern). The spell-cast trigger wraps the
  * GatherUntilMatch + RevealCollection + MoveCollection pipeline (Sméagol, Helpful Guide
  * pattern) in [Effects.ForEachPlayer] so each opponent walks and bins their own library —

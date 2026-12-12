@@ -2198,7 +2198,7 @@
                         {
                             "type": "DealDamage",
                             "amount": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "You",
                                 "zone": "Graveyard",
                                 "filter": "land"
@@ -2219,7 +2219,7 @@
                             "body": {
                                 "type": "DealDamage",
                                 "amount": {
-                                    "type": "Count",
+                                    "type": "AggregateZone",
                                     "player": "You",
                                     "zone": "Graveyard",
                                     "filter": "land"
@@ -4792,7 +4792,7 @@
                 "condition": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard",
                         "filter": "land"
@@ -6126,7 +6126,7 @@
                 "right": {
                     "type": "Multiply",
                     "amount": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard",
                         "filter": "name:Growth Cycle"
@@ -6143,7 +6143,7 @@
                 "right": {
                     "type": "Multiply",
                     "amount": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard",
                         "filter": "name:Growth Cycle"
@@ -7729,8 +7729,14 @@
                 },
                 "effect": {
                     "type": "ModifyStats",
-                    "powerModifier": "YourLifeTotal",
-                    "toughnessModifier": "YourLifeTotal",
+                    "powerModifier": {
+                        "type": "LifeTotal",
+                        "player": "You"
+                    },
+                    "toughnessModifier": {
+                        "type": "LifeTotal",
+                        "player": "You"
+                    },
                     "target": "Self"
                 }
             }

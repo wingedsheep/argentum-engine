@@ -20,7 +20,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  *
  * A scaling Force Spike: [Effects.CounterUnlessDynamicPays] over a single generic amount, since
  * "{2} plus an additional {1} for each Faerie" is arithmetic on one number rather than two separate
- * costs — `Add(Fixed(2), Count(…))`, the same composition [HobbitsSting] uses for "X plus Y".
+ * costs — `Add(Fixed(2), DynamicAmounts.count(…))`, the same composition [HobbitsSting] uses for "X plus Y".
  *
  * Two references worth being precise about:
  * - **"you"** is Spell Stutter's controller, not the countered spell's. The amount is evaluated

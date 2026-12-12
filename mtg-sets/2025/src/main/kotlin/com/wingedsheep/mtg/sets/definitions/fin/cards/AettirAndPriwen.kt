@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.SetBasePowerToughnessDynamicStatic
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
+import com.wingedsheep.sdk.scripting.references.Player
 
 /**
  * Aettir and Priwen
@@ -16,7 +17,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
  * "Your life total" = the Equipment's controller's life total. Modeled as a
  * characteristic-defining base-P/T set (Layer 7b) on the attached creature, with the
  * value recomputed continuously from the controller's current life total via
- * [DynamicAmount.YourLifeTotal] (reads the controller from projection context).
+ * `DynamicAmounts.lifeTotal(Player.You)` (reads the controller from projection context).
  */
 val AettirAndPriwen = card("Aettir and Priwen") {
     manaCost = "{6}"
@@ -26,8 +27,8 @@ val AettirAndPriwen = card("Aettir and Priwen") {
 
     staticAbility {
         ability = SetBasePowerToughnessDynamicStatic(
-            power = DynamicAmounts.yourLifeTotal(),
-            toughness = DynamicAmounts.yourLifeTotal(),
+            power = DynamicAmounts.lifeTotal(Player.You),
+            toughness = DynamicAmounts.lifeTotal(Player.You),
             filter = GroupFilter.attachedCreature(),
         )
     }

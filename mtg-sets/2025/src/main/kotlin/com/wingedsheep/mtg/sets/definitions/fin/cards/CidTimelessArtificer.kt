@@ -28,7 +28,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  *   flatten into one `CardPredicate.Or` via the `or` infix on [GameObjectFilter].
  * - The per-step bonus is the live sum of (Artificers you control on the battlefield) +
  *   (Artificer cards in your graveyard), modeled with [DynamicAmount.Add] of an
- *   [DynamicAmount.AggregateBattlefield] and a graveyard [DynamicAmount.Count]. The same amount
+ *   [DynamicAmount.AggregateBattlefield] and a graveyard `DynamicAmounts.count`. The same amount
  *   feeds both power and toughness (+N/+N). Cid itself is a Human Artificer (not an artifact
  *   creature and not a Hero), so it counts toward the bonus but is not buffed by its own ability.
  * - "A deck can have any number of cards named Cid, Timeless Artificer" is a deck-construction

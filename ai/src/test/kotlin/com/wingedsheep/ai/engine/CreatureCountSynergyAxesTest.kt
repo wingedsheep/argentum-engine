@@ -58,7 +58,7 @@ class CreatureCountSynergyAxesTest : FunSpec({
         SynergyAxes.of(drawPer(DynamicAmounts.creaturesYouControl(), "Test Census")).rewards shouldContain
             SynergyAxis.CREATURES_ENTER
         SynergyAxes.of(
-            drawPer(DynamicAmount.Count(Player.You, Zone.BATTLEFIELD, GameObjectFilter.Creature), "Test Roll Call")
+            drawPer(DynamicAmount.AggregateBattlefield(Player.You, GameObjectFilter.Creature), "Test Roll Call")
         ).rewards shouldContain SynergyAxis.CREATURES_ENTER
     }
 

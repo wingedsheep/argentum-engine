@@ -87,15 +87,13 @@
                     "scope": "Self"
                 },
                 "powerBonus": {
-                    "type": "Count",
+                    "type": "AggregateBattlefield",
                     "player": "You",
-                    "zone": "Battlefield",
                     "filter": "artifact Equipment ctrl:you"
                 },
                 "toughnessBonus": {
-                    "type": "Count",
+                    "type": "AggregateBattlefield",
                     "player": "You",
-                    "zone": "Battlefield",
                     "filter": "artifact Equipment ctrl:you"
                 }
             }
@@ -474,8 +472,14 @@
         "staticAbilities": [
             {
                 "type": "SetBasePowerToughnessDynamicStatic",
-                "power": "YourLifeTotal",
-                "toughness": "YourLifeTotal",
+                "power": {
+                    "type": "LifeTotal",
+                    "player": "You"
+                },
+                "toughness": {
+                    "type": "LifeTotal",
+                    "player": "You"
+                },
                 "filter": {
                     "baseFilter": "permanent",
                     "scope": "AttachedTo"
@@ -3318,7 +3322,7 @@
                         "filter": "creature Artificer"
                     },
                     "right": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard",
                         "filter": "Artificer"
@@ -3332,7 +3336,7 @@
                         "filter": "creature Artificer"
                     },
                     "right": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard",
                         "filter": "Artificer"
@@ -3961,7 +3965,7 @@
                     "powerModifier": {
                         "type": "Multiply",
                         "amount": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Graveyard",
                             "filter": "permanent"
@@ -3971,7 +3975,7 @@
                     "toughnessModifier": {
                         "type": "Multiply",
                         "amount": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Graveyard",
                             "filter": "permanent"
@@ -6174,7 +6178,7 @@
                 "interveningIf": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard"
                     },
@@ -6657,7 +6661,7 @@
                 "interveningIf": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard",
                         "filter": "permanent"
@@ -6680,7 +6684,7 @@
             "power": {
                 "type": "Dynamic",
                 "source": {
-                    "type": "Count",
+                    "type": "AggregateZone",
                     "player": "You",
                     "zone": "Graveyard",
                     "filter": "permanent"
@@ -10404,9 +10408,8 @@
                 {
                     "type": "DealDamage",
                     "amount": {
-                        "type": "Count",
+                        "type": "AggregateBattlefield",
                         "player": "You",
-                        "zone": "Battlefield",
                         "filter": "artifact Equipment"
                     },
                     "target": "TargetController"
@@ -11766,9 +11769,8 @@
                 "powerBonus": {
                     "type": "Multiply",
                     "amount": {
-                        "type": "Count",
+                        "type": "AggregateBattlefield",
                         "player": "You",
-                        "zone": "Battlefield",
                         "filter": "artifact"
                     },
                     "multiplier": 2
@@ -11776,9 +11778,8 @@
                 "toughnessBonus": {
                     "type": "Multiply",
                     "amount": {
-                        "type": "Count",
+                        "type": "AggregateBattlefield",
                         "player": "You",
-                        "zone": "Battlefield",
                         "filter": "artifact"
                     },
                     "multiplier": 2
@@ -13312,9 +13313,8 @@
                             "type": "AddDynamicCounters",
                             "counterType": "STUN",
                             "amount": {
-                                "type": "Count",
+                                "type": "AggregateBattlefield",
                                 "player": "You",
-                                "zone": "Battlefield",
                                 "filter": {
                                     "cardPredicates": [
                                         "IsLand",
@@ -13333,9 +13333,8 @@
                         {
                             "type": "GainLife",
                             "amount": {
-                                "type": "Count",
+                                "type": "AggregateBattlefield",
                                 "player": "You",
-                                "zone": "Battlefield",
                                 "filter": {
                                     "cardPredicates": [
                                         "IsLand",
@@ -14094,9 +14093,8 @@
                     "type": "SetBaseStats",
                     "target": "Self",
                     "power": {
-                        "type": "Count",
+                        "type": "AggregateBattlefield",
                         "player": "You",
-                        "zone": "Battlefield",
                         "filter": "land Town"
                     },
                     "duration": "EndOfTurn"
@@ -15695,15 +15693,13 @@
                 "effect": {
                     "type": "ModifyStats",
                     "powerModifier": {
-                        "type": "Count",
+                        "type": "AggregateBattlefield",
                         "player": "You",
-                        "zone": "Battlefield",
                         "filter": "creature"
                     },
                     "toughnessModifier": {
-                        "type": "Count",
+                        "type": "AggregateBattlefield",
                         "player": "You",
-                        "zone": "Battlefield",
                         "filter": "creature"
                     },
                     "target": {
@@ -17887,7 +17883,7 @@
                 "interveningIf": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard"
                     },
@@ -18796,15 +18792,13 @@
             "amount": {
                 "type": "Add",
                 "left": {
-                    "type": "Count",
+                    "type": "AggregateBattlefield",
                     "player": "You",
-                    "zone": "Battlefield",
                     "filter": "creature"
                 },
                 "right": {
-                    "type": "Count",
+                    "type": "AggregateBattlefield",
                     "player": "You",
-                    "zone": "Battlefield",
                     "filter": "artifact Equipment"
                 }
             },
@@ -21309,7 +21303,7 @@
                     "condition": {
                         "type": "CounterCondition.UnlessPaysDynamic",
                         "amount": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Graveyard"
                         }
@@ -22189,7 +22183,7 @@
                     "effect": {
                         "type": "DealDamage",
                         "amount": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Graveyard",
                             "filter": "noncreature nonland"
@@ -22262,7 +22256,7 @@
                     "zone": "Graveyard"
                 },
                 "ifTrue": {
-                    "type": "Count",
+                    "type": "AggregateZone",
                     "player": "You",
                     "zone": "Graveyard",
                     "filter": "creature"
@@ -22817,15 +22811,13 @@
                     "body": {
                         "type": "ModifyStats",
                         "powerModifier": {
-                            "type": "Count",
+                            "type": "AggregateBattlefield",
                             "player": "You",
-                            "zone": "Battlefield",
                             "filter": "land Town"
                         },
                         "toughnessModifier": {
-                            "type": "Count",
+                            "type": "AggregateBattlefield",
                             "player": "You",
-                            "zone": "Battlefield",
                             "filter": "land Town"
                         },
                         "target": "IterationEntity"
@@ -22891,7 +22883,7 @@
                             "source": {
                                 "type": "TopOfLibrary",
                                 "count": {
-                                    "type": "Count",
+                                    "type": "AggregateZone",
                                     "player": "You",
                                     "zone": "Hand"
                                 },
@@ -24302,7 +24294,7 @@
                         "condition": {
                             "type": "Compare",
                             "left": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "You",
                                 "zone": "Graveyard"
                             },

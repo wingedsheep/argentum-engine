@@ -1145,7 +1145,7 @@
                         "condition": {
                             "type": "Compare",
                             "left": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "You",
                                 "zone": "Graveyard",
                                 "filter": "creature"
@@ -7151,7 +7151,7 @@
                         "condition": {
                             "type": "Compare",
                             "left": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "You",
                                 "zone": "Graveyard",
                                 "filter": "creature"
@@ -8738,15 +8738,13 @@
                             "ARTIFACT"
                         ],
                         "dynamicPower": {
-                            "type": "Count",
+                            "type": "AggregateBattlefield",
                             "player": "You",
-                            "zone": "Battlefield",
                             "filter": "artifact"
                         },
                         "dynamicToughness": {
-                            "type": "Count",
+                            "type": "AggregateBattlefield",
                             "player": "You",
-                            "zone": "Battlefield",
                             "filter": "artifact"
                         }
                     }
@@ -9652,7 +9650,7 @@
                 "condition": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard",
                         "filter": "creature"
@@ -9906,7 +9904,7 @@
                                         "amount": 1
                                     },
                                     "right": {
-                                        "type": "Count",
+                                        "type": "AggregateZone",
                                         "player": "You",
                                         "zone": "Graveyard",
                                         "filter": "creature"
@@ -11581,7 +11579,7 @@
                             "type": "SetBaseStats",
                             "target": "Self",
                             "power": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "You",
                                 "zone": "Hand"
                             },
@@ -12810,7 +12808,7 @@
                     "condition": {
                         "type": "Compare",
                         "left": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Graveyard",
                             "filter": "creature"
@@ -18470,7 +18468,7 @@
                             "amount": 10
                         },
                         "right": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Hand"
                         }
@@ -18479,7 +18477,7 @@
                 "interveningIf": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Hand"
                     },
@@ -19962,7 +19960,7 @@
                 "condition": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard",
                         "filter": "creature"

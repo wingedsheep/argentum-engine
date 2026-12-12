@@ -217,7 +217,7 @@ class ManaValuesTest : StringSpec({
     // *first* is the order that would have failed without the indirection.
     "the count vocabulary and the noun phrase can be reached in either order" {
         Amounts.count.unparse(
-            DynamicAmount.Count(Player.You, Zone.GRAVEYARD, GameObjectFilter.Creature)
+            DynamicAmount.AggregateZone(Player.You, Zone.GRAVEYARD, GameObjectFilter.Creature)
         ) shouldBe "the number of creature cards in your graveyard"
         read(Filters.cardNoun, "creature card with mana value 3 or less")
             .cardPredicates

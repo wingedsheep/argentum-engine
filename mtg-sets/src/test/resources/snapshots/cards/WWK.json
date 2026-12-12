@@ -2154,7 +2154,10 @@
                             "type": "Fixed",
                             "amount": 0
                         },
-                        "right": "YourLifeTotal"
+                        "right": {
+                            "type": "LifeTotal",
+                            "player": "You"
+                        }
                     },
                     "multiplier": -1
                 },
@@ -2166,7 +2169,10 @@
                             "type": "Fixed",
                             "amount": 0
                         },
-                        "right": "YourLifeTotal"
+                        "right": {
+                            "type": "LifeTotal",
+                            "player": "You"
+                        }
                     },
                     "multiplier": -1
                 }
@@ -6040,7 +6046,7 @@
                         {
                             "type": "Compare",
                             "left": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "TriggeringPlayer",
                                 "zone": "Hand"
                             },
@@ -6563,7 +6569,7 @@
                 {
                     "type": "DealDamage",
                     "amount": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": {
                             "type": "ControllerOf",
                             "targetDescription": "target land"

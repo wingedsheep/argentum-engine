@@ -170,7 +170,7 @@ internal object CreatureTypeSynergy {
                 when (type) {
                     // "As long as enchanted creature is a Pirate" (Sea Legs, Gift of Fangs) wants the
                     // Aura on one of that tribe; its "otherwise" half sits under the `Not` above.
-                    "HasSubtype", "EnchantedCreatureHasSubtype" -> element.string("subtype")?.let(out::add)
+                    "HasSubtype" -> element.string("subtype")?.let(out::add)
                     // "Spend this mana only to cast colorless Eldrazi spells or activate abilities of
                     // colorless Eldrazi" (Eldrazi Temple), "…only to cast Myr spells" (Myr Reservoir),
                     // "…a Dragon spell" (Crucible of the Spirit Dragon): mana only the tribe can spend
@@ -196,7 +196,7 @@ internal object CreatureTypeSynergy {
     /** [collect]'s marker for a "shares a creature type with" predicate. */
     private const val SHARED_TYPE = "<shares a creature type>"
 
-    private val PLAYER_SCOPED_COUNTS = setOf("Count", "AggregateBattlefield")
+    private val PLAYER_SCOPED_COUNTS = setOf("AggregateZone", "AggregateBattlefield")
 
     private val OPPONENT_PLAYERS = setOf(
         "AnOpponent", "DefendingPlayer", "EachDefendingPlayer", "EachAttackedPlayer", "EachOpponent",

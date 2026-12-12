@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.EntersWithDynamicCounters
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -34,7 +35,7 @@ val EternityVessel = card("Eternity Vessel") {
     replacementEffect(
         EntersWithDynamicCounters(
             counterType = CounterType.CHARGE,
-            count = DynamicAmounts.yourLifeTotal()
+            count = DynamicAmounts.lifeTotal(Player.You)
         )
     )
 

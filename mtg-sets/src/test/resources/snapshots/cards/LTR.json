@@ -166,7 +166,15 @@
                     "type": "Gated",
                     "gate": {
                         "type": "Gate.WhenCondition",
-                        "condition": "EnchantedCreatureIsLegendary"
+                        "condition": {
+                            "type": "EntityMatches",
+                            "entity": "TriggeringEntity",
+                            "filter": {
+                                "cardPredicates": [
+                                    "IsLegendary"
+                                ]
+                            }
+                        }
                     },
                     "then": {
                         "type": "CreateToken",
@@ -6957,7 +6965,15 @@
                     "type": "GrantKeyword",
                     "keyword": "MENACE"
                 },
-                "condition": "EnchantedCreatureIsLegendary"
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "EquippedCreature",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsLegendary"
+                        ]
+                    }
+                }
             }
         ]
     },
@@ -8762,15 +8778,13 @@
             "amount": {
                 "type": "Add",
                 "left": {
-                    "type": "Count",
+                    "type": "AggregateBattlefield",
                     "player": "You",
-                    "zone": "Battlefield",
                     "filter": "creature"
                 },
                 "right": {
-                    "type": "Count",
+                    "type": "AggregateBattlefield",
                     "player": "You",
-                    "zone": "Battlefield",
                     "filter": "Food"
                 }
             },
@@ -8848,9 +8862,8 @@
                 "effect": {
                     "type": "CreateToken",
                     "count": {
-                        "type": "Count",
+                        "type": "AggregateBattlefield",
                         "player": "You",
-                        "zone": "Battlefield",
                         "filter": "creature Human"
                     },
                     "power": 1,
@@ -9213,11 +9226,15 @@
                     "selection": {
                         "type": "ChooseExactly",
                         "count": {
-                            "type": "IfPositive",
-                            "amount": {
+                            "type": "Max",
+                            "left": {
+                                "type": "Fixed",
+                                "amount": 0
+                            },
+                            "right": {
                                 "type": "Subtract",
                                 "left": {
-                                    "type": "Count",
+                                    "type": "AggregateZone",
                                     "player": {
                                         "type": "ControllerOf",
                                         "targetDescription": "target creature"
@@ -10910,7 +10927,7 @@
         "power": {
             "type": "Dynamic",
             "source": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Hand"
             }
@@ -12514,7 +12531,7 @@
                     "body": {
                         "type": "LoseLife",
                         "amount": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Graveyard",
                             "filter": "creature"
@@ -15540,9 +15557,8 @@
                 "effect": {
                     "type": "DrawCards",
                     "count": {
-                        "type": "Count",
+                        "type": "AggregateBattlefield",
                         "player": "TargetOpponent",
-                        "zone": "Battlefield",
                         "filter": "creature tapped"
                     }
                 },
@@ -17991,7 +18007,7 @@
                         {
                             "type": "Amass",
                             "amount": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": {
                                     "type": "BoundVariable",
                                     "name": "t0"

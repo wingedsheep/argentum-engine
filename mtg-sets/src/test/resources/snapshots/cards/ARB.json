@@ -22,12 +22,11 @@
                 "effect": {
                     "type": "DealDamage",
                     "amount": {
-                        "type": "Count",
+                        "type": "AggregateBattlefield",
                         "player": {
                             "type": "BoundVariable",
                             "name": "t0"
                         },
-                        "zone": "Battlefield",
                         "filter": {
                             "cardPredicates": [
                                 "IsLand",
@@ -4381,7 +4380,7 @@
         "power": {
             "type": "Dynamic",
             "source": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "Each",
                 "zone": "Graveyard"
             }
@@ -4389,7 +4388,7 @@
         "toughness": {
             "type": "Dynamic",
             "source": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "Each",
                 "zone": "Graveyard"
             }

@@ -25,7 +25,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  *    action, so the player chooses the sub-cost by choosing which action to play.
  *  - **Fathomless descent CDA** — a characteristic-defining ability (Layer 7b) setting base power to
  *    the number of permanent cards in your graveyard and base toughness to that number plus one,
- *    reusing [DynamicAmount.Count]`(You, GRAVEYARD, Permanent)` (the same count Squirming Emergence /
+ *    reusing `DynamicAmounts.count(You, GRAVEYARD, Permanent)` (the same count Squirming Emergence /
  *    Song of Stupefaction read) via the `dynamicStats` DSL with a +1 toughness offset. The printed
  *    star/star P/T is replaced by these dynamic values.
  */

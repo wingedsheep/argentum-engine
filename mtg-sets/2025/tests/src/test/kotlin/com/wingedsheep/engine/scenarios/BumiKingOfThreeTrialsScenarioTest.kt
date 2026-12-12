@@ -21,7 +21,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
  *   • Earthbend 3.
  *
  * Exercises the dynamic "choose up to X" modal ETB ([ModalEffect.chooseUpToDynamic] with a
- * [DynamicAmount.Count] cap of Lesson cards in the graveyard) combined with per-mode targets — the
+ * `DynamicAmounts.count` cap of Lesson cards in the graveyard) combined with per-mode targets — the
  * +1/+1-counter mode has no target, the scry mode targets a player, and the Earthbend mode targets
  * a land you control. Each mode's target is only demanded when that mode is chosen.
  */

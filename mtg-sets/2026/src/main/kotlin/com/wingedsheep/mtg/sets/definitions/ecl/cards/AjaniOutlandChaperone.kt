@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.references.Player
 
 /**
  * Ajani, Outland Chaperone
@@ -56,7 +57,7 @@ val AjaniOutlandChaperone = card("Ajani, Outland Chaperone") {
     // them onto the battlefield. Then shuffle.
     loyaltyAbility(-8) {
         effect = Effects.Pipeline {
-            val looked = gather(CardSource.TopOfLibrary(DynamicAmounts.yourLifeTotal()))
+            val looked = gather(CardSource.TopOfLibrary(DynamicAmounts.lifeTotal(Player.You)))
             val (toBattlefield, rest) = chooseAnyNumberSplit(
                 from = looked,
                 filter = GameObjectFilter.NonlandPermanent.manaValueAtMost(3),

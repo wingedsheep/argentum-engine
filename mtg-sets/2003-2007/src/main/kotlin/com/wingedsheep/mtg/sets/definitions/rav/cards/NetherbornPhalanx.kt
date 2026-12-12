@@ -23,7 +23,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * total, so it is a [Effects.ForEachPlayer] sweep over [Player.EachOpponent] rather than a single
  * `LoseLife` with a global count. Each iteration rebinds the controller, which makes
  * [EffectTarget.Controller] the opponent being processed and `Player.You` inside the
- * [DynamicAmount.Count] *that same* opponent — so a player with three creatures loses 3 while a
+ * `DynamicAmounts.count` *that same* opponent — so a player with three creatures loses 3 while a
  * player with none loses 0, instead of both losing the table-wide total.
  */
 val NetherbornPhalanx = card("Netherborn Phalanx") {

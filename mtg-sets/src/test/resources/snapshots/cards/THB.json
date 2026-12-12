@@ -5588,7 +5588,7 @@
                 "powerBonus": {
                     "type": "Multiply",
                     "amount": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "EachOpponent",
                         "zone": "Hand"
                     },
@@ -5597,7 +5597,7 @@
                 "toughnessBonus": {
                     "type": "Multiply",
                     "amount": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "EachOpponent",
                         "zone": "Hand"
                     },
@@ -15859,7 +15859,7 @@
                     "left": {
                         "type": "GreatestAmongPlayers",
                         "inner": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Graveyard"
                         }

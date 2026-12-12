@@ -23,7 +23,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * Dredge 6
  *
  * A 0/0 whose whole body is the graveyard it came out of. The three lines compose without new
- * vocabulary: [EntersWithDynamicCounters] over a `Count(You, GRAVEYARD, Creature)` for the entry,
+ * vocabulary: [EntersWithDynamicCounters] over a `DynamicAmounts.count(You, GRAVEYARD, Creature)` for the entry,
  * the existing `RemoveCounterFromSelf` cost atom plus `Effects.Regenerate` for the shield, and
  * [KeywordAbility.dredge] for the recursion.
  *

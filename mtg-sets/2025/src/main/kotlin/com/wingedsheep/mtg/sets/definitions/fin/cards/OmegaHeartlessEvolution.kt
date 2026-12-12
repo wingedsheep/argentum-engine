@@ -28,7 +28,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  *    corpus convention for "for each opponent, … target … that player controls" (Blatant Thievery),
  *    the per-opponent structure is modeled as a single optional target — exactly right in 1v1 and
  *    the shape multiplayer targeting will generalize.
- *  - X = the number of nonbasic lands you control (`Count(You, BATTLEFIELD, NonbasicLand)`), read
+ *  - X = the number of nonbasic lands you control (`DynamicAmounts.count(You, BATTLEFIELD, NonbasicLand)`), read
  *    once at resolution. The chosen permanent is tapped, gets X stun counters (`AddDynamicCounters`
  *    with `CounterType.STUN`, so it stays tapped through its controller's next untap), and you gain X
  *    life. The life gain is independent of whether a permanent was chosen, so it uses its own step.

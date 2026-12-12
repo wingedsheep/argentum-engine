@@ -13,7 +13,7 @@ import io.kotest.matchers.shouldNotBe
  * "Exile target creature with power greater than or equal to your life total."
  *
  * The target filter compares the candidate's projected power against the *caster's* current life
- * total (`DynamicAmount.YourLifeTotal`), so "your" must bind to the spell's controller during
+ * total (`DynamicAmount.LifeTotal(Player.You)`), so "your" must bind to the spell's controller during
  * target validation — not to the candidate's controller.
  */
 class BlazingHopeScenarioTest : ScenarioTestBase() {

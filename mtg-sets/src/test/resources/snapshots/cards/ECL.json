@@ -208,7 +208,10 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "TopOfLibrary",
-                                "count": "YourLifeTotal"
+                                "count": {
+                                    "type": "LifeTotal",
+                                    "player": "You"
+                                }
                             },
                             "storeAs": "gathered0"
                         },
@@ -11176,7 +11179,7 @@
                 "effect": {
                     "type": "CreateToken",
                     "count": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard",
                         "filter": "land"
@@ -12204,7 +12207,7 @@
                         "filter": "creature"
                     },
                     "right": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard",
                         "filter": "creature"
@@ -12218,7 +12221,7 @@
                         "filter": "creature"
                     },
                     "right": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard",
                         "filter": "creature"
@@ -12458,7 +12461,7 @@
                 "effect": {
                     "type": "CreateToken",
                     "count": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard",
                         "filter": "Elf"

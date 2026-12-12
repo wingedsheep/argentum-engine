@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.references.Player
 
 /**
  * Space-Time Anomaly
@@ -20,7 +21,7 @@ val SpaceTimeAnomaly = card("Space-Time Anomaly") {
 
     spell {
         val player = target(Targets.Player)
-        effect = Patterns.Library.mill(DynamicAmounts.yourLifeTotal(), player)
+        effect = Patterns.Library.mill(DynamicAmounts.lifeTotal(Player.You), player)
     }
 
     metadata {

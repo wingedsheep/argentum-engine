@@ -6995,7 +6995,7 @@
                                 "condition": {
                                     "type": "Compare",
                                     "left": {
-                                        "type": "Count",
+                                        "type": "AggregateZone",
                                         "player": "You",
                                         "zone": "Hand"
                                     },
@@ -7043,7 +7043,7 @@
                     "effect": {
                         "type": "DrawCards",
                         "count": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Hand"
                         },
@@ -9744,7 +9744,7 @@
                             "condition": {
                                 "type": "Compare",
                                 "left": {
-                                    "type": "Count",
+                                    "type": "AggregateZone",
                                     "player": "TargetPlayer",
                                     "zone": "Library",
                                     "filter": {
@@ -10340,7 +10340,7 @@
                                 "selection": {
                                     "type": "ChooseExactly",
                                     "count": {
-                                        "type": "Count",
+                                        "type": "AggregateZone",
                                         "player": "You",
                                         "zone": "Hand"
                                     }
@@ -10841,7 +10841,7 @@
                                 "condition": {
                                     "type": "Compare",
                                     "left": {
-                                        "type": "Count",
+                                        "type": "AggregateZone",
                                         "player": {
                                             "type": "OwnerOf",
                                             "targetDescription": "target card"
@@ -11045,7 +11045,7 @@
                                 "condition": {
                                     "type": "Compare",
                                     "left": {
-                                        "type": "Count",
+                                        "type": "AggregateZone",
                                         "player": {
                                             "type": "BoundVariable",
                                             "name": "t0"
@@ -11107,7 +11107,7 @@
                                     "amount": 3
                                 },
                                 "right": {
-                                    "type": "Count",
+                                    "type": "AggregateZone",
                                     "player": "TriggeringPlayer",
                                     "zone": "Hand"
                                 }

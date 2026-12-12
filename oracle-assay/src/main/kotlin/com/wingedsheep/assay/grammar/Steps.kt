@@ -1110,7 +1110,7 @@ object Steps {
             }
         },
         // "If target opponent has more cards in hand than you, draw cards equal to the difference." —
-        // Balance of Power. The "if" is inside the amount (`IfPositive` around a subtraction) rather
+        // Balance of Power. The "if" is inside the amount (`nonNegative` around a subtraction) rather
         // than around the effect, so this is one clause and not [conditionalClause]'s shape.
         run {
             val script = CardScript(

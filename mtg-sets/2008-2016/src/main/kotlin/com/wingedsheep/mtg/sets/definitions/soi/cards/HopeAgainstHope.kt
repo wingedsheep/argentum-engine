@@ -2,13 +2,13 @@ package com.wingedsheep.mtg.sets.definitions.soi.cards
 
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantDynamicStats
 import com.wingedsheep.sdk.scripting.GrantKeyword
-import com.wingedsheep.sdk.scripting.conditions.EnchantedCreatureHasSubtype
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
@@ -45,7 +45,7 @@ val HopeAgainstHope = card("Hope Against Hope") {
 
     staticAbility {
         ability = GrantKeyword(Keyword.FIRST_STRIKE, GroupFilter.attachedCreature())
-        condition = EnchantedCreatureHasSubtype(Subtype.HUMAN)
+        condition = Conditions.EnchantedPermanentMatches(GameObjectFilter.Any.withSubtype(Subtype.HUMAN))
     }
 
     metadata {

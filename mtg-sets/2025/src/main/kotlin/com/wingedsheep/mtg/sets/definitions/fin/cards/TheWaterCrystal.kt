@@ -36,7 +36,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *    2025-06-06), because each is a separate replacement summed in turn. A base mill of zero is
  *    untouched ("would mill one or more cards").
  *  - The activated ability mills each opponent. The amount is the number of cards in *your* hand,
- *    so the count is `DynamicAmount.Count(Player.You, HAND)` evaluated in the ability's own
+ *    so the count is `DynamicAmounts.count(Player.You, HAND)` evaluated in the ability's own
  *    context and the mill target is `Player.EachOpponent` — the gather fans out across every
  *    opponent's library, and each milled card goes to its owner's graveyard. (Using a
  *    Player.You–anchored count rather than wrapping in ForEachPlayer keeps "your hand" pointing

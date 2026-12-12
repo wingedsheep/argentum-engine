@@ -3043,7 +3043,7 @@
                                 "condition": {
                                     "type": "Compare",
                                     "left": {
-                                        "type": "Count",
+                                        "type": "AggregateZone",
                                         "player": "You",
                                         "zone": "Graveyard"
                                     },
@@ -16127,7 +16127,10 @@
                                 "type": "StartingLifeTotal",
                                 "player": "You"
                             },
-                            "right": "YourLifeTotal"
+                            "right": {
+                                "type": "LifeTotal",
+                                "player": "You"
+                            }
                         }
                     }
                 }
@@ -19627,7 +19630,7 @@
                                 "condition": {
                                     "type": "Compare",
                                     "left": {
-                                        "type": "Count",
+                                        "type": "AggregateZone",
                                         "player": "You",
                                         "zone": "Hand"
                                     },

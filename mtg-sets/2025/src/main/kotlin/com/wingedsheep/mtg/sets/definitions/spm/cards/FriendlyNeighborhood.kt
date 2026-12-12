@@ -28,7 +28,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetObject
  * The pump is granted to the enchanted land as a *separate* activated ability
  * ([GrantActivatedAbility]) — a targeted, sorcery-speed ability whose +N/+N modifier scales
  * with the number of creatures the ability's controller controls (dynamic
- * [DynamicAmount.Count] over the battlefield). Modelled after New Horizons / Lavamancer's
+ * `DynamicAmounts.count` over the battlefield). Modelled after New Horizons / Lavamancer's
  * Skill (grant an activated ability to the enchanted permanent).
  */
 val FriendlyNeighborhood = card("Friendly Neighborhood") {

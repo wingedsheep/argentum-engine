@@ -1150,7 +1150,7 @@
                 "interveningIf": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "TriggeringPlayer",
                         "zone": "Hand"
                     },
@@ -2778,15 +2778,13 @@
                 {
                     "type": "ModifyStats",
                     "powerModifier": {
-                        "type": "Count",
+                        "type": "AggregateBattlefield",
                         "player": "You",
-                        "zone": "Battlefield",
                         "filter": "artifact Clue"
                     },
                     "toughnessModifier": {
-                        "type": "Count",
+                        "type": "AggregateBattlefield",
                         "player": "You",
-                        "zone": "Battlefield",
                         "filter": "artifact Clue"
                     },
                     "target": {
@@ -4132,7 +4130,7 @@
             {
                 "type": "EntersWithDynamicCounters",
                 "count": {
-                    "type": "Count",
+                    "type": "AggregateZone",
                     "player": "You",
                     "zone": "Graveyard",
                     "filter": "Zombie"
@@ -5082,8 +5080,9 @@
                     "keyword": "TRAMPLE"
                 },
                 "condition": {
-                    "type": "EnchantedCreatureHasSubtype",
-                    "subtype": "Human"
+                    "type": "EntityMatches",
+                    "entity": "EnchantedPermanent",
+                    "filter": "Human"
                 }
             }
         ],
@@ -5550,7 +5549,7 @@
                                         {
                                             "type": "Compare",
                                             "left": {
-                                                "type": "Count",
+                                                "type": "AggregateZone",
                                                 "player": "TriggeringPlayer",
                                                 "zone": "Hand"
                                             },
@@ -6742,7 +6741,7 @@
                 "powerBonus": {
                     "type": "Multiply",
                     "amount": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Hand"
                     },
@@ -6751,7 +6750,7 @@
                 "toughnessBonus": {
                     "type": "Multiply",
                     "amount": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Hand"
                     },
@@ -8065,8 +8064,9 @@
                     "keyword": "FIRST_STRIKE"
                 },
                 "condition": {
-                    "type": "EnchantedCreatureHasSubtype",
-                    "subtype": "Human"
+                    "type": "EntityMatches",
+                    "entity": "EnchantedPermanent",
+                    "filter": "Human"
                 }
             }
         ],
@@ -13642,7 +13642,7 @@
         "spellEffect": {
             "type": "CreateToken",
             "count": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Graveyard",
                 "filter": "instant|sorcery"
@@ -13909,7 +13909,7 @@
         "power": {
             "type": "Dynamic",
             "source": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Hand"
             }
@@ -13917,7 +13917,7 @@
         "toughness": {
             "type": "Dynamic",
             "source": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Hand"
             }
@@ -13969,7 +13969,7 @@
             "power": {
                 "type": "Dynamic",
                 "source": {
-                    "type": "Count",
+                    "type": "AggregateZone",
                     "player": "Each",
                     "zone": "Hand"
                 }
@@ -13977,7 +13977,7 @@
             "toughness": {
                 "type": "Dynamic",
                 "source": {
-                    "type": "Count",
+                    "type": "AggregateZone",
                     "player": "Each",
                     "zone": "Hand"
                 }
@@ -19373,7 +19373,7 @@
                         "condition": {
                             "type": "Compare",
                             "left": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "You",
                                 "zone": "Hand"
                             },

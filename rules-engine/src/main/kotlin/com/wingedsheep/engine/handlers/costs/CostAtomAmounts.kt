@@ -11,6 +11,7 @@ import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.values.ContextPropertyKey
+import com.wingedsheep.sdk.scripting.values.Aggregation
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 /**
@@ -51,7 +52,7 @@ object CostAtomAmounts {
      *   rather than free.
      * @param payerId the player paying the cost. Prices the amounts read off the payer's own game
      *   state ([DynamicAmount.CommanderColorIdentityCount] — War Room's "the number of colors in your commanders'
-     *   color identity"; a [DynamicAmount.Count] of the payer's objects — Hand of Vecna's "for each card in your
+     *   color identity"; a `DynamicAmounts.count` of the payer's objects — Hand of Vecna's "for each card in your
      *   hand"); without a payer, or without [predicateEvaluator], those are
      *   [UNPRICEABLE] rather than free.
      * @param predicateEvaluator the engine's evaluator graph, through whose
@@ -95,7 +96,8 @@ object CostAtomAmounts {
         // read now through the same evaluator an effect uses, with the payer as "you" and the cost's
         // source as "this". Only `Player.You` counts are admitted into a cost (CostAtom.PayLife's
         // whitelist), so no other player binding is ever asked for.
-        is DynamicAmount.Count -> when {
+        is DynamicAmount.Aggregate -> when {
+            amount.aggregation != Aggregation.COUNT -> UNPRICEABLE
             payerId == null || predicateEvaluator == null -> UNPRICEABLE
             else -> predicateEvaluator.amounts.evaluate(state, amount, EffectContext(sourceId = sourceId, controllerId = payerId))
         }

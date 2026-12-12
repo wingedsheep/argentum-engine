@@ -22,7 +22,7 @@ import kotlinx.serialization.json.encodeToJsonElement
  * affected entity, or global game state, all of which the projector does carry.
  *
  * Kept as a deny list rather than an allow list because the projector-safe set is open-ended (every
- * `Count`/`AggregateBattlefield`/`EntityProperty(Self | AffectedEntity)` shape works); the
+ * `AggregateZone`/`AggregateBattlefield`/`EntityProperty(Self | AffectedEntity)` shape works); the
  * *traversal* is what has to be exhaustive, and encoding to JSON makes it so — no nesting site can
  * be missed the way a hand-written `when` over the composite amounts could.
  *

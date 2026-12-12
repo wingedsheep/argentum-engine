@@ -792,7 +792,7 @@
                             "type": "StoreNumber",
                             "name": "number7",
                             "amount": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "You",
                                 "zone": "Graveyard",
                                 "filter": "instant|sorcery"

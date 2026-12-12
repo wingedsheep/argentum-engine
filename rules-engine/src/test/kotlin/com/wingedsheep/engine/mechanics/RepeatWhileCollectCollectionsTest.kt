@@ -48,7 +48,7 @@ class RepeatWhileCollectCollectionsTest : FunSpec({
             effect = Effects.Pipeline {
                 val (milled) = repeatCollecting(
                     RepeatCondition.WhileCondition(
-                        Compare(DynamicAmount.Count(Player.You, Zone.GRAVEYARD), ComparisonOperator.LT, DynamicAmount.Fixed(3))
+                        Compare(DynamicAmount.AggregateZone(Player.You, Zone.GRAVEYARD), ComparisonOperator.LT, DynamicAmount.Fixed(3))
                     )
                 ) {
                     listOf(mill(1))

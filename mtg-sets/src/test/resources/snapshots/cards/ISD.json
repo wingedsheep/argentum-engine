@@ -1093,8 +1093,9 @@
                     "toughnessBonus": 2
                 },
                 "condition": {
-                    "type": "EnchantedCreatureHasSubtype",
-                    "subtype": "Human"
+                    "type": "EntityMatches",
+                    "entity": "EnchantedPermanent",
+                    "filter": "Human"
                 }
             },
             {
@@ -1109,8 +1110,9 @@
                 "condition": {
                     "type": "Not",
                     "condition": {
-                        "type": "EnchantedCreatureHasSubtype",
-                        "subtype": "Human"
+                        "type": "EntityMatches",
+                        "entity": "EnchantedPermanent",
+                        "filter": "Human"
                     }
                 }
             },
@@ -1126,8 +1128,9 @@
                 "condition": {
                     "type": "Not",
                     "condition": {
-                        "type": "EnchantedCreatureHasSubtype",
-                        "subtype": "Human"
+                        "type": "EntityMatches",
+                        "entity": "EnchantedPermanent",
+                        "filter": "Human"
                     }
                 }
             }
@@ -1160,7 +1163,7 @@
         "power": {
             "type": "Dynamic",
             "source": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Graveyard",
                 "filter": "creature"
@@ -1169,7 +1172,7 @@
         "toughness": {
             "type": "Dynamic",
             "source": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Graveyard",
                 "filter": "creature"
@@ -5207,13 +5210,13 @@
                                 {
                                     "type": "ModifyStats",
                                     "powerModifier": {
-                                        "type": "Count",
+                                        "type": "AggregateZone",
                                         "player": "You",
                                         "zone": "Graveyard",
                                         "filter": "creature"
                                     },
                                     "toughnessModifier": {
-                                        "type": "Count",
+                                        "type": "AggregateZone",
                                         "player": "You",
                                         "zone": "Graveyard",
                                         "filter": "creature"
@@ -5956,7 +5959,7 @@
             "amount": {
                 "type": "Multiply",
                 "amount": {
-                    "type": "Count",
+                    "type": "AggregateZone",
                     "player": "You",
                     "zone": "Graveyard",
                     "filter": "creature"
@@ -7508,7 +7511,7 @@
                 "effect": {
                     "type": "CreateToken",
                     "count": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard",
                         "filter": "creature"
@@ -11139,7 +11142,7 @@
                     "scope": "AttachedTo"
                 },
                 "powerBonus": {
-                    "type": "Count",
+                    "type": "AggregateZone",
                     "player": "You",
                     "zone": "Graveyard",
                     "filter": "instant|sorcery"
@@ -12446,7 +12449,7 @@
         "spellEffect": {
             "type": "CreateToken",
             "count": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Graveyard",
                 "filter": "creature"
@@ -12550,7 +12553,7 @@
         "power": {
             "type": "Dynamic",
             "source": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Graveyard",
                 "filter": "creature"
@@ -12559,7 +12562,7 @@
         "toughness": {
             "type": "Dynamic",
             "source": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Graveyard",
                 "filter": "creature"
@@ -12932,7 +12935,7 @@
         "power": {
             "type": "Dynamic",
             "source": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Hand"
             }
@@ -12940,7 +12943,7 @@
         "toughness": {
             "type": "Dynamic",
             "source": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Hand"
             }
@@ -13782,9 +13785,8 @@
                 "count": {
                     "type": "Add",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateBattlefield",
                         "player": "You",
-                        "zone": "Battlefield",
                         "filter": {
                             "cardPredicates": [
                                 "IsCreature",
@@ -13802,7 +13804,7 @@
                         }
                     },
                     "right": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard",
                         "filter": "Zombie"
@@ -14834,13 +14836,13 @@
                     "scope": "AttachedTo"
                 },
                 "powerBonus": {
-                    "type": "Count",
+                    "type": "AggregateZone",
                     "player": "You",
                     "zone": "Graveyard",
                     "filter": "creature"
                 },
                 "toughnessBonus": {
-                    "type": "Count",
+                    "type": "AggregateZone",
                     "player": "You",
                     "zone": "Graveyard",
                     "filter": "creature"

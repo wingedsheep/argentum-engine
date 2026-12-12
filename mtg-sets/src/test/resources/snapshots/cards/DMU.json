@@ -2979,7 +2979,15 @@
                     "powerBonus": 1,
                     "toughnessBonus": 1
                 },
-                "condition": "EnchantedCreatureIsLegendary"
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "EnchantedPermanent",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsLegendary"
+                        ]
+                    }
+                }
             },
             {
                 "type": "ConditionalStaticAbility",
@@ -2990,7 +2998,15 @@
                         "manaCost": "{1}"
                     }
                 },
-                "condition": "EnchantedCreatureIsLegendary"
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "EnchantedPermanent",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsLegendary"
+                        ]
+                    }
+                }
             }
         ],
         "auraTarget": {
@@ -3135,7 +3151,7 @@
         "spellEffect": {
             "type": "DrawCards",
             "count": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Graveyard",
                 "filter": "instant|sorcery"
@@ -4872,7 +4888,7 @@
                 {
                     "type": "DealDamage",
                     "amount": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Hand"
                     },
@@ -5837,7 +5853,7 @@
         "power": {
             "type": "Dynamic",
             "source": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Graveyard",
                 "filter": "instant|sorcery"
@@ -6097,7 +6113,15 @@
                     "type": "GrantKeyword",
                     "keyword": "TRAMPLE"
                 },
-                "condition": "EnchantedCreatureIsLegendary"
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "EquippedCreature",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsLegendary"
+                        ]
+                    }
+                }
             },
             {
                 "type": "ConditionalStaticAbility",
@@ -6105,7 +6129,15 @@
                     "type": "GrantKeyword",
                     "keyword": "HASTE"
                 },
-                "condition": "EnchantedCreatureIsLegendary"
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "EquippedCreature",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsLegendary"
+                        ]
+                    }
+                }
             }
         ]
     },
@@ -16668,7 +16700,7 @@
                         "powerModifier": {
                             "type": "Multiply",
                             "amount": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "You",
                                 "zone": "Graveyard",
                                 "filter": "instant|sorcery"
@@ -16678,7 +16710,7 @@
                         "toughnessModifier": {
                             "type": "Multiply",
                             "amount": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "You",
                                 "zone": "Graveyard",
                                 "filter": "instant|sorcery"
@@ -16935,7 +16967,7 @@
         "power": {
             "type": "Dynamic",
             "source": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Graveyard",
                 "filter": "creature"
@@ -16944,7 +16976,7 @@
         "toughness": {
             "type": "DynamicWithOffset",
             "source": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Graveyard",
                 "filter": "creature"
@@ -17323,7 +17355,7 @@
         "power": {
             "type": "Dynamic",
             "source": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Graveyard",
                 "filter": "land"

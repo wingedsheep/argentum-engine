@@ -1205,8 +1205,12 @@
                             "target": "Self"
                         },
                         "maxValue": {
-                            "type": "IfPositive",
-                            "amount": {
+                            "type": "Max",
+                            "left": {
+                                "type": "Fixed",
+                                "amount": 0
+                            },
+                            "right": {
                                 "type": "Min",
                                 "left": "XValue",
                                 "right": {
@@ -2274,8 +2278,12 @@
                 "effect": {
                     "type": "GainLife",
                     "amount": {
-                        "type": "IfPositive",
-                        "amount": {
+                        "type": "Max",
+                        "left": {
+                            "type": "Fixed",
+                            "amount": 0
+                        },
+                        "right": {
                             "type": "Subtract",
                             "left": {
                                 "type": "AggregateZone",

@@ -16,7 +16,7 @@ import io.kotest.matchers.shouldBe
  *   "Create X 2/1 green Varmint creature tokens, where X is the number of creature cards in your
  *    graveyard."
  *
- * Verifies the resolution-time count (DynamicAmount.Count over the graveyard, creature filter):
+ * Verifies the resolution-time count (DynamicAmounts.count over the graveyard, creature filter):
  * only creature cards in the graveyard count, and each token is a 2/1 green Varmint.
  */
 class RiseOfTheVarmintsScenarioTest : FunSpec({

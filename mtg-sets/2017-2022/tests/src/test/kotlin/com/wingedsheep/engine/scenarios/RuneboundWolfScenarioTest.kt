@@ -16,7 +16,7 @@ import io.kotest.matchers.shouldBe
  *   {3}{R}, {T}: This creature deals damage equal to the number of Wolves and Werewolves you
  *   control to target opponent.
  *
- * Exercises the DynamicAmount.Count(Wolves + Werewolves) damage ability: with two Wolves
+ * Exercises the DynamicAmounts.count(Wolves + Werewolves) damage ability: with two Wolves
  * (itself + one more) on the battlefield, the ability should deal 2 damage to the opponent.
  */
 class RuneboundWolfScenarioTest : ScenarioTestBase() {

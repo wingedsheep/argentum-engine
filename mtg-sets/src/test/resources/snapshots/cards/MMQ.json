@@ -2625,7 +2625,7 @@
         "spellEffect": {
             "type": "ModifyStats",
             "powerModifier": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Graveyard",
                 "filter": "creature"

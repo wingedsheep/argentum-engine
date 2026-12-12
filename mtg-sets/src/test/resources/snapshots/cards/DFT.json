@@ -19,7 +19,7 @@
                 "effect": {
                     "type": "CreateToken",
                     "count": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard",
                         "filter": "creature|artifact"
@@ -3537,9 +3537,8 @@
                     "effect": {
                         "type": "DealDamage",
                         "amount": {
-                            "type": "Count",
+                            "type": "AggregateBattlefield",
                             "player": "You",
-                            "zone": "Battlefield",
                             "filter": "creature|Vehicle"
                         },
                         "target": {
@@ -7978,9 +7977,8 @@
                 {
                     "type": "LoseLife",
                     "amount": {
-                        "type": "Count",
+                        "type": "AggregateBattlefield",
                         "player": "You",
-                        "zone": "Battlefield",
                         "filter": "artifact"
                     },
                     "target": {
@@ -7991,9 +7989,8 @@
                 {
                     "type": "GainLife",
                     "amount": {
-                        "type": "Count",
+                        "type": "AggregateBattlefield",
                         "player": "You",
-                        "zone": "Battlefield",
                         "filter": "artifact"
                     }
                 }
@@ -8980,7 +8977,7 @@
                 "condition": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "Each",
                         "zone": "Exile"
                     },
@@ -8996,7 +8993,7 @@
                 "condition": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "Each",
                         "zone": "Exile"
                     },
@@ -11661,7 +11658,7 @@
                             "type": "AddDynamicCounters",
                             "counterType": "PLUS_ONE_PLUS_ONE",
                             "amount": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "You",
                                 "zone": "Graveyard",
                                 "filter": "creature|artifact"
@@ -12957,7 +12954,7 @@
                             },
                             "operator": "LTE",
                             "right": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "You",
                                 "zone": "Graveyard"
                             }
@@ -17050,12 +17047,18 @@
                 },
                 "powerBonus": {
                     "type": "Multiply",
-                    "amount": "YourLifeTotal",
+                    "amount": {
+                        "type": "LifeTotal",
+                        "player": "You"
+                    },
                     "multiplier": -1
                 },
                 "toughnessBonus": {
                     "type": "Multiply",
-                    "amount": "YourLifeTotal",
+                    "amount": {
+                        "type": "LifeTotal",
+                        "player": "You"
+                    },
                     "multiplier": -1
                 }
             }

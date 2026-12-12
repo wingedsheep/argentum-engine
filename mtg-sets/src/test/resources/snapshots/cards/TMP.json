@@ -6695,7 +6695,7 @@
         "spellEffect": {
             "type": "DealDamage",
             "amount": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "TargetPlayer",
                 "zone": "Hand"
             },

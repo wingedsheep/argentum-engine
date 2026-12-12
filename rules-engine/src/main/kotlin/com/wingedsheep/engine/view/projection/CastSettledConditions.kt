@@ -80,7 +80,6 @@ internal object CastSettledConditions {
         is DynamicAmount.Multiply -> isSettled(amount.amount)
         is DynamicAmount.Divide -> isSettled(amount.numerator) && isSettled(amount.denominator)
         is DynamicAmount.Power -> isSettled(amount.exponent)
-        is DynamicAmount.IfPositive -> isSettled(amount.amount)
         is DynamicAmount.Conditional ->
             isSettled(amount.condition) && isSettled(amount.ifTrue) && isSettled(amount.ifFalse)
         else -> false

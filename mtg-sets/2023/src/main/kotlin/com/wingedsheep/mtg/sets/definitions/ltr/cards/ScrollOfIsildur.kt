@@ -35,7 +35,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * The stun-counter mechanic is fully wired (CR 122.1d — `untapOrConsumeStun`).
  *
  * Chapter III counts tapped creatures controlled by the targeted opponent via
- * [DynamicAmount.Count] over `Creature.tapped()` filtered to `Player.TargetOpponent`'s
+ * `DynamicAmounts.count` over `Creature.tapped()` filtered to `Player.TargetOpponent`'s
  * battlefield, and draws that many cards.
  */
 val ScrollOfIsildur = card("Scroll of Isildur") {

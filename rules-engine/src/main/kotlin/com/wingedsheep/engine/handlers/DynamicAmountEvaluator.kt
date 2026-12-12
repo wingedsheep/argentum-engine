@@ -188,7 +188,6 @@ class DynamicAmountEvaluator(
             isDeterminable(state, amount.right, context)
         is DynamicAmount.Multiply -> isDeterminable(state, amount.amount, context)
         is DynamicAmount.Power -> isDeterminable(state, amount.exponent, context)
-        is DynamicAmount.IfPositive -> isDeterminable(state, amount.amount, context)
         is DynamicAmount.Divide -> isDeterminable(state, amount.numerator, context) &&
             isDeterminable(state, amount.denominator, context)
         // Both arms, not just the one the condition selects: the text renders before resolution,
@@ -201,13 +200,11 @@ class DynamicAmountEvaluator(
         // Leaves with no entity reference to bind: they read game state, the resolution context
         // or a pipeline slot, each of which [evaluate] answers without a missing referent. A new
         // leaf that names an entity needs a branch of its own, like [DynamicAmount.EntityProperty].
-        is DynamicAmount.AggregateBattlefield,
-        is DynamicAmount.AggregateZone,
+        is DynamicAmount.Aggregate,
         is DynamicAmount.CastChoice,
         is DynamicAmount.CapturedAtCast,
         DynamicAmount.CastX,
         is DynamicAmount.ContextProperty,
-        is DynamicAmount.Count,
         is DynamicAmount.CountPlayersWith,
         DynamicAmount.CraftedMaterialsColorCount,
         DynamicAmount.CraftedMaterialsTotalManaValue,
@@ -256,8 +253,7 @@ class DynamicAmountEvaluator(
         is DynamicAmount.TurnTracking,
         is DynamicAmount.UnlockedDoors,
         is DynamicAmount.UnspentMana,
-        DynamicAmount.XValue,
-        DynamicAmount.YourLifeTotal -> true
+        DynamicAmount.XValue -> true
 
         // A pipeline number a step writes during resolution isn't there while the spell or
         // ability waits on the stack; [evaluate] would read the missing slot as 0, so the text
@@ -429,11 +425,6 @@ class DynamicAmountEvaluator(
             } ?: 0
 
             is DynamicAmount.ManaSpentOnX -> context.manaSpentOnXByColor[amount.color] ?: 0
-
-            is DynamicAmount.YourLifeTotal -> {
-                // CR 810.9a — an individual player's life total reads the team's shared total.
-                state.lifeTotal(context.controllerId)
-            }
 
             is DynamicAmount.LifeTotal -> {
                 val playerIds = resolveUnifiedPlayerIds(state, amount.player, context, projectedState)
@@ -626,9 +617,6 @@ class DynamicAmountEvaluator(
                     evaluate(state, amount.exponent, context, projectedState)
                 )
 
-            is DynamicAmount.IfPositive ->
-                max(0, evaluate(state, amount.amount, context, projectedState))
-
             is DynamicAmount.Max ->
                 max(evaluate(state, amount.left, context, projectedState), evaluate(state, amount.right, context, projectedState))
 
@@ -640,7 +628,7 @@ class DynamicAmountEvaluator(
             // Battlefield / zone aggregates — propagate the explicit snapshot (may be null);
             // each helper decides whether it actually needs to reach for [defaultProjection].
             // Doing this eagerly here would touch [state.projectedState] for non-battlefield
-            // zones (e.g., GRAVEYARD `Count`), which infinitely recurses if a mid-projection
+            // zones (e.g., GRAVEYARD `AggregateZone`), which infinitely recurses if a mid-projection
             // caller (a `ConditionalStaticAbility` condition evaluated inside [EffectApplicator])
             // reaches this branch through a default-constructed [ConditionEvaluator].
             is DynamicAmount.GraveyardRelativeCount -> {
@@ -661,14 +649,8 @@ class DynamicAmountEvaluator(
                 }
             }
 
-            is DynamicAmount.Count ->
-                evaluateUnifiedCount(state, amount.player, amount.zone, amount.filter, context, projectedState)
-
-            is DynamicAmount.AggregateBattlefield ->
-                evaluateBattlefieldAggregate(state, amount, context, projectedState)
-
-            is DynamicAmount.AggregateZone ->
-                evaluateZoneAggregate(state, amount, context, projectedState)
+            is DynamicAmount.Aggregate ->
+                evaluateAggregate(state, amount, context, projectedState)
 
             // "the greatest <inner> a player controls / has" — the one aggregation whose boundary is
             // the *player* rather than the object, so it cannot be an `Aggregation` on the two
@@ -1194,7 +1176,7 @@ class DynamicAmountEvaluator(
                     state.getEntity(playerId)
                         ?.get<com.wingedsheep.engine.state.components.player.PermanentsSacrificedThisTurnComponent>()
                         ?.sacrificed
-                        ?.count { predicateEvaluator.matchesSnapshot(state, it, amount.filter, predicateContext) }
+                        ?.count { predicates.matchesSnapshot(state, it, amount.filter, predicateContext) }
                         ?: 0
                 }
             }
@@ -1210,7 +1192,7 @@ class DynamicAmountEvaluator(
                     (selfId == null || record.sourceEntityId != selfId) &&
                         // Zone qualifier is checked independently of the filter (see condition note).
                         (amount.fromZone == null || record.castFromZone == amount.fromZone) &&
-                        predicateEvaluator.matchesFilter(record, amount.filter, predicateContext)
+                        predicates.matchesFilter(record, amount.filter, predicateContext)
                 // beforeTriggeringSpell truncates each player's history at the triggering spell's own
                 // cast record ("each other spell you've cast BEFORE IT this turn"), so neither the
                 // triggering spell nor anything cast in response to the trigger is counted. A history
@@ -1294,7 +1276,7 @@ class DynamicAmountEvaluator(
                     state.getEntity(playerId)
                         ?.get<com.wingedsheep.engine.state.components.player.PermanentsEnteredUnderControlThisTurnComponent>()
                         ?.entries
-                        ?.count { predicateEvaluator.matchesSnapshot(state, it.asSnapshot(), amount.filter, predicateContext) }
+                        ?.count { predicates.matchesSnapshot(state, it.asSnapshot(), amount.filter, predicateContext) }
                         ?: 0
                 }
             }
@@ -1355,7 +1337,7 @@ class DynamicAmountEvaluator(
                     state.getEntity(playerId)
                         ?.get<com.wingedsheep.engine.state.components.player.CreatureDeathsThisTurnComponent>()
                         ?.deaths
-                        ?.count { predicateEvaluator.matchesSnapshot(state, it, amount.filter, predicateContext) }
+                        ?.count { predicates.matchesSnapshot(state, it, amount.filter, predicateContext) }
                         ?: 0
                 }
             }
@@ -1535,325 +1517,100 @@ class DynamicAmountEvaluator(
 
     /** The predicate evaluator [conditions] is built over. */
     val predicates: PredicateEvaluator get() = conditions.predicates
-    private val predicateEvaluator get() = predicates
 
     private fun controllerOf(state: GameState, projection: ProjectedState, entityId: EntityId): EntityId? =
         projection.getController(entityId)
             ?: state.getEntity(entityId)?.get<ControllerComponent>()?.playerId
 
-    private fun evaluateUnifiedCount(
+    /**
+     * Select by projected controller on the battlefield and by zone owner elsewhere.
+     * Each aggregation consumes the matches once, so counts never allocate a list of cards.
+     */
+    private fun evaluateAggregate(
         state: GameState,
-        player: Player,
-        zone: Zone,
-        filter: GameObjectFilter,
+        amount: DynamicAmount.Aggregate,
         context: EffectContext,
         explicitProjection: ProjectedState?
     ): Int {
-        val playerIds = resolveUnifiedPlayerIds(state, player, context, explicitProjection)
-        val zoneType = resolveUnifiedZone(zone)
+        val players = resolveUnifiedPlayerIds(state, amount.player, context, explicitProjection)
         val predicateContext = PredicateContext.fromEffectContext(context)
-
-        // Projection only matters for battlefield reads (type/subtype/color/keyword/P/T mutated
-        // by continuous effects). Non-battlefield zones use base CardComponent via an empty
-        // projection — and crucially do *not* reach for [defaultProjection], which during a
-        // mid-projection caller would re-enter the lazy `state.projectedState` initializer.
-        val projection: ProjectedState = if (zoneType == Zone.BATTLEFIELD) {
+        // A zone count inside a characteristic-defining ability must not re-enter state.projectedState.
+        val battlefield = if (amount is DynamicAmount.AggregateBattlefield) {
             resolveProjection(state, explicitProjection)
-        } else {
-            explicitProjection ?: ProjectedState(state, emptyMap())
-        }
-
-        return playerIds.sumOf { playerId ->
-            val entities = if (zoneType == Zone.BATTLEFIELD) {
-                state.getBattlefield().filter { controllerOf(state, projection, it) == playerId }
-            } else {
-                state.getZone(ZoneKey(playerId, zoneType))
+        } else null
+        val cdaProjection = battlefield ?: explicitProjection
+        val projection = cdaProjection ?: ProjectedState(state, emptyMap())
+        val candidates = when (amount) {
+            is DynamicAmount.AggregateBattlefield -> {
+                // In a granted effect "other" excludes the affected object, not the Aura.
+                val self = if (amount.excludeSelf) context.affectedEntityId ?: context.sourceId else null
+                val triggering = if (amount.excludeTriggeringEntity) context.triggeringEntityId else null
+                state.getBattlefield().asSequence().filter { id ->
+                    id != self && id != triggering && controllerOf(state, projection, id) in players
+                }
             }
-            entities.count { predicateEvaluator.matches(state, projection, it, filter, predicateContext) }
+            is DynamicAmount.AggregateZone -> players.asSequence().flatMap { player ->
+                state.getZone(ZoneKey(player, amount.zone))
+            }
         }
-    }
-
-    /**
-     * Evaluate an AggregateBattlefield: collect → filter → map → aggregate.
-     */
-    private fun evaluateBattlefieldAggregate(
-        state: GameState,
-        amount: DynamicAmount.AggregateBattlefield,
-        context: EffectContext,
-        explicitProjection: ProjectedState?
-    ): Int {
-        val playerIds = resolveUnifiedPlayerIds(state, amount.player, context, explicitProjection)
-        val predicateContext = PredicateContext.fromEffectContext(context)
-        val projection = resolveProjection(state, explicitProjection)
-
-        // "Self" is the affected entity when this aggregate is evaluated for a granted effect
-        // (e.g. an Aura's "for each OTHER creature that shares a type with the enchanted creature":
-        // self is the enchanted creature, not the Aura source). For a creature's own CDA there is
-        // no affected entity, so it falls back to the source — the creature itself.
-        val selfId = context.affectedEntityId ?: context.sourceId
-        // "…if you control at least five other Forests" after "Whenever a Forest you control
-        // enters" — "other" is relative to the permanent that triggered the ability.
-        val triggeringId = if (amount.excludeTriggeringEntity) context.triggeringEntityId else null
-
-        val matchingEntities = playerIds.flatMap { playerId ->
-            state.getBattlefield()
-                .filter { entityId ->
-                    // Exclude self if requested (e.g., "other creatures you control")
-                    if (amount.excludeSelf && entityId == selfId) return@filter false
-                    if (triggeringId != null && entityId == triggeringId) return@filter false
-                    controllerOf(state, projection, entityId) == playerId
-                }
-                .filter { entityId ->
-                    predicateEvaluator.matches(state, projection, entityId, amount.filter, predicateContext)
-                }
-        }
-
-        // When a counter kind is named, the per-entity value is its count of that counter
-        // (physically stored on the permanent, layer-independent), enabling "the total <kind>
-        // counters among <filter> you control" (Tom Bombadil).
-        val counterFilter = amount.counterType
-        // A parameterised printed measure (chroma's coloured pips) replaces the enum property for
-        // SUM / MAX / MIN, weighed by the same rule as AggregateZone and the graveyard-total costs.
-        // A face-down permanent has no mana cost (CR 708.2a), so it weighs nothing.
+        val matches = candidates.filter { predicates.matches(state, projection, it, amount.filter, predicateContext) }
+        val counterType = (amount as? DynamicAmount.AggregateBattlefield)?.counterType
         val measure = amount.measure
-        if (counterFilter == null && measure != null) {
-            fun weight(id: EntityId): Int =
-                if (state.getEntity(id)?.has<FaceDownComponent>() == true) 0
+        val property = amount.property
+        fun value(id: EntityId): Int = when {
+            counterType != null -> counterCountOf(state, id, counterType)
+            measure != null -> if (battlefield != null && state.getEntity(id)?.has<FaceDownComponent>() == true) 0
                 else GraveyardTotalExileResolver.weightOf(state, id, measure)
-            when (amount.aggregation) {
-                Aggregation.SUM -> return matchingEntities.sumOf(::weight)
-                Aggregation.MAX -> return matchingEntities.maxOfOrNull(::weight) ?: 0
-                Aggregation.MIN -> return matchingEntities.minOfOrNull(::weight) ?: 0
-                else -> Unit
-            }
+            property != null -> resolveCardNumericProperty(state, battlefield, id, property, cdaProjection)
+            else -> 0
         }
+
+        // A projected set can be empty because an effect removed a characteristic. Only a
+        // missing projection entry falls back to printed values.
+        fun types(id: EntityId) = battlefield?.getProjectedValues(id)?.types
+            ?: state.getEntity(id)?.get<CardComponent>()?.typeLine?.cardTypes?.map { it.name }.orEmpty()
+        fun subtypes(id: EntityId) = battlefield?.getProjectedValues(id)?.subtypes
+            ?: state.getEntity(id)?.get<CardComponent>()?.typeLine?.subtypes?.map { it.value }.orEmpty()
+        fun name(id: EntityId): String? {
+            if (battlefield != null && state.getEntity(id)?.has<FaceDownComponent>() == true) return null
+            return battlefield?.getName(id) ?: state.getEntity(id)?.get<CardComponent>()?.name
+        }
+
         return when (amount.aggregation) {
-            Aggregation.COUNT -> matchingEntities.size
-            Aggregation.MAX -> {
-                if (counterFilter != null) return matchingEntities.maxOfOrNull { counterCountOf(state, it, counterFilter) } ?: 0
-                val prop = amount.property ?: return 0
-                matchingEntities.maxOfOrNull { resolveCardNumericProperty(state, projection, it, prop) } ?: 0
-            }
-            Aggregation.MIN -> {
-                if (counterFilter != null) return matchingEntities.minOfOrNull { counterCountOf(state, it, counterFilter) } ?: 0
-                val prop = amount.property ?: return 0
-                matchingEntities.minOfOrNull { resolveCardNumericProperty(state, projection, it, prop) } ?: 0
-            }
-            Aggregation.SUM -> {
-                if (counterFilter != null) return matchingEntities.sumOf { counterCountOf(state, it, counterFilter) }
-                val prop = amount.property ?: return 0
-                matchingEntities.sumOf { resolveCardNumericProperty(state, projection, it, prop) }
-            }
-            // "Number of card types" (CR 205.2a) — count only true card types
-            // (Artifact, Creature, Enchantment, …), never supertypes or subtypes.
-            // [ProjectedState.getTypes] folds supertypes + subtypes into one set, so intersect
-            // with the known [CardType] names; this still respects projection-changed types
-            // (e.g. an animated land that became a Creature).
-            Aggregation.DISTINCT_TYPES -> matchingEntities.flatMapTo(mutableSetOf()) { entityId ->
-                projection.getTypes(entityId).filterTo(mutableSetOf()) { it in CARD_TYPE_NAMES }.ifEmpty {
-                    state.getEntity(entityId)?.get<CardComponent>()?.typeLine?.cardTypes?.map { it.name }?.toSet()
-                        ?: emptySet()
-                }
-            }.size
-            // Like DISTINCT_TYPES but restricted to permanent card types (CR 110.4), so a projection-
-            // changed type still counts (an animated land that became a Creature).
-            Aggregation.DISTINCT_PERMANENT_TYPES -> matchingEntities.flatMapTo(mutableSetOf()) { entityId ->
-                projection.getTypes(entityId).filterTo(mutableSetOf()) { it in PERMANENT_TYPE_NAMES }.ifEmpty {
-                    state.getEntity(entityId)?.get<CardComponent>()?.typeLine?.cardTypes
-                        ?.filter { it.isPermanent }?.map { it.name }?.toSet()
-                        ?: emptySet()
-                }
-            }.size
-            Aggregation.DISTINCT_COLORS -> matchingEntities.flatMapTo(mutableSetOf()) { entityId ->
-                projectedOrPrintedColors(state, projection, entityId)
-            }.size
-            // "Different color pairs among <group> that are exactly two colors" (Niv-Mizzet,
-            // Guildpact). Only an entity whose *projected* colour set is exactly two contributes,
-            // and it contributes one unordered pair; the same pair on several permanents counts
-            // once. Bounded by the ten pairs of CR 105.2c.
-            Aggregation.DISTINCT_COLOR_PAIRS -> matchingEntities.mapNotNullTo(mutableSetOf()) { entityId ->
-                val colors = projectedOrPrintedColors(state, projection, entityId)
-                if (colors.size == 2) colors.sorted().joinToString("/") else null
-            }.size
-            Aggregation.DISTINCT_NAMES -> matchingEntities.mapNotNullTo(mutableSetOf()) { entityId ->
-                state.getEntity(entityId)?.get<CardComponent>()?.name
-            }.size
-            // A projected entry with no subtypes means an effect erased them (Ultima, Origin of Oblivion's
-            // blight), so it counts nothing; only an unprojected entity reads base.
-            Aggregation.DISTINCT_BASIC_LAND_SUBTYPES -> matchingEntities.flatMapTo(mutableSetOf<String>()) { entityId ->
-                (projection.getProjectedValues(entityId)?.subtypes
-                    ?: state.getEntity(entityId)?.get<CardComponent>()?.typeLine?.subtypes?.map { it.value }?.toSet()
-                    ?: emptySet()
-                ).intersect(BASIC_LAND_SUBTYPES)
-            }.size
-            // CR 205.3j — only a planeswalker contributes, and a planeswalker that is also a
-            // creature carries creature types too (CR 205.3d), which are not planeswalker types.
-            Aggregation.DISTINCT_PLANESWALKER_SUBTYPES -> matchingEntities.flatMapTo(mutableSetOf<String>()) { entityId ->
-                val card = state.getEntity(entityId)?.get<CardComponent>()
-                val isPlaneswalker = projection.getTypes(entityId).takeIf { it.isNotEmpty() }
-                    ?.contains("PLANESWALKER")
-                    ?: (card?.typeLine?.cardTypes?.contains(com.wingedsheep.sdk.core.CardType.PLANESWALKER) == true)
-                if (!isPlaneswalker) return@flatMapTo emptySet()
-                (projection.getProjectedValues(entityId)?.subtypes
-                    ?: card?.typeLine?.subtypes?.map { it.value }?.toSet()
-                    ?: emptySet()
-                ).filterNotTo(mutableSetOf()) { it in CREATURE_TYPE_NAMES }
-            }.size
-            // CR 205.3m — creature types only. Projected subtypes already carry a changeling's
-            // every creature type and any layer-4 change; a projected entry with no subtypes means an
-            // effect erased them, so only an unprojected entity reads base.
-            Aggregation.DISTINCT_CREATURE_TYPES -> matchingEntities.flatMapTo(mutableSetOf<String>()) { entityId ->
-                (projection.getProjectedValues(entityId)?.subtypes
-                    ?: baseCreatureTypes(state, entityId)
-                ).filterTo(mutableSetOf()) { it in CREATURE_TYPE_NAMES }
-            }.size
-            // Counters are physically stored on the permanent (base state, not layered), so read
-            // CountersComponent directly. The map only holds kinds with a positive count
-            // (CountersComponent.withRemoved drops the key at zero), so every key is a present kind.
-            Aggregation.DISTINCT_COUNTER_TYPES -> matchingEntities.flatMapTo(mutableSetOf()) { entityId ->
-                state.getEntity(entityId)?.get<CountersComponent>()?.counters?.keys ?: emptySet()
-            }.size
-            Aggregation.DISTINCT_VALUES -> {
-                val prop = amount.property ?: return 0
-                matchingEntities.mapTo(mutableSetOf()) {
-                    resolveCardNumericProperty(state, projection, it, prop)
-                }.size
-            }
-            Aggregation.DISTINCT_MANA_COSTS -> distinctManaCostCount(state, matchingEntities)
-            // "<N> or more <group> with the same name as one another" (Mechanized Production):
-            // bucket by name and take the biggest bucket. The projected name wins where a
-            // name-changing effect set one, as in the Yenna name predicate. A face-down permanent
-            // has no name (CR 708.2a), so it shares one with nothing.
-            Aggregation.LARGEST_SAME_NAME_GROUP -> matchingEntities.mapNotNull { entityId ->
-                if (state.getEntity(entityId)?.has<FaceDownComponent>() == true) return@mapNotNull null
-                projection.getName(entityId) ?: state.getEntity(entityId)?.get<CardComponent>()?.name
-            }.groupingBy { it }.eachCount().values.maxOrNull() ?: 0
-        }
-    }
-
-    /**
-     * Evaluate an AggregateZone: collect cards from a non-battlefield zone → filter → map → aggregate.
-     */
-    private fun evaluateZoneAggregate(
-        state: GameState,
-        amount: DynamicAmount.AggregateZone,
-        context: EffectContext,
-        explicitProjection: ProjectedState?
-    ): Int {
-        val playerIds = resolveUnifiedPlayerIds(state, amount.player, context, explicitProjection)
-        val predicateContext = PredicateContext.fromEffectContext(context)
-
-        // Non-battlefield zone: avoid reaching for [defaultProjection] entirely. The predicate
-        // evaluator falls back to base CardComponent for entries missing from the projection.
-        val projection: ProjectedState = explicitProjection ?: ProjectedState(state, emptyMap())
-        val matchingEntities = playerIds.flatMap { playerId ->
-            state.getZone(ZoneKey(playerId, amount.zone))
-                .filter { entityId ->
-                    predicateEvaluator.matches(state, projection, entityId, amount.filter, predicateContext)
-                }
-        }
-
-        // A parameterised printed measure (chroma's coloured pips) replaces the enum property for
-        // SUM / MAX / MIN, weighed by the same rule the graveyard-total costs use.
-        amount.measure?.let { measure ->
-            when (amount.aggregation) {
-                Aggregation.SUM -> return matchingEntities.sumOf { GraveyardTotalExileResolver.weightOf(state, it, measure) }
-                Aggregation.MAX -> return matchingEntities.maxOfOrNull { GraveyardTotalExileResolver.weightOf(state, it, measure) } ?: 0
-                Aggregation.MIN -> return matchingEntities.minOfOrNull { GraveyardTotalExileResolver.weightOf(state, it, measure) } ?: 0
-                else -> Unit
-            }
-        }
-
-        // Aggregate
-        return when (amount.aggregation) {
-            Aggregation.COUNT -> matchingEntities.size
-            Aggregation.MAX -> {
-                val prop = amount.property ?: return 0
-                matchingEntities.maxOfOrNull { resolveCardNumericProperty(state, null, it, prop, explicitProjection) } ?: 0
-            }
-            Aggregation.MIN -> {
-                val prop = amount.property ?: return 0
-                matchingEntities.minOfOrNull { resolveCardNumericProperty(state, null, it, prop, explicitProjection) } ?: 0
-            }
-            Aggregation.SUM -> {
-                val prop = amount.property ?: return 0
-                matchingEntities.sumOf { resolveCardNumericProperty(state, null, it, prop, explicitProjection) }
-            }
-            Aggregation.DISTINCT_TYPES -> {
-                matchingEntities.flatMapTo(mutableSetOf()) { entityId ->
-                    state.getEntity(entityId)?.get<CardComponent>()?.typeLine?.cardTypes?.map { it.name }?.toSet()
-                        ?: emptySet()
-                }.size
-            }
-            // Permanent card types only (CR 110.4) — kindred/instant/sorcery never count. This is
-            // Matzalantli, the Great Door's "N or more permanent types among cards in your graveyard".
-            Aggregation.DISTINCT_PERMANENT_TYPES -> {
-                matchingEntities.flatMapTo(mutableSetOf()) { entityId ->
-                    state.getEntity(entityId)?.get<CardComponent>()?.typeLine?.cardTypes
-                        ?.filter { it.isPermanent }?.map { it.name }?.toSet()
-                        ?: emptySet()
-                }.size
+            Aggregation.COUNT -> matches.count()
+            Aggregation.SUM -> matches.sumOf(::value)
+            Aggregation.MAX -> matches.maxOfOrNull(::value) ?: 0
+            Aggregation.MIN -> matches.minOfOrNull(::value) ?: 0
+            Aggregation.DISTINCT_TYPES, Aggregation.DISTINCT_PERMANENT_TYPES -> {
+                val allowed = if (amount.aggregation == Aggregation.DISTINCT_TYPES) CARD_TYPE_NAMES else PERMANENT_TYPE_NAMES
+                matches.flatMap { types(it) }.filter { it in allowed }.toSet().size
             }
             Aggregation.DISTINCT_COLORS -> {
-                // Through [resolveProjection], never `state.projectedState` directly: a CDA reading
-                // this mid-projection must not re-enter the projection's own lazy initializer.
-                val colors = resolveProjection(state, explicitProjection)
-                matchingEntities.flatMapTo(mutableSetOf()) { entityId -> colors.colorsOf(entityId) }.size
+                val colors = battlefield ?: resolveProjection(state, explicitProjection)
+                matches.flatMap { colors.colorsOf(it) }.toSet().size
             }
-            // Zone counterpart of the battlefield branch: cards outside the battlefield have no
-            // projection entry, so their printed colours (or an off-battlefield SetColors') count.
             Aggregation.DISTINCT_COLOR_PAIRS -> {
-                val projected = resolveProjection(state, explicitProjection)
-                matchingEntities.mapNotNullTo(mutableSetOf()) { entityId ->
-                    val colors = projected.colorsOf(entityId)
-                    if (colors.size == 2) colors.sorted().joinToString("/") else null
-                }.size
+                val colors = battlefield ?: resolveProjection(state, explicitProjection)
+                matches.map { colors.colorsOf(it) }.filter { it.size == 2 }.toSet().size
             }
-            Aggregation.DISTINCT_NAMES -> {
-                matchingEntities.mapNotNullTo(mutableSetOf()) { entityId ->
-                    state.getEntity(entityId)?.get<CardComponent>()?.name
-                }.size
-            }
-            Aggregation.DISTINCT_BASIC_LAND_SUBTYPES -> {
-                matchingEntities.flatMapTo(mutableSetOf<String>()) { entityId ->
-                    val subtypes: Set<String> = state.getEntity(entityId)?.get<CardComponent>()?.typeLine?.subtypes?.map { it.value }?.toSet()
-                        ?: emptySet()
-                    subtypes.intersect(BASIC_LAND_SUBTYPES)
-                }.size
-            }
-            Aggregation.DISTINCT_PLANESWALKER_SUBTYPES -> {
-                matchingEntities.flatMapTo(mutableSetOf<String>()) { entityId ->
-                    val typeLine = state.getEntity(entityId)?.get<CardComponent>()?.typeLine
-                    if (typeLine == null || com.wingedsheep.sdk.core.CardType.PLANESWALKER !in typeLine.cardTypes) {
-                        emptySet()
-                    } else {
-                        typeLine.subtypes.map { it.value }.filterNotTo(mutableSetOf()) { it in CREATURE_TYPE_NAMES }
-                    }
-                }.size
-            }
-            // Off the battlefield there is no projection: printed subtypes, and a changeling card
-            // has every creature type in every zone (CR 702.73a).
-            Aggregation.DISTINCT_CREATURE_TYPES -> {
-                matchingEntities.flatMapTo(mutableSetOf<String>()) { entityId ->
-                    baseCreatureTypes(state, entityId)
-                }.size
-            }
-            Aggregation.DISTINCT_COUNTER_TYPES -> {
-                matchingEntities.flatMapTo(mutableSetOf()) { entityId ->
-                    state.getEntity(entityId)?.get<CountersComponent>()?.counters?.keys ?: emptySet()
-                }.size
-            }
+            Aggregation.DISTINCT_NAMES -> matches.mapNotNull(::name).toSet().size
+            Aggregation.LARGEST_SAME_NAME_GROUP ->
+                matches.mapNotNull(::name).groupingBy { it }.eachCount().values.maxOrNull() ?: 0
+            Aggregation.DISTINCT_BASIC_LAND_SUBTYPES ->
+                matches.flatMap { subtypes(it) }.filter { it in BASIC_LAND_SUBTYPES }.toSet().size
+            Aggregation.DISTINCT_PLANESWALKER_SUBTYPES ->
+                matches.filter { "PLANESWALKER" in types(it) }.flatMap { subtypes(it) }
+                    .filterNot { it in CREATURE_TYPE_NAMES }.toSet().size
+            Aggregation.DISTINCT_CREATURE_TYPES ->
+                matches.flatMap { battlefield?.getProjectedValues(it)?.subtypes ?: baseCreatureTypes(state, it) }
+                    .filter { it in CREATURE_TYPE_NAMES }.toSet().size
+            Aggregation.DISTINCT_COUNTER_TYPES ->
+                matches.flatMap { state.getEntity(it)?.get<CountersComponent>()?.counters?.keys.orEmpty() }.toSet().size
             Aggregation.DISTINCT_VALUES -> {
-                val prop = amount.property ?: return 0
-                matchingEntities.mapTo(mutableSetOf()) {
-                    resolveCardNumericProperty(state, null, it, prop, explicitProjection)
-                }.size
+                if (property == null) return 0
+                matches.map { resolveCardNumericProperty(state, battlefield, it, property, cdaProjection) }.toSet().size
             }
-            Aggregation.DISTINCT_MANA_COSTS -> distinctManaCostCount(state, matchingEntities)
-            // Off the battlefield there is no projection, so the printed name is the only one.
-            Aggregation.LARGEST_SAME_NAME_GROUP -> matchingEntities.mapNotNull { entityId ->
-                state.getEntity(entityId)?.get<CardComponent>()?.name
-            }.groupingBy { it }.eachCount().values.maxOrNull() ?: 0
+            Aggregation.DISTINCT_MANA_COSTS -> distinctManaCostCount(state, matches)
         }
     }
 
@@ -1952,15 +1709,13 @@ class DynamicAmountEvaluator(
         return state.turnOrder.filter { it !in ownTeam }
     }
 
-    private fun resolveUnifiedZone(zone: Zone): Zone = zone
-
     /**
      * How many different mana costs (CR 202.1) the [entities] have — see
      * [Aggregation.DISTINCT_MANA_COSTS]. Two costs are the same when they hold the same symbols:
      * the generic part is compared as one total and every other symbol as a multiset, so symbol
      * order doesn't matter while {X} stays apart from {0} and {B/R} apart from {B} and {R}.
      */
-    private fun distinctManaCostCount(state: GameState, entities: List<EntityId>): Int =
+    private fun distinctManaCostCount(state: GameState, entities: Sequence<EntityId>): Int =
         entities.mapNotNullTo(mutableSetOf()) { entityId ->
             predicates.manaCostOf(state, entityId)?.let { cost ->
                 val generic = cost.symbols.filterIsInstance<ManaSymbol.Generic>().sumOf { it.amount }
@@ -2026,7 +1781,7 @@ class DynamicAmountEvaluator(
         val controller = state.projectedState.getController(entityId)
             ?: fallbackControllerId
             ?: return false
-        return ControllerGrants.grantedTo<GrantsStationUsingToughnessComponent>(state, controller, predicateEvaluator = predicateEvaluator)
+        return ControllerGrants.grantedTo<GrantsStationUsingToughnessComponent>(state, controller, predicateEvaluator = predicates)
     }
 
     // =========================================================================
@@ -2114,7 +1869,7 @@ class DynamicAmountEvaluator(
                 if (filter == null) devoured.size
                 else {
                     val predicateContext = PredicateContext.fromEffectContext(context)
-                    devoured.count { predicateEvaluator.matchesSnapshot(state, it, filter, predicateContext) }
+                    devoured.count { predicates.matchesSnapshot(state, it, filter, predicateContext) }
                 }
             }
 
@@ -2357,17 +2112,6 @@ class DynamicAmountEvaluator(
      * (base state, layer-independent), so this reads [CountersComponent] directly. A `null`
      * [counterType] sums every kind present.
      */
-    /**
-     * The colours [entityId] has: its projected colours when it has a projection entry, its printed
-     * ones otherwise. An empty projected set is an answer, not a gap — a face-down permanent
-     * (CR 708.2a) or one an effect made colourless has no colour, whatever its card says.
-     */
-    private fun projectedOrPrintedColors(state: GameState, projection: ProjectedState, entityId: EntityId): Set<String> =
-        projection.getProjectedValues(entityId)?.colors
-            ?: projection.offBattlefieldColors(entityId)
-            ?: state.getEntity(entityId)?.get<CardComponent>()?.colors?.mapTo(mutableSetOf()) { it.name }
-            ?: emptySet()
-
     private fun counterCountOf(state: GameState, entityId: EntityId, counterType: CounterType?): Int {
         val counters = state.getEntity(entityId)?.get<CountersComponent>() ?: return 0
         return counterType?.let(counters::getCount) ?: counters.counters.values.sum()

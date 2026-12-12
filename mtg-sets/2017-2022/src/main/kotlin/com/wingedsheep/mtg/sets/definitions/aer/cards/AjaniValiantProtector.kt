@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -53,7 +54,7 @@ val AjaniValiantProtector = card("Ajani, Valiant Protector") {
         val creature = target(TargetFilter.Creature)
         effect = Effects.AddDynamicCounters(
             CounterType.PLUS_ONE_PLUS_ONE,
-            DynamicAmounts.yourLifeTotal(),
+            DynamicAmounts.lifeTotal(Player.You),
             creature
         ) then Effects.GrantKeyword(Keyword.TRAMPLE, creature)
     }

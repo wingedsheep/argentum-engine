@@ -284,7 +284,7 @@ internal object CardAsks {
 
     /**
      * The kinds of permanent [roots] (a card's scripts and stats) count among yours — a [DynamicAmount.AggregateBattlefield]
-     * count or a battlefield [DynamicAmount.Count] over [Player.You], or a
+     * count over [Player.You], or a
      * [PermanentTypeEnteredBattlefieldThisTurn] check on your own — each as "<filter> you
      * control". Walked reflectively, like [GraveyardSynergy], so an amount is found wherever an
      * effect, cost, condition or static holds it.
@@ -299,10 +299,6 @@ internal object CardAsks {
             when (node) {
                 is DynamicAmount.AggregateBattlefield ->
                     if (node.player == Player.You && node.aggregation == Aggregation.COUNT && node.counterType == null) {
-                        node.filter.takeIf { it.controllerPredicate == null }?.let { found += it.youControl() }
-                    }
-                is DynamicAmount.Count ->
-                    if (node.player == Player.You && node.zone == Zone.BATTLEFIELD) {
                         node.filter.takeIf { it.controllerPredicate == null }?.let { found += it.youControl() }
                     }
                 // "If a planeswalker entered the battlefield under your control this turn" (Oath of

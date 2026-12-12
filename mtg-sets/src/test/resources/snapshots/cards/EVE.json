@@ -8070,7 +8070,7 @@
         "power": {
             "type": "Dynamic",
             "source": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Hand"
             }
@@ -8078,7 +8078,7 @@
         "toughness": {
             "type": "Dynamic",
             "source": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Hand"
             }
@@ -8722,7 +8722,7 @@
                         "type": "LeastAmongPlayers",
                         "players": "EachOpponent",
                         "inner": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Hand"
                         }
@@ -9243,8 +9243,12 @@
                                     {
                                         "type": "GainLife",
                                         "amount": {
-                                            "type": "IfPositive",
-                                            "amount": {
+                                            "type": "Max",
+                                            "left": {
+                                                "type": "Fixed",
+                                                "amount": 0
+                                            },
+                                            "right": {
                                                 "type": "EntityProperty",
                                                 "entity": {
                                                     "type": "PipelineTarget",
@@ -9257,8 +9261,12 @@
                                     {
                                         "type": "LoseLife",
                                         "amount": {
-                                            "type": "IfPositive",
-                                            "amount": {
+                                            "type": "Max",
+                                            "left": {
+                                                "type": "Fixed",
+                                                "amount": 0
+                                            },
+                                            "right": {
                                                 "type": "EntityProperty",
                                                 "entity": {
                                                     "type": "PipelineTarget",
@@ -11179,8 +11187,12 @@
                             {
                                 "type": "GainLife",
                                 "amount": {
-                                    "type": "IfPositive",
-                                    "amount": {
+                                    "type": "Max",
+                                    "left": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    },
+                                    "right": {
                                         "type": "EntityProperty",
                                         "entity": {
                                             "type": "PipelineTarget",
@@ -12480,7 +12492,7 @@
         "spellEffect": {
             "type": "CreateToken",
             "count": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Graveyard",
                 "filter": "land"

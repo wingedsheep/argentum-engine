@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GrantDynamicStats
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
+import com.wingedsheep.sdk.scripting.references.Player
 
 /**
  * The Last Ride
@@ -32,7 +33,7 @@ val TheLastRide = card("The Last Ride") {
 
     staticAbility {
         // -X/-X where X is your life total, applied to this Vehicle itself.
-        val negLife = -DynamicAmounts.yourLifeTotal()
+        val negLife = -DynamicAmounts.lifeTotal(Player.You)
         ability = GrantDynamicStats(
             filter = GroupFilter.source(),
             powerBonus = negLife,

@@ -109,7 +109,10 @@
                 },
                 "effect": {
                     "type": "CreateToken",
-                    "count": "YourLifeTotal",
+                    "count": {
+                        "type": "LifeTotal",
+                        "player": "You"
+                    },
                     "power": 2,
                     "toughness": 2,
                     "colors": [
@@ -2438,7 +2441,7 @@
                         "type": "GreatestAmongPlayers",
                         "players": "EachOpponent",
                         "inner": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Graveyard"
                         }

@@ -747,7 +747,7 @@
         "power": {
             "type": "Dynamic",
             "source": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Graveyard"
             }
@@ -755,7 +755,7 @@
         "toughness": {
             "type": "Dynamic",
             "source": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Graveyard"
             }
@@ -2163,7 +2163,7 @@
             "condition": {
                 "type": "CounterCondition.UnlessPaysDynamic",
                 "amount": {
-                    "type": "Count",
+                    "type": "AggregateZone",
                     "player": "You",
                     "zone": "Graveyard"
                 }
@@ -10238,16 +10238,24 @@
                     "then": {
                         "type": "ModifyStats",
                         "powerModifier": {
-                            "type": "IfPositive",
-                            "amount": {
+                            "type": "Max",
+                            "left": {
+                                "type": "Fixed",
+                                "amount": 0
+                            },
+                            "right": {
                                 "type": "EntityProperty",
                                 "entity": "Self",
                                 "numericProperty": "Power"
                             }
                         },
                         "toughnessModifier": {
-                            "type": "IfPositive",
-                            "amount": {
+                            "type": "Max",
+                            "left": {
+                                "type": "Fixed",
+                                "amount": 0
+                            },
+                            "right": {
                                 "type": "EntityProperty",
                                 "entity": "Self",
                                 "numericProperty": "Power"
@@ -13841,7 +13849,7 @@
                     "scope": "Self"
                 },
                 "powerBonus": {
-                    "type": "Count",
+                    "type": "AggregateZone",
                     "player": "You",
                     "zone": "Graveyard",
                     "filter": {

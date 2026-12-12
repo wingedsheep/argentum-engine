@@ -1,5 +1,6 @@
 package com.wingedsheep.ai.engine.knowledge
 
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.PayCountersEffect
 import com.wingedsheep.sdk.scripting.effects.StoreNumberEffect
@@ -61,10 +62,6 @@ internal enum class AmountSign {
                 }
             }
             is DynamicAmount.Power -> GAIN
-            is DynamicAmount.IfPositive -> when (of(amount.amount)) {
-                ZERO, LOSS -> ZERO
-                GAIN, UNKNOWN -> GAIN
-            }
             // "The difference between its power and toughness" is max(a - b, b - a): whichever
             // operand is larger, one side is never negative (Doran, Besieged by Time).
             is DynamicAmount.Max -> if (isAbsoluteDifference(amount)) GAIN else max(of(amount.left), of(amount.right))
@@ -79,11 +76,10 @@ internal enum class AmountSign {
             // makes it -X/-0), a corner too rare to give up reading every doubler as a pump. Inside a sum the operand is still a raw value, so
             // "X minus its power" stays unknown through [sum].
             // The same floor holds for an aggregate: a total power, a greatest toughness.
-            is DynamicAmount.EntityProperty, is DynamicAmount.AggregateBattlefield,
-            is DynamicAmount.AggregateZone -> GAIN
+            is DynamicAmount.EntityProperty, is DynamicAmount.Aggregate -> GAIN
             // A life total is read as-is, not floored by an effect: it can be at or below zero
             // before state-based actions.
-            is DynamicAmount.YourLifeTotal, is DynamicAmount.LifeTotal -> UNKNOWN
+            is DynamicAmount.LifeTotal -> UNKNOWN
             // Opaque at analysis time: a pipeline variable could be anything.
             is DynamicAmount.VariableReference -> UNKNOWN
             // A trigger-context value is a magnitude of the event — life gained, damage dealt, a
@@ -105,7 +101,7 @@ internal enum class AmountSign {
             is DynamicAmount.DistinctCardTypesInCollections, is DynamicAmount.DistinctNamesInCollections,
             is DynamicAmount.SumOfCollection, is DynamicAmount.TallyInCollection,
             is DynamicAmount.PlayerCount, is DynamicAmount.CountPlayersWith, is DynamicAmount.GraveyardRelativeCount,
-            is DynamicAmount.Count, is DynamicAmount.UnlockedDoors, is DynamicAmount.StationCharge,
+            is DynamicAmount.UnlockedDoors, is DynamicAmount.StationCharge,
             is DynamicAmount.TurnTracking, is DynamicAmount.DamageSourcesThisTurn,
             is DynamicAmount.PermanentsSacrificedThisTurn,
             is DynamicAmount.SpellsCastThisTurn, is DynamicAmount.SpellsCastLastTurn,
@@ -168,6 +164,7 @@ internal enum class AmountSign {
         /** max(a, b): one non-negative side is enough to make the whole non-negative. */
         private fun max(a: AmountSign, b: AmountSign): AmountSign = when {
             a == GAIN || b == GAIN -> GAIN
+            a == ZERO && b == UNKNOWN || b == ZERO && a == UNKNOWN -> GAIN
             a == UNKNOWN || b == UNKNOWN -> UNKNOWN
             a == ZERO || b == ZERO -> ZERO
             else -> LOSS
@@ -225,13 +222,12 @@ internal fun resolveStored(amount: DynamicAmount, stored: Map<String, DynamicAmo
     return when (amount) {
         is DynamicAmount.VariableReference -> stored[amount.variableName] ?: amount
         is DynamicAmount.Multiply -> r(amount.amount).let { if (it === amount.amount) amount else amount.copy(amount = it) }
-        is DynamicAmount.IfPositive -> r(amount.amount).let { if (it === amount.amount) amount else amount.copy(amount = it) }
         is DynamicAmount.Add -> pair(amount.left, amount.right, ::r) { l, rt -> amount.copy(left = l, right = rt) } ?: amount
         // A number stored before a step, less the same number read after it, measures what the step
         // took: "for each counter removed this way" (Hex Parasite). Read as how far it
         // fell, which is never below zero: no card prints this shape for a number that can rise.
         is DynamicAmount.Subtract ->
-            if ((amount.left as? DynamicAmount.VariableReference)?.let { stored[it.variableName] } == amount.right) DynamicAmount.IfPositive(amount)
+            if ((amount.left as? DynamicAmount.VariableReference)?.let { stored[it.variableName] } == amount.right) DynamicAmounts.nonNegative(amount)
             else pair(amount.left, amount.right, ::r) { l, rt -> amount.copy(left = l, right = rt) } ?: amount
         is DynamicAmount.Max -> pair(amount.left, amount.right, ::r) { l, rt -> amount.copy(left = l, right = rt) } ?: amount
         is DynamicAmount.Min -> pair(amount.left, amount.right, ::r) { l, rt -> amount.copy(left = l, right = rt) } ?: amount

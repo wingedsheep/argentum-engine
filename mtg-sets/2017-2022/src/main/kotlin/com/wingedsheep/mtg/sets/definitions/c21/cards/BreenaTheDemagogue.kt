@@ -48,7 +48,7 @@ val BreenaTheDemagogue = card("Breena, the Demagogue") {
         interveningIf = Conditions.CompareAmounts(
             DynamicAmounts.lifeTotal(Player.TriggeringPlayer),
             ComparisonOperator.GT,
-            DynamicAmounts.leastAmongPlayers(DynamicAmounts.yourLifeTotal(), Player.EachOpponent)
+            DynamicAmounts.leastAmongPlayers(DynamicAmounts.lifeTotal(Player.You), Player.EachOpponent)
         )
         effect = Effects.Pipeline {
             run(Effects.DrawCards(1, EffectTarget.PlayerRef(Player.ActivePlayer)))

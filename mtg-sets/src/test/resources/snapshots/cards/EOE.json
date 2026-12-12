@@ -11695,7 +11695,7 @@
                     {
                         "type": "Compare",
                         "left": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Hand"
                         },
@@ -13651,7 +13651,7 @@
                                     "count": {
                                         "type": "Divide",
                                         "numerator": {
-                                            "type": "Count",
+                                            "type": "AggregateZone",
                                             "player": {
                                                 "type": "ContextPlayer",
                                                 "index": 0
@@ -14173,7 +14173,10 @@
                     "type": "GatherCards",
                     "source": {
                         "type": "TopOfLibrary",
-                        "count": "YourLifeTotal",
+                        "count": {
+                            "type": "LifeTotal",
+                            "player": "You"
+                        },
                         "player": {
                             "type": "BoundVariable",
                             "name": "t0"

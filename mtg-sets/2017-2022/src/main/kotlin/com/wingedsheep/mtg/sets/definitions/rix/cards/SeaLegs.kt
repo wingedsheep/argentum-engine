@@ -5,8 +5,8 @@ import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.ModifyStats
-import com.wingedsheep.sdk.scripting.conditions.EnchantedCreatureHasSubtype
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.TargetObject
@@ -31,14 +31,15 @@ val SeaLegs = card("Sea Legs") {
 
     auraTarget = TargetObject(filter = TargetFilter.Creature)
 
+    val isPirate = Conditions.EnchantedPermanentMatches(GameObjectFilter.Any.withSubtype(Subtype("Pirate")))
     staticAbility {
         ability = ModifyStats(0, 2, GroupFilter.attachedCreature())
-        condition = EnchantedCreatureHasSubtype(Subtype("Pirate"))
+        condition = isPirate
     }
 
     staticAbility {
         ability = ModifyStats(-2, 0, GroupFilter.attachedCreature())
-        condition = Conditions.Not(EnchantedCreatureHasSubtype(Subtype("Pirate")))
+        condition = Conditions.Not(isPirate)
     }
 
     metadata {

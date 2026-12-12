@@ -55,7 +55,7 @@ class GraveyardThresholdsTest : DescribeSpec({
         }
 
         it("counts a strict comparison from one above, and ignores a negated gate") {
-            val gt = Compare(DynamicAmount.Count(com.wingedsheep.sdk.scripting.references.Player.You, com.wingedsheep.sdk.core.Zone.GRAVEYARD), ComparisonOperator.GT, DynamicAmount.Fixed(6))
+            val gt = Compare(DynamicAmount.AggregateZone(com.wingedsheep.sdk.scripting.references.Player.You, com.wingedsheep.sdk.core.Zone.GRAVEYARD), ComparisonOperator.GT, DynamicAmount.Fixed(6))
             creature(CardScript(staticAbilities = listOf(conditionalStatic(gt)))).graveyardThreshold shouldBe 7
             creature(CardScript(staticAbilities = listOf(conditionalStatic(NotCondition(gt))))).graveyardThreshold shouldBe null
         }

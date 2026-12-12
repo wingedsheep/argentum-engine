@@ -43,7 +43,7 @@ class RepeatOfferGateTest : FunSpec({
             effect = Effects.Pipeline {
                 repeatProcess {
                     mill(1)
-                    val graveyard = storeNumber(DynamicAmount.Count(Player.You, Zone.GRAVEYARD))
+                    val graveyard = storeNumber(DynamicAmount.AggregateZone(Player.You, Zone.GRAVEYARD))
                     RepeatCondition.PlayerChooses(
                         decider = EffectTarget.Controller,
                         prompt = "Mill again?",
@@ -63,7 +63,7 @@ class RepeatOfferGateTest : FunSpec({
         spell {
             effect = Effects.Pipeline {
                 repeatProcess {
-                    val handSize = storeNumber(DynamicAmount.Count(Player.You, Zone.HAND))
+                    val handSize = storeNumber(DynamicAmount.AggregateZone(Player.You, Zone.HAND))
                     val hand = gather(CardSource.FromZone(Zone.HAND, Player.You))
                     exile(chooseUpTo(1, from = hand, alwaysPrompt = true))
                     RepeatCondition.PlayerChooses(

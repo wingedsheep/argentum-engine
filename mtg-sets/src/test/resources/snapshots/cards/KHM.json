@@ -341,12 +341,12 @@
                 "powerBonus": {
                     "type": "Add",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Hand"
                     },
                     "right": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Exile",
                         "filter": {
@@ -359,12 +359,12 @@
                 "toughnessBonus": {
                     "type": "Add",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Hand"
                     },
                     "right": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Exile",
                         "filter": {
@@ -6234,7 +6234,7 @@
                         "condition": {
                             "type": "Compare",
                             "left": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "You",
                                 "zone": "Graveyard"
                             },
@@ -14603,7 +14603,7 @@
                     "amount": {
                         "type": "Multiply",
                         "amount": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Exile",
                             "filter": {
@@ -19463,8 +19463,12 @@
                 {
                     "type": "DrawCards",
                     "count": {
-                        "type": "IfPositive",
-                        "amount": {
+                        "type": "Max",
+                        "left": {
+                            "type": "Fixed",
+                            "amount": 0
+                        },
+                        "right": {
                             "type": "Subtract",
                             "left": {
                                 "type": "Fixed",
@@ -23814,19 +23818,21 @@
                 "effect": {
                     "type": "CreateToken",
                     "count": {
-                        "type": "IfPositive",
-                        "amount": {
+                        "type": "Max",
+                        "left": {
+                            "type": "Fixed",
+                            "amount": 0
+                        },
+                        "right": {
                             "type": "Subtract",
                             "left": {
-                                "type": "Count",
+                                "type": "AggregateBattlefield",
                                 "player": "You",
-                                "zone": "Battlefield",
                                 "filter": "land"
                             },
                             "right": {
-                                "type": "Count",
+                                "type": "AggregateBattlefield",
                                 "player": "TargetOpponent",
-                                "zone": "Battlefield",
                                 "filter": "land"
                             }
                         }

@@ -8,7 +8,9 @@ import com.wingedsheep.sdk.dsl.Filters
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.ModifyStats
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Andúril, Flame of the West
@@ -36,7 +38,7 @@ val AndurilFlameOfTheWest = card("Andúril, Flame of the West") {
     triggeredAbility {
         trigger = Triggers.attached.attacks()
         effect = Effects.If(
-            condition = Conditions.EnchantedCreatureIsLegendary(),
+            condition = Conditions.EntityMatches(EffectTarget.TriggeringEntity, GameObjectFilter.Any.legendary()),
             then = Effects.CreateToken(
                 count = 2,
                 power = 1,

@@ -3549,7 +3549,10 @@
                             "type": "Compare",
                             "left": {
                                 "type": "Subtract",
-                                "left": "YourLifeTotal",
+                                "left": {
+                                    "type": "LifeTotal",
+                                    "player": "You"
+                                },
                                 "right": {
                                     "type": "LifeTotal",
                                     "player": {
@@ -3568,7 +3571,10 @@
                             "type": "Compare",
                             "left": {
                                 "type": "Subtract",
-                                "left": "YourLifeTotal",
+                                "left": {
+                                    "type": "LifeTotal",
+                                    "player": "You"
+                                },
                                 "right": {
                                     "type": "LifeTotal",
                                     "player": {

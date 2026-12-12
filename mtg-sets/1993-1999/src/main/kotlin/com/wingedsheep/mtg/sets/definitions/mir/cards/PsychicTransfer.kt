@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.minus
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
+import com.wingedsheep.sdk.scripting.references.Player
 
 val PsychicTransfer = card("Psychic Transfer") {
     manaCost = "{4}{U}"
@@ -17,7 +18,7 @@ val PsychicTransfer = card("Psychic Transfer") {
 
     spell {
         val player = target(Targets.Player)
-        val difference = DynamicAmounts.yourLifeTotal() - DynamicAmounts.lifeTotal(player.asPlayer)
+        val difference = DynamicAmounts.lifeTotal(Player.You) - DynamicAmounts.lifeTotal(player.asPlayer)
         // The absolute difference is checked on resolution, not as a targeting restriction.
         effect = Effects.If(
             condition = Conditions.All(

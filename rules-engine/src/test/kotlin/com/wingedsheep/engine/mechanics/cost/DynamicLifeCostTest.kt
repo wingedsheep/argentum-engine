@@ -41,7 +41,7 @@ import io.kotest.matchers.shouldNotBe
  *    submit it (CR 119.4) — the enumerator and the validator agree;
  *  - a colorless commander prices it at 0, payable even where no life may be paid (CR 119.4b);
  *  - a player with no commander can't activate it at all (War Room's ruling);
- *  - a [DynamicAmount.Count] of the payer's own objects (Hand of Vecna's "Pay 1 life for each card
+ *  - a `DynamicAmounts.count` of the payer's own objects (Hand of Vecna's "Pay 1 life for each card
  *    in your hand") is priced from the activator's hand as the cost is paid, and an empty hand
  *    prices it at 0;
  *  - the atom's whitelist and printed text.
@@ -284,7 +284,7 @@ class DynamicLifeCostTest : FunSpec({
         handAtom.description shouldBe "pay 1 life for each card in your hand"
         withClue("a count of another player's objects is not a cost its payer can price") {
             shouldThrow<IllegalArgumentException> {
-                CostAtom.PayLife(DynamicAmount.Count(Player.TargetOpponent, com.wingedsheep.sdk.core.Zone.HAND))
+                CostAtom.PayLife(DynamicAmount.AggregateZone(Player.TargetOpponent, com.wingedsheep.sdk.core.Zone.HAND))
             }
         }
         DynamicAmount.CommanderColorIdentityCount(Player.TargetOpponent).description shouldBe

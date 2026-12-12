@@ -79,9 +79,7 @@ import com.wingedsheep.sdk.scripting.conditions.NumberMatches
 import com.wingedsheep.sdk.scripting.conditions.NumberProperty
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.conditions.Condition
-import com.wingedsheep.sdk.scripting.conditions.EnchantedCreatureHasSubtype
 import com.wingedsheep.sdk.scripting.conditions.SourceIsBlockingOrBlockedBySubtype
-import com.wingedsheep.sdk.scripting.conditions.EnchantedCreatureIsLegendary
 import com.wingedsheep.sdk.scripting.conditions.EntityMatches
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.GameObjectFilter
@@ -315,8 +313,6 @@ class ConditionEvaluator(
             is ControllerTurnsTakenAtMost,
             CreatureDiedThisTurnCondition,
             is CreatureDiedThisTurnMatching,
-            is EnchantedCreatureHasSubtype,
-            EnchantedCreatureIsLegendary,
             is EntityMatches,
             is ExiledAsCostHadSubtype,
             IsDay,
@@ -650,9 +646,6 @@ class ConditionEvaluator(
             }
 
             is SourceIsBlockingOrBlockedBySubtype -> evaluateSourceIsBlockingOrBlockedBySubtypeCtx(state, condition, ctx)
-
-            is EnchantedCreatureHasSubtype -> evaluateEnchantedCreatureHasSubtypeCtx(state, condition, ctx)
-            is EnchantedCreatureIsLegendary -> evaluateEnchantedCreatureIsLegendaryCtx(state, ctx)
 
             // Player-relative trackers (resolve [Player] against the current context).
             is PlayerAttackedWithCreaturesThisTurn -> evaluateAttackedWithCreaturesCtx(state, condition, ctx)
@@ -1510,33 +1503,6 @@ class ConditionEvaluator(
         return partners.any { partnerId ->
             condition.subtypes.any { projected.hasSubtype(partnerId, it) }
         }
-    }
-
-    private fun evaluateEnchantedCreatureHasSubtypeCtx(
-        state: GameState,
-        condition: EnchantedCreatureHasSubtype,
-        ctx: ConditionEvaluationContext
-    ): Boolean {
-        val sourceId = ctx.sourceId ?: return false
-        val attached = state.getEntity(sourceId)?.get<AttachedToComponent>()?.targetId
-        val creatureId = attached ?: when (ctx) {
-            is Resolution -> sourceId  // resolution-mode fallback (granted-ability scope)
-            is Projection -> return false
-        }
-        return ctx.projectedStateFor(state).hasSubtype(creatureId, condition.subtype.value)
-    }
-
-    private fun evaluateEnchantedCreatureIsLegendaryCtx(
-        state: GameState,
-        ctx: ConditionEvaluationContext
-    ): Boolean {
-        val sourceId = ctx.sourceId ?: return false
-        val attached = state.getEntity(sourceId)?.get<AttachedToComponent>()?.targetId
-        val creatureId = attached ?: when (ctx) {
-            is Resolution -> sourceId
-            is Projection -> return false
-        }
-        return "LEGENDARY" in ctx.projectedStateFor(state).getTypes(creatureId)
     }
 
     private fun evaluateAttachmentFilterMatch(

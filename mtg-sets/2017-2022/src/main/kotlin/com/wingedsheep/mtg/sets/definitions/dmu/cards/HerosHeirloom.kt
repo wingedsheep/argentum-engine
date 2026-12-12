@@ -6,8 +6,10 @@ import com.wingedsheep.sdk.dsl.Filters
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.ModifyStats
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Hero's Heirloom
@@ -31,16 +33,17 @@ val HerosHeirloom = card("Hero's Heirloom") {
     }
 
     // As long as equipped creature is legendary, it has trample and haste.
+    val isLegendary = Conditions.EntityMatches(EffectTarget.EquippedCreature, GameObjectFilter.Any.legendary())
     staticAbility {
         ability = ConditionalStaticAbility(
             ability = GrantKeyword(Keyword.TRAMPLE),
-            condition = Conditions.EnchantedCreatureIsLegendary()
+            condition = isLegendary
         )
     }
     staticAbility {
         ability = ConditionalStaticAbility(
             ability = GrantKeyword(Keyword.HASTE),
-            condition = Conditions.EnchantedCreatureIsLegendary()
+            condition = isLegendary
         )
     }
 

@@ -175,16 +175,8 @@ object Amounts {
      * the aggregate, so they are two rows of one shape rather than a rule with a player slot: "on
      * the battlefield" and "you control" are not two values of one word, they are two clauses.
      *
-     * **`AggregateBattlefield` is canonical for the battlefield and `Count` is never emitted for
-     * it.** The SDK spells one battlefield tally twice — `Count(You, BATTLEFIELD, f)` is the same
-     * value as `AggregateBattlefield(You, f)` — and the hand-written corpus writes the aggregate 603
-     * times against the `Count` spelling's 49. Registering both would be ambiguity by construction,
-     * so the minority spelling declines and this paragraph is the finding. The mirror image holds
-     * below: `Count` is canonical off the battlefield, where `AggregateZone`'s default aggregation
-     * restates it 17 times against `Count`'s 236.
-     */
-    /**
-     * …and **"other"** is a second layer over the same tally, owning one field.
+     * Counts use the default aggregation of `AggregateBattlefield` on the battlefield and
+     * `AggregateZone` elsewhere. "Other" adds a single field to the battlefield tally.
      *
      * "the number of other creatures on the battlefield" (Stag Beetle, Custodi Soulbinders), "the
      * number of other creatures you control" (Printlifter Ooze) — `AggregateBattlefield.excludeSelf`
@@ -237,16 +229,16 @@ object Amounts {
     ): Phrase<DynamicAmount> =
         phrase("the number of {filter} $surface", name = name) {
             slot("filter", Filters.pluralCards)
-            // `Count`'s filter defaults to `Any`, so the bare noun this vocabulary can now print is
+            // `AggregateZone`'s filter defaults to `Any`, so the bare noun this vocabulary can now print is
             // *definitionally* [bareZoneCount]'s model. Two rules for one value is the
             // redundant-readings configuration, so the unqualified count stays that rule's — it
             // covers three surfaces where this one covers two — and this row refuses it.
             build { it.value<GameObjectFilter>("filter").takeIf { f -> f != GameObjectFilter.Any }
-                ?.let { f -> DynamicAmount.Count(player, zone, f) } }
+                ?.let { f -> DynamicAmount.AggregateZone(player, zone, f) } }
             match { amount ->
-                val counted = amount as? DynamicAmount.Count ?: return@match null
+                val counted = amount as? DynamicAmount.AggregateZone ?: return@match null
                 if (counted.filter == GameObjectFilter.Any) return@match null
-                if (counted != DynamicAmount.Count(player, zone, counted.filter)) return@match null
+                if (counted != DynamicAmount.AggregateZone(player, zone, counted.filter)) return@match null
                 bind("filter" to counted.filter)
             }
         }
@@ -336,7 +328,7 @@ object Amounts {
      * is a different rule.
      */
     private fun bareZoneCount(surface: String, player: Player, zone: Zone): Phrase<DynamicAmount> =
-        constant("the number of cards $surface", DynamicAmount.Count(player, zone))
+        constant("the number of cards $surface", DynamicAmount.AggregateZone(player, zone))
 
     /** "the number of flame counters on ~" — see [plainCount]'s last row for why the kind is a slot. */
     private val counterCount: Phrase<DynamicAmount> =
@@ -445,7 +437,7 @@ object Amounts {
             // "their" is the triggering player's, which is why this one names a player the others reach
             // through a possessive: the sentence it lives in has already introduced them.
             bareZoneCount("in their hand", Player.TriggeringPlayer, Zone.HAND),
-            constant("your life total", DynamicAmount.YourLifeTotal),
+            constant("your life total", DynamicAmount.LifeTotal(Player.You)),
             greatestPerPlayerCount(
                 "a player controls", Player.Each, "the largest single player's count",
             ),

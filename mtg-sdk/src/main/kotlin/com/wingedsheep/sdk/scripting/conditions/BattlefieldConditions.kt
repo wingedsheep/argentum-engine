@@ -42,32 +42,6 @@ data class YouControlMostOfChosenType(val chosenValueKey: String = "chosenCreatu
 }
 
 /**
- * Condition: "If enchanted creature is a [subtype]"
- * Used by auras like Lavamancer's Skill that have different effects based on
- * the creature type of the enchanted creature.
- */
-@SerialName("EnchantedCreatureHasSubtype")
-@Serializable
-data class EnchantedCreatureHasSubtype(val subtype: Subtype) : Condition {
-    override val description: String = "if enchanted creature is a ${subtype.value}"
-    override fun applyTextReplacement(replacer: TextReplacer): Condition {
-        val new = replacer.replaceSubtype(subtype)
-        return if (new == subtype) this else EnchantedCreatureHasSubtype(new)
-    }
-}
-
-/**
- * Condition: "If enchanted creature is legendary"
- * Used by auras whose continuous effects apply only while the enchanted creature
- * has the legendary supertype.
- */
-@SerialName("EnchantedCreatureIsLegendary")
-@Serializable
-data object EnchantedCreatureIsLegendary : Condition {
-    override val description: String = "if enchanted creature is legendary"
-}
-
-/**
  * Condition: "if it was historic" (legendary, artifact, or Saga).
  * Checks the triggering entity's card definition for the historic quality.
  * Used for Curator's Ward's "if it was historic" intervening-if condition.

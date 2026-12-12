@@ -23,7 +23,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Mobilize is the `mobilize(n)` builder helper (display keyword + attack-triggered token ability).
  *
  * The activated ability sacrifices Stadium Headliner as a cost, so it is no longer a creature you
- * control when the ability resolves — the `DynamicAmount.Count(creatures you control)` is evaluated
+ * control when the ability resolves — the `DynamicAmounts.count(creatures you control)` is evaluated
  * at resolution and does not include the (already sacrificed) source. Damage is attributed to
  * Stadium Headliner via the ability's source (last-known information), so no `damageSource` override
  * is needed.
