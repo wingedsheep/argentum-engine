@@ -45,11 +45,34 @@ class PipelineBuilderTest : DescribeSpec({
     fun jsonOf(effect: Effect): String =
         CardSerialization.compactJson.encodeToString(Effect.serializer(), effect)
 
+    describe("gathering from a zone") {
+        it("keeps the source, chooser and result name independent") {
+            val concise = Effects.Pipeline {
+                val hand = gather(Zone.HAND, Player.ChosenOpponent, GameObjectFilter.Creature, name = "eligible")
+                exile(chooseExactly(1, hand), Player.ChosenOpponent)
+            }
+            val explicit = Effects.Pipeline {
+                val source = CardSource.FromZone(Zone.HAND, Player.ChosenOpponent, GameObjectFilter.Creature)
+                exile(chooseExactly(1, gather(source, name = "eligible")), Player.ChosenOpponent)
+            }
+            jsonOf(concise) shouldBe jsonOf(explicit)
+        }
+
+        it("preserves the published names for simultaneous discards") {
+            val effect = Patterns.Hand.eachPlayerDiscards(2).shouldBeInstanceOf<CompositeEffect>()
+            val loop = effect.effects.first().shouldBeInstanceOf<ForEachEffect>()
+            loop.collectCollections shouldBe mapOf("chosenToDiscard" to "discarded_by_each_player")
+            val move = effect.effects.last().shouldBeInstanceOf<MoveCollectionEffect>()
+            move.from shouldBe "discarded_by_each_player"
+            move.moveType shouldBe MoveType.Discard
+        }
+    }
+
     describe("collecting pipeline results") {
         it("collects one choice from each player without changing the generated slots") {
             val concise = Effects.Pipeline {
                 val choices = collectFrom(Player.ActivePlayerFirst) {
-                    chooseExactly(1, gather(CardSource.FromZone(Zone.HAND)))
+                    chooseExactly(1, gather(Zone.HAND))
                 }
                 discard(choices)
             }

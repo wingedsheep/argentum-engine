@@ -292,6 +292,14 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         return slot
     }
 
+    /** Gather matching cards from a zone. The source player does not determine who chooses. */
+    fun gather(
+        zone: Zone,
+        player: Player = Player.You,
+        filter: GameObjectFilter = GameObjectFilter.Any,
+        name: String? = null
+    ): CollectionSlot = gather(CardSource.FromZone(zone, player, filter), name = name)
+
     /** Gather the same group a for-each loop would visit, including its scope and exclusions. */
     fun gather(
         group: GroupFilter,
@@ -1386,12 +1394,19 @@ class PipelineBuilder private constructor(private val shared: Shared) {
      * the block. Use [forEachPlayerCollecting] when several results must stay separate.
      *
      *     val discards = collectFrom(Player.ActivePlayerFirst) {
-     *         chooseExactly(1, gather(CardSource.FromZone(Zone.HAND)), prompt = "Choose a card to discard")
+     *         chooseExactly(1, gather(Zone.HAND), prompt = "Choose a card to discard")
      *     }
      *     discard(discards)
      */
     fun collectFrom(players: Player, block: PipelineBuilder.() -> CollectionSlot): CollectionSlot =
         forEachPlayerCollecting(players) { listOf(block()) }.single()
+
+    /** Standalone patterns can retain a published name for the combined result. */
+    internal fun collectFrom(
+        players: Player,
+        name: String,
+        block: PipelineBuilder.() -> CollectionSlot
+    ): CollectionSlot = collectPlayers(players, name) { listOf(block()) }.single()
 
     /** As for players, with each matching permanent bound to [EffectTarget.IterationEntity]. */
     fun collectFrom(group: GroupFilter, block: PipelineBuilder.() -> CollectionSlot): CollectionSlot =
@@ -1411,7 +1426,13 @@ class PipelineBuilder private constructor(private val shared: Shared) {
     fun forEachPlayerCollecting(
         players: Player,
         block: PipelineBuilder.() -> List<CollectionSlot>
-    ): List<CollectionSlot> = collecting("forEachPlayerCollecting", block) { body, outputs, _ ->
+    ): List<CollectionSlot> = collectPlayers(players, null, block)
+
+    private fun collectPlayers(
+        players: Player,
+        outputName: String?,
+        block: PipelineBuilder.() -> List<CollectionSlot>
+    ): List<CollectionSlot> = collecting("forEachPlayerCollecting", block, outputName) { body, outputs, _ ->
         ForEachEffect(IterationSpace.Players(players), body, outputs)
     }
 
@@ -1539,6 +1560,7 @@ class PipelineBuilder private constructor(private val shared: Shared) {
     private fun collecting(
         verb: String,
         block: PipelineBuilder.() -> List<CollectionSlot>,
+        outputName: String? = null,
         loop: (Effect, Map<String, String>, List<CollectionSlot>) -> Effect
     ): List<CollectionSlot> {
         nextIndex()
@@ -1546,7 +1568,7 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         val local = inner.block()
         val body = inner.asBody("$verb { }")
         require(local.distinct().size == local.size) { "$verb { } must return distinct collection slots" }
-        val outputs = local.associate { it.key to slotKey("collected", nextIndex(), null) }
+        val outputs = local.associate { it.key to slotKey("collected", nextIndex(), outputName) }
         steps += loop(body, outputs, local)
         return outputs.values.map(::CollectionSlot)
     }
@@ -1672,8 +1694,10 @@ class PipelineBuilder private constructor(private val shared: Shared) {
          * Expanding it must not consume indices or reserve names in the caller's pipeline.
          * Only the builder namespace is local. The engine still sees the same named collections.
          */
-        internal fun namedPattern(block: PipelineBuilder.() -> Unit): CompositeEffect =
-            build(Shared(), false, null, emptyList(), block)
+        internal fun namedPattern(
+            descriptionOverride: String? = null,
+            block: PipelineBuilder.() -> Unit
+        ): CompositeEffect = build(Shared(), false, descriptionOverride, emptyList(), block)
 
         // Ordinary nested pipelines share their caller's counter so generated names never collide.
         internal fun build(

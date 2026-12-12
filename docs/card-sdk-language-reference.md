@@ -6150,6 +6150,7 @@ with cards):
 | Builder verb | Serializes to |
 |---|---|
 | `triggerCaptured` (a slot, not a step — the collection the engine already seeded for a batch trigger; see below) | — |
+| `gather(zone, player = Player.You, filter = GameObjectFilter.Any, name?)` → gather matching cards from one zone. The player identifies the source. A later selection sets its own chooser. | `gather(CardSource.FromZone(zone, player, filter), name = name)` |
 | `gather(source, revealed?, search?, lookAudience?)` / `gather(filter, player?, …)` (battlefield shorthand) | `GatherCardsEffect` |
 | `mill(count, player?)` → the milled cards | `GatherCardsEffect(TopOfLibrary(isMill))` + `MoveCollectionEffect(→ graveyard)` |
 | `gatherUntilMatch(filter, …)` → `(match, revealed)` | `GatherUntilMatchEffect` |
@@ -6228,7 +6229,7 @@ when the body needs to read a collection gathered before the loop.
 ```kotlin
 effect = Effects.Pipeline {
     val toDiscard = collectFrom(Player.ActivePlayerFirst) {
-        val hand = gather(CardSource.FromZone(Zone.HAND, Player.You))
+        val hand = gather(Zone.HAND)
         chooseExactly(1, hand, prompt = "Choose a card to discard")
     }
     discard(toDiscard)
