@@ -9,6 +9,7 @@ import com.wingedsheep.engine.state.components.battlefield.ChoiceValue
 
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.handlers.effects.linkedexile.LinkedExileLookup
+import com.wingedsheep.engine.handlers.predicates.matchesFilterTree
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent
@@ -1979,14 +1980,11 @@ class CostCalculator(
         manaValue: Int = cardDef.manaCost.cmc,
         spellColors: Set<Color> = cardDef.colors,
     ): Boolean {
-        if (filter.cardPredicates.isEmpty() && filter.anyOf.isEmpty()) return true
-        // Conjunction over card predicates; OR lives inside a CardPredicate.Or.
-        if (!filter.cardPredicates.all { matchesCardPredicate(cardDef, it, sourceEntityId, state, projectedState, manaValue, spellColors) }) return false
-        // Recursive union (`or` infix): match if any branch matches.
-        if (filter.anyOf.isNotEmpty()) {
-            return filter.anyOf.any { matchesCardDefinition(cardDef, it, sourceEntityId, state, projectedState, manaValue, spellColors) }
+        return filter.matchesFilterTree { node ->
+            node.cardPredicates.all {
+                matchesCardPredicate(cardDef, it, sourceEntityId, state, projectedState, manaValue, spellColors)
+            }
         }
-        return true
     }
 
     /**

@@ -137,6 +137,15 @@ class TargetDeclarationsTest : DescribeSpec({
             prompt(TargetFilter(GameObjectFilter.NonbasicLand)) shouldBe "target nonbasic land"
         }
 
+        it("keeps a shared noun and the alternatives of a second union") {
+            val eligible = GameObjectFilter.Any.youControl() or GameObjectFilter.Any.withKeyword(Keyword.FLYING)
+            prompt(TargetFilter(GameObjectFilter.Creature and eligible)) shouldBe
+                "target creature you control or creature with flying"
+            val objects = GameObjectFilter.Artifact or GameObjectFilter.Creature.tapped()
+            prompt(TargetFilter(objects and eligible)) shouldBe
+                "target artifact you control, artifact with flying, tapped creature you control, or tapped creature with flying"
+        }
+
         it("names the zone: a card in a graveyard, a spell on the stack") {
             prompt(TargetFilter.CreatureInYourGraveyard) shouldBe "target creature card in your graveyard"
             prompt(TargetFilter.CardInGraveyard) shouldBe "target card in a graveyard"

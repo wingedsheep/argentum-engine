@@ -127,27 +127,33 @@ effect = DealDamageEffect(DynamicAmount.XValue, target)
 
 **Principle:** One universal filter type replaces hundreds of specific enum cases.
 
-Instead of maintaining separate filter types for every combination of card properties (e.g.,
-`TargetRedCreature`, `TargetTappedPermanent`, `ControlledCreatureWithFlying`), the engine uses a single
-`GameObjectFilter` that composes three predicate types:
+`GameObjectFilter` combines card, state and controller predicates. A candidate must satisfy all
+three groups. If `anyOf` contains alternatives, it must also match at least one complete branch.
 
 ```kotlin
 data class GameObjectFilter(
     val cardPredicates: List<CardPredicate> = emptyList(),
     val statePredicates: List<StatePredicate> = emptyList(),
     val controllerPredicate: ControllerPredicate? = null,
-    val matchAll: Boolean = true  // true = AND all predicates, false = OR
+    val anyOf: List<GameObjectFilter> = emptyList()
 )
 ```
 
-This enables fluent construction:
+Put restrictions shared by all branches outside the parentheses.
 
 ```kotlin
 GameObjectFilter.Creature                              // any creature
 GameObjectFilter.Creature.withColor(Color.BLACK)       // black creature
 GameObjectFilter.Creature.tapped().opponentControls()  // tapped creature opponent controls
 GameObjectFilter.Creature.powerAtMost(2)               // creature with power 2 or less
+(GameObjectFilter.Artifact or GameObjectFilter.Creature.tapped()).youControl()
 ```
+
+In the last example you must control the permanent. An untapped artifact qualifies, while a
+nonartifact creature must be tapped. The engine's `matchesFilterTree` applies that structure
+to live objects, intermediate projections and last-known information. Each caller supplies the
+predicate checks for its view of the same candidate. A projection shortcut is valid only when
+it represents the entire filter, including exclusions.
 
 **Why this matters:**
 

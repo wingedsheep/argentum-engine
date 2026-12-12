@@ -450,15 +450,21 @@ data class GameObjectFilter(
                 "('${controllerPredicate?.description}' vs '${other.controllerPredicate?.description}'). " +
                 "Compose them explicitly with withControllerPredicate(ControllerPredicate.And(...))."
         }
-        require(other.anyOf.isEmpty()) {
-            "Cannot AND a filter whose right-hand side carries an anyOf union " +
-                "('${other.description}') — the union branches would be silently dropped. " +
-                "Restructure so the union is the left-hand side, or distribute the AND over the branches."
+        // A node holds one union. For (A or B) and (C or D), share the right
+        // union beneath each left branch, keeping both sets of common gates here.
+        val branches = when {
+            anyOf.isEmpty() -> other.anyOf
+            other.anyOf.isEmpty() -> anyOf
+            else -> {
+                val right = GameObjectFilter(anyOf = other.anyOf)
+                anyOf.map { it and right }
+            }
         }
         return copy(
             cardPredicates = cardPredicates + other.cardPredicates,
             statePredicates = statePredicates + other.statePredicates,
-            controllerPredicate = controllerPredicate ?: other.controllerPredicate
+            controllerPredicate = controllerPredicate ?: other.controllerPredicate,
+            anyOf = branches
         )
     }
 

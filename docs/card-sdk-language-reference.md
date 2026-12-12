@@ -7729,6 +7729,12 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
   trigger's entity into the battlefield-target predicate context. The SELF-binding combat-damage path
   (`DamageTriggerDetector.detectDamageSourceTriggers`) sets `triggeringPlayerId` to the damaged player,
   mirroring the ANY-binding observer path.
+- `and` accepts a union on either side. For example, `GameObjectFilter.Any.youControl() and
+  (GameObjectFilter.Artifact or GameObjectFilter.Creature.tapped())` is equivalent to
+  `(GameObjectFilter.Artifact or GameObjectFilter.Creature.tapped()).youControl()`. Both branches
+  require your control and only the creature branch requires tapping. When combining two unions,
+  an object must match at least one branch from each. Zone-change triggers apply shared restrictions
+  to the same object as the branches, using last-known information on departure.
 - `.withControllerPredicate(p)` — set any `ControllerPredicate` directly; the entry point for the
   **composed** predicates `ControllerPredicate.And(list)` / `Or(list)` / `Not(p)`, which express
   heterogeneous controller/owner relationships in one filter — e.g. "creatures you own but don't
@@ -11832,7 +11838,7 @@ staticAbility {
   is never created for those objects, so they stay without the keyword even after the prohibition ends
   (a static grant such as an Aura's resumes). The engine reads it through
   `ProjectedState.cantGainKeyword`.
-- `ModifyStatsForCreatureGroup` — lord-style P/T booster targeting a group.
+- `ModifyStats(powerBonus, toughnessBonus, filter)` adjusts power and toughness for a group.
 - `SetBasePowerToughnessStatic(power: Int?, toughness: Int?, filter = GroupFilter.attachedCreature())` —
   *sets* base power and/or toughness of a group to fixed values (Layer 7b SET_VALUES, CR 613.4b).
   Leave a half `null` to leave that characteristic alone (at least one must be set): Deep Freeze
@@ -23283,8 +23289,8 @@ Card authors rarely reference these directly; they are created/updated by the ma
   `Conditions.BlightWasPaid(n)`.
 - **Divvy (Fact-or-Fiction)** — `Patterns.Library.factOrFiction(...)`; `SplitPilesDecision` stays dormant until N > 2.
 - **Astral Slide / delayed return** — `ExileUntilEndStepEffect` + `DelayedTriggeredAbility`.
-- **Lord effects** — multiple `staticAbility { }` blocks + `ModifyStatsForCreatureGroup` /
-  `AffectsFilter.OtherCreaturesWithSubtype`.
+- **Lord effects** — use `ModifyStats(1, 1, GroupFilter.allCreaturesWithSubtype("Goblin").other())`. Add `.tapped()` to restrict the bonus to
+  other tapped Goblin creatures. Continuous effects evaluate the full group against projected values.
 - **Player-scoped uncounterable grant** — `Effects.GrantSpellsCantBeCountered(target, filter, duration)` +
   `SpellsCantBeCounteredComponent`.
 - **Static emblems** — `Effects.CreatePermanentEmblem(...)` for planeswalker emblems with static abilities.

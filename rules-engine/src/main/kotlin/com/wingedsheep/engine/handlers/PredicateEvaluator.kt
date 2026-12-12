@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers
 
+import com.wingedsheep.engine.handlers.predicates.matchesFilterTree
 import com.wingedsheep.engine.event.entityId
 import com.wingedsheep.engine.mechanics.ManaValues
 import com.wingedsheep.engine.mechanics.layers.containsKeyword
@@ -215,40 +216,14 @@ class PredicateEvaluator(
         filter: GameObjectFilter,
         context: PredicateContext
     ): Boolean {
-        val container = state.getEntity(entityId) ?: return false
-
-        // Check controller predicate first (if specified)
-        filter.controllerPredicate?.let { controllerPred ->
-            if (!matchesControllerPredicate(state, projected, entityId, controllerPred, context)) {
-                return false
-            }
+        if (state.getEntity(entityId) == null) return false
+        // Thread the caller's projection through every branch, including mid-layer reads.
+        return filter.matchesFilterTree { node ->
+            val controller = node.controllerPredicate
+            (controller == null || matchesControllerPredicate(state, projected, entityId, controller, context)) &&
+                node.cardPredicates.all { matchesCardPredicate(state, projected, entityId, it, context) } &&
+                node.statePredicates.all { matchesStatePredicate(state, entityId, it, context, projected) }
         }
-
-        // Check all card predicates using projected state. The list is always a
-        // conjunction; OR is expressed within a single CardPredicate.Or, not by a
-        // filter-level flag.
-        val cardMatches = filter.cardPredicates.all { predicate ->
-            matchesCardPredicate(state, projected, entityId, predicate, context)
-        }
-
-        if (!cardMatches) return false
-
-        // Check all state predicates. Most read base state, but the attachment/relative-power
-        // branches need projection — thread the SAME [projected] we were handed (during layer
-        // projection this is the empty-fallback ProjectedState, so we don't re-enter the lazy
-        // GameState.projectedState mid-projection and recurse forever).
-        val stateMatches = filter.statePredicates.all { predicate ->
-            matchesStatePredicate(state, entityId, predicate, context, projected)
-        }
-
-        if (!stateMatches) return false
-
-        // Recursive union (the `or` infix): match if any branch matches in full.
-        if (filter.anyOf.isNotEmpty()) {
-            return filter.anyOf.any { matches(state, projected, entityId, it, context) }
-        }
-
-        return true
     }
 
     /**
@@ -305,15 +280,12 @@ class PredicateEvaluator(
         context: PredicateContext,
         zone: Zone? = null,
     ): Boolean {
-        filter.controllerPredicate?.let { controllerPred ->
-            if (!matchesSnapshotController(state, snapshot, controllerPred, context)) return false
+        return filter.matchesFilterTree { node ->
+            val controller = node.controllerPredicate
+            (controller == null || matchesSnapshotController(state, snapshot, controller, context)) &&
+                node.statePredicates.all { matchesSnapshotState(state, snapshot, it, context, zone) == true } &&
+                node.cardPredicates.all { matchesSnapshotPredicate(state, snapshot, it, context) == true }
         }
-        if (!filter.statePredicates.all { matchesSnapshotState(state, snapshot, it, context, zone) == true }) return false
-        if (!filter.cardPredicates.all { matchesSnapshotPredicate(state, snapshot, it, context) == true }) return false
-        if (filter.anyOf.isNotEmpty()) {
-            return filter.anyOf.any { matchesSnapshot(state, snapshot, it, context, zone) }
-        }
-        return true
     }
 
     /**
@@ -2976,12 +2948,10 @@ class PredicateEvaluator(
         if (filter.cardPredicates.isEmpty() && filter.anyOf.isEmpty()) return true
         if (record.isFaceDown) return false
 
-        // Conjunction over card predicates; OR lives inside a CardPredicate.Or.
-        if (!filter.cardPredicates.all { matchesRecordPredicate(record, it, context, state) }) return false
-        // Recursive union (`or` infix): only the card predicates of each branch are
-        // meaningful for a cast record; state/controller branches are skipped as above.
-        if (filter.anyOf.isNotEmpty()) return filter.anyOf.any { matchesFilter(record, it, context, state) }
-        return true
+        // A cast record can answer only the card predicates in each branch.
+        return filter.matchesFilterTree { node ->
+            node.cardPredicates.all { matchesRecordPredicate(record, it, context, state) }
+        }
     }
 
     private fun matchesRecordPredicate(
