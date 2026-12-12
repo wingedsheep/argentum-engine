@@ -9,6 +9,7 @@ import com.wingedsheep.ai.engine.evaluation.BoardEvaluator
 import com.wingedsheep.ai.engine.evaluation.BoardPresence
 import com.wingedsheep.ai.engine.evaluation.EvaluationWeights
 import com.wingedsheep.ai.engine.evaluation.LibraryClock
+import com.wingedsheep.ai.engine.evaluation.SuspendedCards
 import com.wingedsheep.ai.engine.evaluation.ThreatAssessment
 import com.wingedsheep.ai.engine.knowledge.CastBanWindow
 import com.wingedsheep.ai.engine.knowledge.CounterThresholds
@@ -46,6 +47,7 @@ import com.wingedsheep.engine.core.PlayLand
 import com.wingedsheep.engine.core.SaddleMount
 import com.wingedsheep.engine.core.SuspendCardFromHand
 import com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComponent
+import com.wingedsheep.engine.state.components.battlefield.SuspendedComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.core.doesntUntapDuringUntapStep
 import com.wingedsheep.ai.engine.knowledge.SelfTapGrowthWindow
@@ -311,6 +313,8 @@ class Strategist(
      * pay, cheapest creatures first. See [withAutomaticConvoke].
      */
     private val convokeLandsFirst: Boolean = false,
+    /** [AiProfile.suspendedCardsAreComing] — judge suspending a card by what it brings. See [suspendCredit]. */
+    private val suspendedCardsAreComing: Boolean = false,
     /**
      * The profile's `EvaluationWeights.boardPresence`. Only [HoldPolicy] reads it, to quote a
      * patience discount in the same units the leaf score prices board value in.
@@ -335,6 +339,9 @@ class Strategist(
      */
     private val opponentKnowledge: com.wingedsheep.ai.engine.hidden.OpponentKnowledge? = null,
 ) {
+    /** What [suspendCredit] weighs suspending a card against: casting it from hand later. */
+    private val suspendedCards = SuspendedCards(intents)
+
     private val holdPolicy = HoldPolicy(
         intents,
         tricksWaitForBlocks = combatTricksWaitForBlocks,
@@ -1162,6 +1169,10 @@ class Strategist(
         passScore: Double,
         leafState: GameState,
     ): AdjustedScore {
+        // Before the hold policy and the advisors: both judge the card as if it were cast now.
+        suspendCredit(state, action, playerId, leafState)?.let { credit ->
+            return AdjustedScore(rawLeafScore + credit, "suspended, not spent %+.2f".format(credit))
+        }
         if (spendFuelWalkers) fuelWalkerSpend(state, action, playerId, passScore, leafState)?.let { return it }
         val deployed = deploymentCredit(state, action, leafState, playerId)
         val fuel = fuelLoyaltyCredit(state, action, leafState, playerId)
@@ -1956,13 +1967,35 @@ class Strategist(
         val cast = action.action as? CastSpell ?: return 0.0
         if (!root.isActiveTurnFor(playerId) || root.stack.isNotEmpty()) return 0.0
         if (root.step != Step.PRECOMBAT_MAIN && root.step != Step.POSTCOMBAT_MAIN) return 0.0
-        val hand = ZoneKey(playerId, Zone.HAND)
-        if (cast.cardId !in root.getZone(hand)) return 0.0
+        if (cast.cardId !in root.getZone(ZoneKey(playerId, Zone.HAND))) return 0.0
         if (cast.cardId !in leaf.getBattlefield(playerId)) return 0.0
-        val without = root.removeFromZone(hand, cast.cardId)
+        return handCharge(root, cast.cardId, playerId)
+    }
+
+    /** What the evaluator charges for [cardId] leaving our hand in [root], never negative. */
+    private fun handCharge(root: GameState, cardId: EntityId, playerId: EntityId): Double {
+        val without = root.removeFromZone(ZoneKey(playerId, Zone.HAND), cardId)
         val charge = evaluator.evaluate(root, root.projectedState, playerId) -
             evaluator.evaluate(without, without.projectedState, playerId)
         return charge.coerceAtLeast(0.0)
+    }
+
+    /**
+     * What suspending a card from hand earns on top of its leaf — [AiProfile.suspendedCardsAreComing]
+     * — or null when [action] is no suspend, or its leaf does not hold the card suspended.
+     *
+     * The card is *deployed*, not spent, so the hand-curve charge comes back as it does for a
+     * permanent cast ([deploymentCredit]); the leaf already prices what is coming
+     * ([SuspendedCards]). Against it stands the play it gives up: a card we can cast from hand within
+     * a turn or two is worth that instead, so a six-land hand does not put a seven-drop four turns away.
+     */
+    private fun suspendCredit(root: GameState, action: LegalAction, playerId: EntityId, leaf: GameState): Double? {
+        if (!suspendedCardsAreComing) return null
+        val suspend = action.action as? SuspendCardFromHand ?: return null
+        if (leaf.getEntity(suspend.cardId)?.has<SuspendedComponent>() != true) return null
+        if (suspend.cardId !in root.getZone(ZoneKey(playerId, Zone.HAND))) return null
+        return handCharge(root, suspend.cardId, playerId) -
+            boardPresenceWeight * suspendedCards.heldValue(root, root.projectedState, playerId, suspend.cardId)
     }
 
     /**

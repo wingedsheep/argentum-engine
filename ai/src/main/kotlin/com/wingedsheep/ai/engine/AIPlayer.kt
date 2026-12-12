@@ -321,6 +321,7 @@ class AIPlayer(
                 payoffsReadTheirFuel = profile.payoffsReadTheirFuel,
                 finishersEndTheGame = profile.finishersEndTheGame,
                 marksBeforeTheSweep = profile.marksBeforeTheSweep,
+                suspendedCardsAreComing = profile.suspendedCardsAreComing,
             )
             val combatAdvisor = CombatAdvisor(
                 simulator, evaluator, cardRegistry, advisorRegistry,
@@ -422,6 +423,7 @@ class AIPlayer(
                     forcedAttacksOnTheirTurn = profile.forcedAttacksOnTheirTurn,
                     holdXSpellsForBiggerX = profile.holdXSpellsForBiggerX,
                     convokeLandsFirst = profile.convokeLandsFirst,
+                    suspendedCardsAreComing = profile.suspendedCardsAreComing,
                     // Same seam as `CombatAdvisor`'s `lifeWeight`: a raw Phase 9 profile resolves
                     // to the compiled fallback here, which is the right answer for a policy that
                     // only needs to know what a point of board value trades against.
