@@ -2890,7 +2890,8 @@
                             "controller": {
                                 "type": "PlayerRef",
                                 "player": "ChosenOpponent"
-                            }
+                            },
+                            "templateSource": "KEYWORD"
                         },
                         "GiftGiven"
                     ]

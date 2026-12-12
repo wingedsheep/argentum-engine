@@ -13,6 +13,8 @@ import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
+import com.wingedsheep.sdk.scripting.text.replaceColorWords
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -20,6 +22,10 @@ import kotlinx.serialization.Serializable
 // =============================================================================
 // Token Effects
 // =============================================================================
+
+/** Keyword rules define fixed token characteristics outside the card's editable rules text. */
+@Serializable
+enum class TokenTemplateSource { RULES_TEXT, KEYWORD }
 
 /**
  * Create mixed token groups as one token-creation event, under one controller.
@@ -48,8 +54,10 @@ data class CreateTokenBatchEffect(
         }
     }
     override val description: String = groups.joinToString(" and ") { it.description }
-    override fun applyTextReplacement(replacer: TextReplacer): Effect =
-        copy(groups = groups.map { it.applyTextReplacement(replacer) })
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newGroups = groups.applyTextReplacement(replacer)
+        return if (newGroups === groups) this else copy(groups = newGroups)
+    }
 }
 
 /**
@@ -226,6 +234,7 @@ data class CreateTokenEffect(
      * describes the token inline; a token minted from a card definition reads the definition's own.
      */
     val devour: com.wingedsheep.sdk.scripting.EntersWithDevour? = null,
+    val templateSource: TokenTemplateSource = TokenTemplateSource.RULES_TEXT,
 ) : Effect {
     init {
         require(attackDefender != EnteringAttackDefender.RETURNED_ATTACKER) { "RETURNED_ATTACKER is for MoveToZoneEffect only" }
@@ -289,11 +298,14 @@ data class CreateTokenEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newCount = count.applyTextReplacement(replacer)
-        val newTypes = creatureTypes.map { replacer.replaceCreatureType(it) }.toSet()
-        val newAbilities = activatedAbilities.map { it.applyTextReplacement(replacer) }
-        val abilitiesChanged = newAbilities.zip(activatedAbilities).any { (a, b) -> a !== b }
-        return if (newCount !== count || newTypes != creatureTypes || abilitiesChanged)
-            copy(count = newCount, creatureTypes = newTypes, activatedAbilities = newAbilities) else this
+        val printed = templateSource == TokenTemplateSource.RULES_TEXT
+        val newTypes = if (printed && creatureTypesFromChoice == null)
+            creatureTypes.mapTo(linkedSetOf(), replacer::replaceCreatureType) else creatureTypes
+        val newAbilities = activatedAbilities.applyTextReplacement(replacer)
+        val newColors = if (printed && colorsFromChoice == null) colors.replaceColorWords(replacer) else colors
+        return if (newCount === count && newTypes == creatureTypes && newColors == colors &&
+            newAbilities === activatedAbilities) this
+        else copy(count = newCount, creatureTypes = newTypes, colors = newColors, activatedAbilities = newAbilities)
     }
 }
 
@@ -783,6 +795,7 @@ data class CreateTokenCopyOfTargetEffect(
      * survives until it fires.
      */
     val initialCounters: Map<CounterType, DynamicAmount> = emptyMap(),
+    val templateSource: TokenTemplateSource = TokenTemplateSource.RULES_TEXT,
 ) : Effect {
     init {
         require(attackedPlayer == null || attacking) { "attackedPlayer needs attacking = true" }
@@ -894,8 +907,12 @@ data class CreateTokenCopyOfTargetEffect(
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        if (templateSource == TokenTemplateSource.KEYWORD) return this
         val newExceptions = exceptions.applyTextReplacement(replacer)
-        return if (newExceptions !== exceptions) copy(exceptions = newExceptions) else this
+        val added = addedColors.replaceColorWords(replacer)
+        val overrides = overrideColors?.replaceColorWords(replacer)
+        return if (newExceptions === exceptions && added == addedColors && overrides == overrideColors) this
+        else copy(exceptions = newExceptions, addedColors = added, overrideColors = overrides)
     }
 
 }

@@ -421,7 +421,8 @@
                                 "Phyrexian",
                                 "Germ"
                             ],
-                            "imageUri": "https://cards.scryfall.io/normal/front/7/6/760dcba4-c0f1-4843-9c39-393c629aae8e.jpg?1783941355"
+                            "imageUri": "https://cards.scryfall.io/normal/front/7/6/760dcba4-c0f1-4843-9c39-393c629aae8e.jpg?1783941355",
+                            "templateSource": "KEYWORD"
                         },
                         {
                             "type": "AttachEquipment",
@@ -1677,7 +1678,8 @@
                                 "Phyrexian",
                                 "Germ"
                             ],
-                            "imageUri": "https://cards.scryfall.io/normal/front/7/6/760dcba4-c0f1-4843-9c39-393c629aae8e.jpg?1783941355"
+                            "imageUri": "https://cards.scryfall.io/normal/front/7/6/760dcba4-c0f1-4843-9c39-393c629aae8e.jpg?1783941355",
+                            "templateSource": "KEYWORD"
                         },
                         {
                             "type": "AttachEquipment",
@@ -4244,7 +4246,8 @@
                                 "Phyrexian",
                                 "Germ"
                             ],
-                            "imageUri": "https://cards.scryfall.io/normal/front/7/6/760dcba4-c0f1-4843-9c39-393c629aae8e.jpg?1783941355"
+                            "imageUri": "https://cards.scryfall.io/normal/front/7/6/760dcba4-c0f1-4843-9c39-393c629aae8e.jpg?1783941355",
+                            "templateSource": "KEYWORD"
                         },
                         {
                             "type": "AttachEquipment",
@@ -6366,7 +6369,8 @@
                                 "Phyrexian",
                                 "Germ"
                             ],
-                            "imageUri": "https://cards.scryfall.io/normal/front/7/6/760dcba4-c0f1-4843-9c39-393c629aae8e.jpg?1783941355"
+                            "imageUri": "https://cards.scryfall.io/normal/front/7/6/760dcba4-c0f1-4843-9c39-393c629aae8e.jpg?1783941355",
+                            "templateSource": "KEYWORD"
                         },
                         {
                             "type": "AttachEquipment",
@@ -6923,7 +6927,8 @@
                                 "Phyrexian",
                                 "Germ"
                             ],
-                            "imageUri": "https://cards.scryfall.io/normal/front/7/6/760dcba4-c0f1-4843-9c39-393c629aae8e.jpg?1783941355"
+                            "imageUri": "https://cards.scryfall.io/normal/front/7/6/760dcba4-c0f1-4843-9c39-393c629aae8e.jpg?1783941355",
+                            "templateSource": "KEYWORD"
                         },
                         {
                             "type": "AttachEquipment",

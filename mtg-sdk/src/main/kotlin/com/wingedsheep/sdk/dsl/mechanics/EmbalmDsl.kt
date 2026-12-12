@@ -12,6 +12,7 @@ import com.wingedsheep.sdk.scripting.TimingRule
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.effects.CopyExceptions
 import com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfTargetEffect
+import com.wingedsheep.sdk.scripting.effects.TokenTemplateSource
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -52,6 +53,7 @@ fun embalmAbility(cost: ManaCost): ActivatedAbility = ActivatedAbility(
         listOf(AbilityCost.Atom(CostAtom.Mana(cost)), AbilityCost.ExileSelf)
     ),
     effect = CreateTokenCopyOfTargetEffect(
+        templateSource = TokenTemplateSource.KEYWORD,
         target = EffectTarget.Self,
         overrideColors = setOf(Color.WHITE),
         addedSubtypes = setOf(Subtype("Zombie")),
@@ -103,6 +105,7 @@ fun eternalizeAbility(cost: ManaCost, additionalCost: AbilityCost? = null): Acti
         listOfNotNull(AbilityCost.Atom(CostAtom.Mana(cost)), additionalCost, AbilityCost.ExileSelf)
     ),
     effect = CreateTokenCopyOfTargetEffect(
+        templateSource = TokenTemplateSource.KEYWORD,
         target = EffectTarget.Self,
         overridePower = 4,
         overrideToughness = 4,

@@ -34,6 +34,7 @@ import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.effects.WardCost
 import com.wingedsheep.sdk.scripting.effects.WardCounterEffect
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 
 /**
  * Resolves triggered abilities for entities by checking the AbilityRegistry,
@@ -194,11 +195,7 @@ class TriggerAbilityResolver(
         val combined = if (allGranted.isNotEmpty()) intrinsic + allGranted else intrinsic
 
         // Apply text replacement if the entity has one
-        return if (textReplacement != null) {
-            combined.map { it.applyTextReplacement(textReplacement) }
-        } else {
-            combined
-        }
+        return combined.applyTextReplacement(textReplacement)
     }
 
     /**
@@ -416,12 +413,7 @@ class TriggerAbilityResolver(
         val intrinsic = if (copyAbilities.isEmpty()) base else base + copyAbilities
         val combined = if (allGranted.isNotEmpty()) intrinsic + allGranted else intrinsic
 
-        val textReplacement = TextChanges.of(state, entityId)
-        return if (textReplacement != null) {
-            combined.map { it.applyTextReplacement(textReplacement) }
-        } else {
-            combined
-        }
+        return combined.applyTextReplacement(TextChanges.of(state, entityId))
     }
 
     /**

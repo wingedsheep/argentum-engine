@@ -1,13 +1,13 @@
 package com.wingedsheep.mtg.sets.definitions.mh3.cards
 
-import com.wingedsheep.sdk.core.Color
-import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.livingWeapon
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.ModifyStats
 import com.wingedsheep.sdk.scripting.effects.CREATED_TOKENS
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -33,18 +33,7 @@ val Drossclaw = card("Drossclaw") {
         "creature token, then attach this to it.)\nEquipped creature gets +1/+1.\n" +
         "Whenever equipped creature attacks, each opponent loses 1 life.\nEquip {2}"
 
-    triggeredAbility {
-        trigger = Triggers.self.enters()
-        effect = Effects.CreateToken(
-            power = 0,
-            toughness = 0,
-            colors = setOf(Color.BLACK),
-            creatureTypes = setOf("Phyrexian", "Germ"),
-            imageUri = "https://cards.scryfall.io/normal/front/5/e/5ec719dc-6b07-4b1d-a79c-84ebced33422.jpg?1783911115"
-        ) then Effects.AttachEquipment(EffectTarget.PipelineTarget(CREATED_TOKENS, 0))
-        description = "Living weapon (When this Equipment enters, create a 0/0 black Phyrexian " +
-            "Germ creature token, then attach this to it.)"
-    }
+    livingWeapon(imageUri = "https://cards.scryfall.io/normal/front/5/e/5ec719dc-6b07-4b1d-a79c-84ebced33422.jpg?1783911115")
 
     staticAbility {
         ability = ModifyStats(1, 1)

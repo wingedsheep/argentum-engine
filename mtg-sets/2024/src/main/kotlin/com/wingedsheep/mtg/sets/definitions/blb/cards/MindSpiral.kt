@@ -1,16 +1,15 @@
 package com.wingedsheep.mtg.sets.definitions.blb.cards
 
 import com.wingedsheep.sdk.core.CounterType
-import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.Patterns
+import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.giftEffect
 import com.wingedsheep.sdk.dsl.mode
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
-import com.wingedsheep.sdk.scripting.targets.TargetPlayer
+import com.wingedsheep.sdk.scripting.GiftKind
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.targets.TargetPlayer
 
 /**
  * Mind Spiral
@@ -44,16 +43,7 @@ val MindSpiral = card("Mind Spiral") {
             mode("Promise a gift — opponent creates a tapped 1/1 blue Fish token, target player draws three cards, tap target creature an opponent controls and put a stun counter on it") {
                 val player = target(TargetPlayer(descriptionOverride = "target player to draw three cards"))
                 val creatureOpponentControls = target(TargetFilter.CreatureOpponentControls)
-                effect = Effects.CreateToken(
-                    count = 1,
-                    power = 1,
-                    toughness = 1,
-                    colors = setOf(Color.BLUE),
-                    creatureTypes = setOf("Fish"),
-                    controller = EffectTarget.PlayerRef(Player.ChosenOpponent),
-                    tapped = true,
-                    imageUri = "https://cards.scryfall.io/normal/front/d/e/de0d6700-49f0-4233-97ba-cef7821c30ed.jpg?1721431109"
-                ) then
+                effect = giftEffect(GiftKind.TAPPED_FISH) then
                     Effects.DrawCards(3, player) then
                     Effects.Tap(creatureOpponentControls) then
                     Effects.AddCounters(CounterType.STUN, 1, creatureOpponentControls) then

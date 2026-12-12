@@ -3343,6 +3343,12 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   Food) and attached-copy replacement choices apply once to the whole batch, including across
   a paused decision. Use this for “create [token] and [token]”; `then` creates separate events.
 - `CreateToken(p, t, colors?, creatureTypes, keywords?, count?, controller?, imageUri?, name?, legendary?, tapped?, artifactToken?, enchantmentToken?, staticAbilities?, exileAtStep?, sacrificeAtStep?, attacking?, attackDefender?, attackedPlayer?, triggeredAbilitiesOf?, devour?)` — make N creature tokens.
+  Text changes rewrite explicit color words in token creation and token copy effects. They leave
+  colors supplied by a choice and the colors of previously created tokens alone. Use
+  `Color.entries.toSet()` for “all colors”, which contains no individual color words to replace.
+  Keyword implementations set `templateSource = TokenTemplateSource.KEYWORD` for token and copy
+  templates defined by the keyword itself. Color and type words in reminder text stay fixed.
+  Ordinary card definitions use the default `RULES_TEXT`.
   `triggeredAbilitiesOf: List<CollectionSlot>` creates the token "with all triggered abilities of the exiled
   cards" (The Book of Vile Darkness: `listOf(gather(CardSource.Entity(Self)), gather(CardSource.ExiledAsCost))`).
   Every triggered ability declared by the definitions of the cards in those collections (keyword-derived
@@ -11901,6 +11907,10 @@ staticAbility {
   their text. Stacks with a targeted `ChangeWordInText`, which applies on top of it. The engine reads
   every text change through `TextChanges.of(state, id)` — never `TextReplacementComponent` directly.
   (Swirl the Mists)
+  When implementing a nested SDK node, import `com.wingedsheep.sdk.scripting.text.applyTextReplacement`
+  and use `children.applyTextReplacement(replacer)` on lists of `TextReplaceable` values. It preserves
+  order and duplicates and returns the original list when the replacer is absent or every child
+  returns itself. Compare with `===` to reuse the parent on an unchanged path.
 - `GrantLandwalkOfChosenType(filter = attachedCreature())` — "Enchanted creature has landwalk of
   the chosen type" — grants the landwalk keyword matching the source's `ChosenLandTypeComponent`
   (Plains→Plainswalk, Island→Islandwalk, …) at projection time. Chosen-value counterpart to
@@ -15808,6 +15818,14 @@ copy of it (CR 707.10e). The activated-ability analogue of the spell-level `cant
 > `Conditions.WasEntwined` is a facade over `CastChoiceMade(ChoiceSlot.ENTWINED)`, so entwine needs no
 > condition type of its own; it also works as a plain rider.
 
+> **Afterlife** — `card { afterlife(2) }` creates two 1/1 white and black Spirit tokens with
+> flying when the permanent dies. Use `afterlifeAbility(2)` when granting the same trigger to
+> another permanent. Both accept optional `imageUri` and `description` arguments.
+>
+> **Living weapon** — `card { livingWeapon() }` creates a 0/0 black Phyrexian Germ and attaches
+> the Equipment to it in one resolution. Supply `imageUri` to pin token art. Define equip costs
+> and bonuses separately. Both helpers are in `com.wingedsheep.sdk.dsl`.
+
 > **Gift** (CR 702.174, Bloomburrow). "Gift a \[something\]" is two abilities: an **additional cost**
 > — "as an additional cost to cast this spell, you may choose an opponent" — and, on a permanent, the
 > triggered ability "when this permanent enters, if its gift cost was paid, \[effect\]" whose effect the
@@ -15836,6 +15854,8 @@ copy of it (CR 707.10e). The activated-ability analogue of the spell-level `cant
 > `ModalEffect` (`countsAsModalSpell = false`) whose mode is chosen **at cast time** by the engine's
 > cast-time mode picker, which is what makes the choice legal there (Long River's Pull, Crumb and Get It).
 > The gift mode is prefixed with `Effects.ChooseOpponent(...)` and addresses `Player.ChosenOpponent`.
+> Use `giftEffect(GiftKind.TAPPED_FISH)` for the gift itself so its keyword-defined characteristics
+> stay fixed under text changes.
 
 > **Converge** (ability word, CR 207.2c — flavor only, no keyword, like Opus/Vivid). Scales an effect
 > by the number of distinct colors of mana spent to cast the spell. Three shapes:

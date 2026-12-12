@@ -11,6 +11,7 @@ import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.selfNounToken
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -678,8 +679,8 @@ data class PutOntoBattlefieldAsAuraEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newEnchant = enchant.applyTextReplacement(replacer)
-        val newStatics = grantedStaticAbilities.map { it.applyTextReplacement(replacer) }
-        val newAbilities = grantedAbilities.map { it.applyTextReplacement(replacer) }
+        val newStatics = grantedStaticAbilities.applyTextReplacement(replacer)
+        val newAbilities = grantedAbilities.applyTextReplacement(replacer)
         return if (newEnchant != enchant || newStatics != grantedStaticAbilities || newAbilities != grantedAbilities) {
             copy(enchant = newEnchant, grantedStaticAbilities = newStatics, grantedAbilities = newAbilities)
         } else this
@@ -725,7 +726,7 @@ data class PutOntoBattlefieldAsNonAuraEffect(
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
-        val newAbilities = grantedTriggeredAbilities.map { it.applyTextReplacement(replacer) }
+        val newAbilities = grantedTriggeredAbilities.applyTextReplacement(replacer)
         return if (newAbilities != grantedTriggeredAbilities) copy(grantedTriggeredAbilities = newAbilities) else this
     }
 }

@@ -45,3 +45,27 @@ interface TextReplaceable<T> {
     @Suppress("UNCHECKED_CAST")
     fun applyTextReplacement(replacer: TextReplacer): T = this as T
 }
+
+/**
+ * Rewrite children in order, preserving the original list when no child changes.
+ * A parent can check identity against its original field instead of walking the list again.
+ */
+fun <T : TextReplaceable<T>> List<T>.applyTextReplacement(replacer: TextReplacer?): List<T> {
+    if (replacer == null) return this
+    var result: MutableList<T>? = null
+    for ((index, child) in withIndex()) {
+        val rewritten = child.applyTextReplacement(replacer)
+        if (rewritten !== child) {
+            if (result == null) result = toMutableList()
+            result[index] = rewritten
+        }
+    }
+    return result ?: this
+}
+
+/**
+ * Token templates encode “all colors” with the full set. That phrase contains no color word.
+ * Explicit words can collapse to one color, so keep the result a set.
+ */
+internal fun Set<Color>.replaceColorWords(replacer: TextReplacer): Set<Color> =
+    if (isEmpty() || size == Color.entries.size) this else mapTo(linkedSetOf(), replacer::replaceColor)

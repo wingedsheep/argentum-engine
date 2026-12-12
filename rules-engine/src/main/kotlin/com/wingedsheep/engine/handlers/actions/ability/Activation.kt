@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.scripting.AbilityCost
 import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 
 /**
  * An activation once it has been announced (CR 602.2a–b): the ability is known, its total cost is
@@ -38,11 +39,7 @@ internal data class Activation(
 
     /** The ability's target requirements with text-changing effects applied. */
     val targetRequirements: List<TargetRequirement>
-        get() = if (textReplacement != null) {
-            (ability.targetRequirements + modalTargetRequirements()).map { it.applyTextReplacement(textReplacement) }
-        } else {
-            ability.targetRequirements + modalTargetRequirements()
-        }
+        get() = (ability.targetRequirements + modalTargetRequirements()).applyTextReplacement(textReplacement)
 
     private fun modalTargetRequirements(): List<TargetRequirement> =
         ((ability.effect as? com.wingedsheep.sdk.scripting.effects.ModalEffect))?.let { modal ->

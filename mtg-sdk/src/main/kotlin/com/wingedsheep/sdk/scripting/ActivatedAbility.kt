@@ -20,6 +20,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetObject
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.scripting.values.ManaColorSet
 import kotlinx.serialization.EncodeDefault
@@ -365,13 +366,8 @@ data class ActivatedAbility(
     override fun applyTextReplacement(replacer: TextReplacer): ActivatedAbility {
         val newCost = cost.applyTextReplacement(replacer)
         val newEffect = effect.applyTextReplacement(replacer)
-        var trChanged = false
-        val newTargetReqs = targetRequirements.map {
-            val n = it.applyTextReplacement(replacer)
-            if (n !== it) trChanged = true
-            n
-        }
-        return if (newCost !== cost || newEffect !== effect || trChanged)
+        val newTargetReqs = targetRequirements.applyTextReplacement(replacer)
+        return if (newCost !== cost || newEffect !== effect || newTargetReqs !== targetRequirements)
             copy(cost = newCost, effect = newEffect, targetRequirements = newTargetReqs) else this
     }
 
@@ -894,13 +890,8 @@ sealed interface AbilityCost : TextReplaceable<AbilityCost> {
         override val description: String = costs.joinToString(", ") { it.description }
 
         override fun applyTextReplacement(replacer: TextReplacer): AbilityCost {
-            var changed = false
-            val newCosts = costs.map {
-                val n = it.applyTextReplacement(replacer)
-                if (n !== it) changed = true
-                n
-            }
-            return if (changed) copy(costs = newCosts) else this
+            val newCosts = costs.applyTextReplacement(replacer)
+            return if (newCosts !== costs) copy(costs = newCosts) else this
         }
     }
 
@@ -1104,8 +1095,8 @@ sealed interface AbilityCost : TextReplaceable<AbilityCost> {
 
         override fun applyTextReplacement(replacer: TextReplacer): AbilityCost {
             val newFilter = filter.applyTextReplacement(replacer)
-            val newSlots = slots.map { it.applyTextReplacement(replacer) }
-            val slotsChanged = newSlots.zip(slots).any { (new, old) -> new !== old }
+            val newSlots = slots.applyTextReplacement(replacer)
+            val slotsChanged = newSlots !== slots
             return if (newFilter !== filter || slotsChanged) copy(filter = newFilter, slots = newSlots) else this
         }
     }

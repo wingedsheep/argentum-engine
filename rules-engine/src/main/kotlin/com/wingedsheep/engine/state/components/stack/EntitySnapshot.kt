@@ -21,6 +21,7 @@ import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.TypeLine
 import com.wingedsheep.sdk.model.CharacteristicValue
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import kotlinx.serialization.Serializable
 
 /**
@@ -738,9 +739,7 @@ fun captureCopyTriggeredAbilities(state: GameState, entityId: EntityId): List<co
     if (container.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>() ||
         state.projectedState.hasLostAllAbilities(entityId)
     ) return emptyList()
-    val replacement = TextChanges.of(state, entityId)
-        ?: return abilities
-    return abilities.map { it.applyTextReplacement(replacement) }
+    return abilities.applyTextReplacement(TextChanges.of(state, entityId))
 }
 
 /** Face-down permanents have no mana cost; copies and transformed faces use the effective card. */

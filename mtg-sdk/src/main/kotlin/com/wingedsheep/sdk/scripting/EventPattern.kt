@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.scripting.events.*
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import com.wingedsheep.sdk.scripting.util.numberToWord
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -94,7 +95,7 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         override val description: String = events.joinToString(" or ") { it.description }
 
         override fun applyTextReplacement(replacer: TextReplacer): EventPattern {
-            val replaced = events.map { it.applyTextReplacement(replacer) }
+            val replaced = events.applyTextReplacement(replacer)
             return if (replaced == events) this else copy(events = replaced)
         }
     }

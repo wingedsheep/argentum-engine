@@ -14,6 +14,7 @@ import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.StateTriggeredAbility
 import com.wingedsheep.sdk.scripting.TriggerBinding
 import com.wingedsheep.sdk.scripting.TriggeredAbility
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 
 /**
  * Polls [StateTriggeredAbility] instances on every battlefield permanent at each priority
@@ -77,8 +78,7 @@ class StateTriggerPoller(
                 .filter { it.entityId == permanentId }
                 .map { it.ability }
             val textReplacement = TextChanges.of(state, permanentId)
-            val effectivePrinted = if (textReplacement == null) printed
-                else printed.map { it.applyTextReplacement(textReplacement) }
+            val effectivePrinted = printed.applyTextReplacement(textReplacement)
             val abilities = if (granted.isEmpty()) effectivePrinted else effectivePrinted + granted
             if (abilities.isEmpty()) continue
 

@@ -3,6 +3,7 @@ package com.wingedsheep.sdk.scripting.costs
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -95,8 +96,8 @@ sealed interface PayCost : TextReplaceable<PayCost> {
     ) : PayCost {
         override val description: String get() = options.joinToString(" or ") { it.description }
         override fun applyTextReplacement(replacer: TextReplacer): PayCost {
-            val newOptions = options.map { it.applyTextReplacement(replacer) }
-            return if (newOptions.zip(options).any { (a, b) -> a !== b }) copy(options = newOptions) else this
+            val newOptions = options.applyTextReplacement(replacer)
+            return if (newOptions !== options) copy(options = newOptions) else this
         }
     }
 }

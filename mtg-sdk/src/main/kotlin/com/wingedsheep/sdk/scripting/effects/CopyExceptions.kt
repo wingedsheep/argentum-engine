@@ -5,6 +5,10 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Supertype
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
+import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
+import com.wingedsheep.sdk.scripting.text.replaceColorWords
 import kotlinx.serialization.Serializable
 
 /**
@@ -129,7 +133,12 @@ data class CopyExceptions(
      * (those are stamped outside the copied card component, before the copy's type is known).
      */
     @Serializable
-    data class IfCardType(val cardType: CardType, val exceptions: CopyExceptions) {
+    data class IfCardType(val cardType: CardType, val exceptions: CopyExceptions) : TextReplaceable<IfCardType> {
+        override fun applyTextReplacement(replacer: TextReplacer): IfCardType {
+            val rewritten = exceptions.applyTextReplacement(replacer)
+            return if (rewritten === exceptions) this else copy(exceptions = rewritten)
+        }
+
         init {
             require(exceptions.conditional.isEmpty() && exceptions.addedNumericKeywords.isEmpty() &&
                 !exceptions.retainResolvingTriggeredAbility) {
@@ -202,13 +211,13 @@ data class CopyExceptions(
     }
 
     /** Text changes affect the added rules text before the copy is made. */
-    fun applyTextReplacement(replacer: com.wingedsheep.sdk.scripting.text.TextReplacer): CopyExceptions {
+    fun applyTextReplacement(replacer: TextReplacer): CopyExceptions {
         if (isEmpty) return this
-        val colors = addedColors.mapTo(mutableSetOf(), replacer::replaceColor)
-        val overrides = overrideColors?.mapTo(mutableSetOf(), replacer::replaceColor)
-        val triggered = addedTriggeredAbilities.map { it.applyTextReplacement(replacer) }
-        val activated = addedActivatedAbilities.map { it.applyTextReplacement(replacer) }
-        val conditions = conditional.map { it.copy(exceptions = it.exceptions.applyTextReplacement(replacer)) }
+        val colors = addedColors.replaceColorWords(replacer)
+        val overrides = overrideColors?.replaceColorWords(replacer)
+        val triggered = addedTriggeredAbilities.applyTextReplacement(replacer)
+        val activated = addedActivatedAbilities.applyTextReplacement(replacer)
+        val conditions = conditional.applyTextReplacement(replacer)
         return if (colors == addedColors && overrides == overrideColors &&
             triggered == addedTriggeredAbilities && activated == addedActivatedAbilities &&
             conditions == conditional) this

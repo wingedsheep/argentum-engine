@@ -1,15 +1,13 @@
 package com.wingedsheep.mtg.sets.definitions.nph.cards
 
-import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.livingWeapon
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.ModifyStats
-import com.wingedsheep.sdk.scripting.effects.CREATED_TOKENS
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -26,18 +24,7 @@ val Batterskull = card("Batterskull") {
         "{3}: Return this Equipment to its owner's hand.\n" +
         "Equip {5}"
 
-    triggeredAbility {
-        trigger = Triggers.self.enters()
-        effect = Effects.CreateToken(
-            power = 0,
-            toughness = 0,
-            colors = setOf(Color.BLACK),
-            creatureTypes = setOf("Phyrexian", "Germ"),
-            imageUri = "https://cards.scryfall.io/normal/front/7/6/760dcba4-c0f1-4843-9c39-393c629aae8e.jpg?1783941355"
-        ) then Effects.AttachEquipment(EffectTarget.PipelineTarget(CREATED_TOKENS, 0))
-        description = "Living weapon (When this Equipment enters, create a 0/0 black Phyrexian " +
-            "Germ creature token, then attach this to it.)"
-    }
+    livingWeapon(imageUri = "https://cards.scryfall.io/normal/front/7/6/760dcba4-c0f1-4843-9c39-393c629aae8e.jpg?1783941355")
 
     staticAbility {
         ability = ModifyStats(4, 4)

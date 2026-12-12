@@ -13,6 +13,7 @@ import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -380,7 +381,7 @@ data class CreateAdditionalToken(
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        val newRestrictions = restrictions.map { it.applyTextReplacement(replacer) }
+        val newRestrictions = restrictions.applyTextReplacement(replacer)
         return if (newAppliesTo !== appliesTo || newRestrictions != restrictions) {
             copy(appliesTo = newAppliesTo, restrictions = newRestrictions)
         } else this
@@ -463,8 +464,8 @@ data class ReplaceTokenCreationWithToken(
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        val newTokens = tokens.map { it.applyTextReplacement(replacer) }
-        return if (newAppliesTo !== appliesTo || newTokens.indices.any { newTokens[it] !== tokens[it] }) {
+        val newTokens = tokens.applyTextReplacement(replacer)
+        return if (newAppliesTo !== appliesTo || newTokens !== tokens) {
             copy(tokens = newTokens, appliesTo = newAppliesTo)
         } else this
     }
@@ -1388,11 +1389,11 @@ data class PreventDamage(
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        val newRestrictions = restrictions.map { it.applyTextReplacement(replacer) }
+        val newRestrictions = restrictions.applyTextReplacement(replacer)
         val newOnPrevented = onPrevented?.applyTextReplacement(replacer)
         val newAmount = amount?.applyTextReplacement(replacer)
         val anyChanged = newAppliesTo !== appliesTo || newOnPrevented !== onPrevented || newAmount !== amount ||
-            newRestrictions.zip(restrictions).any { (n, o) -> n !== o }
+            newRestrictions !== restrictions
         return if (anyChanged) {
             copy(appliesTo = newAppliesTo, restrictions = newRestrictions, onPrevented = newOnPrevented, amount = newAmount)
         } else this
@@ -1577,9 +1578,9 @@ data class DoubleDamage(
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        val newRestrictions = restrictions.map { it.applyTextReplacement(replacer) }
+        val newRestrictions = restrictions.applyTextReplacement(replacer)
         val anyChanged = newAppliesTo !== appliesTo ||
-            newRestrictions.zip(restrictions).any { (n, o) -> n !== o }
+            newRestrictions !== restrictions
         return if (anyChanged) copy(appliesTo = newAppliesTo, restrictions = newRestrictions) else this
     }
 }
@@ -1625,9 +1626,9 @@ data class HalveDamage(
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        val newRestrictions = restrictions.map { it.applyTextReplacement(replacer) }
+        val newRestrictions = restrictions.applyTextReplacement(replacer)
         val anyChanged = newAppliesTo !== appliesTo ||
-            newRestrictions.zip(restrictions).any { (n, o) -> n !== o }
+            newRestrictions !== restrictions
         return if (anyChanged) copy(appliesTo = newAppliesTo, restrictions = newRestrictions) else this
     }
 }
@@ -1683,9 +1684,9 @@ data class ModifyDamageAmount(
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
         val newDynamic = dynamicModifier?.applyTextReplacement(replacer)
-        val newRestrictions = restrictions.map { it.applyTextReplacement(replacer) }
+        val newRestrictions = restrictions.applyTextReplacement(replacer)
         val anyChanged = newAppliesTo !== appliesTo || newDynamic !== dynamicModifier ||
-            newRestrictions.zip(restrictions).any { (n, o) -> n !== o }
+            newRestrictions !== restrictions
         return if (anyChanged)
             copy(appliesTo = newAppliesTo, dynamicModifier = newDynamic, restrictions = newRestrictions)
         else this
@@ -1886,9 +1887,9 @@ data class ModifyDrawAmount(
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newAppliesTo = appliesTo.applyTextReplacement(replacer) as? EventPattern.DrawCardsEvent ?: appliesTo
-        val newRestrictions = restrictions.map { it.applyTextReplacement(replacer) }
+        val newRestrictions = restrictions.applyTextReplacement(replacer)
         val anyChanged = newAppliesTo !== appliesTo ||
-            newRestrictions.zip(restrictions).any { (n, o) -> n !== o }
+            newRestrictions !== restrictions
         return if (anyChanged) copy(appliesTo = newAppliesTo, restrictions = newRestrictions) else this
     }
 }
@@ -2002,9 +2003,9 @@ data class ModifyKeywordActionAmount(
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         // Only the spell-copy pattern's filter carries replaceable text; the others are a Player.
         val newAppliesTo = appliesTo.applyTextReplacement(replacer) as? EventPattern.KeywordActionCountEvent ?: appliesTo
-        val newRestrictions = restrictions.map { it.applyTextReplacement(replacer) }
+        val newRestrictions = restrictions.applyTextReplacement(replacer)
         val anyChanged = newAppliesTo !== appliesTo ||
-            newRestrictions.zip(restrictions).any { (n, o) -> n !== o }
+            newRestrictions !== restrictions
         return if (anyChanged) copy(appliesTo = newAppliesTo, restrictions = newRestrictions) else this
     }
 }
@@ -2145,8 +2146,8 @@ data class LimitLibrarySearch(
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
-        val newRestrictions = restrictions.map { it.applyTextReplacement(replacer) }
-        return if (newRestrictions.zip(restrictions).any { (n, o) -> n !== o }) copy(restrictions = newRestrictions) else this
+        val newRestrictions = restrictions.applyTextReplacement(replacer)
+        return if (newRestrictions !== restrictions) copy(restrictions = newRestrictions) else this
     }
 
     private fun numberWord(n: Int): String = when (n) {
@@ -2289,7 +2290,7 @@ data class ReplaceLifeGainWith(
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val pattern = appliesTo.applyTextReplacement(replacer) as EventPattern.LifeGainEvent
         val effect = replacementEffect.applyTextReplacement(replacer)
-        val conditions = restrictions.map { it.applyTextReplacement(replacer) }
+        val conditions = restrictions.applyTextReplacement(replacer)
         return if (pattern !== appliesTo || effect !== replacementEffect || conditions != restrictions)
             copy(replacementEffect = effect, appliesTo = pattern, restrictions = conditions)
         else this
@@ -2404,9 +2405,9 @@ data class ModifyLifeGain(
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        val newRestrictions = restrictions.map { it.applyTextReplacement(replacer) }
+        val newRestrictions = restrictions.applyTextReplacement(replacer)
         val anyChanged = newAppliesTo !== appliesTo ||
-            newRestrictions.zip(restrictions).any { (n, o) -> n !== o }
+            newRestrictions !== restrictions
         return if (anyChanged) copy(appliesTo = newAppliesTo, restrictions = newRestrictions) else this
     }
 }
@@ -2478,9 +2479,9 @@ data class ModifyLifeLoss(
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        val newRestrictions = restrictions.map { it.applyTextReplacement(replacer) }
+        val newRestrictions = restrictions.applyTextReplacement(replacer)
         val anyChanged = newAppliesTo !== appliesTo ||
-            newRestrictions.zip(restrictions).any { (n, o) -> n !== o }
+            newRestrictions !== restrictions
         return if (anyChanged) copy(appliesTo = newAppliesTo, restrictions = newRestrictions) else this
     }
 }
@@ -2545,9 +2546,9 @@ data class LifeLossFloor(
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        val newRestrictions = restrictions.map { it.applyTextReplacement(replacer) }
+        val newRestrictions = restrictions.applyTextReplacement(replacer)
         val anyChanged = newAppliesTo !== appliesTo ||
-            newRestrictions.zip(restrictions).any { (n, o) -> n !== o }
+            newRestrictions !== restrictions
         return if (anyChanged) copy(appliesTo = newAppliesTo, restrictions = newRestrictions) else this
     }
 }
@@ -2598,9 +2599,9 @@ data class ReplaceLifeReductionToZero(
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newInstead = instead.applyTextReplacement(replacer)
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        val newRestrictions = restrictions.map { it.applyTextReplacement(replacer) }
+        val newRestrictions = restrictions.applyTextReplacement(replacer)
         val anyChanged = newInstead !== instead || newAppliesTo !== appliesTo ||
-            newRestrictions.zip(restrictions).any { (n, o) -> n !== o }
+            newRestrictions !== restrictions
         return if (anyChanged) copy(instead = newInstead, appliesTo = newAppliesTo, restrictions = newRestrictions) else this
     }
 }
@@ -2646,9 +2647,9 @@ data class LoyaltyDamageFloor(
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newAppliesTo = appliesTo.applyTextReplacement(replacer) as EventPattern.DamageEvent
-        val newRestrictions = restrictions.map { it.applyTextReplacement(replacer) }
+        val newRestrictions = restrictions.applyTextReplacement(replacer)
         val anyChanged = newAppliesTo !== appliesTo ||
-            newRestrictions.zip(restrictions).any { (a, b) -> a !== b }
+            newRestrictions !== restrictions
         return if (anyChanged) copy(appliesTo = newAppliesTo, restrictions = newRestrictions) else this
     }
 }
@@ -2690,9 +2691,9 @@ data class GainLifeInsteadOfLosingLife(
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        val newRestrictions = restrictions.map { it.applyTextReplacement(replacer) }
+        val newRestrictions = restrictions.applyTextReplacement(replacer)
         val anyChanged = newAppliesTo !== appliesTo ||
-            newRestrictions.zip(restrictions).any { (n, o) -> n !== o }
+            newRestrictions !== restrictions
         return if (anyChanged) copy(appliesTo = newAppliesTo, restrictions = newRestrictions) else this
     }
 }
@@ -2922,10 +2923,9 @@ data class EntersAsCopy(
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
         val newExceptions = exceptions.applyTextReplacement(replacer)
         val newCondition = condition?.applyTextReplacement(replacer)
-        val newConditional = conditionalExceptions.map { it.applyTextReplacement(replacer) }
-        val conditionalChanged = newConditional.indices.any { newConditional[it] !== conditionalExceptions[it] }
+        val newConditional = conditionalExceptions.applyTextReplacement(replacer)
         return if (newAppliesTo !== appliesTo || newExceptions !== exceptions || newCondition !== condition ||
-            conditionalChanged)
+            newConditional !== conditionalExceptions)
             copy(appliesTo = newAppliesTo, exceptions = newExceptions, condition = newCondition,
                 conditionalExceptions = newConditional) else this
     }
@@ -2940,7 +2940,7 @@ data class EntersAsCopy(
 data class ConditionalCopyExceptions(
     val condition: Condition,
     val exceptions: com.wingedsheep.sdk.scripting.effects.CopyExceptions,
-) {
+) : TextReplaceable<ConditionalCopyExceptions> {
     val description: String
         get() {
             // Source-state conditions already read "if this …"; don't double the "if".
@@ -2948,7 +2948,7 @@ data class ConditionalCopyExceptions(
             return "$gate, ${exceptions.clauses().joinToString(" and ")}"
         }
 
-    fun applyTextReplacement(replacer: TextReplacer): ConditionalCopyExceptions {
+    override fun applyTextReplacement(replacer: TextReplacer): ConditionalCopyExceptions {
         val newCondition = condition.applyTextReplacement(replacer)
         val newExceptions = exceptions.applyTextReplacement(replacer)
         return if (newCondition !== condition || newExceptions !== exceptions)

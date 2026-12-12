@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.scripting.GiftKind
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.sdk.scripting.effects.TokenTemplateSource
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -30,14 +31,14 @@ fun giftEffect(kind: GiftKind): Effect {
             controller = recipient,
             tapped = true,
             imageUri = "https://cards.scryfall.io/normal/front/d/e/de0d6700-49f0-4233-97ba-cef7821c30ed.jpg?1721431109"
-        )
+        ).copy(templateSource = TokenTemplateSource.KEYWORD)
         GiftKind.OCTOPUS -> Effects.CreateToken(
             power = 8,
             toughness = 8,
             colors = setOf(Color.BLUE),
             creatureTypes = setOf("Octopus"),
             controller = recipient
-        )
+        ).copy(templateSource = TokenTemplateSource.KEYWORD)
         GiftKind.EXTRA_TURN -> Effects.TakeExtraTurn(recipient)
     }
 }

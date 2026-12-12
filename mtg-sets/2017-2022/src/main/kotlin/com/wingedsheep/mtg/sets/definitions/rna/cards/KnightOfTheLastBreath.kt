@@ -4,7 +4,7 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Triggers
+import com.wingedsheep.sdk.dsl.afterlife
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
@@ -18,9 +18,6 @@ private const val SPIRIT_TOKEN_IMAGE =
  *
  * {3}, Sacrifice another nontoken creature: Create a 1/1 white and black Spirit creature token with flying.
  * Afterlife 3 (When this creature dies, create three 1/1 white and black Spirit creature tokens with flying.)
- *
- * Afterlife is composed as its reminder text — a self-dies trigger creating the Spirit tokens — the
- * same shape as Ministrant of Obligation.
  */
 val KnightOfTheLastBreath = card("Knight of the Last Breath") {
     manaCost = "{5}{W}{B}"
@@ -49,20 +46,7 @@ val KnightOfTheLastBreath = card("Knight of the Last Breath") {
             "creature token with flying."
     }
 
-    triggeredAbility {
-        trigger = Triggers.self.dies()
-        effect = Effects.CreateToken(
-            count = 3,
-            power = 1,
-            toughness = 1,
-            colors = setOf(Color.WHITE, Color.BLACK),
-            creatureTypes = setOf("Spirit"),
-            keywords = setOf(Keyword.FLYING),
-            imageUri = SPIRIT_TOKEN_IMAGE,
-        )
-        description = "Afterlife 3 (When this creature dies, create three 1/1 white and black Spirit " +
-            "creature tokens with flying.)"
-    }
+    afterlife(3, imageUri = SPIRIT_TOKEN_IMAGE)
 
     metadata {
         rarity = Rarity.UNCOMMON

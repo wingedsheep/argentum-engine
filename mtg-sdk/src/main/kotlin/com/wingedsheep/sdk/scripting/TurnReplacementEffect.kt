@@ -3,6 +3,7 @@ package com.wingedsheep.sdk.scripting
 import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -18,6 +19,6 @@ data class OptionalSkipTurnWith(
     override val description: String get() = "You may skip that turn. If you do, ${effect.description}"
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect = copy(
         effect = effect.applyTextReplacement(replacer),
-        restrictions = restrictions.map { it.applyTextReplacement(replacer) }
+        restrictions = restrictions.applyTextReplacement(replacer)
     )
 }

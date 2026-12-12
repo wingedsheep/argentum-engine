@@ -1,21 +1,18 @@
 package com.wingedsheep.mtg.sets.definitions.mh3.cards
 
-import com.wingedsheep.sdk.core.Color
-import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Triggers
+import com.wingedsheep.sdk.dsl.afterlife
+import com.wingedsheep.sdk.dsl.afterlifeAbility
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.ModifyStats
-import com.wingedsheep.sdk.scripting.TriggeredAbility
 
 /**
  * Indebted Spirit — Modern Horizons 3 #31
  * {W} · Enchantment Creature — Spirit · 1/1
  *
- * Afterlife 1 has no SDK keyword, so it is composed: "When this permanent is put into a graveyard
+ * Afterlife 1 reads: "When this permanent is put into a graveyard
  * from the battlefield, create a 1/1 white and black Spirit creature token with flying." The
  * self-dies trigger also fires when the permanent is a bestowed Aura (an enchantment, not a
  * creature) going to the graveyard. Bestowed, the same afterlife trigger is granted to the
@@ -31,35 +28,17 @@ val IndebtedSpirit = card("Indebted Spirit") {
         "Afterlife 1 (When this permanent is put into a graveyard from the battlefield, create a 1/1 white and black Spirit creature token with flying.)\n" +
         "Enchanted creature gets +1/+1 and has afterlife 1."
 
-    val afterlifeTrigger = Triggers.self.dies()
-    val afterlifeToken = Effects.CreateToken(
-        power = 1,
-        toughness = 1,
-        colors = setOf(Color.WHITE, Color.BLACK),
-        creatureTypes = setOf("Spirit"),
-        keywords = setOf(Keyword.FLYING),
-        imageUri = "https://cards.scryfall.io/normal/front/e/f/ef77c8eb-aa24-46d5-8036-6651c7602383.jpg?1783911111",
-    )
+    val spiritArt = "https://cards.scryfall.io/normal/front/e/f/ef77c8eb-aa24-46d5-8036-6651c7602383.jpg?1783911111"
     val afterlifeText = "Afterlife 1 (When this permanent is put into a graveyard from the battlefield, " +
         "create a 1/1 white and black Spirit creature token with flying.)"
 
     keywordAbility(KeywordAbility.bestow("{2}{W}"))
 
-    triggeredAbility {
-        trigger = afterlifeTrigger
-        effect = afterlifeToken
-        description = afterlifeText
-    }
+    afterlife(1, spiritArt, afterlifeText)
 
     staticAbility { ability = ModifyStats(1, 1) }
     staticAbility {
-        ability = GrantTriggeredAbility(
-            ability = TriggeredAbility.create(
-                trigger = afterlifeTrigger,
-                effect = afterlifeToken,
-                descriptionOverride = afterlifeText,
-            )
-        )
+        ability = GrantTriggeredAbility(ability = afterlifeAbility(1, spiritArt, afterlifeText))
     }
 
     metadata {

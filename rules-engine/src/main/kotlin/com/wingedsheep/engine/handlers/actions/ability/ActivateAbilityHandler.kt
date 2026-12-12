@@ -51,6 +51,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.sdk.scripting.targets.TargetChooser
 import com.wingedsheep.sdk.scripting.targets.withCount
 import com.wingedsheep.engine.handlers.TargetingSourceType
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import kotlin.reflect.KClass
 
 /**
@@ -620,7 +621,7 @@ class ActivateAbilityHandler(
         // each narrowed to the targets the activation bound to it (CR 601.2c via 602.2b).
         val effectiveTargetReqs = if (modal != null) {
             val outerCount = action.targets.size - action.modeTargetsOrdered.sumOf { it.size }
-            val outer = activation.ability.targetRequirements.map { req -> activation.textReplacement?.let { req.applyTextReplacement(it) } ?: req }
+            val outer = activation.ability.targetRequirements.applyTextReplacement(activation.textReplacement)
             val binding = targetValidator.bindTargetGroups(stateBeforeActivation, action.targets.take(outerCount), outer,
                 action.playerId, sourceColors = modalChoices.sourceColors(stateBeforeActivation, action), sourceId = action.sourceId,
                 sourceSubtypes = modalChoices.sourceSubtypes(stateBeforeActivation, action),

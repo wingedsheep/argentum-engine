@@ -587,7 +587,8 @@
                                 "creatureTypes": [
                                     "Human",
                                     "Soldier"
-                                ]
+                                ],
+                                "templateSource": "KEYWORD"
                             },
                             "filter": "nonland"
                         }
@@ -651,7 +652,8 @@
                                 "creatureTypes": [
                                     "Human",
                                     "Soldier"
-                                ]
+                                ],
+                                "templateSource": "KEYWORD"
                             },
                             "filter": "nonland"
                         }
@@ -2364,7 +2366,8 @@
                                 "creatureTypes": [
                                     "Human",
                                     "Soldier"
-                                ]
+                                ],
+                                "templateSource": "KEYWORD"
                             },
                             "filter": "nonland"
                         }
@@ -4591,7 +4594,8 @@
                                 "creatureTypes": [
                                     "Human",
                                     "Soldier"
-                                ]
+                                ],
+                                "templateSource": "KEYWORD"
                             },
                             "filter": "nonland"
                         }
@@ -6406,7 +6410,8 @@
                                 "creatureTypes": [
                                     "Human",
                                     "Soldier"
-                                ]
+                                ],
+                                "templateSource": "KEYWORD"
                             },
                             "filter": "nonland"
                         }
@@ -7306,7 +7311,8 @@
                                 "creatureTypes": [
                                     "Human",
                                     "Soldier"
-                                ]
+                                ],
+                                "templateSource": "KEYWORD"
                             },
                             "filter": "nonland"
                         }
@@ -7843,7 +7849,8 @@
                                 "creatureTypes": [
                                     "Human",
                                     "Soldier"
-                                ]
+                                ],
+                                "templateSource": "KEYWORD"
                             },
                             "filter": "nonland"
                         }
@@ -9377,7 +9384,8 @@
                                 "creatureTypes": [
                                     "Human",
                                     "Soldier"
-                                ]
+                                ],
+                                "templateSource": "KEYWORD"
                             },
                             "filter": "nonland"
                         }
@@ -11088,7 +11096,8 @@
                                     "creatureTypes": [
                                         "Human",
                                         "Soldier"
-                                    ]
+                                    ],
+                                    "templateSource": "KEYWORD"
                                 },
                                 "filter": "nonland"
                             }
@@ -12614,7 +12623,8 @@
                                 "creatureTypes": [
                                     "Human",
                                     "Soldier"
-                                ]
+                                ],
+                                "templateSource": "KEYWORD"
                             },
                             "filter": "nonland"
                         }
@@ -12813,7 +12823,8 @@
                                 "creatureTypes": [
                                     "Human",
                                     "Soldier"
-                                ]
+                                ],
+                                "templateSource": "KEYWORD"
                             },
                             "filter": "nonland"
                         }

@@ -14,6 +14,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import com.wingedsheep.sdk.scripting.util.numberToWord
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.SerialName
@@ -241,7 +242,7 @@ data class CompositeStaticAbility(
 ) : StaticAbility {
     override val description: String = abilities.joinToString("; ") { it.description }
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
-        val newAbilities = abilities.map { it.applyTextReplacement(replacer) }
+        val newAbilities = abilities.applyTextReplacement(replacer)
         return if (newAbilities != abilities) copy(abilities = newAbilities) else this
     }
 }

@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.scripting.ObjectFilterBuilder
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import kotlinx.serialization.Serializable
 
 /**
@@ -412,8 +413,8 @@ data class TargetFilter(
 
     override fun applyTextReplacement(replacer: TextReplacer): TargetFilter {
         val newBase = baseFilter.applyTextReplacement(replacer)
-        val newAlternatives = alternatives.map { it.applyTextReplacement(replacer) }
-        val alternativesChanged = newAlternatives.indices.any { newAlternatives[it] !== alternatives[it] }
+        val newAlternatives = alternatives.applyTextReplacement(replacer)
+        val alternativesChanged = newAlternatives !== alternatives
         return if (newBase !== baseFilter || alternativesChanged) {
             copy(baseFilter = newBase, alternatives = newAlternatives)
         } else this

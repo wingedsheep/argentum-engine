@@ -11,6 +11,7 @@ import com.wingedsheep.sdk.scripting.conditions.IsNotYourTurn
 import com.wingedsheep.sdk.scripting.conditions.IsYourTurn
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -171,7 +172,7 @@ data class GrantAlternativeCastingCost(
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
-        val newCosts = additionalCosts.map { it.applyTextReplacement(replacer) }
+        val newCosts = additionalCosts.applyTextReplacement(replacer)
         val newFilter = spellFilter.applyTextReplacement(replacer)
         return if (newCosts == additionalCosts && newFilter == spellFilter) this
         else copy(additionalCosts = newCosts, spellFilter = newFilter)

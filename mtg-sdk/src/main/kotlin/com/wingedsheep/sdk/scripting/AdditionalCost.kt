@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.costs.PermanentCostAction
 import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -241,8 +242,8 @@ sealed interface AdditionalCost : TextReplaceable<AdditionalCost> {
         override val description: String get() = options.joinToString(" or ") { it.description }
 
         override fun applyTextReplacement(replacer: TextReplacer): AdditionalCost {
-            val newOptions = options.map { it.applyTextReplacement(replacer) }
-            return if (newOptions.zip(options).any { (a, b) -> a !== b }) copy(options = newOptions) else this
+            val newOptions = options.applyTextReplacement(replacer)
+            return if (newOptions !== options) copy(options = newOptions) else this
         }
     }
 
@@ -479,8 +480,8 @@ sealed interface AdditionalCost : TextReplaceable<AdditionalCost> {
         override val description: String = steps.joinToString(", ") { it.description }
 
         override fun applyTextReplacement(replacer: TextReplacer): AdditionalCost {
-            val newSteps = steps.map { it.applyTextReplacement(replacer) }
-            return if (newSteps.zip(steps).any { (a, b) -> a !== b }) copy(steps = newSteps) else this
+            val newSteps = steps.applyTextReplacement(replacer)
+            return if (newSteps !== steps) copy(steps = newSteps) else this
         }
     }
 
