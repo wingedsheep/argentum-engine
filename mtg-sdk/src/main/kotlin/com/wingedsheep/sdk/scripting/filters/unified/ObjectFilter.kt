@@ -67,8 +67,7 @@ data class GameObjectFilter(
      *
      * Reads the predicates in [orderedCardPredicates] order, the same order [description] renders
      * them in, so the article always agrees with the word it precedes: "**an** Elf creature", not
-     * "a Elf creature". The only consumer pairs the two directly (`CostAtom`'s
-     * "from <article> <description> you control").
+     * "a Elf creature". Category choices and cost prompts pair the two directly.
      */
     val indefiniteArticle: String
         get() {
@@ -255,6 +254,9 @@ data class GameObjectFilter(
         val NonbasicLand = GameObjectFilter(
             cardPredicates = listOf(CardPredicate.IsLand, CardPredicate.Not(CardPredicate.IsBasicLand))
         )
+        private val basicLandTypes = Subtype.ALL_BASIC_LAND_TYPES.map { CardPredicate.HasBasicLandType(it) }
+        internal val BasicLandTypeCategories = basicLandTypes.map { Any.withCardPredicate(it) }
+
         /**
          * A land with one of the five basic land types (CR 205.3i) — Boseiju, Who Endures' "a
          * land card with a basic land type". Deliberately *not* [BasicLand]: a shockland
@@ -263,21 +265,14 @@ data class GameObjectFilter(
         val LandWithBasicLandType = GameObjectFilter(
             cardPredicates = listOf(
                 CardPredicate.IsLand,
-                CardPredicate.Or(
-                    listOf(
-                        CardPredicate.HasBasicLandType(Subtype.PLAINS.value),
-                        CardPredicate.HasBasicLandType(Subtype.ISLAND.value),
-                        CardPredicate.HasBasicLandType(Subtype.SWAMP.value),
-                        CardPredicate.HasBasicLandType(Subtype.MOUNTAIN.value),
-                        CardPredicate.HasBasicLandType(Subtype.FOREST.value),
-                    )
-                )
+                CardPredicate.Or(basicLandTypes)
             )
         )
         val Artifact = GameObjectFilter(cardPredicates = listOf(CardPredicate.IsArtifact))
         val Enchantment = GameObjectFilter(cardPredicates = listOf(CardPredicate.IsEnchantment))
         val Planeswalker = GameObjectFilter(cardPredicates = listOf(CardPredicate.IsPlaneswalker))
         val Battle = GameObjectFilter(cardPredicates = listOf(CardPredicate.IsBattle))
+        internal val PermanentTypeCategories = listOf(Artifact, Creature, Enchantment, Land, Planeswalker, Battle)
         val Instant = GameObjectFilter(cardPredicates = listOf(CardPredicate.IsInstant))
         val Sorcery = GameObjectFilter(cardPredicates = listOf(CardPredicate.IsSorcery))
         val Kindred = GameObjectFilter(cardPredicates = listOf(CardPredicate.IsKindred))

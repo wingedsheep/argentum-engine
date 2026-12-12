@@ -6238,6 +6238,19 @@ effect = Effects.Pipeline {
 }
 ```
 
+For “a land of each basic land type”, pass `Filters.BasicLandTypes`. A land does not have
+to be basic to qualify. A Plains Island can answer both choices, or just one if the player
+chooses another land for the other type. All players finish choosing before any land leaves.
+
+```kotlin
+// Global Ruin
+effect = Effects.Pipeline {
+    val lands = gather(Filters.Land)
+    val kept = chooseOnePerCategory(lands, Filters.BasicLandTypes)
+    sacrifice(exclude(lands, kept))
+}
+```
+
 `run(...)` keeps the builder open: non-pipeline effects (a `ShuffleLibraryEffect`, a damage effect)
 interleave without the builder needing a verb for everything. Optional secondary outputs
 (`storeRemainder`, `storeNonMatching`, `storeMovedAs`) are only serialized when the card actually
@@ -22808,8 +22821,8 @@ Counter effects live in §4 (`AddCounters`, `RemoveCounters`, `Proliferate`, `Mo
   (Seasons Past); the targeted wording is `TargetObject.differentNumericProperty` (Long Rest). `OnePerBasicLandType` keeps at most one
   land of each basic land type (a kept land claims
   *every* basic type it has) and — unlike `OnePerColor`, where a colourless card is unconstrained — a land with no
-  basic land type can't be kept at all (Global Ruin: "chooses a land of each basic land type, then sacrifices the
-  rest"). Each restriction also exposes a boolean flag on `SelectCardsDecision` (`onePerBasicLandType`, …) so the UI
+  basic land type can't be selected. Use it for optional searches such as Yasharn’s. For mandatory choices
+  that can reuse a dual land, use `chooseOnePerCategory(lands, Filters.BasicLandTypes)`. Each restriction also exposes a boolean flag on `SelectCardsDecision` (`onePerBasicLandType`, …) so the UI
   can disable redundant picks. `ReducedMinimumIfMatches` exposes `conditionalMinimums` on `SelectCardsDecision` so the
   UI and server can accept one matching card for "discard two unless you discard a creature card" while rejecting one
   nonmatching card. `MaxAffordablePayment` caps the selection at

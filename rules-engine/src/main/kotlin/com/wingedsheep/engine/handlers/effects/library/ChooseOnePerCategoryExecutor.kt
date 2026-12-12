@@ -231,12 +231,7 @@ class ChooseOnePerCategoryExecutor(
         objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment()
     ): EffectResult {
         val sourceName = sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name }
-        val noun = effect.categories[categoryIndex].description
-        val article = if (noun.firstOrNull()?.lowercaseChar() in setOf('a', 'e', 'i', 'o', 'u')) {
-            "an"
-        } else {
-            "a"
-        }
+        val category = effect.categories[categoryIndex]
 
         val continuation = ChooseOnePerCategoryContinuation(
             effect = effect,
@@ -254,7 +249,7 @@ class ChooseOnePerCategoryExecutor(
             playerId = playerId,
             sourceId = sourceId,
             sourceName = sourceName,
-            prompt = "Choose $article $noun to ${effect.purpose.verb}",
+            prompt = "Choose ${category.indefiniteArticle} ${category.description} to ${effect.purpose.verb}",
             options = candidates,
             minSelections = 1,
             maxSelections = 1,

@@ -430,7 +430,7 @@ export interface SelectCardsDecision extends PendingDecisionBase {
   readonly onePerCardName?: boolean
   /**
    * When true, at most one land of each basic land type may be selected (a kept land claims
-   * every basic type it has); a land with no basic land type can't be selected (Global Ruin).
+   * every basic type it has); a land with no basic land type can't be selected (Yasharn’s library search).
    */
   readonly onePerBasicLandType?: boolean
   /**

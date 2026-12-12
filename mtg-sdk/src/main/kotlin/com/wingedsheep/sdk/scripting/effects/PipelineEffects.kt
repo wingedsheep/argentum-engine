@@ -842,7 +842,7 @@ sealed interface SelectionRestriction {
     /**
      * At most one land of each basic land type (Plains/Island/Swamp/Mountain/Forest)
      * may be selected. A selected land claims *every* basic land type it has, so a dual
-     * land that is both a Plains and an Island consumes both slots (Global Ruin ruling).
+     * land that is both a Plains and an Island consumes both slots.
      *
      * Unlike [OnePerColor] — where a colourless card is unconstrained and always
      * selectable — a land with **no** basic land type can't be kept at all: "chooses
@@ -851,7 +851,8 @@ sealed interface SelectionRestriction {
      * naming a typeless land, or a second land sharing an already-claimed basic type, is
      * rejected (in response order) and falls through to the remainder collection.
      *
-     * Used for Global Ruin.
+     * Use this for optional selections such as Yasharn’s library search. For mandatory choices
+     * where one land can answer multiple categories, use [ChooseOnePerCategoryEffect].
      */
     @SerialName("OnePerBasicLandType")
     @Serializable

@@ -1,26 +1,13 @@
 package com.wingedsheep.mtg.sets.definitions.inv.cards
 
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Filters
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.CardSource
-import com.wingedsheep.sdk.scripting.effects.Chooser
-import com.wingedsheep.sdk.scripting.effects.SelectionRestriction
-import com.wingedsheep.sdk.scripting.references.Player
 
 /**
- * Global Ruin
- * {4}{W}
- * Sorcery
- * Each player chooses from the lands they control a land of each basic land type,
- * then sacrifices the rest.
- *
- * Not a pile card — each player keeps at most one land of each basic land type and
- * sacrifices the remainder. Composed inside [ForEachPlayerEffect]: each player gathers
- * their lands and selects them under the [SelectionRestriction.OnePerBasicLandType]
- * cap (a kept land claims every basic land type it has; a typeless land can't be kept),
- * then the unselected remainder is sacrificed.
+ * A dual land can answer either or both categories. Collect every player's choices before
+ * sacrificing anything so lands granting types stay in play throughout the choices.
  */
 val GlobalRuin = card("Global Ruin") {
     manaCost = "{4}{W}"
@@ -29,34 +16,15 @@ val GlobalRuin = card("Global Ruin") {
     oracleText = "Each player chooses from the lands they control a land of each basic land type, then sacrifices the rest."
 
     spell {
-        effect = Effects.ForEachPlayer(
-            players = Player.Each,
-            Effects.Pipeline {
-                // 1. Gather the lands this player controls.
-                val lands = gather(
-                    CardSource.ControlledPermanents(
-                        player = Player.You,
-                        filter = GameObjectFilter.Land
-                    )
-                )
-                // 2. This player keeps one land of each basic land type; the rest are the remainder.
-                val (_, sacrificed) = chooseAnyNumberSplit(
-                    from = lands,
-                    chooser = Chooser.Controller,
-                    restrictions = listOf(SelectionRestriction.OnePerBasicLandType),
-                    selectedLabel = "Keep",
-                    remainderLabel = "Sacrifice",
-                    prompt = "Choose a land of each basic land type to keep; the rest are sacrificed.",
-                    useTargetingUI = true,
-                    alwaysPrompt = true
-                )
-                // 3. Sacrifice the rest.
-                sacrifice(sacrificed)
-            }
-        )
+        effect = Effects.Pipeline {
+            val lands = gather(Filters.Land)
+            val kept = chooseOnePerCategory(lands, Filters.BasicLandTypes)
+            sacrifice(exclude(lands, kept))
+        }
     }
 
     metadata {
+        ruling("2004-10-04", "If a land counts as multiple basic land types, you can choose it for either or for both of those land types.")
         rarity = Rarity.RARE
         collectorNumber = "18"
         artist = "Greg Staples"

@@ -122,6 +122,13 @@ object Filters {
     val NonlandPermanent: GameObjectFilter = GameObjectFilter.NonlandPermanent
 
     /**
+     * One category for each basic land type, including lands without the basic supertype.
+     * These are the expansion of "each basic land type", so changing a printed type word
+     * must not replace one of the categories (as it would for an explicit "Island").
+     */
+    val BasicLandTypes: List<GameObjectFilter> = GameObjectFilter.BasicLandTypeCategories
+
+    /**
      * One filter per **permanent type** (CR 110.4), in the order the rules list them — the
      * canonical expansion of "of each permanent type" (Liliana, Dreadhorde General's −9).
      *
@@ -129,14 +136,7 @@ object Filters {
      * permanent types (CR 110.4c) satisfies none — both fall out of matching each filter
      * independently.
      */
-    val PermanentTypes: List<GameObjectFilter> = listOf(
-        GameObjectFilter.Artifact,
-        GameObjectFilter.Creature,
-        GameObjectFilter.Enchantment,
-        GameObjectFilter.Land,
-        GameObjectFilter.Planeswalker,
-        GameObjectFilter.Battle
-    )
+    val PermanentTypes: List<GameObjectFilter> = GameObjectFilter.PermanentTypeCategories
 
     /**
      * Card with a specific subtype.
