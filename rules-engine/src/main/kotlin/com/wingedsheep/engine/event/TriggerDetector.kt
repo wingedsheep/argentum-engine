@@ -2981,9 +2981,9 @@ class TriggerDetector(
      * into their graveyard."
      *
      * Synthesized rather than resolved off the card's script, because madness is a keyword the
-     * engine drives (like Suspend and Paradigm) and because an exiled card's non-step triggers have
-     * no generic detection pass — only graveyard cards do. Controlled by the card's *owner*, who is
-     * whom CR 702.35a offers the cast to, not whoever caused the discard.
+     * engine drives (like Suspend and Paradigm) and its cost is the one stamped as the card was
+     * exiled. Controlled by the card's *owner*, who is whom CR 702.35a offers the cast to, not
+     * whoever caused the discard.
      */
     private fun detectMadnessCastTriggers(
         state: GameState,

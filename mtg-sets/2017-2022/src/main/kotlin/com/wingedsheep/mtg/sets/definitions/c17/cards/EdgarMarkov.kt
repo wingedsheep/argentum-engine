@@ -28,7 +28,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * zones". The printed "if Edgar is in the command zone or on the battlefield" is that statement, so
  * the trigger condition functions from both zones, which is exactly
  * `triggerZones = setOf(Zone.BATTLEFIELD, Zone.COMMAND)`. `TriggerDetector` scans the command zone
- * for those (see `NON_BATTLEFIELD_EVENT_TRIGGER_ZONES`); no eminence-specific engine type exists.
+ * for those (see `TriggerIndex.outsideBattlefield`); no eminence-specific engine type exists.
  *
  * The same clause is also an intervening-"if" (CR 603.4), so it is checked *twice* — when the
  * trigger fires and again as the ability resolves. The official ruling is explicit: "If it's on the

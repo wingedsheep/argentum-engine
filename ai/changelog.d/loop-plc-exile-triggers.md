@@ -1,1 +1,1 @@
-- #5193 The AI no longer counts a trigger that works only in exile (Riftmarked Knight making a token as its last time counter is removed) as something the creature keeps doing on the battlefield
+- #5194 The AI no longer counts a trigger that works only in exile (Riftmarked Knight making a token as its last time counter is removed) as something the creature keeps doing on the battlefield
