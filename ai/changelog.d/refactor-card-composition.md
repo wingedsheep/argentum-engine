@@ -1,0 +1,1 @@
+- #5204 The AI values global color-word changes as symmetric rules, so it gives Swirl the Mists credit for affecting both players.
