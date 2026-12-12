@@ -1,9 +1,11 @@
 package com.wingedsheep.sdk.scripting
 
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.scripting.conditions.CollectionContainsMatch
 import com.wingedsheep.sdk.scripting.conditions.EntityMatches
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.CastFromCollectionWithoutPayingCostEffect
@@ -45,6 +47,9 @@ object Suspend {
     /** Pipeline collection key the cast trigger uses to hand the exiled card to the free-cast step. */
     const val PLAY_COLLECTION: String = "suspend_play"
 
+    /** Pipeline collection key holding the spell cast this way, for the haste grant. Empty if nothing was cast. */
+    const val CAST_COLLECTION: String = "suspend_cast_spell"
+
     /** "this card has a time counter on it" — the countdown's intervening-if ("if this card is suspended"). */
     private val hasTimeCounter = EntityMatches(
         EffectTarget.Self,
@@ -77,8 +82,13 @@ object Suspend {
      * CR 702.62a — "When the last time counter is removed from this card, if it's exiled, you may
      * play it without paying its mana cost if able. If you don't, it remains exiled." Granted
      * alongside [countdownAbility]; `lastRemoved` fires it once, for whichever removal empties the
-     * pile — the upkeep countdown or any other effect. Haste (CR 702.62a's last sentence) is
-     * pre-armed by the suspended marker, not granted here — see GrantSuspend.
+     * pile — the upkeep countdown or any other effect.
+     *
+     * "If you cast a creature spell this way, it gains haste until you lose control of the spell or
+     * the permanent it becomes": the cast publishes the spell to [CAST_COLLECTION], and only a spell
+     * that is a creature gets the grant. The ability's
+     * controller is the player casting it, whoever suspended the card, so the
+     * [Duration.WhileControlledByController] gate follows the right player.
      */
     val lastCounterCastAbility: TriggeredAbility = TriggeredAbility(
         id = AbilityId("suspend_cast"),
@@ -95,7 +105,15 @@ object Suspend {
             CompositeEffect(
                 listOf(
                     GatherCardsEffect(CardSource.Entity(EffectTarget.Self), storeAs = PLAY_COLLECTION),
-                    CastFromCollectionWithoutPayingCostEffect(from = PLAY_COLLECTION),
+                    CastFromCollectionWithoutPayingCostEffect(from = PLAY_COLLECTION, storeCastTo = CAST_COLLECTION),
+                    Effects.If(
+                        CollectionContainsMatch(CAST_COLLECTION, GameObjectFilter.Creature),
+                        Effects.GrantKeyword(
+                            Keyword.HASTE,
+                            EffectTarget.PipelineTarget(CAST_COLLECTION),
+                            Duration.WhileControlledByController,
+                        ),
+                    ),
                 )
             ),
             descriptionOverride = "play it without paying its mana cost",

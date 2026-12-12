@@ -15,7 +15,6 @@ import com.wingedsheep.engine.core.SuspendCardFromHand
 import com.wingedsheep.engine.core.TurnManager
 import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.core.suspendForDecision
-import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.library.markSuspended
 import com.wingedsheep.engine.handlers.actions.ActionHandler
 import com.wingedsheep.engine.mechanics.mana.ManaAbilitySideEffectExecutor
@@ -96,8 +95,8 @@ internal fun maxAffordableSuspendX(
  * card like Ancestral Vision that has no mana cost and so can never actually be cast.
  *
  * The handler pays the card's printed suspend cost, moves it from hand to the owner's exile,
- * puts N time counters on it, and stamps [SuspendedComponent] + a dormant haste floating
- * effect exactly like [com.wingedsheep.engine.handlers.effects.library.GrantSuspendExecutor]
+ * puts N time counters on it, and stamps [SuspendedComponent] exactly
+ * like [com.wingedsheep.engine.handlers.effects.library.GrantSuspendExecutor]
  * (the runtime-grant path used by cards like Taigam, Master Opportunist) — so a printed and a
  * granted suspend share the same exile-side lifecycle from here on: the engine's synthesized
  * [com.wingedsheep.sdk.scripting.Suspend.exileAbilities] remove a counter each upkeep and,
@@ -357,12 +356,10 @@ class SuspendCardFromHandHandler(
             )
         )
 
-        // Mark it suspended and pre-arm haste — the same tail GrantSuspendExecutor uses, so the
+        // Mark it suspended — the same tail GrantSuspendExecutor uses, so the
         // engine's synthesized countdown and cast triggers (Suspend.exileAbilities) take over
         // from here exactly as it does for a runtime-granted suspend.
-        currentState = currentState.markSuspended(
-            action.cardId, EffectContext(sourceId = action.cardId, controllerId = action.playerId)
-        )
+        currentState = currentState.markSuspended(action.cardId)
 
         currentState = currentState.tick()
 

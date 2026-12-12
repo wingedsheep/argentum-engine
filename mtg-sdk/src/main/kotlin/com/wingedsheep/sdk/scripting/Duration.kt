@@ -487,7 +487,8 @@ sealed interface Duration {
      * it ends the moment that object's controller becomes a different player ("for as long
      * as you control it"). Evaluated against the *projected* controller, so it responds to
      * every kind of control-changing effect (one-shot steals, Threaten, and static control
-     * Auras alike). One-way (CR 611.2b): the instant the controller loses the object the effect
+     * Auras alike). A spell on the stack is judged by its current controller, and the effect carries
+     * over to the permanent it becomes (CR 400.7a). One-way (CR 611.2b): the instant the controller loses the object the effect
      * ends for good — `EndedDurationExpiryCheck` removes it, so regaining control does not
      * restart it.
      *

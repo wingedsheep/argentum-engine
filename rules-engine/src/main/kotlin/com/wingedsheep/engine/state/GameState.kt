@@ -843,6 +843,11 @@ data class GameState(
         var newState = enterObjectZone(key, entityId).copy(zones = zones + (key to current + entityId))
         if (newState.nextObjectGeneration != nextObjectGeneration) {
             newState = newState.forgetMayPlayGrants(entityId)
+            if (key.zoneType != Zone.BATTLEFIELD &&
+                objectIdentities[entityId]?.logicalZone?.zoneType == Zone.STACK
+            ) {
+                newState = newState.forgetSpellEffects(entityId)
+            }
         }
         if (key.zoneType != Zone.BATTLEFIELD && key.zoneType != Zone.STACK) {
             val container = newState.getEntity(entityId)
@@ -965,6 +970,24 @@ data class GameState(
     private fun forgetMayPlayGrants(cardId: EntityId): GameState =
         if (mayPlayPermissions.none { cardId in it.cardIds }) this
         else removeMayPlayPermissionsForCard(cardId)
+
+    /**
+     * A spell that leaves the stack for anywhere but the battlefield — countered, fizzled, exiled,
+     * returned to hand — is a new object there, so a continuous effect that reached it as a spell
+     * (suspend's haste) ends (CR 400.7). Only a permanent spell resolving keeps them (CR 400.7a).
+     * A permanent's own exit is handled by `ZoneMovementUtils.removeFloatingEffectsTargeting`.
+     */
+    private fun forgetSpellEffects(spellId: EntityId): GameState {
+        if (floatingEffects.none { spellId in it.effect.affectedEntities }) return this
+        return copy(floatingEffects = floatingEffects.mapNotNull { floating ->
+            val affected = floating.effect.affectedEntities
+            when {
+                spellId !in affected -> floating
+                affected.size == 1 -> null
+                else -> floating.copy(effect = floating.effect.copy(affectedEntities = affected - spellId))
+            }
+        })
+    }
 
     /** A card leaving exile loses every old link, even if the same entity later returns to exile. */
     private fun forgetExileLinks(cardId: EntityId): GameState {

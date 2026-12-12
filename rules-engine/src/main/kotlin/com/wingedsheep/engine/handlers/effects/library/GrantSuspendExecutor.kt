@@ -8,8 +8,8 @@ import com.wingedsheep.sdk.scripting.effects.GrantSuspendEffect
 import kotlin.reflect.KClass
 
 /**
- * Executor for [GrantSuspendEffect] — marks the target card as suspended (CR 702.62) and
- * pre-arms its haste, through the shared [markSuspended] tail.
+ * Executor for [GrantSuspendEffect] — marks the target card as suspended (CR 702.62)
+ * through the shared [markSuspended] tail.
  *
  * The marker step does not move the card or add time counters; the
  * [com.wingedsheep.sdk.dsl.Effects.Suspend] chain composes those from a move/counter step.
@@ -26,7 +26,6 @@ class GrantSuspendExecutor : EffectExecutor<GrantSuspendEffect> {
         val targetId = context.resolveTarget(effect.target, state)
             ?: return EffectResult.success(state)
 
-        // context.controllerId — the player who suspended/will play the card — gates the haste.
-        return EffectResult.success(state.markSuspended(targetId, context))
+        return EffectResult.success(state.markSuspended(targetId))
     }
 }
