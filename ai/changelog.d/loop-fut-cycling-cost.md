@@ -1,0 +1,1 @@
+- #5196 The AI pays life and sacrifice cycling costs (Street Wraith, Edge of Autumn), giving up its least useful land; once flooded it cycles Edge of Autumn away, and it no longer casts a tutor or draw spell whose own "if" condition is false just to use up mana.

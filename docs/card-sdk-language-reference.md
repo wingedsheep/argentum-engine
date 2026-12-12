@@ -14270,8 +14270,8 @@ riders, matching how the engine already treats e.g. City of Brass's damage durin
   ComparisonOperator.GTE, 7); ability = FreeCyclingCosts }`). Typecycling and cycling granted by
   another permanent are cycling too (CR 702.29e). The {0} is an alternative cost: cost increases and
   reductions still apply on top (a Tithe Taker tax makes it {1}). An `{X}` cycling cost is free at
-  X = 0; announcing a larger X pays the printed cost. Consulted by `CastPermissionUtils
-  .cyclingBaseCost` from the cycling enumerator and both cycling handlers.
+  X = 0; announcing a larger X pays the printed cost. A non-mana cycling cost (Street Wraith's 2 life) is waived
+  too. Consulted by `CastPermissionUtils.cyclingBaseCost` / `.cyclingNonManaCost` from the cycling enumerator and both cycling handlers.
 - `ReduceEquipCost(amount, targetFilter = null, onlyOwnEquip = false, onlyOtherEquip = false)` — the controller's equip abilities cost
   `{amount}` generic mana less to activate (Éowyn, Lady of Rohan: "Equip abilities you activate cost
   {1} less to activate"). The engine reduces only the generic portion of the equip cost (floored at
@@ -16971,6 +16971,12 @@ MacCready, Lamplight Mayor (granted).
   `DynamicAmount.XValue` (Valor's Flagship's "create X Pilot tokens") or via `manaValueEqualsX()` /
   `manaValueAtMostX()` in a target filter (Webstrike Elite's "artifact or enchantment with mana value X").
   X-cost **typecycling** is not wired — no such card is printed.
+  A **non-mana cost** is `KeywordAbility.cycling(Costs.PayLife(2))` (Street Wraith, "Cycling—Pay 2 life") or
+  `cycling(Costs.Sacrifice(GameObjectFilter.Land))` (Edge of Autumn, "Cycling—Sacrifice a land"): it fills
+  `Cycling.nonManaCost` (a `CostAtom`, life or sacrifice only) beside the mana `cost`, which stays {0}. It is ordinary
+  cycling — locks, cycle triggers and `isCycled` all see it, taxes add mana on top, and `FreeCyclingCosts` waives it.
+  The legal action carries `additionalCostInfo`, the pick rides `CycleCard.costPayment.sacrificedPermanents`, and a
+  bare submission with a real choice pauses (`CycleCardSacrificeContinuation`). Plain cycling only, never typecycling.
 - `BasicLandcycling(cost)` — cycling that fetches a basic land type.
 - `Typecycling(type, cost)` — cycling that fetches a card type. A card may print several
   (`keywordAbility(KeywordAbility.typecycling("Swamp", "{2}"))` plus `…("Mountain", "{2}")`, Igneous Pouncer):
@@ -22855,7 +22861,7 @@ Card authors rarely reference these directly; they are created/updated by the ma
   `TypecycleCard.variantIndex` picks among a card's several typecycling abilities (`TypecycleCardHandler.typecyclingAbilities`).
   A plain cycling cost may contain `{X}`; `CycleCardHandler` announces it (CR 107.3a), resolves the cost via
   `ManaCost.withXAs(x)` so the ordinary payment path sees no X, and stamps it on `CardCycledEvent.xValue` for the
-  cycling trigger. See the `Cycling(cost)` entry in §Keyword abilities for the full flow.
+  cycling trigger. `Cycling.nonManaCost` holds a life or sacrifice cost. See the `Cycling(cost)` entry in §Keyword abilities for the full flow.
 - **Cases (CR 719)** — `typeLine = "Enchantment — Case"` (`Subtype.CASE`, `TypeLine.isCase`) plus the
   four DSL helpers in `dsl/mechanics/CaseDsl.kt`. No new ability kind: a Case's two special lines lower
   onto vocabulary that already existed.

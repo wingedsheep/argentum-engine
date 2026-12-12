@@ -61,7 +61,7 @@ object Reminders {
         is KeywordAbility.Simple -> simpleGloss(ability.keyword, self)
         is KeywordAbility.Ward -> wardGloss(ability, self)
         is KeywordAbility.Cycling -> ability.cost.let { "$it, Discard this card: Draw a card." }
-            .takeIf { ability.searchFilter == null }
+            .takeIf { ability.searchFilter == null && ability.nonManaCost == null }
 
         is KeywordAbility.Numeric -> numericGloss(ability, self)
         is KeywordAbility.Affinity ->

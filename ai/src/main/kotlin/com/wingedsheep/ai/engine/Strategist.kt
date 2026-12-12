@@ -37,6 +37,7 @@ import com.wingedsheep.ai.insight.CombatPlanTrace
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.CrewVehicle
+import com.wingedsheep.engine.core.CycleCard
 import com.wingedsheep.engine.core.DeclareAttackers
 import com.wingedsheep.engine.core.DeclareBlockers
 import com.wingedsheep.engine.core.GameAction
@@ -1187,6 +1188,14 @@ class Strategist(
             if (freeTap > 0.0) "tap is free: it untaps before it is needed %+.2f".format(freeTap) else null,
         ).joinToString("; ").ifEmpty { null }
         rideForTheAttack(state, action, playerId, leafState, passScore)?.let { return it }
+        (action.action as? CycleCard)?.let { cycle ->
+            val timing = holdPolicy.cycleVerdict(state, playerId, cycle) as? TimingVerdict.Adjust ?: return@let
+            return AdjustedScore(
+                leafScore + timing.delta,
+                listOfNotNull(creditNote, "hold policy ${timing.reason} %+.2f".format(timing.delta)).joinToString("; "),
+                idleBonus = if (timing.onlyWhenIdle) timing.delta else 0.0,
+            )
+        }
         val cardName = resolveCardName(state, action) ?: return AdjustedScore(leafScore, creditNote)
 
         // A precombat pump the attack plan needs is priced by the attack it buys, ahead of the
@@ -2522,11 +2531,13 @@ class Strategist(
         val existing = when (gameAction) {
             is CastSpell -> gameAction.additionalCostPayment
             is ActivateAbility -> gameAction.costPayment
+            is CycleCard -> gameAction.costPayment
             else -> null
         } ?: AdditionalCostPayment()
         val payerId = when (gameAction) {
             is CastSpell -> gameAction.playerId
             is ActivateAbility -> gameAction.playerId
+            is CycleCard -> gameAction.playerId
             else -> null
         }
         val cheapestFirst = SelectionCostPayment.CandidateOrder(
@@ -2580,6 +2591,7 @@ class Strategist(
         return when (gameAction) {
             is CastSpell -> gameAction.copy(additionalCostPayment = payment)
             is ActivateAbility -> gameAction.copy(costPayment = payment)
+            is CycleCard -> gameAction.copy(costPayment = payment)
             else -> gameAction
         }
     }

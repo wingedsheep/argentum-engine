@@ -436,7 +436,7 @@ object Keywords {
     private val costKeywords: List<Phrase<KeywordAbility>> = listOf(
         costKeyword("cycling", { KeywordAbility.cycling(it.toString()) }) { ability ->
             (ability as? KeywordAbility.Cycling)
-                ?.takeIf { it.searchFilter == null && it.displayPrefix == "Cycling" }
+                ?.takeIf { it.searchFilter == null && it.displayPrefix == "Cycling" && it.nonManaCost == null }
                 ?.cost
         },
         costKeyword("flashback", { KeywordAbility.flashback(it.toString()) }) { ability ->

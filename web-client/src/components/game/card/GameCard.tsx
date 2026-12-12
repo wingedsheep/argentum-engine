@@ -270,7 +270,7 @@ function GameCardImpl({
   // The interaction in progress (targeting, combat, decisions, payment selections), reduced to what
   // it means for this card — see useCardInteractionState. Hotseat's "which row is ours" is folded in.
   const {
-    isInTargetingMode, isValidTarget, isSelectedTarget, isBeingCast, costIfSacrificed,
+    isInTargetingMode, isValidTarget, isSelectedTarget, isBeingCast, isBeingCycled, costIfSacrificed,
     hasPendingDecision, isChooseTargetsDecision, isValidDecisionTarget, isManaPaymentWindow,
     isTriggerYesNo, isDecisionSubject,
     hasDecisionSelection, isValidDecisionSelection, isSelectedDecisionOption,
@@ -2822,7 +2822,7 @@ function GameCardImpl({
         </div>
       )}
 
-      {/* "Casting" badge for the spell being cast during cost selection */}
+      {/* "Casting" / "Cycling" badge for the card being cast or cycled during cost selection */}
       {isBeingCast && (
         <div style={{
           position: 'absolute',
@@ -2848,7 +2848,7 @@ function GameCardImpl({
             textTransform: 'uppercase',
             letterSpacing: 1,
           }}>
-            Casting
+            {isBeingCycled ? 'Cycling' : 'Casting'}
           </span>
         </div>
       )}

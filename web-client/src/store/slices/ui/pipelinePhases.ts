@@ -653,6 +653,9 @@ export function mergeResult(
                     : { sacrificedPermanents: selectedTargets }
         return { ...action, costPayment }
       }
+      if (action.type === 'CycleCard') {
+        return { ...action, costPayment: { sacrificedPermanents: selectedTargets } }
+      }
       if (action.type === 'TurnFaceUp') {
         return { ...action, costTargetIds: selectedTargets }
       }

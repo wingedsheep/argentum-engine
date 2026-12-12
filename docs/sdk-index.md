@@ -1384,7 +1384,7 @@ Families:
 - `KeywordAbility.Cleave(cost: ManaCost)` — Cleave cost (CR 702.148, Innistrad: Crimson Vow).
 - `KeywordAbility.CompanionAbility(condition: CompanionCondition)` — Companion—condition (CR 702.139) — a keyword ability that functions **outside the game**.
 - `KeywordAbility.Conspire` — Conspire.
-- `KeywordAbility.Cycling(cost: ManaCost, searchFilter: GameObjectFilter?, displayPrefix: String)` — Cycling and its typed variants.
+- `KeywordAbility.Cycling(cost: ManaCost, searchFilter: GameObjectFilter?, displayPrefix: String, nonManaCost: CostAtom?)` — Cycling and its typed variants.
 - `KeywordAbility.Dash(cost: ManaCost)` — Dash with a mana cost (CR 702.109, Khans of Tarkir).
 - `KeywordAbility.Devour(multiplier: Int, sacrificeFilter: GameObjectFilter, variant: String)` — Devour (CR 702.82) and variants.
 - `KeywordAbility.Disguise(disguiseCost: PayCost, faceUpEffect: Effect?, costReduction: CostReductionSource?)` — Disguise with a cost to turn face up (CR 702.168).

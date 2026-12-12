@@ -276,6 +276,8 @@ export interface CycleCardAction {
    * cycling to cards in hand (Rhet-Tomb Mystic). Echoed back from the server's legal action.
    */
   readonly grantedBy?: EntityId
+  /** The permanents chosen for a "Cycling—Sacrifice a land" cost (Edge of Autumn). */
+  readonly costPayment?: AdditionalCostPayment
 }
 
 export interface TypecycleCardAction {

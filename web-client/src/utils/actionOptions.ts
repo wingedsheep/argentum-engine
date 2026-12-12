@@ -559,6 +559,8 @@ export function buildActionOptions(
       key: index === 0 ? 'cycle' : `cycle-${index}`,
       label: 'Cycle',
       manaCost: action.manaCostString || null,
+      // "Cycling—Pay 2 life" / "Cycling—Sacrifice a land": the part of the price mana doesn't show.
+      ...(action.additionalCostInfo ? { hint: action.additionalCostInfo.description } : {}),
       isAvailable: action.isAffordable !== false,
       action,
       actionType: 'cycle',

@@ -44,7 +44,11 @@ internal class JevActions(
 
         val x = if (info.hasXCost && info.maxAffordableX != null)
             q.number("Choose X", info.minX, info.maxAffordableX!!) else null
-        if (action is CycleCard) return action.copy(xValue = x ?: action.xValue)
+        if (action is CycleCard) return action.copy(
+            xValue = x ?: action.xValue,
+            costPayment = info.additionalCostInfo?.takeIf { it.costType == "SacrificePermanent" }?.let { cost(it, null) }
+                ?: action.costPayment
+        )
         if (action is SuspendCardFromHand) return action.copy(xValue = x ?: action.xValue)
 
         val modal = info.modalEnumeration
