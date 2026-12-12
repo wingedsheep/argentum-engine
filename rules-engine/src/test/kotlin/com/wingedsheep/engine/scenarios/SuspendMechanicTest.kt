@@ -62,11 +62,26 @@ class SuspendMechanicTest : FunSpec({
         }
     }
 
+    val suspendedRelic = card("Suspended Relic") {
+        manaCost = "{2}"
+        typeLine = "Artifact"
+    }
+
+    // "Gain control of target spell."
+    val takeSpell = card("Take Spell") {
+        manaCost = "{U}"
+        typeLine = "Instant"
+        spell {
+            val spell = target(TargetFilter.SpellOnStack)
+            effect = Effects.GainControl(spell)
+        }
+    }
+
     val projector = StateProjector()
 
     fun createDriver(): GameTestDriver {
         val driver = GameTestDriver()
-        driver.registerCards(TestCards.all + listOf(suspendedBear, timeTap))
+        driver.registerCards(TestCards.all + listOf(suspendedBear, suspendedRelic, timeTap, takeSpell))
         return driver
     }
 
@@ -75,41 +90,20 @@ class SuspendMechanicTest : FunSpec({
 
     /**
      * Put [cardName] into [owner]'s exile in the state a real [com.wingedsheep.sdk.dsl.Effects.Suspend]
-     * produces: the suspended marker, [timeCounters] time counters, and the dormant permanent
-     * haste effect (which `GrantSuspendExecutor` arms; verified independently in the Taigam
-     * scenario test). The haste effect lies inert in exile and should apply once the card is
-     * played onto the battlefield as the same entity.
+     * produces: the suspended marker and [timeCounters] time counters.
      */
     fun suspendInExile(driver: GameTestDriver, owner: EntityId, cardName: String, timeCounters: Int): EntityId {
         val cardId = driver.putCardInGraveyard(owner, cardName)
-        var s = driver.state
-            .removeFromZone(ZoneKey(owner, Zone.GRAVEYARD), cardId)
-            .addToZone(ZoneKey(owner, Zone.EXILE), cardId)
-            .updateEntity(cardId) { container ->
-                container
-                    .with(SuspendedComponent)
-                    .with(CountersComponent().withAdded(CounterType.TIME, timeCounters))
-            }
-        s = s.addFloatingEffects(
-            listOf(
-                ActiveFloatingEffect(
-                    id = EntityId.generate(),
-                    effect = FloatingEffectData(
-                        layer = Layer.ABILITY,
-                        modification = SerializableModification.GrantKeyword(Keyword.HASTE.name),
-                        affectedEntities = setOf(cardId),
-                    ),
-                    // Mirrors GrantSuspendExecutor: haste lasts "until you lose control" (CR 702.62a),
-                    // gated by the projector against the owner who plays the suspended card.
-                    duration = Duration.WhileControlledByController,
-                    sourceId = cardId,
-                    sourceName = cardName,
-                    controllerId = owner,
-                    timestamp = s.timestamp,
-                )
-            )
+        driver.replaceState(
+            driver.state
+                .removeFromZone(ZoneKey(owner, Zone.GRAVEYARD), cardId)
+                .addToZone(ZoneKey(owner, Zone.EXILE), cardId)
+                .updateEntity(cardId) { container ->
+                    container
+                        .with(SuspendedComponent)
+                        .with(CountersComponent().withAdded(CounterType.TIME, timeCounters))
+                }
         )
-        driver.replaceState(s)
         return cardId
     }
 
@@ -309,5 +303,81 @@ class SuspendMechanicTest : FunSpec({
         driver.castSpellWithTargets(player, tap, listOf(ChosenTarget.Card(theirs, opponent, Zone.EXILE))).outcome shouldBe Outcome.Done
         driver.bothPass()
         timeCounters(driver, theirs) shouldBe 2
+    }
+
+    // ---- Haste belongs to the creature spell cast this way (CR 702.62a), not to the card ----
+
+    fun hasteEffects(driver: GameTestDriver, id: EntityId) =
+        driver.state.floatingEffects.filter { id in it.effect.affectedEntities }
+
+    /** Suspend [cardName] on its last counter and have [player] cast it in their upkeep; it is left on the stack. */
+    fun castFromSuspend(driver: GameTestDriver, player: EntityId, cardName: String): EntityId {
+        val cardId = suspendInExile(driver, player, cardName, timeCounters = 1)
+        hasteEffects(driver, cardId) shouldBe emptyList()
+        resolveNextOwnerUpkeep(driver, player)
+        driver.bothPass() // resolve the last-counter cast trigger
+        driver.submitYesNo(player, true)
+        driver.state.stack.contains(cardId) shouldBe true
+        return cardId
+    }
+
+    test("a countered suspended creature spell keeps no haste when it is cast again later") {
+        val driver = createDriver()
+        driver.initMirrorMatch(deck = Deck.of("Forest" to 40))
+        driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
+        val player = driver.activePlayer!!
+        val cardId = castFromSuspend(driver, player, "Suspended Bear")
+        hasteEffects(driver, cardId).single().controllerId shouldBe player
+
+        val counter = driver.putCardInHand(player, "Counterspell")
+        driver.giveMana(player, Color.BLUE, 2)
+        driver.castSpellWithTargets(player, counter, listOf(ChosenTarget.Spell(cardId))).outcome shouldBe Outcome.Done
+        driver.bothPass()
+
+        driver.getGraveyard(player).contains(cardId) shouldBe true
+        hasteEffects(driver, cardId) shouldBe emptyList()
+
+        driver.replaceState(
+            driver.state.moveToZone(cardId, ZoneKey(player, Zone.GRAVEYARD), ZoneKey(player, Zone.HAND))
+        )
+        driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
+        driver.giveMana(player, Color.GREEN, 2)
+        driver.castSpell(player, cardId).outcome shouldBe Outcome.Done
+        driver.bothPass()
+        driver.findPermanent(player, "Suspended Bear") shouldBe cardId
+        projector.project(driver.state).hasKeyword(cardId, Keyword.HASTE) shouldBe false
+    }
+
+    test("losing control of the spell ends the haste for good") {
+        val driver = createDriver()
+        driver.initMirrorMatch(deck = Deck.of("Forest" to 40))
+        driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
+        val player = driver.activePlayer!!
+        val cardId = castFromSuspend(driver, player, "Suspended Bear")
+
+        val opponent = driver.getOpponent(player)
+        driver.passPriority(player)
+        val steal = driver.putCardInHand(opponent, "Take Spell")
+        driver.giveMana(opponent, Color.BLUE, 1)
+        driver.castSpellWithTargets(opponent, steal, listOf(ChosenTarget.Spell(cardId))).outcome shouldBe Outcome.Done
+        driver.bothPass()
+
+        // Gone while still a spell, so handing it back before it resolves wouldn't revive it.
+        hasteEffects(driver, cardId) shouldBe emptyList()
+        driver.bothPass()
+        driver.findPermanent(opponent, "Suspended Bear") shouldBe cardId
+        projector.project(driver.state).hasKeyword(cardId, Keyword.HASTE) shouldBe false
+    }
+
+    test("a noncreature spell cast from suspend gains nothing") {
+        val driver = createDriver()
+        driver.initMirrorMatch(deck = Deck.of("Forest" to 40))
+        driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
+        val player = driver.activePlayer!!
+        val cardId = castFromSuspend(driver, player, "Suspended Relic")
+        hasteEffects(driver, cardId) shouldBe emptyList()
+        driver.bothPass()
+        driver.findPermanent(player, "Suspended Relic") shouldBe cardId
+        projector.project(driver.state).hasKeyword(cardId, Keyword.HASTE) shouldBe false
     }
 })

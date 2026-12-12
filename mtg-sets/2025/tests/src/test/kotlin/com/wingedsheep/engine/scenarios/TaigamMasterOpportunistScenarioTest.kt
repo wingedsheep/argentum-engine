@@ -1,13 +1,11 @@
 package com.wingedsheep.engine.scenarios
 
-import com.wingedsheep.engine.mechanics.layers.SerializableModification
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.SuspendedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.CounterType
-import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import io.kotest.assertions.withClue
@@ -63,13 +61,6 @@ class TaigamMasterOpportunistScenarioTest : ScenarioTestBase() {
                 withClue("The exiled spell has four time counters on it") {
                     game.state.getEntity(suspended)?.get<CountersComponent>()
                         ?.getCount(CounterType.TIME) shouldBe 4
-                }
-                withClue("Suspend pre-arms haste (CR 702.62a) as a dormant effect on the exiled card") {
-                    val hasteArmed = game.state.floatingEffects.any { fx ->
-                        suspended in fx.effect.affectedEntities &&
-                            (fx.effect.modification as? SerializableModification.GrantKeyword)?.keyword == Keyword.HASTE.name
-                    }
-                    hasteArmed shouldBe true
                 }
 
                 // The first Bears (real) plus the copy (a token) are on the battlefield.

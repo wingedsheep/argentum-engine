@@ -18,6 +18,7 @@ import com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
+import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Duration
 
@@ -370,9 +371,16 @@ class EndedDurationExpiryCheck : StateBasedActionCheck {
                     }
                 }
 
+                // A spell counts too: suspend's haste ends when its caster loses control of "the spell
+                // or the permanent it becomes" (CR 702.62a).
                 Duration.WhileControlledByController ->
                     all.filterTo(LinkedHashSet()) { id ->
-                        !state.getBattlefield().contains(id) || projected.getController(id) == floating.controllerId
+                        when {
+                            state.getBattlefield().contains(id) -> projected.getController(id) == floating.controllerId
+                            id in state.stack ->
+                                state.getEntity(id)?.get<SpellOnStackComponent>()?.casterId == floating.controllerId
+                            else -> true
+                        }
                     }
 
                 is Duration.WhileYouControlSource -> {

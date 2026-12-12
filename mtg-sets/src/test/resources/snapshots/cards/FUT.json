@@ -925,6 +925,98 @@
     ]
 }
 
+// Delay
+{
+    "name": "Delay",
+    "manaCost": "{1}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Counter target spell. If the spell is countered this way, exile it with three time counters on it instead of putting it into its owner's graveyard. If it doesn't have suspend, it gains suspend. (At the beginning of its owner's upkeep, they remove a time counter. When the last is removed, they may play it without paying its mana cost. If it's a creature, it has haste.)",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "Counter",
+                    "counterDestination": "CounterDestination.Exile",
+                    "storeCounteredAs": "stored0"
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "CollectionContainsMatch",
+                            "collection": "stored0",
+                            "filter": {
+                                "statePredicates": [
+                                    {
+                                        "type": "InZone",
+                                        "zone": "Exile"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "AddCounters",
+                                "counterType": "TIME",
+                                "count": 3,
+                                "target": {
+                                    "type": "PipelineTarget",
+                                    "collectionName": "stored0"
+                                }
+                            },
+                            {
+                                "type": "GrantSuspend",
+                                "target": {
+                                    "type": "PipelineTarget",
+                                    "collectionName": "stored0"
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {},
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "35",
+        "rarity": "UNCOMMON",
+        "artist": "Ron Spears",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/8/e821d337-4bc5-4401-ac9b-34adf4012b73.jpg?1783943122",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "If the target spell was cast with flashback, Delay's effect will exile it, not the flashback effect. The card will get time counters and gain suspend (if it didn't already have suspend)."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If the target spell is face down, it'll be exiled face up. It can't be cast face down when casting it without paying its mana cost."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "When the last time counter is removed from the exiled card, it's cast as a completely new spell. Modes and targets are chosen again. If the spell has any mandatory additional costs, they must be paid again. If they can't be, the spell can't be cast and stays exiled."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Dryad Arbor
 {
     "name": "Dryad Arbor",
@@ -3700,6 +3792,51 @@
         "collectorNumber": "61",
         "artist": "William Simpson",
         "imageUri": "https://cards.scryfall.io/normal/front/4/9/496eb37d-5c8f-4dd7-a0a7-3ed1bd2210d6.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Venser's Diffusion
+{
+    "name": "Venser's Diffusion",
+    "manaCost": "{2}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Return target nonland permanent or suspended card to its owner's hand.",
+    "script": {
+        "spellEffect": {
+            "type": "MoveToZone",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "destination": "Hand"
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "nonland permanent",
+                    "alternatives": [
+                        {
+                            "baseFilter": {
+                                "statePredicates": [
+                                    "IsSuspended"
+                                ]
+                            },
+                            "zone": "Exile"
+                        }
+                    ]
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "47",
+        "artist": "Hideaki Takamura",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/b/fbedfc40-7c2f-4a6e-8157-219cafca3548.jpg?1783943119"
     },
     "colorIdentityOverride": [
         "BLUE"

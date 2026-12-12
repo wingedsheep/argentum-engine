@@ -622,7 +622,7 @@ internal class NonPermanentSpellResolver(
                     placedBy = spellComponent.casterId
                 )
             )
-            newState = newState.markSuspended(spellId, EffectContext(sourceId = spellId, controllerId = ownerId))
+            newState = newState.markSuspended(spellId)
         }
 
         // Rebound (CR 702.88a): arm the caster's next-upkeep free recast of the just-exiled card.

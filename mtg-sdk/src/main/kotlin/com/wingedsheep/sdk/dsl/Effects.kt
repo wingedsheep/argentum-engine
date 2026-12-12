@@ -5841,10 +5841,11 @@ object Effects {
     /**
      * Counter target spell. If countered, exile it instead of putting it into
      * its owner's graveyard. Optionally grants free cast from exile.
-     * Used by Kheru Spellsnatcher, Spelljack.
+     * Used by Kheru Spellsnatcher, Spelljack. [storeCounteredAs] records the spell countered this
+     * way, as in [CounterSpell] (Delay suspends it).
      */
-    fun CounterSpellToExile(grantFreeCast: Boolean = false): Effect =
-        CounterEffect(counterDestination = CounterDestination.Exile(grantFreeCast))
+    fun CounterSpellToExile(grantFreeCast: Boolean = false, storeCounteredAs: String? = null): Effect =
+        CounterEffect(counterDestination = CounterDestination.Exile(grantFreeCast), storeCounteredAs = storeCounteredAs)
 
     /**
      * Counter target spell. If countered, put it into its owner's hand instead of their
