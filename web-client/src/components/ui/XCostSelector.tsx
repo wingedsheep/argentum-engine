@@ -1,4 +1,21 @@
 import { useGameStore } from '@/store/gameStore.ts'
+import type { GameAction } from '@/types/actions'
+
+/** What confirming does: only a spell is cast; cycling, suspending and turning face up aren't. */
+function confirmLabel(actionType: GameAction['type']): string {
+  switch (actionType) {
+    case 'ActivateAbility':
+      return 'Activate'
+    case 'CycleCard':
+      return 'Cycle'
+    case 'SuspendCardFromHand':
+      return 'Suspend'
+    case 'TurnFaceUp':
+      return 'Turn Face Up'
+    default:
+      return 'Cast'
+  }
+}
 
 /**
  * MTG Arena-style X cost selector overlay.
@@ -14,6 +31,7 @@ export function XCostSelector() {
   if (!xSelectionState) return null
 
   const { cardName, minX, maxX, selectedX, isRepeatCount, isAdditionalManaForCounters } = xSelectionState
+  const actionType = xSelectionState.actionInfo.action.type
   const title = isAdditionalManaForCounters
     ? 'Pay Extra Mana for +1/+1 Counters?'
     : isRepeatCount
@@ -88,6 +106,12 @@ export function XCostSelector() {
           </button>
         </div>
 
+        {actionType === 'SuspendCardFromHand' && (
+          <p style={{ ...styles.manaInfo, marginBottom: 4 }}>
+            Exiled with {selectedX} time counter{selectedX === 1 ? '' : 's'}
+          </p>
+        )}
+
         <p style={styles.manaInfo}>
           {maxLabel}: {maxX}
         </p>
@@ -97,7 +121,7 @@ export function XCostSelector() {
             Cancel
           </button>
           <button onClick={() => confirmXSelection(interactionEpoch)} style={styles.confirmButton}>
-            {xSelectionState.actionInfo.action.type === 'ActivateAbility' ? 'Activate' : 'Cast'}
+            {confirmLabel(actionType)}
           </button>
         </div>
       </div>

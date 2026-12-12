@@ -870,3 +870,23 @@ describe('Tap any number of creatures — variable tap picker', () => {
     expect(merged).toMatchObject({ additionalCostPayment: { variableCostPermanents: ['a', 'c'] } })
   })
 })
+
+describe('Suspend X (Aeon Chronicler)', () => {
+  const info = {
+    actionType: 'SuspendCardFromHand',
+    description: 'Suspend Aeon Chronicler',
+    manaCostString: '{X}{3}{U}',
+    hasXCost: true,
+    minX: 1,
+    maxAffordableX: 3,
+    action: { type: 'SuspendCardFromHand', playerId: 'p1', cardId: 'c1' },
+  } as unknown as LegalActionInfo
+
+  it('announces X first and submits it on the suspend action', () => {
+    expect(computePhases(info)).toEqual([{ type: 'xSelection' }])
+    expect(mergeResult(info.action, info, { type: 'xSelection', xValue: 2 }, {} as never)).toMatchObject({
+      type: 'SuspendCardFromHand',
+      xValue: 2,
+    })
+  })
+})

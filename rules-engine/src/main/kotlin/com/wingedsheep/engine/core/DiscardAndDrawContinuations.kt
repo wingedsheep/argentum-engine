@@ -236,6 +236,18 @@ data class CycleCardChooseXContinuation(
 ) : AnswerContinuation
 
 /**
+ * Resume a suspend special action after the player announces X for "Suspend X—{X}…" (CR 107.3a) —
+ * Aeon Chronicler. [CycleCardChooseXContinuation]'s twin: the handler is re-entered with `xValue`
+ * bound, pays the cost for that amount and exiles the card with that many time counters.
+ *
+ * @property action The original [SuspendCardFromHand] (its `xValue` is still null on the stored copy).
+ */
+@Serializable
+data class SuspendCardChooseXContinuation(
+    val action: SuspendCardFromHand
+) : AnswerContinuation
+
+/**
  * Resume the search step of a typecycling action after cycling triggers have resolved.
  *
  * Like [CycleDrawContinuation], nothing pushes this frame any more; it stays registered so a

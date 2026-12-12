@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.legalactions.enumerators
 
 import com.wingedsheep.engine.core.SuspendCardFromHand
+import com.wingedsheep.engine.handlers.actions.ability.maxAffordableSuspendX
 import com.wingedsheep.engine.legalactions.ActionEnumerator
 import com.wingedsheep.engine.legalactions.EnumerationContext
 import com.wingedsheep.engine.legalactions.LegalAction
@@ -46,12 +47,18 @@ class SuspendEnumerator : ActionEnumerator {
             val isInstantSpeed = cardComponent.typeLine.isInstant || hasFlash
             if (!isInstantSpeed && !context.canPlaySorcerySpeed) continue
 
-            val canAfford = context.manaSolver.canPay(
+            // "Suspend X—{X}…" is affordable once its smallest legal X is. The auto-tap preview covers
+            // the cost's fixed part only, as for every X cost: the client adds the X it announces.
+            val hasXCost = suspend.cost.hasX
+            val maxAffordableX = if (hasXCost) {
+                maxAffordableSuspendX(context.manaSolver, state, playerId, suspend, context.availableManaSources)
+            } else null
+            val canAfford = if (maxAffordableX != null) maxAffordableX >= suspend.minimumXValue else context.manaSolver.canPay(
                 state, playerId, suspend.cost, precomputedSources = context.availableManaSources
             )
             val autoTapPreview = if (context.skipAutoTapPreview) null else {
                 context.manaSolver.solve(
-                    state, playerId, suspend.cost, precomputedSources = context.availableManaSources
+                    state, playerId, suspend.cost.withXAs(0), precomputedSources = context.availableManaSources
                 )?.sources?.map { it.entityId }
             }
             result.add(
@@ -60,6 +67,9 @@ class SuspendEnumerator : ActionEnumerator {
                     description = "Suspend ${cardComponent.name}",
                     action = SuspendCardFromHand(playerId, cardId),
                     affordable = canAfford,
+                    hasXCost = hasXCost,
+                    maxAffordableX = maxAffordableX,
+                    minX = suspend.minimumXValue,
                     manaCostString = suspend.cost.toString(),
                     autoTapPreview = autoTapPreview
                 )

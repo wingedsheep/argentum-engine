@@ -40,11 +40,12 @@ internal class JevActions(
         }
         if (action is CrewVehicle) return if (action.alternativeCostFrom != null) action else action.copy(crewCreatures = powerPayment(info))
         if (action is SaddleMount) return action.copy(saddleCreatures = powerPayment(info))
-        if (action !is CastSpell && action !is ActivateAbility && action !is CycleCard) return action
+        if (action !is CastSpell && action !is ActivateAbility && action !is CycleCard && action !is SuspendCardFromHand) return action
 
         val x = if (info.hasXCost && info.maxAffordableX != null)
             q.number("Choose X", info.minX, info.maxAffordableX!!) else null
         if (action is CycleCard) return action.copy(xValue = x ?: action.xValue)
+        if (action is SuspendCardFromHand) return action.copy(xValue = x ?: action.xValue)
 
         val modal = info.modalEnumeration
         val modes = if (modal == null) emptyList() else {
