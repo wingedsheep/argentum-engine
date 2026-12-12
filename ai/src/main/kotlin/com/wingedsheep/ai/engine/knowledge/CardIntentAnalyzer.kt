@@ -882,7 +882,11 @@ object CardIntentAnalyzer {
         // for good [IntentTag.EXILE_REMOVAL] claims — and, where our own creatures can fill the slot,
         // it is the same slow blink of ours: saving one is what the card is mostly cast for.
         val (ownPairs, otherPairs) = EffectWalker.delayedBlinks(leaves).chunked(2)
-            .partition { (exile, _) -> TargetPolarityAnalyzer.targetsOwnSide((exile as MoveToZoneEffect).target, requirements) }
+            .partition { (exile, _) ->
+                // "Exile this permanent and return it …" (Frenetic Sliver, Ætherling) saves the source itself.
+                (exile as MoveToZoneEffect).target == EffectTarget.Self ||
+                    TargetPolarityAnalyzer.targetsOwnSide(exile.target, requirements)
+            }
         val tempoPairs = otherPairs.filter { (exile, _) -> slotOf((exile as MoveToZoneEffect).target, requirements) != null }
         val delayed = ownPairs.flatten()
         val tempo = tempoPairs.flatten()
@@ -5472,6 +5476,19 @@ object CardIntentAnalyzer {
                 TargetPolarityAnalyzer.grantedActivatedPolarity(static.ability) == TargetPolarity.BENEFICIAL ->
                 analyzeEffect(static.ability.effect, static.ability.targetRequirements).tags
                     .let { if (isRummage(static.ability)) asRummage(it) else it }
+            // "All Slivers have '{3}, Sacrifice this permanent: Destroy target permanent'" (Necrotic
+            // Sliver, Frenetic Sliver): a grant to a whole creature type is played in a deck of that
+            // type, so our own creatures carry the ability, read as if printed on each of them. An
+            // ability that blinks its holder is a save whatever the rest of it does: the holder only
+            // uses it when it is about to be lost anyway.
+            sharedWithCreatureType(static.filter) -> when {
+                static.ability.isManaAbility -> setOf(IntentTag.RAMP)
+                TargetPolarityAnalyzer.grantedActivatedPolarity(static.ability) == TargetPolarity.BENEFICIAL ||
+                    blinksItsHolder(static.ability.effect) ->
+                    analyzeEffect(static.ability.effect, static.ability.targetRequirements).tags
+                        .let { if (isRummage(static.ability)) asRummage(it) else it }
+                else -> emptySet()
+            }
             // "As long as this creature is paired with another creature, each of those creatures
             // has '{R}: This creature gets +1/+0 until end of turn'" (Stonewright, Stern Mentor,
             // Galvanic Alchemist): soulbond hands the ability to both halves of our own pair, so it
@@ -6038,6 +6055,16 @@ object CardIntentAnalyzer {
             activated + triggered + granted
         }
     }
+
+    /** Whether [filter] reaches every permanent of a creature type, whoever controls it ("All Slivers"). */
+    private fun sharedWithCreatureType(filter: GroupFilter): Boolean =
+        filter.scope == Scope.Battlefield && filter.baseFilter.controllerPredicate == null &&
+            filter.baseFilter.cardPredicates.any { it is CardPredicate.HasSubtype }
+
+    /** Whether [effect] exiles the permanent holding the ability and returns it at the next end step. */
+    private fun blinksItsHolder(effect: Effect): Boolean =
+        EffectWalker.delayedBlinks(EffectWalker.payoffLeaves(effect))
+            .any { it is MoveToZoneEffect && it.target == EffectTarget.Self }
 
     /** A granted activation whose cost sacrifices or exiles the permanent granting it (Blazing Torch). */
     private fun spendsGranter(cost: AbilityCost): Boolean = when (cost) {

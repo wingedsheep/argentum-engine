@@ -5,6 +5,7 @@ import com.wingedsheep.engine.state.components.identity.RevealedToComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.mrd.cards.SharedFate
+import com.wingedsheep.mtg.sets.definitions.thb.cards.FlickerOfFate
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.Deck
@@ -28,7 +29,7 @@ class SharedFateScenarioTest : FunSpec({
 
     fun driver(): GameTestDriver {
         val d = GameTestDriver()
-        d.registerCards(TestCards.all + SharedFate)
+        d.registerCards(TestCards.all + listOf(SharedFate, FlickerOfFate))
         d.initMirrorMatch(deck = Deck.of("Swamp" to 40), skipMulligans = true, startingPlayer = 0)
         d.passPriorityUntil(Step.PRECOMBAT_MAIN)
         return d
@@ -117,5 +118,23 @@ class SharedFateScenarioTest : FunSpec({
         withClue("the card itself is unaffected — it remains exiled, just unplayable") {
             d.getExileCardNames(d.player1) shouldBe listOf("Lightning Bolt")
         }
+    }
+
+    test("a Shared Fate that leaves and returns is a new object, so the old permission ends") {
+        val d = driver()
+        val sharedFate = d.putPermanentOnBattlefield(d.player1, "Shared Fate")
+        val bolt = d.putCardOnTopOfLibrary(d.player1, "Lightning Bolt")
+
+        d.passPriorityUntil(Step.DRAW)
+        d.mayPlayHolders(bolt) shouldBe listOf(d.player2)
+
+        // Exiled and returned in one resolution: no state-based check ever sees it gone.
+        val flicker = d.putCardInHand(d.player2, "Flicker of Fate")
+        d.giveMana(d.player2, Color.WHITE, 2)
+        d.castSpell(d.player2, flicker, listOf(sharedFate)).error shouldBe null
+        d.bothPass()
+
+        d.state.getBattlefield().contains(sharedFate) shouldBe true
+        d.mayPlayHolders(bolt) shouldBe emptyList()
     }
 })

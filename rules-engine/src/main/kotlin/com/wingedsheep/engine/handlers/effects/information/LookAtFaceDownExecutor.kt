@@ -40,8 +40,8 @@ class LookAtFaceDownExecutor : EffectExecutor<LookAtFaceDownEffect> {
         context: EffectContext,
         viewingPlayerId: com.wingedsheep.sdk.model.EntityId
     ): EffectResult {
-        val targetId = context.resolveTarget(effect.target)
-            ?: return EffectResult.error(state, "No valid target for look at face-down creature")
+        // Nothing to look at (the pipeline exiled no card from an empty library) is no failure.
+        val targetId = context.resolveTarget(effect.target) ?: return EffectResult.success(state)
 
         val newState = com.wingedsheep.engine.handlers.effects.library.LibraryRevealUtils.markRevealed(
             state, listOf(targetId), setOf(viewingPlayerId))

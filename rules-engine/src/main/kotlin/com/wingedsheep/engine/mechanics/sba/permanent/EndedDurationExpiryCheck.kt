@@ -228,6 +228,8 @@ class EndedDurationExpiryCheck : StateBasedActionCheck {
             if (!windowed) return@filterNot false
             val sourceId = permission.sourceId ?: return@filterNot true
             if (!battlefield.contains(sourceId)) return@filterNot true
+            // Back on the battlefield, but as a new object (CR 400.7): the window is over.
+            if (permission.sourceObject?.let(state::isCurrentObject) == false) return@filterNot true
             // Only the "for as long as **you** control it" window reads the controller. The
             // battlefield-only window (Shared Fate) must not, because its grantees are usually
             // other players — reading the controller there would revoke every opponent's grant

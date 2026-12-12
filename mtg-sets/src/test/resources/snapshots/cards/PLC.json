@@ -1110,6 +1110,100 @@
     ]
 }
 
+// Frenetic Sliver
+{
+    "name": "Frenetic Sliver",
+    "manaCost": "{1}{U}{R}",
+    "typeLine": "Creature — Sliver",
+    "oracleText": "All Slivers have \"{0}: If this permanent is on the battlefield, flip a coin. If you win the flip, exile this permanent and return it to the battlefield under its owner's control at the beginning of the next end step. If you lose the flip, sacrifice it.\"",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantActivatedAbility",
+                "ability": {
+                    "id": "Frenetic Sliver:1",
+                    "cost": {
+                        "type": "CostAtomWrapper",
+                        "atom": {
+                            "type": "AtomMana",
+                            "cost": "{0}"
+                        }
+                    },
+                    "effect": {
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.WhenCondition",
+                            "condition": {
+                                "type": "SourceInZone",
+                                "zones": [
+                                    "Battlefield"
+                                ]
+                            }
+                        },
+                        "then": {
+                            "type": "FlipCoin",
+                            "wonEffect": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "MoveToZone",
+                                        "target": "Self",
+                                        "destination": "Exile"
+                                    },
+                                    {
+                                        "type": "CreateDelayedTrigger",
+                                        "step": "END",
+                                        "effect": {
+                                            "type": "MoveToZone",
+                                            "target": "Self",
+                                            "destination": "Battlefield"
+                                        }
+                                    }
+                                ]
+                            },
+                            "lostEffect": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            }
+                        }
+                    }
+                },
+                "filter": {
+                    "baseFilter": "permanent Sliver"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "157",
+        "rarity": "UNCOMMON",
+        "artist": "Luca Zontini",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/2/424b1d87-ff9d-4511-a196-b8ae8b5b5e1d.jpg?1783943134",
+        "rulings": [
+            {
+                "date": "2013-07-01",
+                "text": "Abilities that Slivers grant, as well as power/toughness boosts, are cumulative. However, for some abilities, like flying, having more than one instance of the ability doesn’t provide any additional benefit."
+            },
+            {
+                "date": "2013-07-01",
+                "text": "If the creature type of a Sliver changes so it’s no longer a Sliver, it will no longer be affected by its own ability. Its ability will continue to affect other Sliver creatures."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "For any given Sliver, this ability can be activated numerous times in response to itself, but the end result is that only one coin will be flipped for that Sliver."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "RED"
+    ]
+}
+
 // Gaea's Anthem
 {
     "name": "Gaea's Anthem",
@@ -1530,6 +1624,116 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Intet, the Dreamer
+{
+    "name": "Intet, the Dreamer",
+    "manaCost": "{3}{G}{U}{R}",
+    "typeLine": "Legendary Creature — Dragon",
+    "oracleText": "Flying\nWhenever Intet deals combat damage to a player, you may pay {2}{U}. If you do, exile the top card of your library face down. You may look at that card for as long as it remains exiled. You may play that card without paying its mana cost for as long as Intet remains on the battlefield.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 6
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Intet, the Dreamer:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{2}{U}"
+                        }
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "TopOfLibrary",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "gathered0",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Exile"
+                                },
+                                "faceDown": "HIDDEN"
+                            },
+                            {
+                                "type": "LookAtFaceDown",
+                                "target": {
+                                    "type": "PipelineTarget",
+                                    "collectionName": "gathered0"
+                                },
+                                "scope": "SINGLE_TARGET"
+                            },
+                            {
+                                "type": "GrantMayPlayFromExile",
+                                "from": "gathered0",
+                                "expiry": {
+                                    "type": "WhileSourceOnBattlefield",
+                                    "sourceDescription": "Intet"
+                                }
+                            },
+                            {
+                                "type": "GrantPlayWithoutPayingCost",
+                                "from": "gathered0",
+                                "expiry": {
+                                    "type": "WhileSourceOnBattlefield",
+                                    "sourceDescription": "Intet"
+                                }
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "158",
+        "rarity": "RARE",
+        "artist": "Dan Murayama Scott",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/9/394e4fe9-2bb0-4a5c-bf10-b72b519d5226.jpg?1783943134",
+        "rulings": [
+            {
+                "date": "2007-02-01",
+                "text": "After Intet leaves the battlefield, if a card exiled this way is still exiled, you may still look at it. You won't be able to play it, though."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "Once you play a card this way, it leaves the Exile zone and goes to the stack. You won't be able to play it again."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "BLUE",
+        "RED"
     ]
 }
 
