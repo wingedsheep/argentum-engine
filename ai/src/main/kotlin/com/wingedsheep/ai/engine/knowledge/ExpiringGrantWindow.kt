@@ -450,6 +450,13 @@ internal object ExpiringGrantWindow {
                             projected.getController(id) == playerId && state.getEntity(id)?.has<TappedComponent>() == true
                         }
                     ) return@none true
+                    // Haste also frees a fresh creature's `{T}` abilities, before or after combat.
+                    if (keyword == HASTE && state.isActiveTurnFor(playerId) && affected.any { id ->
+                            projected.getController(id) == playerId && !projected.hasKeyword(id, HASTE) &&
+                                state.getEntity(id)?.let { it.has<SummoningSicknessComponent>() && !it.has<TappedComponent>() } == true &&
+                                hasAbilities(state, id, intents)
+                        }
+                    ) return@none true
                     // Already in force, or already on its way: a second grant of the same keyword
                     // adds nothing. Pending is read for a self-grant only, where "the same ability
                     // from the same source" can only mean the same creature.
@@ -1149,7 +1156,11 @@ internal object ExpiringGrantWindow {
             when (state.step) {
                 in UNTIL_ATTACKERS_DECLARED -> !tapsAway &&
                     (creature in CombatMath.getCreaturesThatCanAttack(state, projected, playerId) ||
-                        untaps && CombatMath.canAttack(state, projected, playerId, creature, ignoreTapped = true)) &&
+                        untaps && CombatMath.canAttack(state, projected, playerId, creature, ignoreTapped = true) ||
+                        // Granted haste is what lets a fresh creature attack at all (Goblin Motivator,
+                        // Flowstone Channeler), so it is judged as the hasty creature it is about to be.
+                        keyword == HASTE &&
+                        CombatMath.canAttack(state, projected, playerId, creature, ignoreSummoningSickness = true)) &&
                     (!blockedOnly || couldBeBlocked(state, projected, playerId, creature))
                 Step.DECLARE_ATTACKERS -> entity.has<AttackingComponent>() &&
                     (!blockedOnly || couldBeBlocked(state, projected, playerId, creature))
@@ -1405,7 +1416,9 @@ internal object ExpiringGrantWindow {
                 }
                 resolved.takeIf { it > 0 } ?: return null
             } ?: shrink.toughnessLoss
-            losses.merge(shrink.target, loss, Int::plus)
+            // A toughness raise (the "-1/+1" of "+1/-1 or -1/+1", Pemmin's Aura) is the other branch of
+            // a choice, so it never cancels the loss beside it.
+            losses.merge(shrink.target, loss.coerceAtLeast(0), Int::plus)
         }
         return losses
     }

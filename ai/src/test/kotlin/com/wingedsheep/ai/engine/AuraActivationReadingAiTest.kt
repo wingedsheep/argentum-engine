@@ -70,6 +70,56 @@ class AuraActivationReadingAiTest : ScenarioTestBase() {
             decide(embraceOn("Hill Giant")) { shouldNotActivate("Flowstone Embrace") }
         }
 
+        test("+1/-1 or -1/+1 on an opposing X/1 after combat is still a kill") {
+            decide({ s ->
+                s.withPlayers()
+                    .withCardOnBattlefield(2, "Savannah Lions")
+                    .withCardAttachedTo(1, "Pemmin's Aura", "Savannah Lions")
+                    .withLandsOnBattlefield(1, "Mountain", 1)
+                    .withCardInLibrary(1, "Mountain")
+                    .withCardInLibrary(2, "Mountain")
+                    .withActivePlayer(1)
+                    .inPhase(Phase.POSTCOMBAT_MAIN, Step.POSTCOMBAT_MAIN)
+                    .build()
+            }) { shouldActivate("Pemmin's Aura") }
+        }
+
+        test("a pump from an Aura is not paid for once its host has no fight left") {
+            decide({ s ->
+                s.withPlayers()
+                    .withCardOnBattlefield(1, "Hill Giant")
+                    .withCardAttachedTo(1, "Firebreathing", "Hill Giant")
+                    .withLandsOnBattlefield(1, "Mountain", 3)
+                    .withCardInLibrary(1, "Mountain")
+                    .withCardInLibrary(2, "Mountain")
+                    .withActivePlayer(1)
+                    .inPhase(Phase.POSTCOMBAT_MAIN, Step.POSTCOMBAT_MAIN)
+                    .build()
+            }) { shouldNotActivate("Firebreathing") }
+        }
+
+        test("haste is still granted to a fresh creature so it can attack, with or without a trade beside it") {
+            for (granter in listOf("Goblin Motivator", "Flowstone Channeler")) {
+                decide({ s ->
+                    s.withPlayers()
+                        .withTurnNumber(5)
+                        .withCardOnBattlefield(1, granter)
+                        .withCardOnBattlefield(1, "Hill Giant", summoningSickness = true)
+                        .withLandsOnBattlefield(1, "Mountain", 2)
+                        .withCardInHand(1, "Serra Angel")
+                        .withCardInLibrary(1, "Mountain")
+                        .withCardInLibrary(2, "Mountain")
+                        .withLifeTotal(2, 4)
+                        .withActivePlayer(1)
+                        .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                        .build()
+                }) {
+                    shouldActivate(granter)
+                    shouldTarget("Hill Giant")
+                }
+            }
+        }
+
         test("Second Wind goes on the opponent's best creature rather than our own") {
             decide({ s ->
                 s.withPlayers()
