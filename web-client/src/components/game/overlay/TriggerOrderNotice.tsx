@@ -17,11 +17,9 @@ const CONFIRM_MS = 3200
  *
  * The abilities are already on the stack, so "Always let me order" applies from the next ones on.
  */
-export function TriggerOrderNotice({ topOffset = 0 }: { topOffset?: number }) {
+export function TriggerOrderNotice() {
   const notice = useGameStore((s) => s.triggerOrderNotice)
   const dismiss = useGameStore((s) => s.dismissTriggerOrderNotice)
-  // The forced-answer notice owns the slot right under the top bar; sit below it while it's up.
-  const belowAutoAnswer = useGameStore((s) => s.autoAnswerNotice != null)
   const updatePreferences = usePreferences((s) => s.update)
   const [confirmed, setConfirmed] = useState(false)
   const [hovered, setHovered] = useState(false)
@@ -41,11 +39,9 @@ export function TriggerOrderNotice({ topOffset = 0 }: { topOffset?: number }) {
 
   if (!notice) return null
 
-  const top = topOffset + 52 + (belowAutoAnswer ? 40 : 0)
-
   if (confirmed) {
     return (
-      <div role="status" aria-live="polite" className={`${styles.notice} ${styles.done}`} style={{ top }} onClick={dismiss}>
+      <div role="status" aria-live="polite" className={`${styles.notice} ${styles.done}`} onClick={dismiss}>
         <span className={styles.icon} aria-hidden>✓</span>
         <span className={styles.text}>
           <span className={styles.headline}>You’ll choose the order from now on</span>
@@ -66,7 +62,6 @@ export function TriggerOrderNotice({ topOffset = 0 }: { topOffset?: number }) {
       role="status"
       aria-live="polite"
       className={styles.notice}
-      style={{ top }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       data-testid="trigger-order-notice"

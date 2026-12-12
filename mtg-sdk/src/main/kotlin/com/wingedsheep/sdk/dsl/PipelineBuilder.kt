@@ -388,30 +388,30 @@ class PipelineBuilder private constructor(private val shared: Shared) {
     private fun select(
         mode: SelectionMode,
         from: CollectionSlot,
-        chooser: Chooser,
-        filter: GameObjectFilter,
-        prompt: String?,
-        selectedLabel: String?,
-        remainderLabel: String?,
-        useTargetingUI: Boolean,
-        showAllCards: Boolean,
-        restrictions: List<SelectionRestriction>,
-        alwaysPrompt: Boolean,
-        matchChosenCreatureType: Boolean,
-        name: String?,
-        remainderName: String?,
-        withRemainder: Boolean
-    ): SelectionSlots {
+        chooser: Chooser = Chooser.Controller,
+        filter: GameObjectFilter = GameObjectFilter.Any,
+        prompt: String? = null,
+        selectedLabel: String? = null,
+        remainderLabel: String? = null,
+        useTargetingUI: Boolean = false,
+        showAllCards: Boolean = false,
+        restrictions: List<SelectionRestriction> = emptyList(),
+        alwaysPrompt: Boolean = false,
+        matchChosenCreatureType: Boolean = false,
+        name: String? = null,
+        remainderName: String? = null,
+        withRemainder: Boolean = false
+    ): SelectFromCollectionEffect {
         val index = nextIndex()
-        val selected = CollectionSlot(slotKey("selected", index, name))
-        val remainder = if (withRemainder) CollectionSlot(slotKey("remainder", index, remainderName)) else null
-        steps += SelectFromCollectionEffect(
+        val selected = slotKey("selected", index, name)
+        val remainder = if (withRemainder) slotKey("remainder", index, remainderName) else null
+        return SelectFromCollectionEffect(
             from = from.key,
             selection = mode,
             chooser = chooser,
             filter = filter,
-            storeSelected = selected.key,
-            storeRemainder = remainder?.key,
+            storeSelected = selected,
+            storeRemainder = remainder,
             matchChosenCreatureType = matchChosenCreatureType,
             prompt = prompt,
             selectedLabel = selectedLabel,
@@ -420,9 +420,13 @@ class PipelineBuilder private constructor(private val shared: Shared) {
             showAllCards = showAllCards,
             restrictions = restrictions,
             alwaysPrompt = alwaysPrompt
-        )
-        return SelectionSlots(selected, remainder ?: selected)
+        ).also { steps += it }
     }
+
+    private val SelectFromCollectionEffect.selectedSlot get() = CollectionSlot(storeSelected)
+
+    private fun SelectFromCollectionEffect.splitSlots() =
+        SelectionSlots(selectedSlot, CollectionSlot(checkNotNull(storeRemainder)))
 
     /** Player chooses exactly [count] cards from [from] ([SelectFromCollectionEffect]). */
     fun chooseExactly(
@@ -442,8 +446,8 @@ class PipelineBuilder private constructor(private val shared: Shared) {
     ): CollectionSlot = select(
         SelectionMode.ChooseExactly(count), from, chooser, filter, prompt, selectedLabel, remainderLabel,
         useTargetingUI, showAllCards, restrictions, alwaysPrompt, matchChosenCreatureType,
-        name, remainderName = null, withRemainder = false
-    ).selected
+        name
+    ).selectedSlot
 
     /** Player chooses exactly [count] cards from [from]. */
     fun chooseExactly(
@@ -481,10 +485,9 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         matchChosenCreatureType: Boolean = false,
         name: String? = null,
         remainderName: String? = null
-    ): SelectionSlots = select(
-        SelectionMode.ChooseExactly(DynamicAmount.Fixed(count)), from, chooser, filter, prompt,
-        selectedLabel, remainderLabel, useTargetingUI, showAllCards, restrictions, alwaysPrompt,
-        matchChosenCreatureType, name, remainderName, withRemainder = true
+    ): SelectionSlots = chooseExactlySplit(
+        DynamicAmount.Fixed(count), from, chooser, filter, prompt, selectedLabel, remainderLabel,
+        useTargetingUI, showAllCards, restrictions, alwaysPrompt, matchChosenCreatureType, name, remainderName
     )
 
     /** Player may choose up to [count] cards from [from]. */
@@ -505,8 +508,8 @@ class PipelineBuilder private constructor(private val shared: Shared) {
     ): CollectionSlot = select(
         SelectionMode.ChooseUpTo(count), from, chooser, filter, prompt, selectedLabel, remainderLabel,
         useTargetingUI, showAllCards, restrictions, alwaysPrompt, matchChosenCreatureType,
-        name, remainderName = null, withRemainder = false
-    ).selected
+        name
+    ).selectedSlot
 
     /** Player may choose up to [count] cards from [from]. */
     fun chooseUpTo(
@@ -544,10 +547,9 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         matchChosenCreatureType: Boolean = false,
         name: String? = null,
         remainderName: String? = null
-    ): SelectionSlots = select(
-        SelectionMode.ChooseUpTo(DynamicAmount.Fixed(count)), from, chooser, filter, prompt,
-        selectedLabel, remainderLabel, useTargetingUI, showAllCards, restrictions, alwaysPrompt,
-        matchChosenCreatureType, name, remainderName, withRemainder = true
+    ): SelectionSlots = chooseUpToSplit(
+        DynamicAmount.Fixed(count), from, chooser, filter, prompt, selectedLabel, remainderLabel,
+        useTargetingUI, showAllCards, restrictions, alwaysPrompt, matchChosenCreatureType, name, remainderName
     )
 
     /** Player may select any number of cards (0..all) from [from] ([SelectionMode.ChooseAnyNumber]). */
@@ -567,8 +569,8 @@ class PipelineBuilder private constructor(private val shared: Shared) {
     ): CollectionSlot = select(
         SelectionMode.ChooseAnyNumber, from, chooser, filter, prompt, selectedLabel, remainderLabel,
         useTargetingUI, showAllCards, restrictions, alwaysPrompt, matchChosenCreatureType,
-        name, remainderName = null, withRemainder = false
-    ).selected
+        name
+    ).selectedSlot
 
     /** Like [chooseAnyNumber], but also keeps the non-selected cards as a remainder slot. */
     fun chooseAnyNumberSplit(
@@ -589,7 +591,7 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         SelectionMode.ChooseAnyNumber, from, chooser, filter, prompt, selectedLabel, remainderLabel,
         useTargetingUI, showAllCards, restrictions, alwaysPrompt, matchChosenCreatureType,
         name, remainderName, withRemainder = true
-    )
+    ).splitSlots()
 
     /** Like [chooseExactly] with a dynamic count, also keeping the non-selected cards as a remainder slot. */
     fun chooseExactlySplit(
@@ -611,7 +613,7 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         SelectionMode.ChooseExactly(count), from, chooser, filter, prompt,
         selectedLabel, remainderLabel, useTargetingUI, showAllCards, restrictions, alwaysPrompt,
         matchChosenCreatureType, name, remainderName, withRemainder = true
-    )
+    ).splitSlots()
 
     /** Like [chooseUpTo] with a dynamic count, also keeping the non-selected cards as a remainder slot. */
     fun chooseUpToSplit(
@@ -633,7 +635,7 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         SelectionMode.ChooseUpTo(count), from, chooser, filter, prompt,
         selectedLabel, remainderLabel, useTargetingUI, showAllCards, restrictions, alwaysPrompt,
         matchChosenCreatureType, name, remainderName, withRemainder = true
-    )
+    ).splitSlots()
 
     /**
      * Player may choose up to one *spell* from [from] ([SelectionMode.ChooseSpell]) — [filter] is
@@ -654,9 +656,28 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         required: Boolean = false
     ): CollectionSlot = select(
         SelectionMode.ChooseSpell(required), from, chooser, filter, prompt, selectedLabel, remainderLabel,
-        useTargetingUI, showAllCards, restrictions = emptyList(), alwaysPrompt = alwaysPrompt,
-        matchChosenCreatureType = false, name = name, remainderName = null, withRemainder = false
-    ).selected
+        useTargetingUI, showAllCards, alwaysPrompt = alwaysPrompt, name = name
+    ).selectedSlot
+
+    /** Like [chooseSpell], retaining all unchosen cards, including those without a castable face. */
+    fun chooseSpellSplit(
+        from: CollectionSlot,
+        chooser: Chooser = Chooser.Controller,
+        filter: GameObjectFilter = GameObjectFilter.Any,
+        prompt: String? = null,
+        selectedLabel: String? = null,
+        remainderLabel: String? = null,
+        useTargetingUI: Boolean = false,
+        showAllCards: Boolean = false,
+        alwaysPrompt: Boolean = false,
+        name: String? = null,
+        remainderName: String? = null,
+        required: Boolean = false
+    ): SelectionSlots = select(
+        SelectionMode.ChooseSpell(required), from, chooser, filter, prompt, selectedLabel, remainderLabel,
+        useTargetingUI, showAllCards, alwaysPrompt = alwaysPrompt, name = name,
+        remainderName = remainderName, withRemainder = true
+    ).splitSlots()
 
     /** Engine picks [count] cards at random — no player choice ([SelectionMode.Random]). */
     fun chooseRandom(
@@ -665,23 +686,28 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         filter: GameObjectFilter = GameObjectFilter.Any,
         name: String? = null
     ): CollectionSlot = select(
-        SelectionMode.Random(count), from, Chooser.Controller, filter, prompt = null,
-        selectedLabel = null, remainderLabel = null, useTargetingUI = false, showAllCards = false,
-        restrictions = emptyList(), alwaysPrompt = false, matchChosenCreatureType = false,
-        name = name, remainderName = null, withRemainder = false
-    ).selected
+        SelectionMode.Random(count), from, filter = filter, name = name
+    ).selectedSlot
 
     /** Like [chooseRandom], also keeping the cards not picked as a remainder slot. */
     fun chooseRandomSplit(
+        count: DynamicAmount,
+        from: CollectionSlot,
+        filter: GameObjectFilter = GameObjectFilter.Any,
+        name: String? = null,
+        remainderName: String? = null
+    ): SelectionSlots = select(
+        SelectionMode.Random(count), from, filter = filter, name = name,
+        remainderName = remainderName, withRemainder = true
+    ).splitSlots()
+
+    fun chooseRandomSplit(
         count: Int,
         from: CollectionSlot,
-        filter: GameObjectFilter = GameObjectFilter.Any
-    ): SelectionSlots = select(
-        SelectionMode.Random(DynamicAmount.Fixed(count)), from, Chooser.Controller, filter, prompt = null,
-        selectedLabel = null, remainderLabel = null, useTargetingUI = false, showAllCards = false,
-        restrictions = emptyList(), alwaysPrompt = false, matchChosenCreatureType = false,
-        name = null, remainderName = null, withRemainder = true
-    )
+        filter: GameObjectFilter = GameObjectFilter.Any,
+        name: String? = null,
+        remainderName: String? = null
+    ): SelectionSlots = chooseRandomSplit(DynamicAmount.Fixed(count), from, filter, name, remainderName)
 
     /** Engine picks [count] cards at random — no player choice. */
     fun chooseRandom(
@@ -698,11 +724,9 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         matchChosenCreatureType: Boolean = false,
         name: String? = null
     ): CollectionSlot = select(
-        SelectionMode.All, from, Chooser.Controller, filter, prompt = null,
-        selectedLabel = null, remainderLabel = null, useTargetingUI = false, showAllCards = false,
-        restrictions = emptyList(), alwaysPrompt = false, matchChosenCreatureType = matchChosenCreatureType,
-        name = name, remainderName = null, withRemainder = false
-    ).selected
+        SelectionMode.All, from, filter = filter, matchChosenCreatureType = matchChosenCreatureType,
+        name = name
+    ).selectedSlot
 
     /** Like [selectAll], also keeping the cards that did not match as a remainder slot. */
     fun selectAllSplit(
@@ -712,11 +736,9 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         name: String? = null,
         remainderName: String? = null
     ): SelectionSlots = select(
-        SelectionMode.All, from, Chooser.Controller, filter, prompt = null,
-        selectedLabel = null, remainderLabel = null, useTargetingUI = false, showAllCards = false,
-        restrictions = emptyList(), alwaysPrompt = false, matchChosenCreatureType = matchChosenCreatureType,
+        SelectionMode.All, from, filter = filter, matchChosenCreatureType = matchChosenCreatureType,
         name = name, remainderName = remainderName, withRemainder = true
-    )
+    ).splitSlots()
 
     /**
      * Each controller of a permanent in [from] picks one of their own for every filter in

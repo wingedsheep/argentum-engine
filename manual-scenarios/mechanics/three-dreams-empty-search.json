@@ -1,0 +1,19 @@
+{
+  "mode": "SELF",
+  "player1Name": "Alice",
+  "player2Name": "Bob",
+  "player1": {
+    "hand": ["Three Dreams"],
+    "battlefield": [
+      {"name": "Plains"}, {"name": "Plains"}, {"name": "Plains"},
+      {"name": "Plains"}, {"name": "Plains"}
+    ],
+    "library": ["Plains", "Plains", "Plains"]
+  },
+  "player2": {
+    "library": ["Island", "Island"]
+  },
+  "phase": "PRECOMBAT_MAIN",
+  "activePlayer": 1,
+  "priorityPlayer": 1
+}
