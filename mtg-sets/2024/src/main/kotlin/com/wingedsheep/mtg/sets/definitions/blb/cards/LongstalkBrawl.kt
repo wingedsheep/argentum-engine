@@ -4,7 +4,6 @@ import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.card
-import com.wingedsheep.sdk.dsl.giftEffect
 import com.wingedsheep.sdk.dsl.mode
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GiftKind
@@ -34,6 +33,7 @@ val LongstalkBrawl = card("Longstalk Brawl") {
 
     spell {
         effect = Patterns.Mechanic.giftSpell(
+            GiftKind.TAPPED_FISH,
             // Mode 1: No gift — just fight
             mode("Don't promise a gift — target creature you control fights target creature you don't control") {
                 val creatureYouControl = target(TargetFilter.CreatureYouControl)
@@ -44,10 +44,8 @@ val LongstalkBrawl = card("Longstalk Brawl") {
             mode("Promise a gift — opponent creates a tapped 1/1 blue Fish token, +1/+1 counter on your creature, then fight") {
                 val creatureYouControl = target(TargetFilter.CreatureYouControl)
                 val creatureOpponentControls = target(TargetFilter.CreatureOpponentControls)
-                effect = giftEffect(GiftKind.TAPPED_FISH) then
-                    Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, creatureYouControl) then
-                    Effects.Fight(creatureYouControl, creatureOpponentControls) then
-                    Effects.GiftGiven()
+                effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, creatureYouControl) then
+                    Effects.Fight(creatureYouControl, creatureOpponentControls)
             }
         )
     }

@@ -5,11 +5,10 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GiftKind
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.Mode
-import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Starfall Invocation
@@ -30,6 +29,7 @@ val StarfallInvocation = card("Starfall Invocation") {
 
     spell {
         effect = Patterns.Mechanic.giftSpell(
+            GiftKind.CARD,
             // Mode 1: No gift — just destroy all creatures
             Mode.noTarget(
                 Effects.DestroyAll(GameObjectFilter.Creature),
@@ -38,7 +38,6 @@ val StarfallInvocation = card("Starfall Invocation") {
             // Mode 2: Gift a card — opponent draws, destroy all creatures, then return one of yours
             Mode.noTarget(
                 Effects.Pipeline {
-                    run(Effects.DrawCards(1, EffectTarget.PlayerRef(Player.ChosenOpponent)))
                     val destroyed = runStoringCollection {
                         Effects.DestroyAll(GameObjectFilter.Creature, storeDestroyedAs = it)
                     }
@@ -49,7 +48,6 @@ val StarfallInvocation = card("Starfall Invocation") {
                         prompt = "Choose a creature card put into your graveyard this way to return to the battlefield"
                     )
                     move(returned, CardDestination.ToZone(Zone.BATTLEFIELD))
-                    run(Effects.GiftGiven())
                 },
                 "Promise a gift — an opponent draws a card, then destroy all creatures and return one of yours to the battlefield"
             )

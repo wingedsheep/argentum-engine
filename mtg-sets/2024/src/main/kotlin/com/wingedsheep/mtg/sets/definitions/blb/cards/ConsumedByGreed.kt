@@ -6,8 +6,8 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.mode
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GiftKind
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
@@ -36,6 +36,7 @@ val ConsumedByGreed = card("Consumed by Greed") {
 
     spell {
         effect = Patterns.Mechanic.giftSpell(
+            GiftKind.CARD,
             // Mode 1: No gift — target opponent sacrifices creature with greatest power
             mode("Don't promise a gift — target opponent sacrifices a creature with the greatest power") {
                 val opponent = target(Targets.Opponent)
@@ -45,10 +46,8 @@ val ConsumedByGreed = card("Consumed by Greed") {
             mode("Promise a gift — opponent draws a card, target opponent sacrifices a creature with the greatest power, return target creature card from your graveyard to your hand") {
                 val opponent = target(Targets.Opponent)
                 val creatureCardInYourGraveyard = target(TargetFilter.CreatureInYourGraveyard)
-                effect = Effects.DrawCards(1, EffectTarget.PlayerRef(Player.ChosenOpponent)) then
-                    sacrificeGreatestPower(opponent) then
-                    Effects.ReturnToHand(creatureCardInYourGraveyard) then
-                    Effects.GiftGiven()
+                effect = sacrificeGreatestPower(opponent) then
+                    Effects.ReturnToHand(creatureCardInYourGraveyard)
             }
         )
     }

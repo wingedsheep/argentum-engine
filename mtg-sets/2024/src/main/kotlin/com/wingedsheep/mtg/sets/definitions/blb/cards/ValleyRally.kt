@@ -7,9 +7,8 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.mode
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GiftKind
 import com.wingedsheep.sdk.scripting.effects.Mode
-import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 /**
@@ -33,6 +32,7 @@ val ValleyRally = card("Valley Rally") {
 
     spell {
         effect = Patterns.Mechanic.giftSpell(
+            GiftKind.FOOD,
             // Mode 1: No gift — creatures you control get +2/+0 until end of turn
             Mode.noTarget(
                 pumpAll,
@@ -41,10 +41,8 @@ val ValleyRally = card("Valley Rally") {
             // Mode 2: Gift a Food — opponent creates Food, creatures get +2/+0, target creature gains first strike
             mode("Promise a gift — opponent creates a Food token, creatures you control get +2/+0 and target creature you control gains first strike until end of turn") {
                 val creatureYouControl = target(TargetFilter.CreatureYouControl)
-                effect = Effects.CreateFood(1, EffectTarget.PlayerRef(Player.ChosenOpponent)) then
-                    pumpAll then
-                    Effects.GrantKeyword(Keyword.FIRST_STRIKE, creatureYouControl) then
-                    Effects.GiftGiven()
+                effect = pumpAll then
+                    Effects.GrantKeyword(Keyword.FIRST_STRIKE, creatureYouControl)
             }
         )
     }

@@ -6,7 +6,6 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.card
-import com.wingedsheep.sdk.dsl.giftEffect
 import com.wingedsheep.sdk.dsl.mode
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
@@ -36,6 +35,7 @@ val PartingGust = card("Parting Gust") {
 
     spell {
         effect = Patterns.Mechanic.giftSpell(
+            GiftKind.TAPPED_FISH,
             // Mode 1: No gift — exile and return at end step with +1/+1 counter
             mode("Don't promise a gift — exile target nontoken creature, return it at the next end step with a +1/+1 counter") {
                 val targetNontokenCreature = target(nontokenCreature)
@@ -49,8 +49,7 @@ val PartingGust = card("Parting Gust") {
             // Mode 2: Gift a tapped Fish — opponent gets Fish token, exile target permanently
             mode("Promise a gift — opponent creates a tapped 1/1 blue Fish token, then exile target nontoken creature permanently") {
                 val targetNontokenCreature = target(nontokenCreature)
-                effect = giftEffect(GiftKind.TAPPED_FISH) then Effects.Exile(targetNontokenCreature) then
-                    Effects.GiftGiven()
+                effect = Effects.Exile(targetNontokenCreature)
             }
         )
     }

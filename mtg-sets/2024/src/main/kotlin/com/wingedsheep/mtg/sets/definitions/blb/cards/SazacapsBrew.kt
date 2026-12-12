@@ -5,7 +5,6 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.card
-import com.wingedsheep.sdk.dsl.giftEffect
 import com.wingedsheep.sdk.dsl.mode
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.Duration
@@ -37,6 +36,7 @@ val SazacapsBrew = card("Sazacap's Brew") {
 
     spell {
         effect = Patterns.Mechanic.giftSpell(
+            GiftKind.TAPPED_FISH,
             // Mode 1: No gift — target player draws 2
             mode("Don't promise a gift — target player draws two cards") {
                 val player = target(Targets.Player)
@@ -47,15 +47,13 @@ val SazacapsBrew = card("Sazacap's Brew") {
             mode("Promise a gift — opponent creates a tapped 1/1 blue Fish token, target player draws two cards, target creature you control gets +2/+0 until end of turn") {
                 val player = target(Targets.Player)
                 val creatureYouControl = target(TargetFilter.CreatureYouControl)
-                effect = giftEffect(GiftKind.TAPPED_FISH) then
-                    Effects.DrawCards(2, player) then
+                effect = Effects.DrawCards(2, player) then
                     Effects.ModifyStats(
                         power = 2,
                         toughness = 0,
                         target = creatureYouControl,
                         duration = Duration.EndOfTurn
-                    ) then
-                    Effects.GiftGiven()
+                    )
             }
         )
     }

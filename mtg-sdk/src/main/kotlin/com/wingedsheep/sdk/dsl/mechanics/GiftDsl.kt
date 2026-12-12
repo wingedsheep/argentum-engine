@@ -6,7 +6,9 @@ import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.scripting.GiftKind
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.TriggeredAbility
+import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.sdk.scripting.effects.GiftGivenEffect
 import com.wingedsheep.sdk.scripting.effects.TokenTemplateSource
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -15,9 +17,9 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * The gift itself: what the promised opponent receives (CR 702.174d–i).
  *
  * Always addressed to [Player.ChosenOpponent] — the opponent locked into
- * [com.wingedsheep.sdk.scripting.ChoiceSlot.OPPONENT] when the gift cost was paid.
+ * [com.wingedsheep.sdk.scripting.ChoiceSlot.OPPONENT] before the gift is delivered.
  */
-fun giftEffect(kind: GiftKind): Effect {
+internal fun giftEffect(kind: GiftKind): Effect {
     val recipient = EffectTarget.PlayerRef(Player.ChosenOpponent)
     return when (kind) {
         GiftKind.CARD -> Effects.DrawCards(1, recipient)
@@ -43,13 +45,25 @@ fun giftEffect(kind: GiftKind): Effect {
     }
 }
 
+/** Gift delivery opens resolution. Only a spell has further instructions before the event. */
+internal fun giftResolution(kind: GiftKind, instructions: Effect? = null): CompositeEffect =
+    CompositeEffect(buildList {
+        add(giftEffect(kind))
+        if (instructions is CompositeEffect && instructions.isPlainSequence()) {
+            addAll(instructions.effects)
+        } else if (instructions != null) {
+            add(instructions)
+        }
+        add(GiftGivenEffect)
+    })
+
 /**
  * The triggered ability that *is* gift on a permanent (CR 702.174b): "When this permanent enters,
  * if its gift cost was paid, [effect]."
  *
  * An intervening-if trigger gated on [Conditions.GiftWasPromised] (CR 603.4), so a permanent cast
  * without promising the gift never puts the ability on the stack at all. Resolving it is what makes
- * the controller "give a gift" (CR 702.174c), hence the closing [Effects.GiftGiven] marker that
+ * the controller "give a gift" (CR 702.174c), hence the closing [GiftGivenEffect] marker that
  * fires "whenever you give a gift" triggers.
  *
  * [subject] names the permanent the way the printed card does ("this Aura", "this Equipment") for
@@ -59,7 +73,7 @@ fun giftEnterTrigger(kind: GiftKind, subject: String = "this permanent"): Trigge
     TriggeredAbility.create(
         trigger = Triggers.self.enters(),
         interveningIf = Conditions.GiftWasPromised,
-        effect = giftEffect(kind) then Effects.GiftGiven(),
+        effect = giftResolution(kind),
         descriptionOverride =
             "When $subject enters, if the gift was promised, ${kind.effectText}."
     )

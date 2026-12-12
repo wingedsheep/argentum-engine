@@ -4,9 +4,8 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GiftKind
 import com.wingedsheep.sdk.scripting.effects.Mode
-import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 
@@ -26,6 +25,7 @@ val LongRiversPull = card("Long River's Pull") {
 
     spell {
         effect = Patterns.Mechanic.giftSpell(
+            GiftKind.CARD,
             // Mode 0: No gift — counter target creature spell
             Mode.withTarget(
                 effect = Effects.CounterSpell(),
@@ -34,9 +34,7 @@ val LongRiversPull = card("Long River's Pull") {
             ),
             // Mode 1: Gift promised — opponent draws a card, then counter target spell
             Mode.withTarget(
-                effect = Effects.DrawCards(1, EffectTarget.PlayerRef(Player.ChosenOpponent)) then
-                    Effects.CounterSpell() then
-                    Effects.GiftGiven(),
+                effect = Effects.CounterSpell(),
                 target = TargetObject(filter = TargetFilter.SpellOnStack),
                 description = "Gift a card — counter target spell"
             )

@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.mode
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GiftKind
 import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -36,6 +37,7 @@ val CruelclawsHeist = card("Cruelclaw's Heist") {
 
     spell {
         effect = Patterns.Mechanic.giftSpell(
+            GiftKind.CARD,
             // Mode 1: No gift — reveal, choose nonland, exile (can't cast it)
             mode("Don't promise a gift — exile a nonland card from target opponent's hand") {
                 val opponent = target(Targets.Opponent)
@@ -45,15 +47,13 @@ val CruelclawsHeist = card("Cruelclaw's Heist") {
             //         with permanent cast-from-exile permission
             mode("Promise a gift — an opponent draws a card, then exile a nonland card from target opponent's hand (you may cast it from exile)") {
                 val opponent = target(Targets.Opponent)
-                effect = Effects.DrawCards(1, opponent) then
-                    revealChooseExile(opponent) then
+                effect = revealChooseExile(opponent) then
                     Effects.GrantMayPlayFromExile(
                         from = "chosenCard",
                         expiry = MayPlayExpiry.Permanent,
                         // "and mana of any type can be spent to cast it"
                         withAnyManaType = true
-                    ) then
-                    Effects.GiftGiven()
+                    )
             }
         )
     }

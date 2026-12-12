@@ -137,7 +137,6 @@ import com.wingedsheep.sdk.scripting.effects.PlayerRankDirection
 import com.wingedsheep.sdk.scripting.effects.PlayerRankMetric
 import com.wingedsheep.sdk.scripting.effects.RankTieBreak
 import com.wingedsheep.sdk.scripting.effects.ForagedEffect
-import com.wingedsheep.sdk.scripting.effects.GiftGivenEffect
 import com.wingedsheep.sdk.scripting.effects.GrantSpellKeywordEffect
 import com.wingedsheep.sdk.scripting.effects.GrantFlashToSpellsEffect
 import com.wingedsheep.sdk.scripting.effects.GrantSpellsCantBeCounteredEffect
@@ -8402,16 +8401,6 @@ object Effects {
         copyCost = copyCost,
         copyTargetRequirement = copyTarget
     )
-
-    // =========================================================================
-    // Gift
-    // =========================================================================
-
-    /**
-     * Signal that a gift was given (Bloomburrow gift mechanic).
-     * Add this to gift modes so that "whenever you give a gift" triggers fire.
-     */
-    fun GiftGiven(): Effect = GiftGivenEffect
 
     // =========================================================================
     // Forage

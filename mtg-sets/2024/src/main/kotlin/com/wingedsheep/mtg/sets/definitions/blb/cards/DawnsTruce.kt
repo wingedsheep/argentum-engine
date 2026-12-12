@@ -6,8 +6,8 @@ import com.wingedsheep.sdk.dsl.Filters
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GiftKind
 import com.wingedsheep.sdk.scripting.effects.Mode
-import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -36,6 +36,7 @@ val DawnsTruce = card("Dawn's Truce") {
 
     spell {
         effect = Patterns.Mechanic.giftSpell(
+            GiftKind.CARD,
             // Mode 1: No gift — hexproof until end of turn
             Mode.noTarget(
                 hexproofEffects,
@@ -43,10 +44,8 @@ val DawnsTruce = card("Dawn's Truce") {
             ),
             // Mode 2: Gift a card — opponent draws, hexproof + indestructible until end of turn
             Mode.noTarget(
-                Effects.DrawCards(1, EffectTarget.PlayerRef(Player.ChosenOpponent)) then
-                    hexproofEffects then
-                    Patterns.Group.grantKeywordToAll(Keyword.INDESTRUCTIBLE, Filters.Group.permanentsYouControl) then
-                    Effects.GiftGiven(),
+                hexproofEffects then
+                    Patterns.Group.grantKeywordToAll(Keyword.INDESTRUCTIBLE, Filters.Group.permanentsYouControl),
                 "Promise a gift — an opponent draws a card, you and permanents you control gain hexproof until end of turn, permanents you control also gain indestructible until end of turn"
             )
         )

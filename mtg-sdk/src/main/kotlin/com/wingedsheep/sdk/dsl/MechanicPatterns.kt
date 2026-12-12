@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.EntersWithCounters
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.GiftKind
 import com.wingedsheep.sdk.scripting.effects.AddCountersEffect
 import com.wingedsheep.sdk.scripting.effects.AddCountersToCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.AddDynamicCountersEffect
@@ -425,41 +426,20 @@ object MechanicPatterns {
     // =========================================================================
 
     /**
-     * Bloomburrow Gift: "You may promise an opponent a gift as you cast this spell."
-     *
-     * Modelled as a two-mode [ModalEffect] where mode 0 is "don't promise a gift" and
-     * mode 1 is the gift-promised branch (whose effect chain should end in
-     * [com.wingedsheep.sdk.scripting.effects.GiftGivenEffect] via
-     * [com.wingedsheep.sdk.dsl.Effects.GiftGiven]). The flag `countsAsModalSpell = false`
-     * keeps "Whenever you cast a modal spell" triggers from misreading Gift as modal.
-     *
-     * The gift branch is prefixed with a
-     * [com.wingedsheep.sdk.scripting.effects.ChooseOpponentForSourceEffect]: the promising
-     * player picks WHICH opponent receives the gift (forced, promptless with a single
-     * opponent), and the gift effect addresses the recipient through
-     * [com.wingedsheep.sdk.scripting.references.Player.ChosenOpponent].
-     *
-     * Standard usage:
-     * ```kotlin
-     * spell {
-     *     effect = Patterns.Mechanic.giftSpell(
-     *         noGiftMode = Mode.noTarget(baseEffect, "Don't promise a gift — …"),
-     *         giftMode = Mode.noTarget(baseEffect then opponentDraws then Effects.GiftGiven(),
-     *                                  "Promise a gift — …")
-     *     )
-     * }
-     * ```
-     * where `opponentDraws` targets `Player.ChosenOpponent`.
+     * Gift on an instant or sorcery. Both modes describe only what the spell does
+     * **after** any gift. Their targets may differ and are independent of the recipient.
+     * The choice is made on cast but does not make the spell modal for triggers.
      */
-    fun giftSpell(noGiftMode: Mode, giftMode: Mode): ModalEffect =
-        ModalEffect.chooseOne(
+    fun giftSpell(kind: GiftKind, noGiftMode: Mode, giftMode: Mode): ModalEffect {
+        return ModalEffect.chooseOne(
             noGiftMode,
             giftMode.copy(
                 effect = ChooseOpponentForSourceEffect(prompt = "Choose an opponent to receive the gift") then
-                    giftMode.effect
+                    giftResolution(kind, giftMode.effect)
             ),
             countsAsModalSpell = false
         )
+    }
 
     // =========================================================================
     // Incubate Pattern (CR 701.51)

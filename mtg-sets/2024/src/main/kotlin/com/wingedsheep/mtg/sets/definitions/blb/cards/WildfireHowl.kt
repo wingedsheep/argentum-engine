@@ -6,9 +6,9 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.mode
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GiftKind
 import com.wingedsheep.sdk.scripting.effects.Mode
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
-import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -38,6 +38,7 @@ val WildfireHowl = card("Wildfire Howl") {
 
     spell {
         effect = Patterns.Mechanic.giftSpell(
+            GiftKind.CARD,
             // Mode 1: No gift — just 2 damage to each creature
             Mode.noTarget(
                 damageToEachCreature,
@@ -46,10 +47,8 @@ val WildfireHowl = card("Wildfire Howl") {
             // Mode 2: Gift a card — opponent draws, then 1 damage to any target, then 2 damage to each creature
             mode("Promise a gift — an opponent draws a card, then deal 1 damage to any target and 2 damage to each creature") {
                 val anyTarget = target(Targets.Any)
-                effect = Effects.DrawCards(1, EffectTarget.PlayerRef(Player.ChosenOpponent)) then
-                    Effects.DealDamage(1, anyTarget) then
-                    damageToEachCreature then
-                    Effects.GiftGiven()
+                effect = Effects.DealDamage(1, anyTarget) then
+                    damageToEachCreature
             }
         )
     }
