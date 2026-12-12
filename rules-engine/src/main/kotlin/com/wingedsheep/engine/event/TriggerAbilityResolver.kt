@@ -64,10 +64,14 @@ class TriggerAbilityResolver(
          * attachments — a departed permanent's, frozen on its exit snapshot ([LookBackGrants]).
          */
         attachmentGrants: List<TriggeredAbility>? = null,
+        /** False for a card with no characteristics, such as one exiled face down: only its grants count. */
+        printed: Boolean = true,
     ): List<TriggeredAbility> {
         // First check the AbilityRegistry (for manually registered abilities)
         val registryAbilities = abilityRegistry.getTriggeredAbilities(entityId, cardDefinitionId)
-        val base = if (registryAbilities.isNotEmpty()) {
+        val base = if (!printed) {
+            emptyList()
+        } else if (registryAbilities.isNotEmpty()) {
             registryAbilities
         } else {
             // Fall back to looking up from CardRegistry, including class-level-gated abilities

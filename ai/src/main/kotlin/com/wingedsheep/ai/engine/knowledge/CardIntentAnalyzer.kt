@@ -249,18 +249,20 @@ object CardIntentAnalyzer {
     }
 
     private fun inPlayOf(card: CardDefinition, spentChapters: Int): CardIntent {
-        val entries = card.script.triggeredAbilities.filter(::isOwnEntry)
+        // Its own enter triggers, and triggers that function only in exile (a suspend card's "when the last
+        // time counter is removed from this card while it's exiled"), are behind it.
+        val spentTriggers = card.script.triggeredAbilities.filter { isOwnEntry(it) || it.activeZones == setOf(Zone.EXILE) }
         // An ability activated only from another zone — "{1}{W}, Discard this card: …" from the
         // hand (Gideon's Memorial), a graveyard return — is no longer the permanent's to use.
         val offBoard = card.script.activatedAbilities.filter { it.activateFromZone != Zone.BATTLEFIELD }
         // A Saga's chapter I triggers as it enters, like an ETB; the later ones are still to come.
         val spent = card.script.sagaChapters.filter { it.chapter <= spentChapters }
-        if (entries.isEmpty() && offBoard.isEmpty() && spent.isEmpty()) return analyzeSelf(card)
+        if (spentTriggers.isEmpty() && offBoard.isEmpty() && spent.isEmpty()) return analyzeSelf(card)
         return compute(
             card,
             listOf(
                 card.script.copy(
-                    triggeredAbilities = card.script.triggeredAbilities - entries.toSet(),
+                    triggeredAbilities = card.script.triggeredAbilities - spentTriggers.toSet(),
                     activatedAbilities = card.script.activatedAbilities - offBoard.toSet(),
                     sagaChapters = card.script.sagaChapters - spent.toSet(),
                 ),
@@ -5897,9 +5899,13 @@ object CardIntentAnalyzer {
         ability.activateFromZone == Zone.BATTLEFIELD && !ability.isManaAbility &&
             !consumesSource(ability.cost) && !sacrificesOwnSource(ability.effect)
 
-    /** A trigger that can fire again ([canFireMoreThanOnce]) and doesn't spend its own source. */
+    /**
+     * A trigger that can fire again ([canFireMoreThanOnce]) and doesn't spend its own source. One that
+     * functions only in exile (Riftmarked Knight's "while it's exiled") is over once the permanent is in play.
+     */
     private fun triggersRepeatedly(ability: TriggeredAbility, isAura: Boolean): Boolean =
-        canFireMoreThanOnce(ability, isAura) && !sacrificesOwnSource(ability.effect)
+        ability.activeZones != setOf(Zone.EXILE) &&
+            canFireMoreThanOnce(ability, isAura) && !sacrificesOwnSource(ability.effect)
 
     /**
      * [CardIntent.repeatableTags]: what the abilities that pass [activatesRepeatedly] and

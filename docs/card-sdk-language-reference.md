@@ -9319,14 +9319,14 @@ with `ShuffleLibraryEffect()` so the owner still shuffles if the card has left t
 single-zone shorthand (`triggerZone = Zone.GRAVEYARD`) and is what almost every card wants.
 
 `TriggerDetector` scans each declared non-battlefield zone; the card there is *owned*, not
-controlled, so its owner controls any ability it produces. Coverage differs by zone, deliberately:
+controlled, so its owner controls any ability it produces. Every zone takes both kinds of trigger:
 
 | Zone | Per-event triggers | Step/phase triggers | Example |
 |---|---|---|---|
 | `BATTLEFIELD` | ✅ | ✅ | the default |
 | `GRAVEYARD` | ✅ | ✅ | Pyre Zombie, Gigapede, Killian's Confidence |
 | `COMMAND` | ✅ | ✅ | *eminence* — Edgar Markov |
-| `EXILE` | — (dedicated paths) | ✅ | suspend, madness, paradigm |
+| `EXILE` | ✅ | ✅ | Riftmarked Knight, suspend, paradigm |
 
 A self-bound `EventPattern.ZoneChangeEvent(from = Zone.GRAVEYARD, to = Zone.HAND)` with
 `triggerZone = Zone.GRAVEYARD` also fires after its card has left that zone (Golgari Brownscale).
@@ -9334,15 +9334,15 @@ A dedicated event-source pass inspects the returned card, retaining owner contro
 if a later effect in the same resolution discards it again. Resident-zone scans defer that event
 to this pass; the ability does not need to be active in hand.
 
-Damage observers (`Triggers.a(filter).dealsDamage(…)`, `binding = ANY`) function from `GRAVEYARD` and
-`COMMAND` too: the index files them into the same observer lists as a battlefield observer, since the
+Damage observers (`Triggers.a(filter).dealsDamage(…)`, `binding = ANY`) function from all three
+non-battlefield zones too: the index files them into the same observer lists as a battlefield observer, since the
 per-event matcher never matches a damage pattern. Bloodfeather Phoenix — "whenever an instant or sorcery
 spell you control deals damage to an opponent or battle, you may pay {R}. If you do, return this card
 from your graveyard to the battlefield" — is `Triggers.a(InstantOrSorcery.youControl()).dealsDamage(
 Recipient.OpponentOrBattle)` + `triggerZone = Zone.GRAVEYARD` + `Effects.MayPay(…, then = Move(Self, BATTLEFIELD))`.
 
 Filtered attack triggers (`Triggers.a(filter).attacks()`, `binding = ANY`/`OTHER`, bare or inside a
-`Triggers.or`) behave from `GRAVEYARD` and `COMMAND` exactly as on the battlefield: the filter is read
+`Triggers.or`) behave from those zones exactly as on the battlefield: the filter is read
 relative to the card's owner and the trigger fires once per matching attacker, each bound as the
 triggering entity (CR 603.2c) — both passes share `TriggerMatcher.matchingAttackers`. Vivi's
 Persistence — "whenever your commander enters or attacks, you may pay {2}. If you do, return this card
@@ -9350,8 +9350,13 @@ from your graveyard to your hand" — is `Triggers.or(Triggers.a(Any.commander()
 Triggers.a(Any.commander().ownedByYou()).attacks())` + `triggerZone = Zone.GRAVEYARD` +
 `Effects.MayPay({2}, then = ReturnToHandFromGraveyard(Self))`.
 
-Exile has no general per-event pass on purpose: suspend, madness and paradigm each already have a
-dedicated detector, and a general pass would fire them twice.
+**"While it's exiled"** — Riftmarked Knight's "When the last time counter is removed from this card while
+it's exiled, …" is `trigger = Triggers.self.losesCounters(CounterType.TIME, lastRemoved = true)` +
+`triggerZone = Zone.EXILE`. The clause is part of the trigger condition, not an intervening "if", so add no
+`interveningIf`: the ability still resolves after the card has been cast out of exile. On a suspended card
+it triggers beside suspend's own cast trigger and the owner orders the two. A card exiled face down has no
+printed abilities (CR 406.3a), so only abilities it was granted function there. Madness is synthesized from
+its discard event, never from an exile-active ability.
 
 **Eminence** (CR 207.2c — an ability word, no rules meaning of its own) is just
 `triggerZones = setOf(Zone.BATTLEFIELD, Zone.COMMAND)`; there is no eminence keyword or engine type.
