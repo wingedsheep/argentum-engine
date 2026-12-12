@@ -11284,7 +11284,7 @@ Kasmina, Enigma Sage
 Kasmina, Enigmatic Mentor
 Kastral, the Windcrested
 Katara, Bending Prodigy
-Katara, Water Tribe's Hope	timing: ForEach>SetBaseStatsEffect
+Katara, Water Tribe's Hope
 Katara, the Fearless
 Kathari Bomber
 Kathari Remnant
@@ -13440,7 +13440,7 @@ Mirri, Weatherlight Duelist	intent: BlockerCountLimitThisCombatEffect
 Mirrodin Avenged
 Mirrodin's Core
 Mirror Box
-Mirror Entity	timing: ForEach>SetBaseStatsEffect
+Mirror Entity
 Mirror Golem
 Mirror Image
 Mirror March
@@ -13523,7 +13523,7 @@ Mistform Skyreaver	intent: BecomeCreatureTypeEffect; timing: BecomeCreatureTypeE
 Mistform Sliver
 Mistform Stalker	intent: BecomeCreatureTypeEffect; timing: BecomeCreatureTypeEffect
 Mistform Ultimus
-Mistform Wakecaster	intent: BecomeCreatureTypeEffect; intent: ForEach>SetCreatureSubtypesEffect; timing: BecomeCreatureTypeEffect; timing: ForEach>SetCreatureSubtypesEffect
+Mistform Wakecaster	intent: BecomeCreatureTypeEffect; timing: BecomeCreatureTypeEffect; timing: ForEach>SetCreatureSubtypesEffect
 Mistform Wall	intent: BecomeCreatureTypeEffect; timing: BecomeCreatureTypeEffect
 Mistform Warchief	intent: BecomeCreatureTypeEffect; timing: BecomeCreatureTypeEffect
 Misthollow Griffin
@@ -20087,7 +20087,7 @@ Stand // Deliver
 Stand Firm
 Stand Up for Yourself
 Stand or Fall
-Standardize	intent: ForEach>SetCreatureSubtypesEffect; timing: ForEach>SetCreatureSubtypesEffect
+Standardize
 Standing Stones
 Standing Troops
 Stangg
