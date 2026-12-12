@@ -4,45 +4,36 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.PipelineBuilder.Companion.namedPattern
 import com.wingedsheep.sdk.scripting.EntersWithCounters
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GiftKind
-import com.wingedsheep.sdk.scripting.effects.AddCountersEffect
-import com.wingedsheep.sdk.scripting.effects.AddCountersToCollectionEffect
+import com.wingedsheep.sdk.scripting.conditions.NotCondition
 import com.wingedsheep.sdk.scripting.effects.AddDynamicCountersEffect
-import com.wingedsheep.sdk.scripting.effects.CREATED_TOKENS
+import com.wingedsheep.sdk.scripting.effects.CLASH_WON
 import com.wingedsheep.sdk.scripting.effects.CardSource
-import com.wingedsheep.sdk.scripting.effects.CreatePredefinedTokenEffect
-import com.wingedsheep.sdk.scripting.effects.CardDestination
-import com.wingedsheep.sdk.scripting.effects.Chooser
 import com.wingedsheep.sdk.scripting.effects.ChooseActionEffect
 import com.wingedsheep.sdk.scripting.effects.ChooseOpponentForSourceEffect
-import com.wingedsheep.sdk.scripting.effects.CLASH_WON
+import com.wingedsheep.sdk.scripting.effects.Chooser
 import com.wingedsheep.sdk.scripting.effects.ClashEffect
 import com.wingedsheep.sdk.scripting.effects.CollectionFilter
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
-import com.wingedsheep.sdk.scripting.effects.ConditionalOnCollectionEffect
+import com.wingedsheep.sdk.scripting.effects.CreatePredefinedTokenEffect
 import com.wingedsheep.sdk.scripting.effects.CreateTokenEffect
 import com.wingedsheep.sdk.scripting.effects.DrawCardsEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.EffectChoice
-import com.wingedsheep.sdk.scripting.conditions.CollectionContainsMatch
-import com.wingedsheep.sdk.scripting.conditions.NotCondition
 import com.wingedsheep.sdk.scripting.effects.FeasibilityCheck
-import com.wingedsheep.sdk.scripting.effects.FilterCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.Gate
 import com.wingedsheep.sdk.scripting.effects.GatedEffect
-import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
 import com.wingedsheep.sdk.scripting.effects.LearnEffect
 import com.wingedsheep.sdk.scripting.effects.ModalEffect
 import com.wingedsheep.sdk.scripting.effects.Mode
-import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.MoveType
+import com.wingedsheep.sdk.scripting.effects.RepeatDynamicTimesEffect
 import com.wingedsheep.sdk.scripting.effects.SacrificeEffect
-import com.wingedsheep.sdk.scripting.effects.SelectFromCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.SelectionMode
 import com.wingedsheep.sdk.scripting.effects.StorePlayerEffect
-import com.wingedsheep.sdk.scripting.effects.RepeatDynamicTimesEffect
 import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.effects.TokenTemplateSource
 import com.wingedsheep.sdk.scripting.references.Player
@@ -78,6 +69,13 @@ object MechanicPatterns {
         )
     }
 
+    private fun PipelineBuilder.choosePermanent(
+        from: CollectionSlot,
+        name: String,
+        prompt: String,
+        chooser: Chooser = Chooser.Controller
+    ) = chooseExactly(1, from, chooser, name = name, prompt = prompt, useTargetingUI = true)
+
     /**
      * Blight N — the given player puts N -1/-1 counters on a creature they control.
      *
@@ -92,29 +90,15 @@ object MechanicPatterns {
      *               Use [Player.TargetOpponent] / [Player.TargetPlayer] for "target opponent blights N";
      *               the chooser is derived from this reference so the targeted player makes the choice.
      */
-    fun blight(amount: Int, player: Player = Player.You): CompositeEffect {
+    fun blight(amount: Int, player: Player = Player.You): CompositeEffect = namedPattern {
         val chooser = when (player) {
             Player.TargetOpponent, Player.TargetPlayer -> Chooser.TargetPlayer
             else -> Chooser.Controller
         }
         val possessive = if (player == Player.You) "you control" else "they control"
-        return CompositeEffect(
-            listOf(
-                GatherCardsEffect(
-                    source = CardSource.ControlledPermanents(player, GameObjectFilter.Creature),
-                    storeAs = "blightTargets"
-                ),
-                SelectFromCollectionEffect(
-                    from = "blightTargets",
-                    selection = SelectionMode.ChooseExactly(DynamicAmount.Fixed(1)),
-                    chooser = chooser,
-                    storeSelected = "blighted",
-                    prompt = "Blight $amount — choose a creature $possessive",
-                    useTargetingUI = true
-                ),
-                AddCountersToCollectionEffect("blighted", CounterType.MINUS_ONE_MINUS_ONE, amount)
-            )
-        )
+        val creatures = gather(CardSource.ControlledPermanents(player, GameObjectFilter.Creature), name = "blightTargets")
+        val chosen = choosePermanent(creatures, "blighted", "Blight $amount — choose a creature $possessive", chooser)
+        run(Effects.AddCountersToCollection(chosen, CounterType.MINUS_ONE_MINUS_ONE, amount))
     }
 
     /**
@@ -175,39 +159,25 @@ object MechanicPatterns {
      *
      * @param amount Number of +1/+1 counters to place
      */
-    fun bolster(amount: Int): CompositeEffect =
-        bolsterPipeline("Bolster $amount", AddCountersToCollectionEffect("bolstered", CounterType.PLUS_ONE_PLUS_ONE, amount))
+    fun bolster(amount: Int): CompositeEffect = bolsterPipeline("Bolster $amount") {
+        Effects.AddCountersToCollection(it, CounterType.PLUS_ONE_PLUS_ONE, amount)
+    }
 
     /**
      * Bolster X, where X is a [DynamicAmount] read as the counters are placed (Sunbringer's
      * Touch: "Bolster X, where X is the number of cards in your hand"). Same choice as
      * [bolster] with a fixed N.
      */
-    fun bolster(amount: DynamicAmount): CompositeEffect =
-        bolsterPipeline("Bolster X", AddCountersToCollectionEffect("bolstered", CounterType.PLUS_ONE_PLUS_ONE, amount = amount))
+    fun bolster(amount: DynamicAmount): CompositeEffect = bolsterPipeline("Bolster X") {
+        Effects.AddCountersToCollection(it, CounterType.PLUS_ONE_PLUS_ONE, amount)
+    }
 
-    private fun bolsterPipeline(label: String, placeCounters: AddCountersToCollectionEffect): CompositeEffect = CompositeEffect(
-        listOf(
-            GatherCardsEffect(
-                source = CardSource.ControlledPermanents(Player.You, GameObjectFilter.Creature),
-                storeAs = "bolsterCreatures"
-            ),
-            FilterCollectionEffect(
-                from = "bolsterCreatures",
-                collectionFilter = CollectionFilter.LeastToughness,
-                storeMatching = "bolsterLeastToughness"
-            ),
-            SelectFromCollectionEffect(
-                from = "bolsterLeastToughness",
-                selection = SelectionMode.ChooseExactly(DynamicAmount.Fixed(1)),
-                chooser = Chooser.Controller,
-                storeSelected = "bolstered",
-                prompt = "$label — choose a creature with the least toughness",
-                useTargetingUI = true
-            ),
-            placeCounters
-        )
-    )
+    private fun bolsterPipeline(label: String, counters: (CollectionSlot) -> Effect): CompositeEffect = namedPattern {
+        val creatures = gather(CardSource.ControlledPermanents(Player.You, GameObjectFilter.Creature), name = "bolsterCreatures")
+        val least = filter(creatures, CollectionFilter.LeastToughness, name = "bolsterLeastToughness")
+        val chosen = choosePermanent(least, "bolstered", "$label — choose a creature with the least toughness")
+        run(counters(chosen))
+    }
 
     /**
      * Explore (CR 701.44) — the [explorer] permanent's controller reveals the top card of
@@ -229,53 +199,26 @@ object MechanicPatterns {
      *   ("this creature explores" on its own trigger); pass a different target for
      *   "target creature you control explores" (Map tokens).
      */
-    fun explore(explorer: EffectTarget = EffectTarget.Self): CompositeEffect = CompositeEffect(
-        listOf(
-            GatherCardsEffect(
-                source = CardSource.TopOfLibrary(DynamicAmount.Fixed(1)),
-                storeAs = "explored",
-                revealed = true
-            ),
-            FilterCollectionEffect(
-                from = "explored",
-                filter = GameObjectFilter.Land,
-                storeMatching = "exploredLand",
-                storeNonMatching = "exploredNonland"
-            ),
-            MoveCollectionEffect(
-                from = "exploredLand",
-                destination = CardDestination.ToZone(Zone.HAND)
-            ),
-            GatedEffect(
-                gate = Gate.WhenCondition(
-                    NotCondition(CollectionContainsMatch("explored", GameObjectFilter.Land))
-                ),
-                then = CompositeEffect(
-                    listOf(
-                        AddCountersEffect(
-                            counterType = CounterType.PLUS_ONE_PLUS_ONE,
-                            count = 1,
-                            target = explorer
-                        ),
-                        SelectFromCollectionEffect(
-                            from = "exploredNonland",
-                            selection = SelectionMode.ChooseUpTo(DynamicAmount.Fixed(1)),
-                            storeSelected = "exploredToGraveyard",
-                            prompt = "Explore — you may put the revealed card into your graveyard",
-                            selectedLabel = "Put into graveyard",
-                            remainderLabel = "Leave on top"
-                        ),
-                        MoveCollectionEffect(
-                            from = "exploredToGraveyard",
-                            destination = CardDestination.ToZone(Zone.GRAVEYARD)
-                        )
-                    )
-                ),
-                descriptionOverride = "Otherwise, put a +1/+1 counter on ${explorer.description}, " +
-                    "then you may put the revealed card into your graveyard"
-            )
-        )
-    )
+    fun explore(explorer: EffectTarget = EffectTarget.Self): CompositeEffect = namedPattern {
+        val top = gather(CardSource.TopOfLibrary(DynamicAmount.Fixed(1)), name = "explored", revealed = true)
+        val (land, nonland) = filterSplit(top, GameObjectFilter.Land, name = "exploredLand", restName = "exploredNonland")
+        toHand(land)
+        // An empty library still earns the counter. Only finding a land skips this branch.
+        run(Effects.If(
+            condition = NotCondition(whenMatches(top, GameObjectFilter.Land)),
+            then = namedPattern {
+                run(Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, explorer))
+                val chosen = chooseUpTo(
+                    1, nonland, name = "exploredToGraveyard",
+                    prompt = "Explore — you may put the revealed card into your graveyard",
+                    selectedLabel = "Put into graveyard", remainderLabel = "Leave on top"
+                )
+                toGraveyard(chosen)
+            },
+            descriptionOverride = "Otherwise, put a +1/+1 counter on ${explorer.description}, " +
+                "then you may put the revealed card into your graveyard"
+        ))
+    }
 
     /**
      * Forage — CR 701.59a, "Exile three cards from your graveyard or sacrifice a Food."
@@ -283,7 +226,7 @@ object MechanicPatterns {
      * Returns a [ChooseActionEffect] with feasibility checks so the choice is only
      * offered when the player can actually fulfill at least one option.
      *
-     * **Each mode ends by emitting the foraged event** ([Effects.Foraged]), which is what makes
+     * **Each mode emits the foraged event before its optional payoff** ([Effects.Foraged]), which is what makes
      * "Whenever you forage" (`Triggers.you.forages()`) see a forage taken as an *effect*. The
      * three *cost* contexts — an activated-ability cost, a cast-time additional cost, the
      * graveyard-cast permission — emit it from their shared payment implementation instead, because
@@ -302,72 +245,34 @@ object MechanicPatterns {
      *   `ReflexiveTriggerEffect`, not here.
      */
     fun forage(afterEffect: Effect? = null): ChooseActionEffect {
-        val exileFromGraveyard = CompositeEffect(
-            buildList {
-                add(
-                    GatherCardsEffect(
-                        source = CardSource.FromZone(Zone.GRAVEYARD, Player.You),
-                        storeAs = "graveCards"
-                    )
-                )
-                add(
-                    SelectFromCollectionEffect(
-                        from = "graveCards",
-                        selection = SelectionMode.ChooseExactly(DynamicAmount.Fixed(3)),
-                        storeSelected = "exileCards",
-                        prompt = "Choose 3 cards from your graveyard to exile (forage)"
-                    )
-                )
-                add(
-                    MoveCollectionEffect(
-                        from = "exileCards",
-                        destination = CardDestination.ToZone(Zone.EXILE)
-                    )
-                )
-                add(Effects.Foraged())
-                if (afterEffect != null) add(afterEffect)
-            }
-        )
+        fun branch(pay: PipelineBuilder.() -> Unit) = namedPattern {
+            pay()
+            run(Effects.Foraged())
+            if (afterEffect != null) run(afterEffect)
+        }
 
-        // No empty-composite branch any more: every mode now carries the marker, so the sacrifice
-        // mode is a composite whether or not there is an `afterEffect`.
-        val sacrificeFood = CompositeEffect(
-            buildList {
-                add(
-                    SacrificeEffect(
-                        filter = GameObjectFilter.Any.withSubtype("Food"),
-                        count = 1
-                    )
-                )
-                add(Effects.Foraged())
-                if (afterEffect != null) add(afterEffect)
-            }
-        )
-
+        val food = GameObjectFilter.Any.withSubtype("Food")
         return ChooseActionEffect(
             choices = listOf(
                 EffectChoice(
                     label = "Exile three cards from your graveyard",
-                    effect = exileFromGraveyard,
-                    feasibilityCheck = FeasibilityCheck.HasCardsInZone(
-                        zone = Zone.GRAVEYARD,
-                        count = 3
-                    )
+                    effect = branch {
+                        val graveyard = gather(Zone.GRAVEYARD, name = "graveCards")
+                        exile(chooseExactly(
+                            3, graveyard, name = "exileCards",
+                            prompt = "Choose 3 cards from your graveyard to exile (forage)"
+                        ))
+                    },
+                    feasibilityCheck = FeasibilityCheck.HasCardsInZone(zone = Zone.GRAVEYARD, count = 3)
                 ),
                 EffectChoice(
                     label = "Sacrifice a Food",
-                    effect = sacrificeFood,
-                    feasibilityCheck = FeasibilityCheck.ControlsPermanentMatching(
-                        filter = GameObjectFilter.Any.withSubtype("Food")
-                    )
+                    effect = branch { run(SacrificeEffect(filter = food, count = 1)) },
+                    feasibilityCheck = FeasibilityCheck.ControlsPermanentMatching(filter = food)
                 )
             )
         )
     }
-
-    // =========================================================================
-    // Clash Pattern (Lorwyn, CR 701.30)
-    // =========================================================================
 
     /** Clash without an immediate win rider; each clash replaces the CLASH_WON collection. */
     fun clash(): CompositeEffect = CompositeEffect(
@@ -449,16 +354,9 @@ object MechanicPatterns {
      * front-face CardDefinition in `PredefinedTokens.kt`. The transform mechanism is the
      * same one used for ordinary DFCs.
      */
-    fun incubate(n: Int): CompositeEffect = CompositeEffect(
-        listOf(
-            CreatePredefinedTokenEffect(tokenType = "Incubator", count = 1),
-            AddCountersEffect(
-                counterType = CounterType.PLUS_ONE_PLUS_ONE,
-                count = n,
-                target = EffectTarget.PipelineTarget(CREATED_TOKENS, 0)
-            )
-        )
-    )
+    fun incubate(n: Int): CompositeEffect = incubator {
+        Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, n, it)
+    }
 
     /**
      * Incubate X (CR 701.51), where X is a [DynamicAmount] resolved at trigger/spell
@@ -467,16 +365,14 @@ object MechanicPatterns {
      * Same shape as [incubate] but uses [AddDynamicCountersEffect] so the +1/+1 counter
      * count is evaluated against the live effect context.
      */
-    fun incubate(amount: DynamicAmount): CompositeEffect = CompositeEffect(
-        listOf(
-            CreatePredefinedTokenEffect(tokenType = "Incubator", count = 1),
-            AddDynamicCountersEffect(
-                counterType = CounterType.PLUS_ONE_PLUS_ONE,
-                amount = amount,
-                target = EffectTarget.PipelineTarget(CREATED_TOKENS, 0)
-            )
-        )
-    )
+    fun incubate(amount: DynamicAmount): CompositeEffect = incubator {
+        Effects.AddDynamicCounters(CounterType.PLUS_ONE_PLUS_ONE, amount, it)
+    }
+
+    private fun incubator(counters: (EffectTarget) -> Effect): CompositeEffect = namedPattern {
+        run(CreatePredefinedTokenEffect(tokenType = "Incubator", count = 1))
+        run(counters(CollectionSlot.CreatedTokens.asTarget))
+    }
 
     // =========================================================================
     // Empower Jace (Reality Fracture)
@@ -508,38 +404,24 @@ object MechanicPatterns {
      * @param amount N, evaluated when the counters are placed. Creating a noncreature
      *   planeswalker token first can't change a creature- or damage-based N.
      */
-    fun empowerJace(amount: DynamicAmount): CompositeEffect = CompositeEffect(
-        listOf(
-            Effects.If(
+    fun empowerJace(amount: DynamicAmount): CompositeEffect {
+        val label = "Empower Jace ${amount.description}"
+        return namedPattern(label) {
+            run(Effects.If(
                 condition = Conditions.YouControl(JACE_PLANESWALKER_TOKEN, negate = true),
                 then = CreatePredefinedTokenEffect(tokenType = "Jace")
-            ),
-            GatherCardsEffect(
-                source = CardSource.BattlefieldMatching(JACE_PLANESWALKER_TOKEN, Player.You),
-                storeAs = "empower_jaces"
-            ),
-            SelectFromCollectionEffect(
-                from = "empower_jaces",
-                selection = SelectionMode.ChooseExactly(DynamicAmount.Fixed(1)),
-                chooser = Chooser.Controller,
-                storeSelected = "empower_jace",
-                prompt = "Empower Jace ${amount.description} — choose a Jace token you control",
-                useTargetingUI = true
-            ),
-            AddCountersToCollectionEffect(
-                collectionName = "empower_jace",
-                counterType = CounterType.LOYALTY,
-                amount = amount
-            )
-        ),
-        descriptionOverride = "Empower Jace ${amount.description}"
-    )
+            ))
+            val tokens = gather(JACE_PLANESWALKER_TOKEN, Player.You, name = "empower_jaces")
+            val chosen = choosePermanent(tokens, "empower_jace", "$label — choose a Jace token you control")
+            run(Effects.AddCountersToCollection(chosen, CounterType.LOYALTY, amount))
+        }
+    }
 
     /** Empower Jace N with a fixed N — see [empowerJace]. */
     fun empowerJace(amount: Int): CompositeEffect = empowerJace(DynamicAmount.Fixed(amount))
 
     // =========================================================================
-    // Recruit Pattern (The Hobbit)
+    // Learn and Recruit
     // =========================================================================
 
     /**
@@ -573,35 +455,21 @@ object MechanicPatterns {
      * [com.wingedsheep.sdk.scripting.ReplaceKeywordAction] over
      * [com.wingedsheep.sdk.scripting.EventPattern.LearnEvent]) are consulted before it runs.
      */
-    fun learn(): LearnEffect = LearnEffect(CompositeEffect(
-        listOf(
-            GatherCardsEffect(
-                source = CardSource.FromZone(Zone.HAND, Player.You),
-                storeAs = "learn_hand"
-            ),
-            SelectFromCollectionEffect(
-                from = "learn_hand",
-                selection = SelectionMode.ChooseUpTo(DynamicAmount.Fixed(1)),
-                chooser = Chooser.Controller,
-                storeSelected = "learn_discarded",
-                prompt = "Learn — you may discard a card to draw a card"
-            ),
-            MoveCollectionEffect(
-                from = "learn_discarded",
-                destination = CardDestination.ToZone(Zone.GRAVEYARD, Player.You),
-                moveType = MoveType.Discard
-            ),
-            ConditionalOnCollectionEffect(
-                collection = "learn_discarded",
-                ifNotEmpty = DrawCardsEffect(1, EffectTarget.Controller),
-                ifEmpty = SideboardPatterns.wish(
-                    filter = GameObjectFilter.Any.withSubtype(Subtype.LESSON),
-                    storeAs = "learn_lessons"
-                )
-            )
-        ),
-        descriptionOverride = "Learn"
-    ))
+    fun learn(): LearnEffect = LearnEffect(namedPattern("Learn") {
+        val hand = gather(Zone.HAND, name = "learn_hand")
+        val cards = chooseUpTo(
+            1, hand, name = "learn_discarded", prompt = "Learn — you may discard a card to draw a card"
+        )
+        discard(cards)
+        ifNotEmpty(cards) {
+            run(DrawCardsEffect(1, EffectTarget.Controller))
+        } orElse {
+            run(SideboardPatterns.wish(
+                filter = GameObjectFilter.Any.withSubtype(Subtype.LESSON),
+                storeAs = "learn_lessons"
+            ))
+        }
+    })
 
     /**
      * Recruit (The Hobbit) — "Draw a card, then discard a card. If you discarded a nonland card,
@@ -628,38 +496,17 @@ object MechanicPatterns {
      * Token art is left to the set-scoped resolver (`MtgSet.tokenArt`, keyed off the creating
      * card's printing) rather than baked in here — ten HOB cards share this facade.
      */
-    fun recruit(): CompositeEffect = CompositeEffect(
-        listOf(
-            DrawCardsEffect(1, EffectTarget.Controller),
-            GatherCardsEffect(
-                source = CardSource.FromZone(Zone.HAND, Player.You),
-                storeAs = "recruit_hand"
-            ),
-            SelectFromCollectionEffect(
-                from = "recruit_hand",
-                selection = SelectionMode.ChooseExactly(DynamicAmount.Fixed(1)),
-                chooser = Chooser.Controller,
-                storeSelected = "recruit_discarded",
-                prompt = "Recruit — choose a card to discard"
-            ),
-            MoveCollectionEffect(
-                from = "recruit_discarded",
-                destination = CardDestination.ToZone(Zone.GRAVEYARD, Player.You),
-                moveType = MoveType.Discard
-            ),
-            ConditionalOnCollectionEffect(
-                collection = "recruit_discarded",
-                filter = GameObjectFilter.Nonland,
-                ifNotEmpty = CreateTokenEffect(
-                    templateSource = TokenTemplateSource.KEYWORD,
-                    count = DynamicAmount.Fixed(1),
-                    power = 1,
-                    toughness = 1,
-                    colors = setOf(Color.WHITE),
-                    creatureTypes = setOf("Human", "Soldier")
-                )
-            )
-        ),
-        descriptionOverride = "Recruit"
+    fun recruit(): CompositeEffect = HandPatterns.onNonlandDiscard(
+        description = "Recruit",
+        prefix = "recruit",
+        prompt = "Recruit — choose a card to discard",
+        payoff = CreateTokenEffect(
+            templateSource = TokenTemplateSource.KEYWORD,
+            count = DynamicAmount.Fixed(1),
+            power = 1,
+            toughness = 1,
+            colors = setOf(Color.WHITE),
+            creatureTypes = setOf("Human", "Soldier")
+        )
     )
 }

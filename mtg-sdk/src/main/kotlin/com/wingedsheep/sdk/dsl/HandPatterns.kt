@@ -11,7 +11,6 @@ import com.wingedsheep.sdk.scripting.effects.CardOrder
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.ChooseActionEffect
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
-import com.wingedsheep.sdk.scripting.effects.ConditionalOnCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.ConniveEffect
 import com.wingedsheep.sdk.scripting.effects.DrawCardsEffect
 import com.wingedsheep.sdk.scripting.effects.DrawUpToEffect
@@ -421,21 +420,32 @@ object HandPatterns {
         descriptionOverride = "Draw X cards. For each card drawn this way, discard a card unless you sacrifice a permanent."
     )
 
-    /** Both forms of connive inspect the cards discarded after drawing [count] cards. */
-    private fun PipelineBuilder.conniveCards(count: DynamicAmount, prompt: String): CollectionSlot {
+    /** Draw first so the new cards are among the discard choices. */
+    private fun PipelineBuilder.drawThenDiscard(
+        count: DynamicAmount,
+        prefix: String,
+        prompt: String
+    ): CollectionSlot {
         run(DrawCardsEffect(count))
-        val cards = chooseExactly(count, hand(name = "connive_hand"), name = "connive_discarded", prompt = prompt)
+        val hand = hand(name = "${prefix}_hand")
+        val cards = chooseExactly(count, hand, name = "${prefix}_discarded", prompt = prompt)
         discard(cards)
         return cards
     }
 
-    /** [connive] and [conniveTargeting] differ only in what happens on a nonland discard. */
-    private fun connivePipeline(onNonland: Effect): CompositeEffect = namedPattern("Connive") {
-        val cards = conniveCards(DynamicAmount.Fixed(1), "Choose a card to discard")
-        run(ConditionalOnCollectionEffect(
-            collection = cards.key, filter = GameObjectFilter.Nonland, ifNotEmpty = onNonland
-        ))
+    /** Single-card connive and recruit share the discard test, with different payoffs. */
+    internal fun onNonlandDiscard(
+        description: String,
+        prefix: String,
+        prompt: String,
+        payoff: Effect
+    ): CompositeEffect = namedPattern(description) {
+        val cards = drawThenDiscard(DynamicAmount.Fixed(1), prefix, prompt)
+        ifNotEmpty(cards, GameObjectFilter.Nonland) { run(payoff) }
     }
+
+    private fun connivePipeline(onNonland: Effect): CompositeEffect =
+        onNonlandDiscard("Connive", "connive", "Choose a card to discard", onNonland)
 
     /**
      * Connive (CR 701.50): draw a card, then discard a card. If the discarded card
@@ -475,7 +485,7 @@ object HandPatterns {
             count = count,
             body = namedPattern("Connive ${count.description}") {
                 val n = storeNumber(count, name = "connive_n")
-                val cards = conniveCards(n.amount, "Choose cards to discard")
+                val cards = drawThenDiscard(n.amount, "connive", "Choose cards to discard")
                 val nonlands = filter(cards, GameObjectFilter.Nonland, name = "connive_nonland")
                 run(AddDynamicCountersEffect(
                     counterType = CounterType.PLUS_ONE_PLUS_ONE, amount = nonlands.count, target = target
