@@ -86,7 +86,7 @@ object Suspend {
      *
      * "If you cast a creature spell this way, it gains haste until you lose control of the spell or
      * the permanent it becomes": the cast publishes the spell to [CAST_COLLECTION], and only a spell
-     * that is a creature *as cast* gets the grant (an Adventure half doesn't). The ability's
+     * that is a creature gets the grant. The ability's
      * controller is the player casting it, whoever suspended the card, so the
      * [Duration.WhileControlledByController] gate follows the right player.
      */

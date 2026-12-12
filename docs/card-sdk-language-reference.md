@@ -17299,7 +17299,7 @@ MacCready, Lamplight Mayor (granted).
   - **Taigam, Master Opportunist** is the first user: `Composite(CopyTargetSpell(TriggeringEntity),
     CounterEffect(TriggeringEntity → Exile), Suspend(TriggeringEntity, 4))`. **Delay** suspends only the spell it
     countered: `runStoringCollection { CounterSpellToExile(storeCounteredAs = it) }`, then `Suspend(slot.asTarget, 3)`
-    if the collection holds a card `currentlyIn(Zone.EXILE)`.
+    if `CollectionContainsMatch(slot)`.
   - **A spell that suspends itself as it resolves** — "Exile <card name> with N time counters on it." on a card
     with a printed suspend (**Suspended Sentence**, Arc Blade, Inspiring Refrain, the rest of that cycle) — is
     `spell { …; selfExile(timeCounters = n) }`, the `selfExile()` clause with its counter count

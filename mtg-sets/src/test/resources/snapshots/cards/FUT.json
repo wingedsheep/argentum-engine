@@ -946,15 +946,7 @@
                         "type": "Gate.WhenCondition",
                         "condition": {
                             "type": "CollectionContainsMatch",
-                            "collection": "stored0",
-                            "filter": {
-                                "statePredicates": [
-                                    {
-                                        "type": "InZone",
-                                        "zone": "Exile"
-                                    }
-                                ]
-                            }
+                            "collection": "stored0"
                         }
                     },
                     "then": {

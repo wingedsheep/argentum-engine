@@ -48,7 +48,7 @@ import com.wingedsheep.sdk.scripting.Duration
  * - [Duration.WhileAffectedEnchanted]: drops any affected object that no longer has an Aura attached.
  * - [Duration.WhileAffectedHasCounter]: drops any affected object that no longer carries the counter.
  * - [Duration.WhileControlledByController]: drops any affected object the effect's controller no
- *   longer controls.
+ *   longer controls — a permanent, or a spell still on the stack (the one gate that watches those).
  * - [Duration.WhileYouControlSource]: ends when the source leaves the battlefield OR its
  *   projected controller is no longer the effect's controller. Drops the entire effect (not
  *   per-affected) — the source-controller half is binary, the source either is or isn't yours.
