@@ -2,6 +2,7 @@ package com.wingedsheep.engine.handlers.continuations
 
 import com.wingedsheep.engine.core.CancelDecisionResponse
 import com.wingedsheep.engine.core.CardsSelectedResponse
+import com.wingedsheep.engine.core.CastGiftRecipientContinuation
 import com.wingedsheep.engine.core.CastModalModeSelectionContinuation
 import com.wingedsheep.engine.core.CastModalTargetSelectionContinuation
 import com.wingedsheep.engine.core.CastSpellAdditionalCostContinuation
@@ -37,6 +38,7 @@ class CastModalContinuationResumer(
     private val castSpellHandler: CastSpellHandler get() = services.castSpellHandler
 
     override fun resumers(): List<ContinuationResumer<*>> = listOf(
+        resumer(CastGiftRecipientContinuation::class, ::resumeGiftRecipient),
         resumer(CastModalModeSelectionContinuation::class, ::resumeCastModalModeSelection),
         resumer(CastModalTargetSelectionContinuation::class, ::resumeCastModalTargetSelection),
         resumer(CastSpellAdditionalCostContinuation::class, ::resumeCastSpellAdditionalCost),
@@ -80,6 +82,25 @@ class CastModalContinuationResumer(
             ?: return ExecutionResult.error(state, "Expected a damage division")
         return finishCast(checkForMore) {
             castSpellHandler.execute(state.withPriority(action.playerId), action.copy(damageDistribution = split))
+        }
+    }
+
+    private fun resumeGiftRecipient(
+        state: GameState,
+        continuation: CastGiftRecipientContinuation,
+        response: DecisionResponse,
+        checkForMore: CheckForMore,
+    ): ExecutionResult {
+        val action = continuation.baseCastAction
+        val casting = state.withPriority(action.playerId)
+        if (response is CancelDecisionResponse) {
+            return finishCast(checkForMore) { ExecutionResult.success(casting) }
+        }
+        val recipient = (response as? OptionChosenResponse)?.optionIndex
+            ?.let { continuation.opponents.getOrNull(it) }
+            ?: return ExecutionResult.error(state, "Invalid gift recipient")
+        return finishCast(checkForMore) {
+            castSpellHandler.execute(casting, action.copy(giftRecipient = recipient))
         }
     }
 

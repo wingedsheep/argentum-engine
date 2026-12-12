@@ -2994,68 +2994,60 @@
                         "type": "Composite",
                         "effects": [
                             {
-                                "type": "ChooseOpponentForSource",
-                                "prompt": "Choose an opponent to receive the gift"
+                                "type": "TakeExtraTurn",
+                                "target": {
+                                    "type": "PlayerRef",
+                                    "player": "ChosenOpponent"
+                                }
                             },
                             {
-                                "type": "Composite",
-                                "effects": [
-                                    {
-                                        "type": "TakeExtraTurn",
-                                        "target": {
-                                            "type": "PlayerRef",
-                                            "player": "ChosenOpponent"
-                                        }
-                                    },
-                                    {
-                                        "type": "CreateToken",
-                                        "count": {
-                                            "type": "Fixed",
-                                            "amount": 4
-                                        },
-                                        "power": 2,
-                                        "toughness": 2,
-                                        "colors": [
-                                            "BLUE"
-                                        ],
-                                        "creatureTypes": [
-                                            "Bird"
-                                        ],
-                                        "keywords": [
-                                            "FLYING"
-                                        ],
-                                        "imageUri": "https://cards.scryfall.io/normal/front/e/0/e0796ccd-b8ba-49c9-b76b-4fce55c242dc.jpg?1783909759"
-                                    },
-                                    {
-                                        "type": "ForEach",
-                                        "space": {
-                                            "type": "IterationSpace.Group",
-                                            "filter": {
-                                                "baseFilter": "permanent ctrl:you"
-                                            }
-                                        },
-                                        "body": {
-                                            "type": "PhaseOut",
-                                            "target": "IterationEntity"
-                                        }
-                                    },
-                                    {
-                                        "type": "LockLifeGain",
-                                        "target": "Controller",
-                                        "duration": "UntilYourNextTurn"
-                                    },
-                                    {
-                                        "type": "LockLifeLoss",
-                                        "target": "Controller",
-                                        "duration": "UntilYourNextTurn"
-                                    },
-                                    "GrantPlayerProtection",
-                                    "GiftGiven"
-                                ]
-                            }
+                                "type": "CreateToken",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 4
+                                },
+                                "power": 2,
+                                "toughness": 2,
+                                "colors": [
+                                    "BLUE"
+                                ],
+                                "creatureTypes": [
+                                    "Bird"
+                                ],
+                                "keywords": [
+                                    "FLYING"
+                                ],
+                                "imageUri": "https://cards.scryfall.io/normal/front/e/0/e0796ccd-b8ba-49c9-b76b-4fce55c242dc.jpg?1783909759"
+                            },
+                            {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Group",
+                                    "filter": {
+                                        "baseFilter": "permanent ctrl:you"
+                                    }
+                                },
+                                "body": {
+                                    "type": "PhaseOut",
+                                    "target": "IterationEntity"
+                                }
+                            },
+                            {
+                                "type": "LockLifeGain",
+                                "target": "Controller",
+                                "duration": "UntilYourNextTurn"
+                            },
+                            {
+                                "type": "LockLifeLoss",
+                                "target": "Controller",
+                                "duration": "UntilYourNextTurn"
+                            },
+                            "GrantPlayerProtection",
+                            "GiftGiven"
                         ]
                     },
-                    "description": "Promise a gift — an opponent takes an extra turn; create four Birds, phase out your permanents, and until your next turn your life total can't change and you have protection from everything"
+                    "description": "Promise a gift — an opponent takes an extra turn; create four Birds, phase out your permanents, and until your next turn your life total can't change and you have protection from everything",
+                    "giftKind": "EXTRA_TURN"
                 }
             ],
             "countsAsModalSpell": false

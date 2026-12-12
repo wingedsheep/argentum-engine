@@ -563,6 +563,8 @@ data class ClientCard(
 
     /** Whether this spell promised a gift (Bloomburrow gift mechanic — only present on stack) */
     val giftPromised: Boolean = false,
+    /** The public, non-target recipient of a gift promised on the stack. */
+    val giftRecipient: EntityId? = null,
 
     /** Whether this spell's optional Blight additional cost was paid (Lorwyn Eclipsed — only present on stack) */
     val wasBlightPaid: Boolean = false,

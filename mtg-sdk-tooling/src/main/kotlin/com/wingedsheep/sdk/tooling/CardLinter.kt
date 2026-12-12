@@ -975,7 +975,7 @@ object CardLinter {
         "ChooseColorThen" to listOf("COLOR"),
         "ChooseColorForTarget" to listOf("COLOR"),
         // Resolution-time opponent choice: writes ChoiceSlot.OPPONENT on the source entity,
-        // read back by Player.ChosenOpponent (gift recipient).
+        // read back by Player.ChosenOpponent.
         "ChooseOpponentForSource" to listOf("OPPONENT"),
         // Gift (CR 702.174a): the cast-time promise declares both the "was it promised" flag and
         // the promised opponent, read back by Conditions.GiftWasPromised and Player.ChosenOpponent.
@@ -1048,7 +1048,7 @@ object CardLinter {
     }
 
     /** One pass over the whole card (all faces) collecting slot declarations and reads. */
-    private fun collectSlots(element: JsonElement, slots: SlotUsage) {
+    private fun collectSlots(element: JsonElement, slots: SlotUsage, hasGiftRecipient: Boolean = false) {
         when (element) {
             is JsonObject -> {
                 val type = element.typeName()
@@ -1064,6 +1064,7 @@ object CardLinter {
                 // A reader with an explicit `slot` field (the default is omitted from the JSON) reads
                 // that slot instead — Stenn's CardTypeEqualsChosenComponent(MODE).
                 slotReaders[type]?.let {
+                    if (type == "ChosenOpponent" && hasGiftRecipient) return@let
                     val slot = (element["slot"] as? JsonPrimitive)?.contentOrNull ?: it
                     slots.reads.add(slot to type.orEmpty())
                 }
@@ -1098,9 +1099,14 @@ object CardLinter {
                 if (element["kickerSpellEffect"] != null && element["kickerSpellEffect"] !is JsonNull) {
                     slots.declared.add("KICKED")
                 }
-                element.values.forEach { collectSlots(it, slots) }
+                // Only the promised mode's effect can read the spell's cast-time recipient.
+                // Declaring OPPONENT card-wide would also bless a read in the no-gift branch.
+                val giftMode = (element["giftKind"] as? JsonPrimitive)?.contentOrNull != null
+                element.forEach { (key, child) ->
+                    collectSlots(child, slots, hasGiftRecipient || (giftMode && key == "effect"))
+                }
             }
-            is JsonArray -> element.forEach { collectSlots(it, slots) }
+            is JsonArray -> element.forEach { collectSlots(it, slots, hasGiftRecipient) }
             else -> {}
         }
     }

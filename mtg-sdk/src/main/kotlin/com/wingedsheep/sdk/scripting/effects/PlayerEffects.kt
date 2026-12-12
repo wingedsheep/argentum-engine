@@ -1917,12 +1917,8 @@ data class NoteNumberForSourceEffect(
  * effects read it back through [com.wingedsheep.sdk.scripting.references.Player.ChosenOpponent].
  *
  * With a single opponent the choice is forced and resolves without a prompt, so two-player
- * games see no extra decision. The source may be a spell on the stack (gift instants and
- * sorceries — the choice lives on the spell entity for the rest of its resolution) or a
- * permanent (gift ETB triggers — the choice is recorded durably on the permanent).
- *
- * Used by the gift mechanic ([com.wingedsheep.sdk.dsl.MechanicPatterns.giftSpell]): "promise
- * an opponent a gift" — the promising player picks which opponent receives it.
+ * games see no extra decision. Use this for choices made on resolution, such as clash.
+ * Gift records its recipient during casting instead.
  */
 @SerialName("ChooseOpponentForSource")
 @Serializable

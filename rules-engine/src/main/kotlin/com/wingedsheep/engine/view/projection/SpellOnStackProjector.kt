@@ -14,10 +14,6 @@ import com.wingedsheep.sdk.model.CardFace
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.scripting.effects.CompositeEffect
-import com.wingedsheep.sdk.scripting.effects.Effect
-import com.wingedsheep.sdk.scripting.effects.GatedEffect
-import com.wingedsheep.sdk.scripting.effects.GiftGivenEffect
 import com.wingedsheep.sdk.scripting.effects.ModalEffect
 
 /**
@@ -34,7 +30,7 @@ internal data class SpellOnStackView(
     val costSacrificeLabel: String? = null,
     val manaPaidCost: String? = null,
     val wasBlightPaid: Boolean = false,
-    val giftPromised: Boolean = false,
+    val giftRecipient: EntityId? = null,
     val chosenX: Int? = null,
     val sacrificedCreatureTypes: Set<String>? = null,
     val stackText: String? = null,
@@ -117,7 +113,7 @@ internal class SpellOnStackProjector(
             // Surface whether the optional Blight additional cost was paid (Lorwyn Eclipsed)
             // so opponents can see at a glance that a stronger effect is incoming on resolution.
             wasBlightPaid = spellOnStack.wasBlightPaid,
-            giftPromised = giftPromised(spellOnStack, cardDef),
+            giftRecipient = spellOnStack.giftRecipient.takeIf { onStack && !spellOnStack.castFaceDown },
             // Get chosen X value for spells on the stack
             chosenX = spellOnStack.xValue,
             // Get sacrificed creature types for spells with sacrifice-as-cost (e.g., Endemic Plague)
@@ -176,31 +172,4 @@ internal class SpellOnStackProjector(
                 else -> slot.name.lowercase().replaceFirstChar { it.uppercase() }
             }
         }
-
-    /**
-     * Detect whether this spell promised a gift (Bloomburrow gift mechanic).
-     * Permanent spells carry the promise as the gift additional cost elected while casting
-     * (CR 702.174a — `giftRecipient`); instants and sorceries model it as a modal choice whose
-     * "promise" mode's effect tree contains GiftGivenEffect. Surface either to opponents so
-     * they can see at a glance that a gift is coming on resolution, rather than having to parse
-     * the mode description.
-     */
-    private fun giftPromised(spellOnStack: SpellOnStackComponent, cardDef: CardDefinition?): Boolean {
-        if (spellOnStack.giftRecipient != null) return true
-        if (spellOnStack.chosenModes.isEmpty()) return false
-        val modal = cardDef?.script?.spellEffect as? ModalEffect ?: return false
-        return spellOnStack.chosenModes.any { idx ->
-            val mode = modal.modes.getOrNull(idx) ?: return@any false
-            effectTreeContainsGift(mode.effect)
-        }
-    }
-
-    private fun effectTreeContainsGift(effect: Effect): Boolean = when (effect) {
-        is GiftGivenEffect -> true
-        is CompositeEffect -> effect.effects.any { effectTreeContainsGift(it) }
-        is GatedEffect -> effectTreeContainsGift(effect.then) ||
-            (effect.otherwise?.let { effectTreeContainsGift(it) } ?: false)
-        is ModalEffect -> effect.modes.any { effectTreeContainsGift(it.effect) }
-        else -> false
-    }
 }

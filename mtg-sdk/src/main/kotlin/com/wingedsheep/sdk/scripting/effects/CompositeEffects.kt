@@ -3,6 +3,7 @@ package com.wingedsheep.sdk.scripting.effects
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.scripting.GiftKind
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.AdditionalCost
 import com.wingedsheep.sdk.scripting.TriggerSpec
@@ -98,7 +99,9 @@ data class Mode(
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.ALWAYS)
     val description: String = effect.description,
     val additionalManaCost: String? = null,
-    val additionalCosts: List<AdditionalCost>? = null
+    val additionalCosts: List<AdditionalCost>? = null,
+    /** Choosing this branch commits the caster to choosing a gift recipient before payment. */
+    val giftKind: GiftKind? = null
 ) : TextReplaceable<Mode> {
     override fun applyTextReplacement(replacer: TextReplacer): Mode {
         val newEffect = effect.applyTextReplacement(replacer)

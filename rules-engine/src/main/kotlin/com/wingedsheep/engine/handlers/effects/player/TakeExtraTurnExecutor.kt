@@ -37,9 +37,9 @@ class TakeExtraTurnExecutor : EffectExecutor<TakeExtraTurnEffect> {
         effect: TakeExtraTurnEffect,
         context: EffectContext
     ): EffectResult {
-        // Resolve who takes the extra turn — defaults to the controller
+        // The default target is already Controller. Never redirect a missing recipient.
         val turnTakerId = context.resolveTarget(effect.target, state)
-            ?: context.controllerId
+            ?: return EffectResult.success(state)
 
         if (state.getOpponents(turnTakerId).isEmpty()) {
             return EffectResult.error(state, "No opponent found")

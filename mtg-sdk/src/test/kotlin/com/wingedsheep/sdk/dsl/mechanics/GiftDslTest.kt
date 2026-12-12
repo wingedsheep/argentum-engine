@@ -6,7 +6,6 @@ import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.sdk.scripting.GiftKind
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.conditions.CastChoiceMade
-import com.wingedsheep.sdk.scripting.effects.ChooseOpponentForSourceEffect
 import com.wingedsheep.sdk.scripting.effects.Mode
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.CreatePredefinedTokenEffect
@@ -47,9 +46,8 @@ class GiftDslTest : DescribeSpec({
                 val spell = Patterns.Mechanic.giftSpell(kind, ordinary, promised)
                 spell.countsAsModalSpell shouldBe false
                 spell.modes.first() shouldBe ordinary
-                val chain = spell.modes.last().effect.shouldBeInstanceOf<CompositeEffect>()
-                chain.effects.first().shouldBeInstanceOf<ChooseOpponentForSourceEffect>()
-                val resolution = chain.effects.last().shouldBeInstanceOf<CompositeEffect>()
+                spell.modes.last().giftKind shouldBe kind
+                val resolution = spell.modes.last().effect.shouldBeInstanceOf<CompositeEffect>()
                 resolution.effects shouldBe listOf(giftEffect(kind)) + body.effects + GiftGivenEffect
                 spell.modes.last().description shouldBe promised.description
             }
@@ -58,8 +56,7 @@ class GiftDslTest : DescribeSpec({
         it("keeps a guarded sequence intact so its early stop stays local") {
             val guarded = body.copy(stopOnError = true)
             val spell = Patterns.Mechanic.giftSpell(GiftKind.CARD, ordinary, Mode.noTarget(guarded))
-            val chain = spell.modes.last().effect.shouldBeInstanceOf<CompositeEffect>()
-            val resolution = chain.effects.last().shouldBeInstanceOf<CompositeEffect>()
+            val resolution = spell.modes.last().effect.shouldBeInstanceOf<CompositeEffect>()
             resolution.effects shouldBe listOf(giftEffect(GiftKind.CARD), guarded, GiftGivenEffect)
         }
     }

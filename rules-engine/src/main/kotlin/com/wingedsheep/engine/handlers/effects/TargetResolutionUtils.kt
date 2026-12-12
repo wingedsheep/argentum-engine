@@ -465,7 +465,8 @@ object TargetResolutionUtils {
             Player.Candidate -> context.candidatePlayerId
             Player.AnOpponent -> state.getOpponents(context.controllerId).firstOrNull()
             Player.DefendingPlayer -> resolveDefendingPlayer(context, state)
-            Player.ChosenOpponent -> context.chosenOpponent(state)
+            // A promise survives the recipient leaving, but no effect can act on that player.
+            Player.ChosenOpponent -> context.chosenOpponent(state)?.takeIf { it in state.activePlayers }
             Player.ChosenPlayer -> context.chosenPlayer(state)
             Player.EnchantedPlayer -> enchantedPlayer(context, state)
             is Player.OwnerOf -> ownerOf(player.entity, context, state)

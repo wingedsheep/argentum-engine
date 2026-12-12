@@ -173,8 +173,8 @@ export interface CastSpellAction {
   readonly additionalManaForCounters?: number
   /**
    * The opponent promised this spell's gift additional cost (Bloomburrow gift — CR 702.174a), or
-   * absent when the gift wasn't promised. The server emits a `CastWithGift` variant of the normal
-   * cast per opponent; the client just plays the variant the player picked.
+   * absent when no recipient has been chosen. Permanents offer CastWithGift variants. Promised
+   * instant and sorcery modes prompt for a recipient during casting when needed.
    */
   readonly giftRecipient?: EntityId
   /**

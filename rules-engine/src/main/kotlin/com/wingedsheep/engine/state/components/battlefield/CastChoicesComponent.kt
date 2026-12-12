@@ -4,6 +4,7 @@ import com.wingedsheep.engine.state.Component
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ObjectRef
+import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ChoiceSlot
@@ -203,9 +204,10 @@ fun ChoiceValue.EntityChoice.currentIn(state: GameState): EntityId? {
     return entityId.takeIf { state.isCurrentObject(ref) }
 }
 
-/** The opponent chosen as this object entered (a player entity id), or null. */
+/** A spell copy inherits the original promise. Permanents carry the choice in their cast slots. */
 fun ComponentContainer.chosenOpponent(): EntityId? =
-    (get<CastChoicesComponent>()?.chosen?.get(ChoiceSlot.OPPONENT) as? ChoiceValue.EntityChoice)?.entityId
+    get<SpellOnStackComponent>()?.giftRecipient
+        ?: (get<CastChoicesComponent>()?.chosen?.get(ChoiceSlot.OPPONENT) as? ChoiceValue.EntityChoice)?.entityId
 
 /** The player (any player) recorded as this object entered ([ChoiceSlot.PLAYER]), or null. */
 fun ComponentContainer.chosenPlayer(): EntityId? =

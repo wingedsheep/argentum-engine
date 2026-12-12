@@ -22,7 +22,7 @@ import kotlin.reflect.KClass
  *
  * Records the controller's chosen opponent on the source entity's cast-choices bag under
  * [ChoiceSlot.OPPONENT], where [com.wingedsheep.sdk.scripting.references.Player.ChosenOpponent]
- * reads it back (gift recipient). With a single opponent the choice is forced and recorded
+ * reads it back. With a single opponent the choice is forced and recorded
  * without a prompt — 2-player games never see a decision. With several opponents it pauses
  * for a [ChooseOptionDecision] and the [ChooseOpponentForSourceContinuation] resumer writes
  * the pick. With no source entity or no opponents the effect is a no-op.

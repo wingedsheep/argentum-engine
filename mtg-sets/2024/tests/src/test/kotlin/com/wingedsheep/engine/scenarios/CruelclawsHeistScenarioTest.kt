@@ -18,6 +18,7 @@ import com.wingedsheep.sdk.model.EntityId
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import com.wingedsheep.engine.core.Outcome
 
 /**
@@ -73,25 +74,20 @@ class CruelclawsHeistScenarioTest : FunSpec({
         val victimHand = driver.state.getZone(victim, Zone.HAND)
         val recipientHand = driver.state.getZone(recipient, Zone.HAND)
         val targets = listOf(ChosenTarget.Player(victim))
-        driver.submitSuccess(
-            CastSpell(
-                playerId = me,
-                cardId = heist,
-                chosenModes = listOf(1),
-                modeTargetsOrdered = listOf(targets),
-                targets = targets
-            )
-        )
-        for (step in 1..15) {
-            if (driver.state.mayPlayPermissions.any { stolen in it.cardIds }) break
-            when (val choice = driver.pendingDecision) {
-                null -> driver.passPriority(requireNotNull(driver.state.priorityPlayerId))
-                is ChooseOptionDecision -> {
-                    val response = OptionChosenResponse(choice.id, choice.options.indexOf("Player 3"))
-                    driver.submitDecision(me, response).error shouldBe null
-                }
-                else -> driver.autoResolveDecision()
-            }
+        driver.submit(CastSpell(
+            playerId = me,
+            cardId = heist,
+            chosenModes = listOf(1),
+            modeTargetsOrdered = listOf(targets),
+            targets = targets
+        )).outcome.shouldBeInstanceOf<Outcome.Paused>()
+        val choice = driver.pendingDecision.shouldBeInstanceOf<ChooseOptionDecision>()
+        val response = OptionChosenResponse(choice.id, choice.options.indexOf("Player 3"))
+        driver.submitDecision(me, response).error shouldBe null
+        repeat(3) { driver.passPriority(requireNotNull(driver.state.priorityPlayerId)) }
+        for (step in 1..5) {
+            if (driver.pendingDecision == null) break
+            driver.autoResolveDecision()
         }
         driver.events.filterIsInstance<GiftGivenEvent>().single().controllerId shouldBe me
 

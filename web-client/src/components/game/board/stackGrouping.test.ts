@@ -20,6 +20,14 @@ describe('stackGroupKey', () => {
     expect(stackGroupKey(a)).toBe(stackGroupKey(b))
   })
 
+  it('keeps different promised recipients visible on separate stack items', () => {
+    const groups = groupStackCards([
+      card({ id: '1', giftRecipient: 'p2' }),
+      card({ id: '2', giftRecipient: 'p3' }),
+    ])
+    expect(groups).toHaveLength(2)
+  })
+
   it('distinguishes different controllers', () => {
     expect(stackGroupKey(card({ id: '1', controllerId: 'p1' })))
       .not.toBe(stackGroupKey(card({ id: '2', controllerId: 'p2' })))

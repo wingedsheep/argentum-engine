@@ -141,6 +141,9 @@ internal class StackTextRenderer(
         val evaluator = conditionEvaluator.amounts
         return chosenModes.map { modeIndex ->
             val mode = modal.modes.getOrNull(modeIndex) ?: return@map "Unknown mode"
+            // The authored Gift description explains the promise. Rendering the delivery
+            // pipeline would expose its closing event as a second "Give a gift" instruction.
+            if (mode.giftKind != null) return@map mode.description
             try {
                 mode.effect.runtimeDescription { amount -> evaluator.evaluateForDisplay(state, amount, context) }
             } catch (_: Exception) {

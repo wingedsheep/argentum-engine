@@ -5,6 +5,7 @@ import { useStackCards, selectGameState, selectTeamMap, identitySeatColor } from
 import type { EntityId } from '@/types'
 import type { ClientAbilityIdentity, ClientCard } from '@/types/gameState'
 import { getCardImageUrl, faceDownImageUrl } from '@/utils/cardImages.ts'
+import { railReservedWidth } from '../OpponentRail'
 import { ActiveEffectBadges } from '../card/CardOverlays'
 import { AbilityArtTile, isArtlessAbility } from '../card/AbilityArtTile'
 import { AbilityText, ManaCost } from '../../ui/ManaSymbols'
@@ -154,8 +155,12 @@ export function StackDisplay() {
         return sourceId ? gameState?.cards[sourceId] : null
       })()
     : null
-  const stackImageWidth = responsive.isMobile ? 55 : 140
-  const stackImageHeight = responsive.isMobile ? 77 : 196
+  // A landscape phone has tablet width but little room for a stack card and its text.
+  const shortPod = isMulti && responsive.viewportHeight < 560
+  const portraitPod = isMulti && responsive.isMobile && responsive.viewportHeight >= 760
+  const compactStack = responsive.isMobile || shortPod
+  const stackImageWidth = compactStack ? (isMulti ? 70 : 55) : 140
+  const stackImageHeight = Math.round(stackImageWidth * 1.4)
   // A sideways-printed card (split layout, Room, battle) keeps its full card size and is turned
   // to lie landscape: `stackImageHeight` wide and `stackImageWidth` tall. The column widens to fit
   // it rather than the card shrinking to the column, which left a battle too small to read.
@@ -201,7 +206,12 @@ export function StackDisplay() {
     // Badges sharing the top-left corner stack downwards in a fixed order, so adding one never
     // silently parks it on top of another. `topOf` returns the row a badge occupies, given which
     // of the ones above it are showing.
+    const caster = seatMetaFor(card.controllerId)
+    const giftRecipient = isMulti && card.giftRecipient
+      ? players?.find((player) => player.playerId === card.giftRecipient)?.name
+      : undefined
     const topLeftBadges = [
+      caster ? 'caster' : null,
       card.castProvenanceLabel ? 'provenance' : null,
       card.costSacrificeLabel ? 'costSacrifice' : null,
       card.optionalCostLabel ? 'optionalCost' : null,
@@ -250,7 +260,7 @@ export function StackDisplay() {
               typeLine={card.typeLine}
               width={stackImageWidth}
               height={stackImageHeight}
-              fontSize={responsive.isMobile ? 8 : 12}
+              fontSize={compactStack ? 8 : 12}
               style={{ cursor: isValidTarget || opts.onClick ? 'pointer' : 'default' }}
             />
           ) : (
@@ -312,7 +322,7 @@ export function StackDisplay() {
                 background: 'rgba(14, 10, 22, 0.88)',
                 border: `1px solid ${tone.border}`,
                 color: tone.fg,
-                fontSize: responsive.isMobile ? 7 : 9,
+                fontSize: compactStack ? 7 : 9,
                 fontWeight: 800,
                 letterSpacing: '0.02em',
                 whiteSpace: 'nowrap',
@@ -346,35 +356,31 @@ export function StackDisplay() {
           </div>
         )}
         {/* Caster tag (multiplayer) — names whose spell/ability this is, in their seat color */}
-        {(() => {
-          const meta = seatMetaFor(card.controllerId)
-          if (!meta) return null
-          return (
-            <div
-              title={`Cast by ${meta.name}`}
-              style={{
-                position: 'absolute',
-                top: 3,
-                left: 3,
-                maxWidth: stackImageWidth - 10,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 3,
-                padding: '1px 6px 1px 4px',
-                borderRadius: 4,
-                background: 'rgba(8, 10, 16, 0.82)',
-                border: `1px solid ${meta.seat.base}`,
-                zIndex: 3,
-                pointerEvents: 'none',
-              }}
-            >
-              <span aria-hidden style={{ width: 7, height: 7, borderRadius: '50%', background: meta.seat.base, boxShadow: `0 0 4px ${meta.seat.base}`, flexShrink: 0 }} />
-              <span style={{ fontSize: 9, fontWeight: 800, letterSpacing: '0.02em', color: meta.seat.bright, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {meta.name}
-              </span>
-            </div>
-          )
-        })()}
+        {caster && (
+          <div
+            title={`Cast by ${caster.name}`}
+            style={{
+              position: 'absolute',
+              top: 3,
+              left: 3,
+              maxWidth: stackImageWidth - 10,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 3,
+              padding: '1px 6px 1px 4px',
+              borderRadius: 4,
+              background: 'rgba(8, 10, 16, 0.82)',
+              border: `1px solid ${caster.seat.base}`,
+              zIndex: 3,
+              pointerEvents: 'none',
+            }}
+          >
+            <span aria-hidden style={{ width: 7, height: 7, borderRadius: '50%', background: caster.seat.base, boxShadow: `0 0 4px ${caster.seat.base}`, flexShrink: 0 }} />
+            <span style={{ fontSize: 9, fontWeight: 800, letterSpacing: '0.02em', color: caster.seat.bright, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {caster.name}
+            </span>
+          </div>
+        )}
         {/* Show chosen X value for X spells */}
         {card.chosenX != null && (
           <div style={styles.stackXBadge}>
@@ -436,11 +442,19 @@ export function StackDisplay() {
         {/* Show gift badge when the caster promised a gift (Bloomburrow) */}
         {card.giftPromised && (
           <div
-            style={{ ...styles.stackGiftBadge, top: topOf('gift') }}
-            title="Gift promised"
+            style={{
+              ...styles.stackGiftBadge,
+              top: topOf('gift'),
+              maxWidth: 'calc(100% - 8px)',
+              boxSizing: 'border-box',
+              paddingInline: compactStack ? 2 : 6,
+            }}
+            title={giftRecipient ? `Gift promised to ${giftRecipient}` : 'Gift promised'}
           >
-            <i className="ms ms-ability-gift" style={{ fontSize: 12 }} />
-            <span>Gift</span>
+            <i className="ms ms-ability-gift" style={{ fontSize: compactStack ? 9 : 12 }} />
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {giftRecipient ? (compactStack ? giftRecipient : `Gift to ${giftRecipient}`) : 'Gift'}
+            </span>
           </div>
         )}
         {/* Show blight-paid badge when the optional Blight additional cost was paid (Lorwyn Eclipsed) */}
@@ -538,11 +552,12 @@ export function StackDisplay() {
     <>
     <div data-learn="stack" style={{
       position: 'fixed',
-      // A tablet's HUD reaches further left than a desktop's; at 120px the stack sat on the
-      // left life orb's name.
-      left: responsive.isMobile ? 12 : responsive.viewportWidth < 1200 ? 16 : 120,
-      top: '50%',
-      transform: 'translateY(-50%)',
+      // Keep caster and recipient clear of the seat rail on short multiplayer boards.
+      left: portraitPod ? '50%' : isMulti && responsive.viewportHeight < 760
+        ? railReservedWidth(responsive)
+        : compactStack ? 12 : responsive.viewportWidth < 1200 ? 16 : 120,
+      top: portraitPod ? 8 : '50%',
+      transform: portraitPod ? 'translateX(-50%)' : 'translateY(-50%)',
       display: 'flex',
       flexDirection: 'column',
       alignItems: 'center',
@@ -554,8 +569,8 @@ export function StackDisplay() {
       display: 'flex',
       flexDirection: 'column',
       alignItems: 'center',
-      padding: responsive.isMobile ? '4px 6px' : '8px 12px',
-      backgroundColor: 'rgba(100, 50, 150, 0.3)',
+      padding: compactStack ? '4px 6px' : '8px 12px',
+      backgroundColor: shortPod ? '#28183b' : 'rgba(100, 50, 150, 0.3)',
       borderRadius: 8,
       border: '1px solid rgba(150, 100, 200, 0.4)',
       maxHeight: '60vh',
@@ -601,11 +616,11 @@ export function StackDisplay() {
             {topCard && (
               <div style={{
                 color: '#e0d4f0',
-                fontSize: responsive.isMobile ? 10 : 11,
+                fontSize: compactStack ? 10 : 11,
                 fontWeight: 600,
                 marginTop: 4,
                 textAlign: 'center',
-                maxWidth: responsive.isMobile ? 80 : 100,
+                maxWidth: compactStack ? 80 : 100,
                 lineHeight: 1.2,
               }}>
                 {topCard.name}
@@ -627,19 +642,19 @@ export function StackDisplay() {
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 5,
-                    padding: responsive.isMobile ? '2px 7px' : '3px 10px',
+                    padding: compactStack ? '2px 7px' : '3px 10px',
                     borderRadius: 999,
                     background: active ? 'rgba(110, 80, 190, 0.35)' : 'rgba(30, 18, 50, 0.85)',
                     border: `1px solid ${active ? 'rgba(170, 140, 250, 0.7)' : 'rgba(150, 100, 200, 0.45)'}`,
                     color: active ? '#d9cbff' : '#c8b8e0',
-                    fontSize: responsive.isMobile ? 9 : 11,
+                    fontSize: compactStack ? 9 : 11,
                     fontWeight: 700,
                     cursor: 'pointer',
                     whiteSpace: 'nowrap',
                     boxShadow: '0 2px 6px rgba(0, 0, 0, 0.35)',
                   }}
                 >
-                  <span aria-hidden style={{ fontSize: responsive.isMobile ? 10 : 12, lineHeight: 1 }}>»</span>
+                  <span aria-hidden style={{ fontSize: compactStack ? 10 : 12, lineHeight: 1 }}>»</span>
                   <span>{active ? 'Yielding' : 'Yield…'}</span>
                 </button>
               )
@@ -712,7 +727,7 @@ export function StackDisplay() {
           {/* Prompt text describing what the trigger does */}
           <div style={{
             color: '#ccc',
-            fontSize: responsive.isMobile ? 9 : 10,
+            fontSize: compactStack ? 9 : 10,
             textAlign: 'center',
             maxWidth: 100,
             lineHeight: 1.3,
@@ -737,11 +752,11 @@ export function StackDisplay() {
       if (perModeGroups.length > 0) {
         return (
           <div style={{
-            padding: responsive.isMobile ? '4px 6px' : '6px 10px',
+            padding: compactStack ? '4px 6px' : '6px 10px',
             backgroundColor: 'rgba(30, 18, 50, 0.85)',
             borderRadius: 6,
             border: '1px solid rgba(150, 100, 200, 0.3)',
-            maxWidth: responsive.isMobile ? 140 : 200,
+            maxWidth: shortPod ? 94 : compactStack ? 140 : 200,
             boxShadow: '0 2px 8px rgba(0, 0, 0, 0.4)',
             display: 'flex',
             flexDirection: 'column',
@@ -751,7 +766,7 @@ export function StackDisplay() {
               <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <div style={{
                   color: '#e0d4f0',
-                  fontSize: responsive.isMobile ? 9 : 10,
+                  fontSize: compactStack ? 9 : 10,
                   lineHeight: 1.35,
                   fontWeight: 600,
                   display: 'flex',
@@ -759,13 +774,13 @@ export function StackDisplay() {
                 }}>
                   <span style={{ color: '#b8a8cc' }}>•</span>
                   <span style={{ flex: 1 }}>
-                    <AbilityText text={group.modeDescription} size={responsive.isMobile ? 9 : 10} />
+                    <AbilityText text={group.modeDescription} size={compactStack ? 9 : 10} />
                   </span>
                 </div>
                 {group.targetNames.length > 0 && (
                   <div style={{
                     color: '#ffcc66',
-                    fontSize: responsive.isMobile ? 8 : 9,
+                    fontSize: compactStack ? 8 : 9,
                     lineHeight: 1.3,
                     paddingLeft: 10,
                     fontStyle: 'italic',
@@ -792,11 +807,11 @@ export function StackDisplay() {
       if (!displayText && zoneTargets.length === 0) return null
       return (
         <div style={{
-          padding: responsive.isMobile ? '4px 6px' : '6px 10px',
+          padding: compactStack ? '4px 6px' : '6px 10px',
           backgroundColor: 'rgba(30, 18, 50, 0.85)',
           borderRadius: 6,
           border: '1px solid rgba(150, 100, 200, 0.3)',
-          maxWidth: responsive.isMobile ? 120 : 160,
+          maxWidth: compactStack ? 120 : 160,
           boxShadow: '0 2px 8px rgba(0, 0, 0, 0.4)',
         }}>
           {/* Never clamped: a cut-off rules sentence ("triggers only once..") reads as a different
@@ -806,7 +821,7 @@ export function StackDisplay() {
             title={displayText ?? undefined}
             style={{
               color: '#b8a8cc',
-              fontSize: responsive.isMobile ? 8 : 9,
+              fontSize: compactStack ? 8 : 9,
               lineHeight: 1.35,
               textAlign: 'center',
               whiteSpace: 'pre-line',
@@ -816,13 +831,13 @@ export function StackDisplay() {
               scrollbarWidth: 'thin',
             }}
           >
-            {displayText && <AbilityText text={displayText} size={responsive.isMobile ? 9 : 10} />}
+            {displayText && <AbilityText text={displayText} size={compactStack ? 9 : 10} />}
           </div>
           {zoneTargets.length > 0 && (
             <div style={{
               marginTop: displayText ? 4 : 0,
               color: '#ffcc66',
-              fontSize: responsive.isMobile ? 8 : 9,
+              fontSize: compactStack ? 8 : 9,
               lineHeight: 1.3,
               textAlign: 'center',
               fontStyle: 'italic',

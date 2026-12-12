@@ -4483,8 +4483,7 @@ object Effects {
      * The controller chooses an opponent, stored durably on the source entity under
      * [com.wingedsheep.sdk.scripting.ChoiceSlot.OPPONENT] and read back through
      * [com.wingedsheep.sdk.scripting.references.Player.ChosenOpponent]. Forced (no prompt)
-     * with a single opponent, so 2-player games see no extra decision. Powers the gift
-     * mechanic's "promise AN OPPONENT a gift" recipient choice.
+     * with a single opponent, so 2-player games see no extra decision.
      */
     fun ChooseOpponent(prompt: String = "Choose an opponent"): Effect =
         com.wingedsheep.sdk.scripting.effects.ChooseOpponentForSourceEffect(prompt)

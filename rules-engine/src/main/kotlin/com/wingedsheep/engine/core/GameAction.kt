@@ -128,15 +128,9 @@ data class CastSpell(
     /** Battlefield cost-modifier instances elected during spell announcement. */
     val optionalCostPayments: List<CostModifierPayment> = emptyList(),
     /**
-     * The opponent promised this spell's **gift** (CR 702.174a, Bloomburrow — "as an additional
-     * cost to cast this spell, you may choose an opponent"), or `null` when the gift wasn't
-     * promised. Only meaningful for a card carrying [com.wingedsheep.sdk.scripting.KeywordAbility.Gift].
-     *
-     * The promise is elected here, while casting — never later: the enumerator emits a
-     * `CastWithGift` variant per opponent, and on resolution the handler stamps
-     * [com.wingedsheep.sdk.scripting.ChoiceSlot.GIFT_PROMISED] plus the recipient in
-     * `ChoiceSlot.OPPONENT` onto the permanent, where the gift trigger and the
-     * "if the gift was(n't) promised" riders read it via `Conditions.GiftWasPromised`.
+     * The opponent promised this spell's gift. Permanent spells offer a CastWithGift variant
+     * per opponent. A promised instant or sorcery mode with no supplied recipient asks the
+     * caster to choose one before payment. The recipient is independent of targets.
      */
     val giftRecipient: EntityId? = null,
     /**

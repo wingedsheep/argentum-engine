@@ -461,6 +461,7 @@ export interface ClientCard {
 
   /** Whether this spell promised a gift (Bloomburrow gift mechanic — only present on stack) */
   readonly giftPromised?: boolean
+  readonly giftRecipient?: EntityId
 
   /** Whether this spell's optional Blight additional cost was paid (Lorwyn Eclipsed — only present on stack) */
   readonly wasBlightPaid?: boolean
