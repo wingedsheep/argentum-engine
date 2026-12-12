@@ -1531,11 +1531,19 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
      * A subfilter that names no zone means permanents on the battlefield (CR 109.2): "a spell
      * that targets a creature" ignores a creature card targeted in a graveyard and a creature
      * spell targeted on the stack. Add `currentlyIn(zone)` to the subfilter to look elsewhere.
+     *
+     * [only] is "that targets **only** a single creature" / "only this creature" (Muck Drubb,
+     * Torchling): one object was chosen for every instance of the word "target" — players count as
+     * objects here, and a target that has since become illegal still counts — and that object
+     * matches [subfilter] now (CR 115.9c). Unlike
+     * [StatePredicate.HasSingleTarget], a spell aimed at the same creature three times qualifies.
+     * Same axis as [com.wingedsheep.sdk.scripting.events.SpellCastPredicate.TargetsMatching.only].
      */
     @SerialName("TargetsMatching")
     @Serializable
-    data class TargetsMatching(val subfilter: GameObjectFilter) : CardPredicate {
-        override val description: String = "that targets ${subfilter.description}"
+    data class TargetsMatching(val subfilter: GameObjectFilter, val only: Boolean = false) : CardPredicate {
+        override val description: String =
+            if (only) "that targets only ${subfilter.description}" else "that targets ${subfilter.description}"
         override fun applyTextReplacement(replacer: TextReplacer): CardPredicate {
             val newSubfilter = subfilter.applyTextReplacement(replacer)
             return if (newSubfilter !== subfilter) copy(subfilter = newSubfilter) else this

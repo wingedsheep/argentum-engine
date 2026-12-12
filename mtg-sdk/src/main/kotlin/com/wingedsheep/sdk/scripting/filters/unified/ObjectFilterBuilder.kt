@@ -123,6 +123,15 @@ interface ObjectFilterBuilder<out Self> {
         withCardPredicate(CardPredicate.TargetsMatching(subfilter))
 
     /**
+     * Restrict to spells/abilities on the stack whose every target is one and the same object, and
+     * that object matches [subfilter]: `targetsOnly(GameObjectFilter.Creature)` is "target spell
+     * that targets only a single creature" (Muck Drubb), `targetsOnly(GameObjectFilter.Permanent.sourceItself())`
+     * "… that targets only this creature" (Torchling). See [CardPredicate.TargetsMatching.only].
+     */
+    fun targetsOnly(subfilter: GameObjectFilter) =
+        withCardPredicate(CardPredicate.TargetsMatching(subfilter, only = true))
+
+    /**
      * Restrict to spells/abilities on the stack that target at least one player [player] names —
      * `targetsPlayer(Player.You)` is "an instant or sorcery spell that targets you" (Shell of the
      * Last Kappa). The player half of [targetsMatching]. See [CardPredicate.TargetsPlayer].

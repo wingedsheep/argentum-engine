@@ -166,7 +166,7 @@ class FilteredAnyTargetScenarioTest : ScenarioTestBase() {
                 sourceId = null, controllerId = game.player2Id,
                 targets = listOf(com.wingedsheep.engine.state.components.stack.ChosenTarget.Spell(spell))
             )
-            val changed = com.wingedsheep.engine.handlers.effects.stack.ChangeTargetExecutor(predicateEvaluator = services.predicateEvaluator, targetFinder = services.targetFinder).execute(
+            val changed = com.wingedsheep.engine.handlers.effects.stack.ChangeTargetExecutor(targetFinder = services.targetFinder).execute(
                 game.state, com.wingedsheep.sdk.scripting.effects.ChangeTargetEffect(), context
             )
             (changed.state.pendingDecision as com.wingedsheep.engine.core.SelectCardsDecision).options shouldBe listOf(game.player2Id)

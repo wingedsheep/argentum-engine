@@ -6,19 +6,22 @@ import com.wingedsheep.engine.handlers.DecisionHandler
 import com.wingedsheep.engine.handlers.DependentTargetSelection
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
-import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
-import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.handlers.TargetFinder
+import com.wingedsheep.engine.handlers.TargetingSourceType
+import com.wingedsheep.engine.handlers.continuations.entityIdToChosenTarget
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
+import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.state.components.stack.TargetsComponent
-import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.ChangeTargetEffect
+import com.wingedsheep.sdk.scripting.effects.ChangedTargets
 import com.wingedsheep.sdk.scripting.targets.*
 import kotlin.reflect.KClass
 
@@ -28,14 +31,14 @@ import kotlin.reflect.KClass
  *
  * Logic:
  * 1. Get the target spell/ability from context
- * 2. A fixed new target ("…to this creature") replaces one legal slot — see redirectToFixedTarget;
- *    otherwise the spell must have exactly one target, or the effect does nothing
+ * 2. A fixed new target ("…to this creature") replaces one legal slot — see redirectOneToFixedTarget —
+ *    or, with [ChangedTargets.ALL], every slot; otherwise the spell must have exactly one target
+ *    ([ChangedTargets.ONE]), or the effect does nothing
  * 3. Find all legal new targets based on the spell/ability's target requirement
  * 4. Present a selection decision to the controller
  * 5. Push ChangeSpellTargetContinuation (reused)
  */
 class ChangeTargetExecutor(
-    private val predicateEvaluator: PredicateEvaluator,
     private val targetFinder: TargetFinder
 ) : EffectExecutor<ChangeTargetEffect> {
 
@@ -67,40 +70,37 @@ class ChangeTargetExecutor(
         val spellTargets = targetsComponent?.targets ?: emptyList()
         val targetRequirements = targetsComponent?.targetRequirements ?: emptyList()
 
-        // The object's own controller judges the new target ("target creature you control"). An
-        // activated/triggered ability carries no ControllerComponent, so read the stack component.
-        val spellController = TargetResolutionUtils.stackObjectController(state, targetSpell.spellEntityId)
-            ?: stackEntity.get<ControllerComponent>()?.playerId
-            ?: context.controllerId
+        val judge = Judge(state, spellEntityId, targetRequirements, spellTargets, context.controllerId)
 
-        // "…to this creature" (Hydroelectric Specimen, Spellskite): no choice of new target, and any
-        // one of several targets may be the one changed — see [redirectToFixedTarget].
+        // "…to this creature" (Hydroelectric Specimen, Spellskite, Muck Drubb): no choice of new target.
         effect.newTarget?.let { fixed ->
-            return redirectToFixedTarget(
-                state, context, effect, fixed, spellTargets, targetRequirements, spellController,
-                targetSpell.spellEntityId
-            )
+            val newTargetId = context.resolveTarget(fixed, state) ?: return EffectResult.success(state)
+            if (effect.newTargetMustBePlayer && newTargetId !in state.turnOrder) return EffectResult.success(state)
+            if (effect.changes == ChangedTargets.ALL) {
+                if (newTargetId !in judge.legalForEveryTarget()) return EffectResult.success(state)
+                return EffectResult.success(
+                    replaceTargetSlots(state, spellEntityId, spellTargets.indices.toList(), newTargetId)
+                )
+            }
+            return redirectOneToFixedTarget(state, context, effect, newTargetId, spellTargets, judge, spellEntityId)
         }
 
-        // A chosen new target needs exactly one current target — if not, the effect does nothing
-        if (spellTargets.size != 1) {
+        // A chosen new target needs exactly one current target — if not, the effect does nothing —
+        // unless every target changes together.
+        if (spellTargets.isEmpty() || (effect.changes == ChangedTargets.ONE && spellTargets.size != 1)) {
             return EffectResult.success(state)
         }
-
-        val currentTarget = spellTargets.first()
 
         // "…if that target is you" (Reflecting Mirror). Checked at resolution, so a spell whose
         // target changed hands in response is no longer redirectable.
         if (effect.onlyIfCurrentTargetIsController &&
-            getTargetEntityId(currentTarget) != context.controllerId
+            spellTargets.any { getTargetEntityId(it) != context.controllerId }
         ) {
             return EffectResult.success(state)
         }
 
-        // 3. Find all legal new targets based on target requirements
-        var legalNewTargets = findLegalNewTargets(
-            state, currentTarget, targetRequirements, spellController, targetSpell.spellEntityId
-        )
+        // 3. Find all legal new targets
+        var legalNewTargets = judge.legalForEveryTarget()
 
         // "The new target must be a player" (Reflecting Mirror) — narrowed *after* the spell's own
         // requirement, so the redirect can never make an otherwise-illegal choice legal.
@@ -141,59 +141,43 @@ class ChangeTargetExecutor(
     }
 
     /**
-     * Change one of the spell's targets to the fixed object [fixed] names. CR 115.7a — a target
+     * Change one of the spell's targets to the fixed object [newTargetId]. CR 115.7a — a target
      * changes only to another legal target, judged by that target's own requirement from the
-     * spell's controller's side; otherwise it stays as it was. A slot qualifies when [fixed] isn't
-     * already its target, is legal for its requirement, and isn't already chosen for another slot
-     * of the same instance of the word "target" (CR 115.3) — the change can't make the spell's
+     * spell's controller's side; otherwise it stays as it was. A slot qualifies when [newTargetId]
+     * isn't already its target, is legal for its requirement, and isn't already chosen for another
+     * slot of the same instance of the word "target" (CR 115.3) — the change can't make the spell's
      * other targets illegal. With several qualifying targets, the controller chooses which one
      * changes (Spellskite's ruling); "with a single target" wordings restrict at targeting instead.
      */
-    private fun redirectToFixedTarget(
+    private fun redirectOneToFixedTarget(
         state: GameState,
         context: EffectContext,
         effect: ChangeTargetEffect,
-        fixed: EffectTarget,
+        newTargetId: EntityId,
         targets: List<ChosenTarget>,
-        targetRequirements: List<TargetRequirement>,
-        spellController: EntityId,
+        judge: Judge,
         spellEntityId: EntityId
     ): EffectResult {
-        val newTargetId = context.resolveTarget(fixed, state) ?: return EffectResult.success(state)
-        if (effect.newTargetMustBePlayer && newTargetId !in state.turnOrder) return EffectResult.success(state)
-        if (targets.isEmpty() || targetRequirements.isEmpty()) return EffectResult.success(state)
-
-        val aligned = SpellCopyTargets.alignedRequirements(targetRequirements, targets.size)
-        val groupOfSlot = aligned.flatMapIndexed { group, requirement -> List(requirement.count) { group } }
         val legalByGroup = HashMap<Int, Boolean>()
-        // A requirement that reads an earlier target ("target land that player controls") is judged
-        // against the spell's other targets as they stand.
-        val boundTargets = if (DependentTargetSelection.isRequired(targetRequirements)) {
-            PredicateContext(controllerId = spellController, sourceId = spellEntityId, targets = targets,
-                namedTargets = EffectContext.buildNamedTargets(aligned, targets))
-        } else null
         val candidateSlots = targets.indices.filter { slot ->
-            val group = groupOfSlot.getOrNull(slot) ?: return@filter false
+            val group = judge.groupOfSlot.getOrNull(slot) ?: return@filter false
             val currentId = getTargetEntityId(targets[slot])
             currentId != newTargetId &&
                 (!effect.onlyIfCurrentTargetIsController || currentId == context.controllerId) &&
                 targets.indices.none { other ->
-                    other != slot && groupOfSlot.getOrNull(other) == group &&
+                    other != slot && judge.groupOfSlot.getOrNull(other) == group &&
                         getTargetEntityId(targets[other]) == newTargetId
                 } &&
-                legalByGroup.getOrPut(group) {
-                    newTargetId in targetFinder.findLegalTargets(
-                        state, targetRequirements[group], spellController, spellEntityId,
-                        pipelineContext = boundTargets
-                    )
-                }
+                // A requirement that reads an earlier target ("target land that player controls") is
+                // judged against the spell's other targets as they stand.
+                legalByGroup.getOrPut(group) { newTargetId in judge.legalTargets(group, targets) }
         }
         if (candidateSlots.isEmpty()) return EffectResult.success(state)
 
         val candidateIds = candidateSlots.mapNotNull { getTargetEntityId(targets[it]) }.distinct()
         if (candidateIds.size <= 1) {
             return EffectResult.success(
-                replaceTargetSlot(state, spellEntityId, candidateSlots.first(), newTargetId)
+                replaceTargetSlots(state, spellEntityId, candidateSlots.take(1), newTargetId)
             )
         }
 
@@ -220,99 +204,74 @@ class ChangeTargetExecutor(
     }
 
     /**
-     * Find all legal new targets for the spell/ability, excluding the current target.
-     * Uses the spell's target requirements to determine what types of entities are valid.
+     * Judges new targets for [stackObjectId] as the spell or ability itself would (CR 115.7a): by
+     * its own requirements, from its controller's side, with its source, kind, X and trigger.
      */
-    private fun findLegalNewTargets(
-        state: GameState,
-        currentTarget: ChosenTarget,
-        targetRequirements: List<TargetRequirement>,
-        controllerId: EntityId,
-        sourceId: EntityId
-    ): List<EntityId> {
-        val projected = state.projectedState
-        val currentTargetId = getTargetEntityId(currentTarget)
+    private inner class Judge(
+        private val state: GameState,
+        private val stackObjectId: EntityId,
+        private val requirements: List<TargetRequirement>,
+        private val targets: List<ChosenTarget>,
+        fallbackController: EntityId,
+    ) {
+        private val container = state.getEntity(stackObjectId)
+        private val spell = container?.get<SpellOnStackComponent>()
+        private val activated = container?.get<ActivatedAbilityOnStackComponent>()
+        private val triggered = container?.get<TriggeredAbilityOnStackComponent>()
 
-        // If we have target requirements, use the first one to determine legal targets
-        val requirement = targetRequirements.firstOrNull()
-
-        return when {
-            // AnyTarget: creatures/planeswalkers on battlefield + players
-            requirement is AnyTarget -> {
-                targetFinder.findLegalTargets(state, requirement, controllerId, sourceId).filter { it != currentTargetId }
-            }
-
-            // TargetCreatureOrPlayer: creatures on battlefield + players
-            requirement is TargetCreatureOrPlayer -> {
-                val creatures = state.getBattlefield().filter { entityId ->
-                    projected.hasType(entityId, "CREATURE")
-                }
-                val players = state.turnOrder.filter { state.hasEntity(it) }
-                (creatures + players).filter { it != currentTargetId }
-            }
-
-            // TargetPermanentOrPlayer: permanents matching the filter + players
-            requirement is TargetPermanentOrPlayer -> {
-                val predContext = PredicateContext(controllerId = controllerId)
-                val permanents = state.getBattlefield().filter { entityId ->
-                    predicateEvaluator.matches(
-                        state, projected, entityId, requirement.permanentFilter.baseFilter, predContext
-                    )
-                }
-                val players = state.turnOrder.filter {
-                    state.hasEntity(it) && (!requirement.opponentsOnly || state.isOpponentOf(it, controllerId))
-                }
-                (permanents + players).filter { it != currentTargetId }
-            }
-
-            // TargetOpponentOrPlaneswalker: opponents + planeswalkers on battlefield
-            requirement is TargetOpponentOrPlaneswalker -> {
-                val opponents = state.turnOrder.filter { it != controllerId && state.hasEntity(it) }
-                val planeswalkers = state.getBattlefield().filter { entityId ->
-                    projected.hasType(entityId, "PLANESWALKER")
-                }
-                (opponents + planeswalkers).filter { it != currentTargetId }
-            }
-
-            // TargetCreatureOrPlaneswalker: creatures and planeswalkers on battlefield
-            requirement is TargetCreatureOrPlaneswalker -> {
-                state.getBattlefield().filter { entityId ->
-                    entityId != currentTargetId &&
-                        (projected.hasType(entityId, "CREATURE") || projected.hasType(entityId, "PLANESWALKER"))
-                }
-            }
-
-            // TargetObject with battlefield zone: use filter to match permanents
-            requirement is TargetObject && requirement.filter.zone == Zone.BATTLEFIELD -> {
-                val predContext = PredicateContext(controllerId = controllerId)
-                state.getBattlefield().filter { entityId ->
-                    entityId != currentTargetId &&
-                        predicateEvaluator.matches(state, state.projectedState, entityId, requirement.filter.baseFilter, predContext)
-                }
-            }
-
-            // Fallback: infer from current target type
-            else -> findTargetsByCurrentType(state, currentTarget, projected)
+        private val controllerId = TargetResolutionUtils.stackObjectController(state, stackObjectId)
+            ?: container?.get<ControllerComponent>()?.playerId
+            ?: fallbackController
+        private val sourceId = activated?.sourceId ?: triggered?.sourceId ?: stackObjectId
+        private val sourceType = when {
+            spell != null -> TargetingSourceType.SPELL
+            activated != null -> TargetingSourceType.ACTIVATED_ABILITY
+            triggered != null -> TargetingSourceType.TRIGGERED_ABILITY
+            else -> TargetingSourceType.ANY
         }
-    }
+        private val aligned =
+            if (requirements.isEmpty()) emptyList() else SpellCopyTargets.alignedRequirements(requirements, targets.size)
 
-    /**
-     * Fallback: find targets of the same type as the current target.
-     */
-    private fun findTargetsByCurrentType(
-        state: GameState,
-        currentTarget: ChosenTarget,
-        projected: ProjectedState
-    ): List<EntityId> {
-        val currentTargetId = getTargetEntityId(currentTarget)
-        return when (currentTarget) {
-            is ChosenTarget.Permanent -> {
-                state.getBattlefield().filter { it != currentTargetId }
+        /** Which requirement — which instance of the word "target" — each target slot belongs to. */
+        val groupOfSlot: List<Int> = aligned.flatMapIndexed { group, requirement -> List(requirement.count) { group } }
+
+        private val readsEarlierTargets = DependentTargetSelection.isRequired(requirements)
+
+        /** Legal targets for requirement [group] while the object's targets are [bound]. */
+        fun legalTargets(group: Int, bound: List<ChosenTarget>): List<EntityId> = targetFinder.findLegalTargets(
+            state, requirements[group], controllerId, sourceId,
+            targetingSourceType = sourceType,
+            pipelineContext = PredicateContext(
+                controllerId = controllerId,
+                sourceId = sourceId,
+                granterId = triggered?.granterId,
+                triggeringEntityId = triggered?.triggerContext?.triggeringEntityId,
+                triggeringPlayerId = triggered?.triggerContext?.triggeringPlayerId,
+                xValue = spell?.xValue ?: activated?.xValue ?: triggered?.xValue,
+                targets = if (readsEarlierTargets) bound else emptyList(),
+                namedTargets = if (readsEarlierTargets) EffectContext.buildNamedTargets(aligned, bound) else emptyMap(),
+            )
+        ).filter { it != stackObjectId } // CR 115.5: a spell or ability can't target itself.
+
+        /**
+         * The objects all of the targets could change to at once: not a current target, and legal
+         * for every slot with every slot changed (CR 115.7e — only the final set is judged). One
+         * instance of "target" naming several objects can't name this one twice (CR 115.3).
+         */
+        fun legalForEveryTarget(): List<EntityId> {
+            val groups = groupOfSlot.distinct()
+            if (groups.isEmpty() || groups.size != groupOfSlot.size) return emptyList()
+            val current = targets.map(::getTargetEntityId).toSet()
+            val candidates = legalTargets(groups.first(), emptyList()).filter { it !in current }
+            if (groups.size == 1 || candidates.isEmpty()) return candidates
+            if (!readsEarlierTargets) {
+                val legal = groups.drop(1).map { legalTargets(it, emptyList()).toSet() }
+                return candidates.filter { id -> legal.all { id in it } }
             }
-            is ChosenTarget.Player -> {
-                state.turnOrder.filter { it != currentTargetId && state.hasEntity(it) }
+            return candidates.filter { id ->
+                val bound = targets.map { entityIdToChosenTarget(state, id) }
+                groups.drop(1).all { id in legalTargets(it, bound) }
             }
-            else -> emptyList()
         }
     }
 
@@ -326,15 +285,13 @@ class ChangeTargetExecutor(
     }
 
     companion object {
-        /** Rewrite one target slot of [spellEntityId] to [newTargetId], keeping the slot's target shape. */
-        fun replaceTargetSlot(state: GameState, spellEntityId: EntityId, slot: Int, newTargetId: EntityId): GameState {
-            val component = state.getEntity(spellEntityId)?.get<TargetsComponent>() ?: return state
-            val targets = component.targets.toMutableList()
-            if (slot !in targets.indices) return state
-            targets[slot] = ContestedRetargetLogic.rebuildTarget(state, newTargetId, targets[slot])
-            return state.updateEntity(spellEntityId) { container ->
-                container.with(component.retargeted(state, targets))
-            }
+        /** Change target [slots] of [spellEntityId] to [newTargetId]. */
+        fun replaceTargetSlots(state: GameState, spellEntityId: EntityId, slots: List<Int>, newTargetId: EntityId): GameState {
+            val targets = state.getEntity(spellEntityId)?.get<TargetsComponent>()?.targets ?: return state
+            val newTarget = entityIdToChosenTarget(state, newTargetId)
+            return StackRetargeting.replaceTargets(
+                state, spellEntityId, targets.mapIndexed { slot, target -> if (slot in slots) newTarget else target }
+            )
         }
     }
 }

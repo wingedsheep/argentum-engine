@@ -979,8 +979,17 @@ object LimitedCardRater {
                 // A cut the intent reader aims at an opposing creature (Dovin Baan's +1, Ominous
                 // Sphinx's -2/-0) blunts it in the fight: worth what the same pump would be, not less.
                 else if (sum < 0 && IntentTag.COMBAT_ENHANCEMENT in tags) -sum * 0.15
+                // "+1/-1" and "-1/+1" (Torchling, Morphling) add no stats but move them to where the
+                // fight needs them, so a trade is worth the side it raises rather than its zero sum.
+                else if (sum == 0 && p != null && t != null) maxOf(p, t) * PUMP_PER_STAT
                 else sum * 0.15
             }
+
+            // "Untap this creature" (Torchling, Morphling): it attacks and still blocks, half of
+            // what granting a keyword is worth because each use costs mana.
+            is TapUntapEffect ->
+                if (!effect.tap && effect.target == EffectTarget.Self) SELF_UNTAP_SCORE
+                else tagValue(CardIntentAnalyzer.leafTags(effect))
 
             // Life gain — low value in limited
             // Life handed to the answered creature's controller (Condemn, Swords to Plowshares) is
@@ -1040,6 +1049,7 @@ object LimitedCardRater {
     private const val COMPOSITE_CAP = 2.5
     private const val MODAL_FLEXIBILITY = 0.2
     private const val PUMP_PER_STAT = 0.15
+    private const val SELF_UNTAP_SCORE = 0.1
     private const val ANTHEM_PER_STAT = 0.4
     private const val ANTHEM_CAP = 1.6
 

@@ -166,12 +166,7 @@ object ContestedRetargetLogic {
         }
 
         // All slots resolved — write the (possibly unchanged) targets back onto the object.
-        val current = state.getEntity(stackObjectId)?.get<TargetsComponent>()
-            ?: TargetsComponent(emptyList())
-        val updatedState = state.updateEntity(stackObjectId) { container ->
-            container.with(current.retargeted(state, acc))
-        }
-        return EffectResult.success(updatedState)
+        return EffectResult.success(StackRetargeting.replaceTargets(state, stackObjectId, acc))
     }
 
     /**

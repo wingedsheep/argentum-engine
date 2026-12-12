@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers
 
+import com.wingedsheep.engine.event.entityId
 import com.wingedsheep.engine.mechanics.ManaValues
 import com.wingedsheep.engine.mechanics.layers.containsKeyword
 import com.wingedsheep.engine.state.components.battlefield.chosenCreatureType
@@ -917,12 +918,19 @@ class PredicateEvaluator(
         // activated/triggered abilities (none of which have CardComponent for the
         // permanent-target case, but TargetsComponent is independent of card data).
         if (predicate is CardPredicate.TargetsMatching) {
-            val targets = container.get<TargetsComponent>()?.targets ?: return false
+            val chosenTargets = container.get<TargetsComponent>() ?: return false
+            val targets = chosenTargets.targets
             if (targets.isEmpty()) return false
             val subContext = context ?: return false
+            // "Targets only …" counts the different objects and players chosen, legal now or not
+            // (CR 115.9c), before reading the one left.
+            if (predicate.only && targets.distinctBy { it.entityId() }.size != 1) return false
             return targets.any { chosen ->
                 val targetEntityId = when (chosen) {
-                    is ChosenTarget.Permanent -> chosen.entityId
+                    // A permanent that left and came back isn't the one targeted (CR 115.9b, 400.7).
+                    is ChosenTarget.Permanent -> chosen.entityId.takeUnless {
+                        TargetsComponent.isDifferentObject(state, it, chosenTargets.targetEntryStamps)
+                    } ?: return@any false
                     is ChosenTarget.Card -> chosen.cardId
                     is ChosenTarget.Spell -> chosen.spellEntityId
                     is ChosenTarget.Player -> return@any false

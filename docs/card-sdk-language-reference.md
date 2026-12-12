@@ -6979,6 +6979,10 @@ so a changeling object *has* every creature type and is correctly excluded),
 `.targetsMatching(subfilter)` (a spell/ability on the stack that targets at least one object matching
 `subfilter` — `CardPredicate.TargetsMatching`; e.g. `GameObjectFilter.InstantOrSorcery.targetsMatching(GameObjectFilter.Creature)`
 for "an instant or sorcery spell that targets a creature" — Forum Necroscribe, Lecturing Scornmage);
+`.targetsOnly(subfilter)` (`TargetsMatching(subfilter, only = true)` — every target is one and the same object,
+and it matches: `TargetFilter.SpellOnStack.targetsOnly(GameObjectFilter.Creature)` is "target spell that targets
+only a single creature", Muck Drubb; `targetsOnly(GameObjectFilter.Permanent.sourceItself())` is "… that targets only
+this creature", Torchling);
 `.targetsPlayer(player)` (the player half — a spell/ability on the stack with at least one chosen target
 that is a player `player` names, read relative to the filter's chooser — `CardPredicate.TargetsPlayer`;
 `TargetFilter.InstantOrSorcerySpellOnStack.targetsPlayer(Player.You)` is "target instant or sorcery spell
@@ -8579,6 +8583,11 @@ work for abilities-on-stack (which carry no `CardComponent`).
   resolves against the outer chooser. A subfilter naming no zone means battlefield permanents
   (CR 109.2) — a creature card targeted in a graveyard or a creature spell on the stack is not "a
   creature"; add `currentlyIn(zone)` to look elsewhere. Used by Teferi's Response.
+  `only = true` (builder `.targetsOnly(subfilter)`) is "that targets only …" (CR 115.9c): the different
+  objects and players chosen, currently legal or not, number exactly one, and that one matches now. A spell
+  that names the same creature three times qualifies, which `.withSingleTarget()` (a count of targets)
+  refuses; a creature plus a player doesn't. The stack-object twin of
+  `SpellCastPredicate.TargetsMatching(filter, only = true)`.
 - `CardPredicate.WouldDestroy(subfilter)` — true when the stack object (spell, activated or
   triggered ability) would destroy a battlefield permanent matching `subfilter` if it resolved right
   now. The engine previews the object's effect against its chosen targets, modes and X: a
@@ -13025,6 +13034,11 @@ in the declare-blockers step, even before the turn-based block action has comple
   EffectTarget.EnchantedCreature, spell = EffectTarget.TriggeringEntity)` under
   `interveningIf = Conditions.TriggeringSpellHasSingleTarget`). A named spell that has already left
   the stack leaves nothing to redirect, so the effect does nothing.
+  A fifth knob, `changes: ChangedTargets` (default `ONE`), is `ChangedTargets.ALL` for "change the target of
+  target spell that targets only …": every target of the spell becomes the same new object, or none does when
+  it isn't legal for each of them (CR 115.7a). Pair it with a `.targetsOnly(…)` filter. With `to`, that object
+  (**Muck Drubb**); without, the controller picks among the objects legal for every target (**Torchling**).
+  Whatever the form, per-mode target slices and a division announced at cast follow the changed targets.
 - `RedirectNextDamageEffect(protectedTargets, redirectTo, amount, scope, protectedFilter = null, optional = false, fromSource = null, duration = EndOfTurn)` —
   **`protectedFilter`** protects a *class* of permanents rather than a fixed list of entities: Blood
   of the Martyr's "if damage would be dealt to any creature" (`GameObjectFilter.Creature`), Ascent of

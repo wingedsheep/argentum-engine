@@ -836,6 +836,23 @@ data class ChangeSpellTargetEffect(
     }
 }
 
+/** How many of a spell's or ability's targets a [ChangeTargetEffect] changes. */
+@Serializable
+enum class ChangedTargets {
+    /**
+     * One target: the only one of a spell or ability "with a single target", or — with a fixed
+     * [ChangeTargetEffect.newTarget] — "a target" of one that may have several (CR 115.7b).
+     */
+    ONE,
+
+    /**
+     * Every target, all to the same new object, or none of them when that object isn't a legal
+     * target for each (CR 115.7a). This is "change the target of target spell that targets only …"
+     * (Muck Drubb, Torchling), where one creature may fill several instances of the word "target".
+     */
+    ALL,
+}
+
 /**
  * Change the target of target spell or ability with a single target.
  * "Change the target of target spell or ability with a single target."
@@ -845,7 +862,7 @@ data class ChangeSpellTargetEffect(
  * both spells and abilities on the stack.
  *
  * The spell or ability must have exactly one target. If it has zero or multiple targets,
- * the effect does nothing.
+ * the effect does nothing — unless [changes] is [ChangedTargets.ALL], which moves every target.
  */
 @SerialName("ChangeTarget")
 @Serializable
@@ -882,10 +899,16 @@ data class ChangeTargetEffect(
      * Mirrors [ChangeTriggeringObjectTargetsEffect.spell], the all-targets sibling.
      */
     val spell: EffectTarget = EffectTarget.ContextTarget(0),
+    /**
+     * Whether one target changes or all of them do. [ChangedTargets.ALL] belongs with a
+     * `targetsOnly(…)` targeting filter, whose spell can name its one object several times.
+     */
+    val changes: ChangedTargets = ChangedTargets.ONE,
 ) : Effect {
     override val description: String = buildString {
         val spellText = if (spell == EffectTarget.ContextTarget(0)) "target spell or ability" else spell.description
-        if (newTarget != null) append("Change a target of $spellText")
+        if (changes == ChangedTargets.ALL) append("Change the target of $spellText")
+        else if (newTarget != null) append("Change a target of $spellText")
         else append("Change the target of $spellText with a single target")
         if (onlyIfCurrentTargetIsController) append(" if that target is you")
         if (newTarget != null) append(" to ${newTarget.description}")
