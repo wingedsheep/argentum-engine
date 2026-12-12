@@ -27,8 +27,10 @@ import kotlin.math.pow
  * without this term suspending read as a card and its mana thrown away, and the AI never did it.
  *
  * What is coming, in board-value units, each part discounted by [WAIT] per counter still to come off:
- *  - a permanent: the body or prior [BoardPresence.spellValue] gives the same card on the stack,
- *    plus what its own entry triggers do;
+ *  - a creature: the body [BoardPresence.spellValue] gives the same card on the stack, plus what its
+ *    own entry triggers do;
+ *  - any other permanent: the larger of that method's prior, which reads entry triggers itself, and
+ *    what they do;
  *  - an instant or sorcery: what its effect does, read by the rater's effect scores;
  *  - the abilities it has while exiled: "whenever a time counter is removed" once per counter
  *    (Aeon Chronicler), "when the last time counter is removed" once, at the end (Veiling Oddity).
@@ -88,7 +90,8 @@ class SuspendedCards(private val intents: IntentCatalog) : BoardFeature {
             ?: ((card.manaValue + 1) / 2).let { size ->
                 BoardPresence.creatureBodyValue(size, size, card.baseKeywords.mapTo(mutableSetOf()) { it.name })
             }
-        return body + text
+        // The prior of a noncreature permanent already reads its entry trigger (an O-Ring's removal).
+        return if (card.isCreature) body + text else maxOf(body, text)
     }
 
     /**
@@ -96,8 +99,8 @@ class SuspendedCards(private val intents: IntentCatalog) : BoardFeature {
      * play suspending it gives up. Zero when nothing in sight casts it — it has no mana cost
      * (Ancestral Vision), or the lands in play and in hand fall short.
      *
-     * The wait is the land drops still missing, plus one turn for the mana: casting it later spends
-     * that turn, which suspending saves.
+     * The wait is the land drops still missing, at least one turn since casting it now is a candidate
+     * of its own, plus one turn for the mana: casting it later spends that turn, which suspending saves.
      */
     fun heldValue(state: GameState, projected: ProjectedState, playerId: EntityId, cardId: EntityId): Double {
         val card = state.getEntity(cardId)?.get<CardComponent>() ?: return 0.0

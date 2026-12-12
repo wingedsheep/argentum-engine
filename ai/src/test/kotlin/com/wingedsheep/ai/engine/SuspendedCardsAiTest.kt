@@ -20,7 +20,6 @@ import com.wingedsheep.sdk.model.EntityId
 import io.kotest.assertions.withClue
 import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.doubles.shouldBeLessThan
-import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 
@@ -97,11 +96,13 @@ class SuspendedCardsAiTest : ScenarioTestBase() {
             withClue("chose $action") { (action is SuspendCardFromHand) shouldBe false }
         }
 
-        test("Aeon Chronicler: the AI announces an X it can pay") {
-            val (action, options) = choose(board(islands = 7, "Aeon Chronicler"))
+        test("Aeon Chronicler as the only card, so a 0/0 if cast: suspended for an X that can be paid") {
+            val game = board(islands = 7, "Aeon Chronicler")
+            val (action, options) = choose(game)
             withClue("chose $action\n${options.joinToString("\n")}") {
-                if (action is SuspendCardFromHand) action.xValue!! shouldBeGreaterThan 0
-                else action.shouldBeInstanceOf<CastSpell>()
+                action.shouldBeInstanceOf<SuspendCardFromHand>()
+                game.execute(action).error shouldBe null
+                game.state.getEntity(action.cardId)?.get<CountersComponent>()?.getCount(CounterType.TIME) shouldBe action.xValue
             }
         }
 
