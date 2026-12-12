@@ -1,6 +1,8 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.core.OrderTriggersDecision
 import com.wingedsheep.engine.core.SelectCardsDecision
+import com.wingedsheep.engine.core.TriggerOrderResponse
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
@@ -52,13 +54,26 @@ class StonecloakerScenarioTest : ScenarioTestBase() {
             game.isInExile(2, "Hill Giant") shouldBe true
         }
 
-        test("alone, it must return itself, and the exile still happens") {
+        test("alone, it must return itself, and the exile still happens after it has left") {
             val game = board(withBears = false)
-            game.castAndTargetGiant()
+            game.state = game.state.withManualTriggerOrdering(game.player1Id, true)
+            game.castSpell(1, "Stonecloaker").error shouldBe null
+            game.resolveStack()
 
+            val order = game.getPendingDecision() as OrderTriggersDecision
+            withClue("the default resolves the exile first; put the bounce ahead of it") {
+                game.submitDecision(TriggerOrderResponse(order.id, listOf(1, 0))).error shouldBe null
+            }
+            game.selectTargets(game.findCardsInGraveyard(2, "Hill Giant")).error shouldBe null
+
+            game.passPriority()
+            game.passPriority()
             game.isInHand(1, "Stonecloaker") shouldBe true
-            game.isOnBattlefield("Savannah Lions") shouldBe true
+            game.isInGraveyard(2, "Hill Giant") shouldBe true
+
+            game.resolveStack()
             game.isInExile(2, "Hill Giant") shouldBe true
+            game.isOnBattlefield("Savannah Lions") shouldBe true
         }
     }
 }
