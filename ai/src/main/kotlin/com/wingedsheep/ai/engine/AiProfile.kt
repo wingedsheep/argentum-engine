@@ -1009,6 +1009,17 @@ data class AiProfile(
      */
     val marksBeforeTheSweep: Boolean = false,
     /**
+     * Price cards **suspended** in exile — the evaluator's
+     * [com.wingedsheep.ai.engine.evaluation.SuspendedCards] term: what the free cast will be worth
+     * and what the card does while its time counters come off, discounted per turn of waiting. And
+     * judge suspending as `Strategist.suspendCredit` does: the card is deployed, not spent, and a
+     * card we could soon cast from hand is worth suspending only if that beats holding it.
+     *
+     * Without it a suspended card was worth nothing, so the AI never suspended anything: holding
+     * Ancestral Vision with one Island, it passed. `SuspendedCardsAiTest` pins it.
+     */
+    val suspendedCardsAreComing: Boolean = false,
+    /**
      * Cast **enablers before what they discount**: in our own main phase a spell scores as at
      * least the best spell it makes cheaper (or castable), judged from the position right after it
      * — the same credit [landDropUnlocksSpells] gives a land.
@@ -2636,6 +2647,7 @@ data class AiProfile(
             payoffsReadTheirFuel = true,
             finishersEndTheGame = true,
             marksBeforeTheSweep = true,
+            suspendedCardsAreComing = true,
             rollouts = PRODUCTION_CANDIDATE_EXPIRING.rollouts?.copy(staticPriorPlayouts = 1.0),
         )
 

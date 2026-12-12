@@ -1,0 +1,1 @@
+- #5197 The AI suspends cards: a suspended card is priced as the play it will be, less for each turn it still waits (Ancestral Vision with one Island used to be a pass), and a card it could soon cast from hand is kept for that instead

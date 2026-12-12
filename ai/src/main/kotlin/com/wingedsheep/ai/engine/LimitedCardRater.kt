@@ -492,7 +492,7 @@ object LimitedCardRater {
      * for where it lives and, when it is removal that can aim
      * at only a sliver of what an opponent plays — for how narrow it is ([narrowDiscount]).
      */
-    private fun slotValue(slot: EffectWalker.Slot, card: CardDefinition): Double =
+    internal fun slotValue(slot: EffectWalker.Slot, card: CardDefinition): Double =
         (EffectWalker.fold(slot.effect, LimitedScoreFold(slot.targets, card)) + pipelineScore(slot.effect, slot.targets, slot.turnAhead, card)) * slot.origin.discount * narrowDiscount(slot) * activationDiscount(slot)
 
     // Four-mana activations are already slow; above that, retain only the share likely to be used.
