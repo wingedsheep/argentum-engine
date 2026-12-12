@@ -4,6 +4,7 @@ import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.GameAction
 import com.wingedsheep.engine.core.PlayLand
+import com.wingedsheep.engine.core.SuspendCardFromHand
 import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -66,6 +67,7 @@ object AiInsightLabels {
         val x = when (action) {
             is CastSpell -> action.xValue
             is ActivateAbility -> action.xValue
+            is SuspendCardFromHand -> action.xValue
             else -> null
         }
         val base = if (x != null && legalAction.hasXCost) "${legalAction.description} (X=$x)" else legalAction.description

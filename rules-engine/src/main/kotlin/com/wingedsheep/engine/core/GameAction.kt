@@ -688,13 +688,17 @@ data class PutCompanionIntoHand(
  *
  * @property playerId The player suspending the card
  * @property cardId The card being suspended
+ * @property xValue The announced X for "Suspend X—{X}…" (Aeon Chronicler): it prices the cost's `{X}`
+ *   and is the number of time counters (CR 107.3d). Null on a bare legal-actions submission — the
+ *   handler then raises a ChooseNumberDecision and re-enters with it bound. Ignored for a fixed suspend.
  */
 @Serializable
 @SerialName("SuspendCardFromHand")
 data class SuspendCardFromHand(
     override val playerId: EntityId,
     val cardId: EntityId,
-    val paymentStrategy: PaymentStrategy = PaymentStrategy.AutoPay
+    val paymentStrategy: PaymentStrategy = PaymentStrategy.AutoPay,
+    val xValue: Int? = null
 ) : GameAction
 
 /**

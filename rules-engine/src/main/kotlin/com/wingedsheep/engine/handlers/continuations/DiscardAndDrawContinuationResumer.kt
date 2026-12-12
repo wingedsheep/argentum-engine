@@ -17,10 +17,16 @@ class DiscardAndDrawContinuationResumer(
             com.wingedsheep.engine.handlers.actions.ability.CycleCardHandler.create(services)
         }
 
+    private val suspendHandler:
+        com.wingedsheep.engine.handlers.actions.ability.SuspendCardFromHandHandler by lazy {
+            com.wingedsheep.engine.handlers.actions.ability.SuspendCardFromHandHandler.create(services)
+        }
+
     override fun resumers(): List<ContinuationResumer<*>> = listOf(
         resumer(HandSizeDiscardContinuation::class, ::resumeHandSizeDiscard),
         resumer(EachPlayerDiscardsOrLoseLifeContinuation::class, ::resumeEachPlayerDiscardsOrLoseLife),
-        resumer(CycleCardChooseXContinuation::class, ::resumeCycleCardChooseX)
+        resumer(CycleCardChooseXContinuation::class, ::resumeCycleCardChooseX),
+        resumer(SuspendCardChooseXContinuation::class, ::resumeSuspendCardChooseX)
     )
 
     /**
@@ -40,6 +46,24 @@ class DiscardAndDrawContinuationResumer(
         }
         val chosenX = response.number.coerceAtLeast(0)
         val result = cycleCardHandler.execute(state, continuation.action.copy(xValue = chosenX))
+        return if (result.outcome is Outcome.Paused || result.error != null) result
+        else checkForMore(result.newState, result.events)
+    }
+
+    /**
+     * Resume a "Suspend X—{X}…" special action once the player has announced X (CR 107.3d): re-enter
+     * the handler with X bound, which pays the cost and exiles the card with X time counters.
+     */
+    fun resumeSuspendCardChooseX(
+        state: GameState,
+        continuation: SuspendCardChooseXContinuation,
+        response: DecisionResponse,
+        checkForMore: CheckForMore
+    ): ExecutionResult {
+        if (response !is NumberChosenResponse) {
+            return ExecutionResult.error(state, "Expected number response for suspend X choice")
+        }
+        val result = suspendHandler.execute(state, continuation.action.copy(xValue = response.number))
         return if (result.outcome is Outcome.Paused || result.error != null) result
         else checkForMore(result.newState, result.events)
     }

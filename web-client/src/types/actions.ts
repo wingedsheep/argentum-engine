@@ -335,6 +335,11 @@ export interface SuspendCardFromHandAction {
   readonly playerId: EntityId
   readonly cardId: EntityId
   readonly paymentStrategy?: PaymentStrategy
+  /**
+   * Chosen X for a "Suspend X—{X}…" cost (Aeon Chronicler), set by the xSelection pipeline phase.
+   * Omitted for a fixed suspend; if omitted on an X cost the engine raises its own ChooseNumber decision.
+   */
+  readonly xValue?: number
 }
 
 // =============================================================================

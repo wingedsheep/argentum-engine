@@ -456,7 +456,8 @@ export function mergeResult(
         action.type === 'CastSpell' ||
         action.type === 'ActivateAbility' ||
         action.type === 'TurnFaceUp' ||
-        action.type === 'CycleCard'
+        action.type === 'CycleCard' ||
+        action.type === 'SuspendCardFromHand'
       ) {
         return { ...action, xValue: result.xValue }
       }
@@ -523,6 +524,7 @@ export function mergeResult(
         action.type === 'ActivateAbility' ||
         action.type === 'CycleCard' ||
         action.type === 'TypecycleCard' ||
+        action.type === 'SuspendCardFromHand' ||
         action.type === 'TurnFaceUp'
       ) {
         return {

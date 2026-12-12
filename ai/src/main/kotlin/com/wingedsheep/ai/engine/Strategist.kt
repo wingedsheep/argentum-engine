@@ -44,6 +44,7 @@ import com.wingedsheep.engine.core.PaymentStrategy
 import com.wingedsheep.engine.core.PassPriority
 import com.wingedsheep.engine.core.PlayLand
 import com.wingedsheep.engine.core.SaddleMount
+import com.wingedsheep.engine.core.SuspendCardFromHand
 import com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.core.doesntUntapDuringUntapStep
@@ -1628,12 +1629,14 @@ class Strategist(
     /** What identifies an X-cost action across positions: the spell's card, or the ability's source and index. */
     private fun xCostSourceKey(action: GameAction): Any? = when (action) {
         is CastSpell -> action.cardId
+        is SuspendCardFromHand -> "suspend" to action.cardId
         is ActivateAbility -> action.sourceId to action.abilityId
         else -> null
     }
 
     private fun xValueOf(action: GameAction): Int? = when (action) {
         is CastSpell -> action.xValue
+        is SuspendCardFromHand -> action.xValue
         is ActivateAbility -> action.xValue
         else -> null
     }
@@ -3043,7 +3046,8 @@ class Strategist(
             // An empty expansion means the spell is uncastable to any purpose right now (every
             // affordable X leaves a mandatory target slot empty). Dropping it beats offering the
             // bare action, which would be submitted at X=0 and fizzle.
-            is CastSpell -> XCostSelection.expandToX(state, action)
+            // "Suspend X—{X}…" (Aeon Chronicler): one candidate per X, like a targetless X spell.
+            is CastSpell, is SuspendCardFromHand -> XCostSelection.expandToX(state, action)
             else -> listOf(action)
         }
     }

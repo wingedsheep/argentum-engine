@@ -2,6 +2,7 @@ package com.wingedsheep.ai.engine
 
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.CastSpell
+import com.wingedsheep.engine.core.SuspendCardFromHand
 import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.legalactions.TargetInfo
 import com.wingedsheep.engine.state.GameState
@@ -137,6 +138,7 @@ object XCostSelection {
     private fun LegalAction.withXValue(x: Int): LegalAction = when (val base = action) {
         is CastSpell -> copy(action = base.copy(xValue = x))
         is ActivateAbility -> copy(action = base.copy(xValue = x))
+        is SuspendCardFromHand -> copy(action = base.copy(xValue = x))
         else -> this
     }
 

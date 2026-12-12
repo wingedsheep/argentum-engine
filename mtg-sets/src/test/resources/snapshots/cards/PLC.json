@@ -1,3 +1,86 @@
+// Aeon Chronicler
+{
+    "name": "Aeon Chronicler",
+    "manaCost": "{3}{U}{U}",
+    "typeLine": "Creature — Avatar",
+    "oracleText": "Aeon Chronicler's power and toughness are each equal to the number of cards in your hand.\nSuspend X—{X}{3}{U}. X can't be 0.\nWhenever a time counter is removed from this card while it's exiled, draw a card.",
+    "creatureStats": {
+        "power": {
+            "type": "Dynamic",
+            "source": {
+                "type": "Count",
+                "player": "You",
+                "zone": "Hand"
+            }
+        },
+        "toughness": {
+            "type": "Dynamic",
+            "source": {
+                "type": "Count",
+                "player": "You",
+                "zone": "Hand"
+            }
+        }
+    },
+    "keywords": [
+        "SUSPEND"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Suspend",
+            "cost": "{X}{3}{U}",
+            "timeCounters": null,
+            "minimumXValue": 1
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Aeon Chronicler:1",
+                "trigger": {
+                    "type": "CountersRemovedEvent",
+                    "counterType": "TIME",
+                    "perCounter": true
+                },
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "activeZones": [
+                    "Exile"
+                ],
+                "descriptionOverride": "Whenever a time counter is removed from this card while it's exiled, draw a card."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "32",
+        "rarity": "RARE",
+        "artist": "Dan Dos Santos",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/f/2fbc2dd2-976b-4239-bef9-ea0f06be79ba.jpg?1783943163",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Because damage remains marked on a creature until the damage is removed as the turn ends, nonlethal damage dealt to Aeon Chronicler may become lethal if cards leave your hand during that turn."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "The ability that defines Aeon Chronicler's power and toughness applies in all zones, not just the battlefield."
+            },
+            {
+                "date": "2024-02-02",
+                "text": "If this is suspended, then when the last time counter is removed from it, both its triggered ability and the \"you may cast this spell\" part of the suspend ability will trigger. They can be put on the stack in either order."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Akroma, Angel of Fury
 {
     "name": "Akroma, Angel of Fury",
@@ -169,6 +252,94 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Benalish Commander
+{
+    "name": "Benalish Commander",
+    "manaCost": "{3}{W}",
+    "typeLine": "Creature — Human Soldier",
+    "oracleText": "Benalish Commander's power and toughness are each equal to the number of Soldiers you control.\nSuspend X—{X}{W}{W}. X can't be 0.\nWhenever a time counter is removed from this card while it's exiled, create a 1/1 white Soldier creature token.",
+    "creatureStats": {
+        "power": {
+            "type": "Dynamic",
+            "source": {
+                "type": "AggregateBattlefield",
+                "player": "You",
+                "filter": "permanent Soldier"
+            }
+        },
+        "toughness": {
+            "type": "Dynamic",
+            "source": {
+                "type": "AggregateBattlefield",
+                "player": "You",
+                "filter": "permanent Soldier"
+            }
+        }
+    },
+    "keywords": [
+        "SUSPEND"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Suspend",
+            "cost": "{X}{W}{W}",
+            "timeCounters": null,
+            "minimumXValue": 1
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Benalish Commander:1",
+                "trigger": {
+                    "type": "CountersRemovedEvent",
+                    "counterType": "TIME",
+                    "perCounter": true
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "WHITE"
+                    ],
+                    "creatureTypes": [
+                        "Soldier"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/d/6/d6090f44-034f-4069-a328-5c81ab774cea.jpg?1783927698"
+                },
+                "activeZones": [
+                    "Exile"
+                ],
+                "descriptionOverride": "Whenever a time counter is removed from this card while it's exiled, create a 1/1 white Soldier creature token."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2",
+        "rarity": "RARE",
+        "artist": "Paolo Parente",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/4/44814da0-3bc8-423d-9b22-3fea123048fa.jpg?1783943171",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "As long as Benalish Commander is on the battlefield, its first ability will count itself."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "The ability that defines Benalish Commander's power and toughness applies in all zones, not just the battlefield."
+            },
+            {
+                "date": "2024-02-02",
+                "text": "If this is suspended, then when the last time counter is removed from it, both its triggered ability and the \"you may cast this spell\" part of the suspend ability will trigger. They can be put on the stack in either order."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 

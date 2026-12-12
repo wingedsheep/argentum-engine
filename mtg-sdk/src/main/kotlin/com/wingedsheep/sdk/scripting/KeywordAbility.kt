@@ -1089,12 +1089,33 @@ sealed interface KeywordAbility {
      * `SuspendCardFromHandHandler` special action) and a suspend granted at runtime to an
      * otherwise-ordinary card (e.g. Taigam, Master Opportunist, via
      * [Effects.Suspend]).
+     *
+     * @property timeCounters The printed N, or null for "Suspend X—{X}…" (Aeon Chronicler), where the
+     *   card gets as many time counters as the X announced for [cost]'s `{X}` (CR 107.3d). Null
+     *   exactly when [cost] contains `{X}`.
+     * @property minimumXValue The floor on that X — "X can't be 0." is `1`. Mirrors
+     *   [Flashback.minimumXValue]; 0 for a fixed suspend.
      */
     @SerialName("Suspend")
     @Serializable
-    data class Suspend(val cost: ManaCost, val timeCounters: Int) : KeywordAbility {
+    data class Suspend(
+        val cost: ManaCost,
+        val timeCounters: Int?,
+        val minimumXValue: Int = 0
+    ) : KeywordAbility {
+        init {
+            require((timeCounters == null) == cost.hasX) {
+                "Suspend takes its time counters from X exactly when its cost contains {X}: $timeCounters, $cost"
+            }
+            require(minimumXValue == 0 || cost.hasX) { "minimumXValue needs an {X} in the suspend cost" }
+        }
+
         override val keyword: Keyword = Keyword.SUSPEND
-        override val description: String = "Suspend $timeCounters—$cost"
+        override val description: String = buildString {
+            append("Suspend ${timeCounters ?: "X"}—$cost")
+            if (minimumXValue == 1) append(". X can't be 0.")
+            else if (minimumXValue > 1) append(". X can't be less than $minimumXValue.")
+        }
     }
 
     // =========================================================================
@@ -1804,6 +1825,14 @@ sealed interface KeywordAbility {
          * (CR 702.62). E.g. `suspend("{U}", 4)` for "Suspend 4—{U}".
          */
         fun suspend(cost: String, timeCounters: Int): KeywordAbility = Suspend(ManaCost.parse(cost), timeCounters)
+
+        /**
+         * Create printed "Suspend X—[cost]. X can't be 0." (CR 702.62) from a cost containing `{X}`:
+         * the player announces X as they suspend the card and it gets X time counters.
+         * E.g. `suspendX("{X}{3}{U}")` for Aeon Chronicler.
+         */
+        fun suspendX(cost: String, minimumXValue: Int = 1): KeywordAbility =
+            Suspend(ManaCost.parse(cost), timeCounters = null, minimumXValue = minimumXValue)
 
         /**
          * Create Morph with mana cost from string.
