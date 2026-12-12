@@ -341,8 +341,10 @@ class PipelineBuilder private constructor(private val shared: Shared) {
      * Mill [count] cards from [player]'s library (CR 701.17) and return the milled cards —
      * "mill three cards, then … a creature card milled this way".
      */
-    fun mill(count: DynamicAmount, player: Player = Player.You): CollectionSlot {
-        val milled = gather(CardSource.TopOfLibrary(count, player, isMill = true))
+    fun mill(count: DynamicAmount, player: Player = Player.You): CollectionSlot = mill(count, player, name = null)
+
+    internal fun mill(count: DynamicAmount, player: Player, name: String?): CollectionSlot {
+        val milled = gather(CardSource.TopOfLibrary(count, player, isMill = true), name = name)
         move(milled, CardDestination.ToZone(Zone.GRAVEYARD, player))
         return milled
     }
@@ -428,6 +430,33 @@ class PipelineBuilder private constructor(private val shared: Shared) {
 
     private fun SelectFromCollectionEffect.splitSlots() =
         SelectionSlots(selectedSlot, CollectionSlot(checkNotNull(storeRemainder)))
+
+    /** Shared choice for searches and wishes. A mandatory pick still clamps to the available cards. */
+    internal fun chooseCount(
+        from: CollectionSlot,
+        count: DynamicAmount,
+        optional: Boolean,
+        name: String,
+        prompt: String? = null,
+        selectedLabel: String? = null
+    ): CollectionSlot = select(
+        if (optional) SelectionMode.ChooseUpTo(count) else SelectionMode.ChooseExactly(count),
+        from, name = name, prompt = prompt, selectedLabel = selectedLabel
+    ).selectedSlot
+
+    /** A pattern that takes a selection mode as data still gets typed handles for both halves. */
+    internal fun chooseSplit(
+        mode: SelectionMode,
+        from: CollectionSlot,
+        filter: GameObjectFilter,
+        prompt: String,
+        name: String,
+        remainderName: String,
+        showAllCards: Boolean
+    ): SelectionSlots = select(
+        mode, from, filter = filter, prompt = prompt, name = name, remainderName = remainderName,
+        showAllCards = showAllCards, withRemainder = true
+    ).splitSlots()
 
     /** Player chooses exactly [count] cards from [from] ([SelectFromCollectionEffect]). */
     fun chooseExactly(
@@ -1638,18 +1667,31 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         /** Key namespaces of the pipelines currently being built on this thread, innermost last. */
         private val building: ThreadLocal<ArrayDeque<Shared>> = ThreadLocal.withInitial { ArrayDeque() }
 
+        /**
+         * A reusable SDK pattern has fixed slot names consumed by existing effects and events.
+         * Expanding it must not consume indices or reserve names in the caller's pipeline.
+         * Only the builder namespace is local. The engine still sees the same named collections.
+         */
+        internal fun namedPattern(block: PipelineBuilder.() -> Unit): CompositeEffect =
+            build(Shared(), false, null, emptyList(), block)
+
+        // Ordinary nested pipelines share their caller's counter so generated names never collide.
         internal fun build(
             stopOnError: Boolean,
             descriptionOverride: String?,
             descriptionAmounts: List<DynamicAmount>,
             block: PipelineBuilder.() -> Unit
-        ): Effect {
-            // A pipeline built while another is being built (an `Effects.Pipeline { }` inside a
-            // `run(Effects.May(…))` of an outer one) executes in the same EffectContext, so it must
-            // draw its keys from the same namespace — otherwise both would generate `gathered0`
-            // and the inner one would silently overwrite a collection the outer one still reads.
-            val enclosing = building.get().lastOrNull()
-            val shared = enclosing ?: Shared()
+        ): CompositeEffect = build(
+            building.get().lastOrNull() ?: Shared(), stopOnError, descriptionOverride, descriptionAmounts, block
+        )
+
+        private fun build(
+            shared: Shared,
+            stopOnError: Boolean,
+            descriptionOverride: String?,
+            descriptionAmounts: List<DynamicAmount>,
+            block: PipelineBuilder.() -> Unit
+        ): CompositeEffect {
             building.get().addLast(shared)
             val builder = try {
                 PipelineBuilder(shared).apply(block)

@@ -1,6 +1,10 @@
 package com.wingedsheep.sdk.dsl
 
+import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.Chooser
+import com.wingedsheep.sdk.scripting.effects.SearchDestination
+import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -73,4 +77,14 @@ internal fun effectTargetToChooser(target: EffectTarget): Chooser = when (target
     }
     EffectTarget.TargetController -> Chooser.ControllerOfTarget
     else -> Chooser.Controller
+}
+
+/** The move and the player's instructions use the same destination. */
+internal fun SearchDestination.toZone(entersTapped: Boolean = false): CardDestination.ToZone = when (this) {
+    SearchDestination.HAND -> CardDestination.ToZone(Zone.HAND)
+    SearchDestination.GRAVEYARD -> CardDestination.ToZone(Zone.GRAVEYARD)
+    SearchDestination.TOP_OF_LIBRARY -> CardDestination.ToZone(Zone.LIBRARY, placement = ZonePlacement.Top)
+    SearchDestination.BATTLEFIELD -> CardDestination.ToZone(
+        Zone.BATTLEFIELD, placement = if (entersTapped) ZonePlacement.Tapped else ZonePlacement.Default
+    )
 }

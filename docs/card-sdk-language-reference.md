@@ -5633,7 +5633,10 @@ one-off pipeline belongs inline in the card file via `Effects.Pipeline { }` (§5
 
 **Library search & reveal**
 
-- `searchLibrary(filter, destination?, tapped?, shuffle?)` — search library, pick matching, move, shuffle.
+- `searchLibrary(filter, count?, destination?, entersTapped?, shuffleAfter?, reveal?)` searches your library.
+  The single-zone, combined-zone and each-player searches share the same selection and move steps.
+  For `TOP_OF_LIBRARY`, the shuffle happens before placing the chosen cards on top. For other
+  destinations the move happens first. A search still counts if the player finds nothing.
   The pick's prompt and "Selected →" label are derived from the filter's `description` and the
   destination ("Search your library for a basic land card to put onto the battlefield tapped"), as in
   `searchMultipleZones` and `eachPlayerSearchesLibrary`. Any `gather(search = true)` also marks its
@@ -5653,7 +5656,7 @@ one-off pipeline belongs inline in the card file via `Effects.Pipeline { }` (§5
   the search read the searcher, and the emit tail reports the search as the searcher's, so "whenever an opponent
   searches their library" (Wan Shi Tong, Librarian) sees the right player. `LibrarySearchFlagTest` flags a
   "… search(es) their library" card whose other-player search gather leaves the searcher at `You`.
-- `searchMultipleZones(zones, filter, count?, destination?, tapped?, reveal?)` — search several zones in one combined search; shuffles and fires the searched-library event only if `LIBRARY` is among the zones. The pick is up to `count` when any zone is hidden (CR 701.23b — a hidden-zone search may fail to find), exactly `count` (clamped to what is there) over public zones alone. It is **one combined search** that always shuffles — for "search your library and/or graveyard … If you search your library this way, shuffle" use `searchLibraryAndOrGraveyard` below, which lets the player leave the library out. Pass `reveal = true` for "reveal it" tutors (Delivery Moogle).
+- `searchMultipleZones(zones, filter, count?, destination?, entersTapped?, reveal?)` — search several zones in one combined search; shuffles and fires the searched-library event only if `LIBRARY` is among the zones. The pick is up to `count` when any zone is hidden (CR 701.23b — a hidden-zone search may fail to find), exactly `count` (clamped to what is there) over public zones alone. It is **one combined search** over all supplied zones — for "search your library and/or graveyard … If you search your library this way, shuffle" use `searchLibraryAndOrGraveyard` below, which lets the player leave the library out. Pass `reveal = true` for "reveal it" tutors (Delivery Moogle).
 - `searchLibraryAndOrGraveyard(filter, count = 1, destination = HAND, entersTapped = false, reveal = false, optional = false)` — "[you may] search your library and/or graveyard for … If you search your library this way, shuffle." A resolution-time `ChooseAction` (never a modal, which would be chosen at cast or trigger time) of *Search your library* / *Search your graveyard* / *Search your library and graveyard* (plus *Don't search* when `optional`), each a `searchMultipleZones` over those zones, so only a search that includes the library shuffles it. Use `optional = true` for the "you may" wording instead of `Effects.May` or an optional trigger — one prompt, not two. Basri's Aegis / Garruk's Warsteed (`named(...)`, `reveal = true, optional = true`), The Hunger Tide Rises (mandatory, `destination = BATTLEFIELD`).
 
 **Sideboard / wish (`Patterns.Sideboard.*`)**
@@ -5750,7 +5753,10 @@ one-off pipeline belongs inline in the card file via `Effects.Pipeline { }` (§5
     graveyard this way, …". Cards bind the key as a pipeline handle — Enlightened Confidant:
     `val kept = runStoringCollection { Patterns.Library.surveil(1, storeGraveyardAs = it) }` then
     `move(kept, ToZone(HAND), filter = Any.manaValueAtMostDynamic(lifeGainedThisTurn()))`.
-- `mill(count)` — top N cards into graveyard.
+- `mill(count)` — top N cards into graveyard. Inside `Effects.Pipeline`, use `val cards = mill(count)`
+  for a separate handle per mill. `Patterns.Library.milled` refers to the latest standalone mill.
+  Standalone library patterns use stable names for their results and leave the caller’s generated
+  slot sequence unchanged.
 - `anteTop(target = Controller)` — ante the top card of a player's library: put it into `Zone.ANTE`
   (CR 407.4). Same Gather → Move pipeline as `exileTop`, destination the ante. Contract from Below
   (`discardHand() then anteTop() then DrawCards(7)`), Demonic Attorney (`ForEachPlayer(ActivePlayerFirst,

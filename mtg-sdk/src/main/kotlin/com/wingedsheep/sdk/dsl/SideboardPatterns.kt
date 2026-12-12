@@ -2,16 +2,9 @@ package com.wingedsheep.sdk.dsl
 
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
-import com.wingedsheep.sdk.scripting.effects.Effect
-import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
-import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.SearchDestination
-import com.wingedsheep.sdk.scripting.effects.SelectFromCollectionEffect
-import com.wingedsheep.sdk.scripting.effects.SelectionMode
-import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
@@ -59,32 +52,10 @@ object SideboardPatterns {
         storeAs: String = "wishable",
         revealed: Boolean = true,
         optional: Boolean = true,
-    ): CompositeEffect {
-        val (zone, placement) = when (destination) {
-            SearchDestination.HAND -> Zone.HAND to ZonePlacement.Default
-            SearchDestination.BATTLEFIELD -> Zone.BATTLEFIELD to ZonePlacement.Default
-            SearchDestination.GRAVEYARD -> Zone.GRAVEYARD to ZonePlacement.Default
-            SearchDestination.TOP_OF_LIBRARY -> Zone.LIBRARY to ZonePlacement.Top
-        }
-        val selected = "${storeAs}Found"
-        return CompositeEffect(
-            listOf<Effect>(
-                GatherCardsEffect(
-                    source = CardSource.FromZone(Zone.SIDEBOARD, Player.You, filter),
-                    storeAs = storeAs,
-                ),
-                SelectFromCollectionEffect(
-                    from = storeAs,
-                    selection = if (optional) SelectionMode.ChooseUpTo(count) else SelectionMode.ChooseExactly(count),
-                    storeSelected = selected,
-                ),
-                MoveCollectionEffect(
-                    from = selected,
-                    destination = CardDestination.ToZone(zone, Player.You, placement),
-                    revealed = revealed,
-                ),
-            )
-        )
+    ): CompositeEffect = PipelineBuilder.namedPattern {
+        val available = gather(CardSource.FromZone(Zone.SIDEBOARD, Player.You, filter), name = storeAs)
+        val chosen = chooseCount(available, count, optional, name = "${storeAs}Found")
+        move(chosen, destination.toZone(), revealed = revealed)
     }
 
     /** Convenience overload for the common fixed-count wish. */
