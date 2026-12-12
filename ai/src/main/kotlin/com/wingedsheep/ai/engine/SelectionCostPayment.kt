@@ -5,6 +5,7 @@ import com.wingedsheep.ai.engine.knowledge.CounterThresholds
 import com.wingedsheep.ai.engine.knowledge.IntentCatalog
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.CastSpell
+import com.wingedsheep.engine.core.CycleCard
 import com.wingedsheep.engine.core.GameAction
 import com.wingedsheep.engine.legalactions.AdditionalCostData
 import com.wingedsheep.engine.legalactions.LegalAction
@@ -48,6 +49,7 @@ internal object SelectionCostPayment {
         val (existing, payerId) = when (gameAction) {
             is CastSpell -> (gameAction.additionalCostPayment ?: AdditionalCostPayment()) to gameAction.playerId
             is ActivateAbility -> (gameAction.costPayment ?: AdditionalCostPayment()) to gameAction.playerId
+            is CycleCard -> (gameAction.costPayment ?: AdditionalCostPayment()) to gameAction.playerId
             else -> return gameAction
         }
         val order = CandidateOrder(
@@ -61,6 +63,7 @@ internal object SelectionCostPayment {
         return when (gameAction) {
             is CastSpell -> gameAction.copy(additionalCostPayment = payment)
             is ActivateAbility -> gameAction.copy(costPayment = payment)
+            is CycleCard -> gameAction.copy(costPayment = payment)
             else -> gameAction
         }
     }
@@ -270,6 +273,11 @@ internal object SelectionCostPayment {
         /** The spell scales with the creatures its "tap any number" cost taps ([tapsForPayoff]). */
         val tapsForPayoff: Boolean = false,
     ) {
+        private companion object {
+            /** More than the tapped/untapped gap between two lands, less than any real permanent is worth. */
+            const val ABILITY_LAND_PREMIUM = 0.5
+        }
+
         private val handValue by lazy { payerId?.let { CardSelectionValue.of(state, it, intents) } }
 
         fun permanents(candidates: List<EntityId>): List<EntityId> {
@@ -277,8 +285,19 @@ internal object SelectionCostPayment {
             val projected = state.projectedState
             return candidates.sortedBy { id ->
                 val card = state.getEntity(id)?.get<CardComponent>() ?: return@sortedBy 0.0
-                BoardPresence.permanentValue(state, projected, id, card, intents)
+                BoardPresence.permanentValue(state, projected, id, card, intents) + landAbilityValue(card)
             }
+        }
+
+        /**
+         * The evaluator prices every land alike, so without this "sacrifice a land" took a tapped
+         * Treetop Village over an untapped Forest. A land that does more than make mana goes after
+         * the ones that don't.
+         */
+        private fun landAbilityValue(card: CardComponent): Double {
+            if (!card.isLand) return 0.0
+            val abilities = intents.definition(card.name)?.script?.activatedAbilities ?: return 0.0
+            return if (abilities.any { !it.isManaAbility }) ABILITY_LAND_PREMIUM else 0.0
         }
 
         fun cardsInHand(candidates: List<EntityId>): List<EntityId> {

@@ -6,6 +6,8 @@ import com.wingedsheep.ai.engine.evaluation.SynergyPresence
 import com.wingedsheep.ai.engine.evaluation.EvaluationWeights
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.CastSpell
+import com.wingedsheep.engine.core.CycleCard
+import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
@@ -25,6 +27,8 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.TimingRule
 import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.sdk.scripting.effects.Gate
+import com.wingedsheep.sdk.scripting.effects.GatedEffect
 import com.wingedsheep.sdk.scripting.effects.ModalEffect
 
 /**
@@ -664,8 +668,47 @@ class HoldPolicy(
         if (card.typeLine.isPermanent) return false
         if (intents.definition(card.name)?.script?.spellEffect?.let(::createsTemporaryTrigger) == true) return false
         if (intent.wishFilters.isNotEmpty() && !holdsWishableCard(state, playerId, intent)) return false
+        if (failsItsOwnCondition(state, playerId, cast.cardId, cast)) return false
         return state.isActiveTurnFor(playerId) && state.step == Step.POSTCOMBAT_MAIN &&
             state.stack.isEmpty() && !holdsInstantSpeedCard(state, playerId)
+    }
+
+    /**
+     * Whether [cycle] trades a land we no longer need and a spell that would do nothing for a fresh
+     * card — Edge of Autumn's "Cycling—Sacrifice a land" on seven or more lands, where its spell half is
+     * already switched off ([failsItsOwnCondition]). The leaf prices the dead spell as a live card and the
+     * spare land as a permanent lost, so it passes forever with the dead card in hand; our last main
+     * phase is the window, as in [idleDrawWindow]. Under [drawWithIdleMana].
+     */
+    fun cycleVerdict(state: GameState, playerId: EntityId, cycle: CycleCard): TimingVerdict {
+        val sacrificed = cycle.costPayment?.sacrificedPermanents.orEmpty()
+        val projected = state.projectedState
+        if (!drawWithIdleMana || sacrificed.isEmpty()) return TimingVerdict.Neutral
+        if (!state.isActiveTurnFor(playerId) || state.step != Step.POSTCOMBAT_MAIN || state.stack.isNotEmpty()) {
+            return TimingVerdict.Neutral
+        }
+        val lands = projected.getBattlefieldControlledBy(playerId).filter { projected.hasType(it, "LAND") }
+        if (!lands.containsAll(sacrificed) || lands.size - sacrificed.size < LANDS_ENOUGH) return TimingVerdict.Neutral
+        if (!failsItsOwnCondition(state, playerId, cycle.cardId)) return TimingVerdict.Neutral
+        return TimingVerdict.Adjust(SPARE_LAND_WINDOW, reason = "cycle a dead card for a spare land", onlyWhenIdle = true)
+    }
+
+    /**
+     * Whether the whole effect of spell card [cardId] hangs on a condition that is false right now —
+     * Edge of Autumn's "if you control four or fewer lands, search your library …" on eight lands. The cast would do
+     * nothing, which the leaf prices as the tie [idleDrawWindow]'s nudge is there to break.
+     */
+    private fun failsItsOwnCondition(state: GameState, playerId: EntityId, cardId: EntityId, cast: CastSpell? = null): Boolean {
+        val cardName = state.getEntity(cardId)?.get<CardComponent>()?.name ?: return false
+        val gated = intents.definition(cardName)?.script?.spellEffect as? GatedEffect ?: return false
+        val gate = gated.gate as? Gate.WhenCondition ?: return false
+        val conditions = intents.predicates?.conditions ?: return false
+        if (gated.otherwise != null) return false
+        val context = EffectContext(
+            sourceId = cardId, controllerId = playerId, targets = cast?.targets.orEmpty(), xValue = cast?.xValue
+        )
+        // An unreadable condition is "it might hold", as in [DeadSearch].
+        return !runCatching { conditions.evaluate(state, gate.condition, context) }.getOrDefault(true)
     }
 
     /**
@@ -1128,6 +1171,15 @@ class HoldPolicy(
          * so it never outbids another play.
          */
         const val IDLE_IMPULSE_WINDOW = 3.0
+
+        /**
+         * What cycling a dead card for a spare land is worth past the leaf ([cycleVerdict]): it repays the
+         * land the board count loses (about 2.3 with eight lands) and tips the tie.
+         */
+        const val SPARE_LAND_WINDOW = 3.0
+
+        /** Lands past which another one is nearly worthless — where the evaluator's land curve flattens. */
+        const val LANDS_ENOUGH = 6
 
         /**
          * The reward for an [IntentTag.CAST_BAN] cast where it denies an opponent a whole turn

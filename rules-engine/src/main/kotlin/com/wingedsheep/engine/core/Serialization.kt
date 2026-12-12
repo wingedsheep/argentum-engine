@@ -453,6 +453,7 @@ val engineSerializersModule = SerializersModule {
         subclass(OptionalFirstDrawRevealContinuation::class)
         subclass(CycleCardChooseXContinuation::class)
         subclass(SuspendCardChooseXContinuation::class)
+        subclass(CycleCardSacrificeContinuation::class)
         subclass(CostPaymentContinuation::class)
         subclass(CostPaymentManaSelectionContinuation::class)
         subclass(TriggeredAbilityContinuation::class)

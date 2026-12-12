@@ -323,6 +323,18 @@ describe('playLadderOptions', () => {
     expect(new Set(cycles.map((o) => o.key)).size).toBe(2)
   })
 
+  it('names the non-mana cost of a cycle, and shows no mana price for it', () => {
+    const options = buildActionOptions(card('{3}{B}{B}'), [
+      action({
+        action: { type: 'CycleCard' }, actionType: 'CycleCard',
+        additionalCostInfo: { description: 'Pay 2 life', costType: 'PayLife' },
+      }),
+    ])
+    const cycle = options.find((o) => o.actionType === 'cycle')
+    expect(cycle?.hint).toBe('Pay 2 life')
+    expect(cycle?.manaCost).toBeNull()
+  })
+
   it('offers each typecycling ability a card prints, labelled by its land type (Igneous Pouncer)', () => {
     const options = buildActionOptions(card('{4}{B}{R}'), [
       action({ manaCostString: '{4}{B}{R}' }),

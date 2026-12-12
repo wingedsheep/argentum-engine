@@ -562,6 +562,9 @@ data class ActivateAbility(
  * @property grantedBy Which cycling ability to activate: null for the card's printed cycling, else
  *   the permanent whose `GrantCyclingToCardsInHand` grants it (Rhet-Tomb Mystic). A card with both
  *   has two cycling abilities and the legal-actions list offers one action per distinct cost.
+ * @property costPayment The permanents chosen for a "Cycling—Sacrifice a land" cost (Edge of Autumn),
+ *   in `sacrificedPermanents`. Null on a bare submission — the handler then asks when there is a real
+ *   choice. Ignored when the cycling cost has no sacrifice.
  */
 @Serializable
 @SerialName("CycleCard")
@@ -570,7 +573,8 @@ data class CycleCard(
     val cardId: EntityId,
     val paymentStrategy: PaymentStrategy = PaymentStrategy.AutoPay,
     val xValue: Int? = null,
-    val grantedBy: EntityId? = null
+    val grantedBy: EntityId? = null,
+    val costPayment: AdditionalCostPayment? = null
 ) : GameAction
 
 /**

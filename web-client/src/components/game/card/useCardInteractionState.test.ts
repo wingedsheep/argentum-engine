@@ -69,7 +69,13 @@ describe('selectCardInteraction', () => {
     expect(selectCardInteraction(s, input('t30'))).toMatchObject({ isInTargetingMode: true, isValidTarget: true, isSelectedTarget: true, isBeingCast: false })
     expect(selectCardInteraction(s, input('t5'))).toMatchObject({ isValidTarget: true, isSelectedTarget: false })
     expect(selectCardInteraction(s, input('elsewhere'))).toMatchObject({ isValidTarget: false, isSelectedTarget: false })
-    expect(selectCardInteraction(s, input('bolt')).isBeingCast).toBe(true)
+    expect(selectCardInteraction(s, input('bolt'))).toMatchObject({ isBeingCast: true, isBeingCycled: false })
+  })
+
+  it('tells a card being cycled from one being cast', () => {
+    const s = store({ targetingState: { action: { type: 'CycleCard', cardId: id('edge') }, validTargets: [id('forest')], selectedTargets: [] } })
+    expect(selectCardInteraction(s, input('edge'))).toMatchObject({ isBeingCast: true, isBeingCycled: true })
+    expect(selectCardInteraction(s, input('forest')).isBeingCycled).toBe(false)
   })
 
   it('leaves a card whose answers did not change shallow-equal, so it is not re-rendered', () => {

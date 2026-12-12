@@ -3,11 +3,16 @@ package com.wingedsheep.engine.legalactions.enumerators
 import com.wingedsheep.engine.core.CycleCard
 import com.wingedsheep.engine.core.TypecycleCard
 import com.wingedsheep.engine.handlers.actions.ability.TypecycleCardHandler
+import com.wingedsheep.engine.handlers.costs.CostAtomAmounts
 import com.wingedsheep.engine.legalactions.ActionEnumerator
+import com.wingedsheep.engine.legalactions.AdditionalCostData
 import com.wingedsheep.engine.legalactions.EnumerationContext
 import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.mechanics.CyclingGrants
+import com.wingedsheep.engine.state.LifePaymentPurpose
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.costs.CostAtom
 
 /**
  * Enumerates cycling and typecycling actions for cards in hand.
@@ -58,8 +63,15 @@ class CyclingEnumerator : ActionEnumerator {
                     context.castPermissionUtils.cyclingBaseCost(plainCycling.cost, 0, state, playerId),
                     state, cardId, playerId
                 )
-                val canAfford = context.manaSolver.canPay(state, playerId, baseCost, precomputedSources = context.availableManaSources)
-                val autoTapPreview = if (context.skipAutoTapPreview) null else {
+                // "Cycling—Pay 2 life" / "Cycling—Sacrifice a land" (Street Wraith, Edge of Autumn),
+                // waived along with the mana under a free-cycling grant.
+                val nonManaCost = context.castPermissionUtils.cyclingNonManaCost(plainCycling.nonManaCost, state, playerId)
+                val sacrificeTargets = (nonManaCost as? CostAtom.Sacrifice)?.let {
+                    context.costUtils.findAbilitySacrificeTargets(state, playerId, it.filter, sourceId = cardId)
+                }.orEmpty()
+                val canAfford = canPayNonMana(context, cardId, nonManaCost, sacrificeTargets) &&
+                    context.manaSolver.canPay(state, playerId, baseCost, precomputedSources = context.availableManaSources)
+                val autoTapPreview = if (context.skipAutoTapPreview || (nonManaCost != null && baseCost.isEmpty())) null else {
                     context.manaSolver.solve(state, playerId, baseCost, precomputedSources = context.availableManaSources)
                         ?.sources?.map { it.entityId }
                 }
@@ -81,7 +93,13 @@ class CyclingEnumerator : ActionEnumerator {
                         hasXCost = hasXCost,
                         maxAffordableX = maxAffordableX,
                         // A free cycle (New Perspectives) prints as an empty cost; surface "{0}".
-                        manaCostString = if (hasXCost) plainCycling.cost.toString() else baseCost.toString().ifEmpty { "{0}" },
+                        // With a non-mana cost and no mana owed there is no mana price to show.
+                        manaCostString = when {
+                            hasXCost -> plainCycling.cost.toString()
+                            nonManaCost != null && baseCost.isEmpty() -> null
+                            else -> baseCost.toString().ifEmpty { "{0}" }
+                        },
+                        additionalCostInfo = nonManaCost?.let { costInfo(it, sacrificeTargets) },
                         autoTapPreview = autoTapPreview
                     )
                 )
@@ -112,5 +130,31 @@ class CyclingEnumerator : ActionEnumerator {
         }
 
         return result
+    }
+
+    private fun canPayNonMana(
+        context: EnumerationContext,
+        cardId: EntityId,
+        cost: CostAtom?,
+        sacrificeTargets: List<EntityId>
+    ): Boolean = when (cost) {
+        null -> true
+        is CostAtom.PayLife -> CostAtomAmounts.canPayLife(
+            context.state, context.playerId,
+            CostAtomAmounts.life(context.state, cost, context.playerId, context.predicateEvaluator, cardId),
+            LifePaymentPurpose.ACTIVATE_ABILITY
+        )
+        is CostAtom.Sacrifice -> sacrificeTargets.size >= cost.count
+        else -> false
+    }
+
+    private fun costInfo(cost: CostAtom, sacrificeTargets: List<EntityId>): AdditionalCostData {
+        val description = cost.description.replaceFirstChar { it.uppercase() }
+        return if (cost is CostAtom.Sacrifice) AdditionalCostData(
+            description = description,
+            costType = "SacrificePermanent",
+            validSacrificeTargets = sacrificeTargets,
+            sacrificeCount = cost.count
+        ) else AdditionalCostData(description = description, costType = "PayLife")
     }
 }

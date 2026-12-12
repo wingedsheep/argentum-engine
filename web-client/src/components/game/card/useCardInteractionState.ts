@@ -28,6 +28,8 @@ export interface CardInteractionState {
   readonly isValidTarget: boolean
   readonly isSelectedTarget: boolean
   readonly isBeingCast: boolean
+  /** [isBeingCast], but the card is being cycled: its badge must not say "Casting". */
+  readonly isBeingCycled: boolean
   readonly costIfSacrificed: string | undefined
   // Pending decision
   readonly hasPendingDecision: boolean
@@ -187,6 +189,7 @@ export function selectCardInteraction(state: GameStore, input: CardInteractionIn
   const isSelectedTarget = listHas(targeting?.selectedTargets, cardId)
   const isBeingCast = isInTargetingMode && targeting.action != null &&
     'cardId' in targeting.action && targeting.action.cardId === cardId
+  const isBeingCycled = isBeingCast && targeting.action?.type === 'CycleCard'
   // Emerge (CR 702.119a): the server prices every sacrifice candidate; see GameCard for the badge.
   const costIfSacrificed = targeting?.costAfterSacrifice?.[cardId]
 
@@ -292,6 +295,7 @@ export function selectCardInteraction(state: GameStore, input: CardInteractionIn
     isValidTarget,
     isSelectedTarget,
     isBeingCast,
+    isBeingCycled,
     costIfSacrificed,
     hasPendingDecision: decision !== null,
     isChooseTargetsDecision,

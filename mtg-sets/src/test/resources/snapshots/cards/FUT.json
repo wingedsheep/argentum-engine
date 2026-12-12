@@ -979,6 +979,93 @@
     ]
 }
 
+// Edge of Autumn
+{
+    "name": "Edge of Autumn",
+    "manaCost": "{1}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "If you control four or fewer lands, search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\nCycling—Sacrifice a land. (Sacrifice a land, Discard this card: Draw a card.)",
+    "keywordAbilities": [
+        {
+            "type": "Cycling",
+            "nonManaCost": {
+                "type": "AtomSacrifice",
+                "filter": "land"
+            }
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "Gated",
+            "gate": {
+                "type": "Gate.WhenCondition",
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "land"
+                    },
+                    "operator": "LTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 4
+                    }
+                }
+            },
+            "then": {
+                "type": "Composite",
+                "effects": [
+                    {
+                        "type": "GatherCards",
+                        "source": {
+                            "type": "FromZone",
+                            "zone": "Library",
+                            "filter": "basicland"
+                        },
+                        "storeAs": "searchable",
+                        "search": true
+                    },
+                    {
+                        "type": "SelectFromCollection",
+                        "from": "searchable",
+                        "selection": {
+                            "type": "ChooseUpTo",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        },
+                        "storeSelected": "found",
+                        "prompt": "Search your library for a basic land card to put onto the battlefield tapped",
+                        "selectedLabel": "Put onto the battlefield tapped"
+                    },
+                    {
+                        "type": "MoveCollection",
+                        "from": "found",
+                        "destination": {
+                            "type": "ToZone",
+                            "zone": "Battlefield",
+                            "placement": "Tapped"
+                        }
+                    },
+                    "ShuffleLibrary",
+                    "EmitLibrarySearchedEvent"
+                ]
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "144",
+        "artist": "Jean-Sébastien Rossbach",
+        "flavorText": "\"At harvest are seeds of next year sown.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/3/03998e86-ef67-4329-b106-61252f3f532a.jpg?1783943096"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Emberwilde Augur
 {
     "name": "Emberwilde Augur",
@@ -3213,6 +3300,43 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Street Wraith
+{
+    "name": "Street Wraith",
+    "manaCost": "{3}{B}{B}",
+    "typeLine": "Creature — Wraith",
+    "oracleText": "Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)\nCycling—Pay 2 life. (Pay 2 life, Discard this card: Draw a card.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 4
+    },
+    "keywords": [
+        "SWAMPWALK"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Cycling",
+            "nonManaCost": {
+                "type": "AtomPayLife",
+                "amount": {
+                    "type": "Fixed",
+                    "amount": 2
+                }
+            }
+        }
+    ],
+    "metadata": {
+        "collectorNumber": "90",
+        "rarity": "UNCOMMON",
+        "artist": "Cyril Van Der Haegen",
+        "flavorText": "The lamps on Wyndmoor Street snuff themselves at midnight and refuse to relight, afraid to illuminate what lies in the darkness.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/7/672e2815-bbcc-4338-a8ba-9aa97142ea69.jpg?1783943108"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 

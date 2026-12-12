@@ -408,6 +408,14 @@ sealed interface KeywordAbility {
      * - `Cycling(cost = "{2}")`                                                           — "Cycling {2}"
      * - `Cycling(cost = "{2}", searchFilter = Forest, displayPrefix = "Forestcycling")`   — "Forestcycling {2}"
      * - `Cycling(cost = "{1}{U}", searchFilter = BasicLand, displayPrefix = "Basic landcycling")` — "Basic landcycling {1}{U}"
+     * - `Cycling(nonManaCost = PayLife(2))`                                               — "Cycling—Pay 2 life"
+     *
+     * The activation cost is [cost] plus [nonManaCost] (CR 702.29a: "[Cost], Discard this card:
+     * Draw a card"). The mana half stays separate so cost increases, reductions and `{X}` read one
+     * [ManaCost] whatever else is paid; a card that cycles for no mana leaves it at {0}.
+     *
+     * @property nonManaCost A life payment (Street Wraith) or a sacrifice (Edge of Autumn) — the two
+     *   non-mana cycling costs the engine pays. Plain cycling only: no printed typecycling has one.
      *
      * Prefer the [typecycling] / [basicLandcycling] companion factories when constructing
      * typed variants — they hide the filter wiring.
@@ -415,11 +423,27 @@ sealed interface KeywordAbility {
     @SerialName("Cycling")
     @Serializable
     data class Cycling(
-        val cost: ManaCost,
+        val cost: ManaCost = ManaCost.ZERO,
         val searchFilter: GameObjectFilter? = null,
-        val displayPrefix: String = "Cycling"
+        val displayPrefix: String = "Cycling",
+        val nonManaCost: CostAtom? = null
     ) : KeywordAbility {
-        override val description: String = "$displayPrefix $cost"
+        init {
+            require(nonManaCost == null || nonManaCost is CostAtom.PayLife || nonManaCost is CostAtom.Sacrifice) {
+                "A non-mana cycling cost is a life payment or a sacrifice; got ${nonManaCost?.description}"
+            }
+            require(nonManaCost == null || searchFilter == null) {
+                "Typecycling with a non-mana cost isn't supported"
+            }
+        }
+
+        override val description: String = when {
+            nonManaCost == null -> "$displayPrefix $cost"
+            else -> {
+                val clause = nonManaCost.description.replaceFirstChar { it.uppercase() }
+                if (cost.isEmpty()) "$displayPrefix—$clause" else "$displayPrefix—$cost, $clause"
+            }
+        }
     }
 
     // =========================================================================
@@ -1784,6 +1808,16 @@ sealed interface KeywordAbility {
          * Create plain Cycling with mana cost from string.
          */
         fun cycling(cost: String): KeywordAbility = Cycling(ManaCost.parse(cost))
+
+        /**
+         * Create plain Cycling with a non-mana cost — `cycling(Costs.PayLife(2))` (Street Wraith),
+         * `cycling(Costs.Sacrifice(GameObjectFilter.Land))` (Edge of Autumn).
+         */
+        fun cycling(cost: AbilityCost): KeywordAbility {
+            val atom = (cost as? AbilityCost.Atom)?.atom
+            requireNotNull(atom) { "A non-mana cycling cost is a single cost atom; got ${cost.description}" }
+            return Cycling(nonManaCost = atom)
+        }
 
         /**
          * Create Typecycling for a subtype (e.g., "Forest", "Sliver"). Display text is

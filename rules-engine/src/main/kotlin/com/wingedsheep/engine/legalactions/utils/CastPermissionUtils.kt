@@ -709,6 +709,14 @@ class CastPermissionUtils(
         return printed.withXAs(x)
     }
 
+    /**
+     * The non-mana half of a cycling cost [playerId] still owes: [printed], or null when a
+     * [FreeCyclingCosts] grant replaces the whole cycling cost with {0} — the same waiver
+     * [cyclingBaseCost] makes for the mana half.
+     */
+    fun cyclingNonManaCost(printed: CostAtom?, state: GameState, playerId: EntityId): CostAtom? =
+        printed?.takeUnless { hasFreeCycling(state, playerId) }
+
     /** True when [playerId] controls a [FreeCyclingCosts] grant whose condition (if any) holds. */
     fun hasFreeCycling(state: GameState, playerId: EntityId): Boolean =
         hasActiveControllerPermission(state, playerId) { it is FreeCyclingCosts }
