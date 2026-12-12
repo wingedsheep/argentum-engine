@@ -1,0 +1,1 @@
+- #PRNUM The AI no longer spends a "+2/-2 until end of turn" on an enchanted or targeted creature when it neither kills it nor changes a fight, reads Auras that can tap or untap their host (Second Wind, Freed from the Real) as useful on either side, and rates a creature with 0 toughness that dies as it enters (Force of Savagery) near the bottom when drafting.

@@ -1524,7 +1524,10 @@ object AiReadingAudit {
             EffectTarget.EquippedCreature -> source.isEquipment
             EffectTarget.EnchantedCreature, EffectTarget.EnchantedPermanent ->
                 source.script.auraTarget != null &&
-                    TargetPolarityAnalyzer.forSpell(source).singleOrNull() == TargetPolarity.BENEFICIAL
+                    // FLEXIBLE too: beside a "tap enchanted creature" ability (Second Wind), the untap
+                    // is activated only on a host we want untapped.
+                    TargetPolarityAnalyzer.forSpell(source).singleOrNull() in
+                    setOf(TargetPolarity.BENEFICIAL, TargetPolarity.FLEXIBLE)
             else -> false
         }
     }

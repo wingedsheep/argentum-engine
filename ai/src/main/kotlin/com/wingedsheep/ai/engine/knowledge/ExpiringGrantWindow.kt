@@ -13,6 +13,7 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.mechanics.SummoningSicknessRules
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.DamageComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
@@ -1246,6 +1247,11 @@ internal object ExpiringGrantWindow {
         targets: List<ChosenTarget>,
     ): List<EntityId>? = when (target) {
         EffectTarget.Self -> sourceId?.let(::listOf)
+        // "Enchanted creature gets +2/-2 until end of turn" (Flowstone Embrace): the Aura or
+        // Equipment names its host, not a chosen target.
+        EffectTarget.EnchantedCreature, EffectTarget.EnchantedPermanent, EffectTarget.EquippedCreature ->
+            sourceId?.let { state.getEntity(it)?.get<AttachedToComponent>()?.targetId }
+                ?.takeIf { it in state.getBattlefield() }?.let(::listOf)
         // A player-level grant ("you have hexproof until end of turn") has no creature to fight
         // with and no land to tap, and is not a shape this reads.
         EffectTarget.Controller -> null
@@ -1983,6 +1989,16 @@ internal object ExpiringGrantWindow {
                         else -> Payoff(PayoffKind.SHRINK, leaf.target, toughnessModifier = toughness)
                     }
                 }
+                // "Enchanted creature gets +2/-2 until end of turn" (Flowstone Embrace): a printed
+                // trade of one stat for the other on a creature that is not the source. It kills, or
+                // it reshapes a fight on either side of the table, or it wears off having done
+                // nothing — the [PayoffKind.SHRINK] question, whose toughness loss is negative when
+                // toughness is the stat it raises.
+                readShrinks && leaf is ModifyStatsEffect && leaf.duration == Duration.EndOfTurn && isFixedTrade(leaf) ->
+                    payoffs += Payoff(
+                        PayoffKind.SHRINK, leaf.target,
+                        toughnessLoss = -(leaf.toughnessModifier as DynamicAmount.Fixed).amount,
+                    )
                 readShrinks && leaf is SetBaseStatsEffect && leaf.duration == Duration.EndOfTurn &&
                     !leaf.reevaluateContinuously && leaf.target != EffectTarget.Self -> {
                     // A number, or the leaf decides — the same fail-safe as the shrink above.
@@ -2236,6 +2252,13 @@ internal object ExpiringGrantWindow {
             effect.direction == PreventionDirection.FromTarget && effect.recipientGroup == null &&
             effect.onPrevented == null && effect.amount == null &&
             (effect.sourceFilter is PreventionSourceFilter.Chosen || effect.sourceFilter == PreventionSourceFilter.AnySource)
+
+    /** Whether [effect] raises one stat by a printed number and lowers the other by one ("+2/-2", "-1/+1"). */
+    private fun isFixedTrade(effect: ModifyStatsEffect): Boolean {
+        val power = (effect.powerModifier as? DynamicAmount.Fixed)?.amount ?: return false
+        val toughness = (effect.toughnessModifier as? DynamicAmount.Fixed)?.amount ?: return false
+        return (power > 0 && toughness < 0) || (power < 0 && toughness > 0)
+    }
 
     /** Whether [effect] only ever adds stats — see [everyPayoffExpiresThisTurn]. */
     private fun isPump(effect: ModifyStatsEffect): Boolean {
