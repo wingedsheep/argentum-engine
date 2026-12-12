@@ -5904,7 +5904,9 @@ one-off pipeline belongs inline in the card file via `Effects.Pipeline { }` (§5
 
 - `mayPay(cost, effect)` — optionally pay cost to trigger an effect.
 - `mayPayOrElse(cost, ifPaid, ifNotPaid)` — pay-or-else fork.
-- `blight(amount, player?)` — Blight X additional cost glue.
+- `blight(amount, player?)` — the player chooses a creature they control and puts that many −1/−1 counters on it.
+  Use `Player.TargetOpponent` or `Player.TargetPlayer` when the targeted player makes the choice.
+  The choice itself does not target the creature.
 - `bolster(amount)` — Bolster N (CR 701.36; `amount` is an `Int` or a `DynamicAmount` read as the counters are placed, for "Bolster X, where X is …"): controller chooses a creature with the least toughness among
   creatures they control and puts N +1/+1 counters on it. Non-targeting; no-op with no creatures. Composes
   Gather → `FilterCollection(collectionFilter = CollectionFilter.LeastToughness)` → `SelectFromCollection(ChooseExactly 1)` →
@@ -5948,10 +5950,9 @@ one-off pipeline belongs inline in the card file via `Effects.Pipeline { }` (§5
   numbers survive the reflexive trigger's stack round-trip, so the "when you do" half can spend it.
 - `forage(afterEffect?)` — Forage as an *effect* ("you may forage"): a `ChooseActionEffect` letting
   the player choose to exile three cards from their graveyard or sacrifice a Food (each gated by a
-  feasibility check), with `afterEffect` appended to whichever mode is taken (Bushy Bodyguard,
-  Treetop Sentries). Each mode also ends with `Effects.Foraged()`, the marker that fires
-  `Triggers.you.forages()`; because it sits *inside* the mode, a declined or infeasible forage
-  emits nothing. For forage as a *cost*, use `Costs.Forage()` / `Costs.additional.Forage` (§3).
+  feasibility check). Each mode pays its cost, emits `Effects.Foraged()` once, then runs the optional
+  `afterEffect` (Bushy Bodyguard, Treetop Sentries). The marker fires `Triggers.you.forages()`.
+  A declined or infeasible forage runs neither mode and emits nothing. For forage as a *cost*, use `Costs.Forage()` / `Costs.additional.Forage` (§3).
   **"you may forage. *If you do*, X" is `Effects.May(forage(afterEffect = X))`** — one resolution.
   Reserve `ReflexiveTriggerEffect` for the cards that print "*When* you do, X" (Curious Forager),
   which is CR 603.12 and puts X on the stack as a second object with its own priority window; see
@@ -6009,11 +6010,9 @@ one-off pipeline belongs inline in the card file via `Effects.Pipeline { }` (§5
   Tempt with Bunnies, Tempt with Discovery (the search pattern shuffles each library as its own
   search finishes, rather than all at the end).
 - `Patterns.Mechanic.recruit()` — **Recruit** (The Hobbit): "draw a card, then discard a card. If you
-  discarded a nonland card, create a 1/1 white Human Soldier creature token." A keyword *action* with
-  fixed reminder text, not a keyword ability, so there is no `Keyword.RECRUIT` — it is connive's pipeline
-  with a token payoff instead of a +1/+1 counter: `DrawCards(1)` → `GatherCards(FromZone(HAND, You))` →
-  `SelectFromCollection(ChooseExactly 1)` → `MoveCollection(→ graveyard, MoveType.Discard)` →
-  `ConditionalOnCollection(Nonland, ifNotEmpty = CreateToken(1/1 white Human Soldier))`. The discard is a
+  discarded a nonland card, create a 1/1 white Human Soldier creature token." This keyword action shares the
+  single-card connive sequence of draw, `gather(Zone.HAND)`, `chooseExactly(1, hand)`, and
+  `discard(cards)`. The payoff runs inside `ifNotEmpty(cards, GameObjectFilter.Nonland)`. The discard is a
   real discard, so madness and "whenever you discard a card" payoffs see it. The gate is the positive
   "a nonland card was discarded" — an empty hand discards nothing and mints nothing. Token art comes from
   the set-scoped resolver (`MtgSet.tokenArt`), not a baked-in `imageUri`, because ten HOB cards share the
