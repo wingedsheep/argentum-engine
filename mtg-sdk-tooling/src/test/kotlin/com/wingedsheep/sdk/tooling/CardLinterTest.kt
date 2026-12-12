@@ -29,6 +29,9 @@ import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.conditions.CastChoiceMade
 import com.wingedsheep.sdk.scripting.conditions.EntityMatches
 import com.wingedsheep.sdk.scripting.ChoiceSlot
+import com.wingedsheep.sdk.scripting.GiftKind
+import com.wingedsheep.sdk.scripting.effects.Mode
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.CastFromCollectionWithoutPayingCostEffect
@@ -320,6 +323,18 @@ class CardLinterTest : DescribeSpec({
     }
 
     describe("choice slots") {
+        it("binds the promised opponent only inside the gift branch") {
+            val ordinary = Mode.noTarget(Effects.GainLife(1))
+            val gift = Patterns.Mechanic.giftSpell(GiftKind.CARD, ordinary, ordinary)
+            CardLinter.lint(instant("Gift", CardScript(spellEffect = gift))).shouldBeEmpty()
+
+            val unbound = Mode.noTarget(Effects.DrawCards(1, EffectTarget.PlayerRef(Player.ChosenOpponent)))
+            val broken = Patterns.Mechanic.giftSpell(GiftKind.CARD, unbound, ordinary)
+            val errors = CardLinter.lint(instant("Unpromised", CardScript(spellEffect = broken)))
+            errors.single().shouldBeInstanceOf<CardValidationError.UndeclaredChoiceSlotRead>()
+                .message shouldContain "OPPONENT"
+        }
+
         it("recognizes a named additional-cost branch as a slot declaration") {
             val card = instant("Branch Reader", CardScript(
                 additionalCosts = listOf(AdditionalCost.Choice(
