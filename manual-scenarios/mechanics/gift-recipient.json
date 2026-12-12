@@ -1,0 +1,30 @@
+{
+  "mode": "SELF",
+  "players": [
+    {
+      "name": "Alice",
+      "config": {
+        "hand": ["Cruelclaw's Heist"],
+        "battlefield": [{"name": "Swamp"}, {"name": "Swamp"}],
+        "library": ["Swamp", "Swamp"]
+      }
+    },
+    {
+      "name": "Bob",
+      "config": {
+        "hand": ["Grizzly Bears", "Forest"],
+        "library": ["Forest", "Forest"]
+      }
+    },
+    {
+      "name": "Carol",
+      "config": {
+        "hand": ["Island"],
+        "library": ["Island", "Island"]
+      }
+    }
+  ],
+  "phase": "PRECOMBAT_MAIN",
+  "activePlayer": 1,
+  "priorityPlayer": 1
+}

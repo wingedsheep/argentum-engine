@@ -5,8 +5,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.mode
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.GiftKind
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 /**
@@ -31,6 +30,7 @@ val WearDown = card("Wear Down") {
 
     spell {
         effect = Patterns.Mechanic.giftSpell(
+            GiftKind.CARD,
             // Mode 1: No gift — destroy one artifact or enchantment
             mode("Don't promise a gift — destroy target artifact or enchantment") {
                 val artifactOrEnchantment = target(TargetFilter.ArtifactOrEnchantment)
@@ -40,10 +40,8 @@ val WearDown = card("Wear Down") {
             mode("Promise a gift — an opponent draws a card, then destroy two target artifacts and/or enchantments") {
                 val firstArtifactOrEnchantment = target(TargetFilter.ArtifactOrEnchantment)
                 val secondArtifactOrEnchantment = target(TargetFilter.ArtifactOrEnchantment)
-                effect = Effects.DrawCards(1, EffectTarget.PlayerRef(Player.ChosenOpponent)) then
-                    Effects.Destroy(firstArtifactOrEnchantment) then
-                    Effects.Destroy(secondArtifactOrEnchantment) then
-                    Effects.GiftGiven()
+                effect = Effects.Destroy(firstArtifactOrEnchantment) then
+                    Effects.Destroy(secondArtifactOrEnchantment)
             }
         )
     }

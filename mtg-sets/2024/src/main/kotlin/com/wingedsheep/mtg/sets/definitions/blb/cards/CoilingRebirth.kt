@@ -7,9 +7,9 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.mode
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GiftKind
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
-import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -32,6 +32,7 @@ val CoilingRebirth = card("Coiling Rebirth") {
 
     spell {
         effect = Patterns.Mechanic.giftSpell(
+            GiftKind.CARD,
             // Mode 1: No gift — return target creature card from graveyard to battlefield
             mode("Don't promise a gift — return target creature card from your graveyard to the battlefield") {
                 val creatureCard = target(TargetFilter.CreatureInYourGraveyard)
@@ -40,8 +41,7 @@ val CoilingRebirth = card("Coiling Rebirth") {
             // Mode 2: Gift a card — opponent draws, return creature, then if nonlegendary create 1/1 copy
             mode("Promise a gift — opponent draws a card, return target creature card from your graveyard to the battlefield, then if it isn't legendary create a 1/1 token copy") {
                 val creatureInYourGraveyard = target(TargetFilter.CreatureInYourGraveyard)
-                effect = Effects.DrawCards(1, EffectTarget.PlayerRef(Player.ChosenOpponent)) then
-                    returnToBattlefield(creatureInYourGraveyard) then
+                effect = returnToBattlefield(creatureInYourGraveyard) then
                     Effects.If(
                         condition = Conditions.TargetMatchesFilter(GameObjectFilter.Creature.nonlegendary(), creatureInYourGraveyard),
                         then = Effects.CreateTokenCopyOfTarget(
@@ -49,8 +49,7 @@ val CoilingRebirth = card("Coiling Rebirth") {
                             overridePower = 1,
                             overrideToughness = 1
                         )
-                    ) then
-                    Effects.GiftGiven()
+                    )
             }
         )
     }

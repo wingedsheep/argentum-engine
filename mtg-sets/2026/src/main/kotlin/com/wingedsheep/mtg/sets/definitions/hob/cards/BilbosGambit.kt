@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GiftKind
 import com.wingedsheep.sdk.scripting.effects.Mode
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -46,19 +47,15 @@ val BilbosGambit = card("Bilbo's Gambit") {
 
     spell {
         effect = Patterns.Mechanic.giftSpell(
+            GiftKind.TREASURE,
             noGiftMode = Mode.withTarget(
                 Effects.ReturnSpellToOwnersHand(),
                 TargetObject(filter = TargetFilter.SpellOnStack),
                 "Don't promise a gift — return target spell to its owner's hand"
             ),
             giftMode = Mode.withTarget(
-                Effects.CreateTreasure(
-                    count = 1,
-                    controller = EffectTarget.PlayerRef(Player.ChosenOpponent)
-                ) then
-                    Effects.ReturnSpellToOwnersHand() then
-                    Effects.CantCastSpells(EffectTarget.PlayerRef(Player.Each)) then
-                    Effects.GiftGiven(),
+                Effects.ReturnSpellToOwnersHand() then
+                    Effects.CantCastSpells(EffectTarget.PlayerRef(Player.Each)),
                 TargetObject(filter = TargetFilter.SpellOnStack),
                 "Promise a gift — that opponent creates a Treasure, then return target spell to " +
                     "its owner's hand and players can't cast spells this turn"

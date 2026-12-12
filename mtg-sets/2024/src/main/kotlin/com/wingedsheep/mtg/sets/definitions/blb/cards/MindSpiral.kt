@@ -4,7 +4,6 @@ import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.card
-import com.wingedsheep.sdk.dsl.giftEffect
 import com.wingedsheep.sdk.dsl.mode
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GiftKind
@@ -33,6 +32,7 @@ val MindSpiral = card("Mind Spiral") {
 
     spell {
         effect = Patterns.Mechanic.giftSpell(
+            GiftKind.TAPPED_FISH,
             // Mode 1: No gift — target player draws 3
             mode("Don't promise a gift — target player draws three cards") {
                 val player = target(TargetPlayer(descriptionOverride = "target player to draw three cards"))
@@ -43,11 +43,9 @@ val MindSpiral = card("Mind Spiral") {
             mode("Promise a gift — opponent creates a tapped 1/1 blue Fish token, target player draws three cards, tap target creature an opponent controls and put a stun counter on it") {
                 val player = target(TargetPlayer(descriptionOverride = "target player to draw three cards"))
                 val creatureOpponentControls = target(TargetFilter.CreatureOpponentControls)
-                effect = giftEffect(GiftKind.TAPPED_FISH) then
-                    Effects.DrawCards(3, player) then
+                effect = Effects.DrawCards(3, player) then
                     Effects.Tap(creatureOpponentControls) then
-                    Effects.AddCounters(CounterType.STUN, 1, creatureOpponentControls) then
-                    Effects.GiftGiven()
+                    Effects.AddCounters(CounterType.STUN, 1, creatureOpponentControls)
             }
         )
     }

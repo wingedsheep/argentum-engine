@@ -6,6 +6,8 @@ import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.sdk.scripting.GiftKind
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.conditions.CastChoiceMade
+import com.wingedsheep.sdk.scripting.effects.ChooseOpponentForSourceEffect
+import com.wingedsheep.sdk.scripting.effects.Mode
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.CreatePredefinedTokenEffect
 import com.wingedsheep.sdk.scripting.effects.CreateTokenEffect
@@ -24,10 +26,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 /**
  * Unit coverage for the gift DSL surface (CR 702.174).
  *
- * The rules enumerate the whole `[something]` list (CR 702.174d–i) but only two kinds have a card
- * today, so the four unused mappings are pinned here rather than left to the first card that needs
- * one. Also covers the derived enters-ability's shape (CR 702.174b); the permanent-only guard is
- * `CardValidatorTest`'s.
  */
 class GiftDslTest : DescribeSpec({
 
@@ -38,6 +36,33 @@ class GiftDslTest : DescribeSpec({
 
     /** The recipient every gift effect must address: the opponent locked in as the cost was paid. */
     val recipient = EffectTarget.PlayerRef(Player.ChosenOpponent)
+
+    describe("giftSpell") {
+        val ordinary = Mode.noTarget(Effects.DrawCards(1))
+        val body = Effects.DrawCards(2) then Effects.GainLife(1)
+
+        it("delivers each gift before the spell instructions and signals it once at the end") {
+            for (kind in GiftKind.entries) {
+                val promised = Mode.noTarget(body, "Promise a gift")
+                val spell = Patterns.Mechanic.giftSpell(kind, ordinary, promised)
+                spell.countsAsModalSpell shouldBe false
+                spell.modes.first() shouldBe ordinary
+                val chain = spell.modes.last().effect.shouldBeInstanceOf<CompositeEffect>()
+                chain.effects.first().shouldBeInstanceOf<ChooseOpponentForSourceEffect>()
+                val resolution = chain.effects.last().shouldBeInstanceOf<CompositeEffect>()
+                resolution.effects shouldBe listOf(giftEffect(kind)) + body.effects + GiftGivenEffect
+                spell.modes.last().description shouldBe promised.description
+            }
+        }
+
+        it("keeps a guarded sequence intact so its early stop stays local") {
+            val guarded = body.copy(stopOnError = true)
+            val spell = Patterns.Mechanic.giftSpell(GiftKind.CARD, ordinary, Mode.noTarget(guarded))
+            val chain = spell.modes.last().effect.shouldBeInstanceOf<CompositeEffect>()
+            val resolution = chain.effects.last().shouldBeInstanceOf<CompositeEffect>()
+            resolution.effects shouldBe listOf(giftEffect(GiftKind.CARD), guarded, GiftGivenEffect)
+        }
+    }
 
     describe("giftEffect maps each GiftKind to its CR-defined effect") {
 

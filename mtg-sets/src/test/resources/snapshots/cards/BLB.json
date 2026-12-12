@@ -3860,59 +3860,54 @@
                                             "amount": 1
                                         },
                                         "target": {
+                                            "type": "PlayerRef",
+                                            "player": "ChosenOpponent"
+                                        }
+                                    },
+                                    {
+                                        "type": "RevealHand",
+                                        "target": {
                                             "type": "BoundVariable",
                                             "name": "t1"
                                         }
                                     },
                                     {
-                                        "type": "Composite",
-                                        "effects": [
-                                            {
-                                                "type": "RevealHand",
-                                                "target": {
-                                                    "type": "BoundVariable",
-                                                    "name": "t1"
-                                                }
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromZone",
+                                            "zone": "Hand",
+                                            "player": {
+                                                "type": "BoundVariable",
+                                                "name": "t1"
                                             },
-                                            {
-                                                "type": "GatherCards",
-                                                "source": {
-                                                    "type": "FromZone",
-                                                    "zone": "Hand",
-                                                    "player": {
-                                                        "type": "BoundVariable",
-                                                        "name": "t1"
-                                                    },
-                                                    "filter": "nonland"
-                                                },
-                                                "storeAs": "chosenCardCandidates"
-                                            },
-                                            {
-                                                "type": "SelectFromCollection",
-                                                "from": "chosenCardCandidates",
-                                                "selection": {
-                                                    "type": "ChooseExactly",
-                                                    "count": {
-                                                        "type": "Fixed",
-                                                        "amount": 1
-                                                    }
-                                                },
-                                                "storeSelected": "chosenCard",
-                                                "prompt": "Choose a nonland card to exile"
-                                            },
-                                            {
-                                                "type": "MoveCollection",
-                                                "from": "chosenCard",
-                                                "destination": {
-                                                    "type": "ToZone",
-                                                    "zone": "Exile",
-                                                    "player": {
-                                                        "type": "BoundVariable",
-                                                        "name": "t1"
-                                                    }
-                                                }
+                                            "filter": "nonland"
+                                        },
+                                        "storeAs": "chosenCardCandidates"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "chosenCardCandidates",
+                                        "selection": {
+                                            "type": "ChooseExactly",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
                                             }
-                                        ]
+                                        },
+                                        "storeSelected": "chosenCard",
+                                        "prompt": "Choose a nonland card to exile"
+                                    },
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "chosenCard",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Exile",
+                                            "player": {
+                                                "type": "BoundVariable",
+                                                "name": "t1"
+                                            }
+                                        }
                                     },
                                     {
                                         "type": "GrantMayPlayFromExile",
@@ -4492,27 +4487,22 @@
                                         }
                                     },
                                     {
-                                        "type": "Composite",
-                                        "effects": [
-                                            {
-                                                "type": "GrantEvasionKeyword",
-                                                "keyword": "HEXPROOF"
-                                            },
-                                            {
-                                                "type": "ForEach",
-                                                "space": {
-                                                    "type": "IterationSpace.Group",
-                                                    "filter": {
-                                                        "baseFilter": "permanent ctrl:you"
-                                                    }
-                                                },
-                                                "body": {
-                                                    "type": "GrantKeyword",
-                                                    "keyword": "HEXPROOF",
-                                                    "target": "IterationEntity"
-                                                }
+                                        "type": "GrantEvasionKeyword",
+                                        "keyword": "HEXPROOF"
+                                    },
+                                    {
+                                        "type": "ForEach",
+                                        "space": {
+                                            "type": "IterationSpace.Group",
+                                            "filter": {
+                                                "baseFilter": "permanent ctrl:you"
                                             }
-                                        ]
+                                        },
+                                        "body": {
+                                            "type": "GrantKeyword",
+                                            "keyword": "HEXPROOF",
+                                            "target": "IterationEntity"
+                                        }
                                     },
                                     {
                                         "type": "ForEach",
@@ -17406,13 +17396,13 @@
                                                     "zone": "Graveyard"
                                                 },
                                                 "moveType": "Destroy",
-                                                "storeMovedAs": "stored1"
+                                                "storeMovedAs": "stored0"
                                             }
                                         ]
                                     },
                                     {
                                         "type": "SelectFromCollection",
-                                        "from": "stored1",
+                                        "from": "stored0",
                                         "selection": {
                                             "type": "ChooseUpTo",
                                             "count": {
@@ -17421,12 +17411,12 @@
                                             }
                                         },
                                         "filter": "creature own:you",
-                                        "storeSelected": "selected2",
+                                        "storeSelected": "selected1",
                                         "prompt": "Choose a creature card put into your graveyard this way to return to the battlefield"
                                     },
                                     {
                                         "type": "MoveCollection",
-                                        "from": "selected2",
+                                        "from": "selected1",
                                         "destination": {
                                             "type": "ToZone",
                                             "zone": "Battlefield"

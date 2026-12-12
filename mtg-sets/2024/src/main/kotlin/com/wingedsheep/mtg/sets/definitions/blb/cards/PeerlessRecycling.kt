@@ -6,10 +6,9 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.mode
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GiftKind
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
-import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Peerless Recycling
@@ -30,6 +29,7 @@ val PeerlessRecycling = card("Peerless Recycling") {
 
     spell {
         effect = Patterns.Mechanic.giftSpell(
+            GiftKind.CARD,
             // Mode 0: No gift — return 1 target permanent card from graveyard to hand
             mode("Return target permanent card from your graveyard to your hand") {
                 val permanent = target(TargetFilter(GameObjectFilter.Permanent.ownedByYou(), zone = Zone.GRAVEYARD))
@@ -41,10 +41,8 @@ val PeerlessRecycling = card("Peerless Recycling") {
                     TargetFilter(GameObjectFilter.Permanent.ownedByYou(), zone = Zone.GRAVEYARD),
                     count = 2,
                 )
-                effect = Effects.DrawCards(1, EffectTarget.PlayerRef(Player.ChosenOpponent)) then
-                    Effects.ReturnToHand(firstPermanent) then
-                    Effects.ReturnToHand(secondPermanent) then
-                    Effects.GiftGiven()
+                effect = Effects.ReturnToHand(firstPermanent) then
+                    Effects.ReturnToHand(secondPermanent)
             }
         )
     }

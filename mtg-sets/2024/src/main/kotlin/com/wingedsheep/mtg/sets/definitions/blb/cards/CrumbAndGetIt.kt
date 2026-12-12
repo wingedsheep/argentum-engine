@@ -6,7 +6,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.mode
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.GiftKind
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
@@ -35,6 +35,7 @@ val CrumbAndGetIt = card("Crumb and Get It") {
 
     spell {
         effect = Patterns.Mechanic.giftSpell(
+            GiftKind.FOOD,
             // Mode 1: No gift — +2/+2 until end of turn
             mode("Don't promise a gift — target creature you control gets +2/+2 until end of turn") {
                 val creatureYouControl = target(TargetFilter.CreatureYouControl)
@@ -43,10 +44,8 @@ val CrumbAndGetIt = card("Crumb and Get It") {
             // Mode 2: Gift a Food — opponent creates Food, +2/+2 and indestructible until end of turn
             mode("Promise a gift — opponent creates a Food token, target creature you control gets +2/+2 and gains indestructible until end of turn") {
                 val creatureYouControl = target(TargetFilter.CreatureYouControl)
-                effect = Effects.CreateFood(1, EffectTarget.PlayerRef(Player.ChosenOpponent)) then
-                    pump(creatureYouControl) then
-                    Effects.GrantKeyword(Keyword.INDESTRUCTIBLE, creatureYouControl) then
-                    Effects.GiftGiven()
+                effect = pump(creatureYouControl) then
+                    Effects.GrantKeyword(Keyword.INDESTRUCTIBLE, creatureYouControl)
             }
         )
     }

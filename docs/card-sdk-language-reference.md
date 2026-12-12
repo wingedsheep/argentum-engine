@@ -3922,7 +3922,7 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   `activePlayers`, so a player who has lost the game is not ranked (a 0-life loser would otherwise
   win every `LEAST`), and `AbilityFlag.CANT_GAIN_CONTROL` (Guardian Beast) is checked *before* any
   prompt is raised.
-- `GiftGivenEffect(target)` — "gift" temporary control.
+- `GiftGivenEffect` signals that a gift was given. The Gift builders emit it automatically.
 - `CantAttackEffect(target, unless?)` — target can't attack.
 - `CantBlockEffect(target, duration = EndOfTurn, attacker = null)` — target can't block. With
   `attacker` set the restriction is **pairwise** — "target creature can't block *this creature* this
@@ -15834,7 +15834,7 @@ copy of it (CR 707.10e). The activated-ability analogue of the spell-level `cant
 >
 > *Permanents:* `card { gift(GiftKind.CARD) }` (import `com.wingedsheep.sdk.dsl.gift`) adds
 > `KeywordAbility.Gift(kind)` **and** the derived enters-ability (`giftEnterTrigger(kind)` — an
-> intervening-if trigger on `Conditions.GiftWasPromised`, closing with `Effects.GiftGiven()` so
+> intervening-if trigger on `Conditions.GiftWasPromised`, closing with `GiftGivenEffect` so
 > "whenever you give a gift" fires per CR 702.174c). Because the promise is a *cast* choice, the
 > legal-action enumerator clones each normal cast into a `CastWithGift` variant per opponent
 > (`CastSpell.giftRecipient`), the cast handler records it on the stack object, and the resolving
@@ -15849,13 +15849,14 @@ copy of it (CR 707.10e). The activated-ability analogue of the spell-level `cant
 > The promise rides *every* cost path, since it's an additional cost (CR 601.2b, 601.2f–h): the
 > enumerator clones alternative-cost and free casts too, not just the plain one.
 >
-> *Instants and sorceries* have no permanent to trigger off — their gift-paid branch is part of the
-> spell's own effect, so they keep `Patterns.Mechanic.giftSpell(noGiftMode, giftMode)`: a two-mode
-> `ModalEffect` (`countsAsModalSpell = false`) whose mode is chosen **at cast time** by the engine's
-> cast-time mode picker, which is what makes the choice legal there (Long River's Pull, Crumb and Get It).
-> The gift mode is prefixed with `Effects.ChooseOpponent(...)` and addresses `Player.ChosenOpponent`.
-> Use `giftEffect(GiftKind.TAPPED_FISH)` for the gift itself so its keyword-defined characteristics
-> stay fixed under text changes.
+> For *instants and sorceries*, use `Patterns.Mechanic.giftSpell(kind, noGiftMode, giftMode)`.
+> Describe only the spell instructions in each branch. The builder chooses a recipient independently
+> of spell targets, delivers the gift first, and emits `GiftGivenEffect` once after the instructions.
+> For example, Nocturnal Hunger uses `GiftKind.FOOD`, destroys a creature and loses life in the
+> ordinary branch, and only destroys a creature in the promised branch. The builder supplies the Food.
+> The player chooses the branch at cast time. The engine currently asks which opponent receives the
+> gift on resolution when several are available. The branch choice does not count as casting a modal
+> spell. Keyword token characteristics such as the tapped Fish's color stay fixed under text changes.
 
 > **Converge** (ability word, CR 207.2c — flavor only, no keyword, like Opus/Vivid). Scales an effect
 > by the number of distinct colors of mana spent to cast the spell. Three shapes:

@@ -7,10 +7,10 @@ import com.wingedsheep.sdk.dsl.Filters
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GiftKind
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.ProtectionScope
 import com.wingedsheep.sdk.scripting.effects.Mode
-import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -53,10 +53,10 @@ val PerchProtection = card("Perch Protection") {
 
     spell {
         effect = Patterns.Mechanic.giftSpell(
+            GiftKind.EXTRA_TURN,
             Mode.noTarget(birds, "Don't promise a gift — create four 2/2 blue Bird tokens with flying"),
             Mode.noTarget(
-                Effects.TakeExtraTurn(EffectTarget.PlayerRef(Player.ChosenOpponent)) then
-                    birds then
+                birds then
                     Effects.ForEachInGroup(
                         Filters.Group.permanentsYouControl,
                         Effects.PhaseOut(EffectTarget.IterationEntity)
@@ -67,8 +67,7 @@ val PerchProtection = card("Perch Protection") {
                         target = EffectTarget.Controller,
                         scope = ProtectionScope.Everything,
                         duration = Duration.UntilYourNextTurn
-                    ) then
-                    Effects.GiftGiven(),
+                    ),
                 "Promise a gift — an opponent takes an extra turn; create four Birds, phase out your " +
                     "permanents, and until your next turn your life total can't change and you have " +
                     "protection from everything"
