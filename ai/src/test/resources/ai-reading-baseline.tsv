@@ -509,7 +509,7 @@ Along the Crooked Way
 Alpha Authority
 Alpha Brawl
 Alpha Deathclaw
-Alpha Kavu	timing: ModifyStatsEffect
+Alpha Kavu
 Alpha Myr
 Alpha Status
 Alpha Tyrranax
@@ -1228,8 +1228,10 @@ Audience with Trostani
 Auger Spree
 Augmenter Pugilist
 Augmenting Automaton
+Augur il-Vec
 Augur of Autumn
 Augur of Bolas
+Augur of Skulls
 Augury Adept
 Augury Owl
 Augury Raven
@@ -1305,6 +1307,7 @@ Avatar of Might
 Avatar of the Resolute
 Avatar's Wrath	polarity: CantCastSpellsFromNonHandZonesEffect; polarity: EmitBendEventEffect; polarity: GrantMayPlayFromExileEffect; polarity: Pipeline(BattlefieldMatching→exile)
 Aven Archer
+Aven Augur
 Aven Battle Priest
 Aven Brigadier
 Aven Cloudchaser
@@ -2285,6 +2288,7 @@ Bog Initiate
 Bog Naughty
 Bog Raiders
 Bog Rats
+Bog Serpent
 Bog Smugglers
 Bog Tatters
 Bog Witch
@@ -2351,6 +2355,7 @@ Bond of Insight
 Bond of Passion
 Bond of Revival
 Bonded Construct
+Bonded Fetch
 Bonded Herdbeast
 Bonded Horncrest
 Bonders' Enclave
@@ -2481,6 +2486,7 @@ Bounce Off
 Bouncer's Beatdown
 Bound by Moonsilver
 Bound in Gold
+Bound in Silence
 Boundary Lands Ranger
 Bounding Felidar
 Bounding Krasis
@@ -3577,6 +3583,7 @@ Citanul Druid
 Citanul Flute
 Citanul Hierophants
 Citanul Stalwart
+Citanul Woodreaders
 Citizen's Arrest
 Citizen's Crowbar
 City Pigeon
@@ -4315,6 +4322,7 @@ Crosstown Courier
 Crossway Troublemakers
 Crossway Vampire
 Crosswinds
+Crovax, Ascendant Hero
 Crow of Dark Tidings
 Crowd Favorites
 Crowd of Cinders
@@ -4402,6 +4410,7 @@ Cryptborn Horror
 Cryptbreaker
 Cryptcaller Chariot
 Cryptex
+Cryptic Annelid
 Cryptic Caves
 Cryptic Coat
 Cryptic Command
@@ -4847,6 +4856,7 @@ Death Grasp
 Death Is Irrelevant
 Death Match
 Death Pulse
+Death Rattle
 Death Ward
 Death Wind
 Death in the Family
@@ -6346,6 +6356,8 @@ Embermaw Hellion
 Embermouth Sentinel
 Embersmith
 Emberstrike Duo
+Emberwilde Augur
+Emblem of the Warmind
 Embodiment of Agonies
 Embodiment of Fury
 Embodiment of Insight
@@ -7580,13 +7592,14 @@ Flowerfoot Swordmaster
 Flowering Lumberknot
 Flowering of the White Tree
 Flowstone Armor
-Flowstone Channeler	timing: ModifyStatsEffect
+Flowstone Channeler
 Flowstone Charger
 Flowstone Crusher
+Flowstone Embrace
 Flowstone Giant
 Flowstone Infusion
 Flowstone Kavu
-Flowstone Overseer	timing: ModifyStatsEffect
+Flowstone Overseer
 Flowstone Slide
 Flowstone Strike
 Flowstone Surge
@@ -7674,6 +7687,7 @@ Force Spike
 Force of Despair
 Force of Nature
 Force of Negation
+Force of Savagery
 Force of Vigor
 Force of Will
 Forced Adaptation
@@ -7801,7 +7815,7 @@ Fraying Sanity
 Frazzle
 Free Borg Revolutionaries
 Free from Flesh	polarity: AddCountersEffect
-Freed from the Real	intent: TapUntapEffect; polarity: Aura>TapUntapEffect
+Freed from the Real
 Freejam Regent
 Freelance Muscle
 Freestrider Commando
@@ -8352,6 +8366,7 @@ Gideon, the Oathsworn	intent: AddCountersToCollectionEffect; intent: Pipeline(?�
 Gift of Compleation
 Gift of Estates
 Gift of Fangs
+Gift of Granite
 Gift of Growth
 Gift of Immortality
 Gift of Orzhova
@@ -10261,6 +10276,7 @@ Ichor Drinker
 Ichor Explosion
 Ichor Rats
 Ichor Shade
+Ichor Slick
 Ichor Synthesizer
 Ichor Wellspring
 Ichorclaw Myr
@@ -10507,6 +10523,7 @@ Infested Fleshcutter
 Infesting Radroach
 Infiltrate
 Infiltration Lens
+Infiltrator il-Kor
 Infinite Authority	polarity: Aura>CreateDelayedTriggerEffect; polarity: Aura>GatherCardsEffect
 Infinite Coursework
 Infinite Diversity	polarity: CastFromCollectionWithoutPayingCostEffect; polarity: CopyCollectionIntoCollectionEffect; polarity: Pipeline(ChosenTargets→exile)
@@ -11283,6 +11300,7 @@ Kavu Glider
 Kavu Lair
 Kavu Mauler	intent: ModifyStatsEffect
 Kavu Monarch
+Kavu Primarch
 Kavu Runner
 Kavu Scout
 Kavu Titan
@@ -11560,6 +11578,7 @@ Knight of New Benalia
 Knight of Obligation
 Knight of Sorrows
 Knight of Stromgald
+Knight of Sursi
 Knight of Wundagore
 Knight of the Ebon Legion
 Knight of the Keep
@@ -12262,6 +12281,7 @@ Livonya Silone
 Lizard Blades
 Lizard Warrior
 Lizard, Connors's Curse
+Llanowar Augur
 Llanowar Cavalry
 Llanowar Dead
 Llanowar Elite
@@ -12311,6 +12331,7 @@ Lodestone Myr
 Lodestone Needle
 Lofty Denial
 Lofty Dreams
+Logic Knot
 Loki Laufeyson
 Loki, God of Mischief
 Lolth, Spider Queen
@@ -12450,6 +12471,7 @@ Lu Bu, Master-at-Arms
 Lu Meng, Wu General
 Lu Su, Wu Advisor
 Lu Xun, Scholar General
+Lucent Liminid
 Luck Bobblehead
 Lucky Clover
 Lucky Offering
@@ -12487,6 +12509,7 @@ Luminous Bonds
 Luminous Broodmoth
 Luminous Rebuke
 Luminous Wake
+Lumithread Field
 Lumra, Bellow of the Woods
 Lunar Convocation
 Lunar Force
@@ -12768,6 +12791,7 @@ Manticore Eternal
 Manticore of the Gauntlet
 Mantis Engine
 Mantis Rider
+Mantle of Leadership
 Mantle of Tides
 Mantle of Webs
 Mantle of the Ancients
@@ -12878,6 +12902,7 @@ Marsh Viper
 Marshal of Zhalfir
 Marshal of the Lost
 Marshal's Anthem
+Marshaling Cry
 Marshaling the Troops
 Marshals' Pathcruiser
 Marshdrinker Giant
@@ -13046,6 +13071,7 @@ Meglonoth
 Megrim
 Mek'leth Berserker
 Melancholic Poet
+Melancholy
 Melded Moxite
 Meldweb Curator
 Meldweb Strider
@@ -13360,6 +13386,7 @@ Minimus Containment
 Minion Reflector
 Minion of the Mighty
 Minion's Return	polarity: Aura>MoveToZoneEffect
+Minions' Murmurs
 Minister of Inquiries
 Minister of Pain
 Ministrant of Obligation
@@ -14316,6 +14343,7 @@ Nimble Obstructionist
 Nimble Thopterist
 Nimble Trapfinder
 Nimble-Blade Khenra
+Nimbus Maze
 Nimbus Naiad
 Nimbus Swimmer
 Nimbus Wings
@@ -14567,6 +14595,7 @@ Oberth-Class Starship
 Oblation
 Obliterate
 Obliterating Bolt
+Oblivion Crown
 Oblivion Ring
 Oblivion Sower
 Oblivion Stone	intent: AddCountersEffect; polarity: AddCountersEffect
@@ -15214,7 +15243,7 @@ Pelakka Predation
 Pelakka Wurm
 Pelargir Survivor
 Pelt Collector
-Pemmin's Aura	intent: TapUntapEffect
+Pemmin's Aura
 Pendelhaven
 Pendrell Drake
 Pendulum of Patterns
@@ -15301,6 +15330,7 @@ Peter Parker's Camera
 Petra Sphinx	intent: Pipeline(TopOfLibrary→graveyard|hand)
 Petrified Field
 Petrified Hamlet
+Petrified Plating
 Petrify
 Petrifying Meddler
 Pewter Golem
@@ -15677,6 +15707,7 @@ Pouncing Cheetah
 Pouncing Kavu
 Pouncing Lynx
 Pouncing Shoreshark
+Pouncing Wurm
 Powder Ganger
 Power Armor
 Power Artifact	polarity: Aura>ReduceActivatedAbilityCost
@@ -16393,6 +16424,7 @@ Ramosian Captain
 Ramosian Commander
 Ramosian Greatsword
 Ramosian Lieutenant
+Ramosian Revivalist
 Ramosian Sergeant
 Ramosian Sky Marshal
 Rampage of the Clans
@@ -17155,6 +17187,7 @@ Riptide Entrancer
 Riptide Gearhulk
 Riptide Laboratory
 Riptide Mangler	polarity: SetBaseStatsEffect
+Riptide Pilferer
 Riptide Replicator
 Riptide Shapeshifter
 Riptide Survivor
@@ -17809,6 +17842,7 @@ Saproling Migration
 Saproling Symbiosis
 Sapseep Forest
 Saradoc, Master of Buckland
+Sarcomite Myr
 Sarcophagus, Ship of the Dead
 Sardian Cliffstomper
 Sarek, Federation Ambassador
@@ -18220,6 +18254,7 @@ Second Guess
 Second Harvest
 Second Sunrise
 Second Thoughts
+Second Wind
 Secret Door
 Secret Identity	polarity: SetCreatureSubtypesEffect
 Secret Invasion
@@ -19592,6 +19627,7 @@ Soulstinger
 Soulstone Sanctuary
 Soulsurge Elemental
 Soulsworn Spirit
+Soultether Golem
 Sound the Trumpets
 Sourbread Auntie
 Soured Springs
@@ -19922,6 +19958,7 @@ Sporecrown Thallid
 Sporemound
 Sporeweb Weaver
 Sporogenic Infection
+Sporoloth Ancient
 Spotcycle Scouter
 Spotted Griffin
 Spotter Thopter
@@ -20270,6 +20307,7 @@ Stone-Seeder Hierophant
 Stone-Throwing Devils
 Stonebinder's Familiar
 Stonebound Mentor
+Stonecloaker
 Stonecoil Serpent
 Stonefare Crocodile
 Stoneforge Acolyte
@@ -22145,7 +22183,7 @@ Touch of the Void
 Touch the Spirit Realm
 Tough Cookie
 Tourach's Chant
-Tourach's Gate	timing: ForEach>ModifyStatsEffect
+Tourach's Gate
 Tournament Grounds
 Tovolar's Huntmaster
 Tovolar, Dire Overlord	intent: ForEach>TransformEffect; intent: Pipeline(ControlledPermanents→?); intent: SetDayNightEffect
@@ -22921,6 +22959,7 @@ Uthros, Titanic Godcore
 Utility Knife
 Utopia Sprawl
 Utopia Tree
+Utopia Vow
 Utrom Scientists
 Utter End
 Utter Insignificance
@@ -23007,6 +23046,7 @@ Vampire's Zeal
 Vampires' Vengeance
 Vampiric Feast
 Vampiric Fury
+Vampiric Link
 Vampiric Rites
 Vampiric Spirit
 Vampiric Touch
