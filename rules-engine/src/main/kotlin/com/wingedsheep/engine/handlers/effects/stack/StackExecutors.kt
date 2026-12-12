@@ -25,7 +25,7 @@ class StackExecutors(
         CounterAllOnStackExecutor(counterer, zones.predicateEvaluator),
         WardCounterEffectExecutor(zones, cardRegistry, counterer),
         ChangeSpellTargetExecutor(targetFinder = targetFinder),
-        ChangeTargetExecutor(targetFinder = targetFinder, predicateEvaluator = zones.predicateEvaluator),
+        ChangeTargetExecutor(targetFinder = targetFinder),
         StormCopyEffectExecutor(targetFinder = targetFinder),
         CopyTargetSpellExecutor(dynamicAmountEvaluator = amountEvaluator, targetFinder = targetFinder),
         CopyEachTargetSpellExecutor(targetFinder = targetFinder),

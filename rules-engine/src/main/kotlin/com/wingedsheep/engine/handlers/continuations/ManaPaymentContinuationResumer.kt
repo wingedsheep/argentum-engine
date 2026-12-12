@@ -8,6 +8,7 @@ import com.wingedsheep.engine.mechanics.mana.withSpendingColors
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.effects.stack.ChangeTargetExecutor
 import com.wingedsheep.engine.handlers.effects.stack.ContestedRetargetLogic
+import com.wingedsheep.engine.handlers.effects.stack.StackRetargeting
 import com.wingedsheep.engine.handlers.costs.CollectEvidenceResolver
 import com.wingedsheep.engine.handlers.effects.BattlefieldFilterUtils
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
@@ -1031,22 +1032,15 @@ class ManaPaymentContinuationResumer(
                     ?.let { ContestedRetargetLogic.entityIdOf(it) } == selectedEntityId
             } ?: return checkForMore(state, emptyList())
             return checkForMore(
-                ChangeTargetExecutor.replaceTargetSlot(state, continuation.spellEntityId, slot, fixed),
+                ChangeTargetExecutor.replaceTargetSlots(state, continuation.spellEntityId, listOf(slot), fixed),
                 emptyList()
             )
         }
 
-        // Determine the appropriate ChosenTarget type based on the selected entity
-        val newTarget = if (state.turnOrder.contains(selectedEntityId)) {
-            ChosenTarget.Player(selectedEntityId)
-        } else {
-            ChosenTarget.Permanent(selectedEntityId)
-        }
-
-        val newTargets = listOf(newTarget)
-        val updatedState = state.updateEntity(continuation.spellEntityId) { container ->
-            container.with(targetsComponent.retargeted(state, newTargets))
-        }
+        // One target, or — "targets only" — several that all named the same object: each becomes
+        // the chosen one.
+        val newTargets = targetsComponent.targets.map { entityIdToChosenTarget(state, selectedEntityId) }
+        val updatedState = StackRetargeting.replaceTargets(state, continuation.spellEntityId, newTargets)
 
         return checkForMore(updatedState, emptyList())
     }

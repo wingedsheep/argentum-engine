@@ -71,8 +71,8 @@ For a card no table rates, a structural estimate from its `CardDefinition`:
   3.0, other spells by type (instant 2.2, sorcery 2.0, …).
 - **Keywords** — evasion and combat keywords add value.
 - **Effects** — `EffectWalker` walks the script and sums what each effect is worth: removal (exile
-  above destroy above bounce), damage by amount, card draw, scry and surveil, tokens, pumps, control
-  magic, counters. A composite is capped, a "may" is discounted; a modal spell is worth its best
+  above destroy above bounce), damage by amount, card draw, scry and surveil, tokens, pumps (a
+  +1/-1 trade by the side it raises), untapping itself, control magic, counters. A composite is capped, a "may" is discounted; a modal spell is worth its best
   mode(s) plus 0.2 for the choice, and a `ForEach` its body. A punisher — a gate an opponent
   decides between two payoffs of ours (Risk Factor) — is worth its weaker branch, the one they
   take; a tax they can pay off is worth nothing. Damage to a slot only a player fills ("target

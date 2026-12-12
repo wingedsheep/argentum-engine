@@ -78,10 +78,7 @@ class ReselectTargetRandomlyExecutor(
         val newTarget = ContestedRetargetLogic.rebuildTarget(stateAfterPick, chosenTargetId, currentTarget)
 
         // 6. Update the target on the stack entity
-        val newTargetsComponent = targetsComponent.retargeted(stateAfterPick, listOf(newTarget))
-        val newState = stateAfterPick.updateEntity(triggeringEntityId) { container ->
-            container.with(newTargetsComponent)
-        }
+        val newState = StackRetargeting.replaceTargets(stateAfterPick, triggeringEntityId, listOf(newTarget))
 
         // 7. Emit event for the game log
         val spellName = stackEntity.get<CardComponent>()?.name

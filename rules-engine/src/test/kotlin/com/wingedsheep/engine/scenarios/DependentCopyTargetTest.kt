@@ -189,7 +189,7 @@ class DependentCopyTargetTest : FunSpec({
         d.giveMana(d.player1, Color.RED)
         d.castSpell(d.player1, id, listOf(d.player2, p2Land)).error shouldBe null
         val predicates = PredicateEvaluator(cardRegistry = d.cardRegistry)
-        fun redirect(to: EntityId) = ChangeTargetExecutor(predicates, TargetFinder(predicates)).execute(
+        fun redirect(to: EntityId) = ChangeTargetExecutor(TargetFinder(predicates)).execute(
             d.state, ChangeTargetEffect(newTarget = EffectTarget.SpecificEntity(to)),
             EffectContext(sourceId = null, controllerId = d.player2, targets = listOf(ChosenTarget.Spell(id)))
         ).also { it.error shouldBe null; d.replaceState(it.state) }

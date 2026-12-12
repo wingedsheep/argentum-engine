@@ -218,6 +218,7 @@ import com.wingedsheep.sdk.scripting.effects.CounterTarget
 import com.wingedsheep.sdk.scripting.effects.CounterTargetSource
 import com.wingedsheep.sdk.scripting.effects.ChangeSpellTargetEffect
 import com.wingedsheep.sdk.scripting.effects.ChangeTargetEffect
+import com.wingedsheep.sdk.scripting.effects.ChangedTargets
 import com.wingedsheep.sdk.scripting.effects.ReselectTargetRandomlyEffect
 import com.wingedsheep.sdk.scripting.effects.CopyEachSpellCastEffect
 import com.wingedsheep.sdk.scripting.effects.CopyNextSpellCastEffect
@@ -6125,14 +6126,17 @@ object Effects {
      * Change the target of target spell or ability with a single target. Pass [to] for "… to this
      * creature" (Hydroelectric Specimen): the target becomes that object if it's a legal target,
      * with no choice of new target. With [to], a spell or ability with several targets has one of
-     * them changed — the controller picks which (Spellskite's "change a target").
+     * them changed — the controller picks which (Spellskite's "change a target"). Pass
+     * [changes] = `ChangedTargets.ALL` beside a `targetsOnly(…)` filter, so a spell that names its
+     * one object several times has every target changed (Muck Drubb, Torchling).
      */
     fun ChangeTarget(
         newTargetMustBePlayer: Boolean = false,
         onlyIfCurrentTargetIsController: Boolean = false,
         to: EffectTarget? = null,
         spell: EffectTarget = EffectTarget.ContextTarget(0),
-    ): Effect = ChangeTargetEffect(newTargetMustBePlayer, onlyIfCurrentTargetIsController, to, spell)
+        changes: ChangedTargets = ChangedTargets.ONE,
+    ): Effect = ChangeTargetEffect(newTargetMustBePlayer, onlyIfCurrentTargetIsController, to, spell, changes)
 
     /**
      * Reselect the target of the triggering spell or ability at random.

@@ -5,6 +5,7 @@ import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.IntentTag
 import com.wingedsheep.ai.engine.knowledge.TargetPolarity
 import com.wingedsheep.ai.engine.knowledge.TargetPolarityAnalyzer
+import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.CardsSelectedResponse
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.SelectCardsDecision
@@ -13,7 +14,10 @@ import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
@@ -68,7 +72,20 @@ class SpellRedirectReadingAiTest : ScenarioTestBase() {
         return game to response.shouldBeInstanceOf<CardsSelectedResponse>().selectedCards
     }
 
+    /** Two instances of "target creature", so one creature can fill both (CR 115.3). */
+    private val twinSting = card("Twin Sting") {
+        manaCost = "{R}"
+        typeLine = "Instant"
+        spell {
+            val first = target(TargetFilter.Creature)
+            val second = target(TargetFilter.Creature)
+            effect = Effects.DealDamage(2, first) then Effects.DealDamage(2, second)
+        }
+    }
+
     init {
+        cardRegistry.register(twinSting)
+
         test("changing a spell's target reads as a redirect, not as protection") {
             for (card in listOf("Bolt Bend", "Misdirection", "Spellskite", "Reflecting Mirror", "Hydroelectric Specimen")) {
                 withClue(card) {
@@ -108,6 +125,52 @@ class SpellRedirectReadingAiTest : ScenarioTestBase() {
         test("Bolt Bend sends their Lightning Bolt into their creature, not into ours") {
             val (game, picked) = redirectChoice("Lightning Bolt", target = "Hill Giant", mana = "Mountain")
             picked shouldContainExactly listOf(game.findPermanent("Grizzly Bears")!!)
+        }
+
+        test("Muck Drubb and Torchling read fully; only the open redirect stays two-sided") {
+            val drubb = cardRegistry.requireCard("Muck Drubb")
+            val torchling = cardRegistry.requireCard("Torchling")
+            for (card in listOf(drubb, torchling)) {
+                withClue(card.name) {
+                    tags(card.name) shouldContain IntentTag.SPELL_REDIRECT
+                    AiReadingAudit.read(card).readFully shouldBe true
+                }
+            }
+            TargetPolarityAnalyzer.forAbility(torchling, torchling.script.activatedAbilities[2]) shouldBe
+                listOf(TargetPolarity.FLEXIBLE)
+        }
+
+        test("the draft heuristic gives every Torchling ability a term") {
+            val terms = LimitedCardRater.explain(cardRegistry.requireCard("Torchling")).heuristic
+                .filter { it.part.startsWith("Activated ability") }
+            terms.map { it.part } shouldContainExactly (1..5).map { "Activated ability $it" }
+            withClue(terms) { terms.all { it.value > 0.0 } shouldBe true }
+        }
+
+        test("Torchling turns a harmful spell that names it twice onto their creature") {
+            val game = scenario()
+                .withPlayers("Alice", "Bob")
+                .withCardOnBattlefield(1, "Torchling")
+                .withCardOnBattlefield(1, "Hill Giant")
+                .withLandsOnBattlefield(1, "Mountain", 1)
+                .withCardInHand(2, "Twin Sting")
+                .withLandsOnBattlefield(2, "Mountain", 1)
+                .withCardOnBattlefield(2, "Grizzly Bears")
+                .withActivePlayer(2)
+                .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                .build()
+            val torchling = game.findPermanent("Torchling")!!
+            val sting = game.findCardsInHand(2, "Twin Sting").single()
+            game.execute(CastSpell(game.player2Id, sting, List(2) { ChosenTarget.Permanent(torchling) })).error shouldBe null
+            game.passPriority().error shouldBe null
+            val redirect = cardRegistry.requireCard("Torchling").script.activatedAbilities[2].id
+            game.execute(ActivateAbility(game.player1Id, torchling, redirect, listOf(ChosenTarget.Spell(sting)))).error shouldBe null
+            game.resolveStack()
+
+            val decision = game.state.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>()
+            val response = AIPlayer.create(cardRegistry, game.player1Id, AiProfile.LIVE).respondToDecision(game.state, decision)
+            response.shouldBeInstanceOf<CardsSelectedResponse>().selectedCards shouldContainExactly
+                listOf(game.findPermanent("Grizzly Bears")!!)
         }
 
         test("Bolt Bend brings their Giant Growth onto our best creature") {
