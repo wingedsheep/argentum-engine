@@ -805,6 +805,16 @@ parses by normalized line across cards (66,793 lines, 39,746 unique, and the rat
 corpus grows); run cards in parallel, which is free because the parser is pure and `ParseContext` is
 per-parse. Track the rate in the report so a regression is visible.
 
+Where that stands: the line cache is `Touchstone(cacheLines = true)`, on for every corpus sweep (gate,
+differential, bake, the explorer's index) and off for long-lived instances fed arbitrary text. The
+kernel rejects a template whose opening literal is absent *before* the memo table
+(`Phrase.leadingLiteral`), and the memo is a primitive `LongKeyedTable` — together those halved a
+whole-corpus gate, which had drifted to ~110s at 35k cards. `oneOf` indexing and parallel cards are
+still open; parallelism trades wall clock for peak CPU on a machine other agents share, so measure
+before reaching for it. Every `just assay*` recipe goes through `scripts/assay-tool`, which skips
+Gradle when nothing it reads changed and runs the JVM with a class-data-sharing archive — a one-card
+`assay parse` is under a second.
+
 **Regressions need a diff, not a total.** At this size a change can move thousands of verdicts, and
 "round-trips went up" hides the twelve cards that went *down*. Not built yet; when the totals stop
 being reviewable, the shape that fits this repo is a committed ledger — one sorted line per card,

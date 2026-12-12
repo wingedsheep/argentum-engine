@@ -58,8 +58,29 @@ abstract class Phrase<T> {
     /** Model → text, or null when this phrase cannot express [value]. */
     abstract fun unparse(value: T): String?
 
-    internal fun parseAt(ctx: ParseContext, from: Int): List<Parse<T>> =
-        ctx.memoized(this, from) { parseHere(ctx, from) }
+    internal fun parseAt(ctx: ParseContext, from: Int): List<Parse<T>> {
+        // Fast rejection before the memo table: most (rule, offset) pairs a parse visits are
+        // templates whose opening literal is not there, and memoizing each of those empty answers
+        // was a quarter of a corpus run. The answer and the failure recorded are exactly the ones
+        // [parseHere] would give, and a rule that opens with a literal cannot re-enter itself at the
+        // same offset, so the left-recursion guard has nothing to see either.
+        val lead = leadingLiteral
+        if (lead != null && !ctx.input.startsWith(lead, from)) {
+            ctx.fail(from, leadingExpectation!!)
+            return emptyList()
+        }
+        return ctx.memoized(this, from) { parseHere(ctx, from) }
+    }
+
+    /**
+     * A non-empty literal every reading of this rule must begin with, or null when there is none.
+     * Purely an optimization of [parseAt]: a subclass may only return one if [parseHere] would fail
+     * at an offset that does not start with it, recording exactly [leadingExpectation] there.
+     */
+    internal open val leadingLiteral: String? get() = null
+
+    /** What [parseHere] passes to [ParseContext.fail] when [leadingLiteral] is missing. */
+    internal open val leadingExpectation: String? get() = null
 
     private companion object {
         val NEXT_ID = AtomicInteger(0)
@@ -181,8 +202,8 @@ fun ParseOutcome.Declined.deadToken(text: String): String {
  */
 class ParseContext(val input: String, val parseCap: Int = DEFAULT_PARSE_CAP) {
 
-    private val memo = HashMap<Long, List<Parse<*>>>()
-    private val active = HashSet<Long>()
+    /** (rule, offset) → readings, or [IN_PROGRESS] while that pair is being computed. */
+    private val memo = LongKeyedTable()
 
     internal var furthest: Int = 0
         private set
@@ -206,35 +227,95 @@ class ParseContext(val input: String, val parseCap: Int = DEFAULT_PARSE_CAP) {
     @Suppress("UNCHECKED_CAST")
     internal fun <T> memoized(phrase: Phrase<T>, from: Int, compute: () -> List<Parse<T>>): List<Parse<T>> {
         val key = phrase.id.toLong() shl 32 or from.toLong()
-        memo[key]?.let { return it as List<Parse<T>> }
-        if (!active.add(key)) {
+        val known = memo[key]
+        if (known === IN_PROGRESS) {
             // Left recursion. Report it rather than overflowing the stack: a grammar bug should
             // show up as a named decline in the report, not as a crashed corpus run.
             declineOverride = DeclineReason.LEFT_RECURSION
             return emptyList()
         }
-        val result = try {
-            compute()
-        } finally {
-            active.remove(key)
-        }
+        if (known != null) return known as List<Parse<T>>
+        // No cleanup on a throw: a context is per-parse, and a parse that throws discards it.
+        memo.put(key, IN_PROGRESS)
+        val result = compute()
         if (result.size > parseCap) {
             declineOverride = DeclineReason.PARSE_CAP
             val capped = result.take(parseCap)
-            memo[key] = capped
+            memo.put(key, capped)
             return capped
         }
-        memo[key] = result
+        memo.put(key, result)
         return result
     }
 
     companion object {
+        private val IN_PROGRESS = Any()
+
         /**
          * Readings kept per (rule, offset). Oracle sentences are short and the grammar is
          * anchored, so a span that produces more than this is a left-factoring bug rather than
          * genuine ambiguity — and the design says to treat hitting the cap as a decline.
          */
         const val DEFAULT_PARSE_CAP = 64
+    }
+}
+
+/**
+ * The memo table: an open-addressed `Long → Any` map. A `HashMap<Long, …>` boxed every key and
+ * rehashed through a dozen resizes per line, which together cost more than the parsing it was
+ * saving; this is one probe into flat arrays. Nothing is ever removed — a context lives for one
+ * parse — so linear probing needs no tombstones, and a separate occupancy array means no key value
+ * is reserved as "empty".
+ */
+private class LongKeyedTable {
+    private val initialCapacity = 256
+    private var keys = LongArray(initialCapacity)
+    private var values = arrayOfNulls<Any>(initialCapacity)
+    private var used = BooleanArray(initialCapacity)
+    private var size = 0
+
+    private fun slotOf(key: Long, mask: Int): Int {
+        var h = key * -0x61c8864680b583ebL
+        h = h xor (h ushr 29)
+        return h.toInt() and mask
+    }
+
+    operator fun get(key: Long): Any? {
+        val mask = keys.size - 1
+        var i = slotOf(key, mask)
+        while (used[i]) {
+            if (keys[i] == key) return values[i]
+            i = (i + 1) and mask
+        }
+        return null
+    }
+
+    fun put(key: Long, value: Any) {
+        if ((size + 1) * 2 > keys.size) grow()
+        val mask = keys.size - 1
+        var i = slotOf(key, mask)
+        while (used[i]) {
+            if (keys[i] == key) {
+                values[i] = value
+                return
+            }
+            i = (i + 1) and mask
+        }
+        used[i] = true
+        keys[i] = key
+        values[i] = value
+        size++
+    }
+
+    private fun grow() {
+        val oldKeys = keys
+        val oldValues = values
+        val oldUsed = used
+        keys = LongArray(oldKeys.size * 2)
+        values = arrayOfNulls(oldKeys.size * 2)
+        used = BooleanArray(oldKeys.size * 2)
+        size = 0
+        for (i in oldKeys.indices) if (oldUsed[i]) put(oldKeys[i], oldValues[i]!!)
     }
 }
 
@@ -423,6 +504,11 @@ private class TemplatePhrase<T>(
 ) : Phrase<T>() {
 
     override val shape: RuleShape get() = RuleShape.Template(template, slots)
+
+    override val leadingLiteral: String? = (parts.firstOrNull() as? TemplatePart.Literal)?.text
+
+    // Built once rather than per failed offset: it is the exact string the literal branch below records.
+    override val leadingExpectation: String? = leadingLiteral?.let { "\"$it\"" }
 
     override fun parseHere(ctx: ParseContext, from: Int): List<Parse<T>> {
         var frontier = listOf(emptyMap<String, Any?>() to from)

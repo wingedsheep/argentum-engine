@@ -28,6 +28,20 @@ class TouchstoneTest : StringSpec({
 
     val touchstone = Touchstone()
 
+    "a cached reading preserves each card's own name, line position, reminder and decline" {
+        val cached = Touchstone(cacheLines = true)
+        val cards = listOf(
+            card("First Bird", "Flying (This creature flies, obviously.)\nSome unknown text.", listOf("Flying")),
+            card("Second Bird", "Some unknown text.\nFlying (This creature can't be blocked except by creatures with flying or reach.)", listOf("Flying")),
+        )
+        for (bird in cards) {
+            val actual = cached.assay(bird)
+            val expected = touchstone.assay(bird)
+            actual.lines shouldBe expected.lines
+            actual.faces.single().glosses shouldBe expected.faces.single().glosses
+        }
+    }
+
     "a keyword card round-trips byte-exact" {
         val result = touchstone.assay(card("Serra Angel", "Flying\nVigilance", listOf("Flying", "Vigilance")))
 
