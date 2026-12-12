@@ -1065,11 +1065,7 @@ internal fun resolvingSpellEffect(
             resolvedCardDef?.script?.overloadSpellEffect ?: cardComponent.spellEffect
         else -> cardComponent?.spellEffect
     }
-    val rawSpellEffect = withAwakenAbility(spellComponent, resolvedCardDef, baseSpellEffect)
-    val textReplacement = TextChanges.forSpell(state, spellId)
-    return if (rawSpellEffect != null && textReplacement != null) {
-        rawSpellEffect.applyTextReplacement(textReplacement)
-    } else {
-        rawSpellEffect
-    }
+    val effect = withAwakenAbility(spellComponent, resolvedCardDef, baseSpellEffect) ?: return null
+    val replacement = TextChanges.forSpell(state, spellId) ?: return effect
+    return effect.applyTextReplacement(replacement)
 }

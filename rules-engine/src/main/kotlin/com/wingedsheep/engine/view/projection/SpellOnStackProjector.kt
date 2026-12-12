@@ -1,15 +1,16 @@
 package com.wingedsheep.engine.view.projection
 
+import com.wingedsheep.engine.mechanics.stack.resolvingSpellEffect
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.view.CastProvenance
 import com.wingedsheep.engine.view.ClientPerModeTargetGroup
-import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.CardDefinition
+import com.wingedsheep.sdk.model.CardFace
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.sdk.scripting.KeywordAbility
@@ -51,6 +52,7 @@ internal class SpellOnStackProjector(
         spellOnStack: SpellOnStackComponent?,
         cardDef: CardDefinition?,
         cardComponent: CardComponent,
+        castFace: CardFace?,
         viewingPlayerId: EntityId,
         isSpectator: Boolean
     ): SpellOnStackView {
@@ -59,14 +61,17 @@ internal class SpellOnStackProjector(
 
         // Per-mode breakdown for modal spells whose modes/targets were chosen at cast time (700.2).
         // Opponents see the same data so they can respond with counterspells knowing what's coming.
-        val modalEffectForStack = (cardDef?.script?.spellEffect as? ModalEffect)
-        val chosenModeDescriptions: List<String> = if (
-            onStack &&
-            modalEffectForStack != null &&
-            spellOnStack.chosenModes.isNotEmpty()
-        ) {
-            stackText.chosenModeDescriptions(state, entityId, spellOnStack, modalEffectForStack)
+        val effect = if (onStack && !spellOnStack.castFaceDown && cardDef != null)
+            resolvingSpellEffect(state, entityId, spellOnStack, cardComponent, cardDef) else null
+        val chosenModeDescriptions = if (effect is ModalEffect) {
+            stackText.chosenModeDescriptions(state, entityId, spellOnStack, effect)
         } else emptyList()
+        fun renderedText(): String? = when {
+            chosenModeDescriptions.isNotEmpty() -> chosenModeDescriptions.joinToString("\n")
+            effect != null && cardDef != null -> stackText.runtimeStackText(state, entityId, spellOnStack, cardDef, effect)
+            else -> null
+        }
+
         val perModeTargets: List<ClientPerModeTargetGroup> = if (
             onStack &&
             spellOnStack.chosenModes.isNotEmpty()
@@ -119,9 +124,15 @@ internal class SpellOnStackProjector(
             sacrificedCreatureTypes = spellOnStack.sacrificedPermanents
                 .flatMap { it.subtypes }.toSet()
                 .takeIf { it.isNotEmpty() },
-            stackText = if (onStack && cardDef != null) {
-                stackText(state, entityId, spellOnStack, cardDef, cardComponent)
-            } else null,
+            stackText = when {
+                !onStack || cardDef == null -> null
+                spellOnStack.castFaceDown -> "Cast as a face-down 2/2 creature"
+                castFace != null || cardDef.typeLine.isInstant || cardDef.typeLine.isSorcery ->
+                    renderedText()?.let { StackTextRenderer.nameSelf(it, castFace?.name ?: cardDef.name) }
+                cardDef.keywordAbilities.any { it is KeywordAbility.Cycling || it is KeywordAbility.Morph } ->
+                    renderedText() ?: cardComponent.oracleText
+                else -> null
+            },
         )
     }
 
@@ -191,24 +202,5 @@ internal class SpellOnStackProjector(
             (effect.otherwise?.let { effectTreeContainsGift(it) } ?: false)
         is ModalEffect -> effect.modes.any { effectTreeContainsGift(it.effect) }
         else -> false
-    }
-
-    /** The text shown for the spell on the stack, or null when the card itself says it all. */
-    private fun stackText(
-        state: GameState,
-        entityId: EntityId,
-        spellOnStack: SpellOnStackComponent,
-        cardDef: CardDefinition,
-        cardComponent: CardComponent
-    ): String? = when {
-        spellOnStack.castFaceDown -> "Cast as a face-down 2/2 creature"
-        // Instants/sorceries always show their spell effect description
-        cardDef.typeLine.cardTypes.any { it == CardType.INSTANT || it == CardType.SORCERY } ->
-            stackText.runtimeStackText(state, entityId, spellOnStack, cardDef)
-        // Permanents only show text when ambiguous (card has alternate cast modes like cycling or morph)
-        cardDef.keywordAbilities.any { it is KeywordAbility.Cycling || it is KeywordAbility.Morph } ->
-            stackText.runtimeStackText(state, entityId, spellOnStack, cardDef) ?: cardComponent.oracleText
-        // Unambiguous permanent cast — no text needed
-        else -> null
     }
 }

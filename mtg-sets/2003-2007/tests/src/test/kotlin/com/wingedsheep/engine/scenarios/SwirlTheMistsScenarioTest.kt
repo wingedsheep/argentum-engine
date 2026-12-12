@@ -134,17 +134,21 @@ class SwirlTheMistsScenarioTest : ScenarioTestBase() {
                     .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                     .build()
 
-                fun makeGoblins() {
+                fun makeGoblins(color: Color) {
+                    game.chooseSwirlColor(color)
                     game.castSpell(1, "Dragon Fodder").error shouldBe null
+                    val spell = game.state.stack.single()
+                    for (viewer in 1..2) {
+                        val preview = game.getClientState(viewer).cards.getValue(spell)
+                        preview.stackText shouldBe "Create 2 1/1 ${color.displayName.lowercase()} Goblin creature tokens"
+                    }
                     game.resolveStack()
                 }
 
-                game.chooseSwirlColor(Color.BLUE)
-                makeGoblins()
+                makeGoblins(Color.BLUE)
                 val first = game.findAllPermanents("Goblin Token")
                 first.size shouldBe 2
-                game.chooseSwirlColor(Color.GREEN)
-                makeGoblins()
+                makeGoblins(Color.GREEN)
                 val second = game.findAllPermanents("Goblin Token") - first.toSet()
                 second.size shouldBe 2
                 first.forEach { game.state.projectedState.getColors(it) shouldBe setOf(Color.BLUE.name) }
