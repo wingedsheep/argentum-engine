@@ -13,6 +13,7 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.mechanics.SummoningSicknessRules
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.DamageComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
@@ -447,6 +448,13 @@ internal object ExpiringGrantWindow {
                     // untap step is next, so the untap buys nothing a held card would not.
                     if (payoff.untaps && state.isActiveTurnFor(playerId) && affected.any { id ->
                             projected.getController(id) == playerId && state.getEntity(id)?.has<TappedComponent>() == true
+                        }
+                    ) return@none true
+                    // Haste also frees a fresh creature's `{T}` abilities, before or after combat.
+                    if (keyword == HASTE && state.isActiveTurnFor(playerId) && affected.any { id ->
+                            projected.getController(id) == playerId && !projected.hasKeyword(id, HASTE) &&
+                                state.getEntity(id)?.let { it.has<SummoningSicknessComponent>() && !it.has<TappedComponent>() } == true &&
+                                hasAbilities(state, id, intents)
                         }
                     ) return@none true
                     // Already in force, or already on its way: a second grant of the same keyword
@@ -1148,7 +1156,11 @@ internal object ExpiringGrantWindow {
             when (state.step) {
                 in UNTIL_ATTACKERS_DECLARED -> !tapsAway &&
                     (creature in CombatMath.getCreaturesThatCanAttack(state, projected, playerId) ||
-                        untaps && CombatMath.canAttack(state, projected, playerId, creature, ignoreTapped = true)) &&
+                        untaps && CombatMath.canAttack(state, projected, playerId, creature, ignoreTapped = true) ||
+                        // Granted haste is what lets a fresh creature attack at all (Goblin Motivator,
+                        // Flowstone Channeler), so it is judged as the hasty creature it is about to be.
+                        keyword == HASTE &&
+                        CombatMath.canAttack(state, projected, playerId, creature, ignoreSummoningSickness = true)) &&
                     (!blockedOnly || couldBeBlocked(state, projected, playerId, creature))
                 Step.DECLARE_ATTACKERS -> entity.has<AttackingComponent>() &&
                     (!blockedOnly || couldBeBlocked(state, projected, playerId, creature))
@@ -1246,6 +1258,11 @@ internal object ExpiringGrantWindow {
         targets: List<ChosenTarget>,
     ): List<EntityId>? = when (target) {
         EffectTarget.Self -> sourceId?.let(::listOf)
+        // "Enchanted creature gets +2/-2 until end of turn" (Flowstone Embrace): the Aura or
+        // Equipment names its host, not a chosen target.
+        EffectTarget.EnchantedCreature, EffectTarget.EnchantedPermanent, EffectTarget.EquippedCreature ->
+            sourceId?.let { state.getEntity(it)?.get<AttachedToComponent>()?.targetId }
+                ?.takeIf { it in state.getBattlefield() }?.let(::listOf)
         // A player-level grant ("you have hexproof until end of turn") has no creature to fight
         // with and no land to tap, and is not a shape this reads.
         EffectTarget.Controller -> null
@@ -1399,7 +1416,9 @@ internal object ExpiringGrantWindow {
                 }
                 resolved.takeIf { it > 0 } ?: return null
             } ?: shrink.toughnessLoss
-            losses.merge(shrink.target, loss, Int::plus)
+            // A toughness raise (the "-1/+1" of "+1/-1 or -1/+1", Pemmin's Aura) is the other branch of
+            // a choice, so it never cancels the loss beside it.
+            losses.merge(shrink.target, loss.coerceAtLeast(0), Int::plus)
         }
         return losses
     }
@@ -1983,6 +2002,16 @@ internal object ExpiringGrantWindow {
                         else -> Payoff(PayoffKind.SHRINK, leaf.target, toughnessModifier = toughness)
                     }
                 }
+                // "Enchanted creature gets +2/-2 until end of turn" (Flowstone Embrace): a printed
+                // trade of one stat for the other on a creature that is not the source. It kills, or
+                // it reshapes a fight on either side of the table, or it wears off having done
+                // nothing — the [PayoffKind.SHRINK] question, whose toughness loss is negative when
+                // toughness is the stat it raises.
+                readShrinks && leaf is ModifyStatsEffect && leaf.duration == Duration.EndOfTurn && isFixedTrade(leaf) ->
+                    payoffs += Payoff(
+                        PayoffKind.SHRINK, leaf.target,
+                        toughnessLoss = -(leaf.toughnessModifier as DynamicAmount.Fixed).amount,
+                    )
                 readShrinks && leaf is SetBaseStatsEffect && leaf.duration == Duration.EndOfTurn &&
                     !leaf.reevaluateContinuously && leaf.target != EffectTarget.Self -> {
                     // A number, or the leaf decides — the same fail-safe as the shrink above.
@@ -2236,6 +2265,13 @@ internal object ExpiringGrantWindow {
             effect.direction == PreventionDirection.FromTarget && effect.recipientGroup == null &&
             effect.onPrevented == null && effect.amount == null &&
             (effect.sourceFilter is PreventionSourceFilter.Chosen || effect.sourceFilter == PreventionSourceFilter.AnySource)
+
+    /** Whether [effect] raises one stat by a printed number and lowers the other by one ("+2/-2", "-1/+1"). */
+    private fun isFixedTrade(effect: ModifyStatsEffect): Boolean {
+        val power = (effect.powerModifier as? DynamicAmount.Fixed)?.amount ?: return false
+        val toughness = (effect.toughnessModifier as? DynamicAmount.Fixed)?.amount ?: return false
+        return (power > 0 && toughness < 0) || (power < 0 && toughness > 0)
+    }
 
     /** Whether [effect] only ever adds stats — see [everyPayoffExpiresThisTurn]. */
     private fun isPump(effect: ModifyStatsEffect): Boolean {

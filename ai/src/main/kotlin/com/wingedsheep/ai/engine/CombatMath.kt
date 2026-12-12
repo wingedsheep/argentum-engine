@@ -739,6 +739,8 @@ object CombatMath {
         playerId: EntityId,
         entityId: EntityId,
         ignoreTapped: Boolean = false,
+        /** Judge the creature as if it already had haste — for a grant that is about to give it. */
+        ignoreSummoningSickness: Boolean = false,
     ): Boolean {
         val entity = state.getEntity(entityId)
         return projected.getController(entityId) == playerId &&
@@ -746,7 +748,8 @@ object CombatMath {
             (ignoreTapped || entity?.has<TappedComponent>() != true) &&
             !projected.cantAttack(entityId) &&
             Keyword.DEFENDER.name !in projected.getKeywords(entityId) &&
-            (entity?.has<com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComponent>() != true ||
+            (ignoreSummoningSickness ||
+                entity?.has<com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComponent>() != true ||
                 Keyword.HASTE.name in projected.getKeywords(entityId) ||
                 projected.canAttackAsThoughHasty(entityId))
     }

@@ -237,6 +237,9 @@ object LimitedCardRater {
         }.coerceIn(0.0, 5.0)
     }
 
+    /** A creature with 0 toughness and no way of its own to survive entering: near-unplayable. */
+    private const val DIES_AS_IT_ENTERS_BASE = 0.5
+
     /** Heuristic base rating of a planeswalker, before its loyalty abilities and rarity. */
     private const val PLANESWALKER_BASE = 3.0
 
@@ -400,6 +403,12 @@ object LimitedCardRater {
             val stats = card.creatureStats ?: return 1.5
             val power = stats.basePower ?: return 2.0 // dynamic stats are usually good
             val toughness = stats.baseToughness ?: return 2.0
+            // A printed 0 toughness with nothing of its own to raise it (Force of Savagery's 8/0) dies
+            // as it enters: its power is only there for a deck that already has an anthem out. One
+            // that enters with counters or raises itself (a Hydra, a Clockwork creature) does survive.
+            if (toughness <= 0 && card.script.replacementEffects.isEmpty() && card.script.staticAbilities.isEmpty()) {
+                return DIES_AS_IT_ENTERS_BASE
+            }
             return statEfficiencyRating(power, toughness, card.cmc)
         }
 

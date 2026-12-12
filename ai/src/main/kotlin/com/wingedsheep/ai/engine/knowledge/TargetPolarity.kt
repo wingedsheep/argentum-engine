@@ -3432,7 +3432,15 @@ object TargetPolarityAnalyzer {
                 classify(leaf, definitions).filter { (target, _) -> target in HOST_TARGETS }.map { it.second }
             }
         }
+        // "{T}: Tap enchanted creature. {T}: Untap enchanted creature." (Second Wind), "{U}: Tap … {U}:
+        // Untap …" (Freed from the Real): one activation helps the host and another hurts it, and
+        // the attachment's controller activates only the one that serves them. That is a choice, not
+        // a contradiction — a tapper on their creature, an untapper on ours — so the pair reads
+        // FLEXIBLE and the simulation picks the host.
+        val eitherWay = opposedActivations(keeps.map { it.effect }, definitions)
+        if (eitherWay.isNotEmpty()) readings += TargetPolarity.FLEXIBLE
         for (effect in abilityEffects) {
+            if (eitherWay.any { it === effect }) continue
             // "Enchanted creature" and "enchanted permanent" (Flood the Engine's "tap
             // enchanted permanent") both name the object the Aura is cast on.
             val hostReadings = EffectWalker.payoffLeaves(effect).flatMap { leaf ->
@@ -3526,6 +3534,23 @@ object TargetPolarityAnalyzer {
         for (ability in card.script.triggeredAbilities) readings += hostDeathReturnReadings(ability)
         if (payPrices) readings += prices
         return readings
+    }
+
+    /**
+     * The one-sided host abilities among [activations] when they pull both ways — at least one only
+     * helps the host and at least one only hurts it. Empty when they agree.
+     */
+    private fun opposedActivations(activations: List<Effect>, definitions: CardLookup): List<Effect> {
+        val bySide = activations.groupBy { effect ->
+            combine(
+                EffectWalker.payoffLeaves(effect).flatMap { leaf ->
+                    classify(leaf, definitions).filter { (target, _) -> target in HOST_TARGETS }.map { it.second }
+                }
+            )
+        }
+        val helps = bySide[TargetPolarity.BENEFICIAL].orEmpty()
+        val hurts = bySide[TargetPolarity.HARMFUL].orEmpty()
+        return if (helps.isEmpty() || hurts.isEmpty()) emptyList() else helps + hurts
     }
 
     /** Whether paying [cost] takes the attachment itself off the battlefield (return, sacrifice, exile it). */
