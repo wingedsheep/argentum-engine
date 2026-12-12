@@ -85,7 +85,7 @@ object VerdictLedger {
         limit: Int? = null,
         onProgress: ((Int) -> Unit)? = null,
     ): Ledger {
-        val touchstone = Touchstone()
+        val touchstone = Touchstone(cacheLines = true)
         val rows = mutableListOf<Row>()
         var whole = 0
         var seen = 0

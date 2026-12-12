@@ -326,7 +326,7 @@ private fun differential(flags: Flags): Int {
         )
         return 2
     }
-    val report = Differential().run(
+    val report = Differential(Touchstone(cacheLines = true)).run(
         refresh = flags.has("refresh"),
         limit = flags.int("limit"),
         setFilter = flags.str("set"),
@@ -374,7 +374,7 @@ private fun openBrowser(url: String) {
 private const val DEFAULT_EXPLORE_PORT = 7345
 
 private fun gate(flags: Flags, gating: Boolean): Int {
-    val touchstone = Touchstone()
+    val touchstone = Touchstone(cacheLines = true)
     // The tail ranking is the one that decides work, and the reason it is reachable from here at all
     // is that the band it named had to be measured with a throwaway probe because `assay report`
     // could not print it. The default stays TOKEN: this command is also the gate's own diagnostic.

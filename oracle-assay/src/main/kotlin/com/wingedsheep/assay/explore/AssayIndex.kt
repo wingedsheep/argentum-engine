@@ -121,7 +121,7 @@ class AssayIndex(
          */
         fun build(refresh: Boolean = false, progress: (Int, Double) -> Unit = { _, _ -> }): AssayIndex {
             val started = System.currentTimeMillis()
-            val touchstone = Touchstone()
+            val touchstone = Touchstone(cacheLines = true)
             val fineness = FinenessReport.builder()
             val attribution = RuleAttribution()
 

@@ -12,6 +12,7 @@ import com.wingedsheep.assay.syntax.deadToken
 import com.wingedsheep.assay.syntax.parseLine
 import com.wingedsheep.assay.syntax.printLine
 import com.wingedsheep.assay.grammar.CardFragment
+import com.wingedsheep.sdk.scripting.KeywordAbility
 
 /**
  * Gate 1 — the textual round trip, over every unique Oracle text in the Scryfall bulk.
@@ -43,7 +44,17 @@ class Touchstone(
      * measuring against a different one than the numbers beside it came from.
      */
     val grammar: Phrase<CardFragment> = Grammar.abilityLine,
+    /**
+     * Remember each normalized line's reading for the life of this instance. A corpus sweep sees
+     * roughly 67k lines of which 40k are distinct — reminder-free keyword lines and stock sentences
+     * repeat across thousands of cards — so a sweep parses each text once. Off by default: a
+     * long-lived instance fed arbitrary text (the Scenario Builder's paste box) must not grow
+     * without bound. Use a separate cached instance per sweep or worker.
+     */
+    cacheLines: Boolean = false,
 ) {
+    private val readings: MutableMap<String, LineReading>? = if (cacheLines) HashMap() else null
+    private val glossHeads: MutableMap<String, KeywordAbility?>? = if (cacheLines) HashMap() else null
 
     fun assay(card: OracleCard): CardResult {
         val faces = card.faces.map { assayFace(card, it) }
@@ -77,6 +88,20 @@ class Touchstone(
     }
 
     private fun assayLine(card: OracleCard, face: OracleFace, index: Int, line: String): LineResult {
+        val r = readings?.getOrPut(line) { readLine(line) } ?: readLine(line)
+        return LineResult(card.name, face.name, index, line, r.verdict, r.model, r.printed, r.decline, r.redundant)
+    }
+
+    /** Everything [assayLine] decides about a line, which depends on the text alone. */
+    private class LineReading(
+        val verdict: LineVerdict,
+        val model: CardFragment?,
+        val printed: String?,
+        val decline: ParseOutcome.Declined?,
+        val redundant: Int,
+    )
+
+    private fun readLine(line: String): LineReading {
         val outcome = grammar.parseLine(line)
         val redundant = (outcome as? ParseOutcome.Accepted)?.redundantReadings ?: 0
 
@@ -85,7 +110,7 @@ class Touchstone(
             model: CardFragment? = null,
             printed: String? = null,
             decline: ParseOutcome.Declined? = null,
-        ) = LineResult(card.name, face.name, index, line, verdict, model, printed, decline, redundant)
+        ) = LineReading(verdict, model, printed, decline, redundant)
 
         return when (outcome) {
             is ParseOutcome.Declined -> result(LineVerdict.DECLINED, decline = outcome)
@@ -121,9 +146,7 @@ class Touchstone(
             val m = GLOSSED_LINE.matchEntire(raw.trim()) ?: return@mapNotNull null
             val head = m.groupValues[1].trim()
             val printedGloss = m.groupValues[2]
-            val ability = (grammar.parseLine(head) as? ParseOutcome.Accepted)
-                ?.value?.keywordAbilities?.singleOrNull()
-                ?: return@mapNotNull null
+            val ability = glossAbility(head) ?: return@mapNotNull null
             val expected = Reminders.gloss(ability, self)
             GlossResult(
                 cardName = face.name,
@@ -137,6 +160,15 @@ class Touchstone(
                 regenerated = expected,
             )
         }
+    }
+
+    private fun glossAbility(head: String): KeywordAbility? {
+        val cache = glossHeads
+        if (cache != null && head in cache) return cache[head]
+        val ability = (grammar.parseLine(head) as? ParseOutcome.Accepted)
+            ?.value?.keywordAbilities?.singleOrNull()
+        cache?.set(head, ability)
+        return ability
     }
 
     private companion object {

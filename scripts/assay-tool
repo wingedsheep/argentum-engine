@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+#
+# assay-tool — run the Argentum Assay CLI, rebuilding it only when its inputs changed.
+#
+# Every `just assay*` recipe used to run `gradle-locked :oracle-assay:installDist` first. Even with
+# nothing to rebuild that cost 10–30s of wall clock and a few CPU-seconds per call — waking (or
+# starting) a Gradle daemon, waiting for one of the machine's two build slots behind whatever test
+# suite holds them, reaping daemons — against a ~2s `assay parse`. So the build now runs only when a
+# file it reads is newer than the last install:
+#   oracle-assay, mtg-sdk and mtg-sdk-tooling sources and build scripts, buildSrc, the version catalog.
+#
+#   ASSAY_REBUILD=1 just assay …     force the Gradle step anyway
+#
+set -euo pipefail
+# Not `cd`: the CLI takes paths relative to the caller (`assay compile --file card.json`).
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+
+INSTALL="$ROOT/oracle-assay/build/install/oracle-assay"
+STAMP="$ROOT/oracle-assay/build/assay-tool.stamp"
+INPUTS=()
+for input in oracle-assay/src/main oracle-assay/build.gradle.kts \
+    mtg-sdk/src/main mtg-sdk/build.gradle.kts \
+    mtg-sdk-tooling/src/main mtg-sdk-tooling/build.gradle.kts \
+    buildSrc/src buildSrc/build.gradle.kts \
+    gradle/libs.versions.toml build.gradle.kts settings.gradle.kts gradle.properties scripts/assay-tool; do
+    INPUTS+=("$ROOT/$input")
+done
+
+stale() {
+    [ -f "$STAMP" ] && [ -x "$INSTALL/bin/oracle-assay" ] || return 0
+    local newer
+    newer="$(find "${INPUTS[@]}" -newer "$STAMP" -print -quit 2>/dev/null || true)"
+    [ -n "$newer" ]
+}
+
+if [ "${ASSAY_REBUILD:-0}" = 1 ] || stale; then
+    # Stamp the *start* of the build: a file edited while Gradle runs is newer than the stamp and
+    # triggers the next rebuild, rather than being silently covered by it.
+    mkdir -p "$(dirname "$STAMP")"
+    pending="$(mktemp "$STAMP.XXXXXX")"
+    trap 'rm -f "$pending"' EXIT
+    (cd "$ROOT" && scripts/gradle-locked -q --console=plain :oracle-assay:installDist)
+    mv "$pending" "$STAMP"
+    trap - EXIT
+fi
+
+# Class-data sharing: the JVM maps the classes it loaded last time from an archive instead of
+# re-parsing and verifying ~3,000 of them, which is most of a one-card command's start-up. The JDK
+# rebuilds the archive itself when the jars change. Opt out with ASSAY_CDS=0.
+if [ "${ASSAY_CDS:-1}" = 1 ]; then
+    export JAVA_OPTS="-XX:+AutoCreateSharedArchive -XX:SharedArchiveFile=$ROOT/oracle-assay/build/assay-cds.jsa -Xlog:cds=off -Xlog:cds+dynamic=off ${JAVA_OPTS:-}"
+fi
+
+exec "$INSTALL/bin/oracle-assay" "$@"
