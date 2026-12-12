@@ -1754,6 +1754,7 @@ internal object ExpiringGrantWindow {
         readBorrows: Boolean = false,
         /** The card the effect is printed on, for [PayoffKind.RETYPE]'s [TypeEvasion] reading. */
         source: CardDefinition? = null,
+        ownTeam: Boolean = false,
     ): List<Payoff>? {
         val payoffs = mutableListOf<Payoff>()
         // Leaves that are not payoffs of their own but ride on a borrow — see the end of the loop.
@@ -1817,9 +1818,11 @@ internal object ExpiringGrantWindow {
                     leaf.keyword == Keyword.DEFENDER.name ->
                     payoffs += Payoff(PayoffKind.CREATURE, leaf.target, attacks = true)
                 leaf is ForEachEffect && leaf.space is IterationSpace.Group -> {
-                    val body = expiringPayoffs(leaf.body, readShrinks, source = source) ?: return null
-                    if (body.any { it.target != EffectTarget.IterationEntity }) return null
                     val group = (leaf.space as IterationSpace.Group).filter
+                    val body = expiringPayoffs(
+                        leaf.body, readShrinks, source = source, ownTeam = group == GroupFilter.AllCreaturesYouControl
+                    ) ?: return null
+                    if (body.any { it.target != EffectTarget.IterationEntity }) return null
                     payoffs += body.map { if (it.kind == PayoffKind.STRIP || it.kind == PayoffKind.ACTIVATION) it.copy(group = group) else it }
                 }
                 // "Any number of target creatures each gain double strike until end of turn" (Phalanx
@@ -1991,6 +1994,12 @@ internal object ExpiringGrantWindow {
                 // holder's own body reset for this fight, read as the self-pump it is — spent in a
                 // fight it can still be in, like a self-targeted [ModifyStatsEffect] above.
                 leaf is SetBaseStatsEffect && leaf.duration == Duration.EndOfTurn && leaf.target == EffectTarget.Self ->
+                    payoffs += Payoff(PayoffKind.CREATURE, leaf.target)
+                // Setting our entire team to X/X (Mirror Entity) needs a fight this turn.
+                // The simulation judges whether the chosen X actually improves those creatures.
+                ownTeam && leaf is SetBaseStatsEffect && leaf.duration == Duration.EndOfTurn &&
+                    leaf.target == EffectTarget.IterationEntity && !leaf.reevaluateContinuously &&
+                    leaf.power == DynamicAmount.XValue && leaf.toughness == DynamicAmount.XValue ->
                     payoffs += Payoff(PayoffKind.CREATURE, leaf.target)
                 readShrinks && leaf is ModifyStatsEffect && leaf.duration == Duration.EndOfTurn &&
                     statsSign(leaf.powerModifier, leaf.toughnessModifier) == AmountSign.LOSS -> {

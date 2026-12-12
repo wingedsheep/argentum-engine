@@ -8545,6 +8545,13 @@ with the supplied source and trigger exclusions. A group can also use
 `GroupFilter.ChosenSubtypeCreatures(slot)` to read a pipeline choice. A missing choice matches
 nothing. The engine reads projected characteristics when it gathers the group.
 
+For a type chosen during resolution, use `GameObjectFilter.Creature.withSubtypeFromVariable(slot)`.
+Use `withChosenSubtype()` for a type the source chose as it entered. Both filters, stored type
+lists and groups, and the older `matchChosenCreatureType` selection flag use the same subtype
+rules. On the battlefield, replacing a Changeling’s creature types with Elf leaves it an Elf only.
+In other zones, a Changeling still has every creature type, and effects such as Leyline of
+Transformation can grant additional types to creature cards and spells.
+
 
 - `GroupFilter.AllCreaturesYouControl` — your creatures.
 - `GroupFilter.AllCreaturesOpponentsControl` — their creatures.

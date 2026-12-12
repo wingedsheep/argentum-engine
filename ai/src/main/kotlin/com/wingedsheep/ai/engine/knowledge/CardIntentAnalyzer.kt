@@ -519,7 +519,8 @@ object CardIntentAnalyzer {
                 pumpToughness = maxOf(pumpToughness, expiringToughnessOf(effect))
             }
             if (isExpiringGroupPump(effect)) expiringGroupPump = true
-            if (isExpiringCopy(effect)) expiringPump = true
+            // Replacing every creature's types can switch tribal bonuses on or off mid-combat.
+            if (isExpiringCopy(effect) || chosenGroupRetype(effect)?.duration == Duration.EndOfTurn) expiringPump = true
             // "Any number of target creatures you control each get +1/+0 … until end of turn" (Rabid
             // Attack), "any number of target creatures you control each become a copy of that
             // creature until end of turn" (Polymorphous Rush): the single-target trick run once per
@@ -3997,6 +3998,7 @@ object CardIntentAnalyzer {
             val inner = effectTags(effect.body)
             val space = effect.space
             when {
+                chosenGroupRetype(effect) != null -> inner + IntentTag.TRIBAL_ENABLER
                 space is IterationSpace.Group && IntentTag.REMOVAL in inner && !bitesOnlyAChosenTarget(effect.body) &&
                     !pickedByTheFight(space.filter) -> inner + IntentTag.SWEEPER
                 // "For each nonland permanent, choose a player at random. Then each player gains
@@ -5041,6 +5043,15 @@ object CardIntentAnalyzer {
                 leaf is SelectFromCollectionEffect && leaf.from == gather.storeAs &&
                     (leaf.selection as? SelectionMode.ChooseUpTo)?.count?.let(::sizedByRemoved) == true
             }
+        }
+    }
+
+    private fun chosenGroupRetype(effect: Effect): SetCreatureSubtypesEffect? {
+        if (effect !is ForEachEffect) return null
+        val group = (effect.space as? IterationSpace.Group)?.filter ?: return null
+        if (group != GroupFilter.AllCreatures && group != GroupFilter.AllCreaturesYouControl) return null
+        return (effect.body as? SetCreatureSubtypesEffect)?.takeIf {
+            it.target == EffectTarget.IterationEntity && it.fromChosenValueKey != null
         }
     }
 
