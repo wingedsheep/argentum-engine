@@ -1424,6 +1424,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     summary:
       'Drag a card from your hand onto the battlefield to cast it, drag an attacker onto a defender to attack, and drag a blocker onto an attacker to block. Clicking works everywhere dragging does.',
     body: [
+      { kind: 'p', text: 'When everyone chooses permanents to keep, look for the Chosen badge on earlier players’ picks. All permanents stay on the battlefield until everyone has chosen. Choices from hands stay private.' },
       { kind: 'p', text: 'Some abilities require one card from each eligible graveyard. The target prompt shows the total required; after you select a card, the other cards from that graveyard cannot be selected. Deselect it to choose a different card there, then confirm once every required graveyard is covered.' },
       { kind: 'p', text: 'Clicking a card with more than one way to play opens its action menu — Cast, Play, Turn Face-Up, an activated ability, or View card. A permanent’s abilities are in the same menu. A long menu — a planeswalker such as Nicol Bolas, Dragon-God that borrows other planeswalkers’ loyalty abilities — scrolls, with a fade at the edge that hides more choices; Cancel always stays in view.' },
       { kind: 'p', text: 'When you promise a gift, choose its recipient while casting the spell. With only one opponent, the game fills in the recipient. In multiplayer, the Gift badge on the stack names the recipient, who can be different from the spell’s target.' },

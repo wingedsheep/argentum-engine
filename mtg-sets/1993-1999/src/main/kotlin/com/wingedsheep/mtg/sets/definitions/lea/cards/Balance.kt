@@ -44,20 +44,9 @@ val Balance = card("Balance") {
     spell {
         effect = Effects.Pipeline {
             // Part one: lands.
-            val (landsToSacrifice) = forEachPlayerCollecting(Player.ActivePlayerFirst) {
-                val lands = gather(CardSource.ControlledPermanents(Player.You, GameObjectFilter.Land))
-                val (_, rest) = chooseExactlySplit(
-                    DynamicAmounts.fewestControlledBySinglePlayer(GameObjectFilter.Land),
-                    from = lands,
-                    chooser = Chooser.Controller,
-                    selectedLabel = "Keep",
-                    remainderLabel = "Sacrifice",
-                    prompt = "Choose lands to keep; the rest are sacrificed.",
-                    useTargetingUI = true
-                )
-                listOf(rest)
-            }
-            sacrifice(landsToSacrifice)
+            eachPlayerKeepsAndSacrificesRest(
+                DynamicAmounts.fewestControlledBySinglePlayer(GameObjectFilter.Land), GameObjectFilter.Land
+            )
 
             // Part two: cards in hand, counted after the lands are gone.
             val (cardsToDiscard) = forEachPlayerCollecting(Player.ActivePlayerFirst) {
@@ -75,20 +64,9 @@ val Balance = card("Balance") {
             discard(cardsToDiscard)
 
             // Part three: creatures, counted after the discards.
-            val (creaturesToSacrifice) = forEachPlayerCollecting(Player.ActivePlayerFirst) {
-                val creatures = gather(CardSource.ControlledPermanents(Player.You, GameObjectFilter.Creature))
-                val (_, rest) = chooseExactlySplit(
-                    DynamicAmounts.fewestControlledBySinglePlayer(GameObjectFilter.Creature),
-                    from = creatures,
-                    chooser = Chooser.Controller,
-                    selectedLabel = "Keep",
-                    remainderLabel = "Sacrifice",
-                    prompt = "Choose creatures to keep; the rest are sacrificed.",
-                    useTargetingUI = true
-                )
-                listOf(rest)
-            }
-            sacrifice(creaturesToSacrifice)
+            eachPlayerKeepsAndSacrificesRest(
+                DynamicAmounts.fewestControlledBySinglePlayer(GameObjectFilter.Creature), GameObjectFilter.Creature
+            )
         }
     }
 

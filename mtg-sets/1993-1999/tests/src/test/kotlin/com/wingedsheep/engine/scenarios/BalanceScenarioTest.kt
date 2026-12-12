@@ -191,7 +191,7 @@ class BalanceScenarioTest : ScenarioTestBase() {
                 game.namesOn(game.player1Id, "Plains").size shouldBe 2
             }
 
-            test("three players choose in APNAP order, then all unchosen lands are sacrificed at once") {
+            test("three players keep lands publicly and cards privately, with one simultaneous sacrifice") {
                 val driver = GameTestDriver()
                 driver.registerCards(TestCards.all + Balance)
                 val players = driver.initMultiplayer(
@@ -201,9 +201,12 @@ class BalanceScenarioTest : ScenarioTestBase() {
                 driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
                 val (p1, p2, p3) = players
                 driver.activePlayer shouldBe p1
-                // Empty every hand so the discard part asks nobody anything.
+                // Both early players will also need to choose which card to keep.
                 players.forEach { p -> driver.getHand(p).forEach { driver.moveToGraveyard(it) } }
 
+                val p1Hand = List(2) { driver.putCardInHand(p1, "Plains") }
+                val p2Hand = List(2) { driver.putCardInHand(p2, "Plains") }
+                driver.putCardInHand(p3, "Plains")
                 val p1Lands = List(4) { driver.putLandOnBattlefield(p1, "Plains") }
                 val p2Lands = List(3) { driver.putLandOnBattlefield(p2, "Plains") }
                 val p3Land = driver.putLandOnBattlefield(p3, "Plains")
@@ -230,8 +233,19 @@ class BalanceScenarioTest : ScenarioTestBase() {
                 val second = driver.pendingDecision
                 second.shouldBeInstanceOf<SelectCardsDecision>()
                 second.playerId shouldBe p2
+                second.previouslyChosenPermanents shouldBe listOf(p1Lands[0])
                 val eventsBefore = driver.events.size
                 driver.submitCardSelection(p2, listOf(p2Lands[2]))
+
+                val firstHand = driver.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>()
+                firstHand.playerId shouldBe p1
+                firstHand.previouslyChosenPermanents shouldBe emptyList()
+                driver.submitCardSelection(p1, p1Hand.take(1)).error shouldBe null
+                val secondHand = driver.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>()
+                secondHand.playerId shouldBe p2
+                secondHand.options shouldContainExactlyInAnyOrder p2Hand
+                secondHand.previouslyChosenPermanents shouldBe emptyList()
+                driver.submitCardSelection(p2, p2Hand.take(1)).error shouldBe null
 
                 driver.isPaused shouldBe false
                 val battlefield = driver.state.getBattlefield()

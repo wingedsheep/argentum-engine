@@ -541,7 +541,7 @@
                                 },
                                 "storeSelected": "selected2",
                                 "storeRemainder": "remainder2",
-                                "prompt": "Choose lands to keep; the rest are sacrificed.",
+                                "prompt": "Choose lands you control to keep. Sacrifice the rest.",
                                 "selectedLabel": "Keep",
                                 "remainderLabel": "Sacrifice",
                                 "useTargetingUI": true
@@ -549,12 +549,13 @@
                         ]
                     },
                     "collectCollections": {
-                        "remainder2": "collected3"
+                        "selected2": "collected3",
+                        "remainder2": "collected4"
                     }
                 },
                 {
                     "type": "MoveCollection",
-                    "from": "collected3",
+                    "from": "collected4",
                     "destination": {
                         "type": "ToZone",
                         "zone": "Graveyard"
@@ -576,11 +577,11 @@
                                     "type": "FromZone",
                                     "zone": "Hand"
                                 },
-                                "storeAs": "gathered6"
+                                "storeAs": "gathered7"
                             },
                             {
                                 "type": "SelectFromCollection",
-                                "from": "gathered6",
+                                "from": "gathered7",
                                 "selection": {
                                     "type": "ChooseExactly",
                                     "count": {
@@ -592,8 +593,8 @@
                                         }
                                     }
                                 },
-                                "storeSelected": "selected7",
-                                "storeRemainder": "remainder7",
+                                "storeSelected": "selected8",
+                                "storeRemainder": "remainder8",
                                 "prompt": "Choose cards to keep; the rest are discarded.",
                                 "selectedLabel": "Keep",
                                 "remainderLabel": "Discard"
@@ -601,12 +602,12 @@
                         ]
                     },
                     "collectCollections": {
-                        "remainder7": "collected8"
+                        "remainder8": "collected9"
                     }
                 },
                 {
                     "type": "MoveCollection",
-                    "from": "collected8",
+                    "from": "collected9",
                     "destination": {
                         "type": "ToZone",
                         "zone": "Graveyard"
@@ -628,11 +629,11 @@
                                     "type": "ControlledPermanents",
                                     "filter": "creature"
                                 },
-                                "storeAs": "gathered11"
+                                "storeAs": "gathered12"
                             },
                             {
                                 "type": "SelectFromCollection",
-                                "from": "gathered11",
+                                "from": "gathered12",
                                 "selection": {
                                     "type": "ChooseExactly",
                                     "count": {
@@ -644,9 +645,9 @@
                                         }
                                     }
                                 },
-                                "storeSelected": "selected12",
-                                "storeRemainder": "remainder12",
-                                "prompt": "Choose creatures to keep; the rest are sacrificed.",
+                                "storeSelected": "selected13",
+                                "storeRemainder": "remainder13",
+                                "prompt": "Choose creatures you control to keep. Sacrifice the rest.",
                                 "selectedLabel": "Keep",
                                 "remainderLabel": "Sacrifice",
                                 "useTargetingUI": true
@@ -654,12 +655,13 @@
                         ]
                     },
                     "collectCollections": {
-                        "remainder12": "collected13"
+                        "selected13": "collected14",
+                        "remainder13": "collected15"
                     }
                 },
                 {
                     "type": "MoveCollection",
-                    "from": "collected13",
+                    "from": "collected15",
                     "destination": {
                         "type": "ToZone",
                         "zone": "Graveyard"

@@ -308,6 +308,8 @@ data class SelectCardsDecision(
     val remainderLabel: String? = null,
     /** Cards shown to the player but not selectable (used for "look at" effects) */
     val nonSelectableOptions: List<EntityId> = emptyList(),
+    /** Public battlefield picks from earlier players in this choice, for display only. */
+    val previouslyChosenPermanents: List<EntityId> = emptyList(),
     /** When true, at most one card of each card type may be selected */
     val onePerCardType: Boolean = false,
     /** When true, at most one card of each colour may be selected (colourless cards unconstrained) */

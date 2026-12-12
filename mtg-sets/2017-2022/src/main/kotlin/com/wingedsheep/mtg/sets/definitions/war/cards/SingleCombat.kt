@@ -5,7 +5,6 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -16,9 +15,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * Each player chooses a creature or planeswalker they control, then sacrifices the rest. Players
  * can't cast creature or planeswalker spells until the end of your next turn.
  *
- * Each player picks their keeper inside `forEachPlayerCollecting` (APNAP); every "rest" is then
- * sacrificed at once, outside the loop — the Promise of Loyalty shape. The cast ban lands on every
- * player with [Duration.EndOfYourNextTurn], so it lifts at the cleanup of the caster's next turn.
+ * The cast ban lands on every player with [Duration.EndOfYourNextTurn], so it lifts at the cleanup of the caster's next turn.
  */
 val SingleCombat = card("Single Combat") {
     manaCost = "{3}{W}{W}"
@@ -29,21 +26,7 @@ val SingleCombat = card("Single Combat") {
 
     spell {
         effect = Effects.Pipeline {
-            val (_, rest) = forEachPlayerCollecting(Player.ActivePlayerFirst) {
-                val permanents = gather(
-                    CardSource.ControlledPermanents(Player.You, GameObjectFilter.CreatureOrPlaneswalker)
-                )
-                val (keeper, others) = chooseExactlySplit(
-                    1,
-                    from = permanents,
-                    selectedLabel = "Keep",
-                    remainderLabel = "Sacrifice",
-                    prompt = "Choose a creature or planeswalker to keep. The rest are sacrificed.",
-                    useTargetingUI = true
-                )
-                listOf(keeper, others)
-            }
-            sacrifice(rest)
+            eachPlayerKeepsAndSacrificesRest(1, GameObjectFilter.CreatureOrPlaneswalker)
             run(
                 Effects.CantCastSpells(
                     EffectTarget.PlayerRef(Player.Each),

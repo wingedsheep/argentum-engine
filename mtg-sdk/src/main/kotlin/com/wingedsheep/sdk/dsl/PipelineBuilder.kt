@@ -29,6 +29,7 @@ import com.wingedsheep.sdk.scripting.effects.FilterCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.FlipOntoBattlefieldEffect
 import com.wingedsheep.sdk.scripting.effects.ForEachCapturedControllerEffect
 import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
+import com.wingedsheep.sdk.scripting.effects.keepNounPhrase
 import com.wingedsheep.sdk.scripting.effects.GatherSubtypesEffect
 import com.wingedsheep.sdk.scripting.effects.GatherUntilMatchEffect
 import com.wingedsheep.sdk.scripting.effects.FaceDownMode
@@ -1373,6 +1374,31 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         )
         return aggregates
     }
+
+    /**
+     * Each player keeps [count] matching permanents they control, or all if they have fewer.
+     * Everyone chooses in turn order before a single sacrifice of the combined remainder.
+     * A dynamic count is evaluated for the choosing player against the still-intact battlefield.
+     */
+    fun eachPlayerKeepsAndSacrificesRest(count: DynamicAmount, filter: GameObjectFilter = GameObjectFilter.Permanent) {
+        val (_, unkept) = forEachPlayerCollecting(Player.ActivePlayerFirst) {
+            val pool = gather(CardSource.ControlledPermanents(Player.You, filter))
+            val (kept, rest) = chooseExactlySplit(
+                count, from = pool,
+                selectedLabel = "Keep",
+                remainderLabel = "Sacrifice",
+                prompt = "Choose ${filter.keepNounPhrase(count, "you control")} to keep. Sacrifice the rest.",
+                useTargetingUI = true
+            )
+            // Collect the public picks so later players can see them while choosing.
+            listOf(kept, rest)
+        }
+        sacrifice(unkept)
+    }
+
+    /** Fixed-count version of [eachPlayerKeepsAndSacrificesRest]. */
+    fun eachPlayerKeepsAndSacrificesRest(count: Int, filter: GameObjectFilter = GameObjectFilter.Permanent) =
+        eachPlayerKeepsAndSacrificesRest(DynamicAmount.Fixed(count), filter)
 
     /**
      * Run [block] once per battlefield entity matching [filter] (snapshotted first; the visited
