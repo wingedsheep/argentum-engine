@@ -48,12 +48,10 @@ val LilianaWakerOfTheDead = card("Liliana, Waker of the Dead") {
         effect = Effects.Pipeline(
             descriptionOverride = "Each player discards a card. Each opponent who can't loses 3 life."
         ) {
-            val cant = forEachPlayerCollecting(Player.EachOpponent) {
-                listOf(storePlayer(onlyIf = Conditions.EmptyHand))
-            }.single()
-            val (toDiscard) = forEachPlayerCollecting(Player.ActivePlayerFirst) {
+            val cant = filter(Player.EachOpponent, Conditions.EmptyHand)
+            val toDiscard = collectFrom(Player.ActivePlayerFirst) {
                 val hand = gather(CardSource.FromZone(Zone.HAND, Player.You))
-                listOf(chooseExactly(1, hand, prompt = "Choose a card to discard"))
+                chooseExactly(1, hand, prompt = "Choose a card to discard")
             }
             discard(toDiscard)
             run(Effects.ForEachPlayer(cant.asPlayers, Effects.LoseLife(3, EffectTarget.Controller)))

@@ -21,7 +21,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *
  * The sacrificed permanent is read from the cost-payment snapshot ([EffectTarget.SacrificedAsCost]),
  * so its card types are the ones it last had on the battlefield. Each opponent chooses in APNAP
- * order (`forEachPlayerCollecting`), and only then are all the chosen permanents sacrificed
+ * order (`collectFrom`), and only then are all the chosen permanents sacrificed
  * together. An opponent with no permanent sharing a card type sacrifices nothing. A copy of the
  * spell uses the original's sacrificed permanent (CR 707.10, 2022-04-29 ruling).
  */
@@ -38,21 +38,19 @@ val FatalGrudge = card("Fatal Grudge") {
 
     spell {
         effect = Effects.Pipeline {
-            val (chosen) = forEachPlayerCollecting(Player.EachOpponent) {
+            val chosen = collectFrom(Player.EachOpponent) {
                 val candidates = gather(
                     CardSource.ControlledPermanents(
                         Player.You,
                         GameObjectFilter.Permanent.sharingCardTypeWith(EffectTarget.SacrificedAsCost(0))
                     )
                 )
-                listOf(
-                    chooseExactly(
-                        1,
-                        from = candidates,
-                        chooser = Chooser.Controller,
-                        prompt = "Choose a permanent that shares a card type with the sacrificed permanent to sacrifice",
-                        useTargetingUI = true
-                    )
+                chooseExactly(
+                    1,
+                    from = candidates,
+                    chooser = Chooser.Controller,
+                    prompt = "Choose a permanent that shares a card type with the sacrificed permanent to sacrifice",
+                    useTargetingUI = true
                 )
             }
             sacrifice(chosen)

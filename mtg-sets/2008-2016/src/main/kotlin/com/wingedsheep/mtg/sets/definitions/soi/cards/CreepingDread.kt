@@ -21,7 +21,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * cards simultaneously.)
  *
  * The discard is Balance's "each player chooses, then all discard at once" shape:
- * `forEachPlayerCollecting(ActivePlayerFirst)` has every player, in APNAP order, pick one card
+ * `collectFrom(ActivePlayerFirst)` has every player, in APNAP order, pick one card
  * from their own hand while it stays hidden there, and a single `discard` then moves all the
  * picks at once — so nobody sees another player's card before choosing (the 2016-04-08 ruling).
  * A player with an empty hand contributes nothing.
@@ -45,15 +45,13 @@ val CreepingDread = card("Creeping Dread") {
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.UPKEEP)
         effect = Effects.Pipeline {
-            val (discarded) = forEachPlayerCollecting(Player.ActivePlayerFirst) {
+            val discarded = collectFrom(Player.ActivePlayerFirst) {
                 val hand = gather(CardSource.FromZone(Zone.HAND, Player.You))
-                listOf(
-                    chooseExactly(
-                        1,
-                        from = hand,
-                        chooser = Chooser.Controller,
-                        prompt = "Choose a card to discard"
-                    )
+                chooseExactly(
+                    1,
+                    from = hand,
+                    chooser = Chooser.Controller,
+                    prompt = "Choose a card to discard"
                 )
             }
             discard(discarded)

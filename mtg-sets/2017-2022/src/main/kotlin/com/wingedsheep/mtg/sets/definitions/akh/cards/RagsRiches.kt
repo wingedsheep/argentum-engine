@@ -48,18 +48,16 @@ val RagsRiches = card("Rags // Riches") {
 
         spell {
             effect = Effects.Pipeline {
-                val chosen = forEachPlayerCollecting(Player.EachOpponent) {
+                val chosen = collectFrom(Player.EachOpponent) {
                     val creatures = gather(GameObjectFilter.Creature, Player.You)
-                    listOf(
-                        chooseExactly(
-                            1,
-                            from = creatures,
-                            useTargetingUI = true,
-                            prompt = "Choose a creature you control for your opponent to gain control of",
-                            selectedLabel = "Give",
-                        )
+                    chooseExactly(
+                        1,
+                        from = creatures,
+                        useTargetingUI = true,
+                        prompt = "Choose a creature you control for your opponent to gain control of",
+                        selectedLabel = "Give",
                     )
-                }.single()
+                }
                 run(Effects.ForEachInCollection(chosen, Effects.GainControl(EffectTarget.IterationEntity)))
             }
         }

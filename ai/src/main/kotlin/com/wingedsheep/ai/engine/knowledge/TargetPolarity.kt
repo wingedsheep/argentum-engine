@@ -976,6 +976,13 @@ object TargetPolarityAnalyzer {
         // reads it.
         for (each in leaves.filterIsInstance<ForEachEffect>()) {
             val players = (each.space as? IterationSpace.Players)?.players ?: continue
+            // Each targeted player trades cards in hand for bodies. Either side can be
+            // useful, especially when our draw scales with the total number manifested.
+            if (players == Player.EachTargetedPlayer && CardIntentAnalyzer.manifestsFromHand(each.body)) {
+                for (slot in requirements.indices) {
+                    if (requirements[slot] is TargetPlayer && perSlot[slot].isEmpty()) perSlot[slot] += TargetPolarity.FLEXIBLE
+                }
+            }
             if (players != Player.TargetPlayer && players != Player.TargetOpponent) continue
             val slot = requirements.indices.filter { requirements[it] is TargetPlayer || requirements[it] is TargetOpponent }.singleOrNull() ?: continue
             if (perSlot[slot].isEmpty() && (CardIntentAnalyzer.visitedPlayerLosesLife(each.body) ||

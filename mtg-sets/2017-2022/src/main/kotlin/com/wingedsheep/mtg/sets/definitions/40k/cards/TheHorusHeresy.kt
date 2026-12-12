@@ -69,16 +69,14 @@ val TheHorusHeresy = card("The Horus Heresy") {
 
     sagaChapter(3) {
         effect = Effects.Pipeline {
-            val (chosen) = forEachPlayerCollecting(Player.EachStartingWithYou) {
+            val chosen = collectFrom(Player.EachStartingWithYou) {
                 val creatures = gather(CardSource.BattlefieldMatching(filter = GameObjectFilter.Creature))
-                listOf(
-                    chooseExactly(
-                        1,
-                        from = creatures,
-                        chooser = Chooser.Controller,
-                        useTargetingUI = true,
-                        prompt = "Choose a creature to destroy",
-                    )
+                chooseExactly(
+                    1,
+                    from = creatures,
+                    chooser = Chooser.Controller,
+                    useTargetingUI = true,
+                    prompt = "Choose a creature to destroy",
                 )
             }
             destroy(chosen)

@@ -39,7 +39,7 @@ val WhimsOfTheFates = card("Whims of the Fates") {
                 "control into three piles. Then each player chooses one of their piles at random " +
                 "and sacrifices those permanents."
         ) {
-            val (doomed) = forEachPlayerCollecting(Player.EachStartingWithYou) {
+            val doomed = collectFrom(Player.EachStartingWithYou) {
                 val permanents = gather(CardSource.ControlledPermanents(Player.You))
                 val (pile1, rest) = chooseAnyNumberSplit(
                     from = permanents,
@@ -58,13 +58,12 @@ val WhimsOfTheFates = card("Whims of the Fates") {
                     useTargetingUI = true,
                     alwaysPrompt = true
                 )
-                val (chosen, _) = choosePile(
+                choosePile(
                     pile1,
                     pile2,
                     additionalPiles = listOf(pile3),
                     atRandom = true
-                )
-                listOf(chosen)
+                ).chosen
             }
             sacrifice(doomed)
         }

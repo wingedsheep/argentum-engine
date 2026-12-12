@@ -634,7 +634,7 @@ object AiReadingAudit {
             abilityPolarity(chapter.effect, reqs, lookup, sink, card) {
                 TargetPolarityAnalyzer.forRequirements(chapter.effect, reqs, lookup, source = card)
             }
-            intent(chapter.effect, sink, reqs, ownPile = ownPile, turnAhead = true)
+            intent(chapter.effect, sink, reqs, ownPile = ownPile, turnAhead = true, pileCast = pileCast)
             modal(chapter.effect, sink)
             out += AbilityReading(AbilityRef(AbilityKind.CHAPTER, chapter.chapter, faceName, describe { chapter.effect.description }), sink.findings)
         }

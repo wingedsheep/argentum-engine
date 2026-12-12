@@ -35,9 +35,10 @@ val Plaguecrafter = card("Plaguecrafter") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         effect = Effects.Pipeline {
-            val cant = forEachPlayerCollecting(Player.ActivePlayerFirst) {
-                listOf(storePlayer(onlyIf = Conditions.YouControl(GameObjectFilter.CreatureOrPlaneswalker, negate = true)))
-            }.single()
+            val cant = filter(
+                Player.ActivePlayerFirst,
+                Conditions.YouControl(GameObjectFilter.CreatureOrPlaneswalker, negate = true)
+            )
             run(Effects.Sacrifice(GameObjectFilter.CreatureOrPlaneswalker, 1, EffectTarget.PlayerRef(Player.Each)))
             run(Effects.ForEachPlayer(cant.asPlayers, Patterns.Hand.discardCards(1)))
         }

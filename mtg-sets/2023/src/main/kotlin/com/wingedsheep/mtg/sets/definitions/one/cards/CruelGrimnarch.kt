@@ -36,9 +36,7 @@ val CruelGrimnarch = card("Cruel Grimnarch") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         effect = Effects.Pipeline {
-            val cant = forEachPlayerCollecting(Player.EachOpponent) {
-                listOf(storePlayer(onlyIf = Conditions.EmptyHand))
-            }.single()
+            val cant = filter(Player.EachOpponent, Conditions.EmptyHand)
             run(Effects.EachOpponentDiscards(1))
             run(Effects.GainLife(cant.count * 4))
         }

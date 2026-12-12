@@ -1,0 +1,1 @@
+- #5211 The AI recognizes group destruction and graveyard exile after a loop, values later access to exiled cards, and considers either player for effects that manifest cards from hand.

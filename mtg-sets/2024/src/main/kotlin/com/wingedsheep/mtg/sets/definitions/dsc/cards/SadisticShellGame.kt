@@ -31,7 +31,7 @@ val SadisticShellGame = card("Sadistic Shell Game") {
 
     spell {
         effect = Effects.Pipeline {
-            val (chosen) = forEachPlayerCollecting(Player.EachStartingWithNextOpponent) {
+            val chosen = collectFrom(Player.EachStartingWithNextOpponent) {
                 val candidates = gather(
                     CardSource.BattlefieldMatching(
                         filter = GameObjectFilter.Creature.copy(
@@ -43,14 +43,12 @@ val SadisticShellGame = card("Sadistic Shell Game") {
                         )
                     )
                 )
-                listOf(
-                    chooseExactly(
-                        1,
-                        from = candidates,
-                        chooser = Chooser.Controller,
-                        useTargetingUI = true,
-                        prompt = "Choose a creature the caster doesn't control"
-                    )
+                chooseExactly(
+                    1,
+                    from = candidates,
+                    chooser = Chooser.Controller,
+                    useTargetingUI = true,
+                    prompt = "Choose a creature the caster doesn't control"
                 )
             }
             destroy(chosen)

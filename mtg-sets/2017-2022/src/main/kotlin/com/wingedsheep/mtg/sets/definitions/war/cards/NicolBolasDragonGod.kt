@@ -30,7 +30,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  *
  * The +1's choices are made opponent by opponent in turn order, each picking a card in hand or a
  * permanent they control, and every chosen card is then exiled at once (2024-01-12 ruling) —
- * `forEachPlayerCollecting` gathers the picks, a single `exile` moves them.
+ * `collectFrom` gathers the picks, a single `exile` moves them.
  */
 val NicolBolasDragonGod = card("Nicol Bolas, Dragon-God") {
     manaCost = "{U}{B}{B}{B}{R}"
@@ -54,15 +54,13 @@ val NicolBolasDragonGod = card("Nicol Bolas, Dragon-God") {
     loyaltyAbility(+1) {
         description = "You draw a card. Each opponent exiles a card from their hand or a permanent they control."
         effect = Effects.DrawCards(1) then Effects.Pipeline {
-            val (chosen) = forEachPlayerCollecting(Player.EachOpponent) {
+            val chosen = collectFrom(Player.EachOpponent) {
                 val pool = gather(CardSource.FromMultipleZones(listOf(Zone.HAND, Zone.BATTLEFIELD), Player.You))
-                listOf(
-                    chooseExactly(
-                        1,
-                        from = pool,
-                        chooser = Chooser.Controller,
-                        prompt = "Exile a card from your hand or a permanent you control"
-                    )
+                chooseExactly(
+                    1,
+                    from = pool,
+                    chooser = Chooser.Controller,
+                    prompt = "Exile a card from your hand or a permanent you control"
                 )
             }
             exile(chosen)

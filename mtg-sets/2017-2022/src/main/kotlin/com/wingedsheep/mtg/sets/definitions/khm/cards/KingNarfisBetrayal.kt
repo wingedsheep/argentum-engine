@@ -53,16 +53,14 @@ val KingNarfisBetrayal = card("King Narfi's Betrayal") {
     sagaChapter(1) {
         effect = Effects.Pipeline {
             mill(4, Player.Each)
-            val (picked) = forEachPlayerCollecting(Player.Each) {
+            val picked = collectFrom(Player.Each) {
                 val graveyard = gather(CardSource.FromZone(Zone.GRAVEYARD, Player.You, creatureOrPlaneswalker))
-                listOf(
-                    chooseUpTo(
-                        1,
-                        from = graveyard,
-                        chooser = Chooser.SourceController,
-                        prompt = "You may exile a creature or planeswalker card from this graveyard",
-                        selectedLabel = "Exile",
-                    )
+                chooseUpTo(
+                    1,
+                    from = graveyard,
+                    chooser = Chooser.SourceController,
+                    prompt = "You may exile a creature or planeswalker card from this graveyard",
+                    selectedLabel = "Exile",
                 )
             }
             exile(picked, linkToSource = true)

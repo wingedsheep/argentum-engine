@@ -55,7 +55,7 @@ val WheelOfPotential = card("Wheel of Potential") {
         effect = Effects.GetEnergy(3) then
             Effects.PayCounters(CounterType.ENERGY, storeAmountAs = "paid") then
             Effects.Pipeline {
-                val (exiledHands) = forEachPlayerCollecting(Player.ActivePlayerFirst) {
+                val exiledHands = collectFrom(Player.ActivePlayerFirst) {
                     run(
                         Effects.May(
                             decisionMaker = EffectTarget.Controller,
@@ -70,7 +70,7 @@ val WheelOfPotential = card("Wheel of Potential") {
                             }
                         )
                     )
-                    listOf(wheelOfPotentialExiledHand)
+                    wheelOfPotentialExiledHand
                 }
                 val yours = filter(exiledHands, GameObjectFilter.Any.ownedByYou())
                 run(

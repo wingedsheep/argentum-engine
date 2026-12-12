@@ -25,7 +25,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetPlayer
  * each card manifested this way, you draw a card.
  * Other colorless creatures you control get +3/+2.
  *
- * The cast trigger iterates the chosen players with `forEachPlayerCollecting`: inside each pass
+ * The cast trigger iterates the chosen players with `collectFrom`: inside each pass
  * `Player.You` is the targeted player, who picks two cards from their own hand (or their only card —
  * a short hand yields what it holds) and manifests them face down under their own control. Each
  * pass records what actually moved, and the aggregate count outside the loop is the number of
@@ -47,7 +47,7 @@ val KozilekTheBrokenReality = card("Kozilek, the Broken Reality") {
         trigger = Triggers.self.isCast()
         target(TargetPlayer(count = 2, optional = true))
         effect = Effects.Pipeline {
-            val (allManifested) = forEachPlayerCollecting(Player.EachTargetedPlayer) {
+            val allManifested = collectFrom(Player.EachTargetedPlayer) {
                 val hand = gather(CardSource.FromZone(Zone.HAND, Player.You))
                 val chosen = chooseExactly(
                     2,
@@ -55,12 +55,11 @@ val KozilekTheBrokenReality = card("Kozilek, the Broken Reality") {
                     chooser = Chooser.Controller,
                     prompt = "Choose two cards from your hand to manifest"
                 )
-                val manifested = moveTracked(
+                moveTracked(
                     chosen,
                     CardDestination.ToZone(Zone.BATTLEFIELD),
                     faceDown = FaceDownMode.MANIFEST
                 )
-                listOf(manifested)
             }
             run(Effects.DrawCards(allManifested.count))
         }

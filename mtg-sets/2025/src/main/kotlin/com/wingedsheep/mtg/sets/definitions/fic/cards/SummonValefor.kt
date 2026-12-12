@@ -42,20 +42,18 @@ val SummonValefor = card("Summon: Valefor") {
 
     sagaChapter(1) {
         effect = Effects.Pipeline {
-            val chosen = forEachPlayerCollecting(Player.EachOpponent) {
+            val chosen = collectFrom(Player.EachOpponent) {
                 val creatures = gather(GameObjectFilter.Creature, Player.You)
                 val greatest = filter(creatures, CollectionFilter.GreatestManaValue)
-                listOf(
-                    chooseExactly(
-                        1,
-                        from = greatest,
-                        useTargetingUI = true,
-                        prompt = "Choose a creature with the greatest mana value among creatures you control " +
-                            "to return to its owner's hand",
-                        selectedLabel = "Return",
-                    )
+                chooseExactly(
+                    1,
+                    from = greatest,
+                    useTargetingUI = true,
+                    prompt = "Choose a creature with the greatest mana value among creatures you control " +
+                        "to return to its owner's hand",
+                    selectedLabel = "Return",
                 )
-            }.single()
+            }
             toHand(chosen)
         }
     }
