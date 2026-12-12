@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetChooser
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import kotlinx.serialization.Serializable
 
 /**
@@ -247,17 +248,12 @@ data class TriggeredAbility(
         val newTrigger = trigger.applyTextReplacement(replacer)
         val newEffect = effect.applyTextReplacement(replacer)
         val newTargetReq = targetRequirement?.applyTextReplacement(replacer)
-        var addlChanged = false
-        val newAddlTargetReqs = additionalTargetRequirements.map {
-            val n = it.applyTextReplacement(replacer)
-            if (n !== it) addlChanged = true
-            n
-        }
+        val newAddlTargetReqs = additionalTargetRequirements.applyTextReplacement(replacer)
         val newElseEffect = elseEffect?.applyTextReplacement(replacer)
         val newInterveningIf = interveningIf?.applyTextReplacement(replacer)
         val newRestriction = triggerRestriction?.applyTextReplacement(replacer)
         return if (newTrigger !== trigger || newEffect !== effect ||
-                   newTargetReq !== targetRequirement || addlChanged ||
+                   newTargetReq !== targetRequirement || newAddlTargetReqs !== additionalTargetRequirements ||
                    newElseEffect !== elseEffect || newInterveningIf !== interveningIf ||
                    newRestriction !== triggerRestriction)
             copy(trigger = newTrigger, effect = newEffect,

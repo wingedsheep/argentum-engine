@@ -241,6 +241,7 @@ import com.wingedsheep.sdk.scripting.effects.SkipNextTurnEffect
 import com.wingedsheep.sdk.scripting.effects.ChooseActionEffect
 import com.wingedsheep.sdk.scripting.effects.EffectChoice
 import com.wingedsheep.sdk.scripting.effects.FeasibilityCheck
+import com.wingedsheep.sdk.scripting.effects.TokenTemplateSource
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.GameObjectFilter
@@ -7983,6 +7984,7 @@ object Effects {
         val endure = Effects.May(
             effect = AddDynamicCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, amount, target),
             otherwise = CreateTokenEffect(
+                templateSource = TokenTemplateSource.KEYWORD,
                 count = DynamicAmount.Fixed(1),
                 power = 0,
                 toughness = 0,

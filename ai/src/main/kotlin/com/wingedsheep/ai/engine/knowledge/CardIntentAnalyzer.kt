@@ -5736,6 +5736,8 @@ object CardIntentAnalyzer {
         is com.wingedsheep.sdk.scripting.GrantCantBeCountered ->
             if (static.filter.controllerPredicate == ControllerPredicate.ControlledByOpponent) emptySet()
             else setOf(IntentTag.PROTECTION)
+        // Every player's spells and permanents read the same color word. Their own colors stay put.
+        com.wingedsheep.sdk.scripting.ChangeAllColorWordsToChosenColor -> setOf(IntentTag.SYMMETRIC_RULE)
         // "Players don't lose unspent mana as steps and phases end" (Upwelling): every player
         // banks mana across steps and turns alike — a symmetric rule, not ramp of ours.
         com.wingedsheep.sdk.scripting.PreventManaPoolEmptying -> setOf(IntentTag.SYMMETRIC_RULE)

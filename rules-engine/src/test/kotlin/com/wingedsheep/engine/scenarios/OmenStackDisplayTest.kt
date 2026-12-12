@@ -57,6 +57,7 @@ class OmenStackDisplayTest : ScenarioTestBase() {
             withClue("cast face cost {1}{B} is black") { card.colors shouldContain com.wingedsheep.sdk.core.Color.BLACK }
             withClue("oracle text is the Omen's effect") {
                 card.oracleText.stringShouldContain("Destroy target creature")
+                card.stackText!!.stringShouldContain("Destroy target creature")
             }
         }
 
@@ -79,6 +80,7 @@ class OmenStackDisplayTest : ScenarioTestBase() {
             withClue("creature face keeps the Dragon characteristics") {
                 card.name shouldBe "Disruptive Stormbrood"
                 card.typeLine.stringShouldContain("Creature")
+                card.stackText.shouldBeNull()
                 card.power shouldBe 3
                 card.toughness shouldBe 3
             }

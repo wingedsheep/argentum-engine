@@ -18,6 +18,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import com.wingedsheep.sdk.scripting.values.CardNumericProperty
 
 /**
@@ -1659,7 +1660,7 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
     data class And(val predicates: List<CardPredicate>) : CardPredicate {
         override val description: String = predicates.joinToString(" ") { it.description }
         override fun applyTextReplacement(replacer: TextReplacer): CardPredicate {
-            val new = predicates.map { it.applyTextReplacement(replacer) }
+            val new = predicates.applyTextReplacement(replacer)
             return if (new == predicates) this else And(new)
         }
     }
@@ -1669,7 +1670,7 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
     data class Or(val predicates: List<CardPredicate>) : CardPredicate {
         override val description: String = predicates.joinToString(" or ") { it.description }
         override fun applyTextReplacement(replacer: TextReplacer): CardPredicate {
-            val new = predicates.map { it.applyTextReplacement(replacer) }
+            val new = predicates.applyTextReplacement(replacer)
             return if (new == predicates) this else Or(new)
         }
     }

@@ -13,6 +13,7 @@ import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import com.wingedsheep.sdk.scripting.util.numberToWord
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.SerialName
@@ -1010,13 +1011,9 @@ data class StormCopyEffect(
     override val description: String = "Copy $spellName $copyCount time(s)"
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
-        var changed = false
-        val newReqs = spellTargetRequirements.map {
-            val n = it.applyTextReplacement(replacer); if (n !== it) changed = true; n
-        }
+        val newReqs = spellTargetRequirements.applyTextReplacement(replacer)
         val newSpellEffect = spellEffect?.applyTextReplacement(replacer)
-        if (newSpellEffect !== spellEffect) changed = true
-        return if (changed) copy(spellEffect = newSpellEffect, spellTargetRequirements = newReqs) else this
+        return if (newSpellEffect !== spellEffect || newReqs !== spellTargetRequirements) copy(spellEffect = newSpellEffect, spellTargetRequirements = newReqs) else this
     }
 }
 

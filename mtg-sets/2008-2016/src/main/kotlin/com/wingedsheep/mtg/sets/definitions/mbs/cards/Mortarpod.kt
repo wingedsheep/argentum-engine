@@ -1,18 +1,15 @@
 package com.wingedsheep.mtg.sets.definitions.mbs.cards
 
-import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Filters
 import com.wingedsheep.sdk.dsl.Targets
-import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.grantedActivatedAbility
+import com.wingedsheep.sdk.dsl.livingWeapon
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GrantActivatedAbility
 import com.wingedsheep.sdk.scripting.ModifyStats
-import com.wingedsheep.sdk.scripting.effects.CREATED_TOKENS
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Mortarpod — Mirrodin Besieged #115
@@ -32,18 +29,7 @@ val Mortarpod = card("Mortarpod") {
         "1 damage to any target.\"\n" +
         "Equip {2}"
 
-    triggeredAbility {
-        trigger = Triggers.self.enters()
-        effect = Effects.CreateToken(
-            power = 0,
-            toughness = 0,
-            colors = setOf(Color.BLACK),
-            creatureTypes = setOf("Phyrexian", "Germ"),
-            imageUri = "https://cards.scryfall.io/normal/front/7/6/760dcba4-c0f1-4843-9c39-393c629aae8e.jpg?1783941355"
-        ) then Effects.AttachEquipment(EffectTarget.PipelineTarget(CREATED_TOKENS, 0))
-        description = "Living weapon (When this Equipment enters, create a 0/0 black Phyrexian " +
-            "Germ creature token, then attach this to it.)"
-    }
+    livingWeapon(imageUri = "https://cards.scryfall.io/normal/front/7/6/760dcba4-c0f1-4843-9c39-393c629aae8e.jpg?1783941355")
 
     staticAbility {
         ability = ModifyStats(0, 1)

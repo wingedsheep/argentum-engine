@@ -21,6 +21,7 @@ import com.wingedsheep.engine.state.nameVisibleToAll
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 
 /**
  * Resolves a spell (CR 608.2): re-checks its targets (CR 608.2b), fizzles it when every target has
@@ -69,7 +70,7 @@ internal class SpellResolver(
             val validTargets = targetValidator.validateTargets(
                 state, targetsComponent.targets, sourceColors, sourceSubtypes,
                 spellComponent.casterId,
-                targetsComponent.targetRequirements.map { req -> spellText?.let { req.applyTextReplacement(it) } ?: req },
+                targetsComponent.targetRequirements.applyTextReplacement(spellText),
                 sourceId = spellId,
                 targetingSourceType = TargetingSourceType.SPELL,
                 xValue = spellComponent.xValue,

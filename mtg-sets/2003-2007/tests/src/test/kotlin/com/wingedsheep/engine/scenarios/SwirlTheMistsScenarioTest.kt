@@ -123,6 +123,63 @@ class SwirlTheMistsScenarioTest : ScenarioTestBase() {
                 }
             }
 
+            test("a color word defines the new tokens without recoloring existing ones") {
+                val game = scenario()
+                    .withPlayers("Player1", "Player2")
+                    .withCardOnBattlefield(1, "Swirl the Mists")
+                    .withCardInHand(1, "Dragon Fodder")
+                    .withCardInHand(1, "Dragon Fodder")
+                    .withLandsOnBattlefield(1, "Mountain", 4)
+                    .withActivePlayer(1)
+                    .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                    .build()
+
+                fun makeGoblins(color: Color) {
+                    game.chooseSwirlColor(color)
+                    game.castSpell(1, "Dragon Fodder").error shouldBe null
+                    val spell = game.state.stack.single()
+                    for (viewer in 1..2) {
+                        val preview = game.getClientState(viewer).cards.getValue(spell)
+                        preview.stackText shouldBe "Create 2 1/1 ${color.displayName.lowercase()} Goblin creature tokens"
+                    }
+                    game.resolveStack()
+                }
+
+                makeGoblins(Color.BLUE)
+                val first = game.findAllPermanents("Goblin Token")
+                first.size shouldBe 2
+                makeGoblins(Color.GREEN)
+                val second = game.findAllPermanents("Goblin Token") - first.toSet()
+                second.size shouldBe 2
+                first.forEach { game.state.projectedState.getColors(it) shouldBe setOf(Color.BLUE.name) }
+                second.forEach { game.state.projectedState.getColors(it) shouldBe setOf(Color.GREEN.name) }
+            }
+
+            test("living weapon and afterlife keep the colors defined by their keywords") {
+                val game = scenario()
+                    .withPlayers("Player1", "Player2")
+                    .withCardOnBattlefield(1, "Swirl the Mists")
+                    .withCardOnBattlefield(2, "Orzhov Enforcer")
+                    .withCardInHand(1, "Flayer Husk")
+                    .withCardInHand(1, "Lightning Bolt")
+                    .withLandsOnBattlefield(1, "Mountain", 2)
+                    .withActivePlayer(1)
+                    .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                    .build()
+                game.chooseSwirlColor(Color.BLUE)
+
+                game.castSpell(1, "Flayer Husk").error shouldBe null
+                game.resolveStack()
+                val germ = game.findPermanent("Phyrexian Germ Token")!!
+                game.state.projectedState.getColors(germ) shouldBe setOf(Color.BLACK.name)
+
+                val enforcer = game.findPermanent("Orzhov Enforcer")!!
+                game.castSpell(1, "Lightning Bolt", enforcer).error shouldBe null
+                game.resolveStack()
+                val spirit = game.findPermanent("Spirit Token")!!
+                game.state.projectedState.getColors(spirit) shouldBe setOf(Color.WHITE.name, Color.BLACK.name)
+            }
+
             test("a spell's targets are chosen against the changed text") {
                 val game = scenario()
                     .withPlayers("Player1", "Player2")

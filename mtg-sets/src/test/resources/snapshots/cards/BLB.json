@@ -9182,7 +9182,8 @@
                                             "type": "PlayerRef",
                                             "player": "ChosenOpponent"
                                         },
-                                        "tapped": true
+                                        "tapped": true,
+                                        "templateSource": "KEYWORD"
                                     },
                                     {
                                         "type": "MoveToZone",
@@ -10765,7 +10766,8 @@
                                             "type": "PlayerRef",
                                             "player": "ChosenOpponent"
                                         },
-                                        "tapped": true
+                                        "tapped": true,
+                                        "templateSource": "KEYWORD"
                                     },
                                     {
                                         "type": "AddCounters",
@@ -11662,7 +11664,8 @@
                                             "type": "PlayerRef",
                                             "player": "ChosenOpponent"
                                         },
-                                        "tapped": true
+                                        "tapped": true,
+                                        "templateSource": "KEYWORD"
                                     },
                                     {
                                         "type": "DrawCards",
@@ -12961,7 +12964,8 @@
                                             "type": "PlayerRef",
                                             "player": "ChosenOpponent"
                                         },
-                                        "tapped": true
+                                        "tapped": true,
+                                        "templateSource": "KEYWORD"
                                     },
                                     {
                                         "type": "MoveToZone",
@@ -15407,7 +15411,8 @@
                                             "type": "PlayerRef",
                                             "player": "ChosenOpponent"
                                         },
-                                        "tapped": true
+                                        "tapped": true,
+                                        "templateSource": "KEYWORD"
                                     },
                                     {
                                         "type": "DrawCards",
@@ -17494,7 +17499,8 @@
                                 "type": "PlayerRef",
                                 "player": "ChosenOpponent"
                             },
-                            "tapped": true
+                            "tapped": true,
+                            "templateSource": "KEYWORD"
                         },
                         "GiftGiven"
                     ]

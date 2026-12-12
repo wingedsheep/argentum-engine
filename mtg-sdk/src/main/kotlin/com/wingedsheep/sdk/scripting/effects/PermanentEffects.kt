@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -209,7 +210,7 @@ data class BecomeArtifactEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newAbility = grantedAbility?.applyTextReplacement(replacer)
-        val newStatics = grantedStaticAbilities.map { it.applyTextReplacement(replacer) }
+        val newStatics = grantedStaticAbilities.applyTextReplacement(replacer)
         return if (newAbility !== grantedAbility || newStatics != grantedStaticAbilities) {
             copy(grantedAbility = newAbility, grantedStaticAbilities = newStatics)
         } else this

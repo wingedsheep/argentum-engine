@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
 import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import kotlinx.serialization.Serializable
 
 /**
@@ -502,18 +503,9 @@ data class GameObjectFilter(
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): GameObjectFilter {
-        var changed = false
-        val newPredicates = cardPredicates.map {
-            val new = it.applyTextReplacement(replacer)
-            if (new !== it) changed = true
-            new
-        }
-        val newAnyOf = anyOf.map {
-            val new = it.applyTextReplacement(replacer)
-            if (new !== it) changed = true
-            new
-        }
-        return if (changed) copy(cardPredicates = newPredicates, anyOf = newAnyOf) else this
+        val newPredicates = cardPredicates.applyTextReplacement(replacer)
+        val newAnyOf = anyOf.applyTextReplacement(replacer)
+        return if (newPredicates !== cardPredicates || newAnyOf !== anyOf) copy(cardPredicates = newPredicates, anyOf = newAnyOf) else this
     }
 }
 

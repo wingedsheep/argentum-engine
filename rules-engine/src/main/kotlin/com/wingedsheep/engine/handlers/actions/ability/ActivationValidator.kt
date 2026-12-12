@@ -53,6 +53,7 @@ import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.costs.manaCostOrNull
 import com.wingedsheep.sdk.scripting.targets.TargetChooser
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 
 /**
  * The authoritative legality check for an [ActivateAbility] (CR 602.5 and the activation
@@ -117,11 +118,11 @@ internal class ActivationValidator(
         val allRequirements = ability.targetRequirements + action.chosenModes.orEmpty().flatMap {
             modal?.modes?.getOrNull(it)?.targetRequirements.orEmpty()
         }
-        val effectiveTargetReqs = allRequirements.map { req -> textReplacement?.let { req.applyTextReplacement(it) } ?: req }
+        val effectiveTargetReqs = allRequirements.applyTextReplacement(textReplacement)
 
         val targetAction = if (modal != null && action.chosenModes != null) {
             val outerCount = action.targets.size - action.modeTargetsOrdered.sumOf { it.size }
-            val outer = ability.targetRequirements.map { req -> textReplacement?.let { req.applyTextReplacement(it) } ?: req }
+            val outer = ability.targetRequirements.applyTextReplacement(textReplacement)
             val boundOuter = targetValidator.bindTargetGroups(state, action.targets.take(outerCount), outer,
                 action.playerId, sourceColors = modalChoices.sourceColors(state, action),
                 sourceSubtypes = modalChoices.sourceSubtypes(state, action), sourceId = action.sourceId,

@@ -15,6 +15,7 @@ import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import com.wingedsheep.sdk.scripting.util.numberToWord
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.SerialName
@@ -1196,9 +1197,8 @@ data class ForEachCapturedControllerEffect(
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
-        var changed = false
-        val newEffects = effects.map { val n = it.applyTextReplacement(replacer); if (n !== it) changed = true; n }
-        return if (changed) copy(effects = newEffects) else this
+        val newEffects = effects.applyTextReplacement(replacer)
+        return if (newEffects !== effects) copy(effects = newEffects) else this
     }
 }
 
@@ -2548,9 +2548,8 @@ data class ChooseOnePerCategoryEffect(
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
-        val newCategories = categories.map { it.applyTextReplacement(replacer) }
-        val changed = newCategories.indices.any { newCategories[it] !== categories[it] }
-        return if (changed) copy(categories = newCategories) else this
+        val newCategories = categories.applyTextReplacement(replacer)
+        return if (newCategories !== categories) copy(categories = newCategories) else this
     }
 }
 

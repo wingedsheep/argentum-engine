@@ -2,6 +2,7 @@ package com.wingedsheep.sdk.scripting.conditions
 
 import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -17,8 +18,8 @@ import kotlinx.serialization.Serializable
 data class AllConditions(val conditions: List<Condition>) : Condition {
     override val description: String = conditions.joinToString(" and ") { it.description }
     override fun applyTextReplacement(replacer: TextReplacer): Condition {
-        val newConditions = conditions.map { it.applyTextReplacement(replacer) }
-        return if (newConditions.zip(conditions).all { (new, old) -> new === old }) this else copy(conditions = newConditions)
+        val newConditions = conditions.applyTextReplacement(replacer)
+        return if (newConditions === conditions) this else copy(conditions = newConditions)
     }
 }
 
@@ -30,8 +31,8 @@ data class AllConditions(val conditions: List<Condition>) : Condition {
 data class AnyCondition(val conditions: List<Condition>) : Condition {
     override val description: String = conditions.joinToString(" or ") { it.description }
     override fun applyTextReplacement(replacer: TextReplacer): Condition {
-        val newConditions = conditions.map { it.applyTextReplacement(replacer) }
-        return if (newConditions.zip(conditions).all { (new, old) -> new === old }) this else copy(conditions = newConditions)
+        val newConditions = conditions.applyTextReplacement(replacer)
+        return if (newConditions === conditions) this else copy(conditions = newConditions)
     }
 }
 

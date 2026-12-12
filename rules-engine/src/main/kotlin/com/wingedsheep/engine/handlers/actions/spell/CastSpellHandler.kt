@@ -143,6 +143,7 @@ import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComp
 import com.wingedsheep.engine.state.components.stack.captureEntitySnapshots
 import kotlin.reflect.KClass
 import com.wingedsheep.engine.core.Outcome
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 
 /**
  * Handler for the CastSpell action.
@@ -1440,7 +1441,7 @@ class CastSpellHandler(
             val mode = modes[modeIndex]
             // Read through text-changing effects in force (CR 613.1c) — the spell exists (601.2a).
             val modeText = TextChanges.forSpell(state, cardId)
-            val modeTargetReqs = mode.targetRequirements.map { req -> modeText?.let { req.applyTextReplacement(it) } ?: req }
+            val modeTargetReqs = mode.targetRequirements.applyTextReplacement(modeText)
             if (modeTargetReqs.isEmpty()) {
                 targetsAccum = targetsAccum + listOf(emptyList())
                 ordinal++

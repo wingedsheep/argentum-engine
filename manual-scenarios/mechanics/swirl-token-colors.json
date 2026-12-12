@@ -1,0 +1,21 @@
+{
+  "mode": "SELF",
+  "player1Name": "Alice",
+  "player2Name": "Bob",
+  "player1": {
+    "hand": ["Dragon Fodder", "Doom Blade"],
+    "battlefield": [
+      {"name": "Swirl the Mists", "chosenColor": "BLACK"},
+      {"name": "Mountain"}, {"name": "Mountain"},
+      {"name": "Swamp"}, {"name": "Swamp"}
+    ],
+    "library": ["Mountain", "Swamp"]
+  },
+  "player2": {
+    "battlefield": [{"name": "Hill Giant"}],
+    "library": ["Mountain", "Mountain"]
+  },
+  "phase": "PRECOMBAT_MAIN",
+  "activePlayer": 1,
+  "priorityPlayer": 1
+}

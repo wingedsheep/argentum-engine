@@ -49,6 +49,7 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.scripting.costs.manaCostOrNull
 import com.wingedsheep.engine.mechanics.cost.ExiledCardManaCostPricing
 import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 
 /**
  * Enumerates non-mana activated abilities on battlefield permanents.
@@ -1209,11 +1210,7 @@ class ActivatedAbilityEnumerator(
                 }
 
                 // Check for target requirements (apply text-changing effects to filter)
-                val allTargetReqs = if (textReplacement != null) {
-                    ability.targetRequirements.map { it.applyTextReplacement(textReplacement) }
-                } else {
-                    ability.targetRequirements
-                }
+                val allTargetReqs = ability.targetRequirements.applyTextReplacement(textReplacement)
                 // "… of an opponent's choice" requirements (Cuombajj Witches) are picked by an
                 // opponent at announcement, not by the activating player. Gate activation on them
                 // being satisfiable, but surface only the controller-chosen requirements for this
@@ -1526,11 +1523,7 @@ class ActivatedAbilityEnumerator(
                 if (!context.legality.activationRestrictionsMet(state, playerId, entityId, ability)) continue
 
                 // Check target requirements
-                val targetReqs = if (textReplacement != null) {
-                    ability.targetRequirements.map { it.applyTextReplacement(textReplacement) }
-                } else {
-                    ability.targetRequirements
-                }
+                val targetReqs = ability.targetRequirements.applyTextReplacement(textReplacement)
                 if (targetReqs.isNotEmpty()) {
                     val targetReqInfos = context.targetUtils.buildTargetInfos(state, playerId, targetReqs, sourceId = entityId, targetingSourceType = TargetingSourceType.ACTIVATED_ABILITY)
 

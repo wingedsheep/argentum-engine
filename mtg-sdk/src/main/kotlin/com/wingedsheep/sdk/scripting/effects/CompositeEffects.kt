@@ -13,7 +13,9 @@ import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -60,10 +62,10 @@ data class CompositeEffect(
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
-        var changed = false
-        val newEffects = effects.map { val n = it.applyTextReplacement(replacer); if (n !== it) changed = true; n }
-        val newAmounts = descriptionAmounts.map { val n = it.applyTextReplacement(replacer); if (n !== it) changed = true; n }
-        return if (changed) copy(effects = newEffects, descriptionAmounts = newAmounts) else this
+        val newEffects = effects.applyTextReplacement(replacer)
+        val newAmounts = descriptionAmounts.applyTextReplacement(replacer)
+        return if (newEffects === effects && newAmounts === descriptionAmounts) this
+        else copy(effects = newEffects, descriptionAmounts = newAmounts)
     }
 }
 
@@ -97,7 +99,14 @@ data class Mode(
     val description: String = effect.description,
     val additionalManaCost: String? = null,
     val additionalCosts: List<AdditionalCost>? = null
-) {
+) : TextReplaceable<Mode> {
+    override fun applyTextReplacement(replacer: TextReplacer): Mode {
+        val newEffect = effect.applyTextReplacement(replacer)
+        val newTargets = targetRequirements.applyTextReplacement(replacer)
+        return if (newEffect === effect && newTargets === targetRequirements) this
+        else copy(effect = newEffect, targetRequirements = newTargets)
+    }
+
     companion object {
         /**
          * Create a mode with no targeting.
@@ -323,17 +332,8 @@ data class ModalEffect(
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
-        var anyChanged = false
-        val newModes = modes.map { mode ->
-            val newEffect = mode.effect.applyTextReplacement(replacer)
-            var modeChanged = newEffect !== mode.effect
-            val newTargetReqs = mode.targetRequirements.map { tr ->
-                val n = tr.applyTextReplacement(replacer); if (n !== tr) modeChanged = true; n
-            }
-            if (modeChanged) anyChanged = true
-            if (modeChanged) mode.copy(effect = newEffect, targetRequirements = newTargetReqs) else mode
-        }
-        return if (anyChanged) copy(modes = newModes) else this
+        val newModes = modes.applyTextReplacement(replacer)
+        return if (newModes === modes) this else copy(modes = newModes)
     }
 
     companion object {
@@ -1325,8 +1325,8 @@ data class BudgetMode(
     val cost: Int,
     val effect: Effect,
     val description: String = effect.description
-) {
-    fun applyTextReplacement(replacer: TextReplacer): BudgetMode {
+) : TextReplaceable<BudgetMode> {
+    override fun applyTextReplacement(replacer: TextReplacer): BudgetMode {
         val newEffect = effect.applyTextReplacement(replacer)
         return if (newEffect !== effect) copy(effect = newEffect) else this
     }
@@ -1369,13 +1369,8 @@ data class BudgetModalEffect(
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
-        var anyChanged = false
-        val newModes = modes.map { mode ->
-            val newMode = mode.applyTextReplacement(replacer)
-            if (newMode !== mode) anyChanged = true
-            newMode
-        }
-        return if (anyChanged) copy(modes = newModes) else this
+        val newModes = modes.applyTextReplacement(replacer)
+        return if (newModes === modes) this else copy(modes = newModes)
     }
 }
 
@@ -1592,8 +1587,8 @@ data class EffectChoice(
     val label: String,
     val effect: Effect,
     val feasibilityCheck: FeasibilityCheck? = null
-) {
-    fun applyTextReplacement(replacer: TextReplacer): EffectChoice {
+) : TextReplaceable<EffectChoice> {
+    override fun applyTextReplacement(replacer: TextReplacer): EffectChoice {
         val newEffect = effect.applyTextReplacement(replacer)
         return if (newEffect !== effect) copy(effect = newEffect) else this
     }
@@ -1641,12 +1636,7 @@ data class ChooseActionEffect(
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
-        var anyChanged = false
-        val newChoices = choices.map { choice ->
-            val newChoice = choice.applyTextReplacement(replacer)
-            if (newChoice !== choice) anyChanged = true
-            newChoice
-        }
-        return if (anyChanged) copy(choices = newChoices) else this
+        val newChoices = choices.applyTextReplacement(replacer)
+        return if (newChoices === choices) this else copy(choices = newChoices)
     }
 }

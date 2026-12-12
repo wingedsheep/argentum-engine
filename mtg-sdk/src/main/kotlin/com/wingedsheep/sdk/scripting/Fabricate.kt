@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.scripting.effects.AddCountersEffect
 import com.wingedsheep.sdk.scripting.effects.CreateTokenEffect
+import com.wingedsheep.sdk.scripting.effects.TokenTemplateSource
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
@@ -72,6 +73,7 @@ object Fabricate {
             effect = Effects.May(
                 effect = AddCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, n, EffectTarget.Self),
                 otherwise = CreateTokenEffect(
+                    templateSource = TokenTemplateSource.KEYWORD,
                     count = DynamicAmount.Fixed(n),
                     power = 1,
                     toughness = 1,

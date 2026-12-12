@@ -1,14 +1,13 @@
 package com.wingedsheep.mtg.sets.definitions.blb.cards
 
 import com.wingedsheep.sdk.core.CounterType
-import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.Patterns
+import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.giftEffect
 import com.wingedsheep.sdk.dsl.mode
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.GiftKind
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 /**
@@ -45,16 +44,7 @@ val LongstalkBrawl = card("Longstalk Brawl") {
             mode("Promise a gift — opponent creates a tapped 1/1 blue Fish token, +1/+1 counter on your creature, then fight") {
                 val creatureYouControl = target(TargetFilter.CreatureYouControl)
                 val creatureOpponentControls = target(TargetFilter.CreatureOpponentControls)
-                effect = Effects.CreateToken(
-                    count = 1,
-                    power = 1,
-                    toughness = 1,
-                    colors = setOf(Color.BLUE),
-                    creatureTypes = setOf("Fish"),
-                    tapped = true,
-                    controller = EffectTarget.PlayerRef(Player.ChosenOpponent),
-                    imageUri = "https://cards.scryfall.io/normal/front/d/e/de0d6700-49f0-4233-97ba-cef7821c30ed.jpg?1721431109"
-                ) then
+                effect = giftEffect(GiftKind.TAPPED_FISH) then
                     Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, creatureYouControl) then
                     Effects.Fight(creatureYouControl, creatureOpponentControls) then
                     Effects.GiftGiven()

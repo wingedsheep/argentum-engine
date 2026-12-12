@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.effects.CREATED_TOKENS
 import com.wingedsheep.sdk.scripting.effects.CreateTokenEffect
+import com.wingedsheep.sdk.scripting.effects.TokenTemplateSource
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -46,20 +47,20 @@ fun CardBuilder.jobSelect() = equipmentMakesItsOwnBearer(
 )
 
 /**
- * The shell shared by [jobSelect] and [forMirrodin]: add [keyword] (display-only) plus an
+ * The shell shared by [jobSelect], [forMirrodin] and [livingWeapon]: add an optional display keyword and an
  * enters-the-battlefield trigger that runs [token] — which publishes the new token's id to the
  * [CREATED_TOKENS] pipeline slot — then attaches this Equipment to that token.
  */
 internal fun CardBuilder.equipmentMakesItsOwnBearer(
-    keyword: Keyword,
+    keyword: Keyword? = null,
     token: CreateTokenEffect,
     reminderText: String,
 ) {
-    keywordSet.add(keyword)
+    if (keyword != null) keywordSet.add(keyword)
     triggeredAbilities.add(
         TriggeredAbility.create(
             trigger = Triggers.self.enters(),
-            effect = token then
+            effect = token.copy(templateSource = TokenTemplateSource.KEYWORD) then
                 Effects.AttachEquipment(EffectTarget.PipelineTarget(CREATED_TOKENS, 0)),
             descriptionOverride = reminderText
         )

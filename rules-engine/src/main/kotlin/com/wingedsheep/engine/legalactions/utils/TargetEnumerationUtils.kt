@@ -34,6 +34,7 @@ import com.wingedsheep.sdk.scripting.targets.*
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.scripting.values.CardNumericProperty
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 
 /**
  * Extracted target-finding helpers from LegalActionsCalculator.
@@ -388,7 +389,7 @@ class TargetEnumerationUtils(
         declaredCostTimes: Int = 1,
     ): List<TargetInfo> {
         val text = com.wingedsheep.engine.state.components.identity.TextChanges.forSpell(state, cardId)
-        val effective = if (text == null) targetReqs else targetReqs.map { it.applyTextReplacement(text) }
+        val effective = targetReqs.applyTextReplacement(text)
         return buildTargetInfos(state, playerId, effective, cardId, TargetingSourceType.SPELL,
             declaredCostSlot = declaredCostSlot, declaredCostTimes = declaredCostTimes)
     }

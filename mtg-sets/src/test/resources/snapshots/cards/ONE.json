@@ -1492,7 +1492,8 @@
                             ],
                             "creatureTypes": [
                                 "Rebel"
-                            ]
+                            ],
+                            "templateSource": "KEYWORD"
                         },
                         {
                             "type": "AttachEquipment",
@@ -1883,7 +1884,8 @@
                             ],
                             "creatureTypes": [
                                 "Rebel"
-                            ]
+                            ],
+                            "templateSource": "KEYWORD"
                         },
                         {
                             "type": "AttachEquipment",
@@ -2121,7 +2123,8 @@
                             ],
                             "creatureTypes": [
                                 "Rebel"
-                            ]
+                            ],
+                            "templateSource": "KEYWORD"
                         },
                         {
                             "type": "AttachEquipment",
@@ -4141,7 +4144,8 @@
                             ],
                             "creatureTypes": [
                                 "Rebel"
-                            ]
+                            ],
+                            "templateSource": "KEYWORD"
                         },
                         {
                             "type": "AttachEquipment",
@@ -6431,7 +6435,8 @@
                             ],
                             "creatureTypes": [
                                 "Rebel"
-                            ]
+                            ],
+                            "templateSource": "KEYWORD"
                         },
                         {
                             "type": "AttachEquipment",
@@ -6993,7 +6998,8 @@
                             ],
                             "creatureTypes": [
                                 "Rebel"
-                            ]
+                            ],
+                            "templateSource": "KEYWORD"
                         },
                         {
                             "type": "AttachEquipment",
@@ -7097,7 +7103,8 @@
                             ],
                             "creatureTypes": [
                                 "Rebel"
-                            ]
+                            ],
+                            "templateSource": "KEYWORD"
                         },
                         {
                             "type": "AttachEquipment",
@@ -10697,7 +10704,8 @@
                             ],
                             "creatureTypes": [
                                 "Rebel"
-                            ]
+                            ],
+                            "templateSource": "KEYWORD"
                         },
                         {
                             "type": "AttachEquipment",
@@ -15974,7 +15982,8 @@
                             ],
                             "creatureTypes": [
                                 "Rebel"
-                            ]
+                            ],
+                            "templateSource": "KEYWORD"
                         },
                         {
                             "type": "AttachEquipment",
@@ -19452,7 +19461,8 @@
                             ],
                             "creatureTypes": [
                                 "Rebel"
-                            ]
+                            ],
+                            "templateSource": "KEYWORD"
                         },
                         {
                             "type": "AttachEquipment",

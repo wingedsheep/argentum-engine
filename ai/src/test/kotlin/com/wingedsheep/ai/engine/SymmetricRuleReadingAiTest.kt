@@ -44,6 +44,14 @@ class SymmetricRuleReadingAiTest : ScenarioTestBase() {
             kismet shouldNotContain IntentTag.SYMMETRIC_RULE
         }
 
+        test("changing color words affects every player without recoloring permanents") {
+            val intent = CardIntentAnalyzer.analyzeInPlay(card("Swirl the Mists"))
+            intent.tags shouldContain IntentTag.SYMMETRIC_RULE
+            intent.tags shouldNotContain IntentTag.RECOLOR
+            val prior = CardIntentAnalyzer.priorLadder(intent).maxOf { it.value }
+            (prior > 0.5 && prior < 2.0) shouldBe true
+        }
+
         test("mana that never empties is a symmetric rule") {
             CardIntentAnalyzer.analyze(card("Upwelling")).tags shouldContain IntentTag.SYMMETRIC_RULE
         }

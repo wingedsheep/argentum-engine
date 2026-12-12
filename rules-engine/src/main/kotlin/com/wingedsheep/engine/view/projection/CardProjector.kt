@@ -540,7 +540,7 @@ internal class CardProjector(
         val choices = chosenValues(frame)
         val zoneStatus = zoneStatus(frame)
         val spell = spellOnStackProjector.project(
-            state, entityId, frame.zoneKey, spellOnStack, cardDef, cardComponent,
+            state, entityId, frame.zoneKey, spellOnStack, cardDef, cardComponent, castFace,
             frame.viewingPlayerId, frame.isSpectator
         )
         val faces = facesProjector.project(state, entityId, frame.zoneKey, container, cardComponent, printedDef)

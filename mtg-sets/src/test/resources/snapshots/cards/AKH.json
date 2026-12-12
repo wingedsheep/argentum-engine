@@ -241,7 +241,8 @@
                         "Zombie"
                     ],
                     "noManaCost": true,
-                    "embalmed": true
+                    "embalmed": true,
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -411,7 +412,8 @@
                         "Zombie"
                     ],
                     "noManaCost": true,
-                    "embalmed": true
+                    "embalmed": true,
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -689,7 +691,8 @@
                         "Zombie"
                     ],
                     "noManaCost": true,
-                    "embalmed": true
+                    "embalmed": true,
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -750,7 +753,8 @@
                         "Zombie"
                     ],
                     "noManaCost": true,
-                    "embalmed": true
+                    "embalmed": true,
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -6527,7 +6531,8 @@
                         "Zombie"
                     ],
                     "noManaCost": true,
-                    "embalmed": true
+                    "embalmed": true,
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -7507,7 +7512,8 @@
                         "Zombie"
                     ],
                     "noManaCost": true,
-                    "embalmed": true
+                    "embalmed": true,
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -7877,7 +7883,8 @@
                         "Zombie"
                     ],
                     "noManaCost": true,
-                    "embalmed": true
+                    "embalmed": true,
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -8648,7 +8655,8 @@
                         "Zombie"
                     ],
                     "noManaCost": true,
-                    "embalmed": true
+                    "embalmed": true,
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -10967,7 +10975,8 @@
                         "Zombie"
                     ],
                     "noManaCost": true,
-                    "embalmed": true
+                    "embalmed": true,
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -12951,7 +12960,8 @@
                         "Zombie"
                     ],
                     "noManaCost": true,
-                    "embalmed": true
+                    "embalmed": true,
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -14819,7 +14829,8 @@
                         "Zombie"
                     ],
                     "noManaCost": true,
-                    "embalmed": true
+                    "embalmed": true,
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -14969,7 +14980,8 @@
                         "Zombie"
                     ],
                     "noManaCost": true,
-                    "embalmed": true
+                    "embalmed": true,
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -15607,7 +15619,8 @@
                         "Zombie"
                     ],
                     "noManaCost": true,
-                    "embalmed": true
+                    "embalmed": true,
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -15757,7 +15770,8 @@
                         "Zombie"
                     ],
                     "noManaCost": true,
-                    "embalmed": true
+                    "embalmed": true,
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -15957,7 +15971,8 @@
                         "Zombie"
                     ],
                     "noManaCost": true,
-                    "embalmed": true
+                    "embalmed": true,
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",

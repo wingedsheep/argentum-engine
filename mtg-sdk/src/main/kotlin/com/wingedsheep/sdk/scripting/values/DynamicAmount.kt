@@ -1498,7 +1498,7 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
     ) : DynamicAmount {
         override val description: String = "${ifTrue.description} ${condition.description}, otherwise ${ifFalse.description}"
         override fun applyTextReplacement(replacer: TextReplacer): DynamicAmount {
-            val newCondition = (condition as? TextReplaceable<*>)?.applyTextReplacement(replacer) as? Condition ?: condition
+            val newCondition = condition.applyTextReplacement(replacer)
             val newIfTrue = ifTrue.applyTextReplacement(replacer)
             val newIfFalse = ifFalse.applyTextReplacement(replacer)
             return if (newCondition !== condition || newIfTrue !== ifTrue || newIfFalse !== ifFalse)
@@ -1549,7 +1549,7 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
     ) : DynamicAmount {
         override val description: String = "the number of ${scope.description} for whom ${condition.description}"
         override fun applyTextReplacement(replacer: TextReplacer): DynamicAmount {
-            val newCondition = (condition as? TextReplaceable<*>)?.applyTextReplacement(replacer) as? Condition ?: condition
+            val newCondition = condition.applyTextReplacement(replacer)
             return if (newCondition !== condition) copy(condition = newCondition) else this
         }
     }

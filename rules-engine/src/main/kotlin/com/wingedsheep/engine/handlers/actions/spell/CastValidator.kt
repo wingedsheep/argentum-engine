@@ -136,6 +136,7 @@ import com.wingedsheep.sdk.scripting.effects.StormCopyEffect
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import kotlin.reflect.KClass
 
 /**
@@ -970,7 +971,7 @@ internal class CastValidator(
             // this spell. They sit after the main spell's own requirements, so the flat target list
             // splits into the main slice followed by one slice per spliced card.
             addAll(SpliceCasts.targetRequirementsFor(state, action.splicedCardIds, cardRegistry))
-        }.map { req -> castText?.let { req.applyTextReplacement(it) } ?: req }
+        }.applyTextReplacement(castText)
         if (targetRequirements.isEmpty()) return null
         // An off-battlefield SetColors (Mycosynth Lattice) recolors the spell being cast.
         val sourceColors = state.projectedState.offBattlefieldColors(action.cardId)

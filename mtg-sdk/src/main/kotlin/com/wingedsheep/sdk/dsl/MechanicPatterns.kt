@@ -43,6 +43,7 @@ import com.wingedsheep.sdk.scripting.effects.SelectionMode
 import com.wingedsheep.sdk.scripting.effects.StorePlayerEffect
 import com.wingedsheep.sdk.scripting.effects.RepeatDynamicTimesEffect
 import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
+import com.wingedsheep.sdk.scripting.effects.TokenTemplateSource
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
@@ -674,6 +675,7 @@ object MechanicPatterns {
                 collection = "recruit_discarded",
                 filter = GameObjectFilter.Nonland,
                 ifNotEmpty = CreateTokenEffect(
+                    templateSource = TokenTemplateSource.KEYWORD,
                     count = DynamicAmount.Fixed(1),
                     power = 1,
                     toughness = 1,

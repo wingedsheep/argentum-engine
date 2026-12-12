@@ -3045,7 +3045,8 @@
                                 "Phyrexian",
                                 "Germ"
                             ],
-                            "imageUri": "https://cards.scryfall.io/normal/front/5/e/5ec719dc-6b07-4b1d-a79c-84ebced33422.jpg?1783911115"
+                            "imageUri": "https://cards.scryfall.io/normal/front/5/e/5ec719dc-6b07-4b1d-a79c-84ebced33422.jpg?1783911115",
+                            "templateSource": "KEYWORD"
                         },
                         {
                             "type": "AttachEquipment",
@@ -3863,7 +3864,8 @@
                                 "Phyrexian",
                                 "Germ"
                             ],
-                            "imageUri": "https://cards.scryfall.io/normal/front/5/e/5ec719dc-6b07-4b1d-a79c-84ebced33422.jpg?1783911115"
+                            "imageUri": "https://cards.scryfall.io/normal/front/5/e/5ec719dc-6b07-4b1d-a79c-84ebced33422.jpg?1783911115",
+                            "templateSource": "KEYWORD"
                         },
                         {
                             "type": "AttachEquipment",
@@ -5145,7 +5147,8 @@
                                 "Phyrexian",
                                 "Germ"
                             ],
-                            "imageUri": "https://cards.scryfall.io/normal/front/5/e/5ec719dc-6b07-4b1d-a79c-84ebced33422.jpg?1783911115"
+                            "imageUri": "https://cards.scryfall.io/normal/front/5/e/5ec719dc-6b07-4b1d-a79c-84ebced33422.jpg?1783911115",
+                            "templateSource": "KEYWORD"
                         },
                         {
                             "type": "AttachEquipment",
@@ -6916,7 +6919,8 @@
                     ],
                     "exceptions": {
                         "noManaCost": true
-                    }
+                    },
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -10258,7 +10262,8 @@
                     "keywords": [
                         "FLYING"
                     ],
-                    "imageUri": "https://cards.scryfall.io/normal/front/e/f/ef77c8eb-aa24-46d5-8036-6651c7602383.jpg?1783911111"
+                    "imageUri": "https://cards.scryfall.io/normal/front/e/f/ef77c8eb-aa24-46d5-8036-6651c7602383.jpg?1783911111",
+                    "templateSource": "KEYWORD"
                 },
                 "descriptionOverride": "Afterlife 1 (When this permanent is put into a graveyard from the battlefield, create a 1/1 white and black Spirit creature token with flying.)"
             }
@@ -10292,7 +10297,8 @@
                         "keywords": [
                             "FLYING"
                         ],
-                        "imageUri": "https://cards.scryfall.io/normal/front/e/f/ef77c8eb-aa24-46d5-8036-6651c7602383.jpg?1783911111"
+                        "imageUri": "https://cards.scryfall.io/normal/front/e/f/ef77c8eb-aa24-46d5-8036-6651c7602383.jpg?1783911111",
+                        "templateSource": "KEYWORD"
                     },
                     "descriptionOverride": "Afterlife 1 (When this permanent is put into a graveyard from the battlefield, create a 1/1 white and black Spirit creature token with flying.)"
                 }
@@ -11790,7 +11796,8 @@
                                 "Phyrexian",
                                 "Germ"
                             ],
-                            "imageUri": "https://cards.scryfall.io/normal/front/5/e/5ec719dc-6b07-4b1d-a79c-84ebced33422.jpg?1783911115"
+                            "imageUri": "https://cards.scryfall.io/normal/front/5/e/5ec719dc-6b07-4b1d-a79c-84ebced33422.jpg?1783911115",
+                            "templateSource": "KEYWORD"
                         },
                         {
                             "type": "AttachEquipment",

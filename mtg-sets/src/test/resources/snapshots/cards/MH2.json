@@ -5979,7 +5979,8 @@
                     ],
                     "exceptions": {
                         "noManaCost": true
-                    }
+                    },
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",

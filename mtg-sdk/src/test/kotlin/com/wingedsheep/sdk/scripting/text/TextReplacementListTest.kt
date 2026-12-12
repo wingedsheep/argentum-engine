@@ -1,0 +1,101 @@
+package com.wingedsheep.sdk.scripting.text
+
+import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.dsl.giftEffect
+import com.wingedsheep.sdk.scripting.ChoiceSlot
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.GiftKind
+import com.wingedsheep.sdk.scripting.effects.CopyExceptions
+import com.wingedsheep.sdk.scripting.effects.CreateTokenBatchEffect
+import com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfTargetEffect
+import com.wingedsheep.sdk.scripting.effects.CreateTokenEffect
+import com.wingedsheep.sdk.scripting.effects.ModalEffect
+import com.wingedsheep.sdk.scripting.effects.Mode
+import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.predicates.CardPredicate
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.targets.TargetObject
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeSameInstanceAs
+
+class TextReplacementListTest : FunSpec({
+    val redToBlue = object : TextReplacer {
+        override fun replaceCreatureType(subtype: String) = subtype
+        override fun replaceSubtype(subtype: Subtype) = subtype
+        override fun replaceColor(color: Color) = if (color == Color.RED) Color.BLUE else color
+    }
+    fun colored(color: Color) = GameObjectFilter(cardPredicates = listOf(CardPredicate.HasColor(color)))
+    val red = colored(Color.RED)
+    val blue = colored(Color.BLUE)
+    val green = colored(Color.GREEN)
+
+    test("absent or irrelevant replacements preserve the list") {
+        val redFilters = listOf(red)
+        redFilters.applyTextReplacement(null) shouldBeSameInstanceAs redFilters
+        val filters = listOf(green, blue)
+        filters.applyTextReplacement(redToBlue) shouldBeSameInstanceAs filters
+    }
+
+    test("rewrite repeated branches in order and share unaffected siblings and parent fields") {
+        val branches = listOf(green, red, green, red)
+        val filter = GameObjectFilter.Creature.copy(anyOf = branches)
+        val changed = filter.applyTextReplacement(redToBlue)
+
+        changed.anyOf shouldBe listOf(green, blue, green, blue)
+        changed.anyOf.first() shouldBeSameInstanceAs green
+        changed.cardPredicates shouldBeSameInstanceAs filter.cardPredicates
+        filter.anyOf shouldBe listOf(green, red, green, red)
+        changed.applyTextReplacement(redToBlue) shouldBeSameInstanceAs changed
+    }
+
+    val goblin = CreateTokenEffect(power = 1, toughness = 1, colors = setOf(Color.RED), creatureTypes = setOf("Goblin"))
+
+    test("a modal target can change independently of its effect and sibling modes") {
+        val token = goblin.copy(colors = setOf(Color.GREEN))
+        val unchanged = Mode.noTarget(token)
+        val targeted = Mode.withTarget(token, TargetObject(filter = TargetFilter(red)))
+        val modal = ModalEffect.chooseOne(unchanged, targeted)
+        val changed = modal.applyTextReplacement(redToBlue) as ModalEffect
+        changed.modes.first() shouldBeSameInstanceAs unchanged
+        changed.modes.last().effect shouldBeSameInstanceAs token
+        changed.modes.last().targetRequirements shouldBe listOf(TargetObject(filter = TargetFilter(blue)))
+    }
+
+    test("a batch rewrites explicit color words but leaves choices alone") {
+        val chosen = goblin.copy(colorsFromChoice = ChoiceSlot.COLOR)
+        val batch = CreateTokenBatchEffect(listOf(chosen, goblin))
+        val changed = batch.applyTextReplacement(redToBlue) as CreateTokenBatchEffect
+        changed.groups.first() shouldBeSameInstanceAs chosen
+        changed.groups.last() shouldBe goblin.copy(colors = setOf(Color.BLUE))
+        changed.applyTextReplacement(redToBlue) shouldBeSameInstanceAs changed
+    }
+
+    test("a keyword's token definition is fixed even when its reminder text names a color") {
+        val fish = giftEffect(GiftKind.TAPPED_FISH)
+        val blueToRed = object : TextReplacer by redToBlue {
+            override fun replaceColor(color: Color) = if (color == Color.BLUE) Color.RED else color
+        }
+        fish.applyTextReplacement(blueToRed) shouldBeSameInstanceAs fish
+    }
+
+    test("all colors contains no individual color word to replace") {
+        val allColors = goblin.copy(colors = Color.entries.toSet())
+        allColors.applyTextReplacement(redToBlue) shouldBeSameInstanceAs allColors
+    }
+
+    test("both ways to express a token copy's color exception read the changed word") {
+        val copy = CreateTokenCopyOfTargetEffect(target = EffectTarget.Self)
+        val colors = setOf(Color.RED, Color.BLUE)
+        for (effect in listOf(
+            copy.copy(addedColors = colors),
+            copy.copy(exceptions = CopyExceptions(addedColors = colors))
+        )) {
+            val changed = effect.applyTextReplacement(redToBlue) as CreateTokenCopyOfTargetEffect
+            changed.copyExceptions.addedColors shouldBe setOf(Color.BLUE)
+        }
+        val override = copy.copy(overrideColors = colors)
+        override.applyTextReplacement(redToBlue) shouldBe copy.copy(overrideColors = setOf(Color.BLUE))
+    }
+})

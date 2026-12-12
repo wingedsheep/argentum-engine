@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.effects.CreateTokenEffect
+import com.wingedsheep.sdk.scripting.effects.TokenTemplateSource
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 /**
@@ -37,6 +38,7 @@ fun CardBuilder.mobilize(n: Int) {
         TriggeredAbility.create(
             trigger = Triggers.self.attacks(),
             effect = CreateTokenEffect(
+                templateSource = TokenTemplateSource.KEYWORD,
                 count = DynamicAmount.Fixed(n),
                 power = 1,
                 toughness = 1,
@@ -74,6 +76,7 @@ fun CardBuilder.mobilize(amount: DynamicAmount, amountDescription: String, label
         TriggeredAbility.create(
             trigger = Triggers.self.attacks(),
             effect = CreateTokenEffect(
+                templateSource = TokenTemplateSource.KEYWORD,
                 count = amount,
                 power = 1,
                 toughness = 1,
