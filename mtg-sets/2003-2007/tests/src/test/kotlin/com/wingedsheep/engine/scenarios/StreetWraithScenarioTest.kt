@@ -72,5 +72,20 @@ class StreetWraithScenarioTest : ScenarioTestBase() {
             game.cycleCard(1, "Street Wraith").error shouldBe null
             game.getLifeTotal(1) shouldBe 18
         }
+
+        test("life spent making the taxed mana can't be paid again") {
+            fun confluence(life: Int) = board(life).withCardOnBattlefield(2, "Tithe Taker")
+                .withCardOnBattlefield(1, "Mana Confluence")
+                .withActivePlayer(2).withPriorityPlayer(1).build()
+
+            val enough = confluence(life = 3)
+            enough.cycleCard(1, "Street Wraith").error shouldBe null
+            enough.getLifeTotal(1) shouldBe 0
+
+            val short = confluence(life = 2)
+            short.cycleCard(1, "Street Wraith").error shouldNotBe null
+            short.getLifeTotal(1) shouldBe 2
+            short.isInHand(1, "Street Wraith") shouldBe true
+        }
     }
 }

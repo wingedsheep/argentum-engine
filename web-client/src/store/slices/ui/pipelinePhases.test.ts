@@ -900,3 +900,24 @@ describe('Suspend X (Aeon Chronicler)', () => {
     })
   })
 })
+
+describe('cycling with a non-mana cost (Edge of Autumn, Street Wraith)', () => {
+  const cycle = (additionalCostInfo: Record<string, unknown>) =>
+    castAction({ actionType: 'CycleCard', action: { type: 'CycleCard', playerId: 'p1', cardId: 'edge' }, additionalCostInfo })
+
+  it('picks the land to sacrifice and submits it beside the chosen mana', () => {
+    const info = cycle({ costType: 'SacrificePermanent', description: 'Sacrifice a land', validSacrificeTargets: ['forest'], sacrificeCount: 1 })
+    expect(computePhases(info).map((p) => p.type)).toEqual(['costPayment'])
+    const paidFrom = { ...info.action, paymentStrategy: { type: 'Explicit', manaAbilitiesToActivate: ['island'] } } as never
+    expect(
+      mergeResult(paidFrom, info, { type: 'costPayment', costType: 'SacrificePermanent', selectedTargets: ['forest' as never] }, {} as never),
+    ).toMatchObject({
+      costPayment: { sacrificedPermanents: ['forest'] },
+      paymentStrategy: { type: 'Explicit', manaAbilitiesToActivate: ['island'] },
+    })
+  })
+
+  it('asks nothing for a life payment', () => {
+    expect(computePhases(cycle({ costType: 'PayLife', description: 'Pay 2 life' }))).toEqual([])
+  })
+})

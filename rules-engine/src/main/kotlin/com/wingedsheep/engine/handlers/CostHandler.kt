@@ -1018,6 +1018,11 @@ class CostHandler(
         is CostAtom.PayLife -> {
             val life = CostAtomAmounts.life(state, atom, controllerId, predicateEvaluator, sourceId)
             if (life >= CostAtomAmounts.UNPRICEABLE) return CostPaymentResult.failure("This life cost can't be paid")
+            // Validated before the mana was produced; Mana Confluence may have spent the life since
+            // (CR 119.4). A cost-scoped ban is the caller's to check, since only it knows the purpose.
+            if (!state.canPayLife(controllerId, life, LifePaymentPurpose.OTHER)) {
+                return CostPaymentResult.failure("Not enough life to pay $life")
+            }
             val (newState, events) = LifePaymentService.pay(zones, state, controllerId, life)
                 ?: return CostPaymentResult.failure("Player has no life total")
             CostPaymentResult.success(newState, manaPool, events = events)
