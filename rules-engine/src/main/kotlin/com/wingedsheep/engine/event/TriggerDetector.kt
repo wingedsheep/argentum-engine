@@ -33,7 +33,6 @@ import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.SagaComponent
-import com.wingedsheep.engine.state.components.battlefield.SuspendedComponent
 import com.wingedsheep.engine.state.components.combat.BlockingComponent
 import com.wingedsheep.engine.state.components.battlefield.TriggeredAbilityFiredEverComponent
 import com.wingedsheep.engine.state.components.battlefield.TriggeredAbilityFiredThisTurnComponent
@@ -57,7 +56,6 @@ import com.wingedsheep.engine.state.components.identity.OwnerComponent
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.sdk.core.CounterType
-import com.wingedsheep.sdk.scripting.Suspend
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Step
@@ -212,47 +210,44 @@ class TriggerDetector(
             }
         }
 
-        // Phase 3: Index cards in the non-battlefield zones whose abilities function from that zone,
-        // but only for the batch / observer categories that are consumed exclusively by the dedicated
-        // detectors (see TriggerIndex.NON_BATTLEFIELD_BATCH_CATEGORIES). These shapes are skipped
-        // by the per-event zone passes (TriggerMatcher returns false for them), so they
+        // Phase 3: Index cards in the non-battlefield zones whose abilities function from that zone
+        // (CR 113.6b). The per-event and step passes walk [TriggerIndex.outsideBattlefield]. The
+        // category buckets take only the batch / observer categories that are consumed exclusively by
+        // the dedicated detectors (see TriggerIndex.NON_BATTLEFIELD_BATCH_CATEGORIES). These shapes are
+        // skipped by the per-event zone pass (TriggerMatcher returns false for them), so they
         // would otherwise never fire from outside the battlefield. Enables graveyard-active
         // recursion triggers like Killian's Confidence, and the batch-shaped eminence abilities.
         // Damage observers join the same observer lists the battlefield pass fills, for the same
         // reason — the per-event matcher never matches a DealsDamageEvent (Bloodfeather Phoenix).
+        val outsideBattlefield = mutableListOf<TriggerIndex.IndexedEntity>()
         for (zone in NON_BATTLEFIELD_ACTIVE_ZONES) {
             for (playerId in state.turnOrder) {
                 for (entityId in state.getZone(playerId, zone)) {
                     val container = state.getEntity(entityId) ?: continue
                     val cardComponent = container.get<CardComponent>() ?: continue
-                    val abilities =
-                        abilityResolver.getTriggeredAbilities(entityId, cardComponent.cardDefinitionId, state, statics)
+                    // Only the abilities that function from this zone: a battlefield-only trigger
+                    // must not fire from the graveyard beside a graveyard one.
+                    val abilities = abilityResolver.getTriggeredAbilities(
+                        entityId, cardComponent.cardDefinitionId, state, statics,
+                        // A card exiled face down has no printed abilities (CR 406.3a).
+                        printed = zone != Zone.EXILE || !container.has<FaceDownComponent>(),
+                    ).filter { zone in it.activeZones }
                     if (abilities.isEmpty()) continue
                     // The controller of a card outside the battlefield is its owner.
                     val ownerId = cardComponent.ownerId
                         ?: container.get<OwnerComponent>()?.playerId
                         ?: playerId
                     val entry = TriggerIndex.IndexedEntity(entityId, cardComponent, ownerId, abilities)
-                    // The damage-observer consumers walk every ability on the entry, so file a copy
-                    // holding only the abilities that function from this zone — otherwise a card's
-                    // battlefield-only damage trigger would fire from its graveyard.
-                    val zoneEntry by lazy { entry.copy(abilities = abilities.filter { zone in it.activeZones }) }
+                    outsideBattlefield.add(entry)
                     val entityCategories = mutableSetOf<TriggerCategory>()
                     for (ability in abilities) {
-                        if (zone !in ability.activeZones) continue
-                        // Exile keeps to its dedicated paths, as in the per-event zone pass.
-                        if (zone in NON_BATTLEFIELD_EVENT_TRIGGER_ZONES) {
-                            indexDamageObserver(ability, zoneEntry, damageToYou, subtypeDmg, damageObs)
-                        }
+                        indexDamageObserver(ability, entry, damageToYou, subtypeDmg, damageObs)
                         for (cat in TriggerIndex.triggerToCategories(ability.trigger, ability.binding)) {
                             if (cat in TriggerIndex.NON_BATTLEFIELD_BATCH_CATEGORIES) entityCategories.add(cat)
                         }
                     }
-                    // The batch detectors walk every ability on the entry, so file only the
-                    // abilities that function from this zone (a battlefield-only batch trigger
-                    // must not fire from the graveyard beside a graveyard one).
                     for (cat in entityCategories) {
-                        categoryMap.getOrPut(cat) { mutableListOf() }.add(zoneEntry)
+                        categoryMap.getOrPut(cat) { mutableListOf() }.add(entry)
                     }
                 }
             }
@@ -267,6 +262,7 @@ class TriggerDetector(
             subtypeDamageObservers = subtypeDmg,
             damageObservers = damageObs,
             creatureDamageDeathTrackers = deathTrackers,
+            outsideBattlefield = outsideBattlefield,
         )
     }
 
@@ -812,31 +808,18 @@ class TriggerDetector(
         //
         // Cards in all three are owned rather than controlled, so the owner is the controller of
         // any ability they produce.
-        for (zone in NON_BATTLEFIELD_ACTIVE_ZONES) {
-            for (playerId in state.turnOrder) {
-                for (entityId in state.getZone(playerId, zone)) {
-                    val container = state.getEntity(entityId) ?: continue
-                    val cardComponent = container.get<CardComponent>() ?: continue
-
-                    val abilities = abilityResolver.getTriggeredAbilities(entityId, cardComponent.cardDefinitionId, state, index.statics)
-
-                    for (ability in abilities) {
-                        if (zone !in ability.activeZones) continue
-                        val ownerId = cardComponent.ownerId
-                            ?: container.get<OwnerComponent>()?.playerId
-                            ?: continue
-                        if (matcher.matchesStepTrigger(ability.trigger, step, ownerId, state, entityId)) {
-                            triggers.add(
-                                PendingTrigger(
-                                    ability = ability,
-                                    sourceId = entityId,
-                                    sourceName = cardComponent.name,
-                                    controllerId = ownerId,
-                                    triggerContext = TriggerContext(step = step, triggeringEntityId = activePlayerId)
-                                )
-                            )
-                        }
-                    }
+        for (entry in index.outsideBattlefield) {
+            for (ability in entry.abilities) {
+                if (matcher.matchesStepTrigger(ability.trigger, step, entry.controllerId, state, entry.entityId)) {
+                    triggers.add(
+                        PendingTrigger(
+                            ability = ability,
+                            sourceId = entry.entityId,
+                            sourceName = entry.cardComponent.name,
+                            controllerId = entry.controllerId,
+                            triggerContext = TriggerContext(step = step, triggeringEntityId = activePlayerId)
+                        )
+                    )
                 }
             }
         }
@@ -2338,90 +2321,62 @@ class TriggerDetector(
         // cast another Vampire spell" has to fire while Edgar sits in the command zone, which no
         // battlefield scan reaches.
         //
-        // Exile is scanned only for the triggered abilities an exiled card was *granted* there
-        // (Uvilda, Dean of Perfection's "when the last refine counter is removed from this card"),
-        // plus suspend's last-time-counter cast trigger on the card that just lost a time counter
-        // (CR 702.62a — however it was removed: the upkeep countdown, Clockspinning, …). Every
-        // other exile-active shape (suspend's upkeep countdown, madness, paradigm) already has its
-        // own dedicated detection path, which a general exile pass would fire a second time.
-        val exileGrantsInPlay = state.grantedTriggeredAbilities.any { Zone.EXILE in it.ability.activeZones }
-        val suspendCastCandidate = (event as? com.wingedsheep.engine.core.CountersRemovedEvent)
-            ?.takeIf { it.counterType == CounterType.TIME }
-            ?.entityId
-            ?.takeIf { state.getEntity(it)?.has<SuspendedComponent>() == true }
-        for (zone in NON_BATTLEFIELD_ACTIVE_ZONES) {
-            val grantsOnly = zone !in NON_BATTLEFIELD_EVENT_TRIGGER_ZONES
-            if (grantsOnly && (zone != Zone.EXILE || (!exileGrantsInPlay && suspendCastCandidate == null))) continue
-            for (playerId in state.turnOrder) {
-                for (entityId in state.getZone(playerId, zone)) {
-                    val container = state.getEntity(entityId) ?: continue
-                    val cardComponent = container.get<CardComponent>() ?: continue
-
-                    val abilities = if (grantsOnly) {
-                        val granted = if (exileGrantsInPlay) exileGrantedAbilities(state, entityId) else emptyList()
-                        if (entityId == suspendCastCandidate) granted + Suspend.lastCounterCastAbility else granted
-                    } else {
-                        abilityResolver.getTriggeredAbilities(entityId, cardComponent.cardDefinitionId, state, index.statics)
+        // Exile: a suspended card's "when the last time counter is removed from this card" (Riftmarked
+        // Knight), suspend's own cast trigger, and abilities an exiled card was granted (Uvilda, Dean of
+        // Perfection). Madness is synthesized by its own detector and is never among these abilities.
+        for ((entityId, cardComponent, ownerId, abilities) in index.outsideBattlefield) {
+            for (ability in abilities) {
+                // Explicit battlefield-exit triggers use the dedicated look-back detectors.
+                // "From anywhere" triggers instead see the card in its destination zone,
+                // including abilities restored when it leaves the battlefield.
+                if (event is ZoneChangeEvent && event.isBattlefieldDeparture &&
+                    event.entityId == entityId &&
+                    matcher.battlefieldExitAtoms(ability.trigger).isNotEmpty()
+                ) continue
+                if (isGraveyardToHandSelfTrigger(ability, event, entityId)) continue
+                val millTrigger = ability.trigger as? EventPattern.MillEvent
+                if (millTrigger != null && event is com.wingedsheep.engine.core.CardsMilledEvent) {
+                    for (millContext in matcher.millTriggerContexts(millTrigger, event, entityId, ownerId, state)) {
+                        triggers.add(PendingTrigger(ability = ability, sourceId = entityId, sourceName = cardComponent.name,
+                            controllerId = ownerId, triggerContext = millContext))
                     }
-
-                    for (ability in abilities) {
-                        if (zone !in ability.activeZones) continue
-                        // Explicit battlefield-exit triggers use the dedicated look-back detectors.
-                        // "From anywhere" triggers instead see the card in its destination zone,
-                        // including abilities restored when it leaves the battlefield.
-                        if (event is ZoneChangeEvent && event.isBattlefieldDeparture &&
-                            event.entityId == entityId &&
-                            matcher.battlefieldExitAtoms(ability.trigger).isNotEmpty()
-                        ) continue
-                        if (isGraveyardToHandSelfTrigger(ability, event, entityId)) continue
-                        val ownerId = cardComponent.ownerId
-                            ?: container.get<OwnerComponent>()?.playerId
-                            ?: continue
-                        val millTrigger = ability.trigger as? EventPattern.MillEvent
-                        if (millTrigger != null && event is com.wingedsheep.engine.core.CardsMilledEvent) {
-                            for (millContext in matcher.millTriggerContexts(millTrigger, event, entityId, ownerId, state)) {
-                                triggers.add(PendingTrigger(ability = ability, sourceId = entityId, sourceName = cardComponent.name,
-                                    controllerId = ownerId, triggerContext = millContext))
-                            }
-                            continue
+                    continue
+                }
+                if (matcher.matchesTrigger(ability.trigger, ability.binding, event, entityId, ownerId, state)) {
+                    // "Whenever your commander attacks" (or "a [filter] attacks and isn't
+                    // blocked") from the graveyard fans out per matching attacker exactly as
+                    // the battlefield scan does (CR 603.2c); the bare matcher only checks
+                    // that someone matched.
+                    val atom = matcher.matchedAtom(ability.trigger, ability.binding, event, entityId, ownerId, state)
+                    val fanOut = matcher.perAttackerFanOut(atom, ability.binding, event, entityId, ownerId, state)
+                    if (fanOut != null) {
+                        for (attackerId in fanOut) {
+                            triggers.add(PendingTrigger(ability = ability, sourceId = entityId, sourceName = cardComponent.name,
+                                controllerId = ownerId, triggerContext = TriggerContext(triggeringEntityId = attackerId)))
                         }
-                        if (matcher.matchesTrigger(ability.trigger, ability.binding, event, entityId, ownerId, state)) {
-                            // "Whenever your commander attacks" (or "a [filter] attacks and isn't
-                            // blocked") from the graveyard fans out per matching attacker exactly as
-                            // the battlefield scan does (CR 603.2c); the bare matcher only checks
-                            // that someone matched.
-                            val atom = matcher.matchedAtom(ability.trigger, ability.binding, event, entityId, ownerId, state)
-                            val fanOut = matcher.perAttackerFanOut(atom, ability.binding, event, entityId, ownerId, state)
-                            if (fanOut != null) {
-                                for (attackerId in fanOut) {
-                                    triggers.add(PendingTrigger(ability = ability, sourceId = entityId, sourceName = cardComponent.name,
-                                        controllerId = ownerId, triggerContext = TriggerContext(triggeringEntityId = attackerId)))
-                                }
-                                continue
-                            }
-                            // Same trigger-time capture as the battlefield scan above, so a
-                            // "…targets one or more X, those X …" ability active from the
-                            // graveyard or command zone reads the same snapshot.
-                            val capturedTargets = (event as? SpellCastEvent)?.let {
-                                matcher.capturedCastTargets(ability.trigger, it, state, entityId, ownerId)
-                            }
-                            triggers.add(
-                                PendingTrigger(
-                                    ability = ability,
-                                    sourceId = entityId,
-                                    sourceName = cardComponent.name,
-                                    controllerId = ownerId,
-                                    triggerContext = TriggerContext.fromEvent(event).let { ctx ->
-                                        if (capturedTargets == null) ctx.withAttackersAgainstYou(ability.trigger, event, entityId, ownerId, state)
-                                        else ctx.copy(
-                                            capturedEntityIds = capturedTargets,
-                                            capturedEntitySnapshots = copiableSnapshots(state, capturedTargets)
-                                        )
-                                    }
+                        continue
+                    }
+                    // Same trigger-time capture as the battlefield scan above, so a
+                    // "…targets one or more X, those X …" ability active from the
+                    // graveyard or command zone reads the same snapshot.
+                    val capturedTargets = (event as? SpellCastEvent)?.let {
+                        matcher.capturedCastTargets(ability.trigger, it, state, entityId, ownerId)
+                    }
+                    triggers.add(
+                        PendingTrigger(
+                            ability = ability,
+                            sourceId = entityId,
+                            sourceName = cardComponent.name,
+                            controllerId = ownerId,
+                            triggerContext = TriggerContext.fromEvent(event).let { ctx ->
+                                if (capturedTargets == null) ctx.withAttackersAgainstYou(ability.trigger, event, entityId, ownerId, state)
+                                else ctx.copy(
+                                    capturedEntityIds = capturedTargets,
+                                    capturedEntitySnapshots = copiableSnapshots(state, capturedTargets)
                                 )
-                            )
-                        }
-                    }
+                            }
+                        )
+                    )
                 }
             }
         }
@@ -3026,9 +2981,9 @@ class TriggerDetector(
      * into their graveyard."
      *
      * Synthesized rather than resolved off the card's script, because madness is a keyword the
-     * engine drives (like Suspend and Paradigm) and because an exiled card's non-step triggers have
-     * no generic detection pass — only graveyard cards do. Controlled by the card's *owner*, who is
-     * whom CR 702.35a offers the cast to, not whoever caused the discard.
+     * engine drives (like Suspend and Paradigm) and its cost is the one stamped as the card was
+     * exiled. Controlled by the card's *owner*, who is whom CR 702.35a offers the cast to, not
+     * whoever caused the discard.
      */
     private fun detectMadnessCastTriggers(
         state: GameState,
@@ -5787,31 +5742,12 @@ class TriggerDetector(
         }
     }
 
-    /** The live triggered abilities granted to the exiled card [entityId] — see the per-event zone pass. */
-    private fun exileGrantedAbilities(state: GameState, entityId: EntityId): List<TriggeredAbility> =
-        state.grantedTriggeredAbilities.mapNotNull { grant ->
-            grant.ability.takeIf {
-                grant.entityId == entityId &&
-                    com.wingedsheep.engine.mechanics.durations.GrantDurationGate
-                        .triggeredGrantLive(state, grant)
-            }
-        }
-
     private companion object {
         /**
          * Every non-battlefield zone an ability can declare in `activeZones` (CR 113.6b). All three
-         * are per-player zones keyed the same way, so one loop covers them. Used by the trigger-index
-         * batch pass and the step-trigger pass, both of which are safe for all three.
+         * are per-player zones keyed the same way, so one indexing loop covers them.
          */
         val NON_BATTLEFIELD_ACTIVE_ZONES = listOf(Zone.GRAVEYARD, Zone.EXILE, Zone.COMMAND)
-
-        /**
-         * The non-battlefield zones scanned for all of a card's per-*event* triggers. Exile is
-         * excluded on purpose: suspend, madness and paradigm each already have a dedicated detection
-         * path that a general pass would duplicate. The per-event pass still reads an exiled card's
-         * *granted* triggered abilities ([exileGrantedAbilities]).
-         */
-        val NON_BATTLEFIELD_EVENT_TRIGGER_ZONES = listOf(Zone.GRAVEYARD, Zone.COMMAND)
     }
 }
 

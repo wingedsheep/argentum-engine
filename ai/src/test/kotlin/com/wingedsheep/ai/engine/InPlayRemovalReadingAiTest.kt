@@ -25,6 +25,8 @@ import io.kotest.matchers.shouldBe
  *   not the repeatable card draw (3.0) it read as.
  * - "Whenever equipped creature attacks, you may sacrifice this Equipment. If you do, it deals 2
  *   damage to any target" (Throwing Knife) answers once: its equip recurs, its removal doesn't.
+ * - "When the last time counter is removed from this card while it's exiled" (Riftmarked Knight) can't
+ *   happen again once the creature is on the battlefield.
  * - Exiling a permanent *you control* (Identity Echo's polymorph) takes away our own creature: the
  *   price of what follows, not removal.
  */
@@ -49,6 +51,16 @@ class InPlayRemovalReadingAiTest : ScenarioTestBase() {
             withClue("Gideon's Memorial's discard ability works only from the hand: in play it is a token anthem, no removal") {
                 value("Gideon's Memorial") shouldBeLessThan value("Icy Manipulator")
             }
+        }
+
+        test("a trigger that functions only in exile is neither repeatable nor worth anything once the creature is in play") {
+            val knight = card("Riftmarked Knight")
+            CardIntentAnalyzer.analyze(knight).let {
+                it.tags shouldContain IntentTag.TOKEN_MAKER
+                it.repeatableTags shouldNotContain IntentTag.TOKEN_MAKER
+                it.repeatable shouldBe false
+            }
+            CardIntentAnalyzer.analyzeInPlay(knight).tags shouldNotContain IntentTag.TOKEN_MAKER
         }
 
         test("an Equipment that sacrifices itself to deal its damage is one-shot removal, not repeatable") {

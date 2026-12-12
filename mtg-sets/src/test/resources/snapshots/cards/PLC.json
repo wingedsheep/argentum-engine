@@ -3094,6 +3094,93 @@
     ]
 }
 
+// Riftmarked Knight
+{
+    "name": "Riftmarked Knight",
+    "manaCost": "{1}{W}{W}",
+    "typeLine": "Creature — Human Rebel Knight",
+    "oracleText": "Protection from black; flanking (Whenever a creature without flanking blocks this creature, the blocking creature gets -1/-1 until end of turn.)\nSuspend 3—{1}{W}{W}\nWhen the last time counter is removed from this card while it's exiled, create a 2/2 black Knight creature token with flanking, protection from white, and haste.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLANKING",
+        "SUSPEND"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Protection",
+            "scope": {
+                "type": "ProtectionScope.Color",
+                "color": "BLACK"
+            }
+        },
+        {
+            "type": "Suspend",
+            "cost": "{1}{W}{W}",
+            "timeCounters": 3
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Riftmarked Knight:1",
+                "trigger": {
+                    "type": "CountersRemovedEvent",
+                    "counterType": "TIME",
+                    "lastRemoved": true
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 2,
+                    "toughness": 2,
+                    "colors": [
+                        "BLACK"
+                    ],
+                    "creatureTypes": [
+                        "Knight"
+                    ],
+                    "keywords": [
+                        "FLANKING",
+                        "HASTE"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/c/3/c31ce82f-6c4a-4986-be1e-032348504ad6.jpg?1783927697",
+                    "staticAbilities": [
+                        {
+                            "type": "GrantProtection",
+                            "color": "WHITE",
+                            "filter": {
+                                "baseFilter": "permanent",
+                                "scope": "Self"
+                            }
+                        }
+                    ]
+                },
+                "activeZones": [
+                    "Exile"
+                ],
+                "descriptionOverride": "When the last time counter is removed from this card while it's exiled, create a 2/2 black Knight creature token with flanking, protection from white, and haste."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "14",
+        "rarity": "UNCOMMON",
+        "artist": "William O'Connor",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/5/d503b565-a3c8-4b57-9e30-fb97d2a49afa.jpg?1783943168",
+        "rulings": [
+            {
+                "date": "2024-02-02",
+                "text": "If this is suspended, then when the last time counter is removed from it, both its triggered ability and the \"you may cast this spell\" part of the suspend ability will trigger. They can be put on the stack in either order."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Riptide Pilferer
 {
     "name": "Riptide Pilferer",
@@ -3882,6 +3969,68 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Veiling Oddity
+{
+    "name": "Veiling Oddity",
+    "manaCost": "{3}{U}",
+    "typeLine": "Creature — Illusion",
+    "oracleText": "Suspend 4—{1}{U} (Rather than cast this card from your hand, you may pay {1}{U} and exile it with four time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost. It has haste.)\nWhen the last time counter is removed from this card while it's exiled, creatures can't be blocked this turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "keywords": [
+        "SUSPEND"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Suspend",
+            "cost": "{1}{U}",
+            "timeCounters": 4
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Veiling Oddity:1",
+                "trigger": {
+                    "type": "CountersRemovedEvent",
+                    "counterType": "TIME",
+                    "lastRemoved": true
+                },
+                "effect": {
+                    "type": "CantBeBlockedGroup",
+                    "filter": {
+                        "baseFilter": "creature"
+                    }
+                },
+                "activeZones": [
+                    "Exile"
+                ],
+                "descriptionOverride": "When the last time counter is removed from this card while it's exiled, creatures can't be blocked this turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "51",
+        "artist": "Dave DeVries",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/d/4d7fd5f3-e5af-4591-9db8-5d85dfe0170f.jpg?1783943159",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Because it doesn't modify the characteristics of any objects, Veiling Oddity's last ability applies to creatures that weren't on the battlefield as the ability resolved."
+            },
+            {
+                "date": "2024-02-02",
+                "text": "If this is suspended, then when the last time counter is removed from it, both its triggered ability and the \"you may cast this spell\" part of the suspend ability will trigger. They can be put on the stack in either order."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 

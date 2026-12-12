@@ -147,6 +147,11 @@ class TriggerIndex(
     val subtypeDamageObservers: List<IndexedEntity>,
     val damageObservers: List<IndexedEntity>,
     val creatureDamageDeathTrackers: List<IndexedEntity>,
+    /**
+     * Cards in a graveyard, exile or the command zone with triggered abilities that function there
+     * (CR 113.6b), each entry holding only those abilities and controlled by the card's owner.
+     */
+    val outsideBattlefield: List<IndexedEntity>,
 ) {
     /**
      * Get indexed entities that might have triggers matching the given engine event.
@@ -228,6 +233,7 @@ class TriggerIndex(
             subtypeDamageObservers = emptyList(),
             damageObservers = emptyList(),
             creatureDamageDeathTrackers = emptyList(),
+            outsideBattlefield = emptyList(),
         )
 
         /**
