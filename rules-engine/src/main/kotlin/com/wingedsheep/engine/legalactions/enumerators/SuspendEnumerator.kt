@@ -53,7 +53,7 @@ class SuspendEnumerator : ActionEnumerator {
             val maxAffordableX = if (hasXCost) {
                 maxAffordableSuspendX(context.manaSolver, state, playerId, suspend, context.availableManaSources)
             } else null
-            val canAfford = if (maxAffordableX != null) maxAffordableX >= suspend.minimumXValue else context.manaSolver.canPay(
+            val canAfford = if (hasXCost) maxAffordableX != null else context.manaSolver.canPay(
                 state, playerId, suspend.cost, precomputedSources = context.availableManaSources
             )
             val autoTapPreview = if (context.skipAutoTapPreview) null else {
@@ -68,7 +68,7 @@ class SuspendEnumerator : ActionEnumerator {
                     action = SuspendCardFromHand(playerId, cardId),
                     affordable = canAfford,
                     hasXCost = hasXCost,
-                    maxAffordableX = maxAffordableX,
+                    maxAffordableX = if (hasXCost) maxAffordableX ?: 0 else null,
                     minX = suspend.minimumXValue,
                     manaCostString = suspend.cost.toString(),
                     autoTapPreview = autoTapPreview

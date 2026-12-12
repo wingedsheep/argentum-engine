@@ -10,6 +10,7 @@ import com.wingedsheep.engine.state.components.battlefield.SuspendedComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.mtg.sets.tokens.PredefinedTokens
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.ManaCost
@@ -20,11 +21,12 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 
 /**
- * "Suspend X—{X}[cost]. X can't be 0." (CR 702.62a with CR 107.3a): X is announced as the special
+ * "Suspend X—{X}[cost]. X can't be 0." (CR 702.62a with CR 107.3d): X is announced as the special
  * action is taken, pays the cost's {X} and is the number of time counters.
  */
 class SuspendXTest : FunSpec({
@@ -40,7 +42,7 @@ class SuspendXTest : FunSpec({
 
     fun setup(vararg lands: String): Triple<GameTestDriver, EntityId, EntityId> {
         val driver = GameTestDriver()
-        driver.registerCards(TestCards.all + listOf(suspendX))
+        driver.registerCards(TestCards.all + listOf(suspendX, PredefinedTokens.Treasure))
         driver.initMirrorMatch(deck = Deck.of("Forest" to 40))
         val me = driver.activePlayer!!
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
@@ -141,5 +143,36 @@ class SuspendXTest : FunSpec({
         shouldThrow<IllegalArgumentException> { KeywordAbility.Suspend(ManaCost.parse("{G}"), null) }
         KeywordAbility.suspendX("{X}{3}{U}").description shouldBe "Suspend X—{X}{3}{U}. X can't be 0."
         KeywordAbility.suspend("{U}", 4).description shouldBe "Suspend 4—{U}"
+    }
+
+    test("an absurd X is rejected instead of wrapping around to a cheap cost") {
+        // A printed generic part is what wraps: {X}{3}{G} at Int.MAX_VALUE used to price as {G}.
+        val generic = card("Test Suspend X Generic") {
+            manaCost = "{3}{G}"
+            typeLine = "Creature — Bear"
+            power = 2
+            toughness = 2
+            oracleText = "Suspend X—{X}{3}{G}. X can't be 0."
+            keywordAbility(KeywordAbility.suspendX("{X}{3}{G}"))
+        }
+        ManaCost.parse("{X}{3}{G}").withXAs(Int.MAX_VALUE).cmc shouldBeGreaterThan 1_000_000
+        val driver = GameTestDriver()
+        driver.registerCards(TestCards.all + listOf(generic))
+        driver.initMirrorMatch(deck = Deck.of("Forest" to 40))
+        val me = driver.activePlayer!!
+        driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
+        driver.putLandOnBattlefield(me, "Forest")
+        val card = driver.putCardInHand(me, "Test Suspend X Generic")
+        driver.submitExpectFailure(SuspendCardFromHand(me, card, xValue = Int.MAX_VALUE))
+        driver.getHand(me).contains(card) shouldBe true
+    }
+
+    test("the offered maximum is an X the payment goes through for, Treasures counting once cracked") {
+        val (driver, me, card) = setup("Forest", "Forest", "Forest")
+        driver.putPermanentOnBattlefield(me, "Treasure")
+        val offered = driver.offer(me).maxAffordableX!!
+        offered shouldBe 1
+        driver.submitSuccess(SuspendCardFromHand(me, card, xValue = offered))
+        driver.timeCounters(card) shouldBe 1
     }
 })

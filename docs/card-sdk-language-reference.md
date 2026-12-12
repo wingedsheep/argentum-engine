@@ -17002,7 +17002,7 @@ MacCready, Lamplight Mayor (granted).
   Opportunist) uses. See the full mechanic writeup under §11 "Keywords" → `Suspend` above. **Ancestral Vision** is the reference
   card — a Sorcery with **no printed mana cost** (`hasNoManaCost = true`), playable only through Suspend.
   **Suspend X** (Aeon Chronicler, Benalish Commander) is `timeCounters = null`, allowed exactly when the cost has
-  `{X}`: the player announces X with the special action (`SuspendCardFromHand.xValue`, CR 107.3a), and it both pays the
+  `{X}`: the player announces X with the special action (`SuspendCardFromHand.xValue`, CR 107.3d), and it both pays the
   `{X}` and is the number of time counters. `minimumXValue` is the floor ("X can't be 0." is 1, `suspendX`'s default).
   The legal action carries `hasXCost` / `minX` / `maxAffordableX`; an action sent without X pauses on a
   `ChooseNumberDecision` (`SuspendCardChooseXContinuation`). Pair it with

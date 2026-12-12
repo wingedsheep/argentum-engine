@@ -110,7 +110,8 @@ data class ManaCost(val symbols: List<ManaSymbol>) {
      */
     fun withXAs(x: Int): ManaCost {
         if (!hasX) return this
-        val xGeneric = x.coerceAtLeast(0) * xCount
+        // X can be client-supplied: saturate, or an absurd X would wrap negative and make the cost cheap.
+        val xGeneric = (x.coerceAtLeast(0).toLong() * xCount).coerceAtMost(Int.MAX_VALUE / 2L).toInt()
         val withoutX = symbols.filterNot { it is ManaSymbol.X }
         val newGenericAmount = genericAmount + xGeneric
         val nonGeneric = withoutX.filterNot { it is ManaSymbol.Generic }

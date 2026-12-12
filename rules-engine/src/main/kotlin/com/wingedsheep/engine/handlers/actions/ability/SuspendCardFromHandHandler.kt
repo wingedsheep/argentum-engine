@@ -38,10 +38,29 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import kotlin.reflect.KClass
 
+/** [playerId]'s floating mana, as it can be spent right now. */
+private fun spendablePool(state: GameState, playerId: EntityId): ManaPool {
+    val pool = state.getEntity(playerId)?.get<ManaPoolComponent>() ?: ManaPoolComponent()
+    return ManaPool(
+        white = pool.white,
+        blue = pool.blue,
+        black = pool.black,
+        red = pool.red,
+        green = pool.green,
+        colorless = pool.colorless,
+        restrictedMana = pool.restrictedMana,
+        snowMana = pool.snowMana,
+        manaUnits = pool.manaUnits,
+        snowColorless = pool.snowColorless
+    ).withSpendingColors(state, playerId)
+}
+
 /**
- * The largest X [playerId] can pay for a "Suspend X—{X}…" cost. The mana count is only a ceiling (it
- * ignores which colors the sources make), so step down until the cost is really payable. A value
- * below [KeywordAbility.Suspend.minimumXValue] means the card can't be suspended at all.
+ * The largest X a "Suspend X—{X}…" payment by [playerId] goes through for, or null when not even
+ * [KeywordAbility.Suspend.minimumXValue] does. Asks exactly what the handler's payment does (floating
+ * mana, then [ManaSolver.solve]), so every X offered can be paid: mana that has to be made by hand
+ * first (cracking a Treasure) counts once it floats. The mana count is only a ceiling, since it
+ * ignores colors, so step down from it.
  */
 internal fun maxAffordableSuspendX(
     manaSolver: ManaSolver,
@@ -49,12 +68,18 @@ internal fun maxAffordableSuspendX(
     playerId: EntityId,
     suspend: KeywordAbility.Suspend,
     sources: List<ManaSource>? = null,
-): Int {
+): Int? {
+    val pool = spendablePool(state, playerId)
+    fun payable(x: Int): Boolean {
+        val remaining = pool.payPartial(suspend.cost.withXAs(x)).remainingCost
+        return remaining.isEmpty() ||
+            manaSolver.solve(state, playerId, remaining, precomputedSources = sources) != null
+    }
+    // A bigger X is never easier to pay, so one failure at the floor settles it.
+    if (!payable(suspend.minimumXValue)) return null
     val available = manaSolver.getAvailableManaCount(state, playerId, sources)
     val ceiling = (available - suspend.cost.withXAs(0).cmc) / suspend.cost.xCount.coerceAtLeast(1)
-    return (ceiling downTo suspend.minimumXValue).firstOrNull { x ->
-        manaSolver.canPay(state, playerId, suspend.cost.withXAs(x), precomputedSources = sources)
-    } ?: (suspend.minimumXValue - 1).coerceAtLeast(0)
+    return (ceiling downTo suspend.minimumXValue + 1).firstOrNull(::payable) ?: suspend.minimumXValue
 }
 
 /**
@@ -131,6 +156,10 @@ class SuspendCardFromHandHandler(
             if (action.xValue != null && action.xValue < suspend.minimumXValue) {
                 return "X can't be less than ${suspend.minimumXValue}"
             }
+            // The action is client-supplied: no X above the mana available can be paid.
+            if (action.xValue != null && action.xValue > manaSolver.getAvailableManaCount(state, action.playerId)) {
+                return "Not enough mana to suspend this card"
+            }
             // Named sources pay one specific total, so X has to be known alongside them.
             if (action.xValue == null && action.paymentStrategy is PaymentStrategy.Explicit) {
                 return "Announce X before choosing mana sources"
@@ -157,20 +186,7 @@ class SuspendCardFromHandHandler(
             // first, then confirm the *chosen* sources (and only those) can cover what's left —
             // otherwise naming an off-color source (e.g. a Forest for a {R} cost) would silently
             // validate without ever actually paying the cost.
-            val poolComponent = state.getEntity(action.playerId)?.get<ManaPoolComponent>()
-                ?: ManaPoolComponent()
-            val pool = ManaPool(
-                white = poolComponent.white,
-                blue = poolComponent.blue,
-                black = poolComponent.black,
-                red = poolComponent.red,
-                green = poolComponent.green,
-                colorless = poolComponent.colorless,
-                restrictedMana = poolComponent.restrictedMana,
-                snowMana = poolComponent.snowMana,
-                manaUnits = poolComponent.manaUnits,
-                snowColorless = poolComponent.snowColorless
-            ).withSpendingColors(state, action.playerId)
+            val pool = spendablePool(state, action.playerId)
             val remainingCost = pool.payPartial(cost).remainingCost
             if (!remainingCost.isEmpty()) {
                 val chosenSet = chosenSources.toSet()
@@ -195,13 +211,13 @@ class SuspendCardFromHandHandler(
         val suspend = suspendAbilityOf(state, action.cardId)
             ?: return ExecutionResult.error(state, "This card does not have suspend")
 
-        // "Suspend X—{X}…": X is announced as the special action is taken (CR 107.3a). A bare
+        // "Suspend X—{X}…": X is announced as the special action is taken (CR 107.3d). A bare
         // legal-actions submission carries none, so pause for it and re-enter with it bound —
         // the same shape as an {X} cycling cost in CycleCardHandler.
         if (suspend.cost.hasX && action.xValue == null) {
             val minX = suspend.minimumXValue
             val maxX = maxAffordableSuspendX(manaSolver, state, action.playerId, suspend)
-            if (maxX < minX) return ExecutionResult.error(state, "Not enough mana to suspend this card")
+                ?: return ExecutionResult.error(state, "Not enough mana to suspend this card")
             return state.suspendForDecision(
                 question = { decisionId ->
                     ChooseNumberDecision(
@@ -230,20 +246,7 @@ class SuspendCardFromHandHandler(
         val ownerId = cardComponent.ownerId ?: action.playerId
 
         // Pay the suspend cost — drain mana pool first, then tap lands for the remainder.
-        val poolComponent = currentState.getEntity(action.playerId)?.get<ManaPoolComponent>()
-            ?: ManaPoolComponent()
-        val pool = ManaPool(
-            white = poolComponent.white,
-            blue = poolComponent.blue,
-            black = poolComponent.black,
-            red = poolComponent.red,
-            green = poolComponent.green,
-            colorless = poolComponent.colorless,
-            restrictedMana = poolComponent.restrictedMana,
-            snowMana = poolComponent.snowMana,
-            manaUnits = poolComponent.manaUnits,
-            snowColorless = poolComponent.snowColorless
-        ).withSpendingColors(state, action.playerId)
+        val pool = spendablePool(currentState, action.playerId)
         val partialResult = pool.payPartial(cost)
         val poolAfterPayment = partialResult.newPool
         val remainingCost = partialResult.remainingCost

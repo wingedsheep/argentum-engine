@@ -236,7 +236,7 @@ data class CycleCardChooseXContinuation(
 ) : AnswerContinuation
 
 /**
- * Resume a suspend special action after the player announces X for "Suspend X—{X}…" (CR 107.3a) —
+ * Resume a suspend special action after the player announces X for "Suspend X—{X}…" (CR 107.3d) —
  * Aeon Chronicler. [CycleCardChooseXContinuation]'s twin: the handler is re-entered with `xValue`
  * bound, pays the cost for that amount and exiles the card with that many time counters.
  *

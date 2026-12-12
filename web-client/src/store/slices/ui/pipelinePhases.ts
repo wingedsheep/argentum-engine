@@ -524,6 +524,7 @@ export function mergeResult(
         action.type === 'ActivateAbility' ||
         action.type === 'CycleCard' ||
         action.type === 'TypecycleCard' ||
+        action.type === 'SuspendCardFromHand' ||
         action.type === 'TurnFaceUp'
       ) {
         return {

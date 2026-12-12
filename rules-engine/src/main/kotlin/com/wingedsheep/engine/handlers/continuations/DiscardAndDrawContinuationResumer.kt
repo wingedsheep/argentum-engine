@@ -51,7 +51,7 @@ class DiscardAndDrawContinuationResumer(
     }
 
     /**
-     * Resume a "Suspend X—{X}…" special action once the player has announced X (CR 107.3a): re-enter
+     * Resume a "Suspend X—{X}…" special action once the player has announced X (CR 107.3d): re-enter
      * the handler with X bound, which pays the cost and exiles the card with X time counters.
      */
     fun resumeSuspendCardChooseX(

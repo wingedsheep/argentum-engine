@@ -889,4 +889,14 @@ describe('Suspend X (Aeon Chronicler)', () => {
       xValue: 2,
     })
   })
+  it('pays with the hand-picked lands for the announced X', () => {
+    const manual = { ...info, availableManaSources: [{ entityId: 'l1' }, { entityId: 'l2' }] } as unknown as LegalActionInfo
+    expect(computePhases(manual, { autoTapEnabled: false })).toEqual([{ type: 'xSelection' }, { type: 'manaSource' }])
+    const withX = mergeResult(manual.action, manual, { type: 'xSelection', xValue: 2 }, {} as never)
+    const paid = mergeResult(withX, manual, { type: 'manaSource', selectedSources: ['l1', 'l2'] as never }, {} as never)
+    expect(paid).toMatchObject({
+      xValue: 2,
+      paymentStrategy: { type: 'Explicit', manaAbilitiesToActivate: ['l1', 'l2'] },
+    })
+  })
 })

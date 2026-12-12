@@ -1091,7 +1091,7 @@ sealed interface KeywordAbility {
      * [Effects.Suspend]).
      *
      * @property timeCounters The printed N, or null for "Suspend X—{X}…" (Aeon Chronicler), where the
-     *   card gets as many time counters as the X announced for [cost]'s `{X}` (CR 107.3a). Null
+     *   card gets as many time counters as the X announced for [cost]'s `{X}` (CR 107.3d). Null
      *   exactly when [cost] contains `{X}`.
      * @property minimumXValue The floor on that X — "X can't be 0." is `1`. Mirrors
      *   [Flashback.minimumXValue]; 0 for a fixed suspend.
