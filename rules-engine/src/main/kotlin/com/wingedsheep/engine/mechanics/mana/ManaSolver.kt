@@ -2262,6 +2262,8 @@ class ManaSolver private constructor(
             // Skip lands that have non-mana activated abilities but no mana abilities
             // (e.g., fetch lands like Windswept Heath)
             if (!card.typeLine.isLand) return@mapNotNull null
+            // A land card lying face down is a nameless 2/2 creature (CR 708.2), not a land to tap.
+            if (projected.isFaceDown(entityId)) return@mapNotNull null
             // A summoning-sick creature-land can't pay {T} at all, so it has no fallback mana either.
             if (isCreature && tapBlockedBySickness) return@mapNotNull null
             if (allAbilities.isNotEmpty() && manaAbilities.isEmpty()) return@mapNotNull null

@@ -4,6 +4,7 @@ import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.PlayLand
 import com.wingedsheep.engine.core.TurnFaceUp
+import com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
@@ -59,7 +60,34 @@ class ZoeticCavernScenarioTest : ScenarioTestBase() {
                 .build()
             val cavern = game.findCardsInHand(1, "Zoetic Cavern").single()
             game.cavernOffers(cavern) shouldContainExactlyInAnyOrder listOf("PlayLand", "CastFaceDown")
-            game.execute(CastSpell(game.player1Id, cavern)).error shouldNotBe null
+        }
+
+        test("a face-up cast is refused even when its empty cost could be paid") {
+            val game = scenario().withPlayers()
+                .withCardInHand(1, "Zoetic Cavern")
+                .withActivePlayer(1)
+                .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                .build()
+            val cavern = game.findCardsInHand(1, "Zoetic Cavern").single()
+            game.execute(CastSpell(game.player1Id, cavern)).error shouldBe "A land can't be cast"
+        }
+
+        test("face down and able to tap, it still can't help pay to turn itself up") {
+            fun turnUpWithForests(forests: Int): Pair<TestGame, String?> {
+                val game = scenario().withPlayers()
+                    .withCardInHand(1, "Zoetic Cavern")
+                    .withLandsOnBattlefield(1, "Forest", 3 + forests)
+                    .withActivePlayer(1)
+                    .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                    .build()
+                val cavern = game.findCardsInHand(1, "Zoetic Cavern").single()
+                game.execute(CastSpell(game.player1Id, cavern, castFaceDown = true)).error shouldBe null
+                game.resolveStack()
+                game.state = game.state.updateEntity(cavern) { it.without<SummoningSicknessComponent>() }
+                return game to game.execute(TurnFaceUp(game.player1Id, cavern)).error
+            }
+            turnUpWithForests(1).second shouldNotBe null
+            turnUpWithForests(2).second shouldBe null
         }
     }
 }
