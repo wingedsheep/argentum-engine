@@ -3684,7 +3684,7 @@ Clinging Darkness
 Clinging Mists
 Clinquant Skymage
 Clip Wings
-Clive's Hideaway	intent: Pipeline(TopOfLibrary→exile|library)
+Clive's Hideaway
 Clive, Ifrit's Dominant
 Cloak and Dagger
 Cloak and Dagger, Entwined
@@ -3824,7 +3824,7 @@ Collective Nightmare
 Collective Resistance
 Collective Restraint
 Collective Unconscious
-Collector's Cage	intent: Pipeline(TopOfLibrary→exile|library)
+Collector's Cage
 Collector's Vault
 Colleen Wing, Street Samurai
 Collision // Colossus
@@ -6715,7 +6715,7 @@ Evendo Brushrazer
 Evendo, Waking Haven
 Ever After
 Everbark Shaman
-Evercoat Ursine	intent: Pipeline(TopOfLibrary→exile|library)
+Evercoat Ursine
 Everdawn Champion
 Evereth, Viceroy of Plunder
 Everflame Eidolon
@@ -10104,7 +10104,7 @@ Howlpack Piper
 Howlpack Resurgence
 Howlpack Wolf
 Howlsquad Heavy
-Howltooth Hollow	intent: Pipeline(TopOfLibrary→exile|library)
+Howltooth Hollow
 Hua Tuo, Honored Physician
 Huang Zhong, Shu General
 Huatli's Final Strike
@@ -11471,7 +11471,7 @@ King Crab
 King Darien XLVIII
 King Harald's Revenge
 King Macar, the Gold-Cursed
-King Narfi's Betrayal	intent: ForEach>Pipeline(graveyard→?); intent: GrantMayPlayFromExileEffect; intent: Pipeline(TopOfLibrary→exile|graveyard)
+King Narfi's Betrayal
 King Suleiman
 King T'Challa
 King of the Oathbreakers	intent: PhaseOutEffect
@@ -11702,7 +11702,7 @@ Kozilek's Shrieker
 Kozilek's Translator
 Kozilek's Unsealing
 Kozilek, Butcher of Truth
-Kozilek, the Broken Reality	polarity: DrawCardsEffect; polarity: ForEachEffect
+Kozilek, the Broken Reality
 Kozilek, the Great Distortion
 Kragma Butcher
 Kragma Warcaller
@@ -13793,7 +13793,7 @@ Mossfire Egg
 Mossfire Valley
 Mosstodon
 Mosswood Dreadknight	intent: GrantMayPlayFromExileEffect; intent: Pipeline(graveyard→?)
-Mosswort Bridge	intent: Pipeline(TopOfLibrary→exile|library)
+Mosswort Bridge
 Most Decrepit Old Bird
 Most Valuable Slayer
 Most Wanted
@@ -16379,7 +16379,7 @@ Rakdos's Return
 Rakdos, Lord of Riots
 Rakdos, Patron of Chaos
 Rakdos, the Muscle
-Rakdos, the Showstopper	intent: ForEach>FlipCoinsEffect; intent: ForEach>Pipeline(Entity→?); intent: Pipeline(?→graveyard)
+Rakdos, the Showstopper
 Rakeclaw Gargantuan
 Raking Canopy
 Raking Claws
@@ -16487,7 +16487,7 @@ Rapacious One
 Raph & Leo, Sibling Rivals
 Raph & Mikey, Troublemakers
 Raphael's Technique
-Raphael, Most Attitude	intent: GrantMayPlayFromExileEffect; intent: Pipeline(TopOfLibrary→exile)
+Raphael, Most Attitude
 Raphael, Ninja Destroyer
 Raphael, Tough Turtle
 Raphael, the Nightwatcher
@@ -18653,7 +18653,7 @@ Shelkin Brownie	polarity: RemoveKeywordEffect
 Shell Shield
 Shell Skulkin
 Shell of the Last Kappa	intent: ExileTargetSpellEffect
-Shelldock Isle	intent: Pipeline(TopOfLibrary→exile|library)
+Shelldock Isle
 Shelob's Ambush
 Shelob, Child of Ungoliant
 Sheltered Aerie
@@ -19850,7 +19850,7 @@ Spined Thopter
 Spined Tyrranax
 Spined Wurm
 Spineless Thug
-Spinerock Knoll	intent: Pipeline(TopOfLibrary→exile|library)
+Spinerock Knoll
 Spinerock Tyrant
 Spineseeker Centipede
 Spinewoods Armadillo
@@ -20574,7 +20574,7 @@ Summon: Bahamut
 Summon: Brynhildr	intent: GrantMayPlayFromExileEffect; intent: Pipeline(TopOfLibrary→exile)
 Summon: Choco/Mog
 Summon: Esper Ramuh
-Summon: Esper Valigarmanda	intent: ForEach>Pipeline(graveyard→?); intent: Pipeline(?→exile)
+Summon: Esper Valigarmanda
 Summon: Fat Chocobo
 Summon: Fenrir
 Summon: G.F. Cerberus
@@ -24234,7 +24234,7 @@ Wind-Kin Raiders
 Wind-Scarred Crag
 Windborn Muse
 Windborne Charge
-Windbrisk Heights	intent: Pipeline(TopOfLibrary→exile|library)
+Windbrisk Heights
 Windbrisk Raptor
 Windcaller Aven
 Windcrag Siege
