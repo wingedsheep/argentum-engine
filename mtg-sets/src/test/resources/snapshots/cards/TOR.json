@@ -322,7 +322,7 @@
                 "condition": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard"
                     },
@@ -1245,7 +1245,7 @@
                 "interveningIf": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard",
                         "filter": "creature"
@@ -1891,7 +1891,7 @@
                 "condition": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard"
                     },
@@ -1908,7 +1908,7 @@
                 "condition": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard"
                     },

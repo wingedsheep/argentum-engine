@@ -547,7 +547,7 @@
         "power": {
             "type": "Dynamic",
             "source": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Hand"
             }
@@ -555,7 +555,7 @@
         "toughness": {
             "type": "Dynamic",
             "source": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Hand"
             }
@@ -1194,7 +1194,7 @@
                         "type": "AddMana",
                         "color": "RED",
                         "amount": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": {
                                 "type": "BoundVariable",
                                 "name": "t0"

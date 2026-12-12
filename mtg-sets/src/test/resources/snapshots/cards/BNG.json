@@ -4260,13 +4260,13 @@
                 "effect": {
                     "type": "ModifyStats",
                     "powerModifier": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard",
                         "filter": "creature"
                     },
                     "toughnessModifier": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard",
                         "filter": "creature"

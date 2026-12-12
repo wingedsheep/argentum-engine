@@ -2707,7 +2707,7 @@
                     "powerModifier": {
                         "type": "Multiply",
                         "amount": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Graveyard",
                             "filter": "land"
@@ -2717,7 +2717,7 @@
                     "toughnessModifier": {
                         "type": "Multiply",
                         "amount": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Graveyard",
                             "filter": "land"
@@ -10337,14 +10337,14 @@
         "spellEffect": {
             "type": "ModifyStats",
             "powerModifier": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Hand"
             },
             "toughnessModifier": {
                 "type": "Multiply",
                 "amount": {
-                    "type": "Count",
+                    "type": "AggregateZone",
                     "player": "You",
                     "zone": "Hand"
                 },

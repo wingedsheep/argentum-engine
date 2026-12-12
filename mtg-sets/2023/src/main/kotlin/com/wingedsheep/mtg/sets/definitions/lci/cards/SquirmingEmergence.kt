@@ -26,7 +26,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetObject
  * DYNAMIC amount: the number of permanent cards in your graveyard. Modeled as a graveyard
  * [TargetObject] filtered by [CardPredicate.IsNonland] + [CardPredicate.IsPermanent] +
  * [CardPredicate.ManaValueAtMostDynamic] over
- * [DynamicAmount.Count]`(You, GRAVEYARD, Permanent)` — the same "fathomless descent" count Song of
+ * `DynamicAmounts.count(You, GRAVEYARD, Permanent)` — the same "fathomless descent" count Song of
  * Stupefaction reads. The count includes the targeted card itself while it is still in the
  * graveyard (the cap is evaluated at target-selection time, so a lone permanent card with MV ≤ 1
  * is a legal target). The chosen card is returned via [Effects.PutOntoBattlefield] (untapped),

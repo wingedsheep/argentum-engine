@@ -10610,7 +10610,10 @@
                 "effect": "WinGame",
                 "interveningIf": {
                     "type": "Compare",
-                    "left": "YourLifeTotal",
+                    "left": {
+                        "type": "LifeTotal",
+                        "player": "You"
+                    },
                     "operator": "EQ",
                     "right": {
                         "type": "Fixed",
@@ -12586,7 +12589,7 @@
         "spellEffect": {
             "type": "DrawCards",
             "count": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "TargetOpponent",
                 "zone": "Hand"
             }
@@ -14839,7 +14842,7 @@
                             "type": "AddDynamicCounters",
                             "counterType": "PLUS_ONE_PLUS_ONE",
                             "amount": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "You",
                                 "zone": "Hand"
                             },

@@ -18,7 +18,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  * Enigma Drake's power is equal to the number of instant and sorcery cards in your graveyard.
  *
  * The characteristic-defining power is a `dynamicPower(...)` over
- * [DynamicAmount.Count] of instant/sorcery cards in the controller's graveyard
+ * `DynamicAmounts.count` of instant/sorcery cards in the controller's graveyard
  * ([GameObjectFilter.InstantOrSorcery]). Only power is dynamic; toughness stays a printed 4,
  * so we use the single-stat `dynamicPower(...)` helper (same shape as Duelist of the Mind).
  *

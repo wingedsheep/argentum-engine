@@ -3545,7 +3545,7 @@
                         {
                             "type": "Compare",
                             "left": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "You",
                                 "zone": "Hand"
                             },
@@ -15162,7 +15162,7 @@
             "source": {
                 "type": "Multiply",
                 "amount": {
-                    "type": "Count",
+                    "type": "AggregateZone",
                     "player": "You",
                     "zone": "Graveyard",
                     "filter": "instant|sorcery"
@@ -15175,7 +15175,7 @@
             "source": {
                 "type": "Multiply",
                 "amount": {
-                    "type": "Count",
+                    "type": "AggregateZone",
                     "player": "You",
                     "zone": "Graveyard",
                     "filter": "instant|sorcery"
@@ -15788,9 +15788,8 @@
                                 "type": "PlayerHasMost",
                                 "player": "You",
                                 "amount": {
-                                    "type": "Count",
+                                    "type": "AggregateBattlefield",
                                     "player": "You",
-                                    "zone": "Battlefield",
                                     "filter": "creature"
                                 }
                             }
@@ -16000,9 +15999,8 @@
         "spellEffect": {
             "type": "Investigate",
             "count": {
-                "type": "Count",
+                "type": "AggregateBattlefield",
                 "player": "EachTargetedPlayer",
-                "zone": "Battlefield",
                 "filter": "creature"
             }
         },
@@ -22520,13 +22518,13 @@
                         "condition": {
                             "type": "Compare",
                             "left": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "You",
                                 "zone": "Hand"
                             },
                             "operator": "GT",
                             "right": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "ControllerOfSource",
                                 "zone": "Hand"
                             }

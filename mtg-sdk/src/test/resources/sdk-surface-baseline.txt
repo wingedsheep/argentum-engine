@@ -241,8 +241,6 @@ CounterPutOnPermanentYouControlledThisTurn — Condition
 CounterRemovedFromPermanentYouControlledThisTurn — Condition
 CreatureDiedThisTurnCondition — Condition
 CreatureDiedThisTurnMatching — Condition
-EnchantedCreatureHasSubtype — Condition
-EnchantedCreatureIsLegendary — Condition
 EntityMatches — Condition
 Escaped — Condition
 ExiledAsCostHadSubtype — Condition
@@ -459,7 +457,6 @@ DynamicAmount.CastChoice — DynamicAmount
 DynamicAmount.CastX — DynamicAmount
 DynamicAmount.Conditional — DynamicAmount
 DynamicAmount.ContextProperty — DynamicAmount
-DynamicAmount.Count — DynamicAmount
 DynamicAmount.CountPlayersWith — DynamicAmount
 DynamicAmount.CountersRemovedAsCost — DynamicAmount
 DynamicAmount.CraftedMaterialsColorCount — DynamicAmount
@@ -475,7 +472,6 @@ DynamicAmount.EntityProperty — DynamicAmount
 DynamicAmount.Fixed — DynamicAmount
 DynamicAmount.GraveyardRelativeCount — DynamicAmount
 DynamicAmount.GreatestAmongPlayers — DynamicAmount
-DynamicAmount.IfPositive — DynamicAmount
 DynamicAmount.LargestSharedCreatureTypeCount — DynamicAmount
 DynamicAmount.LastKnownDamageDealtToSource — DynamicAmount
 DynamicAmount.LastKnownSourceCounters — DynamicAmount
@@ -507,7 +503,6 @@ DynamicAmount.UnlockedDoors — DynamicAmount
 DynamicAmount.UnspentMana — DynamicAmount
 DynamicAmount.VariableReference — DynamicAmount
 DynamicAmount.XValue — DynamicAmount
-DynamicAmount.YourLifeTotal — DynamicAmount
 ActivateManaAbilityEffect — Effect
 AddAdditionalEndStepsEffect — Effect
 AddAdditionalUpkeepStepsEffect — Effect
@@ -1670,7 +1665,7 @@ DynamicAmount.DistinctNamesInCollections — DynamicAmount — Signal the Clans 
 DynamicAmount.DungeonsCompleted — DynamicAmount — Nadaar, Selfless Paladin — DynamicAmount.Speed, DynamicAmount.PlayerCounterCount — both read a per-player number the engine keeps, but speed is a 0–4 designation and player counters are counters (CR 122.1); completed dungeons are a game-long record of which dungeon cards left the game (CR 309.7), with a by-name axis neither has
 DynamicAmount.ExtraTurnsBegunThisGame — DynamicAmount — H.M.S. Bounty, Unlikely Timeship — DynamicAmount.SpellsCastThisGame, DynamicAmount.TurnTracking — game-long per-player counts are sibling variants (SpellsCastThisGame, CardsCycledThisGame) over different actions, and no game-scope tracker enum exists to take a value; TurnTracking's trackers are all per-turn and cleared at every turn boundary
 DynamicAmount.ManaOfColorSpent — DynamicAmount — Bladecoil Serpent — ManaSpentOnX, SnowManaSpent — ManaSpentOnX reads only the {X} portion, from the resolution context (it also serves activated abilities); SnowManaSpent/ManaSpentFromSubtype count mana by its source, not its color
-DynamicAmount.PartySize — DynamicAmount — Archpriest of Iona — DynamicAmount.LargestSharedCreatureTypeCount, DynamicAmount.Count — LargestSharedCreatureTypeCount tallies each tribe on its own and lets one creature feed several, and Count over a Cleric/Rogue/Warrior/Wizard filter counts creatures, not filled slots; party (CR 700.8b) is a one-creature-per-role maximum matching neither can express
+DynamicAmount.PartySize — DynamicAmount — Archpriest of Iona — DynamicAmount.LargestSharedCreatureTypeCount, DynamicAmount.AggregateBattlefield — LargestSharedCreatureTypeCount tallies each tribe on its own and lets one creature feed several, and AggregateBattlefield over a Cleric/Rogue/Warrior/Wizard filter counts creatures, not filled slots; party (CR 700.8b) is a one-creature-per-role maximum matching neither can express
 DynamicAmount.PermanentsEnteredUnderControlThisTurn — DynamicAmount — Permafrost Trap — DynamicAmount.SubtypeEnteredUnderControlThisTurn, DynamicAmount.CreaturesDiedThisTurnMatching — replaces CardTypeEnteredUnderControlThisTurn (renamed, cardType axis widened to a GameObjectFilter, its cards migrated); Subtype keeps its triggering-entity/source exclusions over a subtype set, and CreaturesDiedThisTurnMatching reads the death log, not the entry log
 DynamicAmount.PermanentsSacrificedThisTurn — DynamicAmount — Briarbridge Patrol — DynamicAmount.TurnTracking, DynamicAmount.DamageSourcesThisTurn — TurnTracking reads fixed per-player counters with no filter axis (a filter field would mean something for the sacrifice trackers only); DamageSourcesThisTurn is the same frozen-per-turn-record-counted-by-filter shape over a different event. Subsumes TurnTracker.PERMANENTS_SACRIFICED, NONTOKEN_PERMANENTS_SACRIFICED, ARTIFACT_SACRIFICED and FOOD_SACRIFICED (their cards migrated, the trackers and both marker components deleted)
 DynamicAmount.SpellsCastThisGame — DynamicAmount — Once Upon a Time — DynamicAmount.SpellsCastThisTurn, DynamicAmount.CardsCycledThisGame — SpellsCastThisTurn is backed by a per-turn cast history (filters, zones, card types) cleared every turn, so a game scope would mean keeping every cast record forever for a count nothing filters; CardsCycledThisGame is the same never-cleared per-player shape over cycling, a different action

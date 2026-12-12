@@ -8,9 +8,8 @@
         "spellEffect": {
             "type": "CreateToken",
             "count": {
-                "type": "Count",
+                "type": "AggregateBattlefield",
                 "player": "EachTargetedPlayer",
-                "zone": "Battlefield",
                 "filter": "creature"
             },
             "power": 1,

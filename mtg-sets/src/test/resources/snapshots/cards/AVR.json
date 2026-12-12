@@ -12082,12 +12082,11 @@
                 "effect": {
                     "type": "DrawCards",
                     "count": {
-                        "type": "Count",
+                        "type": "AggregateBattlefield",
                         "player": {
                             "type": "BoundVariable",
                             "name": "t1"
                         },
-                        "zone": "Battlefield",
                         "filter": "creature tapped"
                     }
                 },
@@ -14540,16 +14539,24 @@
                 "effect": {
                     "type": "ModifyStats",
                     "powerModifier": {
-                        "type": "IfPositive",
-                        "amount": {
+                        "type": "Max",
+                        "left": {
+                            "type": "Fixed",
+                            "amount": 0
+                        },
+                        "right": {
                             "type": "EntityProperty",
                             "entity": "Self",
                             "numericProperty": "Power"
                         }
                     },
                     "toughnessModifier": {
-                        "type": "IfPositive",
-                        "amount": {
+                        "type": "Max",
+                        "left": {
+                            "type": "Fixed",
+                            "amount": 0
+                        },
+                        "right": {
                             "type": "EntityProperty",
                             "entity": "Self",
                             "numericProperty": "Power"

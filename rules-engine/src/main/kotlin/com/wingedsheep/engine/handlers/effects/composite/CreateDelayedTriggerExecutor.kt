@@ -433,7 +433,6 @@ class CreateDelayedTriggerExecutor(
         is DynamicAmount.Max -> readsPipeline(amount.left, stored) || readsPipeline(amount.right, stored)
         is DynamicAmount.Min -> readsPipeline(amount.left, stored) || readsPipeline(amount.right, stored)
         is DynamicAmount.Multiply -> readsPipeline(amount.amount, stored)
-        is DynamicAmount.IfPositive -> readsPipeline(amount.amount, stored)
         is DynamicAmount.Power -> readsPipeline(amount.exponent, stored)
         is DynamicAmount.Divide -> readsPipeline(amount.numerator, stored) || readsPipeline(amount.denominator, stored)
         is DynamicAmount.Conditional -> readsPipeline(amount.ifTrue, stored) || readsPipeline(amount.ifFalse, stored)
@@ -442,13 +441,11 @@ class CreateDelayedTriggerExecutor(
 
         // Leaves that read game state or the resolution context, never a pipeline slot. A new
         // leaf that reads a stored collection or number belongs in the `true` group above.
-        is DynamicAmount.AggregateBattlefield,
-        is DynamicAmount.AggregateZone,
+        is DynamicAmount.Aggregate,
         is DynamicAmount.CastChoice,
         DynamicAmount.CastX,
         is DynamicAmount.ContextProperty,
         is DynamicAmount.GraveyardRelativeCount,
-        is DynamicAmount.Count,
         is DynamicAmount.CountPlayersWith,
         DynamicAmount.CraftedMaterialsColorCount,
         DynamicAmount.CraftedMaterialsTotalManaValue,
@@ -492,8 +489,7 @@ class CreateDelayedTriggerExecutor(
         is DynamicAmount.TurnTracking,
         is DynamicAmount.UnlockedDoors,
         is DynamicAmount.UnspentMana,
-        DynamicAmount.XValue,
-        DynamicAmount.YourLifeTotal -> false
+        DynamicAmount.XValue -> false
     }
 
     /**

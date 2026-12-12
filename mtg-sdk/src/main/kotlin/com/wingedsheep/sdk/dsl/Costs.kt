@@ -100,7 +100,7 @@ object Costs {
      * `PayLife(DynamicAmounts.commanderColorIdentityCount())`; Hand of Vecna's "Pay 1 life for
      * each card in your hand" is `PayLife(DynamicAmounts.cardsInYourHand())`. Only
      * amounts [CostAtom.PayLife] admits (a [DynamicAmount.CommanderColorIdentityCount] or a
-     * [DynamicAmount.Count] for `Player.You`) are accepted.
+     * `DynamicAmounts.count` for `Player.You`) are accepted.
      */
     fun PayLife(amount: DynamicAmount): AbilityCost =
         AbilityCost.Atom(CostAtom.PayLife(amount))

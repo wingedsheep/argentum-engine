@@ -2378,8 +2378,12 @@
                     {
                         "type": "DrawCards",
                         "count": {
-                            "type": "IfPositive",
-                            "amount": {
+                            "type": "Max",
+                            "left": {
+                                "type": "Fixed",
+                                "amount": 0
+                            },
+                            "right": {
                                 "type": "Subtract",
                                 "left": {
                                     "type": "VariableReference",
@@ -4231,7 +4235,7 @@
                     "type": "AddDynamicCounters",
                     "counterType": "PLUS_ONE_PLUS_ONE",
                     "amount": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard",
                         "filter": "creature"
@@ -7146,7 +7150,7 @@
             "condition": {
                 "type": "CounterCondition.UnlessPaysDynamic",
                 "amount": {
-                    "type": "Count",
+                    "type": "AggregateZone",
                     "player": "You",
                     "zone": "Graveyard"
                 }

@@ -232,9 +232,9 @@ object Conditions {
      */
     val OpponentHasMoreCardsInHand: ConditionInterface =
         Compare(
-            DynamicAmount.Count(Player.EachOpponent, Zone.HAND),
+            DynamicAmount.AggregateZone(Player.EachOpponent, Zone.HAND),
             ComparisonOperator.GT,
-            DynamicAmount.Count(Player.You, Zone.HAND)
+            DynamicAmount.AggregateZone(Player.You, Zone.HAND)
         )
 
     /**
@@ -640,7 +640,7 @@ object Conditions {
     /**
      * [player] has the most of [amount] among the players still in the game. [amount] is measured
      * once per player with `Player.You` rebound to that player, so write it from the measured
-     * player's side (`DynamicAmount.LifeTotal(Player.You)`, `DynamicAmount.Count(Player.You,
+     * player's side (`DynamicAmount.LifeTotal(Player.You)`, `DynamicAmount.AggregateZone(Player.You,
      * Zone.HAND)`). [includeTies] `true` is "has the most … or is tied for the most"; `false` is
      * "has more … than each other player" — see [PlayerHasMoreThanEachOtherPlayer].
      */
@@ -651,7 +651,7 @@ object Conditions {
      * [player] has strictly more of [amount] than each other player still in the game — a tie for
      * the top fails. Battle Angels of Tyr: "draw a card if that player has more cards in hand than
      * each other player" is `PlayerHasMoreThanEachOtherPlayer(Player.TriggeringPlayer,
-     * DynamicAmount.Count(Player.You, Zone.HAND))`. Same per-player rebinding as [PlayerHasMost].
+     * DynamicAmount.AggregateZone(Player.You, Zone.HAND))`. Same per-player rebinding as [PlayerHasMost].
      */
     fun PlayerHasMoreThanEachOtherPlayer(player: Player, amount: DynamicAmount): ConditionInterface =
         com.wingedsheep.sdk.scripting.conditions.PlayerHasMost(player, amount, includeTies = false)
@@ -676,7 +676,7 @@ object Conditions {
         player: Player,
         filter: GameObjectFilter = GameObjectFilter.Creature,
     ): ConditionInterface =
-        PlayerHasMost(player, DynamicAmount.Count(Player.You, Zone.BATTLEFIELD, filter))
+        PlayerHasMost(player, DynamicAmount.AggregateBattlefield(Player.You, filter))
 
     /**
      * If the context target at [targetIndex] is a tapped battlefield permanent. Branch on a
@@ -734,12 +734,6 @@ object Conditions {
      */
     fun ColorIsMostCommon(color: Color): ConditionInterface =
         com.wingedsheep.sdk.scripting.conditions.ColorIsMostCommon(color)
-
-    /**
-     * If the creature enchanted by the source Aura is legendary.
-     */
-    fun EnchantedCreatureIsLegendary(): ConditionInterface =
-        com.wingedsheep.sdk.scripting.conditions.EnchantedCreatureIsLegendary
 
     /**
      * If the permanent enchanted by the source Aura matches [filter] (color, type, etc.).
@@ -921,19 +915,19 @@ object Conditions {
      * If you have N or more cards in hand.
      */
     fun CardsInHandAtLeast(count: Int): ConditionInterface =
-        Compare(DynamicAmount.Count(Player.You, Zone.HAND), ComparisonOperator.GTE, DynamicAmount.Fixed(count))
+        Compare(DynamicAmount.AggregateZone(Player.You, Zone.HAND), ComparisonOperator.GTE, DynamicAmount.Fixed(count))
 
     /**
      * If you have N or fewer cards in hand.
      */
     fun CardsInHandAtMost(count: Int): ConditionInterface =
-        Compare(DynamicAmount.Count(Player.You, Zone.HAND), ComparisonOperator.LTE, DynamicAmount.Fixed(count))
+        Compare(DynamicAmount.AggregateZone(Player.You, Zone.HAND), ComparisonOperator.LTE, DynamicAmount.Fixed(count))
 
     /**
      * If an opponent has N or fewer cards in hand.
      */
     fun OpponentCardsInHandAtMost(count: Int): ConditionInterface =
-        Compare(DynamicAmount.Count(Player.EachOpponent, Zone.HAND), ComparisonOperator.LTE, DynamicAmount.Fixed(count))
+        Compare(DynamicAmount.AggregateZone(Player.EachOpponent, Zone.HAND), ComparisonOperator.LTE, DynamicAmount.Fixed(count))
 
     // =========================================================================
     // Graveyard Conditions (via Compare / Exists)
@@ -948,7 +942,7 @@ object Conditions {
      */
     fun CardsInGraveyardMatchingAtLeast(count: Int, filter: GameObjectFilter): ConditionInterface =
         Compare(
-            DynamicAmount.Count(Player.You, Zone.GRAVEYARD, filter),
+            DynamicAmount.AggregateZone(Player.You, Zone.GRAVEYARD, filter),
             ComparisonOperator.GTE,
             DynamicAmount.Fixed(count)
         )
@@ -963,7 +957,7 @@ object Conditions {
      * If there are N or more cards in your graveyard.
      */
     fun CardsInGraveyardAtLeast(count: Int): ConditionInterface =
-        Compare(DynamicAmount.Count(Player.You, Zone.GRAVEYARD), ComparisonOperator.GTE, DynamicAmount.Fixed(count))
+        Compare(DynamicAmount.AggregateZone(Player.You, Zone.GRAVEYARD), ComparisonOperator.GTE, DynamicAmount.Fixed(count))
 
     /**
      * If there is a card of a specific subtype in your graveyard.

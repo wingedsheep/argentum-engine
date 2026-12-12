@@ -2893,7 +2893,7 @@
                     "condition": {
                         "type": "Compare",
                         "left": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Graveyard"
                         },
@@ -8042,7 +8042,7 @@
                                         "condition": {
                                             "type": "Compare",
                                             "left": {
-                                                "type": "Count",
+                                                "type": "AggregateZone",
                                                 "player": "You",
                                                 "zone": "Graveyard"
                                             },
@@ -9321,9 +9321,8 @@
                 "effect": {
                     "type": "ModifyStats",
                     "powerModifier": {
-                        "type": "Count",
+                        "type": "AggregateBattlefield",
                         "player": "You",
-                        "zone": "Battlefield",
                         "filter": {
                             "cardPredicates": [
                                 "IsPermanent"

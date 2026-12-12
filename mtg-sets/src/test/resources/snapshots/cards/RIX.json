@@ -1208,7 +1208,10 @@
                     "cost": "CostTap",
                     "effect": {
                         "type": "AddManaOfChoice",
-                        "amount": "YourLifeTotal"
+                        "amount": {
+                            "type": "LifeTotal",
+                            "player": "You"
+                        }
                     },
                     "timing": "ManaAbility",
                     "isManaAbility": true
@@ -1545,7 +1548,10 @@
                                 "type": "CompareNumericProperty",
                                 "property": "POWER",
                                 "operator": "GTE",
-                                "amount": "YourLifeTotal"
+                                "amount": {
+                                    "type": "LifeTotal",
+                                    "player": "You"
+                                }
                             }
                         ]
                     }
@@ -7680,7 +7686,7 @@
                                 "condition": {
                                     "type": "Compare",
                                     "left": {
-                                        "type": "Count",
+                                        "type": "AggregateZone",
                                         "player": "Each",
                                         "zone": "Exile",
                                         "filter": {
@@ -8587,8 +8593,9 @@
                     "toughnessBonus": 2
                 },
                 "condition": {
-                    "type": "EnchantedCreatureHasSubtype",
-                    "subtype": "Pirate"
+                    "type": "EntityMatches",
+                    "entity": "EnchantedPermanent",
+                    "filter": "Pirate"
                 }
             },
             {
@@ -8601,8 +8608,9 @@
                 "condition": {
                     "type": "Not",
                     "condition": {
-                        "type": "EnchantedCreatureHasSubtype",
-                        "subtype": "Pirate"
+                        "type": "EntityMatches",
+                        "entity": "EnchantedPermanent",
+                        "filter": "Pirate"
                     }
                 }
             }

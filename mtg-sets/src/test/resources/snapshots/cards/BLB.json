@@ -730,7 +730,7 @@
                         "interveningIf": {
                             "type": "Compare",
                             "left": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "TriggeringPlayer",
                                 "zone": "Hand"
                             },
@@ -762,7 +762,7 @@
                                 "condition": {
                                     "type": "Compare",
                                     "left": {
-                                        "type": "Count",
+                                        "type": "AggregateZone",
                                         "player": "You",
                                         "zone": "Hand"
                                     },
@@ -1175,13 +1175,13 @@
                                 "condition": {
                                     "type": "Compare",
                                     "left": {
-                                        "type": "Count",
+                                        "type": "AggregateZone",
                                         "player": "EachOpponent",
                                         "zone": "Hand"
                                     },
                                     "operator": "GT",
                                     "right": {
-                                        "type": "Count",
+                                        "type": "AggregateZone",
                                         "player": "You",
                                         "zone": "Hand"
                                     }
@@ -6771,9 +6771,8 @@
                 {
                     "type": "GainLife",
                     "amount": {
-                        "type": "Count",
+                        "type": "AggregateBattlefield",
                         "player": "You",
-                        "zone": "Battlefield",
                         "filter": "token ctrl:you"
                     }
                 }
@@ -11581,7 +11580,7 @@
                 "condition": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard"
                     },
@@ -11776,7 +11775,7 @@
                 "condition": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard"
                     },
@@ -12432,7 +12431,7 @@
                 "condition": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard"
                     },
@@ -12449,7 +12448,7 @@
                 "condition": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard"
                     },
@@ -13413,7 +13412,7 @@
                 "interveningIf": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard"
                     },
@@ -15988,7 +15987,7 @@
                     "effect": {
                         "type": "LoseLife",
                         "amount": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Graveyard",
                             "filter": "creature"
@@ -16586,7 +16585,7 @@
                                     "condition": {
                                         "type": "Compare",
                                         "left": {
-                                            "type": "Count",
+                                            "type": "AggregateZone",
                                             "player": "You",
                                             "zone": "Graveyard"
                                         },
@@ -18523,9 +18522,8 @@
                     "body": {
                         "type": "DealDamage",
                         "amount": {
-                            "type": "Count",
+                            "type": "AggregateBattlefield",
                             "player": "You",
-                            "zone": "Battlefield",
                             "filter": {
                                 "cardPredicates": [
                                     "IsLand",
@@ -19388,7 +19386,7 @@
                                 "condition": {
                                     "type": "Compare",
                                     "left": {
-                                        "type": "Count",
+                                        "type": "AggregateZone",
                                         "player": "You",
                                         "zone": "Graveyard"
                                     },
@@ -19920,7 +19918,7 @@
                 "interveningIf": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard"
                     },

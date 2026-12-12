@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
 import com.wingedsheep.sdk.scripting.GrantWard
 import com.wingedsheep.sdk.scripting.ModifyStats
@@ -39,14 +40,15 @@ val CombatResearch = card("Combat Research") {
         )
     }
 
+    val isLegendary = Conditions.EnchantedPermanentMatches(GameObjectFilter.Any.legendary())
     staticAbility {
         ability = ModifyStats(1, 1)
-        condition = Conditions.EnchantedCreatureIsLegendary()
+        condition = isLegendary
     }
 
     staticAbility {
         ability = GrantWard(WardCost.Mana("{1}"))
-        condition = Conditions.EnchantedCreatureIsLegendary()
+        condition = isLegendary
     }
 
     metadata {

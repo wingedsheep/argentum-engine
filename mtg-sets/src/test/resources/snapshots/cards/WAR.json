@@ -2614,7 +2614,7 @@
                 {
                     "type": "Amass",
                     "amount": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Hand"
                     },
@@ -2861,7 +2861,7 @@
                 "effect": {
                     "type": "DealDamage",
                     "amount": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard",
                         "filter": "instant|sorcery"
@@ -3013,7 +3013,7 @@
                 "interveningIf": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "TriggeringPlayer",
                         "zone": "Hand"
                     },
@@ -7582,7 +7582,7 @@
                 {
                     "type": "GainLife",
                     "amount": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Hand"
                     }
@@ -8121,7 +8121,7 @@
         "spellEffect": {
             "type": "Amass",
             "amount": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Graveyard",
                 "filter": "instant|sorcery"

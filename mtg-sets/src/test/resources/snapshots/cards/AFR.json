@@ -8733,12 +8733,12 @@
                             "body": {
                                 "type": "ModifyStats",
                                 "powerModifier": {
-                                    "type": "Count",
+                                    "type": "AggregateZone",
                                     "player": "You",
                                     "zone": "Hand"
                                 },
                                 "toughnessModifier": {
-                                    "type": "Count",
+                                    "type": "AggregateZone",
                                     "player": "You",
                                     "zone": "Hand"
                                 },
@@ -8758,7 +8758,7 @@
                     "atom": {
                         "type": "AtomPayLife",
                         "amount": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Hand"
                         }
@@ -10346,15 +10346,19 @@
                         {
                             "type": "DrawCards",
                             "count": {
-                                "type": "IfPositive",
-                                "amount": {
+                                "type": "Max",
+                                "left": {
+                                    "type": "Fixed",
+                                    "amount": 0
+                                },
+                                "right": {
                                     "type": "Subtract",
                                     "left": {
                                         "type": "Fixed",
                                         "amount": 3
                                     },
                                     "right": {
-                                        "type": "Count",
+                                        "type": "AggregateZone",
                                         "player": "You",
                                         "zone": "Hand"
                                     }
@@ -12398,7 +12402,7 @@
                             "power": {
                                 "type": "Multiply",
                                 "amount": {
-                                    "type": "Count",
+                                    "type": "AggregateZone",
                                     "player": "You",
                                     "zone": "Hand"
                                 },
@@ -12407,7 +12411,7 @@
                             "toughness": {
                                 "type": "Multiply",
                                 "amount": {
-                                    "type": "Count",
+                                    "type": "AggregateZone",
                                     "player": "You",
                                     "zone": "Hand"
                                 },
@@ -17653,7 +17657,7 @@
                             "modifier": {
                                 "type": "Multiply",
                                 "amount": {
-                                    "type": "Count",
+                                    "type": "AggregateZone",
                                     "player": "You",
                                     "zone": "Hand"
                                 },

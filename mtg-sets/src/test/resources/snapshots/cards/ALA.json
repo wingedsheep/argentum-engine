@@ -6117,7 +6117,7 @@
                 "condition": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard"
                     },
@@ -6266,7 +6266,7 @@
         "spellEffect": {
             "type": "SetLifeTotal",
             "amount": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Library"
             }
@@ -14063,7 +14063,7 @@
                     "then": {
                         "type": "DealDamage",
                         "amount": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": {
                                 "type": "BoundVariable",
                                 "name": "t0"

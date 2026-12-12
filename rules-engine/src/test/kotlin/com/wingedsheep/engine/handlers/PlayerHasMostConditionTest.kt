@@ -29,9 +29,9 @@ import io.kotest.matchers.shouldBe
  */
 class PlayerHasMostConditionTest : FunSpec({
 
-    val hand = DynamicAmount.Count(Player.You, Zone.HAND)
+    val hand = DynamicAmount.AggregateZone(Player.You, Zone.HAND)
     val life = DynamicAmount.LifeTotal(Player.You)
-    val lands = DynamicAmount.Count(Player.You, Zone.BATTLEFIELD, GameObjectFilter.Land)
+    val lands = DynamicAmount.AggregateBattlefield(Player.You, GameObjectFilter.Land)
 
     // "Has flying as long as you have more cards in hand than each other player" — exercises the
     // projection-mode evaluation path.

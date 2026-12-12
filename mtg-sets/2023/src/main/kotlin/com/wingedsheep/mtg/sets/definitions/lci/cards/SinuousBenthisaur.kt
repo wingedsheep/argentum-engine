@@ -24,9 +24,9 @@ import com.wingedsheep.sdk.scripting.references.Player
  *
  * X (evaluated at resolution, same pattern as Calamitous Cave-In / Gargantuan Leech):
  *   - Battlefield: permanents with the Cave land subtype you control
- *     ([DynamicAmount.Count] over [Zone.BATTLEFIELD], [GameObjectFilter.Land.withSubtype]("Cave"))
+ *     (`DynamicAmounts.count` over [Zone.BATTLEFIELD], [GameObjectFilter.Land.withSubtype]("Cave"))
  *   - Graveyard:   any card with the Cave subtype in your graveyard
- *     ([DynamicAmount.Count] over [Zone.GRAVEYARD], [GameObjectFilter.Any.withSubtype]("Cave"))
+ *     (`DynamicAmounts.count` over [Zone.GRAVEYARD], [GameObjectFilter.Any.withSubtype]("Cave"))
  *   summed via [DynamicAmount.Add].
  *
  * Dig pipeline (private look — no reveal — then keep two, rest to bottom in random order):

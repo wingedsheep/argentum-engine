@@ -21,6 +21,7 @@ import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.values.Aggregation
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import java.lang.reflect.Modifier
 import java.util.IdentityHashMap
@@ -47,7 +48,7 @@ import java.util.concurrent.ConcurrentHashMap
  *  - moves cards out of a graveyard (`fromZone` / `fromZones` — recursion, cast-from-graveyard
  *    permissions);
  *  - counts or reads **your** graveyard — any object holding `zone = GRAVEYARD` beside
- *    `player = You` (`DynamicAmount.Count(You, GRAVEYARD)` for threshold-style counts, the
+ *    `player = You` (`DynamicAmount.AggregateZone(You, GRAVEYARD)` for threshold-style counts, the
  *    distinct-type aggregation behind delirium, a gather from your graveyard). A "search your
  *    library and/or graveyard" choice is a tutor, not a payoff;
  *  - exiles cards from **your** graveyard as a cost (`CostAtom.ExileFrom(GRAVEYARD)`, or the
@@ -139,7 +140,9 @@ object GraveyardSynergy {
             // "The number of creature cards in all graveyards" (Lhurgoyf, Nighthowler, Cruel Somnophage)
             // grows with our own graveyard as much as anyone's; the `player = You` count is read by the
             // zone-field walk below.
-            if (node is DynamicAmount.Count && node.zone == Zone.GRAVEYARD && node.player == Player.Each) return true
+            if (node is DynamicAmount.AggregateZone && node.aggregation == Aggregation.COUNT &&
+                node.zone == Zone.GRAVEYARD && node.player == Player.Each
+            ) return true
             // "When this is put into a graveyard from anywhere" (Emrakul, the Aeons Torn, Kozilek,
             // Butcher of Truth) functions from the graveyard only to see the card arrive there: it
             // uses no card waiting in it. The effect it fires is still read below.

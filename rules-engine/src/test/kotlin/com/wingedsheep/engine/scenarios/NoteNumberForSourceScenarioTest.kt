@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.sdk.scripting.OnEnterRun
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
@@ -28,11 +29,11 @@ class NoteNumberForSourceScenarioTest : ScenarioTestBase() {
         typeLine = "Artifact"
         oracleText = "As this artifact enters, note your life total.\n{T}: Note your life total."
 
-        replacementEffect(OnEnterRun(Effects.NoteNumberForSource(DynamicAmount.YourLifeTotal)))
+        replacementEffect(OnEnterRun(Effects.NoteNumberForSource(DynamicAmount.LifeTotal(Player.You))))
 
         activatedAbility {
             cost = Costs.Tap
-            effect = Effects.NoteNumberForSource(DynamicAmount.YourLifeTotal)
+            effect = Effects.NoteNumberForSource(DynamicAmount.LifeTotal(Player.You))
         }
     }
 
@@ -43,7 +44,7 @@ class NoteNumberForSourceScenarioTest : ScenarioTestBase() {
         oracleText = "As this artifact enters, note your life total.\n" +
             "Sacrifice this artifact: You gain life equal to the last noted life total for this artifact."
 
-        replacementEffect(OnEnterRun(Effects.NoteNumberForSource(DynamicAmount.YourLifeTotal)))
+        replacementEffect(OnEnterRun(Effects.NoteNumberForSource(DynamicAmount.LifeTotal(Player.You))))
 
         activatedAbility {
             cost = Costs.SacrificeSelf

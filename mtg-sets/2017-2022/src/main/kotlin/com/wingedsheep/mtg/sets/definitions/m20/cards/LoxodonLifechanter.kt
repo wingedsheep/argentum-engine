@@ -41,8 +41,8 @@ val LoxodonLifechanter = card("Loxodon Lifechanter") {
     activatedAbility {
         cost = Costs.Mana("{5}{W}")
         effect = Effects.ModifyStats(
-            DynamicAmounts.yourLifeTotal(),
-            DynamicAmounts.yourLifeTotal(),
+            DynamicAmounts.lifeTotal(Player.You),
+            DynamicAmounts.lifeTotal(Player.You),
             EffectTarget.Self
         )
     }

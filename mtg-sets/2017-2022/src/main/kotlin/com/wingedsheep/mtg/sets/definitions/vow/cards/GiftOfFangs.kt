@@ -4,8 +4,8 @@ import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.ModifyStats
-import com.wingedsheep.sdk.scripting.conditions.EnchantedCreatureHasSubtype
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.TargetObject
@@ -27,14 +27,15 @@ val GiftOfFangs = card("Gift of Fangs") {
 
     auraTarget = TargetObject(filter = TargetFilter.Creature)
 
+    val isVampire = Conditions.EnchantedPermanentMatches(GameObjectFilter.Any.withSubtype(Subtype("Vampire")))
     staticAbility {
         ability = ModifyStats(2, 2, GroupFilter.attachedCreature())
-        condition = EnchantedCreatureHasSubtype(Subtype("Vampire"))
+        condition = isVampire
     }
 
     staticAbility {
         ability = ModifyStats(-2, -2, GroupFilter.attachedCreature())
-        condition = Conditions.Not(EnchantedCreatureHasSubtype(Subtype("Vampire")))
+        condition = Conditions.Not(isVampire)
     }
 
     metadata {

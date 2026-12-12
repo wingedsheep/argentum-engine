@@ -34,7 +34,7 @@ class PlayerTallyTest : FunSpec({
         spell {
             effect = Effects.Pipeline {
                 val (noted) = forEachPlayerCollecting(Player.Each) {
-                    listOf(storePlayer(times = DynamicAmount.Count(Player.You, Zone.HAND)))
+                    listOf(storePlayer(times = DynamicAmount.AggregateZone(Player.You, Zone.HAND)))
                 }
                 forEachPlayer(Player.Each) { run(Effects.GainLife(DynamicAmounts.tallyIn(noted))) }
             }

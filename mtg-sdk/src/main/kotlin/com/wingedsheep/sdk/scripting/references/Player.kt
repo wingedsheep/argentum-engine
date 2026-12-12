@@ -444,8 +444,8 @@ sealed interface Player {
      * `controllerId` set to that candidate, so `You` inside the loop means "the player being
      * tested". A comparison against the ability's *own* controller then has no reference left to
      * reach for — the shape of "for each opponent who has more cards in hand **than you**"
-     * (Wojek Investigator), which is `CountPlayersWith(EachOpponent, Compare(Count(You, HAND),
-     * GT, Count(ControllerOfSource, HAND)))`.
+     * (Wojek Investigator), which is `CountPlayersWith(EachOpponent, Compare(DynamicAmounts.count(You, HAND),
+     * GT, DynamicAmounts.count(ControllerOfSource, HAND)))`.
      *
      * Outside such a loop, prefer [You]. Note the pairing with [OwnerOfSource]: that one reads the
      * source's *owner* (right when control and ownership diverge and the card says "its owner");

@@ -7,6 +7,7 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
@@ -63,7 +64,7 @@ class DiscoverScenarioTest : FunSpec({
                 amount = 10,
                 storeDiscoveredAs = "discovered",
                 thenEffect = Effects.CreateTreasure(
-                    count = DynamicAmount.IfPositive(
+                    count = DynamicAmounts.nonNegative(
                         DynamicAmount.Subtract(
                             DynamicAmount.Fixed(10),
                             DynamicAmount.StoredCardManaValue("discovered")

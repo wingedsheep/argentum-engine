@@ -35,7 +35,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * kindred permanent in the graveyard doesn't spuriously add "kindred" to the tally. The back's
  * fathomless-descent
  * mana is `AddAnyColorMana` with a dynamic amount counting permanent cards in the graveyard
- * (`DynamicAmount.Count(You, GRAVEYARD, Permanent)`, the Souls of the Lost / Squirming Emergence
+ * (`DynamicAmounts.count(You, GRAVEYARD, Permanent)`, the Souls of the Lost / Squirming Emergence
  * count) — one chosen color, X of it.
  */
 

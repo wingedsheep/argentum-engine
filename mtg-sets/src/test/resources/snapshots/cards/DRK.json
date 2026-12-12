@@ -2303,7 +2303,7 @@
                         "condition": {
                             "type": "Compare",
                             "left": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "You",
                                 "zone": "Graveyard",
                                 "filter": "creature"
@@ -3219,7 +3219,7 @@
                 {
                     "type": "DealDamage",
                     "amount": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": {
                             "type": "BoundVariable",
                             "name": "t0"
@@ -4284,13 +4284,12 @@
                     "maxAmount": {
                         "type": "Add",
                         "left": {
-                            "type": "Count",
+                            "type": "AggregateBattlefield",
                             "player": "EachOpponent",
-                            "zone": "Battlefield",
                             "filter": "permanent white nontoken"
                         },
                         "right": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "EachOpponent",
                             "zone": "Graveyard",
                             "filter": "white"
@@ -4612,9 +4611,8 @@
                 "effect": {
                     "type": "DealDamage",
                     "amount": {
-                        "type": "Count",
+                        "type": "AggregateBattlefield",
                         "player": "TriggeringPlayer",
-                        "zone": "Battlefield",
                         "filter": {
                             "cardPredicates": [
                                 "IsPermanent",

@@ -34,7 +34,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *   trigger goes onto the stack — not a fixed literal. [ModalEffect.chooseUpToDynamic] models exactly
  *   this (Riku of Many Paths): `minChooseCount` is treated as 0 (declining all picks is legal,
  *   matching "up to"), the effective maximum is `min(eval, modes.size)`, and modes can't repeat
- *   (`allowRepeat = false`). Here the cap is `DynamicAmount.Count` of Lesson cards in your graveyard
+ *   (`allowRepeat = false`). Here the cap is `DynamicAmounts.count` of Lesson cards in your graveyard
  *   — the same dynamic Serpent of the Pass uses — so with zero Lessons no mode may be chosen and
  *   Bumi simply enters.
  * - The three modes reuse existing effects, each declaring its own (mode-local) target so the target

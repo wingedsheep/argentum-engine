@@ -299,16 +299,20 @@
         "spellEffect": {
             "type": "DrawCards",
             "count": {
-                "type": "IfPositive",
-                "amount": {
+                "type": "Max",
+                "left": {
+                    "type": "Fixed",
+                    "amount": 0
+                },
+                "right": {
                     "type": "Subtract",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "TargetOpponent",
                         "zone": "Hand"
                     },
                     "right": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Hand"
                     }
@@ -353,7 +357,7 @@
                 {
                     "type": "DrawCards",
                     "count": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "TargetOpponent",
                         "zone": "Hand",
                         "filter": {
@@ -6106,7 +6110,7 @@
                 {
                     "type": "DrawCards",
                     "count": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "TargetOpponent",
                         "zone": "Hand",
                         "filter": {

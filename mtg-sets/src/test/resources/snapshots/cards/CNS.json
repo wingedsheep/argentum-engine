@@ -122,7 +122,7 @@
             {
                 "type": "EntersWithDynamicCounters",
                 "count": {
-                    "type": "Count",
+                    "type": "AggregateZone",
                     "player": "Each",
                     "zone": "Hand"
                 }

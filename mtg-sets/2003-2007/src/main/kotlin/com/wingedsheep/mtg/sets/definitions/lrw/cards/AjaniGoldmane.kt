@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.SetBasePowerToughnessDynamicStatic
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -65,8 +66,8 @@ val AjaniGoldmane = card("Ajani Goldmane") {
             imageUri = "https://cards.scryfall.io/normal/front/f/6/f669cb99-be79-413b-8266-1dfd6a15cb41.jpg?1783942843",
             staticAbilities = listOf(
                 SetBasePowerToughnessDynamicStatic(
-                    power = DynamicAmounts.yourLifeTotal(),
-                    toughness = DynamicAmounts.yourLifeTotal()
+                    power = DynamicAmounts.lifeTotal(Player.You),
+                    toughness = DynamicAmounts.lifeTotal(Player.You)
                 )
             )
         )

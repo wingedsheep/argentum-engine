@@ -19,7 +19,7 @@ import com.wingedsheep.sdk.model.Rarity
  * Target opponent mills half their library, rounded up.
  *
  * "Half their library, rounded up" is a [DynamicAmount.Divide] of the target opponent's library
- * size ([DynamicAmount.Count] over [Zone.LIBRARY] for the first context player) by two with
+ * size (`DynamicAmounts.count` over [Zone.LIBRARY] for the first context player) by two with
  * `roundUp = true`. `Patterns.Library.mill` takes the dynamic count and the target opponent
  * ([Targets.Opponent], bound as context target 0), gathering that many cards from the top of
  * their library into their graveyard.

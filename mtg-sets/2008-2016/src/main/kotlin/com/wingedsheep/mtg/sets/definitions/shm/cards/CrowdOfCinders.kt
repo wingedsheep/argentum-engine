@@ -23,8 +23,6 @@ import com.wingedsheep.sdk.scripting.references.Player
  * - "black **permanents**", not creatures: the filter is `GameObjectFilter.Permanent.withColor`,
  *   which counts black lands, artifacts and enchantments too, and counts Crowd of Cinders itself
  *   while it is on the battlefield.
- * - `AggregateBattlefield` is the corpus's majority spelling for a one-battlefield tally (the same
- *   value as `Count(…, BATTLEFIELD, …)`); one printed form per model.
  */
 val CrowdOfCinders = card("Crowd of Cinders") {
     manaCost = "{3}{B}"

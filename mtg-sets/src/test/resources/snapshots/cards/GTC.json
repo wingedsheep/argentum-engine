@@ -2495,7 +2495,7 @@
         "power": {
             "type": "Dynamic",
             "source": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "EachOpponent",
                 "zone": "Graveyard"
             }
@@ -2503,7 +2503,7 @@
         "toughness": {
             "type": "Dynamic",
             "source": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "EachOpponent",
                 "zone": "Graveyard"
             }
@@ -2950,7 +2950,7 @@
                 "powerBonus": {
                     "type": "Multiply",
                     "amount": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "ControllerOfAffectedEntity",
                         "zone": "Graveyard",
                         "filter": "creature"
@@ -2960,7 +2960,7 @@
                 "toughnessBonus": {
                     "type": "Multiply",
                     "amount": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "ControllerOfAffectedEntity",
                         "zone": "Graveyard",
                         "filter": "creature"
@@ -15361,7 +15361,7 @@
                     "amount": {
                         "type": "GreatestAmongPlayers",
                         "inner": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Hand"
                         }
@@ -15490,13 +15490,13 @@
                     "scope": "Self"
                 },
                 "powerBonus": {
-                    "type": "Count",
+                    "type": "AggregateZone",
                     "player": "EachOpponent",
                     "zone": "Graveyard",
                     "filter": "creature"
                 },
                 "toughnessBonus": {
-                    "type": "Count",
+                    "type": "AggregateZone",
                     "player": "EachOpponent",
                     "zone": "Graveyard",
                     "filter": "creature"

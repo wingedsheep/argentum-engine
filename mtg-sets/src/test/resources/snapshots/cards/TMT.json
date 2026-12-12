@@ -4501,7 +4501,7 @@
                         "count": {
                             "type": "Divide",
                             "numerator": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": {
                                     "type": "BoundVariable",
                                     "name": "t0"
@@ -4932,7 +4932,7 @@
                             "amount": 4
                         },
                         "right": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Hand"
                         }
@@ -4941,7 +4941,7 @@
                 "interveningIf": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Hand"
                     },
@@ -8298,12 +8298,12 @@
                         "effect": {
                             "type": "ModifyStats",
                             "powerModifier": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "You",
                                 "zone": "Hand"
                             },
                             "toughnessModifier": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "You",
                                 "zone": "Hand"
                             },
@@ -9823,9 +9823,8 @@
                 "effect": {
                     "type": "RepeatDynamicTimes",
                     "amount": {
-                        "type": "Count",
+                        "type": "AggregateBattlefield",
                         "player": "You",
-                        "zone": "Battlefield",
                         "filter": "creature nontoken ctrl:you"
                     },
                     "body": {

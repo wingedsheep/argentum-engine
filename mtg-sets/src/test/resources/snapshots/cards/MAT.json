@@ -1403,12 +1403,12 @@
                         "name": "t0"
                     },
                     "power": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Hand"
                     },
                     "toughness": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Hand"
                     },
@@ -4208,7 +4208,7 @@
                 },
                 "id": "t0",
                 "dynamicMaxCount": {
-                    "type": "Count",
+                    "type": "AggregateZone",
                     "player": "You",
                     "zone": "Graveyard",
                     "filter": "creature"
@@ -4219,7 +4219,7 @@
             {
                 "captureName": "x",
                 "value": {
-                    "type": "Count",
+                    "type": "AggregateZone",
                     "player": "You",
                     "zone": "Graveyard",
                     "filter": "creature"

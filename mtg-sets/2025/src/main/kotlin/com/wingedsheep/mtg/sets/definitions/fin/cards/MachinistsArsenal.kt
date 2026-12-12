@@ -23,7 +23,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  * Machina — Equip {4}
  *
  * The dynamic +2/+2 per artifact is a [GrantDynamicStats] whose bonus recomputes
- * continuously: `Multiply(Count(artifacts you control), 2)`. The Equipment itself (and any
+ * continuously: `Multiply(DynamicAmounts.count(artifacts you control), 2)`. The Equipment itself (and any
  * artifact creatures) count toward "artifacts you control", matching the printed wording.
  * "Machina" is flavor on the equip ability; it resolves as a standard equip {4}.
  */

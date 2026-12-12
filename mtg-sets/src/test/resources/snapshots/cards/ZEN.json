@@ -3109,7 +3109,10 @@
             {
                 "type": "EntersWithDynamicCounters",
                 "counterType": "CHARGE",
-                "count": "YourLifeTotal"
+                "count": {
+                    "type": "LifeTotal",
+                    "player": "You"
+                }
             }
         ]
     },
@@ -4532,7 +4535,7 @@
                         "type": "LeastAmongPlayers",
                         "players": "EachOpponent",
                         "inner": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Hand"
                         }
@@ -5005,7 +5008,7 @@
                 "interveningIf": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "TriggeringPlayer",
                         "zone": "Hand"
                     },

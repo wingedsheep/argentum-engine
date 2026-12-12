@@ -35,7 +35,7 @@ val ShadowOfMortality = card("Shadow of Mortality") {
             target = SpellCostTarget.SelfCast,
             modification = CostModification.ReduceGenericBy(
                 CostReductionSource.Dynamic(
-                    DynamicAmounts.startingLifeTotal(Player.You) - DynamicAmounts.yourLifeTotal()
+                    DynamicAmounts.startingLifeTotal(Player.You) - DynamicAmounts.lifeTotal(Player.You)
                 ),
             ),
         )

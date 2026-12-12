@@ -67,7 +67,7 @@ val HappilyEverAfter = card("Happily Ever After") {
             Conditions.CompareAmounts(DynamicAmounts.colorsAmongPermanents(), ComparisonOperator.GTE, 5),
             Conditions.CompareAmounts(cardTypesAmongPermanentsAndGraveyard, ComparisonOperator.GTE, 6),
             Conditions.CompareAmounts(
-                DynamicAmounts.yourLifeTotal(),
+                DynamicAmounts.lifeTotal(Player.You),
                 ComparisonOperator.GTE,
                 DynamicAmounts.startingLifeTotal()
             )

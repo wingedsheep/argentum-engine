@@ -6769,7 +6769,10 @@
                 },
                 "interveningIf": {
                     "type": "Compare",
-                    "left": "YourLifeTotal",
+                    "left": {
+                        "type": "LifeTotal",
+                        "player": "You"
+                    },
                     "operator": "LT",
                     "right": {
                         "type": "StartingLifeTotal",
@@ -9131,7 +9134,7 @@
             {
                 "type": "EntersWithDynamicCounters",
                 "count": {
-                    "type": "Count",
+                    "type": "AggregateZone",
                     "player": "Each",
                     "zone": "Graveyard",
                     "filter": "creature"

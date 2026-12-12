@@ -6419,9 +6419,8 @@
                                 "amount": 1
                             },
                             "right": {
-                                "type": "Count",
+                                "type": "AggregateBattlefield",
                                 "player": "You",
-                                "zone": "Battlefield",
                                 "filter": "name:Food Fight"
                             }
                         },
@@ -6472,7 +6471,7 @@
                     "amount": 2
                 },
                 "right": {
-                    "type": "Count",
+                    "type": "AggregateZone",
                     "player": "You",
                     "zone": "Graveyard",
                     "filter": {
@@ -15846,9 +15845,8 @@
                         "amount": 2
                     },
                     "right": {
-                        "type": "Count",
+                        "type": "AggregateBattlefield",
                         "player": "You",
-                        "zone": "Battlefield",
                         "filter": "Faerie"
                     }
                 }

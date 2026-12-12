@@ -20,7 +20,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * where X is the number of Equipment you control.
  *
  * Two damage clauses share one target: a fixed 5 to the creature, and a dynamic amount equal to
- * the number of Equipment you control ([DynamicAmount.Count]) to its controller, reached via
+ * the number of Equipment you control (`DynamicAmounts.count`) to its controller, reached via
  * [EffectTarget.TargetController].
  */
 val JudgmentBolt = card("Judgment Bolt") {

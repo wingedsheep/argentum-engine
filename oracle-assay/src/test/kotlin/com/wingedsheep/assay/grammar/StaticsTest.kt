@@ -182,7 +182,7 @@ class StaticsTest : StringSpec({
             ConditionalStaticAbility(
                 ability = ModifyStats(3, 0, GroupFilter.source()),
                 condition = Compare(
-                    DynamicAmount.Count(Player.You, Zone.GRAVEYARD),
+                    DynamicAmount.AggregateZone(Player.You, Zone.GRAVEYARD),
                     ComparisonOperator.GTE,
                     DynamicAmount.Fixed(7),
                 ),

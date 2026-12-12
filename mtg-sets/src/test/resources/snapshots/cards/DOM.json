@@ -1948,7 +1948,10 @@
                             ],
                             "dynamicPower": {
                                 "type": "Divide",
-                                "numerator": "YourLifeTotal",
+                                "numerator": {
+                                    "type": "LifeTotal",
+                                    "player": "You"
+                                },
                                 "denominator": {
                                     "type": "Fixed",
                                     "amount": 2
@@ -1956,7 +1959,10 @@
                             },
                             "dynamicToughness": {
                                 "type": "Divide",
-                                "numerator": "YourLifeTotal",
+                                "numerator": {
+                                    "type": "LifeTotal",
+                                    "player": "You"
+                                },
                                 "denominator": {
                                     "type": "Fixed",
                                     "amount": 2
@@ -1967,7 +1973,10 @@
                             "type": "DealDamage",
                             "amount": {
                                 "type": "Divide",
-                                "numerator": "YourLifeTotal",
+                                "numerator": {
+                                    "type": "LifeTotal",
+                                    "player": "You"
+                                },
                                 "denominator": {
                                     "type": "Fixed",
                                     "amount": 2
@@ -4482,7 +4491,7 @@
                 "condition": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard",
                         "filter": "instant|sorcery"
@@ -4507,7 +4516,7 @@
                 "condition": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard",
                         "filter": "instant|sorcery"
@@ -8118,7 +8127,7 @@
                     "filter": "land"
                 },
                 "right": {
-                    "type": "Count",
+                    "type": "AggregateZone",
                     "player": "You",
                     "zone": "Graveyard",
                     "filter": "land"
@@ -8135,7 +8144,7 @@
                     "filter": "land"
                 },
                 "right": {
-                    "type": "Count",
+                    "type": "AggregateZone",
                     "player": "You",
                     "zone": "Graveyard",
                     "filter": "land"
@@ -10796,8 +10805,9 @@
                         "amount": {
                             "type": "Conditional",
                             "condition": {
-                                "type": "EnchantedCreatureHasSubtype",
-                                "subtype": "Wizard"
+                                "type": "EntityMatches",
+                                "entity": "Self",
+                                "filter": "Wizard"
                             },
                             "ifTrue": {
                                 "type": "Fixed",

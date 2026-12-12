@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
@@ -85,7 +86,7 @@ class ChannelScenarioTest : ScenarioTestBase() {
                 manaCost = "{2}"; typeLine = "Instant"
                 staticAbility {
                     ability = ModifySpellCost(SpellCostTarget.SelfCast, CostModification.ReduceGeneric(1),
-                        CostGating.OnlyIf(Conditions.CompareAmounts(DynamicAmount.YourLifeTotal, ComparisonOperator.LT, 20)))
+                        CostGating.OnlyIf(Conditions.CompareAmounts(DynamicAmount.LifeTotal(Player.You), ComparisonOperator.LT, 20)))
                 }
                 spell { effect = Effects.GainLife(3) }
             })
@@ -111,7 +112,7 @@ class ChannelScenarioTest : ScenarioTestBase() {
                 typeLine = "Artifact"
                 staticAbility {
                     ability = ReduceActivatedAbilityCost(GroupFilter(GameObjectFilter.Artifact.youControl()),
-                        DynamicAmount.Subtract(DynamicAmount.Fixed(20), DynamicAmount.YourLifeTotal))
+                        DynamicAmount.Subtract(DynamicAmount.Fixed(20), DynamicAmount.LifeTotal(Player.You)))
                 }
                 activatedAbility { cost = Costs.Mana("{2}"); effect = Effects.GainLife(3) }
             }

@@ -22,7 +22,7 @@ import com.wingedsheep.sdk.scripting.values.TurnTracker
 /**
  * Convenience factory for common DynamicAmount expressions.
  *
- * These build on the generic AggregateBattlefield/Count/math primitives
+ * These build on the generic AggregateBattlefield/AggregateZone/math primitives
  * without adding to the sealed hierarchy.
  *
  * Usage:
@@ -91,7 +91,8 @@ object DynamicAmounts {
 
     /** The number of cards [player] has in [zone] matching [filter]. */
     fun count(player: Player, zone: Zone, filter: GameObjectFilter = GameObjectFilter.Any): DynamicAmount =
-        DynamicAmount.Count(player, zone, filter)
+        if (zone == Zone.BATTLEFIELD) DynamicAmount.AggregateBattlefield(player, filter)
+        else DynamicAmount.AggregateZone(player, zone, filter)
 
     // =========================================================================
     // Arithmetic — see DynamicAmountOperators.kt for `+ - * /` and unary minus
@@ -118,7 +119,7 @@ object DynamicAmounts {
     fun min(a: DynamicAmount, b: DynamicAmount): DynamicAmount = DynamicAmount.Min(a, b)
 
     /** [amount], or 0 when it would be negative — for differences that can't go below zero. */
-    fun nonNegative(amount: DynamicAmount): DynamicAmount = DynamicAmount.IfPositive(amount)
+    fun nonNegative(amount: DynamicAmount): DynamicAmount = max(fixed(0), amount)
 
     /** [base] raised to the [exponent] ("2^X" — Mathemagics). */
     fun pow(base: Int, exponent: DynamicAmount): DynamicAmount = DynamicAmount.Power(base, exponent)
@@ -129,9 +130,6 @@ object DynamicAmounts {
 
     /** [player]'s life total. */
     fun lifeTotal(player: Player): DynamicAmount = DynamicAmount.LifeTotal(player)
-
-    /** Your life total. */
-    fun yourLifeTotal(): DynamicAmount = DynamicAmount.YourLifeTotal
 
     /** The number of players in [scope] ("the number of opponents you have"). */
     fun playerCount(scope: Player = Player.EachOpponent): DynamicAmount = DynamicAmount.PlayerCount(scope)
@@ -397,7 +395,7 @@ object DynamicAmounts {
 
     class ZoneQuery(private val player: Player, private val zone: Zone, private val filter: GameObjectFilter) {
         fun count(): DynamicAmount =
-            DynamicAmount.AggregateZone(player, zone, filter)
+            DynamicAmounts.count(player, zone, filter)
 
         fun maxManaValue(): DynamicAmount =
             DynamicAmount.AggregateZone(player, zone, filter, Aggregation.MAX, CardNumericProperty.MANA_VALUE)
@@ -765,7 +763,7 @@ object DynamicAmounts {
     // =========================================================================
 
     fun cardsInYourGraveyard(player: Player = Player.You): DynamicAmount =
-        DynamicAmount.Count(player, Zone.GRAVEYARD)
+        count(player, Zone.GRAVEYARD)
 
     /**
      * Creature cards in [player]'s graveyard. Defaults to [Player.You] ("creature cards in your
@@ -773,7 +771,7 @@ object DynamicAmounts {
      * Scavenger's entry counter count.
      */
     fun creatureCardsInYourGraveyard(player: Player = Player.You): DynamicAmount =
-        DynamicAmount.Count(player, Zone.GRAVEYARD, GameObjectFilter.Creature)
+        count(player, Zone.GRAVEYARD, GameObjectFilter.Creature)
 
     // =========================================================================
     // Hand counting
@@ -781,7 +779,7 @@ object DynamicAmounts {
 
     /** The number of cards in your hand (e.g. Stingerback Terror's "-1/-1 for each card in your hand"). */
     fun cardsInYourHand(): DynamicAmount =
-        DynamicAmount.Count(Player.You, Zone.HAND)
+        count(Player.You, Zone.HAND)
 
     // =========================================================================
     // Opponent-relative counting
@@ -806,10 +804,10 @@ object DynamicAmounts {
         battlefield(Player.TargetOpponent, GameObjectFilter.Creature.tapped()).count()
 
     fun handSizeDifferenceFromTargetOpponent(): DynamicAmount =
-        DynamicAmount.IfPositive(
+        nonNegative(
             DynamicAmount.Subtract(
-                DynamicAmount.Count(Player.TargetOpponent, Zone.HAND),
-                DynamicAmount.Count(Player.You, Zone.HAND)
+                count(Player.TargetOpponent, Zone.HAND),
+                count(Player.You, Zone.HAND)
             )
         )
 

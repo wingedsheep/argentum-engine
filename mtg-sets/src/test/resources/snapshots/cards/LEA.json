@@ -586,7 +586,7 @@
                                     "count": {
                                         "type": "LeastAmongPlayers",
                                         "inner": {
-                                            "type": "Count",
+                                            "type": "AggregateZone",
                                             "player": "You",
                                             "zone": "Hand"
                                         }
@@ -1967,8 +1967,12 @@
                             "target": "Self"
                         },
                         "maxValue": {
-                            "type": "IfPositive",
-                            "amount": {
+                            "type": "Max",
+                            "left": {
+                                "type": "Fixed",
+                                "amount": 0
+                            },
+                            "right": {
                                 "type": "Min",
                                 "left": "XValue",
                                 "right": {
@@ -3642,8 +3646,12 @@
                     "type": "StoreNumber",
                     "name": "number0",
                     "amount": {
-                        "type": "IfPositive",
-                        "amount": {
+                        "type": "Max",
+                        "left": {
+                            "type": "Fixed",
+                            "amount": 0
+                        },
+                        "right": {
                             "type": "Conditional",
                             "condition": "TargetIsPlayer",
                             "ifTrue": {
@@ -9135,8 +9143,12 @@
                     "amount": {
                         "type": "Divide",
                         "numerator": {
-                            "type": "IfPositive",
-                            "amount": {
+                            "type": "Max",
+                            "left": {
+                                "type": "Fixed",
+                                "amount": 0
+                            },
+                            "right": {
                                 "type": "LifeTotal",
                                 "player": {
                                     "type": "OwnerOf",

@@ -63,16 +63,16 @@ class AmountsTest : StringSpec({
     // Revenant's bug, as a property. The two readings are byte-identical apart from the zone.
     "a zone tally counts cards, and is not the battlefield tally" {
         dynamic("~'s power and toughness are each equal to the number of creature cards in your graveyard.") shouldBe
-            DynamicAmount.Count(Player.You, Zone.GRAVEYARD, GameObjectFilter.Creature)
+            DynamicAmount.AggregateZone(Player.You, Zone.GRAVEYARD, GameObjectFilter.Creature)
         dynamic("~'s power and toughness are each equal to the number of creature cards in all graveyards.") shouldBe
-            DynamicAmount.Count(Player.Each, Zone.GRAVEYARD, GameObjectFilter.Creature)
+            DynamicAmount.AggregateZone(Player.Each, Zone.GRAVEYARD, GameObjectFilter.Creature)
         roundTrips("~'s power and toughness are each equal to the number of creature cards in your graveyard.")
         roundTrips("~'s power and toughness are each equal to the number of creature cards in all graveyards.")
     }
 
     "an unfiltered zone tally is its own sentence, with no noun to slot" {
         dynamic("~'s power and toughness are each equal to the number of cards in your hand.") shouldBe
-            DynamicAmount.Count(Player.You, Zone.HAND)
+            DynamicAmount.AggregateZone(Player.You, Zone.HAND)
         roundTrips("~'s power and toughness are each equal to the number of cards in your hand.")
         roundTrips("~'s power and toughness are each equal to the number of cards in your graveyard.")
     }
@@ -108,14 +108,14 @@ class AmountsTest : StringSpec({
 
     "the multiplier is a layer, and only the word English has" {
         dynamic("~'s power and toughness are each equal to twice the number of cards in your hand.") shouldBe
-            DynamicAmount.Multiply(DynamicAmount.Count(Player.You, Zone.HAND), 2)
+            DynamicAmount.Multiply(DynamicAmount.AggregateZone(Player.You, Zone.HAND), 2)
         roundTrips("~'s power and toughness are each equal to twice the number of cards in your hand.")
         declines("~'s power and toughness are each equal to three times the number of cards in your hand.")
     }
 
     "your life total is a count with no noun in it at all" {
         dynamic("~'s power and toughness are each equal to your life total.") shouldBe
-            DynamicAmount.YourLifeTotal
+            DynamicAmount.LifeTotal(Player.You)
         roundTrips("~'s power and toughness are each equal to your life total.")
     }
 
@@ -154,7 +154,7 @@ class AmountsTest : StringSpec({
     "the plus-one sibling stores the amount once and adds the offset" {
         val line = "~'s power is equal to the number of creature cards in all graveyards " +
             "and its toughness is equal to that number plus 1."
-        val count = DynamicAmount.Count(Player.Each, Zone.GRAVEYARD, GameObjectFilter.Creature)
+        val count = DynamicAmount.AggregateZone(Player.Each, Zone.GRAVEYARD, GameObjectFilter.Creature)
         fragment(line).dynamicPower shouldBe CharacteristicValue.Dynamic(count)
         fragment(line).dynamicToughness shouldBe CharacteristicValue.DynamicWithOffset(count, 1)
         roundTrips(line)

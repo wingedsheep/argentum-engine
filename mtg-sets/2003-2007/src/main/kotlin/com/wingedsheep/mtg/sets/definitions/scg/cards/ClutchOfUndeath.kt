@@ -1,12 +1,12 @@
 package com.wingedsheep.mtg.sets.definitions.scg.cards
 
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.ModifyStats
-import com.wingedsheep.sdk.scripting.conditions.EnchantedCreatureHasSubtype
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 
@@ -25,14 +25,15 @@ val ClutchOfUndeath = card("Clutch of Undeath") {
 
     auraTarget = TargetObject(filter = TargetFilter.Creature)
 
+    val isZombie = Conditions.EnchantedPermanentMatches(GameObjectFilter.Any.withSubtype(Subtype("Zombie")))
     staticAbility {
         ability = ModifyStats(3, 3, GroupFilter.attachedCreature())
-        condition = EnchantedCreatureHasSubtype(Subtype("Zombie"))
+        condition = isZombie
     }
 
     staticAbility {
         ability = ModifyStats(-3, -3, GroupFilter.attachedCreature())
-        condition = Conditions.Not(EnchantedCreatureHasSubtype(Subtype("Zombie")))
+        condition = Conditions.Not(isZombie)
     }
 
     metadata {

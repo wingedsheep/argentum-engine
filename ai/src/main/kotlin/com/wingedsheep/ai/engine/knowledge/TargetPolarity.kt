@@ -21,7 +21,6 @@ import com.wingedsheep.sdk.scripting.CantBeBlocked
 import com.wingedsheep.sdk.scripting.CompositeStaticAbility
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.conditions.Condition
-import com.wingedsheep.sdk.scripting.conditions.EnchantedCreatureHasSubtype
 import com.wingedsheep.sdk.scripting.conditions.EntityMatches
 import com.wingedsheep.sdk.scripting.conditions.NotCondition
 import com.wingedsheep.sdk.scripting.ControlEnchantedPermanent
@@ -230,6 +229,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetPlayer
 import com.wingedsheep.sdk.scripting.targets.TargetOpponent
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.sdk.scripting.targets.TargetSpellOrPermanent
+import com.wingedsheep.sdk.scripting.values.Aggregation
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import java.util.concurrent.ConcurrentHashMap
 
@@ -1524,7 +1524,7 @@ object TargetPolarityAnalyzer {
         if (controller?.isSlot() == true) return emptyList()
         // "Draw cards equal to the number of cards target opponent discarded this turn" (Dream
         // Salvage): a per-turn tally of the player it names counts that player the same way.
-        val player = (count as? DynamicAmount.Count)?.player
+        val player = (count as? DynamicAmount.Aggregate)?.takeIf { it.aggregation == Aggregation.COUNT }?.player
             ?: (count as? DynamicAmount.TurnTracking)?.player
             ?: return emptyList()
         return when (player) {
@@ -1537,13 +1537,11 @@ object TargetPolarityAnalyzer {
 
     /** The players whose zone or battlefield [amount] counts, through its arithmetic. */
     private fun measuredPlayers(amount: DynamicAmount): List<Player> = when (amount) {
-        is DynamicAmount.Count -> listOf(amount.player)
-        is DynamicAmount.AggregateBattlefield -> listOf(amount.player)
+        is DynamicAmount.Aggregate -> listOf(amount.player)
         is DynamicAmount.Add -> measuredPlayers(amount.left) + measuredPlayers(amount.right)
         is DynamicAmount.Multiply -> if (amount.multiplier > 0) measuredPlayers(amount.amount) else emptyList()
         is DynamicAmount.Max -> measuredPlayers(amount.left) + measuredPlayers(amount.right)
         is DynamicAmount.Min -> measuredPlayers(amount.left) + measuredPlayers(amount.right)
-        is DynamicAmount.IfPositive -> measuredPlayers(amount.amount)
         is DynamicAmount.Divide -> measuredPlayers(amount.numerator)
         else -> emptyList()
     }
@@ -1708,7 +1706,6 @@ object TargetPolarityAnalyzer {
         is DynamicAmount.Multiply -> if (amount.multiplier > 0) measuredEntities(amount.amount) else emptyList()
         is DynamicAmount.Max -> measuredEntities(amount.left) + measuredEntities(amount.right)
         is DynamicAmount.Min -> measuredEntities(amount.left) + measuredEntities(amount.right)
-        is DynamicAmount.IfPositive -> measuredEntities(amount.amount)
         is DynamicAmount.Divide -> measuredEntities(amount.numerator)
         else -> emptyList()
     }
@@ -3335,16 +3332,15 @@ object TargetPolarityAnalyzer {
      * about: the enchanted creature's subtype, or the enchanted permanent being exactly one of the
      * [HOST_GATE_TYPES] card types ("as long as it's an enchantment").
      */
-    private fun hostTraitOf(condition: Condition): HostTrait? = when (val inner = (condition as? NotCondition)?.condition ?: condition) {
-        is EnchantedCreatureHasSubtype -> HostTrait.CreatureType(inner.subtype)
-        is EntityMatches -> inner.filter
-            .takeIf {
-                inner.entity == EffectTarget.EnchantedPermanent && it.cardPredicates.size == 1 &&
-                    it.statePredicates.isEmpty() && it.controllerPredicate == null && it.anyOf.isEmpty()
-            }
-            ?.let { HOST_GATE_TYPES[it.cardPredicates.single()] }
-            ?.let(HostTrait::CardType)
-        else -> null
+    private fun hostTraitOf(condition: Condition): HostTrait? {
+        val match = ((condition as? NotCondition)?.condition ?: condition) as? EntityMatches ?: return null
+        if (match.entity != EffectTarget.EnchantedPermanent) return null
+        val filter = match.filter
+        if (filter.statePredicates.isNotEmpty() || filter.controllerPredicate != null || filter.anyOf.isNotEmpty()) return null
+        return when (val predicate = filter.cardPredicates.singleOrNull() ?: return null) {
+            is CardPredicate.HasSubtype -> HostTrait.CreatureType(predicate.subtype)
+            else -> HOST_GATE_TYPES[predicate]?.let(HostTrait::CardType)
+        }
     }
 
     /**

@@ -316,7 +316,10 @@
                     "right": {
                         "type": "LeastAmongPlayers",
                         "players": "EachOpponent",
-                        "inner": "YourLifeTotal"
+                        "inner": {
+                            "type": "LifeTotal",
+                            "player": "You"
+                        }
                     }
                 },
                 "descriptionOverride": "Whenever a player attacks one of your opponents, if that opponent has more life than another of your opponents, that attacking player draws a card and you put two +1/+1 counters on a creature you control."

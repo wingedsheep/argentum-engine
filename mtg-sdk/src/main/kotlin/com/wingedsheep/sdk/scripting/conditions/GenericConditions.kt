@@ -239,7 +239,7 @@ data class Compare(
  * [amount] is measured **once per player**, with [Player.You] inside it rebound to the player
  * being measured — the same rebinding [com.wingedsheep.sdk.scripting.values.DynamicAmount.GreatestAmongPlayers]
  * and `ForEachPlayer` do. Write it from that player's own side: `LifeTotal(Player.You)`,
- * `Count(Player.You, Zone.HAND)`, a battlefield count of `Player.You`'s permanents (read from
+ * `AggregateZone(Player.You, Zone.HAND)`, a battlefield count of `Player.You`'s permanents (read from
  * projected state, so animated lands and lost types are honoured).
  *
  * [includeTies] is the axis between the two printed wordings:
@@ -270,12 +270,11 @@ data class PlayerHasMost(
         // "has the most life" / "controls more lands": the printed verb + noun for the amounts the
         // wording takes, falling back to the amount's own phrase for anything else.
         val (verb, noun) = when (amount) {
-            DynamicAmount.YourLifeTotal -> "has" to "life"
             is DynamicAmount.LifeTotal -> "has" to "life"
-            is DynamicAmount.Count -> when (amount.zone) {
-                Zone.BATTLEFIELD -> "controls" to DynamicAmount.pluralize(amount.filter.description)
-                else -> "has" to "${DynamicAmount.pluralize(amount.filter.description)} in ${amount.zone.name.lowercase()}"
-            }
+            is DynamicAmount.AggregateZone ->
+                if (amount.aggregation == Aggregation.COUNT) {
+                    "has" to "${DynamicAmount.pluralize(amount.filter.description)} in ${amount.zone.name.lowercase()}"
+                } else "has" to "of ${amount.description}"
             is DynamicAmount.AggregateBattlefield ->
                 if (amount.aggregation == Aggregation.COUNT && amount.property == null && amount.counterType == null) {
                     "controls" to DynamicAmount.pluralize(amount.filter.description)

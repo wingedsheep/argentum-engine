@@ -32,7 +32,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  *    [ChooseCreatureTypeEffect] pipeline step; the count then reads the pick back through
  *    `withSubtypeFromVariable("chosenCreatureType")`. Counting *after* the choice matters — the
  *    board is re-read at that moment, and combat damage has already killed whatever died.
- *  - The count is a battlefield read, so it goes through [DynamicAmount.Count] (projection-aware):
+ *  - The count is a battlefield read, so it goes through `DynamicAmounts.count` (projection-aware):
  *    a Rabbit that a lord has turned into a Goblin counts as a Goblin.
  *  - Nothing forces a type with hits on it — naming a type you control none of is legal and simply
  *    makes zero Treasures.

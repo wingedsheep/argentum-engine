@@ -33,7 +33,7 @@ import com.wingedsheep.sdk.core.Step
  *   is one [Effects.ForEachPlayer] over [Player.Each]; the iteration rebinds the body's controller to
  *   each player so [CardSource.TopOfLibrary] (defaulting to `Player.You`) reads that player's own
  *   library. We gather the top `librarySize - 6` cards — i.e. everything but the bottom six —
- *   clamped to zero with [DynamicAmount.IfPositive] so a player with six or fewer cards exiles
+ *   clamped to zero with [DynamicAmounts.nonNegative] so a player with six or fewer cards exiles
  *   nothing (matching the Scryfall ruling). Those cards move to exile face down
  *   ([FaceDownMode.HIDDEN], hidden in exile) via [MoveCollectionEffect].
  * - The upkeep payoff is a standard `Triggers.you.beginningOf(Step.UPKEEP)` drawing a card.

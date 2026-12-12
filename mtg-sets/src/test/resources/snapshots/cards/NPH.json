@@ -3813,8 +3813,12 @@
                 "powerModifier": {
                     "type": "Multiply",
                     "amount": {
-                        "type": "IfPositive",
-                        "amount": {
+                        "type": "Max",
+                        "left": {
+                            "type": "Fixed",
+                            "amount": 0
+                        },
+                        "right": {
                             "type": "EntityProperty",
                             "entity": "SacrificedAsCost",
                             "numericProperty": "Power"
@@ -3825,8 +3829,12 @@
                 "toughnessModifier": {
                     "type": "Multiply",
                     "amount": {
-                        "type": "IfPositive",
-                        "amount": {
+                        "type": "Max",
+                        "left": {
+                            "type": "Fixed",
+                            "amount": 0
+                        },
+                        "right": {
                             "type": "EntityProperty",
                             "entity": "SacrificedAsCost",
                             "numericProperty": "Power"
@@ -7369,7 +7377,7 @@
         "spellEffect": {
             "type": "DealDamage",
             "amount": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Graveyard",
                 "filter": "artifact"
@@ -8232,7 +8240,7 @@
         "power": {
             "type": "Dynamic",
             "source": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "Each",
                 "zone": "Graveyard",
                 "filter": "artifact"
@@ -8241,7 +8249,7 @@
         "toughness": {
             "type": "Dynamic",
             "source": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "Each",
                 "zone": "Graveyard",
                 "filter": "artifact"
@@ -8801,7 +8809,7 @@
                         {
                             "type": "GainLife",
                             "amount": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "You",
                                 "zone": "Hand"
                             }

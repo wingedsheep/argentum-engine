@@ -21,7 +21,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  *   control that are creatures and/or Vehicles.
  * • Destroy target artifact.
  *
- * A true "Choose one" modal spell. Mode 1's X is a [DynamicAmount.Count] over the battlefield
+ * A true "Choose one" modal spell. Mode 1's X is a `DynamicAmounts.count` over the battlefield
  * filtered to creatures and/or Vehicles you control; mode 2 is a plain destroy.
  */
 val CollisionCourse = card("Collision Course") {

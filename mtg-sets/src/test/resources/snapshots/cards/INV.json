@@ -11820,9 +11820,8 @@
         "spellEffect": {
             "type": "CreateToken",
             "count": {
-                "type": "Count",
+                "type": "AggregateBattlefield",
                 "player": "You",
-                "zone": "Battlefield",
                 "filter": "creature"
             },
             "power": 1,
@@ -12158,9 +12157,8 @@
                 "body": {
                     "type": "DealDamage",
                     "amount": {
-                        "type": "Count",
+                        "type": "AggregateBattlefield",
                         "player": "You",
-                        "zone": "Battlefield",
                         "filter": {
                             "cardPredicates": [
                                 "IsCreature",

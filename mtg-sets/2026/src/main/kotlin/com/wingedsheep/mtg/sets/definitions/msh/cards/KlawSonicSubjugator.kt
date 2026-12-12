@@ -25,7 +25,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  * The body is the Blackmail / Cabal Interrogator reveal-choose-discard pipeline: gather the target
  * player's hand, have *them* pick the reveal set, have the controller pick one of those, then
  * discard it. The only twist is the reveal count, which is computed at resolution as
- * `1 + creature cards in your graveyard` ([DynamicAmount.Add] over [DynamicAmount.Count] on
+ * `1 + creature cards in your graveyard` ([DynamicAmount.Add] over `DynamicAmounts.count` on
  * `Player.You` / [Zone.GRAVEYARD]) — "your" is Klaw's controller, not the target player. A hand
  * smaller than that number simply reveals everything ([SelectionMode.ChooseExactly] auto-selects
  * the whole collection when it can't reach the requested count), and an empty hand makes both

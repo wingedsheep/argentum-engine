@@ -17,7 +17,7 @@ import com.wingedsheep.sdk.dsl.Targets
  * white cards in their hand.
  *
  * Baleful Stare's shape with the payoff pointed at the revealer instead of at you: reveal, then
- * count. The count is `DynamicAmount.Count` over the *target's* hand, so it is read at resolution
+ * count. The count is `DynamicAmounts.count` over the *target's* hand, so it is read at resolution
  * from the same hand the reveal just showed — nothing moves in between.
  *
  * "White cards", not white creatures and not Plains: a colour test on the card, which catches a

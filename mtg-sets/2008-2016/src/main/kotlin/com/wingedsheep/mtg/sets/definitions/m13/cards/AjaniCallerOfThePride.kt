@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
@@ -24,7 +25,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * The +1 is a genuinely optional target ("up to one"), so it is modelled as an
  * `optional` [TargetCreature] fanned out through [ForEachTargetEffect]: with no target
  * chosen the body simply never runs, and Ajani still gets the loyalty counter (per the
- * 2012-07-01 ruling). The −8 count is read at resolution via [DynamicAmount.YourLifeTotal],
+ * 2012-07-01 ruling). The −8 count is read at resolution via `DynamicAmounts.lifeTotal(Player.You)`,
  * matching the ruling that X is your life total *when the ability resolves*.
  */
 val AjaniCallerOfThePride = card("Ajani, Caller of the Pride") {
@@ -54,7 +55,7 @@ val AjaniCallerOfThePride = card("Ajani, Caller of the Pride") {
     // −8: Create X 2/2 white Cat creature tokens, where X is your life total.
     loyaltyAbility(-8) {
         effect = Effects.CreateToken(
-            count = DynamicAmounts.yourLifeTotal(),
+            count = DynamicAmounts.lifeTotal(Player.You),
             power = 2,
             toughness = 2,
             colors = setOf(Color.WHITE),

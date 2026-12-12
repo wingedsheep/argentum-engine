@@ -4765,7 +4765,7 @@
                                 "condition": {
                                     "type": "Compare",
                                     "left": {
-                                        "type": "Count",
+                                        "type": "AggregateZone",
                                         "player": "You",
                                         "zone": "Graveyard",
                                         "filter": "creature"
@@ -6331,11 +6331,17 @@
         "creatureStats": {
             "power": {
                 "type": "Dynamic",
-                "source": "YourLifeTotal"
+                "source": {
+                    "type": "LifeTotal",
+                    "player": "You"
+                }
             },
             "toughness": {
                 "type": "Dynamic",
-                "source": "YourLifeTotal"
+                "source": {
+                    "type": "LifeTotal",
+                    "player": "You"
+                }
             }
         },
         "keywords": [
@@ -6350,7 +6356,10 @@
                         "type": "SetLifeTotal",
                         "amount": {
                             "type": "Multiply",
-                            "amount": "YourLifeTotal",
+                            "amount": {
+                                "type": "LifeTotal",
+                                "player": "You"
+                            },
                             "multiplier": 2
                         }
                     },
@@ -8193,7 +8202,7 @@
             "count": {
                 "type": "Divide",
                 "numerator": {
-                    "type": "Count",
+                    "type": "AggregateZone",
                     "player": "You",
                     "zone": "Graveyard",
                     "filter": "creature"
@@ -9618,7 +9627,7 @@
                                         {
                                             "type": "LoseLife",
                                             "amount": {
-                                                "type": "Count",
+                                                "type": "AggregateZone",
                                                 "player": "Each",
                                                 "zone": "Exile",
                                                 "filter": {
@@ -9638,7 +9647,7 @@
                                         {
                                             "type": "GainLife",
                                             "amount": {
-                                                "type": "Count",
+                                                "type": "AggregateZone",
                                                 "player": "Each",
                                                 "zone": "Exile",
                                                 "filter": {
@@ -10337,7 +10346,10 @@
                 },
                 "interveningIf": {
                     "type": "Compare",
-                    "left": "YourLifeTotal",
+                    "left": {
+                        "type": "LifeTotal",
+                        "player": "You"
+                    },
                     "operator": "EQ",
                     "right": {
                         "type": "Fixed",
@@ -11043,7 +11055,7 @@
                 "interveningIf": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard"
                     },
@@ -11420,7 +11432,7 @@
                         "toughnessOverride": 4
                     },
                     "counterCount": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "Each",
                         "zone": "Exile",
                         "filter": {
@@ -13281,7 +13293,7 @@
         "power": {
             "type": "Dynamic",
             "source": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Graveyard",
                 "filter": "creature"
@@ -13290,7 +13302,7 @@
         "toughness": {
             "type": "Dynamic",
             "source": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Graveyard",
                 "filter": "creature"
@@ -15979,13 +15991,13 @@
                     "power": {
                         "type": "Add",
                         "left": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Graveyard",
                             "filter": "instant|sorcery"
                         },
                         "right": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Exile",
                             "filter": "kw:flashback own:you"
@@ -15994,13 +16006,13 @@
                     "toughness": {
                         "type": "Add",
                         "left": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Graveyard",
                             "filter": "instant|sorcery"
                         },
                         "right": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Exile",
                             "filter": "kw:flashback own:you"
@@ -16349,7 +16361,10 @@
                                 "type": "Gate.WhenCondition",
                                 "condition": {
                                     "type": "Compare",
-                                    "left": "YourLifeTotal",
+                                    "left": {
+                                        "type": "LifeTotal",
+                                        "player": "You"
+                                    },
                                     "operator": "GTE",
                                     "right": {
                                         "type": "CastChoice",
@@ -16367,7 +16382,10 @@
                         },
                         {
                             "type": "NoteNumberForSource",
-                            "amount": "YourLifeTotal"
+                            "amount": {
+                                "type": "LifeTotal",
+                                "player": "You"
+                            }
                         }
                     ]
                 },
@@ -16402,7 +16420,10 @@
                 "type": "OnEnterRunEffect",
                 "effect": {
                     "type": "NoteNumberForSource",
-                    "amount": "YourLifeTotal"
+                    "amount": {
+                        "type": "LifeTotal",
+                        "player": "You"
+                    }
                 }
             }
         ]
@@ -18356,13 +18377,13 @@
                         "condition": {
                             "type": "Compare",
                             "left": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "EachOpponent",
                                 "zone": "Hand"
                             },
                             "operator": "GT",
                             "right": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "You",
                                 "zone": "Hand"
                             }
@@ -19795,7 +19816,7 @@
                 "interveningIf": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Hand"
                     },

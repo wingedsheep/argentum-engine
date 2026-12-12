@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -28,7 +29,7 @@ val SerraAvatar = card("Serra Avatar") {
     oracleText = "Serra Avatar's power and toughness are each equal to your life total.\n" +
         "When Serra Avatar is put into a graveyard from anywhere, shuffle it into its owner's library."
 
-    dynamicStats(DynamicAmounts.yourLifeTotal())
+    dynamicStats(DynamicAmounts.lifeTotal(Player.You))
 
     triggeredAbility {
         triggerZone = Zone.GRAVEYARD

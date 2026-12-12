@@ -18,7 +18,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  * top in any order.)
  *
  * The token count is a resolution-time snapshot of Plains you control via
- * [DynamicAmount.Count] over the battlefield (cf. Marauding Knight). The two clauses run in
+ * `DynamicAmounts.count` over the battlefield (cf. Marauding Knight). The two clauses run in
  * order with [Effects.Composite]: tokens first, then [Effects.Scry] 2.
  */
 val GatherTheWhiteLotus = card("Gather the White Lotus") {

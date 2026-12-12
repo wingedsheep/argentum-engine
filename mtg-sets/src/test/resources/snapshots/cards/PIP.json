@@ -2140,9 +2140,8 @@
                                 "effect": {
                                     "type": "DealDamage",
                                     "amount": {
-                                        "type": "Count",
+                                        "type": "AggregateBattlefield",
                                         "player": "You",
-                                        "zone": "Battlefield",
                                         "filter": "creature token"
                                     },
                                     "target": {
@@ -6410,8 +6409,12 @@
                                 "type": "RemoveCounters",
                                 "counterType": "PLUS_ONE_PLUS_ONE",
                                 "count": {
-                                    "type": "IfPositive",
-                                    "amount": {
+                                    "type": "Max",
+                                    "left": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    },
+                                    "right": {
                                         "type": "Subtract",
                                         "left": {
                                             "type": "VariableReference",
@@ -6428,8 +6431,12 @@
                             {
                                 "type": "GainLife",
                                 "amount": {
-                                    "type": "IfPositive",
-                                    "amount": {
+                                    "type": "Max",
+                                    "left": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    },
+                                    "right": {
                                         "type": "Subtract",
                                         "left": {
                                             "type": "VariableReference",
@@ -7553,7 +7560,7 @@
                     "interveningIf": {
                         "type": "Compare",
                         "left": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Hand"
                         },
@@ -9754,7 +9761,7 @@
         "power": {
             "type": "Dynamic",
             "source": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Hand"
             }
