@@ -3332,7 +3332,7 @@
                         }
                     },
                     "suffer": "SacrificeSelf",
-                    "ifPaid": {
+                    "onPaid": {
                         "type": "EmitKeywordCostPaidEvent",
                         "keyword": "ECHO"
                     }

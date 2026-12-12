@@ -31,6 +31,7 @@ import kotlinx.serialization.Serializable
  * @property onDeclined effect to run if the cost is declined or unpayable (null = nothing).
  * @property targets / [namedTargets] / [storedCollections] context threaded into the follow-up so it
  *   can resolve `ContextTarget`s and reference pipeline collections.
+ * @property consequence what declining costs, in the prompt's words, for a chosen option's own prompt.
  */
 @Serializable
 data class CostPaymentContinuation(
@@ -45,6 +46,7 @@ data class CostPaymentContinuation(
     val storedCollections: Map<String, List<EntityId>> = emptyMap(),
     val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
     val effectContext: com.wingedsheep.engine.handlers.EffectContext? = null,
+    val consequence: String? = null,
 ) : AnswerContinuation
 
 /**

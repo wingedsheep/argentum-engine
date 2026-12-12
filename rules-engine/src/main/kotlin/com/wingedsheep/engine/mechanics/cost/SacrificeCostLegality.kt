@@ -1,8 +1,10 @@
 package com.wingedsheep.engine.mechanics.cost
 
+import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Whether a permanent may be sacrificed **to pay a cost of casting a spell or activating an
@@ -29,6 +31,19 @@ object SacrificeCostLegality {
      */
     fun canBeSacrificed(state: GameState, permanentId: EntityId): Boolean =
         !state.projectedState.hasKeyword(permanentId, AbilityFlag.CANT_BE_SACRIFICED)
+
+    /**
+     * The source permanent, if the ability resolving in [context] can sacrifice it ("sacrifice this
+     * creature"): still the same object (a blinked one is new, CR 400.7), on the battlefield, under
+     * the ability controller's control, and able to be sacrificed. Null otherwise. Control is read
+     * from projection, not the zone it is filed under, which can still be a previous controller's.
+     */
+    fun sacrificeableSource(state: GameState, context: EffectContext): EntityId? =
+        context.resolveTarget(EffectTarget.Self, state)?.takeIf {
+            it in state.getBattlefield() &&
+                state.projectedState.getController(it) == context.controllerId &&
+                canBeSacrificed(state, it)
+        }
 
     fun canSacrificeForCost(state: GameState, permanentId: EntityId): Boolean =
         canBeSacrificed(state, permanentId) &&

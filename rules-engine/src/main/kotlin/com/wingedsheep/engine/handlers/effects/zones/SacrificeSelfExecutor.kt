@@ -4,6 +4,7 @@ import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
+import com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Zone
@@ -25,23 +26,12 @@ class SacrificeSelfExecutor(private val zones: ZoneTransitionService) : EffectEx
         effect: SacrificeSelfEffect,
         context: EffectContext
     ): EffectResult {
-        val sourceId = context.sourceId
-            ?: return EffectResult.success(state) // No source to sacrifice
-
-        val controllerId = context.controllerId
-        // A permanent under someone else's control may still be filed under the zone of the player it
-        // entered for, so find its zone by membership and ask projection who controls it.
-        val battlefieldZone = state.zones.entries
-            .find { (zone, cards) -> zone.zoneType == Zone.BATTLEFIELD && sourceId in cards }?.key
+        val sourceId = SacrificeCostLegality.sacrificeableSource(state, context)
             ?: return EffectResult.success(state)
-
-        // You can only sacrifice a permanent you control, and only one that can be sacrificed at all
-        // (a Warrior token copy of it under Zurgo, Thunder's Decree during your end step stays).
-        if (state.projectedState.getController(sourceId) != controllerId ||
-            !com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canBeSacrificed(state, sourceId)
-        ) {
-            return EffectResult.success(state)
-        }
+        val controllerId = context.controllerId
+        // A permanent whose control changed can still be filed under a previous controller's zone.
+        val battlefieldZone = state.zones.entries
+            .first { (zone, cards) -> zone.zoneType == Zone.BATTLEFIELD && sourceId in cards }.key
 
         val sourceName = state.getEntity(sourceId)?.get<CardComponent>()?.name ?: "Unknown"
 

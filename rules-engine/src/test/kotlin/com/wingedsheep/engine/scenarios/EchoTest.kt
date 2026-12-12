@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.core.ChooseOptionDecision
+import com.wingedsheep.engine.core.OptionChosenResponse
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.core.SelectManaSourcesDecision
 import com.wingedsheep.engine.core.YesNoDecision
@@ -20,6 +22,7 @@ import com.wingedsheep.sdk.dsl.echo
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
@@ -86,8 +89,37 @@ class EchoTest : FunSpec({
         }
     }
 
+    val blink = card("Test Echo Blink") {
+        manaCost = "{R}"
+        typeLine = "Instant"
+        oracleText = "Exile target creature, then return it to the battlefield."
+        spell {
+            val creature = target(TargetFilter.Creature)
+            effect = Effects.Exile(creature) then Effects.PutOntoBattlefield(creature)
+        }
+    }
+
+    // A filter no card in a Mountain deck matches, and a choice whose first option can't be paid.
+    val filteredEcho = card("Test Filtered Echo") {
+        manaCost = "{R}"
+        typeLine = "Creature — Elemental"
+        power = 3
+        toughness = 3
+        oracleText = "Echo—Discard a creature card."
+        echo(Costs.pay.Discard(GameObjectFilter.Creature))
+    }
+
+    val choiceEcho = card("Test Choice Echo") {
+        manaCost = "{R}"
+        typeLine = "Creature — Elemental"
+        power = 3
+        toughness = 3
+        oracleText = "Echo—Sacrifice a land or pay 2 life."
+        echo(Costs.pay.Choice(listOf(Costs.pay.Sacrifice(GameObjectFilter.Land), Costs.pay.PayLife(2))))
+    }
+
     fun driver(): GameTestDriver = GameTestDriver().apply {
-        registerCards(TestCards.all + listOf(echoBear, discardEcho, landEcho, freeEcho, echoWatcher))
+        registerCards(TestCards.all + listOf(echoBear, discardEcho, landEcho, freeEcho, echoWatcher, blink, filteredEcho, choiceEcho))
         initMirrorMatch(deck = Deck.of("Mountain" to 40), startingLife = 20)
         passPriorityUntil(Step.PRECOMBAT_MAIN)
     }
@@ -396,5 +428,66 @@ class EchoTest : FunSpec({
         d.bothPass()
         d.getLifeTotal(me) shouldBe 24
         d.onBattlefield(efreet) shouldBe true
+    }
+
+    for (pay in listOf(true, false)) {
+        test("blinked in response, the returned creature is a new object the old echo can't touch (paid=$pay)") {
+            val d = driver()
+            val me = d.activePlayer!!
+            val efreet = d.putPermanentOnBattlefield(me, "Test Free Echo")
+            d.toNextUpkeepOf(me)
+            d.stackSize shouldBe 1
+            val flicker = d.putCardInHand(me, "Test Echo Blink")
+            d.giveMana(me, Color.RED, 1)
+            d.castSpell(me, flicker, listOf(efreet)).error shouldBe null
+            d.bothPass()
+            d.stackSize shouldBe 1
+            d.bothPass()
+            if (d.pendingDecision != null) d.submitYesNo(me, pay)
+
+            d.onBattlefield(efreet) shouldBe true
+            d.stackSize shouldBe 0
+            d.getLifeTotal(me) shouldBe 20
+        }
+    }
+
+    test("losing control with the trigger on the stack: you can't sacrifice what you don't control") {
+        val d = driver()
+        val me = d.activePlayer!!
+        val efreet = d.putPermanentOnBattlefield(me, "Test Free Echo")
+        d.toNextUpkeepOf(me)
+        d.giveControl(efreet, d.getOpponent(me))
+        d.bothPass()
+        if (d.pendingDecision != null) d.submitYesNo(me, false)
+        d.onBattlefield(efreet) shouldBe true
+    }
+
+    test("a filtered discard with no match is still asked, so the hand isn't given away (#3340)") {
+        val d = driver()
+        val me = d.activePlayer!!
+        val elemental = d.putPermanentOnBattlefield(me, "Test Filtered Echo")
+        d.toNextUpkeepOf(me)
+        val hand = d.getHandSize(me)
+        d.bothPass()
+        d.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>().options shouldBe emptyList()
+        d.submitCardSelection(me, emptyList())
+        d.onBattlefield(elemental) shouldBe false
+        d.getHandSize(me) shouldBe hand
+    }
+
+    test("a choice of echo costs offers only the payable ones and names what declining costs") {
+        val d = driver()
+        val me = d.activePlayer!!
+        val elemental = d.putPermanentOnBattlefield(me, "Test Choice Echo")
+        d.toNextUpkeepOf(me)
+        d.bothPass()
+        val ask = d.pendingDecision.shouldBeInstanceOf<ChooseOptionDecision>()
+        ask.options.size shouldBe 2
+        ask.options.last() shouldBe "Sacrifice Test Choice Echo"
+        d.submitDecision(me, OptionChosenResponse(ask.id, 0))
+        d.pendingDecision.shouldBeInstanceOf<YesNoDecision>().noText shouldBe "Sacrifice Test Choice Echo"
+        d.submitYesNo(me, true)
+        d.getLifeTotal(me) shouldBe 18
+        d.onBattlefield(elemental) shouldBe true
     }
 })

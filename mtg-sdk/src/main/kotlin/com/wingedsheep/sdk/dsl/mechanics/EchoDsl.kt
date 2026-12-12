@@ -42,7 +42,7 @@ fun CardBuilder.echo(cost: PayCost) {
         effect = Effects.PayOrSuffer(
             cost = cost,
             suffer = SacrificeSelfEffect,
-            ifPaid = EmitKeywordCostPaidEventEffect(Keyword.ECHO),
+            onPaid = EmitKeywordCostPaidEventEffect(Keyword.ECHO),
         )
         description = "$printed (At the beginning of your upkeep, if this came under your control since " +
             "the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)"

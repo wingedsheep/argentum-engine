@@ -306,7 +306,7 @@ class CostPaymentContinuationResumer(
         if (response !is OptionChosenResponse) {
             return ExecutionResult.error(state, "Expected option-choice response for cost payment")
         }
-        // The trailing option (index == options.size) is "Don't pay".
+        // The trailing option (index == options.size) declines.
         if (response.optionIndex >= cost.options.size) {
             return declined(state, continuation, checkForMore)
         }
@@ -375,5 +375,6 @@ class CostPaymentContinuationResumer(
             namedTargets = continuation.namedTargets,
             storedCollections = continuation.storedCollections,
             effectContext = continuation.effectContext,
+            consequence = continuation.consequence,
         )
 }

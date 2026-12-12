@@ -706,10 +706,10 @@ class DecisionResponder(
         }
 
         // "Sacrifice it unless you [cost]" / "you may [cost]" answered with cards: all of the cost or none
-        // of it. The prompt-word routing below offered one card for "Echo—Sacrifice two lands", which
-        // the engine reads as declining.
-        ((state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }
-            ?.answer as? CostPaymentContinuation)?.let {
+        // of it. The prompt-word routing below offered one card for "sacrifice two lands" (Cosmic
+        // Larva), which the engine reads as declining.
+        val payment = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }?.answer
+        if (min == 0 && (payment is CostPaymentContinuation || payment is PayOrSufferContinuation)) {
             return payOrDecline(state, decision, playerId)
         }
 
@@ -784,7 +784,7 @@ class DecisionResponder(
     }
 
     /**
-     * A resolution-time cost paid with cards ([CostPaymentContinuation]): the full count of the ones
+     * A resolution-time cost paid with cards ([CostPaymentContinuation], [PayOrSufferContinuation]): the full count of the ones
      * we can best spare, or nothing, whichever leaves the better board.
      */
     private fun payOrDecline(state: GameState, decision: SelectCardsDecision, playerId: EntityId): DecisionResponse {

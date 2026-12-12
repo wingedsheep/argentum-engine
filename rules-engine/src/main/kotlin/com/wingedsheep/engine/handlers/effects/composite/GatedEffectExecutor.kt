@@ -845,15 +845,12 @@ class GatedEffectExecutor(
             // Without this the gate fails open and offers an impossible "yes": Pippin's Bravery with
             // no Food still lets you choose "Sacrifice a Food" and wrongly take the +4/+4 branch.
             is SacrificeEffect -> cost.any || sacrificeFodder(state, playerId, cost, context).size >= cost.count
-            // "You may sacrifice this [permanent]. If you do, …" — payable only while the source is still on
-            // its controller's battlefield and can be sacrificed at all (the same test SacrificeSelfExecutor
-            // applies). Without this the gate fails open once the source has left: Angelic Renewal's second
+            // "You may sacrifice this [permanent]. If you do, …" — payable only while the ability's
+            // controller can still sacrifice the source (the same test SacrificeSelfExecutor applies). Without this the gate fails open once the source has left: Angelic Renewal's second
             // trigger, when two creatures die at once, was still offered the "yes" and returned a second
             // creature though nothing was sacrificed.
-            is SacrificeSelfEffect -> context.sourceId?.let { sourceId ->
-                sourceId in state.getZone(ZoneKey(context.controllerId, Zone.BATTLEFIELD)) &&
-                    com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canBeSacrificed(state, sourceId)
-            } ?: false
+            is SacrificeSelfEffect ->
+                com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.sacrificeableSource(state, context) != null
             else -> true
         }
 

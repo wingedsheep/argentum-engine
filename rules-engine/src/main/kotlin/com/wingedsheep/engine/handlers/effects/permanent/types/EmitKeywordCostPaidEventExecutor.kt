@@ -6,11 +6,13 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.sdk.scripting.effects.EmitKeywordCostPaidEventEffect
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import kotlin.reflect.KClass
 
 /**
  * Executor for [EmitKeywordCostPaidEventEffect]. Event-only, no state change: it runs as the paid
- * branch of a keyword's own payment, so reaching it *is* the payment having been made.
+ * branch of a keyword's own payment, so reaching it *is* the payment having been made. Silent when the
+ * source is no longer the permanent whose cost it was (it left, or was blinked).
  */
 class EmitKeywordCostPaidEventExecutor : EffectExecutor<EmitKeywordCostPaidEventEffect> {
 
@@ -21,7 +23,7 @@ class EmitKeywordCostPaidEventExecutor : EffectExecutor<EmitKeywordCostPaidEvent
         effect: EmitKeywordCostPaidEventEffect,
         context: EffectContext
     ): EffectResult {
-        val permanentId = context.sourceId ?: return EffectResult.success(state)
+        val permanentId = context.resolveTarget(EffectTarget.Self, state) ?: return EffectResult.success(state)
         return EffectResult.success(
             state, listOf(KeywordCostPaidEvent(permanentId, effect.keyword, context.controllerId))
         )

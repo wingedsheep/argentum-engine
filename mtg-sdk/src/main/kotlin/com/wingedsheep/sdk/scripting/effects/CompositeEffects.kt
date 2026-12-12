@@ -719,7 +719,7 @@ data class ReflexiveTriggerEffect(
  * [com.wingedsheep.sdk.scripting.EventPattern.KeywordCostPaidEvent] watches; changes nothing else.
  *
  * Wired in by the keyword's own builder ([com.wingedsheep.sdk.dsl.echo]) as the
- * [PayOrSufferEffect.ifPaid] of its upkeep payment. Card authors should not use it directly.
+ * [PayOrSufferEffect.onPaid] of its upkeep payment. Card authors should not use it directly.
  */
 @SerialName("EmitKeywordCostPaidEvent")
 @Serializable
@@ -739,10 +739,9 @@ data class EmitKeywordCostPaidEventEffect(val keyword: Keyword) : Effect {
  *
  * @property cost The cost that can be paid to avoid the consequence
  * @property suffer The consequence if the cost is not paid
- * @property ifPaid What happens once the cost *is* paid, in the same resolution, under the ability's
+ * @property onPaid What happens once the cost *is* paid, in the same resolution, under the ability's
  *   controller. Null (the default) when paying only avoids [suffer]. Echo uses it to announce that
- *   its cost was paid. With it set, a player who can't pay is never asked, so don't pair it with a
- *   *filtered* discard: the skipped question would reveal that the hand holds no matching card.
+ *   its cost was paid. For "you may [cost]. If you do, …", with nothing suffered, use `Effects.MayPay`.
  * @property player Who must make the choice (defaults to controller)
  * @property consequenceDescription The prompt's words for what happens if the cost isn't paid
  */
@@ -769,19 +768,19 @@ data class PayOrSufferEffect(
      * name a placeholder the player can't resolve.
      */
     val consequenceDescription: String? = null,
-    val ifPaid: Effect? = null
+    val onPaid: Effect? = null
 ) : Effect {
     override val description: String = buildString {
         append("${suffer.description} unless you ${cost.description}")
-        ifPaid?.description?.takeIf { it.isNotBlank() }?.let { append(". If you do, $it") }
+        onPaid?.description?.takeIf { it.isNotBlank() }?.let { append(". If you do, $it") }
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newCost = cost.applyTextReplacement(replacer)
         val newSuffer = suffer.applyTextReplacement(replacer)
-        val newIfPaid = ifPaid?.applyTextReplacement(replacer)
-        return if (newCost !== cost || newSuffer !== suffer || newIfPaid !== ifPaid)
-            copy(cost = newCost, suffer = newSuffer, ifPaid = newIfPaid) else this
+        val newIfPaid = onPaid?.applyTextReplacement(replacer)
+        return if (newCost !== cost || newSuffer !== suffer || newIfPaid !== onPaid)
+            copy(cost = newCost, suffer = newSuffer, onPaid = newIfPaid) else this
     }
 }
 

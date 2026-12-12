@@ -956,7 +956,7 @@
                         "atom": "AtomDiscard"
                     },
                     "suffer": "SacrificeSelf",
-                    "ifPaid": {
+                    "onPaid": {
                         "type": "EmitKeywordCostPaidEvent",
                         "keyword": "ECHO"
                     }
@@ -3210,7 +3210,7 @@
                         }
                     },
                     "suffer": "SacrificeSelf",
-                    "ifPaid": {
+                    "onPaid": {
                         "type": "EmitKeywordCostPaidEvent",
                         "keyword": "ECHO"
                     }

@@ -322,9 +322,10 @@ class CostPaymentService(private val services: EngineServices) {
         ctx: CostPaymentContext
     ): PaymentResult {
         // Offer only options the payer can actually pay; index 0..affordable.size-1 maps positionally,
-        // and the trailing "Don't pay" option means decline.
+        // and the trailing option (the consequence, or "Don't pay") means decline.
         val affordable = cost.options.filter { canAfford(state, payerId, it, sourceId) }
-        val labels = affordable.map { it.description.replaceFirstChar { ch -> ch.uppercase() } } + "Don't pay"
+        val labels = affordable.map { it.description.replaceFirstChar { ch -> ch.uppercase() } } +
+            (ctx.consequence?.replaceFirstChar { it.uppercase() } ?: "Don't pay")
         // Store the reduced (affordable-only) Choice so the resumer can map the option index directly.
         val reduced = PayCost.Choice(affordable)
         val result = state.suspendForDecision(
@@ -358,6 +359,7 @@ class CostPaymentService(private val services: EngineServices) {
         namedTargets = ctx.namedTargets,
         storedCollections = ctx.storedCollections,
         effectContext = ctx.effectContext,
+        consequence = ctx.consequence,
     )
 
     // ---------------------------------------------------------------------------------------------
@@ -977,32 +979,33 @@ class CostPaymentService(private val services: EngineServices) {
         ): List<EntityId>? = when (val c = resolve(state, cost, sourceId)) {
             is PayCost.OwnManaCost, is PayCost.Choice, is PayCost.DynamicLife -> null
             is PayCost.Atom -> when (val atom = c.atom) {
-                is CostAtom.Discard -> cardsInHand(state, payerId, atom.filter, predicateEvaluator = predicateEvaluator)
+                is CostAtom.Discard -> cardsInHand(state, payerId, atom.filter, sourceId, predicateEvaluator = predicateEvaluator)
                 // The whole hand goes, so there is nothing for the payer to pick.
                 is CostAtom.DiscardHand -> null
-                is CostAtom.RevealFromHand -> cardsInHand(state, payerId, atom.filter, predicateEvaluator = predicateEvaluator)
-                is CostAtom.PutFromHandOnTopOfLibrary -> cardsInHand(state, payerId, atom.filter, predicateEvaluator = predicateEvaluator)
+                is CostAtom.RevealFromHand -> cardsInHand(state, payerId, atom.filter, sourceId, predicateEvaluator = predicateEvaluator)
+                is CostAtom.PutFromHandOnTopOfLibrary -> cardsInHand(state, payerId, atom.filter, sourceId, predicateEvaluator = predicateEvaluator)
                 is CostAtom.ExileFrom ->
-                    cardsInZone(state, payerId, atom.filter, atom.zone, if (atom.excludeSelf) sourceId else null, predicateEvaluator = predicateEvaluator)
+                    cardsInZone(state, payerId, atom.filter, atom.zone, if (atom.excludeSelf) sourceId else null, sourceId, predicateEvaluator = predicateEvaluator)
                 // Collect evidence N (CR 701.59a) — the whole graveyard is selectable; the gate is
                 // the summed mana value, checked in [canAfford].
                 is CostAtom.CollectEvidence ->
                     com.wingedsheep.engine.handlers.costs.CollectEvidenceResolver.candidates(state, payerId, predicateEvaluator = predicateEvaluator).cards
                 is CostAtom.Sacrifice ->
-                    controlledMatching(state, payerId, atom.filter, if (atom.excludeSelf) sourceId else null, predicateEvaluator = predicateEvaluator)
+                    controlledMatching(state, payerId, atom.filter, if (atom.excludeSelf) sourceId else null, sourceId, predicateEvaluator = predicateEvaluator)
+                        .filter { SacrificeCostLegality.canBeSacrificed(state, it) }
                 // ReturnToHand carries no `excludeSelf` axis, so the source stays out of the pool —
                 // one rule, applied identically by affordability, prompt, and validation. Its
                 // `youControl` axis is off by default only for the handful of cards whose ruling
                 // says any permanent qualifies (Drake Familiar), and then the pool is the whole
                 // battlefield rather than the payer's half.
                 is CostAtom.ReturnToHand ->
-                    if (atom.youControl) controlledMatching(state, payerId, atom.filter, sourceId, predicateEvaluator = predicateEvaluator)
-                    else anyMatching(state, payerId, atom.filter, sourceId, predicateEvaluator = predicateEvaluator)
+                    if (atom.youControl) controlledMatching(state, payerId, atom.filter, sourceId, sourceId, predicateEvaluator = predicateEvaluator)
+                    else anyMatching(state, payerId, atom.filter, sourceId, sourceId, predicateEvaluator = predicateEvaluator)
                 // The untap mirror is an activated-ability cost only (CostHandler pays it); as a
                 // PayCost it has no candidates, so it is reported unaffordable, never paid as a tap.
                 is CostAtom.TapPermanents -> if (atom.untaps) emptyList() else SharedCreatureTypeTapCost.eligible(
                     state, atom,
-                    controlledUntapped(state, payerId, atom.filter, if (atom.excludeSelf) sourceId else null, predicateEvaluator = predicateEvaluator)
+                    controlledUntapped(state, payerId, atom.filter, if (atom.excludeSelf) sourceId else null, sourceId, predicateEvaluator = predicateEvaluator)
                 )
                 // The source is in the pool unless the filter says "other" (`notSourceItself()`,
                 // Tekuthal), which the source id lets the evaluator see. Self-removal picks nothing.
@@ -1012,7 +1015,7 @@ class CostPaymentService(private val services: EngineServices) {
                 // cost — CostHandler owns its selection, and [canAfford] already reports it
                 // unaffordable as a PayCost, so it has no domain on this path.
                 is CostAtom.PutCountersOnPermanent ->
-                    controlledMatching(state, payerId, atom.filter, predicateEvaluator = predicateEvaluator)
+                    controlledMatching(state, payerId, atom.filter, sourceId = sourceId, predicateEvaluator = predicateEvaluator)
                 is CostAtom.PayPlayerCounters, is CostAtom.Mana, is CostAtom.PayLife, is CostAtom.Mill,
                 is CostAtom.ExileTopOfLibrary,
                 is CostAtom.PutCountersOnSelf, is CostAtom.VariablePermanents, is CostAtom.SacrificeAll,
@@ -1037,8 +1040,8 @@ class CostPaymentService(private val services: EngineServices) {
             return PayCost.Atom(CostAtom.Mana(manaCost))
         }
 
-        fun cardsInHand(state: GameState, playerId: EntityId, filter: GameObjectFilter, predicateEvaluator: PredicateEvaluator): List<EntityId> {
-            val context = PredicateContext(controllerId = playerId)
+        fun cardsInHand(state: GameState, playerId: EntityId, filter: GameObjectFilter, sourceId: EntityId? = null, predicateEvaluator: PredicateEvaluator): List<EntityId> {
+            val context = PredicateContext(controllerId = playerId, sourceId = sourceId)
             return state.getZone(playerId, Zone.HAND).filter {
                 predicateEvaluator.matches(state, state.projectedState, it, filter, context)
             }
@@ -1050,15 +1053,16 @@ class CostPaymentService(private val services: EngineServices) {
             filter: GameObjectFilter,
             zone: Zone,
             excludeSelfId: EntityId? = null,
+            sourceId: EntityId? = null,
             predicateEvaluator: PredicateEvaluator
         ): List<EntityId> {
             if (zone == Zone.BATTLEFIELD) {
                 return BattlefieldFilterUtils.findMatchingOnBattlefield(
-                    state, filter.youControl(), PredicateContext(controllerId = playerId), excludeSelfId = excludeSelfId,
+                    state, filter.youControl(), PredicateContext(controllerId = playerId, sourceId = sourceId), excludeSelfId = excludeSelfId,
                     predicateEvaluator = predicateEvaluator
                 )
             }
-            val context = PredicateContext(controllerId = playerId)
+            val context = PredicateContext(controllerId = playerId, sourceId = sourceId)
             return state.getZone(playerId, zone).filter {
                 it != excludeSelfId && predicateEvaluator.matches(state, state.projectedState, it, filter, context)
             }
@@ -1088,17 +1092,18 @@ class CostPaymentService(private val services: EngineServices) {
             playerId: EntityId,
             filter: GameObjectFilter,
             excludeSelfId: EntityId? = null,
+            sourceId: EntityId? = null,
             predicateEvaluator: PredicateEvaluator
         ): List<EntityId> =
             BattlefieldFilterUtils.findMatchingOnBattlefield(
-                state, filter, PredicateContext(controllerId = playerId), excludeSelfId = excludeSelfId,
+                state, filter, PredicateContext(controllerId = playerId, sourceId = sourceId), excludeSelfId = excludeSelfId,
                 predicateEvaluator = predicateEvaluator
             )
 
         /** [excludeSelfId] only for costs that say "another" — a plain "tap two untapped …" may tap the source itself. */
-        fun controlledUntapped(state: GameState, playerId: EntityId, filter: GameObjectFilter, excludeSelfId: EntityId?, predicateEvaluator: PredicateEvaluator): List<EntityId> =
+        fun controlledUntapped(state: GameState, playerId: EntityId, filter: GameObjectFilter, excludeSelfId: EntityId?, sourceId: EntityId? = null, predicateEvaluator: PredicateEvaluator): List<EntityId> =
             BattlefieldFilterUtils.findMatchingOnBattlefield(
-                state, filter.youControl().untapped(), PredicateContext(controllerId = playerId), excludeSelfId = excludeSelfId,
+                state, filter.youControl().untapped(), PredicateContext(controllerId = playerId, sourceId = sourceId), excludeSelfId = excludeSelfId,
                 predicateEvaluator = predicateEvaluator
             )
 
