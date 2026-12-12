@@ -79,6 +79,9 @@ class MorphCastEnumerator : ActionEnumerator {
                 )
             )
 
+            // A land with morph (Zoetic Cavern) is played, never cast, face up: no greyed-out "Cast" for it.
+            if (cardComponent.typeLine.isLand) continue
+
             // Check if we can afford to cast normally — if not, add unaffordable cast action
             // This ensures the player sees both options in the cast modal
             // Priced like CastSpellEnumerator's hand cast, so the placeholder appears exactly when that
