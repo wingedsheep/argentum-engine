@@ -1,1 +1,1 @@
-- #PRNUM The AI pays an "unless you" cost in full when it takes several cards ("sacrifice it unless you sacrifice two lands", Cosmic Larva), with the cards worth least to it, or declines when keeping them leaves the better board. It used to offer one card, which counted as declining.
+- #5214 The AI pays an "unless you" cost in full when it takes several cards ("sacrifice it unless you sacrifice two lands", Cosmic Larva), with the cards worth least to it, or declines when keeping them leaves the better board. It used to offer one card, which counted as declining.
