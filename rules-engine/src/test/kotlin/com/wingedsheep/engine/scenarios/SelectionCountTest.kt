@@ -65,13 +65,12 @@ class SelectionCountTest : ScenarioTestBase() {
 
         test("showing the cards still allows a look with zero selectable cards") {
             val game = board()
-            for (mode in listOf(SelectionMode.ChooseUpTo(negative), SelectionMode.ChooseExactly(negative))) {
-                val result = game.select(mode, showAll = true)
-                val decision = result.state.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>()
-                decision.minSelections shouldBe 0
-                decision.maxSelections shouldBe 0
-                decision.nonSelectableOptions shouldBe game.state.getHand(game.player1Id)
-            }
+            game.select(SelectionMode.ChooseExactly(negative), showAll = true).state.pendingDecision shouldBe null
+            val result = game.select(SelectionMode.ChooseUpTo(negative), showAll = true)
+            val decision = result.state.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>()
+            decision.minSelections shouldBe 0
+            decision.maxSelections shouldBe 0
+            decision.nonSelectableOptions shouldBe game.state.getHand(game.player1Id)
         }
 
         test("a zero-count look also shows an empty privately filtered pool") {

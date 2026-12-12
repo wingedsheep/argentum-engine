@@ -281,7 +281,7 @@ class SelectFromCollectionExecutor(
         // Restrictions can tighten the maximum number of selectable cards (e.g.,
         // OnePerCardType caps the max at the most cards that can each claim a distinct type).
         // They are also propagated into the continuation for response-time normalization.
-        val restrictionCeiling = restrictionCeiling(effect.restrictions, state, context, eligibleCards, controllerPermanentColors)
+        val limits = selectionLimits(effect.restrictions, state, context, eligibleCards, controllerPermanentColors)
 
         // Which cards are eligible is hidden when the pool was built from hidden cards, or when
         // this step reads the characteristics of a card some player can't see. Either way, how
@@ -309,7 +309,10 @@ class SelectFromCollectionExecutor(
         // A positive request capped at zero by hidden cards
         // (e.g. distinct names in a library search) must still ask, just like a nonempty pool.
         fun noPicks(requested: Int): EffectResult {
-            val mustAsk = effect.showAllCards || (requested > 0 && eligibilityHidden)
+            // Optional looks display the pool even when nothing can be picked. Exact choices
+            // only show ineligible cards alongside a decision that would otherwise be needed.
+            val look = effect.showAllCards && effect.selection !is SelectionMode.ChooseExactly
+            val mustAsk = look || (requested > 0 && limits.payment > 0 && eligibilityHidden)
             if (!mustAsk) return selectedWithoutAsking(emptyList())
             return createDecision(
                 state, context, effect, emptyList(), 0, 0, decidingPlayerId,
@@ -322,7 +325,7 @@ class SelectFromCollectionExecutor(
             amountEvaluator.evaluate(state, amount, context).coerceAtLeast(0)
 
         fun availableCount(requested: Int): Int =
-            minOf(requested, restrictionCeiling, eligibleCards.size).coerceAtLeast(0)
+            minOf(requested, limits.payment, minOf(limits.cards, eligibleCards.size)).coerceAtLeast(0)
 
         return when (val selection = effect.selection) {
             is SelectionMode.ChooseSpell -> error("Spell selection is handled before card filtering")
@@ -426,15 +429,18 @@ class SelectFromCollectionExecutor(
         )
     }
 
-    private fun restrictionCeiling(
+    // Payment depends on public resources. Only the card limit can reveal hidden information.
+    private data class SelectionLimits(val payment: Int = Int.MAX_VALUE, val cards: Int = Int.MAX_VALUE)
+
+    private fun selectionLimits(
         restrictions: List<SelectionRestriction>,
         state: GameState,
         context: EffectContext,
         eligibleCards: List<EntityId>,
         controllerPermanentColors: Set<com.wingedsheep.sdk.core.Color>? = null
-    ): Int {
-        if (restrictions.isEmpty()) return Int.MAX_VALUE
-        var ceiling = Int.MAX_VALUE
+    ): SelectionLimits {
+        var payment = Int.MAX_VALUE
+        var cards = Int.MAX_VALUE
         for (restriction in restrictions) {
             val limit = when (restriction) {
                 is SelectionRestriction.OnePerCardType ->
@@ -542,9 +548,10 @@ class SelectFromCollectionExecutor(
                     minOf(manaCap, lifeCap)
                 }
             }
-            if (limit < ceiling) ceiling = limit
+            if (restriction is SelectionRestriction.MaxAffordablePayment) payment = minOf(payment, limit)
+            else cards = minOf(cards, limit)
         }
-        return ceiling
+        return SelectionLimits(payment, cards)
     }
 
     private fun spellFaces(
