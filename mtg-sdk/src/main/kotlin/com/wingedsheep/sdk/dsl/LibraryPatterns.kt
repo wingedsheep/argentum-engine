@@ -1,36 +1,34 @@
 package com.wingedsheep.sdk.dsl
 
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.PipelineBuilder.Companion.namedPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.conditions.Compare
+import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardOrder
 import com.wingedsheep.sdk.scripting.effects.CardSource
-import com.wingedsheep.sdk.scripting.effects.ChoosePileEffect
+import com.wingedsheep.sdk.scripting.effects.ChooseActionEffect
 import com.wingedsheep.sdk.scripting.effects.Chooser
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
-import com.wingedsheep.sdk.scripting.effects.ChooseActionEffect
-import com.wingedsheep.sdk.scripting.effects.DealDamageEffect
-import com.wingedsheep.sdk.scripting.effects.EffectChoice
 import com.wingedsheep.sdk.scripting.effects.Effect
-import com.wingedsheep.sdk.scripting.effects.FaceDownMode
-import com.wingedsheep.sdk.scripting.effects.FilterCollectionEffect
+import com.wingedsheep.sdk.scripting.effects.EffectChoice
 import com.wingedsheep.sdk.scripting.effects.EmitLibrarySearchedEventEffect
 import com.wingedsheep.sdk.scripting.effects.EmitManifestedDreadEventEffect
 import com.wingedsheep.sdk.scripting.effects.EmitScriedEventEffect
 import com.wingedsheep.sdk.scripting.effects.EmitSurveiledEventEffect
+import com.wingedsheep.sdk.scripting.effects.FaceDownMode
+import com.wingedsheep.sdk.scripting.effects.FilterCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.ForEachEffect
 import com.wingedsheep.sdk.scripting.effects.ForEachPlayerEffect
+import com.wingedsheep.sdk.scripting.effects.ForEachTargetEffect
 import com.wingedsheep.sdk.scripting.effects.Gate
 import com.wingedsheep.sdk.scripting.effects.GatedEffect
-import com.wingedsheep.sdk.scripting.conditions.Compare
-import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
-import com.wingedsheep.sdk.scripting.effects.ForEachTargetEffect
-import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
 import com.wingedsheep.sdk.scripting.effects.GatherUntilMatchEffect
 import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
-import com.wingedsheep.sdk.scripting.effects.RevealCollectionEffect
-import com.wingedsheep.sdk.scripting.effects.SearchDestination
 import com.wingedsheep.sdk.scripting.effects.ScryEffect
+import com.wingedsheep.sdk.scripting.effects.SearchDestination
+import com.wingedsheep.sdk.scripting.effects.SearchText
 import com.wingedsheep.sdk.scripting.effects.SelectFromCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.SelectionMode
 import com.wingedsheep.sdk.scripting.effects.ShuffleLibraryEffect
@@ -39,7 +37,6 @@ import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
-import com.wingedsheep.sdk.scripting.effects.SearchText
 
 /**
  * Effect patterns for library manipulation: search, scry, surveil, mill,
@@ -92,33 +89,15 @@ object LibraryPatterns {
         keepFaceDown: FaceDownMode? = null,
         selectedLabel: String = defaultDestinationLabel(keepDestination),
         remainderLabel: String = defaultDestinationLabel(restDestination)
-    ): CompositeEffect = CompositeEffect(
-        listOf(
-            GatherCardsEffect(
-                source = CardSource.TopOfLibrary(count),
-                storeAs = "looked",
-                revealed = revealed
-            ),
-            SelectFromCollectionEffect(
-                from = "looked",
-                selection = SelectionMode.ChooseExactly(keepCount),
-                storeSelected = "kept",
-                storeRemainder = "rest",
-                selectedLabel = selectedLabel,
-                remainderLabel = remainderLabel
-            ),
-            MoveCollectionEffect(
-                from = "kept",
-                destination = keepDestination,
-                faceDown = keepFaceDown
-            ),
-            MoveCollectionEffect(
-                from = "rest",
-                destination = restDestination,
-                order = restOrder
-            )
+    ): CompositeEffect = namedPattern {
+        val looked = gather(CardSource.TopOfLibrary(count), revealed, name = "looked")
+        val (kept, rest) = chooseExactlySplit(
+            keepCount, looked, name = "kept", remainderName = "rest",
+            selectedLabel = selectedLabel, remainderLabel = remainderLabel
         )
-    )
+        move(kept, keepDestination, faceDown = keepFaceDown)
+        move(rest, restDestination, order = restOrder)
+    }
 
     /**
      * Manifest the top [count] cards of the library (CR 701.40): each is put onto the battlefield
@@ -128,20 +107,10 @@ object LibraryPatterns {
      * Per CR 701.40e the cards are manifested one at a time — the move executor loops per card, so
      * each becomes its own face-down permanent.
      */
-    fun manifest(count: DynamicAmount = DynamicAmount.Fixed(1)): CompositeEffect = CompositeEffect(
-        listOf(
-            GatherCardsEffect(
-                source = CardSource.TopOfLibrary(count),
-                storeAs = "manifested",
-                revealed = false
-            ),
-            MoveCollectionEffect(
-                from = "manifested",
-                destination = CardDestination.ToZone(Zone.BATTLEFIELD),
-                faceDown = FaceDownMode.MANIFEST
-            )
-        )
-    )
+    fun manifest(count: DynamicAmount = DynamicAmount.Fixed(1)): CompositeEffect = namedPattern {
+        val cards = gather(CardSource.TopOfLibrary(count), name = "manifested")
+        move(cards, CardDestination.ToZone(Zone.BATTLEFIELD), faceDown = FaceDownMode.MANIFEST)
+    }
 
     /**
      * "Manifest dread" (CR 701.62): look at the top two cards of your library, manifest one of
@@ -152,43 +121,22 @@ object LibraryPatterns {
      * the library the gather simply yields what's there (one card → manifest it, nothing to the
      * graveyard; empty library → nothing happens).
      */
-    fun manifestDread(markEntered: Boolean = false): CompositeEffect = CompositeEffect(
-        listOf(
-            GatherCardsEffect(
-                source = CardSource.TopOfLibrary(DynamicAmount.Fixed(2)),
-                storeAs = "manifestDreadLooked",
-                revealed = false
-            ),
-            SelectFromCollectionEffect(
-                from = "manifestDreadLooked",
-                selection = SelectionMode.ChooseExactly(DynamicAmount.Fixed(1)),
-                storeSelected = "manifestDreadManifested",
-                storeRemainder = "manifestDreadGraveyard",
-                selectedLabel = "Manifest (put onto the battlefield face down)",
-                remainderLabel = "Put into your graveyard"
-            ),
-            MoveCollectionEffect(
-                from = "manifestDreadManifested",
-                destination = CardDestination.ToZone(Zone.BATTLEFIELD),
-                faceDown = FaceDownMode.MANIFEST,
-                // Stamp the manifested permanent with EnteredViaAbilityComponent(this source) so a
-                // later CardSource.EnteredViaThisResolution gather can collect every creature this
-                // spell manifested — even across the manifest-dread pick pauses and a
-                // RepeatDynamicTimes body — backing "manifest dread X times, then put X +1/+1
-                // counters on each of those creatures" (Valgavoth's Onslaught).
-                markEnteredViaSourceAbility = markEntered
-            ),
-            MoveCollectionEffect(
-                from = "manifestDreadGraveyard",
-                destination = CardDestination.ToZone(Zone.GRAVEYARD)
-            ),
-            // Fire "Whenever you manifest dread" triggers (CR 701.60) after the pick resolves,
-            // carrying the cards put into the graveyard this way so a payoff can pull one back out
-            // (Paranormal Analyst). Per CR 701.60b the trigger fires even when the library held
-            // fewer than two cards (the graveyard collection is then empty).
-            EmitManifestedDreadEventEffect()
+    fun manifestDread(markEntered: Boolean = false): CompositeEffect = namedPattern {
+        val looked = gather(CardSource.TopOfLibrary(2), name = "manifestDreadLooked")
+        val (manifested, graveyard) = chooseExactlySplit(
+            1, looked, name = "manifestDreadManifested", remainderName = "manifestDreadGraveyard",
+            selectedLabel = "Manifest (put onto the battlefield face down)",
+            remainderLabel = "Put into your graveyard"
         )
-    )
+        // A later step can find the manifested creatures across repeated choices (Valgavoth's Onslaught).
+        move(
+            manifested, CardDestination.ToZone(Zone.BATTLEFIELD),
+            faceDown = FaceDownMode.MANIFEST, markEnteredViaSourceAbility = markEntered
+        )
+        toGraveyard(graveyard)
+        // The event still fires if the library held fewer than two cards.
+        run(EmitManifestedDreadEventEffect(graveyardCollection = graveyard.key))
+    }
 
     private fun defaultDestinationLabel(destination: CardDestination): String = when (destination) {
         is CardDestination.ToZone -> when (destination.zone) {
@@ -240,34 +188,14 @@ object LibraryPatterns {
         keepRevealed: Boolean = false,
         restDestination: CardDestination = CardDestination.ToZone(Zone.LIBRARY, placement = ZonePlacement.Bottom),
         restOrder: CardOrder = CardOrder.Random
-    ): CompositeEffect = CompositeEffect(
-        listOf(
-            GatherCardsEffect(
-                source = CardSource.TopOfLibrary(count),
-                storeAs = "looked",
-                revealed = revealed
-            ),
-            SelectFromCollectionEffect(
-                from = "looked",
-                selection = selection,
-                filter = filter,
-                storeSelected = "kept",
-                storeRemainder = "rest",
-                prompt = prompt,
-                showAllCards = true
-            ),
-            MoveCollectionEffect(
-                from = "kept",
-                destination = keepDestination,
-                revealed = keepRevealed
-            ),
-            MoveCollectionEffect(
-                from = "rest",
-                destination = restDestination,
-                order = restOrder
-            )
+    ): CompositeEffect = namedPattern {
+        val looked = gather(CardSource.TopOfLibrary(count), revealed, name = "looked")
+        val (kept, rest) = chooseSplit(
+            selection, looked, filter, prompt, name = "kept", remainderName = "rest", showAllCards = true
         )
-    )
+        move(kept, keepDestination, revealed = keepRevealed)
+        move(rest, restDestination, order = restOrder)
+    }
 
     /**
      * "Look at the top [count] cards of your library. You may reveal a card matching [filter] from
@@ -327,58 +255,16 @@ object LibraryPatterns {
         filter: GameObjectFilter,
         restDestination: CardDestination = CardDestination.ToZone(Zone.LIBRARY, placement = ZonePlacement.Bottom),
         restOrder: CardOrder = CardOrder.Random
-    ): CompositeEffect = CompositeEffect(
-        listOf(
-            GatherCardsEffect(
-                source = CardSource.TopOfLibrary(count),
-                storeAs = "looked"
-            ),
-            RevealCollectionEffect(from = "looked"),
-            FilterCollectionEffect(
-                from = "looked",
-                filter = filter,
-                storeMatching = "kept",
-                storeNonMatching = "rest"
-            ),
-            MoveCollectionEffect(
-                from = "kept",
-                destination = CardDestination.ToZone(Zone.HAND)
-            ),
-            MoveCollectionEffect(
-                from = "rest",
-                destination = restDestination,
-                order = restOrder
-            )
-        )
-    )
+    ): CompositeEffect = namedPattern {
+        val looked = gather(CardSource.TopOfLibrary(count), name = "looked")
+        revealMatchesToHand(looked, filter, "kept", restDestination, restOrder, revealKept = false)
+    }
 
-    fun lookAtTopAndReorder(count: Int): CompositeEffect = CompositeEffect(
-        listOf(
-            GatherCardsEffect(
-                source = CardSource.TopOfLibrary(DynamicAmount.Fixed(count)),
-                storeAs = "looked"
-            ),
-            MoveCollectionEffect(
-                from = "looked",
-                destination = CardDestination.ToZone(Zone.LIBRARY, placement = ZonePlacement.Top),
-                order = CardOrder.ControllerChooses
-            )
-        )
-    )
+    fun lookAtTopAndReorder(count: Int): CompositeEffect = lookAtTopAndReorder(DynamicAmount.Fixed(count))
 
-    fun lookAtTopAndReorder(count: DynamicAmount): CompositeEffect = CompositeEffect(
-        listOf(
-            GatherCardsEffect(
-                source = CardSource.TopOfLibrary(count),
-                storeAs = "looked"
-            ),
-            MoveCollectionEffect(
-                from = "looked",
-                destination = CardDestination.ToZone(Zone.LIBRARY, placement = ZonePlacement.Top),
-                order = CardOrder.ControllerChooses
-            )
-        )
-    )
+    fun lookAtTopAndReorder(count: DynamicAmount): CompositeEffect = namedPattern {
+        toLibraryTop(gather(CardSource.TopOfLibrary(count), name = "looked"))
+    }
 
     /**
      * "Scry [count]" (CR 701.22). Returns the compact [ScryEffect] macro node; the engine expands
@@ -509,39 +395,18 @@ object LibraryPatterns {
         player: Player,
         chooser: Chooser,
         tail: Effect?
-    ): CompositeEffect = CompositeEffect(
-        listOfNotNull(
-            GatherCardsEffect(
-                // isScry: the gather is the scry announcement, where scry ModifyKeywordActionAmount
-                // ("scry that many plus one") replacements resize the look.
-                source = CardSource.TopOfLibrary(count, player, isScry = true),
-                storeAs = "scried"
-            ),
-            SelectFromCollectionEffect(
-                from = "scried",
-                // Any number of the cards actually looked at — the gather already bounds the
-                // collection, and a scry replacement can make it larger than [count].
-                selection = SelectionMode.ChooseAnyNumber,
-                chooser = chooser,
-                storeSelected = "toBottom",
-                storeRemainder = "toTop",
-                prompt = scryPrompt(count, player, chooser),
-                selectedLabel = "Put on bottom",
-                remainderLabel = "Put on top"
-            ),
-            MoveCollectionEffect(
-                from = "toBottom",
-                destination = CardDestination.ToZone(Zone.LIBRARY, player, placement = ZonePlacement.Bottom)
-            ),
-            MoveCollectionEffect(
-                from = "toTop",
-                destination = CardDestination.ToZone(Zone.LIBRARY, player, placement = ZonePlacement.Top),
-                // The scrying player orders their own top cards (CR 701.22a).
-                order = if (chooser == Chooser.Controller) CardOrder.ControllerChooses else CardOrder.OwnerChooses
-            ),
-            tail
+    ): CompositeEffect = namedPattern {
+        // Replacements can enlarge the gather. The split always sees the full result.
+        val cards = gather(CardSource.TopOfLibrary(count, player, isScry = true), name = "scried")
+        val (bottom, top) = chooseAnyNumberSplit(
+            cards, chooser, name = "toBottom", remainderName = "toTop",
+            prompt = scryPrompt(count, player, chooser),
+            selectedLabel = "Put on bottom", remainderLabel = "Put on top"
         )
-    )
+        toLibraryBottom(bottom, player, CardOrder.Preserve)
+        toLibraryTop(top, player, if (chooser == Chooser.Controller) CardOrder.ControllerChooses else CardOrder.OwnerChooses)
+        if (tail != null) run(tail)
+    }
 
     /**
      * The scry pick's prompt — "Scry 2: choose cards to put on the bottom of your library" — so the
@@ -585,79 +450,27 @@ object LibraryPatterns {
      * Public so the engine's surveil macro executor can build and delegate to it; card definitions
      * should use [surveil] / [com.wingedsheep.sdk.dsl.Effects.Surveil] instead.
      */
-    fun surveilPipeline(count: Int, storeGraveyardAs: String? = null): CompositeEffect = CompositeEffect(
-        listOfNotNull(
-            GatherCardsEffect(
-                // isSurveil: the gather is the surveil announcement, where surveil ModifyKeywordActionAmount
-                // ("look at an additional two cards") replacements resize the look.
-                source = CardSource.TopOfLibrary(DynamicAmount.Fixed(count), isSurveil = true),
-                storeAs = "surveiled"
-            ),
-            SelectFromCollectionEffect(
-                from = "surveiled",
-                // Any number of the cards actually looked at — the gather bounds the collection,
-                // and a surveil replacement can make it larger than [count].
-                selection = SelectionMode.ChooseAnyNumber,
-                storeSelected = "toGraveyard",
-                storeRemainder = "toTop",
-                prompt = surveilPrompt(DynamicAmount.Fixed(count)),
-                selectedLabel = "Put in graveyard",
-                remainderLabel = "Put on top"
-            ),
-            MoveCollectionEffect(
-                from = "toGraveyard",
-                destination = CardDestination.ToZone(Zone.GRAVEYARD),
-                storeMovedAs = storeGraveyardAs
-            ),
-            MoveCollectionEffect(
-                from = "toTop",
-                destination = CardDestination.ToZone(Zone.LIBRARY, placement = ZonePlacement.Top),
-                order = CardOrder.ControllerChooses
-            ),
-            // Fire "Whenever you surveil" / "scry or surveil" triggers (CR 701.25) after the
-            // pipeline finishes. The event count is the actual size of the "surveiled" gather
-            // collection at resolution time, not the literal N (handles library-smaller-than-N).
-            // Per CR 701.25d the trigger still fires when the library was empty and zero cards
-            // were looked at, so the tail emits unconditionally — it is only omitted for a literal
-            // "surveil 0" (CR 701.25c: no surveil event occurs).
-            if (count > 0) EmitSurveiledEventEffect() else null
-        )
-    )
+    fun surveilPipeline(count: Int, storeGraveyardAs: String? = null): CompositeEffect =
+        surveilSteps(DynamicAmount.Fixed(count), storeGraveyardAs, if (count > 0) EmitSurveiledEventEffect() else null)
 
-    /**
-     * The expanded surveil pipeline with a *dynamic* look count (Gather → Select → Move
-     * graveyard/top → emit `SurveiledEvent`). Twin of the literal [surveilPipeline]; the gather and
-     * the "put in graveyard" selection both use [count]. The `SurveiledEvent` is gated on X > 0
-     * ("surveil 0" is no surveil event, CR 701.25c) and carries the real gathered size, so a library
-     * smaller than X — even an empty one — still surveils (CR 701.25d).
-     */
-    fun surveilPipeline(count: DynamicAmount): CompositeEffect = CompositeEffect(
-        listOf(
-            GatherCardsEffect(
-                source = CardSource.TopOfLibrary(count, isSurveil = true),
-                storeAs = "surveiled"
-            ),
-            SelectFromCollectionEffect(
-                from = "surveiled",
-                selection = SelectionMode.ChooseAnyNumber,
-                storeSelected = "toGraveyard",
-                storeRemainder = "toTop",
+    /** A positive count emits the event even when the library is empty. */
+    fun surveilPipeline(count: DynamicAmount): CompositeEffect =
+        surveilSteps(count, null, positiveCountGate(count, EmitSurveiledEventEffect()))
+
+    private fun surveilSteps(count: DynamicAmount, storeGraveyardAs: String?, tail: Effect?): CompositeEffect =
+        namedPattern {
+            val cards = gather(CardSource.TopOfLibrary(count, isSurveil = true), name = "surveiled")
+            val (graveyard, top) = chooseAnyNumberSplit(
+                cards, name = "toGraveyard", remainderName = "toTop",
                 prompt = surveilPrompt(count),
-                selectedLabel = "Put in graveyard",
-                remainderLabel = "Put on top"
-            ),
-            MoveCollectionEffect(
-                from = "toGraveyard",
-                destination = CardDestination.ToZone(Zone.GRAVEYARD)
-            ),
-            MoveCollectionEffect(
-                from = "toTop",
-                destination = CardDestination.ToZone(Zone.LIBRARY, placement = ZonePlacement.Top),
-                order = CardOrder.ControllerChooses
-            ),
-            positiveCountGate(count, EmitSurveiledEventEffect())
-        )
-    )
+                selectedLabel = "Put in graveyard", remainderLabel = "Put on top"
+            )
+            // The caller supplies an existing key and may write back to the selection itself.
+            // moveTracked allocates a fresh slot, which would reject that valid alias.
+            run(MoveCollectionEffect(graveyard.key, CardDestination.ToZone(Zone.GRAVEYARD), storeMovedAs = storeGraveyardAs))
+            toLibraryTop(top)
+            if (tail != null) run(tail)
+        }
 
     fun searchLibrary(
         filter: GameObjectFilter = GameObjectFilter.Any,
@@ -675,91 +488,10 @@ object LibraryPatterns {
         entersTapped: Boolean = false,
         shuffleAfter: Boolean = true,
         reveal: Boolean = false
-    ): CompositeEffect {
-        val effects = mutableListOf<Effect>()
-
-        effects.add(
-            GatherCardsEffect(
-                source = CardSource.FromZone(Zone.LIBRARY, Player.You, filter),
-                storeAs = "searchable",
-                search = true
-            )
-        )
-
-        effects.add(
-            SelectFromCollectionEffect(
-                from = "searchable",
-                selection = SelectionMode.ChooseUpTo(count),
-                storeSelected = "found",
-                prompt = searchPrompt("your library", filter, count, destination, entersTapped),
-                selectedLabel = searchSelectedLabel(destination, entersTapped)
-            )
-        )
-
-        if (destination == SearchDestination.TOP_OF_LIBRARY) {
-            if (shuffleAfter) effects.add(ShuffleLibraryEffect())
-            effects.add(
-                MoveCollectionEffect(
-                    from = "found",
-                    destination = CardDestination.ToZone(Zone.LIBRARY, placement = ZonePlacement.Top),
-                    revealed = reveal
-                )
-            )
-        } else {
-            val (zone, placement) = when (destination) {
-                SearchDestination.HAND -> Zone.HAND to ZonePlacement.Default
-                SearchDestination.BATTLEFIELD -> Zone.BATTLEFIELD to
-                    if (entersTapped) ZonePlacement.Tapped else ZonePlacement.Default
-                SearchDestination.GRAVEYARD -> Zone.GRAVEYARD to ZonePlacement.Default
-                SearchDestination.TOP_OF_LIBRARY -> error("unreachable")
-            }
-            effects.add(
-                MoveCollectionEffect(
-                    from = "found",
-                    destination = CardDestination.ToZone(zone, placement = placement),
-                    revealed = reveal
-                )
-            )
-            if (shuffleAfter) effects.add(ShuffleLibraryEffect())
-        }
-
-        // Fire "Whenever a player searches their library" triggers (CR 701.23) after the search
-        // completes. Searching is the act of looking through the zone (CR 701.23a) and finding a
-        // card is not required (CR 701.23b), so the event fires even when no card was found.
-        effects.add(EmitLibrarySearchedEventEffect)
-
-        return CompositeEffect(effects)
-    }
-
-    /**
-     * The player-facing prompt for a search's pick, derived from what it looks for and where the
-     * found cards go: "Search your library for a basic land card to put onto the battlefield
-     * tapped". The filter wording is [GameObjectFilter.description]'s, so it improves with it.
-     */
-    private fun searchPrompt(
-        zonePhrase: String,
-        filter: GameObjectFilter,
-        count: DynamicAmount,
-        destination: SearchDestination,
-        entersTapped: Boolean
-    ): String {
-        val (zone, placement) = when (destination) {
-            SearchDestination.HAND -> Zone.HAND to ZonePlacement.Default
-            SearchDestination.BATTLEFIELD -> Zone.BATTLEFIELD to if (entersTapped) ZonePlacement.Tapped else ZonePlacement.Default
-            SearchDestination.GRAVEYARD -> Zone.GRAVEYARD to ZonePlacement.Default
-            SearchDestination.TOP_OF_LIBRARY -> Zone.LIBRARY to ZonePlacement.Top
-        }
-        return "Search $zonePhrase for ${SearchText.counted(filter, count)} to put ${SearchText.destination(zone, placement)}"
-    }
-
-    /** Where a search's found cards go, for the selection UI's "Selected →" label. */
-    private fun searchSelectedLabel(destination: SearchDestination, entersTapped: Boolean): String =
-        when (destination) {
-            SearchDestination.HAND -> "Put into your hand"
-            SearchDestination.BATTLEFIELD -> if (entersTapped) "Put onto the battlefield tapped" else "Put onto the battlefield"
-            SearchDestination.GRAVEYARD -> "Put into your graveyard"
-            SearchDestination.TOP_OF_LIBRARY -> "Put on top of your library"
-        }
+    ): CompositeEffect = search(
+        CardSource.FromZone(Zone.LIBRARY, Player.You, filter), listOf(Zone.LIBRARY),
+        filter, count, destination.toZone(entersTapped), reveal, shuffleAfter
+    )
 
     fun searchMultipleZones(
         zones: List<Zone>,
@@ -768,61 +500,37 @@ object LibraryPatterns {
         destination: SearchDestination = SearchDestination.BATTLEFIELD,
         entersTapped: Boolean = false,
         reveal: Boolean = false
-    ): CompositeEffect {
-        val effects = mutableListOf<Effect>()
+    ): CompositeEffect = search(
+        CardSource.FromMultipleZones(zones, Player.You, filter), zones,
+        filter, DynamicAmount.Fixed(count), destination.toZone(entersTapped), reveal, shuffleAfter = true
+    )
 
-        effects.add(
-            GatherCardsEffect(
-                source = CardSource.FromMultipleZones(zones, Player.You, filter),
-                storeAs = "searchable",
-                search = Zone.LIBRARY in zones
-            )
+    private fun search(
+        source: CardSource,
+        zones: List<Zone>,
+        filter: GameObjectFilter,
+        count: DynamicAmount,
+        destination: CardDestination.ToZone,
+        reveal: Boolean,
+        shuffleAfter: Boolean
+    ): CompositeEffect = namedPattern {
+        val library = Zone.LIBRARY in zones
+        val available = gather(source, name = "searchable", search = library)
+        val where = SearchText.zones(Player.You, zones)
+        val placement = requireNotNull(SearchText.destination(destination.zone, destination.placement))
+        val found = chooseCount(
+            available, count, optional = zones.any { it.isHidden }, name = "found",
+            prompt = "Search $where for ${SearchText.counted(filter, count)} to put $placement",
+            selectedLabel = "Put $placement"
         )
-
-        // A searcher may fail to find a matching card only in a hidden zone (CR 701.23b); a search
-        // of public zones alone (a graveyard) must find what is there, up to [count].
-        val selection = if (zones.any { it.isHidden }) {
-            SelectionMode.ChooseUpTo(DynamicAmount.Fixed(count))
-        } else {
-            SelectionMode.ChooseExactly(DynamicAmount.Fixed(count))
-        }
-        effects.add(
-            SelectFromCollectionEffect(
-                from = "searchable",
-                selection = selection,
-                storeSelected = "found",
-                prompt = searchPrompt(
-                    "your " + zones.joinToString(" and/or ") { it.name.lowercase() },
-                    filter, DynamicAmount.Fixed(count), destination, entersTapped
-                ),
-                selectedLabel = searchSelectedLabel(destination, entersTapped)
-            )
-        )
-
-        val (zone, placement) = when (destination) {
-            SearchDestination.HAND -> Zone.HAND to ZonePlacement.Default
-            SearchDestination.BATTLEFIELD -> Zone.BATTLEFIELD to
-                if (entersTapped) ZonePlacement.Tapped else ZonePlacement.Default
-            SearchDestination.GRAVEYARD -> Zone.GRAVEYARD to ZonePlacement.Default
-            SearchDestination.TOP_OF_LIBRARY -> Zone.LIBRARY to ZonePlacement.Top
-        }
-
-        effects.add(
-            MoveCollectionEffect(
-                from = "found",
-                destination = CardDestination.ToZone(zone, placement = placement),
-                revealed = reveal
-            )
-        )
-
-        if (zones.contains(Zone.LIBRARY)) {
-            effects.add(ShuffleLibraryEffect())
-            // Only a search that includes the library fires "searches their library" triggers
-            // (CR 701.23).
-            effects.add(EmitLibrarySearchedEventEffect)
-        }
-
-        return CompositeEffect(effects)
+        // Putting a card on top must survive the shuffle. Other destinations move first.
+        val shuffle = library && shuffleAfter
+        val onTop = destination.placement == ZonePlacement.Top
+        if (shuffle && onTop) run(ShuffleLibraryEffect())
+        move(found, destination, revealed = reveal)
+        if (shuffle && !onTop) run(ShuffleLibraryEffect())
+        // A library was searched even if nothing was found.
+        if (library) run(EmitLibrarySearchedEventEffect)
     }
 
     /**
@@ -858,28 +566,14 @@ object LibraryPatterns {
         )
     }
 
-    fun revealUntilNonlandDealDamage(target: EffectTarget): CompositeEffect = CompositeEffect(
-        listOf(
-            GatherUntilMatchEffect(
-                filter = GameObjectFilter.Nonland,
-                storeMatch = "nonland",
-                storeRevealed = "allRevealed"
-            ),
-            RevealCollectionEffect(from = "allRevealed"),
-            DealDamageEffect(
-                amount = DynamicAmount.StoredCardManaValue("nonland"),
-                target = target
-            ),
-            MoveCollectionEffect(
-                from = "allRevealed",
-                destination = CardDestination.ToZone(
-                    Zone.LIBRARY,
-                    placement = ZonePlacement.Bottom
-                ),
-                order = CardOrder.ControllerChooses
-            )
+    fun revealUntilNonlandDealDamage(target: EffectTarget): CompositeEffect = namedPattern {
+        val (nonland, revealed) = gatherUntilMatch(
+            GameObjectFilter.Nonland, matchName = "nonland", revealedName = "allRevealed"
         )
-    )
+        reveal(revealed)
+        run(Effects.DealDamage(DynamicAmounts.manaValueOf(nonland), target))
+        toLibraryBottom(revealed)
+    }
 
     /**
      * "Reveal cards from the top of your library until you reveal [count] card(s) matching
@@ -899,56 +593,29 @@ object LibraryPatterns {
         restDestination: CardDestination = CardDestination.ToZone(Zone.LIBRARY, placement = ZonePlacement.Bottom),
         restOrder: CardOrder = CardOrder.Random,
         count: DynamicAmount = DynamicAmount.Fixed(1)
-    ): CompositeEffect = CompositeEffect(
-        listOf(
-            GatherUntilMatchEffect(
-                filter = filter,
-                storeMatch = "ignored",
-                storeRevealed = "revealed",
-                count = count
-            ),
-            RevealCollectionEffect(from = "revealed"),
-            FilterCollectionEffect(
-                from = "revealed",
-                filter = filter,
-                storeMatching = "matchedToHand",
-                storeNonMatching = "rest"
-            ),
-            MoveCollectionEffect(
-                from = "matchedToHand",
-                destination = CardDestination.ToZone(Zone.HAND),
-                revealed = true
-            ),
-            MoveCollectionEffect(
-                from = "rest",
-                destination = restDestination,
-                order = restOrder
-            )
-        )
-    )
+    ): CompositeEffect = namedPattern {
+        val revealed = gatherUntilMatch(
+            filter, count = count, matchName = "ignored", revealedName = "revealed"
+        ).revealed
+        revealMatchesToHand(revealed, filter, "matchedToHand", restDestination, restOrder, revealKept = true)
+    }
 
-    fun revealUntilNonlandDealDamageEachTarget(): ForEachEffect = ForEachTargetEffect(
-        listOf(
-            GatherUntilMatchEffect(
-                filter = GameObjectFilter.Nonland,
-                storeMatch = "nonland",
-                storeRevealed = "allRevealed"
-            ),
-            RevealCollectionEffect(from = "allRevealed"),
-            DealDamageEffect(
-                amount = DynamicAmount.StoredCardManaValue("nonland"),
-                target = EffectTarget.ContextTarget(0)
-            ),
-            MoveCollectionEffect(
-                from = "allRevealed",
-                destination = CardDestination.ToZone(
-                    Zone.LIBRARY,
-                    placement = ZonePlacement.Bottom
-                ),
-                order = CardOrder.ControllerChooses
-            )
-        )
-    )
+    private fun PipelineBuilder.revealMatchesToHand(
+        cards: CollectionSlot,
+        filter: GameObjectFilter,
+        keepName: String,
+        restDestination: CardDestination,
+        restOrder: CardOrder,
+        revealKept: Boolean
+    ) {
+        reveal(cards)
+        val (matches, rest) = filterSplit(cards, filter, name = keepName, restName = "rest")
+        toHand(matches, revealed = revealKept)
+        move(rest, restDestination, order = restOrder)
+    }
+
+    fun revealUntilNonlandDealDamageEachTarget(): ForEachEffect =
+        ForEachTargetEffect(revealUntilNonlandDealDamage(EffectTarget.ContextTarget(0)).effects)
 
     /**
      * "Divvy" pattern (Fact or Fiction shape, CR 700.3): reveal cards from the top
@@ -970,62 +637,26 @@ object LibraryPatterns {
         otherZone: Zone = Zone.GRAVEYARD,
         keepLabel: String = "Hand",
         otherLabel: String = "Graveyard"
-    ): CompositeEffect = CompositeEffect(
-        listOf(
-            GatherCardsEffect(
-                source = CardSource.TopOfLibrary(DynamicAmount.Fixed(count)),
-                storeAs = "revealed",
-                revealed = true
-            ),
-            SelectFromCollectionEffect(
-                from = "revealed",
-                selection = SelectionMode.ChooseAnyNumber,
-                chooser = Chooser.Opponent,
-                storeSelected = "pileA",
-                storeRemainder = "pileB",
-                selectedLabel = "Pile 1",
-                remainderLabel = "Pile 2",
-                prompt = "Separate the revealed cards into two piles. The cards you select form Pile 1; the rest form Pile 2.",
-                alwaysPrompt = true
-            ),
-            ChoosePileEffect(
-                pileA = "pileA",
-                pileB = "pileB",
-                pileALabel = "Pile 1",
-                pileBLabel = "Pile 2",
-                chooser = Chooser.Controller,
-                storeChosenAs = "keepPile",
-                storeOtherAs = "otherPile",
-                prompt = "Choose which pile goes to your $keepLabel; the other goes to your $otherLabel."
-            ),
-            MoveCollectionEffect(
-                from = "keepPile",
-                destination = CardDestination.ToZone(keepZone)
-            ),
-            MoveCollectionEffect(
-                from = "otherPile",
-                destination = CardDestination.ToZone(otherZone)
-            )
+    ): CompositeEffect = namedPattern {
+        val revealed = gather(CardSource.TopOfLibrary(count), revealed = true, name = "revealed")
+        val (a, b) = chooseAnyNumberSplit(
+            revealed, chooser = Chooser.Opponent, name = "pileA", remainderName = "pileB",
+            selectedLabel = "Pile 1", remainderLabel = "Pile 2", alwaysPrompt = true,
+            prompt = "Separate the revealed cards into two piles. The cards you select form Pile 1; the rest form Pile 2."
         )
-    )
+        val (keep, other) = choosePile(
+            a, b, chosenName = "keepPile", otherName = "otherPile",
+            prompt = "Choose which pile goes to your $keepLabel; the other goes to your $otherLabel."
+        )
+        move(keep, CardDestination.ToZone(keepZone))
+        move(other, CardDestination.ToZone(otherZone))
+    }
 
     fun mill(count: Int, target: EffectTarget = EffectTarget.Controller): CompositeEffect =
         mill(DynamicAmount.Fixed(count), target)
 
-    fun mill(count: DynamicAmount, target: EffectTarget = EffectTarget.Controller): CompositeEffect {
-        val player = effectTargetToPlayer(target)
-        return CompositeEffect(
-            listOf(
-                GatherCardsEffect(
-                    source = CardSource.TopOfLibrary(count, player, isMill = true),
-                    storeAs = "milled"
-                ),
-                MoveCollectionEffect(
-                    from = "milled",
-                    destination = CardDestination.ToZone(Zone.GRAVEYARD, player)
-                )
-            )
-        )
+    fun mill(count: DynamicAmount, target: EffectTarget = EffectTarget.Controller): CompositeEffect = namedPattern {
+        mill(count, effectTargetToPlayer(target), name = milled.key)
     }
 
     /**
@@ -1038,20 +669,10 @@ object LibraryPatterns {
     fun exileTop(count: Int, target: EffectTarget = EffectTarget.Controller): CompositeEffect =
         exileTop(DynamicAmount.Fixed(count), target)
 
-    fun exileTop(count: DynamicAmount, target: EffectTarget = EffectTarget.Controller): CompositeEffect {
+    fun exileTop(count: DynamicAmount, target: EffectTarget = EffectTarget.Controller): CompositeEffect = namedPattern {
         val player = effectTargetToPlayer(target)
-        return CompositeEffect(
-            listOf(
-                GatherCardsEffect(
-                    source = CardSource.TopOfLibrary(count, player),
-                    storeAs = exiledTop.key
-                ),
-                MoveCollectionEffect(
-                    from = exiledTop.key,
-                    destination = CardDestination.ToZone(Zone.EXILE, player)
-                )
-            )
-        )
+        val cards = gather(CardSource.TopOfLibrary(count, player), name = exiledTop.key)
+        exile(cards, player)
     }
 
     /**
@@ -1062,36 +683,16 @@ object LibraryPatterns {
      * library top always satisfies. Only meaningful in a game played for ante — the only games
      * these cards are legal in (407.3).
      */
-    fun anteTop(target: EffectTarget = EffectTarget.Controller): CompositeEffect {
+    fun anteTop(target: EffectTarget = EffectTarget.Controller): CompositeEffect = namedPattern {
         val player = effectTargetToPlayer(target)
-        return CompositeEffect(
-            listOf(
-                GatherCardsEffect(
-                    source = CardSource.TopOfLibrary(DynamicAmount.Fixed(1), player),
-                    storeAs = "anted_top"
-                ),
-                MoveCollectionEffect(
-                    from = "anted_top",
-                    destination = CardDestination.ToZone(Zone.ANTE, player)
-                )
-            )
-        )
+        val card = gather(CardSource.TopOfLibrary(1, player), name = "anted_top")
+        move(card, CardDestination.ToZone(Zone.ANTE, player))
     }
 
-    fun shuffleGraveyardIntoLibrary(target: EffectTarget): CompositeEffect {
+    fun shuffleGraveyardIntoLibrary(target: EffectTarget): CompositeEffect = namedPattern {
         val player = effectTargetToPlayer(target)
-        return CompositeEffect(
-            listOf(
-                GatherCardsEffect(
-                    source = CardSource.FromZone(Zone.GRAVEYARD, player),
-                    storeAs = "graveyardCards"
-                ),
-                MoveCollectionEffect(
-                    from = "graveyardCards",
-                    destination = CardDestination.ToZone(Zone.LIBRARY, player, ZonePlacement.Shuffled)
-                )
-            )
-        )
+        val cards = gather(CardSource.FromZone(Zone.GRAVEYARD, player), name = "graveyardCards")
+        move(cards, CardDestination.ToZone(Zone.LIBRARY, player, ZonePlacement.Shuffled))
     }
 
     /**
@@ -1103,28 +704,6 @@ object LibraryPatterns {
         count: DynamicAmount
     ): ForEachEffect = ForEachPlayerEffect(
         players = Player.Each,
-        effects = listOf(
-            GatherCardsEffect(
-                source = CardSource.FromZone(Zone.LIBRARY, Player.You, filter),
-                storeAs = "searchable",
-                search = true
-            ),
-            SelectFromCollectionEffect(
-                from = "searchable",
-                selection = SelectionMode.ChooseUpTo(count),
-                storeSelected = "found",
-                prompt = searchPrompt("your library", filter, count, SearchDestination.HAND, entersTapped = false),
-                selectedLabel = searchSelectedLabel(SearchDestination.HAND, entersTapped = false)
-            ),
-            MoveCollectionEffect(
-                from = "found",
-                destination = CardDestination.ToZone(Zone.HAND),
-                revealed = true
-            ),
-            ShuffleLibraryEffect(),
-            // Each iterated player searches their own library — the emit tail's controller is
-            // rebound to that player, so the event names the correct searcher (CR 701.23).
-            EmitLibrarySearchedEventEffect
-        )
+        effects = searchLibrary(filter, count, reveal = true).effects
     )
 }

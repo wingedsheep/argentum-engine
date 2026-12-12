@@ -15,6 +15,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.SearchDestination
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
@@ -53,11 +54,22 @@ class SearchLibraryAndOrGraveyardTest : FunSpec({
     val xTutor = card("X Tutor") { manaCost = "{X}"; typeLine = "Sorcery"
         spell { effect = Patterns.Library.searchLibraryAndOrGraveyard(GameObjectFilter.Creature.manaValueAtMostDynamic(DynamicAmount.XValue)) } }
 
+    val topTutor = card("Bears to Top") {
+        manaCost = "{0}"
+        typeLine = "Sorcery"
+        spell {
+            effect = Patterns.Library.searchLibraryAndOrGraveyard(
+                GameObjectFilter.Any.named("Grizzly Bears"),
+                destination = SearchDestination.TOP_OF_LIBRARY
+            )
+        }
+    }
+
     class Setup(val d: GameTestDriver, val me: EntityId, val inLibrary: EntityId, val inGraveyard: EntityId)
 
     fun setup(): Setup {
         val d = GameTestDriver().apply {
-            registerCards(TestCards.all + listOf(optionalTutor, mandatoryTutor, storedBoundTutor, xTutor))
+            registerCards(TestCards.all + listOf(optionalTutor, mandatoryTutor, storedBoundTutor, xTutor, topTutor))
             initMirrorMatch(Deck.of("Island" to 40)); passPriorityUntil(Step.PRECOMBAT_MAIN)
         }
         val me = d.activePlayer!!
@@ -134,6 +146,19 @@ class SearchLibraryAndOrGraveyardTest : FunSpec({
         s.d.state.getLibrary(s.me).first() shouldBe s.inLibrary
         events.any { it is LibraryShuffledEvent } shouldBe false
         events.any { it is LibrarySearchedEvent } shouldBe false
+    }
+
+    test("a combined search leaves the chosen card on top after shuffling, from either zone") {
+        for (fromLibrary in listOf(true, false)) {
+            val s = setup()
+            val chosen = if (fromLibrary) s.inLibrary else s.inGraveyard
+            val events = s.castAndChoose("Bears to Top", "Search your library and graveyard")
+            s.pick(chosen, events)
+            s.d.state.pendingDecision shouldBe null
+            s.d.state.getLibrary(s.me).first() shouldBe chosen
+            events.count { it is LibraryShuffledEvent } shouldBe 1
+            events.count { it is LibrarySearchedEvent } shouldBe 1
+        }
     }
 
     test("both: cards from both zones are offered, and the library shuffles") {
