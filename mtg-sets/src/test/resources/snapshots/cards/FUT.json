@@ -925,6 +925,82 @@
     ]
 }
 
+// Deepcavern Imp
+{
+    "name": "Deepcavern Imp",
+    "manaCost": "{2}{B}",
+    "typeLine": "Creature — Imp Rebel",
+    "oracleText": "Flying, haste\nEcho—Discard a card. (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLYING",
+        "HASTE",
+        "ECHO"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Deepcavern Imp:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": "AtomDiscard"
+                    },
+                    "suffer": "SacrificeSelf",
+                    "ifPaid": {
+                        "type": "EmitKeywordCostPaidEvent",
+                        "keyword": "ECHO"
+                    }
+                },
+                "interveningIf": {
+                    "type": "All",
+                    "conditions": [
+                        {
+                            "type": "SourceInZone",
+                            "zones": [
+                                "Battlefield"
+                            ]
+                        },
+                        {
+                            "type": "Not",
+                            "condition": {
+                                "type": "EntityMatches",
+                                "entity": "Self",
+                                "filter": {
+                                    "statePredicates": [
+                                        {
+                                            "type": "ControlledContinuouslySince",
+                                            "since": "YOUR_LAST_UPKEEP"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Echo—Discard a card. (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "83",
+        "artist": "Scott Altmann",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/6/b66cc281-3fa9-4d7b-a32b-41c0a93059ba.jpg?1783943110"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Delay
 {
     "name": "Delay",
@@ -3098,6 +3174,113 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Shah of Naar Isle
+{
+    "name": "Shah of Naar Isle",
+    "manaCost": "{3}{R}",
+    "typeLine": "Creature — Efreet",
+    "oracleText": "Trample\nEcho {0} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)\nWhen this creature's echo cost is paid, each opponent may draw up to three cards.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 6
+    },
+    "keywords": [
+        "TRAMPLE",
+        "ECHO"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Shah of Naar Isle:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomMana",
+                            "cost": "{0}"
+                        }
+                    },
+                    "suffer": "SacrificeSelf",
+                    "ifPaid": {
+                        "type": "EmitKeywordCostPaidEvent",
+                        "keyword": "ECHO"
+                    }
+                },
+                "interveningIf": {
+                    "type": "All",
+                    "conditions": [
+                        {
+                            "type": "SourceInZone",
+                            "zones": [
+                                "Battlefield"
+                            ]
+                        },
+                        {
+                            "type": "Not",
+                            "condition": {
+                                "type": "EntityMatches",
+                                "entity": "Self",
+                                "filter": {
+                                    "statePredicates": [
+                                        {
+                                            "type": "ControlledContinuouslySince",
+                                            "since": "YOUR_LAST_UPKEEP"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Echo {0} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)"
+            },
+            {
+                "id": "Shah of Naar Isle:2",
+                "trigger": {
+                    "type": "KeywordCostPaidEvent",
+                    "keyword": "ECHO"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "EachOpponent"
+                    },
+                    "body": {
+                        "type": "DrawUpTo",
+                        "maxCards": 3
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "119",
+        "rarity": "RARE",
+        "artist": "Jon Foster",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/e/cee5e9e3-e3ae-4e1b-a8fb-48c523631105.jpg?1783943101",
+        "rulings": [
+            {
+                "date": "2007-05-01",
+                "text": "When the echo ability resolves, you may pay {0} or choose not pay. The first option means Shah of Naar Isle stays on the battlefield and its last ability triggers. The second option means Shah of Naar Isle is sacrificed."
+            },
+            {
+                "date": "2007-05-01",
+                "text": "If you have multiple opponents, each one in turn order chooses whether or not to draw cards, and if so, how many to draw (from zero to three)."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 

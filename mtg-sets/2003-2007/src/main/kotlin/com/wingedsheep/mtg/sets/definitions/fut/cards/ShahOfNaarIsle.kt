@@ -35,6 +35,7 @@ val ShahOfNaarIsle = card("Shah of Naar Isle") {
     triggeredAbility {
         trigger = Triggers.self.keywordCostPaid(Keyword.ECHO)
         effect = Effects.ForEachPlayer(Player.EachOpponent, Effects.DrawUpTo(3))
+        description = "When this creature's echo cost is paid, each opponent may draw up to three cards."
     }
 
     metadata {

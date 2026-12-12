@@ -5,7 +5,6 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.effects.SacrificeSelfEffect
@@ -14,7 +13,8 @@ import kotlin.reflect.KClass
 /**
  * Executor for SacrificeSelfEffect.
  *
- * Sacrifices the source permanent (the card that has this effect).
+ * Sacrifices the source permanent (the card that has this effect), if the ability's controller still
+ * controls it.
  */
 class SacrificeSelfExecutor(private val zones: ZoneTransitionService) : EffectExecutor<SacrificeSelfEffect> {
 
@@ -29,12 +29,15 @@ class SacrificeSelfExecutor(private val zones: ZoneTransitionService) : EffectEx
             ?: return EffectResult.success(state) // No source to sacrifice
 
         val controllerId = context.controllerId
-        val battlefieldZone = ZoneKey(controllerId, Zone.BATTLEFIELD)
-        val graveyardZone = ZoneKey(controllerId, Zone.GRAVEYARD)
+        // A permanent under someone else's control may still be filed under the zone of the player it
+        // entered for, so find its zone by membership and ask projection who controls it.
+        val battlefieldZone = state.zones.entries
+            .find { (zone, cards) -> zone.zoneType == Zone.BATTLEFIELD && sourceId in cards }?.key
+            ?: return EffectResult.success(state)
 
-        // Check if the source is still on the battlefield, and that it can be sacrificed at all
+        // You can only sacrifice a permanent you control, and only one that can be sacrificed at all
         // (a Warrior token copy of it under Zurgo, Thunder's Decree during your end step stays).
-        if (sourceId !in state.getZone(battlefieldZone) ||
+        if (state.projectedState.getController(sourceId) != controllerId ||
             !com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canBeSacrificed(state, sourceId)
         ) {
             return EffectResult.success(state)
