@@ -2,6 +2,7 @@ package com.wingedsheep.sdk.scripting
 
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.scripting.effects.ModifyStatsEffect
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -47,7 +48,7 @@ object Rampage {
         // Floored at zero: a creature whose only blocker left before resolution has no blockers,
         // and "for each creature blocking it beyond the first" is then none, not minus one.
         val perBlockerBeyondFirst = DynamicAmount.Multiply(
-            DynamicAmount.IfPositive(
+            DynamicAmounts.nonNegative(
                 DynamicAmount.Subtract(
                     DynamicAmount.EntityProperty(EffectTarget.Self, EntityNumericProperty.BlockerCount),
                     DynamicAmount.Fixed(1),

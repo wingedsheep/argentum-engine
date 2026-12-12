@@ -642,7 +642,7 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
   Vecna's "Equip—Pay 1 life for each card in your hand" is
   `Costs.PayLife(DynamicAmounts.cardsInYourHand())` on an `isEquipAbility` activated
   ability. The atom admits only a nonnegative `Fixed`, a `CommanderColorIdentityCount()` or a
-  `Count(...)` for `Player.You` (amounts priced from the payer's state alone, no X or targets); every engine site prices it through `CostAtomAmounts.life` with the payer, so the
+  `DynamicAmounts.count(...)` for `Player.You` (amounts priced from the payer's state alone, no X or targets); every engine site prices it through `CostAtomAmounts.life` with the payer, so the
   legal-action enumerator, the activation validator and the payment charge the same number. Renders
   "pay 2 life" / "pay 1 life for each card in your hand" / "pay life equal to <amount>". A commander-identity count for a player with **no**
   commander is unpayable (CR 903.4f; War Room ruling), while a colorless commander prices it at 0. A dynamic
@@ -2653,7 +2653,7 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   the discovered card's id to a pipeline collection and `thenEffect` to resolve a follow-up **only when a
   card was discovered** (CR 701.57c); the follow-up runs after the cast/hand step and can read the
   discovered card — e.g. **Hit the Mother Lode** (`Effects.Discover(10, storeDiscoveredAs = "discovered",
-  thenEffect = Effects.CreateTreasure(count = IfPositive(Subtract(Fixed(10), StoredCardManaValue("discovered"))), tapped = true))`).
+  thenEffect = Effects.CreateTreasure(count = nonNegative(Subtract(Fixed(10), StoredCardManaValue("discovered"))), tapped = true))`).
 - `RevealAndMayCastFromLibraryEffect(count, maxManaValue, player?)` — Sunbird's Invocation
   shape. Reveal top `count` cards of `player`'s library, present a `SELECT_CARDS` prompt over
   the revealed nonland cards with mana value ≤ `maxManaValue` (player picks 0 or 1), free-cast
@@ -5582,9 +5582,9 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   (pipeline-scoped). For "as ~ enters, note …" wrap it in `OnEnterRun`; re-run it from a later ability to re-note. The
   note belongs to the object — a permanent that left and returned has no note until it notes again; with no current
   source the effect does nothing. An ability whose source has left before it resolves reads the note as the source
-  last existed (CR 113.7a — the snapshot carries the bag's numbers). Sigarda's Splendor: `OnEnterRun(NoteNumberForSource(YourLifeTotal))`, and an upkeep
-  trigger `Composite(If(CompareAmounts(YourLifeTotal, GTE, CastChoice(NOTED_NUMBER)), DrawCards(1)),
-  NoteNumberForSource(YourLifeTotal))`.
+  last existed (CR 113.7a — the snapshot carries the bag's numbers). Sigarda's Splendor: `OnEnterRun(NoteNumberForSource(LifeTotal(Player.You)))`, and an upkeep
+  trigger `Composite(If(CompareAmounts(LifeTotal(Player.You), GTE, CastChoice(NOTED_NUMBER)), DrawCards(1)),
+  NoteNumberForSource(LifeTotal(Player.You)))`.
 - `Effects.ChooseOpponent(prompt)` — the controller picks an opponent, **stored durably on the
   source entity** under `ChoiceSlot.OPPONENT` (a `ChoiceValue.EntityChoice` in its
   `CastChoicesComponent`) and read back through `Player.ChosenOpponent`. Forced (promptless) with a
@@ -6656,7 +6656,7 @@ A resolving nonpermanent spell retains its stack instance through serialized eff
 - `Player.EachTargetedPlayer` — **every** player among the chosen targets: "those players" after
   "choose any number of target players" (Officious Interrogation). Counting primitives sum over the
   resolved list, which is what makes "the total number of creatures those players control" a single
-  `DynamicAmount.Count(Player.EachTargetedPlayer, Zone.BATTLEFIELD, Creature)` rather than a
+  `DynamicAmounts.count(Player.EachTargetedPlayer, Zone.BATTLEFIELD, Creature)` rather than a
   per-target loop. Targets that have become illegal are already gone from the resolution context, so
   they contribute nothing (CR 608.2b). Like `Each` / `EachOpponent` / `OwnersOfLinkedExile` it is a
   *list-only* reference: the single-player resolver returns null for it deliberately, so a
@@ -6758,8 +6758,8 @@ A resolving nonpermanent spell retains its stack instance through serialized eff
   `ForEach`-over-players evaluate their inner condition once per candidate with `controllerId` set to
   that candidate, so `Player.You` inside the loop means "the player being tested" and the ability's own
   controller is otherwise unreachable. That is the shape of "for each opponent who has more cards in
-  hand **than you**" (Wojek Investigator): `CountPlayersWith(EachOpponent, CompareAmounts(Count(You,
-  HAND), GT, Count(ControllerOfSource, HAND)))`. It also scopes filters through
+  hand **than you**" (Wojek Investigator): `CountPlayersWith(EachOpponent, CompareAmounts(DynamicAmounts.count(You,
+  HAND), GT, DynamicAmounts.count(ControllerOfSource, HAND)))`. It also scopes filters through
   `ControllerPredicate.ControlledByReferencedPlayer(PlayerRef(ControllerOfSource))` — negated, "a
   creature you don't control" inside a per-player loop (Sadistic Shell Game). Pairs with
   `Player.OwnerOfSource`, which follows *ownership* instead of control.
@@ -9080,7 +9080,7 @@ work for abilities-on-stack (which carry no `CardComponent`).
   exiled face down with the foretell special action, still in exile. Reads `ForetoldComponent`, which
   the engine strips when the card leaves exile; a card exiled face down by any other effect never
   matches. "Each foretold card you own in exile" is
-  `DynamicAmount.Count(Player.You, Zone.EXILE, GameObjectFilter.Any.foretold())` (Niko Defies
+  `DynamicAmounts.count(Player.You, Zone.EXILE, GameObjectFilter.Any.foretold())` (Niko Defies
   Destiny, Alrund, God of the Cosmos).
 - `IsSuspended` (filter builder `suspended()`) — a **suspended card** (CR 702.62b): in exile, with
   suspend, and at least one time counter on it. "Has suspend" reads the engine's `SuspendedComponent`
@@ -17810,8 +17810,8 @@ answer it and would silently return `false`.
   players still in the game: the "max over every player" check a binary `CompareAmounts` can't express.
   `amount` is measured **once per player** with `Player.You` rebound to that player (the
   `GreatestAmongPlayers` rebinding), so write it from the measured player's side —
-  `DynamicAmount.LifeTotal(Player.You)`, `DynamicAmount.Count(Player.You, Zone.HAND)`,
-  `DynamicAmount.Count(Player.You, Zone.BATTLEFIELD, filter)` (battlefield counts read projected
+  `DynamicAmount.LifeTotal(Player.You)`, `DynamicAmounts.count(Player.You, Zone.HAND)`,
+  `DynamicAmounts.count(Player.You, Zone.BATTLEFIELD, filter)` (battlefield counts read projected
   state). `includeTies = true` is "has the most … **or is tied for** the most" (no other player has
   more); `false` is "has more … **than each other player**" (strictly more than every other player —
   you and teammates included; alone in the game it holds). Never put an outward reference
@@ -17949,8 +17949,10 @@ answer it and would silently return `false`.
   target nonland permanent if another permanent with the same name is on the battlefield").
 - `EnchantedPermanentMatches(filter)` — true when the permanent the source Aura is attached to
   matches a `GameObjectFilter` (color, type, etc.), evaluated in projected state via the Aura's
-  `AttachedToComponent`. General-purpose counterpart to the narrow `EnchantedCreatureIsLegendary` /
-  `EnchantedCreatureHasSubtype` conditions. Backed by
+  `AttachedToComponent`. Use `GameObjectFilter.Any.withSubtype(Subtype.HUMAN)` for a Human host
+  or `GameObjectFilter.Any.legendary()` for a legendary one. For Equipment use
+  `EntityMatches(EffectTarget.EquippedCreature, filter)`. A granted ability checking its own
+  source uses `SourceMatches(filter)`. The Aura facade builds
   `EntityMatches(EffectTarget.EnchantedPermanent, filter)`; works as a `ConditionalStaticAbility`
   gate (also in the trigger resolver for conditionally-granted abilities). Used by Essence Leak ("as
   long as enchanted permanent is red or green…", `GameObjectFilter.Permanent.withAnyColor(Color.RED,
@@ -18737,7 +18739,7 @@ default to "you" so card authors don't need to pass it explicitly.
   graveyard holds two or more cards that aren't all copies of one card — any other answer leaves an
   indistinguishable graveyard, so it resolves silently. The instructions after it run once answered.
 - `CardsInGraveyardMatchingAtLeast(count, filter)` — "there are `count` or more cards matching `filter`
-  in your graveyard" (`Compare(Count(Player.You, Zone.GRAVEYARD, filter), GTE, count)`). The general
+  in your graveyard" (`Compare(DynamicAmounts.count(Player.You, Zone.GRAVEYARD, filter), GTE, count)`). The general
   form behind `CreatureCardsInGraveyardAtLeast(count)`; use for "N or more <kind> cards", e.g. Ran and
   Shaw's "three or more Dragon and/or Lesson cards" with
   `GameObjectFilter.Any.withAnySubtype("Dragon", "Lesson")` (a card matching multiple ways is counted
@@ -18984,14 +18986,18 @@ forbids `DynamicAmount.X` in card definitions.
   `x + 1`, `1 + x`, `a + b`, `7 - n`, `a - b`, `a * 2` ("twice"), `-x` ("gets −X/−X", `Multiply(x, -1)`),
   `a / 2` (**rounded down**, like `Int` division), `a divRoundedUp 2` (**rounded up**). Card text
   always says which rounding; pick the matching spelling. `DynamicAmounts.max(a, b)`, `min(a, b)`,
-  `nonNegative(a)` (`IfPositive`), `pow(2, x)` (`Power`), `conditional(condition, ifTrue, ifFalse)`.
+  `nonNegative(a)` (`Max(Fixed(0), a)`), `pow(2, x)` (`Power`), `conditional(condition, ifTrue, ifFalse)`.
+- **Counting objects** — `DynamicAmounts.count(player, zone, filter)` builds the same tree as
+  the query builders' `.count()`. On the battlefield this is `AggregateBattlefield`, which
+  uses projected control and supports exclusions such as `excludeSelf`. Everywhere else this is
+  `AggregateZone`, which reads the player's zone. Both use `Aggregation.COUNT` by default.
 - **Named reads**: `xValue()`, `castX()`, `castChoice(slot)`, `capturedAtCast(name)` (a number frozen "as you cast this spell" by the spell's `captureAtCast(name, amount)` — see `CapturedAtCast` under Conditions), `convokedCreatureCount()` (the creatures that convoked this object, CR 702.51c), `storedNumber(name)` (a number a
   non-pipeline effect stored), `count(player, zone, filter)`, `battlefield(player, filter,
   excludeSelf).count() / sumPower() / sumToughness() / sumManaValue() / maxPower() / maxToughness() /
   maxManaValue() / minToughness() / distinctValues(p) / distinctNames() / largestSameNameGroup() / distinctColors() /
   distinctTypes() / totalCounters(type) / totalCounters()` (no type = every kind of counter,
   `CardNumericProperty.COUNTERS` — Hydra Trainer's "the number of counters on permanents you control"), `zone(player, zone, filter).count() / distinctTypes() / distinctValues(p) / sumPower() / sumToughness() / …` (`distinctValues(MANA_VALUE)` over your graveyard — All-Seeing Arbiter's "the number of different mana values among cards in your graveyard"),
-  `lifeTotal(player)`, `yourLifeTotal()`, `startingLifeTotal(player)`, `playerCount(scope)`,
+  `lifeTotal(player)` (use `Player.You` for your own life total), `startingLifeTotal(player)`, `playerCount(scope)`,
   `countPlayersWith(scope, condition)`, `greatestAmongPlayers(inner, players)`,
   `leastAmongPlayers(inner, players)`, `fewestControlledBySinglePlayer(filter, players)`, `totalManaSpent()`,
   `manaSpentOnX(color)`, `manaSpentFromSubtype(subtype, payment)`, `triggerDieResult()`, `triggerHighestDieResult()`, `unspentMana(player)`,
@@ -19104,7 +19110,7 @@ forbids `DynamicAmount.X` in card definitions.
   (a color it would add nothing of isn't offered), so auto-pay and the AI use Nykthos like any land.
 - `UnlockedDoors(player = You, distinctNames = false)` — the number of unlocked doors among Rooms
   `player` controls (CR 709.5). Reads per-face door state, so a single Room with **both** doors
-  unlocked counts as **two** — an entity-level `AggregateBattlefield`/`Count` cannot see this. With
+  unlocked counts as **two** — an entity-level `AggregateBattlefield` cannot see this. With
   `distinctNames = true`, counts the distinct printed names among those unlocked door faces instead
   (two Rooms sharing an unlocked face name count once). Controller read via projected state.
   Facades: `DynamicAmounts.unlockedDoors(player)` and `DynamicAmounts.distinctUnlockedDoorNames(player)`;
@@ -19424,7 +19430,7 @@ both spellings, and the ability its bare-noun line grants says "Regenerate this 
   permanent this turn. Source-relative: reads the source's `CrewSaddleContributorsComponent` and
   returns its size. Retains contributors that have since left the battlefield, so the count
   includes creatures no longer present as the ability resolves (Luxurious Locomotive ruling) — a
-  plain `Count` over `crewedOrSaddledSourceThisTurn()` can't express that. Evaluates to 0 with no
+  plain `AggregateBattlefield` over `crewedOrSaddledSourceThisTurn()` can't express that. Evaluates to 0 with no
   source / no component. For *which* creatures (targeting/gathering) use the
   `CrewedOrSaddledSourceThisTurn` state predicate instead.
 - `PermanentsSacrificedThisWay` (facade `DynamicAmounts.permanentsSacrificedThisWay()`) — number of
@@ -20676,7 +20682,7 @@ If the evaluated cap is `0` no mode is chosen and nothing happens. Used by Riku 
 where the cap is `ContextProperty(MODES_CHOSEN_ON_TRIGGERING_SPELL)`. Equivalent raw shape:
 `ModalEffect(modes, chooseCount = modes.size, minChooseCount = 0, dynamicChooseCount = …)`.
 The cap is any `DynamicAmount` — e.g. **Bumi, King of Three Trials** uses
-`DynamicAmount.Count(Player.You, Zone.GRAVEYARD, GameObjectFilter.Any.withSubtype(Subtype.LESSON))`
+`DynamicAmounts.count(Player.You, Zone.GRAVEYARD, GameObjectFilter.Any.withSubtype(Subtype.LESSON))`
 ("choose up to X, where X is the number of Lesson cards in your graveyard"). Modes may carry their
 own per-mode targets here just as in a fixed modal — each chosen mode's target (referenced as its
 mode-local `EffectTarget.ContextTarget(0)`) is only demanded when that mode is picked (Bumi's scry

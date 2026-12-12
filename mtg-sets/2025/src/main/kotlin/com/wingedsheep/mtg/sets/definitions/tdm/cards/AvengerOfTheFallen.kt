@@ -17,7 +17,7 @@ import com.wingedsheep.sdk.model.Rarity
  *
  * The dynamic Mobilize is wired via the `mobilize(amount, ...)` DSL overload: it adds the
  * "Mobilize X" display keyword plus the attack-triggered token creation, with the count
- * supplied by [DynamicAmounts.creatureCardsInYourGraveyard] (DynamicAmount.Count over the
+ * supplied by [DynamicAmounts.creatureCardsInYourGraveyard] (DynamicAmounts.count over the
  * graveyard filtered to creature cards) resolved at attack time, not cast time.
  */
 val AvengerOfTheFallen = card("Avenger of the Fallen") {

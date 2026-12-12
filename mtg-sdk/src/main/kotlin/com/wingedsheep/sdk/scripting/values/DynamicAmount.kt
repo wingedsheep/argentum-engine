@@ -763,17 +763,7 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
     }
 
     /**
-     * Your current life total.
-     */
-    @SerialName("YourLifeTotal")
-    @Serializable
-    data object YourLifeTotal : DynamicAmount {
-        override val description: String = "your life total"
-    }
-
-    /**
      * Life total of a specific player.
-     * Generalizes [YourLifeTotal] to support opponent comparisons.
      *
      * Examples:
      * ```kotlin
@@ -1464,27 +1454,16 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
     }
 
     /**
-     * Take the maximum of zero and the amount (clamp negative to zero).
-     * Useful for difference calculations that should not go negative.
-     * Example: IfPositive(Subtract(Count(Player.TargetOpponent, Zone.HAND), Count(Player.You, Zone.HAND)))
-     */
-    @SerialName("IfPositive")
-    @Serializable
-    data class IfPositive(val amount: DynamicAmount) : DynamicAmount {
-        override val description: String = "${amount.description} (if positive)"
-        override fun applyTextReplacement(replacer: TextReplacer): DynamicAmount {
-            val newAmount = amount.applyTextReplacement(replacer)
-            return if (newAmount !== amount) copy(amount = newAmount) else this
-        }
-    }
-
-    /**
      * Maximum of two amounts.
      */
     @SerialName("Max")
     @Serializable
     data class Max(val left: DynamicAmount, val right: DynamicAmount) : DynamicAmount {
-        override val description: String = "max(${left.description}, ${right.description})"
+        override val description: String = when {
+            left is Fixed && left.amount == 0 -> "${right.description} (if positive)"
+            right is Fixed && right.amount == 0 -> "${left.description} (if positive)"
+            else -> "max(${left.description}, ${right.description})"
+        }
         override fun applyTextReplacement(replacer: TextReplacer): DynamicAmount {
             val newLeft = left.applyTextReplacement(replacer)
             val newRight = right.applyTextReplacement(replacer)
@@ -1594,58 +1573,14 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
         }
     }
 
-    /**
-     * Count game objects in a zone matching a unified filter.
-     * This is the preferred counting primitive using the new unified filter system.
-     *
-     * Examples:
-     * ```kotlin
-     * // Cards in your graveyard
-     * Count(Player.You, Zone.GRAVEYARD)
-     *
-     * // Creature cards in your graveyard
-     * Count(Player.You, Zone.GRAVEYARD, GameObjectFilter.Creature)
-     *
-     * // Cards in target opponent's hand
-     * Count(Player.TargetOpponent, Zone.HAND)
-     * ```
-     *
-     * @param player Whose zone to count in
-     * @param zone Which zone to count
-     * @param filter Filter for what to count (default: any)
-     */
-    @SerialName("Count")
+    /** Common inputs for counting or measuring objects. The battlefield uses projected control. */
     @Serializable
-    data class Count(
-        val player: Player,
-        val zone: Zone,
-        val filter: GameObjectFilter = GameObjectFilter.Companion.Any
-    ) : DynamicAmount {
-        override fun applyTextReplacement(replacer: TextReplacer): DynamicAmount {
-            val newFilter = filter.applyTextReplacement(replacer)
-            return if (newFilter !== filter) copy(filter = newFilter) else this
-        }
-        override val description: String = buildString {
-            append("the number of ")
-            append(pluralize(filter.description))
-            append(" ")
-            when (zone) {
-                Zone.BATTLEFIELD -> {
-                    when (player) {
-                        Player.You -> append("you control")
-                        Player.TargetOpponent -> append("${player.description} controls")
-                        Player.Each -> append("on the battlefield")
-                        else -> append("${player.description} controls")
-                    }
-                }
-                else -> {
-                    append("in ")
-                    append(player.possessive)
-                    append(" ")
-                    append(zone.noun)
-                }
-            }
-        }
+    sealed interface Aggregate : DynamicAmount {
+        val player: Player
+        val filter: GameObjectFilter
+        val aggregation: Aggregation
+        val property: CardNumericProperty?
+        val measure: CardMeasure?
     }
 
     /**
@@ -1656,7 +1591,7 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
      * With [distinctNames] = true, counts the distinct printed names among those unlocked
      * door faces instead of the raw total — the "different names among unlocked doors" shape
      * (Promising Stairs). This reads per-face door state, which no entity-level aggregate
-     * ([AggregateBattlefield]/[Count]) can see, since a single Room entity carries two faces.
+     * ([AggregateBattlefield]) can see, since a single Room entity carries two faces.
      *
      * Feeds the standard [Compare] machinery: pair with `ComparisonOperator.GTE` for
      * "two or more unlocked doors" gating (Rampaging Soulrager) or a [WinGameEffect]-gated
@@ -1723,15 +1658,15 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
     @SerialName("AggregateBattlefield")
     @Serializable
     data class AggregateBattlefield(
-        val player: Player,
-        val filter: GameObjectFilter = GameObjectFilter.Companion.Any,
-        val aggregation: Aggregation = Aggregation.COUNT,
-        val property: CardNumericProperty? = null,
+        override val player: Player,
+        override val filter: GameObjectFilter = GameObjectFilter.Companion.Any,
+        override val aggregation: Aggregation = Aggregation.COUNT,
+        override val property: CardNumericProperty? = null,
         val excludeSelf: Boolean = false,
         val counterType: CounterType? = null,
         val excludeTriggeringEntity: Boolean = false,
-        val measure: CardMeasure? = null
-    ) : DynamicAmount {
+        override val measure: CardMeasure? = null
+    ) : Aggregate {
         override fun applyTextReplacement(replacer: TextReplacer): DynamicAmount {
             val newFilter = filter.applyTextReplacement(replacer)
             return if (newFilter !== filter) copy(filter = newFilter) else this
@@ -1958,13 +1893,17 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
     @SerialName("AggregateZone")
     @Serializable
     data class AggregateZone(
-        val player: Player,
+        override val player: Player,
         val zone: Zone,
-        val filter: GameObjectFilter = GameObjectFilter.Companion.Any,
-        val aggregation: Aggregation = Aggregation.COUNT,
-        val property: CardNumericProperty? = null,
-        val measure: CardMeasure? = null
-    ) : DynamicAmount {
+        override val filter: GameObjectFilter = GameObjectFilter.Companion.Any,
+        override val aggregation: Aggregation = Aggregation.COUNT,
+        override val property: CardNumericProperty? = null,
+        override val measure: CardMeasure? = null
+    ) : Aggregate {
+        init {
+            require(zone != Zone.BATTLEFIELD) { "Use AggregateBattlefield for battlefield objects" }
+        }
+
         override fun applyTextReplacement(replacer: TextReplacer): DynamicAmount {
             val newFilter = filter.applyTextReplacement(replacer)
             return if (newFilter !== filter) copy(filter = newFilter) else this
@@ -2421,7 +2360,7 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
      * returns the size of the recorded set. The set retains contributors that have since left the
      * battlefield, so this counts every creature that crewed/saddled it this turn even if some are
      * no longer present as the ability resolves (per the Luxurious Locomotive ruling). A plain
-     * battlefield-filter count ([Count] over [CrewedOrSaddledSourceThisTurn]) cannot express that,
+     * battlefield-filter count ([AggregateBattlefield] over [CrewedOrSaddledSourceThisTurn]) cannot express that,
      * which is why this reads the record directly. Evaluates to zero with no source / no component.
      *
      * Used by "for each creature that crewed it this turn" (Luxurious Locomotive).
@@ -2620,7 +2559,7 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
      * Reads projected subtypes, so type-changing effects are honored.
      *
      * Closest types: [LargestSharedCreatureTypeCount] tallies each tribe separately and lets one
-     * creature feed several tribes, and [Count] over a subtype filter counts creatures, not slots —
+     * creature feed several tribes, and [AggregateBattlefield] over a subtype filter counts creatures, not slots —
      * neither can express the one-creature-per-slot matching party needs.
      */
     @SerialName("PartySize")

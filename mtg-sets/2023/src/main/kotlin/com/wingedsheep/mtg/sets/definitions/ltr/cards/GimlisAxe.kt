@@ -7,8 +7,10 @@ import com.wingedsheep.sdk.dsl.Filters
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.ModifyStats
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Gimli's Axe
@@ -36,7 +38,7 @@ val GimlisAxe = card("Gimli's Axe") {
     staticAbility {
         ability = ConditionalStaticAbility(
             ability = GrantKeyword(Keyword.MENACE),
-            condition = Conditions.EnchantedCreatureIsLegendary()
+            condition = Conditions.EntityMatches(EffectTarget.EquippedCreature, GameObjectFilter.Any.legendary())
         )
     }
 

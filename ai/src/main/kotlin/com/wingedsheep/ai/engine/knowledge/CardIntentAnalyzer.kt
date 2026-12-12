@@ -4725,8 +4725,7 @@ object CardIntentAnalyzer {
             // "Your life total becomes the number of cards in your library" (Invincible Hymn): the
             // library is the deck less what was drawn, so it stays at or above the starting total for
             // most of a game — the stabiliser cast when behind, not a board-dependent swing.
-            is DynamicAmount.Count -> amount.player == Player.You && amount.zone == Zone.LIBRARY &&
-                amount.filter == GameObjectFilter.Any
+            is DynamicAmount.AggregateZone -> amount == DynamicAmount.AggregateZone(Player.You, Zone.LIBRARY)
             else -> false
         }
     }

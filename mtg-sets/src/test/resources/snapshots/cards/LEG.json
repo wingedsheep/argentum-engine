@@ -8985,16 +8985,14 @@
                 "condition": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateBattlefield",
                         "player": "TriggeringPlayer",
-                        "zone": "Battlefield",
                         "filter": "land"
                     },
                     "operator": "GTE",
                     "right": {
-                        "type": "Count",
+                        "type": "AggregateBattlefield",
                         "player": "You",
-                        "zone": "Battlefield",
                         "filter": "land"
                     }
                 },
@@ -17008,7 +17006,7 @@
                     "toughness": {
                         "type": "Add",
                         "left": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Graveyard",
                             "filter": "creature"

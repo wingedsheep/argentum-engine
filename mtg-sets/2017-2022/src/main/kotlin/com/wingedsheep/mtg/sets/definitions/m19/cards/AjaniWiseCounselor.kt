@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -47,7 +48,7 @@ val AjaniWiseCounselor = card("Ajani, Wise Counselor") {
         val creature = target(TargetFilter.Creature)
         effect = Effects.AddDynamicCounters(
             CounterType.PLUS_ONE_PLUS_ONE,
-            DynamicAmounts.yourLifeTotal(),
+            DynamicAmounts.lifeTotal(Player.You),
             creature,
         )
     }

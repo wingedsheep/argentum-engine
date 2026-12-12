@@ -2228,7 +2228,7 @@
                         {
                             "type": "LoseLife",
                             "amount": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "You",
                                 "zone": "Hand"
                             },
@@ -3940,7 +3940,7 @@
                                         {
                                             "type": "ManaValueAtMostDynamic",
                                             "amount": {
-                                                "type": "Count",
+                                                "type": "AggregateZone",
                                                 "player": "Candidate",
                                                 "zone": "Graveyard"
                                             }
@@ -3974,7 +3974,7 @@
                                         {
                                             "type": "ManaValueAtMostDynamic",
                                             "amount": {
-                                                "type": "Count",
+                                                "type": "AggregateZone",
                                                 "player": "Candidate",
                                                 "zone": "Graveyard"
                                             }
@@ -5601,7 +5601,7 @@
             "powerModifier": {
                 "type": "Multiply",
                 "amount": {
-                    "type": "Count",
+                    "type": "AggregateZone",
                     "player": "You",
                     "zone": "Graveyard"
                 },
@@ -5610,7 +5610,7 @@
             "toughnessModifier": {
                 "type": "Multiply",
                 "amount": {
-                    "type": "Count",
+                    "type": "AggregateZone",
                     "player": "You",
                     "zone": "Graveyard"
                 },
@@ -6029,7 +6029,7 @@
                                 "source": {
                                     "type": "TopOfLibrary",
                                     "count": {
-                                        "type": "Count",
+                                        "type": "AggregateZone",
                                         "player": "You",
                                         "zone": "Hand"
                                     },
@@ -7902,7 +7902,10 @@
                         },
                         {
                             "type": "Compare",
-                            "left": "YourLifeTotal",
+                            "left": {
+                                "type": "LifeTotal",
+                                "player": "You"
+                            },
                             "operator": "GTE",
                             "right": {
                                 "type": "StartingLifeTotal",
@@ -8655,14 +8658,18 @@
                                     "amount": 1
                                 },
                                 "right": {
-                                    "type": "IfPositive",
-                                    "amount": {
+                                    "type": "Max",
+                                    "left": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    },
+                                    "right": {
                                         "type": "Subtract",
                                         "left": {
                                             "type": "GreatestAmongPlayers",
                                             "players": "EachOpponent",
                                             "inner": {
-                                                "type": "Count",
+                                                "type": "AggregateZone",
                                                 "player": "You",
                                                 "zone": "Graveyard"
                                             }
@@ -13724,7 +13731,7 @@
                 "interveningIf": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "DefendingPlayer",
                         "zone": "Hand"
                     },
@@ -14308,13 +14315,13 @@
                 "interveningIf": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "DefendingPlayer",
                         "zone": "Hand"
                     },
                     "operator": "GT",
                     "right": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Hand"
                     }
@@ -16157,18 +16164,16 @@
                         {
                             "type": "GainLife",
                             "amount": {
-                                "type": "Count",
+                                "type": "AggregateBattlefield",
                                 "player": "You",
-                                "zone": "Battlefield",
                                 "filter": "permanent Knight"
                             }
                         },
                         {
                             "type": "LoseLife",
                             "amount": {
-                                "type": "Count",
+                                "type": "AggregateBattlefield",
                                 "player": "You",
-                                "zone": "Battlefield",
                                 "filter": "permanent Knight"
                             },
                             "target": {
@@ -16215,11 +16220,15 @@
                                 "amount": 1
                             },
                             "right": {
-                                "type": "IfPositive",
-                                "amount": {
+                                "type": "Max",
+                                "left": {
+                                    "type": "Fixed",
+                                    "amount": 0
+                                },
+                                "right": {
                                     "type": "Subtract",
                                     "left": {
-                                        "type": "Count",
+                                        "type": "AggregateZone",
                                         "player": "ControllerOfAffectedEntity",
                                         "zone": "Graveyard"
                                     },
@@ -17202,7 +17211,7 @@
         "power": {
             "type": "Dynamic",
             "source": {
-                "type": "Count",
+                "type": "AggregateZone",
                 "player": "You",
                 "zone": "Hand"
             }
@@ -17282,16 +17291,24 @@
                 "effect": {
                     "type": "ModifyStats",
                     "powerModifier": {
-                        "type": "IfPositive",
-                        "amount": {
+                        "type": "Max",
+                        "left": {
+                            "type": "Fixed",
+                            "amount": 0
+                        },
+                        "right": {
                             "type": "EntityProperty",
                             "entity": "Self",
                             "numericProperty": "Power"
                         }
                     },
                     "toughnessModifier": {
-                        "type": "IfPositive",
-                        "amount": {
+                        "type": "Max",
+                        "left": {
+                            "type": "Fixed",
+                            "amount": 0
+                        },
+                        "right": {
                             "type": "EntityProperty",
                             "entity": "Self",
                             "numericProperty": "Power"
@@ -18395,7 +18412,7 @@
                                 "reflexiveEffect": {
                                     "type": "DealDamage",
                                     "amount": {
-                                        "type": "Count",
+                                        "type": "AggregateZone",
                                         "player": "You",
                                         "zone": "Hand"
                                     },
@@ -19359,7 +19376,7 @@
                 "condition": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Hand"
                     },

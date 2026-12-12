@@ -6,8 +6,8 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.CantAttack
 import com.wingedsheep.sdk.scripting.CantBlock
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.ModifyStats
-import com.wingedsheep.sdk.scripting.conditions.EnchantedCreatureHasSubtype
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.TargetObject
@@ -29,19 +29,20 @@ val BondsOfFaith = card("Bonds of Faith") {
 
     auraTarget = TargetObject(filter = TargetFilter.Creature)
 
+    val isHuman = Conditions.EnchantedPermanentMatches(GameObjectFilter.Any.withSubtype(Subtype.HUMAN))
     staticAbility {
         ability = ModifyStats(2, 2, GroupFilter.attachedCreature())
-        condition = EnchantedCreatureHasSubtype(Subtype.HUMAN)
+        condition = isHuman
     }
 
     staticAbility {
         ability = CantAttack(filter = GroupFilter.attachedCreature())
-        condition = Conditions.Not(EnchantedCreatureHasSubtype(Subtype.HUMAN))
+        condition = Conditions.Not(isHuman)
     }
 
     staticAbility {
         ability = CantBlock(filter = GroupFilter.attachedCreature())
-        condition = Conditions.Not(EnchantedCreatureHasSubtype(Subtype.HUMAN))
+        condition = Conditions.Not(isHuman)
     }
 
     metadata {

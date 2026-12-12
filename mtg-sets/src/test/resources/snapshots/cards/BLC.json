@@ -2138,7 +2138,7 @@
                                     "condition": {
                                         "type": "Compare",
                                         "left": {
-                                            "type": "Count",
+                                            "type": "AggregateZone",
                                             "player": "You",
                                             "zone": "Graveyard"
                                         },
@@ -2566,16 +2566,20 @@
                         {
                             "type": "DrawCards",
                             "count": {
-                                "type": "IfPositive",
-                                "amount": {
+                                "type": "Max",
+                                "left": {
+                                    "type": "Fixed",
+                                    "amount": 0
+                                },
+                                "right": {
                                     "type": "Subtract",
                                     "left": {
-                                        "type": "Count",
+                                        "type": "AggregateZone",
                                         "player": "DefendingPlayer",
                                         "zone": "Hand"
                                     },
                                     "right": {
-                                        "type": "Count",
+                                        "type": "AggregateZone",
                                         "player": "You",
                                         "zone": "Hand"
                                     }
@@ -3878,9 +3882,8 @@
                         "powerModifier": {
                             "type": "Multiply",
                             "amount": {
-                                "type": "Count",
+                                "type": "AggregateBattlefield",
                                 "player": "You",
-                                "zone": "Battlefield",
                                 "filter": {
                                     "cardPredicates": [
                                         "IsCreature",
@@ -3901,9 +3904,8 @@
                         "toughnessModifier": {
                             "type": "Multiply",
                             "amount": {
-                                "type": "Count",
+                                "type": "AggregateBattlefield",
                                 "player": "You",
-                                "zone": "Battlefield",
                                 "filter": {
                                     "cardPredicates": [
                                         "IsCreature",
@@ -4023,9 +4025,8 @@
                     "scope": "AttachedTo"
                 },
                 "powerBonus": {
-                    "type": "Count",
+                    "type": "AggregateBattlefield",
                     "player": "You",
-                    "zone": "Battlefield",
                     "filter": {
                         "cardPredicates": [
                             "IsCreature",
@@ -4046,9 +4047,8 @@
                     }
                 },
                 "toughnessBonus": {
-                    "type": "Count",
+                    "type": "AggregateBattlefield",
                     "player": "You",
-                    "zone": "Battlefield",
                     "filter": {
                         "cardPredicates": [
                             "IsCreature",
@@ -4568,7 +4568,7 @@
                                 {
                                     "type": "Compare",
                                     "left": {
-                                        "type": "Count",
+                                        "type": "AggregateZone",
                                         "player": "You",
                                         "zone": "Hand"
                                     },

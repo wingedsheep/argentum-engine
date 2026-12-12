@@ -12,6 +12,7 @@ import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.OnEnterRun
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
+import com.wingedsheep.sdk.scripting.references.Player
 
 /**
  * Sigarda's Splendor
@@ -35,18 +36,18 @@ val SigardasSplendor = card("Sigarda's Splendor") {
         "the last noted life total for this enchantment. Then note your life total.\n" +
         "Whenever you cast a white spell, you gain 1 life."
 
-    replacementEffect(OnEnterRun(Effects.NoteNumberForSource(DynamicAmounts.yourLifeTotal())))
+    replacementEffect(OnEnterRun(Effects.NoteNumberForSource(DynamicAmounts.lifeTotal(Player.You))))
 
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.UPKEEP)
         effect = Effects.If(
             Conditions.CompareAmounts(
-                DynamicAmounts.yourLifeTotal(),
+                DynamicAmounts.lifeTotal(Player.You),
                 ComparisonOperator.GTE,
                 DynamicAmounts.castChoice(ChoiceSlot.NOTED_NUMBER)
             ),
             Effects.DrawCards(1)
-        ) then Effects.NoteNumberForSource(DynamicAmounts.yourLifeTotal())
+        ) then Effects.NoteNumberForSource(DynamicAmounts.lifeTotal(Player.You))
         description = "At the beginning of your upkeep, draw a card if your life total is greater than or " +
             "equal to the last noted life total for this enchantment. Then note your life total."
     }

@@ -75,11 +75,12 @@ internal object GraveyardThresholds {
     }
 
     /**
-     * `Count(You, GRAVEYARD, Any)`. A filtered count (only creature cards) is not threshold: the
+     * `AggregateZone(You, GRAVEYARD, Any)`. A filtered count (only creature cards) is not threshold: the
      * badge tracks raw graveyard size.
      */
     private fun isYourGraveyardSize(amount: DynamicAmount): Boolean =
-        amount is DynamicAmount.Count &&
+        amount is DynamicAmount.AggregateZone &&
+            amount.aggregation == Aggregation.COUNT &&
             amount.player == Player.You &&
             amount.zone == Zone.GRAVEYARD &&
             amount.filter == GameObjectFilter.Any

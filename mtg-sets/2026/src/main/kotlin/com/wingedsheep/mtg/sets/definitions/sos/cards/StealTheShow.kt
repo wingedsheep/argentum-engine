@@ -27,7 +27,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  * Gather → Select(any number) → Discard → Draw pipeline scoped to the chosen player
  * (`Chooser.TargetPlayer` makes the discard choice, draw count reads the selected
  * collection's count). Mode 2 reads the controller's graveyard for instant/sorcery
- * cards at resolution via `DynamicAmount.Count`.
+ * cards at resolution via `DynamicAmounts.count`.
  */
 val StealTheShow = card("Steal the Show") {
     manaCost = "{2}{R}"

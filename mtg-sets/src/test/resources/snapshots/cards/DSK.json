@@ -4266,11 +4266,15 @@
                                 "source": {
                                     "type": "TopOfLibrary",
                                     "count": {
-                                        "type": "IfPositive",
-                                        "amount": {
+                                        "type": "Max",
+                                        "left": {
+                                            "type": "Fixed",
+                                            "amount": 0
+                                        },
+                                        "right": {
                                             "type": "Subtract",
                                             "left": {
-                                                "type": "Count",
+                                                "type": "AggregateZone",
                                                 "player": "You",
                                                 "zone": "Library"
                                             },
@@ -15407,7 +15411,7 @@
                         "effect": {
                             "type": "DealDamage",
                             "amount": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "You",
                                 "zone": "Hand"
                             },

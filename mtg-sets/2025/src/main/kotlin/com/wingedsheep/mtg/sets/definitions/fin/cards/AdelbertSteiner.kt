@@ -21,7 +21,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  *
  * Modeling: lifelink is an intrinsic keyword; the self-buff is a continuous static
  * ([GrantDynamicStats] scoped to [GroupFilter.source]) whose bonus recomputes
- * from a live count of Equipment you control ([DynamicAmount.Count]).
+ * from a live count of Equipment you control (`DynamicAmounts.count`).
  */
 val AdelbertSteiner = card("Adelbert Steiner") {
     manaCost = "{1}{W}"

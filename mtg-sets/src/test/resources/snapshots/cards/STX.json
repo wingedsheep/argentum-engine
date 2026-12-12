@@ -3059,7 +3059,7 @@
                         "condition": {
                             "type": "Compare",
                             "left": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "You",
                                 "zone": "Hand"
                             },
@@ -7779,15 +7779,19 @@
             "powerModifier": {
                 "type": "Multiply",
                 "amount": {
-                    "type": "IfPositive",
-                    "amount": {
+                    "type": "Max",
+                    "left": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "right": {
                         "type": "Subtract",
                         "left": {
                             "type": "Fixed",
                             "amount": 7
                         },
                         "right": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": {
                                 "type": "ControllerOf",
                                 "targetDescription": "target creature"
@@ -7801,15 +7805,19 @@
             "toughnessModifier": {
                 "type": "Multiply",
                 "amount": {
-                    "type": "IfPositive",
-                    "amount": {
+                    "type": "Max",
+                    "left": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "right": {
                         "type": "Subtract",
                         "left": {
                             "type": "Fixed",
                             "amount": 7
                         },
                         "right": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": {
                                 "type": "ControllerOf",
                                 "targetDescription": "target creature"
@@ -9608,7 +9616,7 @@
                         "condition": {
                             "type": "Compare",
                             "left": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "You",
                                 "zone": "Graveyard"
                             },
@@ -12452,7 +12460,7 @@
                             "type": "AddDynamicCounters",
                             "counterType": "PLUS_ONE_PLUS_ONE",
                             "amount": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "You",
                                 "zone": "Hand"
                             },
@@ -21638,7 +21646,7 @@
                         "type": "GreatestAmongPlayers",
                         "players": "EachOpponent",
                         "inner": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Hand"
                         }
@@ -21647,7 +21655,7 @@
                     "right": {
                         "type": "Add",
                         "left": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Hand"
                         },
@@ -21675,14 +21683,14 @@
                             "type": "GreatestAmongPlayers",
                             "players": "EachOpponent",
                             "inner": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "You",
                                 "zone": "Hand"
                             }
                         },
                         "operator": "GT",
                         "right": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Hand"
                         }
@@ -22257,7 +22265,7 @@
                                         {
                                             "type": "Compare",
                                             "left": {
-                                                "type": "Count",
+                                                "type": "AggregateZone",
                                                 "player": "You",
                                                 "zone": "Hand"
                                             },
@@ -22270,7 +22278,7 @@
                                         {
                                             "type": "Compare",
                                             "left": {
-                                                "type": "Count",
+                                                "type": "AggregateZone",
                                                 "player": "You",
                                                 "zone": "Hand"
                                             },
@@ -22333,7 +22341,7 @@
                         "condition": {
                             "type": "Compare",
                             "left": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "You",
                                 "zone": "Hand"
                             },

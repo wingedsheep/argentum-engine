@@ -19,7 +19,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
  * Ketramose, the New Dawn — Aetherdrift #209.
  *
  * The attack/block gate counts *every* card in exile, whoever owns it and however it got there
- * (Scryfall ruling 2025-02-07) — hence `Count(Player.Each, Zone.EXILE)` rather than a
+ * (Scryfall ruling 2025-02-07) — hence `DynamicAmounts.count(Player.Each, Zone.EXILE)` rather than a
  * controller-scoped count. `CantAttackUnless` / `CantBlockUnless` are checked at declaration time
  * only, which is also what the second ruling wants: once Ketramose has been declared, it keeps
  * attacking or blocking even if exile shrinks below seven.

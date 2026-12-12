@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
+import com.wingedsheep.sdk.scripting.references.Player
 
 /**
  * Near-Death Experience
@@ -26,7 +27,7 @@ val NearDeathExperience = card("Near-Death Experience") {
 
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.UPKEEP)
-        interveningIf = Conditions.CompareAmounts(DynamicAmounts.yourLifeTotal(), ComparisonOperator.EQ, 1)
+        interveningIf = Conditions.CompareAmounts(DynamicAmounts.lifeTotal(Player.You), ComparisonOperator.EQ, 1)
         effect = Effects.WinGame()
         description = "At the beginning of your upkeep, if you have exactly 1 life, you win the game."
     }

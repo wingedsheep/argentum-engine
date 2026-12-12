@@ -1268,9 +1268,8 @@
             {
                 "type": "EntersWithDynamicCounters",
                 "count": {
-                    "type": "Count",
+                    "type": "AggregateBattlefield",
                     "player": "You",
-                    "zone": "Battlefield",
                     "filter": {
                         "cardPredicates": [
                             "IsCreature"
@@ -10834,7 +10833,7 @@
                     "source": {
                         "type": "Dynamic",
                         "amount": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Graveyard",
                             "filter": {
@@ -14357,7 +14356,7 @@
                     "collectionName": "bolstered",
                     "counterType": "PLUS_ONE_PLUS_ONE",
                     "amount": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Hand"
                     }

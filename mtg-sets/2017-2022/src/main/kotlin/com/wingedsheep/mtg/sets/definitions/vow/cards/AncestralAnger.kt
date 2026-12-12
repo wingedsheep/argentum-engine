@@ -21,7 +21,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Draw a card.
  *
  * X resolves at resolution: `1 + (cards named "Ancestral Anger" in your graveyard)`. The
- * graveyard count is `DynamicAmount.Count` over `CardPredicate.NameEquals`, offset by one via
+ * graveyard count is `DynamicAmounts.count` over `CardPredicate.NameEquals`, offset by one via
  * `DynamicAmount.Add`. Each copy that has been cast and gone to the graveyard pumps the next.
  */
 val AncestralAnger = card("Ancestral Anger") {

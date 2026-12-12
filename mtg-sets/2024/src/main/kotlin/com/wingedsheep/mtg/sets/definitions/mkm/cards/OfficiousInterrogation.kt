@@ -36,7 +36,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetPlayer
  * *The plural target reference.* "Those players" is not [Player.TargetPlayer] — that resolves to a
  * *single* targeted player, so on a spell targeting four it would have counted one player's
  * creatures and quietly under-investigated. [Player.EachTargetedPlayer] resolves to all of them,
- * and `DynamicAmount.Count` sums over the resolved list, which is what makes "the total number of
+ * and `DynamicAmounts.count` sums over the resolved list, which is what makes "the total number of
  * creatures those players control" one amount rather than a per-target loop. It also gets the
  * 2024-02-02 ruling right for free: a target that has become illegal is already gone from the
  * resolution context, so its creatures aren't counted.

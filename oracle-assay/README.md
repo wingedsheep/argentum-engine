@@ -1082,7 +1082,7 @@ corpus are Shadows over Innistrad and Eldritch Moon commons nobody has authored 
 ### One shape, two aggregations
 
 The condition is threshold's graveyard count with the tally swapped: `AggregateZone(You, GRAVEYARD,
-DISTINCT_TYPES)` rather than `Count`. `Conditions.Delirium` and its permanent-only sibling
+DISTINCT_TYPES)` instead of the default `COUNT`. `Conditions.Delirium` and its permanent-only sibling
 `DistinctPermanentTypesInGraveyard` (Matzalantli's gate) already name both compositions, so the
 grammar is one private shape with the noun as its row — "card types" or "permanent types" — and the
 threshold as its slot. `match` rebuilds through the facade and compares the whole `Compare`, so a
@@ -2681,11 +2681,11 @@ does — one layer owning one field, never a combinator that can also print the 
 | Layer | Reads | Model |
 |---|---|---|
 | battlefield tally | "the number of Swamps you control" | `AggregateBattlefield(player, filter)` |
-| zone tally | "the number of creature cards in your graveyard" | `Count(player, zone, filter)` |
-| unfiltered zone tally | "the number of cards in your hand" | `Count(player, zone)` |
+| zone tally | "the number of creature cards in your graveyard" | `AggregateZone(player, zone, filter)` |
+| unfiltered zone tally | "the number of cards in your hand" | `AggregateZone(player, zone)` |
 | aggregation | "the greatest mana value among artifacts you control" | the same aggregate, `aggregation` + `property` |
 | counters on the source | "the number of +1/+1 counters on ~" | `EntityProperty(Source, CounterCount)` |
-| player value | "your life total" | `YourLifeTotal` |
+| player value | "your life total" | `LifeTotal(Player.You)` |
 | multiplier | "twice …" | `Multiply(inner, 2)` |
 
 ### A `*` is half in the box and half in the text
@@ -2753,10 +2753,9 @@ in the same change:
 - **Torrent of Fire** left the noun out of its aggregate, passing the default `Any` filter where the
   line prints "permanents". A no-op on the battlefield and still not what the card says.
 
-The last two are the shape this module keeps producing: **two SDK spellings of one value**, recorded
-as findings in `Amounts`' own KDoc rather than papered over. `Count(player, BATTLEFIELD, filter)`
-restates `AggregateBattlefield`; `AggregateZone` with its default aggregation restates `Count`
-(17 goldens against 236). The grammar emits one of each pair and says which.
+The SDK now gives each tally one representation. `DynamicAmounts.count` and the query builders
+both produce `AggregateBattlefield` for permanents and `AggregateZone` elsewhere. Assay reads and
+prints those same trees.
 
 ### What is left in the family
 

@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.dsl.unaryMinus
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GrantDynamicStats
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
+import com.wingedsheep.sdk.scripting.references.Player
 
 /**
  * Death's Shadow
@@ -27,7 +28,7 @@ val DeathsShadow = card("Death's Shadow") {
     oracleText = "This creature gets -X/-X, where X is your life total."
 
     staticAbility {
-        val x = DynamicAmounts.max(DynamicAmounts.fixed(0), DynamicAmounts.yourLifeTotal())
+        val x = DynamicAmounts.nonNegative(DynamicAmounts.lifeTotal(Player.You))
         ability = GrantDynamicStats(filter = GroupFilter.source(), powerBonus = -x, toughnessBonus = -x)
     }
 

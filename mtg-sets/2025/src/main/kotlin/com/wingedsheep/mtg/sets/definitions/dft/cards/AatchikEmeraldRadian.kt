@@ -23,7 +23,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * Whenever another Insect you control dies, put a +1/+1 counter on Aatchik. Each opponent loses 1
  * life.
  *
- * The token count is one `Count` over the graveyard with a single artifact-or-creature predicate,
+ * The token count is one `AggregateZone` over the graveyard with a single artifact-or-creature predicate,
  * so an artifact creature card is counted once rather than twice (Scryfall ruling below).
  */
 val AatchikEmeraldRadian = card("Aatchik, Emerald Radian") {

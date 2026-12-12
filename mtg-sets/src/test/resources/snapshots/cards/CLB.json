@@ -400,7 +400,7 @@
                                     "type": "PlayerHasMost",
                                     "player": "TriggeringPlayer",
                                     "amount": {
-                                        "type": "Count",
+                                        "type": "AggregateZone",
                                         "player": "You",
                                         "zone": "Hand"
                                     },
@@ -442,7 +442,10 @@
                                 "condition": {
                                     "type": "PlayerHasMost",
                                     "player": "TriggeringPlayer",
-                                    "amount": "YourLifeTotal",
+                                    "amount": {
+                                        "type": "LifeTotal",
+                                        "player": "You"
+                                    },
                                     "includeTies": false
                                 }
                             },
@@ -1162,7 +1165,7 @@
                         "condition": {
                             "type": "Compare",
                             "left": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "You",
                                 "zone": "Library"
                             },

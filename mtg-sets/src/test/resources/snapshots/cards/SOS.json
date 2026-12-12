@@ -1635,7 +1635,7 @@
                             {
                                 "type": "DrawCards",
                                 "count": {
-                                    "type": "Count",
+                                    "type": "AggregateZone",
                                     "player": "TargetOpponent",
                                     "zone": "Hand"
                                 }
@@ -6660,7 +6660,7 @@
                                 "condition": {
                                     "type": "Compare",
                                     "left": {
-                                        "type": "Count",
+                                        "type": "AggregateZone",
                                         "player": "You",
                                         "zone": "Graveyard",
                                         "filter": "creature"
@@ -8209,13 +8209,13 @@
                 "interveningIf": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "EachOpponent",
                         "zone": "Hand"
                     },
                     "operator": "GT",
                     "right": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Hand"
                     }
@@ -13402,7 +13402,7 @@
                         "condition": {
                             "type": "Compare",
                             "left": {
-                                "type": "Count",
+                                "type": "AggregateZone",
                                 "player": "You",
                                 "zone": "Hand"
                             },
@@ -15653,7 +15653,7 @@
                     "effect": {
                         "type": "DealDamage",
                         "amount": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Graveyard",
                             "filter": "instant|sorcery"

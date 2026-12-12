@@ -28,7 +28,7 @@ val ChainersTorment = card("Chainer's Torment") {
         "III — Create an X/X black Nightmare Horror creature token, where X is half your life total, " +
         "rounded up. It deals X damage to you."
 
-    val halfLifeRoundedUp = DynamicAmounts.yourLifeTotal() divRoundedUp 2
+    val halfLifeRoundedUp = DynamicAmounts.lifeTotal(Player.You) divRoundedUp 2
 
     sagaChapter(1) {
         effect = Effects.DealDamage(2, EffectTarget.PlayerRef(Player.EachOpponent)) then Effects.GainLife(2)

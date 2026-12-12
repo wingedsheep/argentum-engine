@@ -511,8 +511,6 @@ object SynergyAxes {
                     if (node.aggregation == Aggregation.COUNT && node.counterType == null &&
                         ownedBy(node.player, node.filter)
                     ) return countAxis(node.filter)
-                is DynamicAmount.Count ->
-                    if (node.zone == Zone.BATTLEFIELD && ownedBy(node.player, node.filter)) return countAxis(node.filter)
                 // "For each creature token you control, create a token that's a copy of it" (Rhys the
                 // Redeemed; Second Harvest over every token): a fold over our own tokens pays off once per
                 // token the deck has made. Only the token-only group counts here — a fold over every
@@ -1204,8 +1202,8 @@ object SynergyAxes {
 
     /** An as-enters counter count over our own permanents carrying +1/+1 counters. */
     private fun countsOwnPlusCounters(effect: ReplacementEffect): Boolean {
-        val count = (effect as? EntersWithDynamicCounters)?.count as? DynamicAmount.Count ?: return false
-        return count.player == Player.You && count.zone == Zone.BATTLEFIELD &&
+        val count = (effect as? EntersWithDynamicCounters)?.count as? DynamicAmount.AggregateBattlefield ?: return false
+        return count.player == Player.You && count.aggregation == Aggregation.COUNT &&
             count.filter.statePredicates.any {
                 it is StatePredicate.HasCounter && it.counterType == CounterType.PLUS_ONE_PLUS_ONE
             }

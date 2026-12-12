@@ -50,7 +50,7 @@ class CostAtomRepeatedTest : FunSpec({
 
     test("the atom rejects an amount no cost-time evaluator could price") {
         shouldThrow<IllegalArgumentException> {
-            CostAtom.CollectEvidence(DynamicAmount.Count(Player.You, Zone.HAND))
+            CostAtom.CollectEvidence(DynamicAmount.AggregateZone(Player.You, Zone.HAND))
         }
     }
 

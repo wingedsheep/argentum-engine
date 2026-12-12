@@ -755,7 +755,10 @@
                 "effect": {
                     "type": "AddDynamicCounters",
                     "counterType": "PLUS_ONE_PLUS_ONE",
-                    "amount": "YourLifeTotal",
+                    "amount": {
+                        "type": "LifeTotal",
+                        "player": "You"
+                    },
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
@@ -5094,9 +5097,8 @@
                 "effect": {
                     "type": "CreateToken",
                     "count": {
-                        "type": "Count",
+                        "type": "AggregateBattlefield",
                         "player": "You",
-                        "zone": "Battlefield",
                         "filter": "creature nontoken"
                     },
                     "power": 1,
@@ -6573,11 +6575,15 @@
                                 "source": {
                                     "type": "TopOfLibrary",
                                     "count": {
-                                        "type": "IfPositive",
-                                        "amount": {
+                                        "type": "Max",
+                                        "left": {
+                                            "type": "Fixed",
+                                            "amount": 0
+                                        },
+                                        "right": {
                                             "type": "Subtract",
                                             "left": {
-                                                "type": "Count",
+                                                "type": "AggregateZone",
                                                 "player": "TargetPlayer",
                                                 "zone": "Library"
                                             },

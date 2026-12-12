@@ -149,7 +149,7 @@ class CardCompilerTest : StringSpec({
         val text = "Goyf's power is equal to the number of creature cards in all graveyards " +
             "and its toughness is equal to that number plus 1."
         val card = compiled(json("Goyf", text, power = "*", toughness = "1+*")).definition
-        val types = DynamicAmount.Count(Player.Each, Zone.GRAVEYARD, GameObjectFilter.Creature)
+        val types = DynamicAmount.AggregateZone(Player.Each, Zone.GRAVEYARD, GameObjectFilter.Creature)
 
         card.creatureStats.shouldNotBeNull().toughness shouldBe
             CharacteristicValue.DynamicWithOffset(types, 1)

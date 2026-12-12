@@ -30,7 +30,7 @@ import com.wingedsheep.sdk.core.Step
  *
  * The end-step transform is an intervening-"if" (checked both when the trigger would be put on
  * the stack and again on resolution) counting permanent cards in your graveyard via
- * [DynamicAmount.Count] over [GameObjectFilter.Permanent]. The back face's power is a
+ * `DynamicAmounts.count` over [GameObjectFilter.Permanent]. The back face's power is a
  * characteristic-defining ability recomputed continuously over the same graveyard count; its
  * printed toughness is a fixed 3, so only `dynamicPower` is set.
  */

@@ -9786,8 +9786,9 @@
                         "amount": {
                             "type": "Conditional",
                             "condition": {
-                                "type": "EnchantedCreatureHasSubtype",
-                                "subtype": "Wizard"
+                                "type": "EntityMatches",
+                                "entity": "Self",
+                                "filter": "Wizard"
                             },
                             "ifTrue": {
                                 "type": "Fixed",
@@ -11062,7 +11063,7 @@
                 "interveningIf": {
                     "type": "Compare",
                     "left": {
-                        "type": "Count",
+                        "type": "AggregateZone",
                         "player": "You",
                         "zone": "Graveyard",
                         "filter": "creature"
@@ -14519,7 +14520,7 @@
                     "filter": "creature Zombie"
                 },
                 "right": {
-                    "type": "Count",
+                    "type": "AggregateZone",
                     "player": "Each",
                     "zone": "Graveyard",
                     "filter": "Zombie"
@@ -14536,7 +14537,7 @@
                     "filter": "creature Zombie"
                 },
                 "right": {
-                    "type": "Count",
+                    "type": "AggregateZone",
                     "player": "Each",
                     "zone": "Graveyard",
                     "filter": "Zombie"

@@ -23,7 +23,7 @@ import com.wingedsheep.sdk.core.Step
  * in any order.
  *
  * Mill three resolves first; the intervening payoff is gated on the post-mill library being
- * empty (`Compare(Count(LIBRARY) == 0)`). When empty: exile this enchantment, then choose
+ * empty (`Compare(DynamicAmounts.count(LIBRARY) == 0)`). When empty: exile this enchantment, then choose
  * five cards from your graveyard (or all of them, if fewer) and put them on top of your
  * library in a chosen order via the Gather → Select → Move pipeline.
  */

@@ -30,7 +30,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * Chapter III runs per opponent ([Player.EachOpponent]): each loses life equal to the number
  * of creature cards in *that* player's graveyard. [Effects.ForEachPlayer] rebinds the loop's
  * controller to each opponent, so `Player.You` inside resolves to the opponent being processed
- * — hence `Count(Player.You, GRAVEYARD, Creature)` counts that opponent's own graveyard.
+ * — hence `DynamicAmounts.count(Player.You, GRAVEYARD, Creature)` counts that opponent's own graveyard.
  */
 val OneRingToRuleThemAll = card("One Ring to Rule Them All") {
     manaCost = "{2}{B}{B}"

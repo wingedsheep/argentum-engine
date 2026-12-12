@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
+import com.wingedsheep.sdk.scripting.references.Player
 
 /**
  * Resolute Archangel
@@ -37,7 +38,7 @@ val ResoluteArchangel = card("Resolute Archangel") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         interveningIf = Conditions.CompareAmounts(
-            DynamicAmounts.yourLifeTotal(),
+            DynamicAmounts.lifeTotal(Player.You),
             ComparisonOperator.LT,
             DynamicAmounts.startingLifeTotal(),
         )

@@ -14,6 +14,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 
@@ -80,7 +81,7 @@ private val JerrenFront = card("Jerren, Corrupted Bishop") {
 
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.END)
-        interveningIf = Conditions.CompareAmounts(DynamicAmounts.yourLifeTotal(), ComparisonOperator.EQ, 13)
+        interveningIf = Conditions.CompareAmounts(DynamicAmounts.lifeTotal(Player.You), ComparisonOperator.EQ, 13)
         effect = Effects.MayPay(
             ManaCost.parse("{4}{B}{B}"),
             then = Effects.Transform(EffectTarget.Self),

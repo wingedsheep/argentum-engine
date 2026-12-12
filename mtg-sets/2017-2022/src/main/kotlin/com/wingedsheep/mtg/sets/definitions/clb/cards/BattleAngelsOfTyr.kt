@@ -50,7 +50,7 @@ val BattleAngelsOfTyr = card("Battle Angels of Tyr") {
             Conditions.PlayerHasMoreThanEachOtherPlayer(damaged, DynamicAmounts.landsYouControl()),
             Effects.CreateTreasure()
         ) then Effects.If(
-            Conditions.PlayerHasMoreThanEachOtherPlayer(damaged, DynamicAmounts.yourLifeTotal()),
+            Conditions.PlayerHasMoreThanEachOtherPlayer(damaged, DynamicAmounts.lifeTotal(Player.You)),
             Effects.GainLife(3)
         )
     }

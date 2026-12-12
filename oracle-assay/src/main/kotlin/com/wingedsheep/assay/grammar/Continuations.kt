@@ -93,7 +93,7 @@ object Continuations {
      * that revealed a hand.
      *
      * The "it" is the revealed hand, which the model names as a zone rather than as a slot: the
-     * count is `DynamicAmount.Count(TargetOpponent, HAND, …)`, so the anaphor is carried by the
+     * count is `DynamicAmount.AggregateZone(TargetOpponent, HAND, …)`, so the anaphor is carried by the
      * player and the zone together and nothing here reads the target. That is why it is a
      * continuation and not an ordinary clause — the sentence only means something after the reveal.
      *
@@ -104,7 +104,7 @@ object Continuations {
     private val drawForEachInHand: Phrase<CardScript> = run {
         fun scriptFor(land: GameObjectFilter, colour: Color) = CardScript(
             spellEffect = Effects.DrawCards(
-                DynamicAmount.Count(
+                DynamicAmount.AggregateZone(
                     Player.TargetOpponent,
                     Zone.HAND,
                     land or GameObjectFilter.Any.withColor(colour),
@@ -119,7 +119,7 @@ object Continuations {
             slot("color", Primitives.color)
             build { scriptFor(it.value("land"), it.value("color")) }
             match { script ->
-                val count = (script.spellEffect as? DrawCardsEffect)?.count as? DynamicAmount.Count
+                val count = (script.spellEffect as? DrawCardsEffect)?.count as? DynamicAmount.AggregateZone
                     ?: return@match null
                 val (land, colour) = splitQualities(count.filter) ?: return@match null
                 if (script != scriptFor(land, colour)) return@match null

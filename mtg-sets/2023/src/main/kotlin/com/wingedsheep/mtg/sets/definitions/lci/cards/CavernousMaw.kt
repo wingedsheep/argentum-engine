@@ -34,7 +34,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * three (CR 205.3i cave subtype). The count sums two [DynamicAmount]s:
  *   - **other Caves you control** — [DynamicAmount.AggregateBattlefield] with `excludeSelf = true`,
  *     so the Maw itself is not counted among the Caves it controls (the "other" in the oracle).
- *   - **Cave cards in your graveyard** — [DynamicAmount.Count] over [Zone.GRAVEYARD]
+ *   - **Cave cards in your graveyard** — `DynamicAmounts.count` over [Zone.GRAVEYARD]
  *     ([GameObjectFilter.Any] with the Cave subtype, since graveyard cards aren't restricted to lands).
  * The activation-restriction check evaluates the condition with the Maw as the effect source
  * (`LegalityKernel.activationRestrictionFailure`), so `excludeSelf` resolves against the Maw.

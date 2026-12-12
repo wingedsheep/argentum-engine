@@ -1620,7 +1620,10 @@
                         {
                             "type": "AddDynamicCounters",
                             "counterType": "PLUS_ONE_PLUS_ONE",
-                            "amount": "YourLifeTotal",
+                            "amount": {
+                                "type": "LifeTotal",
+                                "player": "You"
+                            },
                             "target": {
                                 "type": "BoundVariable",
                                 "name": "t1"

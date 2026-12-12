@@ -21,7 +21,7 @@ import com.wingedsheep.sdk.dsl.Targets
  * Order matters and the oracle text spells it out: the tokens are created *first*, and they are
  * artifact creatures, so they count themselves toward X. On an otherwise empty board this drains
  * for 2, not 0. [Effects.Composite] executes its steps in sequence against the updated state, so
- * the [DynamicAmount.Count] over battlefield artifacts sees the two new Thopters.
+ * the `DynamicAmounts.count` over battlefield artifacts sees the two new Thopters.
  *
  * The drain is modelled as separate life-loss and life-gain steps rather than
  * [Effects.DrainLife]: the card gains a flat X, not "life equal to the life lost this way", so the

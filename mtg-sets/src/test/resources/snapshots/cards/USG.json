@@ -5006,11 +5006,17 @@
     "creatureStats": {
         "power": {
             "type": "Dynamic",
-            "source": "YourLifeTotal"
+            "source": {
+                "type": "LifeTotal",
+                "player": "You"
+            }
         },
         "toughness": {
             "type": "Dynamic",
-            "source": "YourLifeTotal"
+            "source": {
+                "type": "LifeTotal",
+                "player": "You"
+            }
         }
     },
     "script": {
@@ -6512,7 +6518,7 @@
                     "amount": {
                         "type": "GreatestAmongPlayers",
                         "inner": {
-                            "type": "Count",
+                            "type": "AggregateZone",
                             "player": "You",
                             "zone": "Hand"
                         }

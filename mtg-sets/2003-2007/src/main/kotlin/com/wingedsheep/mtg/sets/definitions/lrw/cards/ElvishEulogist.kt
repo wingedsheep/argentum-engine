@@ -19,8 +19,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  *
  * The sacrifice is a cost, so the Eulogist is already in the graveyard when the ability resolves
  * and counts itself — the filter matches any Elf *card*, not only Elf creatures, so an Elf Kindred
- * spell in the yard counts too. `Count` rather than `AggregateZone` is the canonical spelling off
- * the battlefield.
+ * spell in the yard counts too.
  */
 val ElvishEulogist = card("Elvish Eulogist") {
     manaCost = "{G}"

@@ -35,9 +35,8 @@ import io.kotest.matchers.shouldBe
  */
 class DefinedXAbilityCostTest : FunSpec({
 
-    val creaturesYouControl = DynamicAmount.Count(
+    val creaturesYouControl = DynamicAmount.AggregateBattlefield(
         player = Player.You,
-        zone = Zone.BATTLEFIELD,
         filter = GameObjectFilter.Creature
     )
 

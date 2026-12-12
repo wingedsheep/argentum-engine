@@ -40,7 +40,7 @@ import com.wingedsheep.sdk.scripting.values.CardNumericProperty
  *    in their owners' exile zones ([Player.OwnersOfLinkedExile]). Mana value off the battlefield
  *    treats {X} as 0 and a split card as its combined cost (rulings); a land's 0 counts as a value.
  *  - Life, untap and transform all hang off the one condition, in printed order.
- *  - Sanctum's ability is a mana ability (last ruling) adding [DynamicAmounts.yourLifeTotal] of
+ *  - Sanctum's ability is a mana ability (last ruling) adding `DynamicAmounts.lifeTotal(Player.You)` of
  *    one chosen color, read as it resolves.
  */
 
@@ -99,7 +99,7 @@ private val SanctumOfTheSun = card("Sanctum of the Sun") {
 
     activatedAbility {
         cost = Costs.Tap
-        effect = Effects.AddAnyColorMana(DynamicAmounts.yourLifeTotal())
+        effect = Effects.AddAnyColorMana(DynamicAmounts.lifeTotal(Player.You))
         manaAbility = true
         timing = TimingRule.ManaAbility
     }

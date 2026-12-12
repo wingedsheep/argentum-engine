@@ -18,7 +18,7 @@ import com.wingedsheep.sdk.core.Step
  * in your hand minus 4.
  *
  * Upkeep trigger gaining life equal to (cards in hand - 4), floored at 0 via
- * [DynamicAmount.IfPositive] so a hand of 4 or fewer cards gains nothing.
+ * [DynamicAmounts.nonNegative] so a hand of 4 or fewer cards gains nothing.
  */
 val IvoryTower = card("Ivory Tower") {
     manaCost = "{1}"

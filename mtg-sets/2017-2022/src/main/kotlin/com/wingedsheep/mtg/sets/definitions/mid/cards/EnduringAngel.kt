@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GrantHexproofToController
 import com.wingedsheep.sdk.scripting.ReplaceLifeReductionToZero
 import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.dsl.times
 
@@ -60,7 +61,7 @@ private val AngelicEnforcer = card("Angelic Enforcer") {
     typeLine = "Creature — Angel"
     oracleText = "Flying\nYou have hexproof.\nAngelic Enforcer's power and toughness are each equal to your life total.\n" +
         "Whenever this creature attacks, double your life total."
-    dynamicStats(DynamicAmounts.yourLifeTotal())
+    dynamicStats(DynamicAmounts.lifeTotal(Player.You))
 
     keywords(Keyword.FLYING)
 
@@ -71,7 +72,7 @@ private val AngelicEnforcer = card("Angelic Enforcer") {
     // CR 701.10d — doubling a life total gains or loses whatever ends it at twice its current value.
     triggeredAbility {
         trigger = Triggers.self.attacks()
-        effect = Effects.SetLifeTotal(DynamicAmounts.yourLifeTotal() * 2)
+        effect = Effects.SetLifeTotal(DynamicAmounts.lifeTotal(Player.You) * 2)
         description = "Double your life total."
     }
 

@@ -121,7 +121,7 @@ effect = DealDamageEffect(DynamicAmount.XValue, target)
 - **Lazy evaluation.** The AST is evaluated at the moment the engine needs the value, against the current
   game state. This naturally handles values that change over time without any special caching logic.
 - **Composability.** Arithmetic operations like `Add`, `Subtract`, and `Multiply` compose cleanly:
-  `DynamicAmount.Add(Fixed(1), Count(...))` is "1 plus the count of matching permanents."
+  `DynamicAmount.Add(Fixed(1), AggregateBattlefield(...))` is "1 plus the count of matching permanents."
 
 ### 1.3 Composable Filtering
 
