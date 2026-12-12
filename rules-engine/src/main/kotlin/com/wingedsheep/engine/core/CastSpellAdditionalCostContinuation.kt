@@ -59,3 +59,10 @@ data class CastCostChoiceContinuation(
     val slot: com.wingedsheep.sdk.scripting.ChoiceSlot,
     val offeredIndices: List<Int>,
 ) : AnswerContinuation
+
+/** The promised mode is fixed. Bind a non-target recipient before paying for the spell. */
+@Serializable
+data class CastGiftRecipientContinuation(
+    val baseCastAction: CastSpell,
+    val opponents: List<EntityId>,
+) : AnswerContinuation

@@ -5596,9 +5596,7 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   `CastChoicesComponent`) and read back through `Player.ChosenOpponent`. Forced (promptless) with a
   single opponent, so 2-player games see no extra decision. The source may be a spell on the stack
   (the choice lives on the spell entity for its resolution) or a permanent (recorded durably).
-  `Patterns.Mechanic.giftSpell` prefixes its gift mode with this automatically — gift recipients
-  address `Player.ChosenOpponent`. (Permanent gift cards don't need it: `gift(kind)` records the
-  promised opponent in the same slot as part of the cast — see § 11 "Gift".) The *as-enters* analogue
+  Gift uses the recipient recorded while casting (see § 11 "Gift"). The *as-enters* analogue
   is `EntersWithChoice(ChoiceType.OPPONENT)`,
   which writes the same slot (Jihad, The Rack). Its any-player sibling `EntersWithChoice(ChoiceType.PLAYER)`
   — "as this enters, choose a player", every player offered, the chooser included — writes
@@ -15854,8 +15852,9 @@ copy of it (CR 707.10e). The activated-ability analogue of the spell-level `cant
 > of spell targets, delivers the gift first, and emits `GiftGivenEffect` once after the instructions.
 > For example, Nocturnal Hunger uses `GiftKind.FOOD`, destroys a creature and loses life in the
 > ordinary branch, and only destroys a creature in the promised branch. The builder supplies the Food.
-> The player chooses the branch at cast time. The engine currently asks which opponent receives the
-> gift on resolution when several are available. The branch choice does not count as casting a modal
+> The promised branch carries `Mode.giftKind`. Before payment the caster chooses an opponent,
+> automatically if there is only one. `CastSpell.giftRecipient` records this choice on the stack.
+> Copies inherit it even if their targets change. The branch choice does not count as casting a modal
 > spell. Keyword token characteristics such as the tapped Fish's color stay fixed under text changes.
 
 > **Converge** (ability word, CR 207.2c — flavor only, no keyword, like Opus/Vivid). Scales an effect

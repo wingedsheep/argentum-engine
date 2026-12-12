@@ -6,9 +6,10 @@ import com.wingedsheep.engine.handlers.TargetFinder
 import com.wingedsheep.engine.handlers.TargetingSourceType
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.sdk.dsl.Patterns
-import com.wingedsheep.sdk.dsl.giftKeyword
+import com.wingedsheep.sdk.dsl.giftForModes
 
 import com.wingedsheep.engine.core.AlternativeCostType
+import com.wingedsheep.engine.core.CastGiftRecipientContinuation
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.CastWithCreatureTypeContinuation
 import com.wingedsheep.engine.core.ChooseOptionDecision
@@ -81,6 +82,7 @@ import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.sdk.core.BendType
 import com.wingedsheep.engine.state.components.identity.CantBeCounteredComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.PlayerComponent
 import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.ForetoldComponent
@@ -389,13 +391,45 @@ class CastSpellHandler(
         )
     }
 
-    private fun executeAnnounced(inputState: GameState, action: CastSpell, lockedCost: ManaCost? = null, lockedAdditionalCosts: List<AdditionalCost>? = null): ExecutionResult {
-        val state = com.wingedsheep.engine.mechanics.CastCharacteristics.announce(inputState, action, cardRegistry)
-        val cardComponent = state.getEntity(action.cardId)?.get<CardComponent>()
+    private fun chooseGiftRecipient(
+        state: GameState,
+        action: CastSpell,
+        sourceName: String,
+        opponents: List<EntityId>,
+    ): ExecutionResult = state.withPriority(action.playerId).suspendForDecision(
+        question = { id ->
+            ChooseOptionDecision(
+                id = id,
+                playerId = action.playerId,
+                prompt = "Choose an opponent to receive the gift",
+                context = DecisionContext(action.cardId, sourceName, DecisionPhase.CASTING),
+                options = opponents.map { state.getEntity(it)?.get<PlayerComponent>()?.name ?: "Opponent" },
+                canCancel = true,
+            )
+        },
+        answer = CastGiftRecipientContinuation(action, opponents),
+    )
+
+    private fun executeAnnounced(inputState: GameState, declaration: CastSpell, lockedCost: ManaCost? = null, lockedAdditionalCosts: List<AdditionalCost>? = null): ExecutionResult {
+        val state = com.wingedsheep.engine.mechanics.CastCharacteristics.announce(inputState, declaration, cardRegistry)
+        val cardComponent = state.getEntity(declaration.cardId)?.get<CardComponent>()
             ?: return ExecutionResult.error(state, "Card not found")
         val cardDef = com.wingedsheep.engine.mechanics.CastCharacteristics.definitionForCast(
-            cardRegistry.getCard(cardComponent.cardDefinitionId), action
+            cardRegistry.getCard(cardComponent.cardDefinitionId), declaration
         )
+
+        // A mode picker resumes here with the branch fixed. Lock the recipient before any
+        // cost is paid, including when a later payment step must suspend and resume the cast.
+        val action = if (!declaration.castFaceDown && declaration.giftRecipient == null &&
+            cardDef?.giftForModes(declaration.chosenModes) != null
+        ) {
+            val opponents = state.getOpponents(declaration.playerId)
+            when (opponents.size) {
+                0 -> return ExecutionResult.error(state, "No opponent can receive the gift")
+                1 -> declaration.copy(giftRecipient = opponents.single())
+                else -> return chooseGiftRecipient(state, declaration, cardComponent.name, opponents)
+            }
+        } else declaration
 
         // --- 1. Announce (CR 601.2a–c) -----------------------------------------------------------
 
@@ -864,7 +898,7 @@ class CastSpellHandler(
             additionalEntryCounters = additionalEntryCounters,
             // Gift (CR 702.174a): the promised opponent, elected as part of casting. Only honored
             // for a card that actually has gift — validate() rejects the flag otherwise.
-            giftRecipient = action.giftRecipient?.takeIf { cardDef?.giftKeyword() != null },
+            giftRecipient = action.giftRecipient,
             wasWarped = marks.wasWarped,
             wasDashed = marks.wasDashed,
             wasBlitzed = marks.wasBlitzed,

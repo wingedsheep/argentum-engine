@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.GiftGivenEffect
+import com.wingedsheep.sdk.scripting.effects.ModalEffect
 import com.wingedsheep.sdk.scripting.effects.TokenTemplateSource
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -16,8 +17,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
 /**
  * The gift itself: what the promised opponent receives (CR 702.174d–i).
  *
- * Always addressed to [Player.ChosenOpponent] — the opponent locked into
- * [com.wingedsheep.sdk.scripting.ChoiceSlot.OPPONENT] before the gift is delivered.
+ * [Player.ChosenOpponent] reads the promise made when casting, independently of spell targets.
  */
 internal fun giftEffect(kind: GiftKind): Effect {
     val recipient = EffectTarget.PlayerRef(Player.ChosenOpponent)
@@ -119,9 +119,12 @@ private fun giftSubjectFor(typeLineString: String): String {
     }
 }
 
-/**
- * This card's gift keyword, or null when it has none — the single check the engine's cast
- * enumerator, cast handler and stack view use to decide whether "promise a gift" applies.
- */
+/** A permanent offers the choice of promising its gift independently of any modes. */
 fun CardDefinition.giftKeyword(): KeywordAbility.Gift? =
     keywordAbilities.filterIsInstance<KeywordAbility.Gift>().firstOrNull()
+
+/** On an instant or sorcery, only the promised branch requires a recipient. */
+fun CardDefinition.giftForModes(chosenModes: List<Int>): GiftKind? {
+    val modal = script.spellEffect as? ModalEffect ?: return null
+    return chosenModes.firstNotNullOfOrNull { modal.modes.getOrNull(it)?.giftKind }
+}

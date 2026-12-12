@@ -107,6 +107,7 @@ import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Patterns
+import com.wingedsheep.sdk.dsl.giftForModes
 import com.wingedsheep.sdk.dsl.giftKeyword
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
@@ -398,7 +399,7 @@ internal class CastValidator(
         // opponent, so the recipient must be an opponent of the caster and the card must actually
         // have gift.
         action.giftRecipient?.let { recipient ->
-            if (cardDef?.giftKeyword() == null) {
+            if (action.castFaceDown || (cardDef?.giftKeyword() == null && cardDef?.giftForModes(action.chosenModes) == null)) {
                 return "${cardComponent.name} has no gift cost to promise"
             }
             if (recipient !in state.getOpponents(action.playerId)) {

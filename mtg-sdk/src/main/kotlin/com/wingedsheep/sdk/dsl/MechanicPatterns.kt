@@ -430,16 +430,12 @@ object MechanicPatterns {
      * **after** any gift. Their targets may differ and are independent of the recipient.
      * The choice is made on cast but does not make the spell modal for triggers.
      */
-    fun giftSpell(kind: GiftKind, noGiftMode: Mode, giftMode: Mode): ModalEffect {
-        return ModalEffect.chooseOne(
+    fun giftSpell(kind: GiftKind, noGiftMode: Mode, giftMode: Mode): ModalEffect =
+        ModalEffect.chooseOne(
             noGiftMode,
-            giftMode.copy(
-                effect = ChooseOpponentForSourceEffect(prompt = "Choose an opponent to receive the gift") then
-                    giftResolution(kind, giftMode.effect)
-            ),
+            giftMode.copy(giftKind = kind, effect = giftResolution(kind, giftMode.effect)),
             countsAsModalSpell = false
         )
-    }
 
     // =========================================================================
     // Incubate Pattern (CR 701.51)

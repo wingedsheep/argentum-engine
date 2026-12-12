@@ -1388,31 +1388,22 @@
                         "type": "Composite",
                         "effects": [
                             {
-                                "type": "ChooseOpponentForSource",
-                                "prompt": "Choose an opponent to receive the gift"
+                                "type": "CreatePredefinedToken",
+                                "tokenType": "Treasure",
+                                "controller": {
+                                    "type": "PlayerRef",
+                                    "player": "ChosenOpponent"
+                                }
                             },
+                            "ReturnSpellToOwnersHand",
                             {
-                                "type": "Composite",
-                                "effects": [
-                                    {
-                                        "type": "CreatePredefinedToken",
-                                        "tokenType": "Treasure",
-                                        "controller": {
-                                            "type": "PlayerRef",
-                                            "player": "ChosenOpponent"
-                                        }
-                                    },
-                                    "ReturnSpellToOwnersHand",
-                                    {
-                                        "type": "CantCastSpells",
-                                        "target": {
-                                            "type": "PlayerRef",
-                                            "player": "Each"
-                                        }
-                                    },
-                                    "GiftGiven"
-                                ]
-                            }
+                                "type": "CantCastSpells",
+                                "target": {
+                                    "type": "PlayerRef",
+                                    "player": "Each"
+                                }
+                            },
+                            "GiftGiven"
                         ]
                     },
                     "targetRequirements": [
@@ -1424,7 +1415,8 @@
                             }
                         }
                     ],
-                    "description": "Promise a gift — that opponent creates a Treasure, then return target spell to its owner's hand and players can't cast spells this turn"
+                    "description": "Promise a gift — that opponent creates a Treasure, then return target spell to its owner's hand and players can't cast spells this turn",
+                    "giftKind": "TREASURE"
                 }
             ],
             "countsAsModalSpell": false

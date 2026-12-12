@@ -43,9 +43,8 @@ class DrawCardsExecutor(
         context: EffectContext
     ): EffectResult {
         val playerIds = context.resolvePlayerTargets(effect.target, state)
-        if (playerIds.isEmpty()) {
-            return EffectResult.error(state, "No valid player for draw")
-        }
+        // A chosen player can leave before resolution. Skip the draw and continue the spell.
+        if (playerIds.isEmpty()) return EffectResult.success(state)
 
         val count = amountEvaluator.evaluate(state, effect.count, context)
 

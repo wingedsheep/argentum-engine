@@ -1379,42 +1379,33 @@
                         "type": "Composite",
                         "effects": [
                             {
-                                "type": "ChooseOpponentForSource",
-                                "prompt": "Choose an opponent to receive the gift"
+                                "type": "CreatePredefinedToken",
+                                "tokenType": "Treasure",
+                                "controller": {
+                                    "type": "PlayerRef",
+                                    "player": "ChosenOpponent"
+                                }
                             },
                             {
-                                "type": "Composite",
-                                "effects": [
-                                    {
-                                        "type": "CreatePredefinedToken",
-                                        "tokenType": "Treasure",
-                                        "controller": {
-                                            "type": "PlayerRef",
-                                            "player": "ChosenOpponent"
-                                        }
-                                    },
-                                    {
-                                        "type": "DealDamage",
-                                        "amount": {
-                                            "type": "Fixed",
-                                            "amount": 2
-                                        },
-                                        "target": {
-                                            "type": "BoundVariable",
-                                            "name": "t1"
-                                        }
-                                    },
-                                    {
-                                        "type": "DealDamage",
-                                        "amount": {
-                                            "type": "Fixed",
-                                            "amount": 3
-                                        },
-                                        "target": "TargetController"
-                                    },
-                                    "GiftGiven"
-                                ]
-                            }
+                                "type": "DealDamage",
+                                "amount": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                }
+                            },
+                            {
+                                "type": "DealDamage",
+                                "amount": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                },
+                                "target": "TargetController"
+                            },
+                            "GiftGiven"
                         ]
                     },
                     "targetRequirements": [
@@ -1426,7 +1417,8 @@
                             "id": "t1"
                         }
                     ],
-                    "description": "Promise a gift — opponent creates a Treasure token, deal 2 damage to target creature and 3 damage to its controller"
+                    "description": "Promise a gift — opponent creates a Treasure token, deal 2 damage to target creature and 3 damage to its controller",
+                    "giftKind": "TREASURE"
                 }
             ],
             "countsAsModalSpell": false
@@ -3291,63 +3283,54 @@
                         "type": "Composite",
                         "effects": [
                             {
-                                "type": "ChooseOpponentForSource",
-                                "prompt": "Choose an opponent to receive the gift"
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "target": {
+                                    "type": "PlayerRef",
+                                    "player": "ChosenOpponent"
+                                }
                             },
                             {
-                                "type": "Composite",
-                                "effects": [
-                                    {
-                                        "type": "DrawCards",
-                                        "count": {
-                                            "type": "Fixed",
-                                            "amount": 1
-                                        },
-                                        "target": {
-                                            "type": "PlayerRef",
-                                            "player": "ChosenOpponent"
-                                        }
-                                    },
-                                    {
-                                        "type": "MoveToZone",
-                                        "target": {
+                                "type": "MoveToZone",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                },
+                                "destination": "Battlefield",
+                                "fromZone": "Graveyard"
+                            },
+                            {
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.WhenCondition",
+                                    "condition": {
+                                        "type": "EntityMatches",
+                                        "entity": {
                                             "type": "BoundVariable",
                                             "name": "t1"
                                         },
-                                        "destination": "Battlefield",
-                                        "fromZone": "Graveyard"
-                                    },
-                                    {
-                                        "type": "Gated",
-                                        "gate": {
-                                            "type": "Gate.WhenCondition",
-                                            "condition": {
-                                                "type": "EntityMatches",
-                                                "entity": {
-                                                    "type": "BoundVariable",
-                                                    "name": "t1"
-                                                },
-                                                "filter": {
-                                                    "cardPredicates": [
-                                                        "IsCreature",
-                                                        "IsNonlegendary"
-                                                    ]
-                                                }
-                                            }
-                                        },
-                                        "then": {
-                                            "type": "CreateTokenCopyOfTarget",
-                                            "target": {
-                                                "type": "BoundVariable",
-                                                "name": "t1"
-                                            },
-                                            "overridePower": 1,
-                                            "overrideToughness": 1
+                                        "filter": {
+                                            "cardPredicates": [
+                                                "IsCreature",
+                                                "IsNonlegendary"
+                                            ]
                                         }
+                                    }
+                                },
+                                "then": {
+                                    "type": "CreateTokenCopyOfTarget",
+                                    "target": {
+                                        "type": "BoundVariable",
+                                        "name": "t1"
                                     },
-                                    "GiftGiven"
-                                ]
-                            }
+                                    "overridePower": 1,
+                                    "overrideToughness": 1
+                                }
+                            },
+                            "GiftGiven"
                         ]
                     },
                     "targetRequirements": [
@@ -3360,7 +3343,8 @@
                             "id": "t1"
                         }
                     ],
-                    "description": "Promise a gift — opponent draws a card, return target creature card from your graveyard to the battlefield, then if it isn't legendary create a 1/1 token copy"
+                    "description": "Promise a gift — opponent draws a card, return target creature card from your graveyard to the battlefield, then if it isn't legendary create a 1/1 token copy",
+                    "giftKind": "CARD"
                 }
             ],
             "countsAsModalSpell": false
@@ -3497,49 +3481,40 @@
                         "type": "Composite",
                         "effects": [
                             {
-                                "type": "ChooseOpponentForSource",
-                                "prompt": "Choose an opponent to receive the gift"
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "target": {
+                                    "type": "PlayerRef",
+                                    "player": "ChosenOpponent"
+                                }
                             },
                             {
-                                "type": "Composite",
-                                "effects": [
-                                    {
-                                        "type": "DrawCards",
-                                        "count": {
-                                            "type": "Fixed",
-                                            "amount": 1
-                                        },
-                                        "target": {
-                                            "type": "PlayerRef",
-                                            "player": "ChosenOpponent"
-                                        }
-                                    },
-                                    {
-                                        "type": "ForceSacrifice",
-                                        "filter": {
-                                            "cardPredicates": [
-                                                "IsCreature"
-                                            ],
-                                            "statePredicates": [
-                                                "HasGreatestPower"
-                                            ]
-                                        },
-                                        "target": {
-                                            "type": "BoundVariable",
-                                            "name": "t1"
-                                        }
-                                    },
-                                    {
-                                        "type": "MoveToZone",
-                                        "target": {
-                                            "type": "BoundVariable",
-                                            "name": "t2"
-                                        },
-                                        "destination": "Hand"
-                                    },
-                                    "GiftGiven"
-                                ]
-                            }
+                                "type": "ForceSacrifice",
+                                "filter": {
+                                    "cardPredicates": [
+                                        "IsCreature"
+                                    ],
+                                    "statePredicates": [
+                                        "HasGreatestPower"
+                                    ]
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                }
+                            },
+                            {
+                                "type": "MoveToZone",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t2"
+                                },
+                                "destination": "Hand"
+                            },
+                            "GiftGiven"
                         ]
                     },
                     "targetRequirements": [
@@ -3556,7 +3531,8 @@
                             "id": "t2"
                         }
                     ],
-                    "description": "Promise a gift — opponent draws a card, target opponent sacrifices a creature with the greatest power, return target creature card from your graveyard to your hand"
+                    "description": "Promise a gift — opponent draws a card, target opponent sacrifices a creature with the greatest power, return target creature card from your graveyard to your hand",
+                    "giftKind": "CARD"
                 }
             ],
             "countsAsModalSpell": false
@@ -3847,77 +3823,68 @@
                         "type": "Composite",
                         "effects": [
                             {
-                                "type": "ChooseOpponentForSource",
-                                "prompt": "Choose an opponent to receive the gift"
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "target": {
+                                    "type": "PlayerRef",
+                                    "player": "ChosenOpponent"
+                                }
                             },
                             {
-                                "type": "Composite",
-                                "effects": [
-                                    {
-                                        "type": "DrawCards",
-                                        "count": {
-                                            "type": "Fixed",
-                                            "amount": 1
-                                        },
-                                        "target": {
-                                            "type": "PlayerRef",
-                                            "player": "ChosenOpponent"
-                                        }
+                                "type": "RevealHand",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                }
+                            },
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Hand",
+                                    "player": {
+                                        "type": "BoundVariable",
+                                        "name": "t1"
                                     },
-                                    {
-                                        "type": "RevealHand",
-                                        "target": {
-                                            "type": "BoundVariable",
-                                            "name": "t1"
-                                        }
-                                    },
-                                    {
-                                        "type": "GatherCards",
-                                        "source": {
-                                            "type": "FromZone",
-                                            "zone": "Hand",
-                                            "player": {
-                                                "type": "BoundVariable",
-                                                "name": "t1"
-                                            },
-                                            "filter": "nonland"
-                                        },
-                                        "storeAs": "chosenCardCandidates"
-                                    },
-                                    {
-                                        "type": "SelectFromCollection",
-                                        "from": "chosenCardCandidates",
-                                        "selection": {
-                                            "type": "ChooseExactly",
-                                            "count": {
-                                                "type": "Fixed",
-                                                "amount": 1
-                                            }
-                                        },
-                                        "storeSelected": "chosenCard",
-                                        "prompt": "Choose a nonland card to exile"
-                                    },
-                                    {
-                                        "type": "MoveCollection",
-                                        "from": "chosenCard",
-                                        "destination": {
-                                            "type": "ToZone",
-                                            "zone": "Exile",
-                                            "player": {
-                                                "type": "BoundVariable",
-                                                "name": "t1"
-                                            }
-                                        }
-                                    },
-                                    {
-                                        "type": "GrantMayPlayFromExile",
-                                        "from": "chosenCard",
-                                        "expiry": "Permanent",
-                                        "withAnyManaType": true
-                                    },
-                                    "GiftGiven"
-                                ]
-                            }
+                                    "filter": "nonland"
+                                },
+                                "storeAs": "chosenCardCandidates"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "chosenCardCandidates",
+                                "selection": {
+                                    "type": "ChooseExactly",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeSelected": "chosenCard",
+                                "prompt": "Choose a nonland card to exile"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "chosenCard",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Exile",
+                                    "player": {
+                                        "type": "BoundVariable",
+                                        "name": "t1"
+                                    }
+                                }
+                            },
+                            {
+                                "type": "GrantMayPlayFromExile",
+                                "from": "chosenCard",
+                                "expiry": "Permanent",
+                                "withAnyManaType": true
+                            },
+                            "GiftGiven"
                         ]
                     },
                     "targetRequirements": [
@@ -3926,7 +3893,8 @@
                             "id": "t1"
                         }
                     ],
-                    "description": "Promise a gift — an opponent draws a card, then exile a nonland card from target opponent's hand (you may cast it from exile)"
+                    "description": "Promise a gift — an opponent draws a card, then exile a nonland card from target opponent's hand (you may cast it from exile)",
+                    "giftKind": "CARD"
                 }
             ],
             "countsAsModalSpell": false
@@ -3995,46 +3963,37 @@
                         "type": "Composite",
                         "effects": [
                             {
-                                "type": "ChooseOpponentForSource",
-                                "prompt": "Choose an opponent to receive the gift"
+                                "type": "CreatePredefinedToken",
+                                "tokenType": "Food",
+                                "controller": {
+                                    "type": "PlayerRef",
+                                    "player": "ChosenOpponent"
+                                }
                             },
                             {
-                                "type": "Composite",
-                                "effects": [
-                                    {
-                                        "type": "CreatePredefinedToken",
-                                        "tokenType": "Food",
-                                        "controller": {
-                                            "type": "PlayerRef",
-                                            "player": "ChosenOpponent"
-                                        }
-                                    },
-                                    {
-                                        "type": "ModifyStats",
-                                        "powerModifier": {
-                                            "type": "Fixed",
-                                            "amount": 2
-                                        },
-                                        "toughnessModifier": {
-                                            "type": "Fixed",
-                                            "amount": 2
-                                        },
-                                        "target": {
-                                            "type": "BoundVariable",
-                                            "name": "t1"
-                                        }
-                                    },
-                                    {
-                                        "type": "GrantKeyword",
-                                        "keyword": "INDESTRUCTIBLE",
-                                        "target": {
-                                            "type": "BoundVariable",
-                                            "name": "t1"
-                                        }
-                                    },
-                                    "GiftGiven"
-                                ]
-                            }
+                                "type": "ModifyStats",
+                                "powerModifier": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                },
+                                "toughnessModifier": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                }
+                            },
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "INDESTRUCTIBLE",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                }
+                            },
+                            "GiftGiven"
                         ]
                     },
                     "targetRequirements": [
@@ -4046,7 +4005,8 @@
                             "id": "t1"
                         }
                     ],
-                    "description": "Promise a gift — opponent creates a Food token, target creature you control gets +2/+2 and gains indestructible until end of turn"
+                    "description": "Promise a gift — opponent creates a Food token, target creature you control gets +2/+2 and gains indestructible until end of turn",
+                    "giftKind": "FOOD"
                 }
             ],
             "countsAsModalSpell": false
@@ -4469,61 +4429,53 @@
                         "type": "Composite",
                         "effects": [
                             {
-                                "type": "ChooseOpponentForSource",
-                                "prompt": "Choose an opponent to receive the gift"
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "target": {
+                                    "type": "PlayerRef",
+                                    "player": "ChosenOpponent"
+                                }
                             },
                             {
-                                "type": "Composite",
-                                "effects": [
-                                    {
-                                        "type": "DrawCards",
-                                        "count": {
-                                            "type": "Fixed",
-                                            "amount": 1
-                                        },
-                                        "target": {
-                                            "type": "PlayerRef",
-                                            "player": "ChosenOpponent"
-                                        }
-                                    },
-                                    {
-                                        "type": "GrantEvasionKeyword",
-                                        "keyword": "HEXPROOF"
-                                    },
-                                    {
-                                        "type": "ForEach",
-                                        "space": {
-                                            "type": "IterationSpace.Group",
-                                            "filter": {
-                                                "baseFilter": "permanent ctrl:you"
-                                            }
-                                        },
-                                        "body": {
-                                            "type": "GrantKeyword",
-                                            "keyword": "HEXPROOF",
-                                            "target": "IterationEntity"
-                                        }
-                                    },
-                                    {
-                                        "type": "ForEach",
-                                        "space": {
-                                            "type": "IterationSpace.Group",
-                                            "filter": {
-                                                "baseFilter": "permanent ctrl:you"
-                                            }
-                                        },
-                                        "body": {
-                                            "type": "GrantKeyword",
-                                            "keyword": "INDESTRUCTIBLE",
-                                            "target": "IterationEntity"
-                                        }
-                                    },
-                                    "GiftGiven"
-                                ]
-                            }
+                                "type": "GrantEvasionKeyword",
+                                "keyword": "HEXPROOF"
+                            },
+                            {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Group",
+                                    "filter": {
+                                        "baseFilter": "permanent ctrl:you"
+                                    }
+                                },
+                                "body": {
+                                    "type": "GrantKeyword",
+                                    "keyword": "HEXPROOF",
+                                    "target": "IterationEntity"
+                                }
+                            },
+                            {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Group",
+                                    "filter": {
+                                        "baseFilter": "permanent ctrl:you"
+                                    }
+                                },
+                                "body": {
+                                    "type": "GrantKeyword",
+                                    "keyword": "INDESTRUCTIBLE",
+                                    "target": "IterationEntity"
+                                }
+                            },
+                            "GiftGiven"
                         ]
                     },
-                    "description": "Promise a gift — an opponent draws a card, you and permanents you control gain hexproof until end of turn, permanents you control also gain indestructible until end of turn"
+                    "description": "Promise a gift — an opponent draws a card, you and permanents you control gain hexproof until end of turn, permanents you control also gain indestructible until end of turn",
+                    "giftKind": "CARD"
                 }
             ],
             "countsAsModalSpell": false
@@ -4651,39 +4603,30 @@
                         "type": "Composite",
                         "effects": [
                             {
-                                "type": "ChooseOpponentForSource",
-                                "prompt": "Choose an opponent to receive the gift"
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "target": {
+                                    "type": "PlayerRef",
+                                    "player": "ChosenOpponent"
+                                }
                             },
                             {
-                                "type": "Composite",
-                                "effects": [
-                                    {
-                                        "type": "DrawCards",
-                                        "count": {
-                                            "type": "Fixed",
-                                            "amount": 1
-                                        },
-                                        "target": {
-                                            "type": "PlayerRef",
-                                            "player": "ChosenOpponent"
-                                        }
+                                "type": "ForEach",
+                                "space": "IterationSpace.Targets",
+                                "body": {
+                                    "type": "MoveToZone",
+                                    "target": {
+                                        "type": "ContextTarget",
+                                        "index": 0
                                     },
-                                    {
-                                        "type": "ForEach",
-                                        "space": "IterationSpace.Targets",
-                                        "body": {
-                                            "type": "MoveToZone",
-                                            "target": {
-                                                "type": "ContextTarget",
-                                                "index": 0
-                                            },
-                                            "destination": "Battlefield",
-                                            "fromZone": "Graveyard"
-                                        }
-                                    },
-                                    "GiftGiven"
-                                ]
-                            }
+                                    "destination": "Battlefield",
+                                    "fromZone": "Graveyard"
+                                }
+                            },
+                            "GiftGiven"
                         ]
                     },
                     "targetRequirements": [
@@ -4697,7 +4640,8 @@
                             }
                         }
                     ],
-                    "description": "Promise a gift — opponent draws a card, return up to three creature cards with mana value 2 or less from your graveyard to the battlefield"
+                    "description": "Promise a gift — opponent draws a card, return up to three creature cards with mana value 2 or less from your graveyard to the battlefield",
+                    "giftKind": "CARD"
                 }
             ],
             "countsAsModalSpell": false
@@ -9151,41 +9095,32 @@
                         "type": "Composite",
                         "effects": [
                             {
-                                "type": "ChooseOpponentForSource",
-                                "prompt": "Choose an opponent to receive the gift"
+                                "type": "CreateToken",
+                                "power": 1,
+                                "toughness": 1,
+                                "colors": [
+                                    "BLUE"
+                                ],
+                                "creatureTypes": [
+                                    "Fish"
+                                ],
+                                "imageUri": "https://cards.scryfall.io/normal/front/d/e/de0d6700-49f0-4233-97ba-cef7821c30ed.jpg?1721431109",
+                                "controller": {
+                                    "type": "PlayerRef",
+                                    "player": "ChosenOpponent"
+                                },
+                                "tapped": true,
+                                "templateSource": "KEYWORD"
                             },
                             {
-                                "type": "Composite",
-                                "effects": [
-                                    {
-                                        "type": "CreateToken",
-                                        "power": 1,
-                                        "toughness": 1,
-                                        "colors": [
-                                            "BLUE"
-                                        ],
-                                        "creatureTypes": [
-                                            "Fish"
-                                        ],
-                                        "imageUri": "https://cards.scryfall.io/normal/front/d/e/de0d6700-49f0-4233-97ba-cef7821c30ed.jpg?1721431109",
-                                        "controller": {
-                                            "type": "PlayerRef",
-                                            "player": "ChosenOpponent"
-                                        },
-                                        "tapped": true,
-                                        "templateSource": "KEYWORD"
-                                    },
-                                    {
-                                        "type": "MoveToZone",
-                                        "target": {
-                                            "type": "BoundVariable",
-                                            "name": "t1"
-                                        },
-                                        "destination": "Hand"
-                                    },
-                                    "GiftGiven"
-                                ]
-                            }
+                                "type": "MoveToZone",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                },
+                                "destination": "Hand"
+                            },
+                            "GiftGiven"
                         ]
                     },
                     "targetRequirements": [
@@ -9197,7 +9132,8 @@
                             "id": "t1"
                         }
                     ],
-                    "description": "Promise a gift — opponent creates a tapped 1/1 blue Fish token, then return target nonland permanent an opponent controls to its owner's hand"
+                    "description": "Promise a gift — opponent creates a tapped 1/1 blue Fish token, then return target nonland permanent an opponent controls to its owner's hand",
+                    "giftKind": "TAPPED_FISH"
                 }
             ],
             "countsAsModalSpell": false
@@ -10641,27 +10577,18 @@
                         "type": "Composite",
                         "effects": [
                             {
-                                "type": "ChooseOpponentForSource",
-                                "prompt": "Choose an opponent to receive the gift"
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "target": {
+                                    "type": "PlayerRef",
+                                    "player": "ChosenOpponent"
+                                }
                             },
-                            {
-                                "type": "Composite",
-                                "effects": [
-                                    {
-                                        "type": "DrawCards",
-                                        "count": {
-                                            "type": "Fixed",
-                                            "amount": 1
-                                        },
-                                        "target": {
-                                            "type": "PlayerRef",
-                                            "player": "ChosenOpponent"
-                                        }
-                                    },
-                                    "Counter",
-                                    "GiftGiven"
-                                ]
-                            }
+                            "Counter",
+                            "GiftGiven"
                         ]
                     },
                     "targetRequirements": [
@@ -10673,7 +10600,8 @@
                             }
                         }
                     ],
-                    "description": "Gift a card — counter target spell"
+                    "description": "Gift a card — counter target spell",
+                    "giftKind": "CARD"
                 }
             ],
             "countsAsModalSpell": false
@@ -10735,53 +10663,44 @@
                         "type": "Composite",
                         "effects": [
                             {
-                                "type": "ChooseOpponentForSource",
-                                "prompt": "Choose an opponent to receive the gift"
+                                "type": "CreateToken",
+                                "power": 1,
+                                "toughness": 1,
+                                "colors": [
+                                    "BLUE"
+                                ],
+                                "creatureTypes": [
+                                    "Fish"
+                                ],
+                                "imageUri": "https://cards.scryfall.io/normal/front/d/e/de0d6700-49f0-4233-97ba-cef7821c30ed.jpg?1721431109",
+                                "controller": {
+                                    "type": "PlayerRef",
+                                    "player": "ChosenOpponent"
+                                },
+                                "tapped": true,
+                                "templateSource": "KEYWORD"
                             },
                             {
-                                "type": "Composite",
-                                "effects": [
-                                    {
-                                        "type": "CreateToken",
-                                        "power": 1,
-                                        "toughness": 1,
-                                        "colors": [
-                                            "BLUE"
-                                        ],
-                                        "creatureTypes": [
-                                            "Fish"
-                                        ],
-                                        "imageUri": "https://cards.scryfall.io/normal/front/d/e/de0d6700-49f0-4233-97ba-cef7821c30ed.jpg?1721431109",
-                                        "controller": {
-                                            "type": "PlayerRef",
-                                            "player": "ChosenOpponent"
-                                        },
-                                        "tapped": true,
-                                        "templateSource": "KEYWORD"
-                                    },
-                                    {
-                                        "type": "AddCounters",
-                                        "counterType": "PLUS_ONE_PLUS_ONE",
-                                        "count": 1,
-                                        "target": {
-                                            "type": "BoundVariable",
-                                            "name": "t2"
-                                        }
-                                    },
-                                    {
-                                        "type": "Fight",
-                                        "target1": {
-                                            "type": "BoundVariable",
-                                            "name": "t2"
-                                        },
-                                        "target2": {
-                                            "type": "BoundVariable",
-                                            "name": "t3"
-                                        }
-                                    },
-                                    "GiftGiven"
-                                ]
-                            }
+                                "type": "AddCounters",
+                                "counterType": "PLUS_ONE_PLUS_ONE",
+                                "count": 1,
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t2"
+                                }
+                            },
+                            {
+                                "type": "Fight",
+                                "target1": {
+                                    "type": "BoundVariable",
+                                    "name": "t2"
+                                },
+                                "target2": {
+                                    "type": "BoundVariable",
+                                    "name": "t3"
+                                }
+                            },
+                            "GiftGiven"
                         ]
                     },
                     "targetRequirements": [
@@ -10800,7 +10719,8 @@
                             "id": "t3"
                         }
                     ],
-                    "description": "Promise a gift — opponent creates a tapped 1/1 blue Fish token, +1/+1 counter on your creature, then fight"
+                    "description": "Promise a gift — opponent creates a tapped 1/1 blue Fish token, +1/+1 counter on your creature, then fight",
+                    "giftKind": "TAPPED_FISH"
                 }
             ],
             "countsAsModalSpell": false
@@ -11633,60 +11553,51 @@
                         "type": "Composite",
                         "effects": [
                             {
-                                "type": "ChooseOpponentForSource",
-                                "prompt": "Choose an opponent to receive the gift"
+                                "type": "CreateToken",
+                                "power": 1,
+                                "toughness": 1,
+                                "colors": [
+                                    "BLUE"
+                                ],
+                                "creatureTypes": [
+                                    "Fish"
+                                ],
+                                "imageUri": "https://cards.scryfall.io/normal/front/d/e/de0d6700-49f0-4233-97ba-cef7821c30ed.jpg?1721431109",
+                                "controller": {
+                                    "type": "PlayerRef",
+                                    "player": "ChosenOpponent"
+                                },
+                                "tapped": true,
+                                "templateSource": "KEYWORD"
                             },
                             {
-                                "type": "Composite",
-                                "effects": [
-                                    {
-                                        "type": "CreateToken",
-                                        "power": 1,
-                                        "toughness": 1,
-                                        "colors": [
-                                            "BLUE"
-                                        ],
-                                        "creatureTypes": [
-                                            "Fish"
-                                        ],
-                                        "imageUri": "https://cards.scryfall.io/normal/front/d/e/de0d6700-49f0-4233-97ba-cef7821c30ed.jpg?1721431109",
-                                        "controller": {
-                                            "type": "PlayerRef",
-                                            "player": "ChosenOpponent"
-                                        },
-                                        "tapped": true,
-                                        "templateSource": "KEYWORD"
-                                    },
-                                    {
-                                        "type": "DrawCards",
-                                        "count": {
-                                            "type": "Fixed",
-                                            "amount": 3
-                                        },
-                                        "target": {
-                                            "type": "BoundVariable",
-                                            "name": "t1"
-                                        }
-                                    },
-                                    {
-                                        "type": "TapUntap",
-                                        "target": {
-                                            "type": "BoundVariable",
-                                            "name": "t2"
-                                        }
-                                    },
-                                    {
-                                        "type": "AddCounters",
-                                        "counterType": "STUN",
-                                        "count": 1,
-                                        "target": {
-                                            "type": "BoundVariable",
-                                            "name": "t2"
-                                        }
-                                    },
-                                    "GiftGiven"
-                                ]
-                            }
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                }
+                            },
+                            {
+                                "type": "TapUntap",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t2"
+                                }
+                            },
+                            {
+                                "type": "AddCounters",
+                                "counterType": "STUN",
+                                "count": 1,
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t2"
+                                }
+                            },
+                            "GiftGiven"
                         ]
                     },
                     "targetRequirements": [
@@ -11703,7 +11614,8 @@
                             "id": "t2"
                         }
                     ],
-                    "description": "Promise a gift — opponent creates a tapped 1/1 blue Fish token, target player draws three cards, tap target creature an opponent controls and put a stun counter on it"
+                    "description": "Promise a gift — opponent creates a tapped 1/1 blue Fish token, target player draws three cards, tap target creature an opponent controls and put a stun counter on it",
+                    "giftKind": "TAPPED_FISH"
                 }
             ],
             "countsAsModalSpell": false
@@ -12514,32 +12426,23 @@
                         "type": "Composite",
                         "effects": [
                             {
-                                "type": "ChooseOpponentForSource",
-                                "prompt": "Choose an opponent to receive the gift"
+                                "type": "CreatePredefinedToken",
+                                "tokenType": "Food",
+                                "controller": {
+                                    "type": "PlayerRef",
+                                    "player": "ChosenOpponent"
+                                }
                             },
                             {
-                                "type": "Composite",
-                                "effects": [
-                                    {
-                                        "type": "CreatePredefinedToken",
-                                        "tokenType": "Food",
-                                        "controller": {
-                                            "type": "PlayerRef",
-                                            "player": "ChosenOpponent"
-                                        }
-                                    },
-                                    {
-                                        "type": "MoveToZone",
-                                        "target": {
-                                            "type": "BoundVariable",
-                                            "name": "t1"
-                                        },
-                                        "destination": "Graveyard",
-                                        "byDestruction": true
-                                    },
-                                    "GiftGiven"
-                                ]
-                            }
+                                "type": "MoveToZone",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                },
+                                "destination": "Graveyard",
+                                "byDestruction": true
+                            },
+                            "GiftGiven"
                         ]
                     },
                     "targetRequirements": [
@@ -12551,7 +12454,8 @@
                             "id": "t1"
                         }
                     ],
-                    "description": "Promise a gift — opponent creates a Food token, then destroy target creature"
+                    "description": "Promise a gift — opponent creates a Food token, then destroy target creature",
+                    "giftKind": "FOOD"
                 }
             ],
             "countsAsModalSpell": false
@@ -12933,41 +12837,32 @@
                         "type": "Composite",
                         "effects": [
                             {
-                                "type": "ChooseOpponentForSource",
-                                "prompt": "Choose an opponent to receive the gift"
+                                "type": "CreateToken",
+                                "power": 1,
+                                "toughness": 1,
+                                "colors": [
+                                    "BLUE"
+                                ],
+                                "creatureTypes": [
+                                    "Fish"
+                                ],
+                                "imageUri": "https://cards.scryfall.io/normal/front/d/e/de0d6700-49f0-4233-97ba-cef7821c30ed.jpg?1721431109",
+                                "controller": {
+                                    "type": "PlayerRef",
+                                    "player": "ChosenOpponent"
+                                },
+                                "tapped": true,
+                                "templateSource": "KEYWORD"
                             },
                             {
-                                "type": "Composite",
-                                "effects": [
-                                    {
-                                        "type": "CreateToken",
-                                        "power": 1,
-                                        "toughness": 1,
-                                        "colors": [
-                                            "BLUE"
-                                        ],
-                                        "creatureTypes": [
-                                            "Fish"
-                                        ],
-                                        "imageUri": "https://cards.scryfall.io/normal/front/d/e/de0d6700-49f0-4233-97ba-cef7821c30ed.jpg?1721431109",
-                                        "controller": {
-                                            "type": "PlayerRef",
-                                            "player": "ChosenOpponent"
-                                        },
-                                        "tapped": true,
-                                        "templateSource": "KEYWORD"
-                                    },
-                                    {
-                                        "type": "MoveToZone",
-                                        "target": {
-                                            "type": "BoundVariable",
-                                            "name": "t1"
-                                        },
-                                        "destination": "Exile"
-                                    },
-                                    "GiftGiven"
-                                ]
-                            }
+                                "type": "MoveToZone",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                },
+                                "destination": "Exile"
+                            },
+                            "GiftGiven"
                         ]
                     },
                     "targetRequirements": [
@@ -12979,7 +12874,8 @@
                             "id": "t1"
                         }
                     ],
-                    "description": "Promise a gift — opponent creates a tapped 1/1 blue Fish token, then exile target nontoken creature permanently"
+                    "description": "Promise a gift — opponent creates a tapped 1/1 blue Fish token, then exile target nontoken creature permanently",
+                    "giftKind": "TAPPED_FISH"
                 }
             ],
             "countsAsModalSpell": false
@@ -13291,42 +13187,33 @@
                         "type": "Composite",
                         "effects": [
                             {
-                                "type": "ChooseOpponentForSource",
-                                "prompt": "Choose an opponent to receive the gift"
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "target": {
+                                    "type": "PlayerRef",
+                                    "player": "ChosenOpponent"
+                                }
                             },
                             {
-                                "type": "Composite",
-                                "effects": [
-                                    {
-                                        "type": "DrawCards",
-                                        "count": {
-                                            "type": "Fixed",
-                                            "amount": 1
-                                        },
-                                        "target": {
-                                            "type": "PlayerRef",
-                                            "player": "ChosenOpponent"
-                                        }
-                                    },
-                                    {
-                                        "type": "MoveToZone",
-                                        "target": {
-                                            "type": "BoundVariable",
-                                            "name": "t1[0]"
-                                        },
-                                        "destination": "Hand"
-                                    },
-                                    {
-                                        "type": "MoveToZone",
-                                        "target": {
-                                            "type": "BoundVariable",
-                                            "name": "t1[1]"
-                                        },
-                                        "destination": "Hand"
-                                    },
-                                    "GiftGiven"
-                                ]
-                            }
+                                "type": "MoveToZone",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t1[0]"
+                                },
+                                "destination": "Hand"
+                            },
+                            {
+                                "type": "MoveToZone",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t1[1]"
+                                },
+                                "destination": "Hand"
+                            },
+                            "GiftGiven"
                         ]
                     },
                     "targetRequirements": [
@@ -13340,7 +13227,8 @@
                             "id": "t1"
                         }
                     ],
-                    "description": "Gift a card — return two target permanent cards from your graveyard to your hand"
+                    "description": "Gift a card — return two target permanent cards from your graveyard to your hand",
+                    "giftKind": "CARD"
                 }
             ],
             "countsAsModalSpell": false
@@ -15380,59 +15268,50 @@
                         "type": "Composite",
                         "effects": [
                             {
-                                "type": "ChooseOpponentForSource",
-                                "prompt": "Choose an opponent to receive the gift"
+                                "type": "CreateToken",
+                                "power": 1,
+                                "toughness": 1,
+                                "colors": [
+                                    "BLUE"
+                                ],
+                                "creatureTypes": [
+                                    "Fish"
+                                ],
+                                "imageUri": "https://cards.scryfall.io/normal/front/d/e/de0d6700-49f0-4233-97ba-cef7821c30ed.jpg?1721431109",
+                                "controller": {
+                                    "type": "PlayerRef",
+                                    "player": "ChosenOpponent"
+                                },
+                                "tapped": true,
+                                "templateSource": "KEYWORD"
                             },
                             {
-                                "type": "Composite",
-                                "effects": [
-                                    {
-                                        "type": "CreateToken",
-                                        "power": 1,
-                                        "toughness": 1,
-                                        "colors": [
-                                            "BLUE"
-                                        ],
-                                        "creatureTypes": [
-                                            "Fish"
-                                        ],
-                                        "imageUri": "https://cards.scryfall.io/normal/front/d/e/de0d6700-49f0-4233-97ba-cef7821c30ed.jpg?1721431109",
-                                        "controller": {
-                                            "type": "PlayerRef",
-                                            "player": "ChosenOpponent"
-                                        },
-                                        "tapped": true,
-                                        "templateSource": "KEYWORD"
-                                    },
-                                    {
-                                        "type": "DrawCards",
-                                        "count": {
-                                            "type": "Fixed",
-                                            "amount": 2
-                                        },
-                                        "target": {
-                                            "type": "BoundVariable",
-                                            "name": "t1"
-                                        }
-                                    },
-                                    {
-                                        "type": "ModifyStats",
-                                        "powerModifier": {
-                                            "type": "Fixed",
-                                            "amount": 2
-                                        },
-                                        "toughnessModifier": {
-                                            "type": "Fixed",
-                                            "amount": 0
-                                        },
-                                        "target": {
-                                            "type": "BoundVariable",
-                                            "name": "t2"
-                                        }
-                                    },
-                                    "GiftGiven"
-                                ]
-                            }
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                }
+                            },
+                            {
+                                "type": "ModifyStats",
+                                "powerModifier": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                },
+                                "toughnessModifier": {
+                                    "type": "Fixed",
+                                    "amount": 0
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t2"
+                                }
+                            },
+                            "GiftGiven"
                         ]
                     },
                     "targetRequirements": [
@@ -15448,7 +15327,8 @@
                             "id": "t2"
                         }
                     ],
-                    "description": "Promise a gift — opponent creates a tapped 1/1 blue Fish token, target player draws two cards, target creature you control gets +2/+0 until end of turn"
+                    "description": "Promise a gift — opponent creates a tapped 1/1 blue Fish token, target player draws two cards, target creature you control gets +2/+0 until end of turn",
+                    "giftKind": "TAPPED_FISH"
                 }
             ],
             "countsAsModalSpell": false
@@ -17358,76 +17238,68 @@
                         "type": "Composite",
                         "effects": [
                             {
-                                "type": "ChooseOpponentForSource",
-                                "prompt": "Choose an opponent to receive the gift"
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "target": {
+                                    "type": "PlayerRef",
+                                    "player": "ChosenOpponent"
+                                }
                             },
                             {
                                 "type": "Composite",
                                 "effects": [
                                     {
-                                        "type": "DrawCards",
-                                        "count": {
-                                            "type": "Fixed",
-                                            "amount": 1
-                                        },
-                                        "target": {
-                                            "type": "PlayerRef",
-                                            "player": "ChosenOpponent"
-                                        }
-                                    },
-                                    {
-                                        "type": "Composite",
-                                        "effects": [
-                                            {
-                                                "type": "GatherCards",
-                                                "source": {
-                                                    "type": "BattlefieldMatching",
-                                                    "group": {
-                                                        "baseFilter": "creature"
-                                                    }
-                                                },
-                                                "storeAs": "destroyAll_gathered"
-                                            },
-                                            {
-                                                "type": "MoveCollection",
-                                                "from": "destroyAll_gathered",
-                                                "destination": {
-                                                    "type": "ToZone",
-                                                    "zone": "Graveyard"
-                                                },
-                                                "moveType": "Destroy",
-                                                "storeMovedAs": "stored0"
-                                            }
-                                        ]
-                                    },
-                                    {
-                                        "type": "SelectFromCollection",
-                                        "from": "stored0",
-                                        "selection": {
-                                            "type": "ChooseUpTo",
-                                            "count": {
-                                                "type": "Fixed",
-                                                "amount": 1
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "BattlefieldMatching",
+                                            "group": {
+                                                "baseFilter": "creature"
                                             }
                                         },
-                                        "filter": "creature own:you",
-                                        "storeSelected": "selected1",
-                                        "prompt": "Choose a creature card put into your graveyard this way to return to the battlefield"
+                                        "storeAs": "destroyAll_gathered"
                                     },
                                     {
                                         "type": "MoveCollection",
-                                        "from": "selected1",
+                                        "from": "destroyAll_gathered",
                                         "destination": {
                                             "type": "ToZone",
-                                            "zone": "Battlefield"
-                                        }
-                                    },
-                                    "GiftGiven"
+                                            "zone": "Graveyard"
+                                        },
+                                        "moveType": "Destroy",
+                                        "storeMovedAs": "stored0"
+                                    }
                                 ]
-                            }
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "stored0",
+                                "selection": {
+                                    "type": "ChooseUpTo",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "filter": "creature own:you",
+                                "storeSelected": "selected1",
+                                "prompt": "Choose a creature card put into your graveyard this way to return to the battlefield"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "selected1",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Battlefield"
+                                }
+                            },
+                            "GiftGiven"
                         ]
                     },
-                    "description": "Promise a gift — an opponent draws a card, then destroy all creatures and return one of yours to the battlefield"
+                    "description": "Promise a gift — an opponent draws a card, then destroy all creatures and return one of yours to the battlefield",
+                    "giftKind": "CARD"
                 }
             ],
             "countsAsModalSpell": false
@@ -20452,52 +20324,43 @@
                         "type": "Composite",
                         "effects": [
                             {
-                                "type": "ChooseOpponentForSource",
-                                "prompt": "Choose an opponent to receive the gift"
+                                "type": "CreatePredefinedToken",
+                                "tokenType": "Food",
+                                "controller": {
+                                    "type": "PlayerRef",
+                                    "player": "ChosenOpponent"
+                                }
                             },
                             {
-                                "type": "Composite",
-                                "effects": [
-                                    {
-                                        "type": "CreatePredefinedToken",
-                                        "tokenType": "Food",
-                                        "controller": {
-                                            "type": "PlayerRef",
-                                            "player": "ChosenOpponent"
-                                        }
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Group",
+                                    "filter": {
+                                        "baseFilter": "creature ctrl:you"
+                                    }
+                                },
+                                "body": {
+                                    "type": "ModifyStats",
+                                    "powerModifier": {
+                                        "type": "Fixed",
+                                        "amount": 2
                                     },
-                                    {
-                                        "type": "ForEach",
-                                        "space": {
-                                            "type": "IterationSpace.Group",
-                                            "filter": {
-                                                "baseFilter": "creature ctrl:you"
-                                            }
-                                        },
-                                        "body": {
-                                            "type": "ModifyStats",
-                                            "powerModifier": {
-                                                "type": "Fixed",
-                                                "amount": 2
-                                            },
-                                            "toughnessModifier": {
-                                                "type": "Fixed",
-                                                "amount": 0
-                                            },
-                                            "target": "IterationEntity"
-                                        }
+                                    "toughnessModifier": {
+                                        "type": "Fixed",
+                                        "amount": 0
                                     },
-                                    {
-                                        "type": "GrantKeyword",
-                                        "keyword": "FIRST_STRIKE",
-                                        "target": {
-                                            "type": "BoundVariable",
-                                            "name": "t0"
-                                        }
-                                    },
-                                    "GiftGiven"
-                                ]
-                            }
+                                    "target": "IterationEntity"
+                                }
+                            },
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "FIRST_STRIKE",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "GiftGiven"
                         ]
                     },
                     "targetRequirements": [
@@ -20509,7 +20372,8 @@
                             "id": "t0"
                         }
                     ],
-                    "description": "Promise a gift — opponent creates a Food token, creatures you control get +2/+0 and target creature you control gains first strike until end of turn"
+                    "description": "Promise a gift — opponent creates a Food token, creatures you control get +2/+0 and target creature you control gains first strike until end of turn",
+                    "giftKind": "FOOD"
                 }
             ],
             "countsAsModalSpell": false
@@ -21369,44 +21233,35 @@
                         "type": "Composite",
                         "effects": [
                             {
-                                "type": "ChooseOpponentForSource",
-                                "prompt": "Choose an opponent to receive the gift"
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "target": {
+                                    "type": "PlayerRef",
+                                    "player": "ChosenOpponent"
+                                }
                             },
                             {
-                                "type": "Composite",
-                                "effects": [
-                                    {
-                                        "type": "DrawCards",
-                                        "count": {
-                                            "type": "Fixed",
-                                            "amount": 1
-                                        },
-                                        "target": {
-                                            "type": "PlayerRef",
-                                            "player": "ChosenOpponent"
-                                        }
-                                    },
-                                    {
-                                        "type": "MoveToZone",
-                                        "target": {
-                                            "type": "BoundVariable",
-                                            "name": "t1"
-                                        },
-                                        "destination": "Graveyard",
-                                        "byDestruction": true
-                                    },
-                                    {
-                                        "type": "MoveToZone",
-                                        "target": {
-                                            "type": "BoundVariable",
-                                            "name": "t2"
-                                        },
-                                        "destination": "Graveyard",
-                                        "byDestruction": true
-                                    },
-                                    "GiftGiven"
-                                ]
-                            }
+                                "type": "MoveToZone",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                },
+                                "destination": "Graveyard",
+                                "byDestruction": true
+                            },
+                            {
+                                "type": "MoveToZone",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t2"
+                                },
+                                "destination": "Graveyard",
+                                "byDestruction": true
+                            },
+                            "GiftGiven"
                         ]
                     },
                     "targetRequirements": [
@@ -21425,7 +21280,8 @@
                             "id": "t2"
                         }
                     ],
-                    "description": "Promise a gift — an opponent draws a card, then destroy two target artifacts and/or enchantments"
+                    "description": "Promise a gift — an opponent draws a card, then destroy two target artifacts and/or enchantments",
+                    "giftKind": "CARD"
                 }
             ],
             "countsAsModalSpell": false
@@ -21965,54 +21821,45 @@
                         "type": "Composite",
                         "effects": [
                             {
-                                "type": "ChooseOpponentForSource",
-                                "prompt": "Choose an opponent to receive the gift"
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "target": {
+                                    "type": "PlayerRef",
+                                    "player": "ChosenOpponent"
+                                }
                             },
                             {
-                                "type": "Composite",
-                                "effects": [
-                                    {
-                                        "type": "DrawCards",
-                                        "count": {
-                                            "type": "Fixed",
-                                            "amount": 1
-                                        },
-                                        "target": {
-                                            "type": "PlayerRef",
-                                            "player": "ChosenOpponent"
-                                        }
+                                "type": "DealDamage",
+                                "amount": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Group",
+                                    "filter": {
+                                        "baseFilter": "creature"
+                                    }
+                                },
+                                "body": {
+                                    "type": "DealDamage",
+                                    "amount": {
+                                        "type": "Fixed",
+                                        "amount": 2
                                     },
-                                    {
-                                        "type": "DealDamage",
-                                        "amount": {
-                                            "type": "Fixed",
-                                            "amount": 1
-                                        },
-                                        "target": {
-                                            "type": "BoundVariable",
-                                            "name": "t0"
-                                        }
-                                    },
-                                    {
-                                        "type": "ForEach",
-                                        "space": {
-                                            "type": "IterationSpace.Group",
-                                            "filter": {
-                                                "baseFilter": "creature"
-                                            }
-                                        },
-                                        "body": {
-                                            "type": "DealDamage",
-                                            "amount": {
-                                                "type": "Fixed",
-                                                "amount": 2
-                                            },
-                                            "target": "IterationEntity"
-                                        }
-                                    },
-                                    "GiftGiven"
-                                ]
-                            }
+                                    "target": "IterationEntity"
+                                }
+                            },
+                            "GiftGiven"
                         ]
                     },
                     "targetRequirements": [
@@ -22021,7 +21868,8 @@
                             "id": "t0"
                         }
                     ],
-                    "description": "Promise a gift — an opponent draws a card, then deal 1 damage to any target and 2 damage to each creature"
+                    "description": "Promise a gift — an opponent draws a card, then deal 1 damage to any target and 2 damage to each creature",
+                    "giftKind": "CARD"
                 }
             ],
             "countsAsModalSpell": false

@@ -512,6 +512,7 @@ val engineSerializersModule = SerializersModule {
         subclass(ChainCopyTargetContinuation::class)
         subclass(CastSpellAdditionalCostContinuation::class)
         subclass(CastCostChoiceContinuation::class)
+        subclass(CastGiftRecipientContinuation::class)
         subclass(CastChooseXContinuation::class)
         subclass(CastDivideDamageContinuation::class)
         subclass(PutFromHandContinuation::class)

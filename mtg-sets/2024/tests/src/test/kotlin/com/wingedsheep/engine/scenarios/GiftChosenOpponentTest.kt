@@ -15,6 +15,7 @@ import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.chosenOpponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
+import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
@@ -40,9 +41,8 @@ import com.wingedsheep.engine.core.Outcome
  *
  * Regression guards for the recipient choice:
  * - 2-player: the sole opponent is a forced choice — no extra prompt, the gift arrives.
- * - Multiplayer: the promising player chooses which opponent receives the gift
- *   (ChooseOpponentForSourceEffect); the choice is recorded on the source and read back
- *   through Player.ChosenOpponent. Previously the gift always went to the FIRST opponent.
+ * - The independent choose-opponent effect still supports a resolution-time choice for
+ *   abilities that ask for one. Gift spells now use their cast-time choice instead.
  */
 class GiftChosenOpponentTest : FunSpec({
 
@@ -73,6 +73,7 @@ class GiftChosenOpponentTest : FunSpec({
                 targets = listOf(ChosenTarget.Permanent(lions))
             )
         )
+        driver.state.getEntity(crumb)?.get<SpellOnStackComponent>()?.giftRecipient shouldBe opponent
         driver.bothPass()
 
         // The sole opponent is a forced choice: no ChooseOptionDecision may surface.
@@ -81,7 +82,7 @@ class GiftChosenOpponentTest : FunSpec({
         driver.findPermanent(active, "Food") shouldBe null
     }
 
-    test("multiplayer gift: the caster chooses the recipient among three opponents") {
+    test("a resolution-time choose-opponent effect records the chosen opponent on its source") {
         val registry = CardRegistry()
         registry.register(CrumbAndGetIt)
         val deck = Deck(cards = List(40) { "Crumb and Get It" })
