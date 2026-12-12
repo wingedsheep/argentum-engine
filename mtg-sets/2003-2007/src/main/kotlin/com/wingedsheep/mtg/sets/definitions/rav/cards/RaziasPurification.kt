@@ -14,7 +14,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  * Sorcery
  * Each player chooses three permanents they control, then sacrifices the rest.
  *
- * Global Ruin's shape: inside a [ForEachPlayerEffect] each player gathers the permanents they
+ * Inside a [ForEachPlayerEffect] each player gathers the permanents they
  * control, keeps a selection, and sacrifices the remainder. Two details the oracle text pins down:
  *
  * - The keep is [SelectionMode.ChooseExactly] three, not "up to three". A player who wants to keep
@@ -26,8 +26,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  *   player's own step. The second 2005-10-01 ruling wants the choices in turn order and then a
  *   single simultaneous sacrifice; the engine's per-player fold makes the sacrifices sequential
  *   instead. The distinction is only observable through leaves-the-battlefield triggers that count
- *   other permanents mid-resolution, and no other card in this shape (Global Ruin included) models
- *   it differently.
+ *   other permanents mid-resolution.
  *
  * "Permanents they control" is every permanent, lands and tokens included — [GameObjectFilter]'s
  * bare `Permanent`, with `Player.You` inside the loop meaning the player being processed.

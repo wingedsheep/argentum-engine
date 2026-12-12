@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Filters
 import com.wingedsheep.sdk.dsl.HandPatterns
 import com.wingedsheep.sdk.dsl.LibraryPatterns
 import com.wingedsheep.sdk.scripting.GameObjectFilter
@@ -244,6 +245,28 @@ class StepTextDescriptionTest : DescribeSpec({
                 purpose = CategoryPickPurpose.SACRIFICE,
             ).description shouldBe
                 "each player chooses an artifact creature and a nonartifact creature they control to sacrifice"
+        }
+    }
+
+    describe("choosing one of each type and sacrificing the rest") {
+        it("keeps all five basic land types as separate categories") {
+            Filters.BasicLandTypes.map { it.description } shouldBe listOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+            Effects.Pipeline {
+                val lands = gather(Filters.Land)
+                val kept = chooseOnePerCategory(lands, Filters.BasicLandTypes)
+                sacrifice(exclude(lands, kept))
+            }.description shouldBe "Each player chooses from the lands they control a land of each basic land type, then sacrifices the rest"
+        }
+
+        it("preserves the opponent scope and only describes a sacrifice of the remainder") {
+            fun pipeline(sacrificeKept: Boolean) = Effects.Pipeline {
+                val all = gather(GameObjectFilter.Permanent.opponentControls())
+                val kept = chooseOnePerCategory(all, Filters.PermanentTypes)
+                val others = exclude(all, kept)
+                sacrifice(if (sacrificeKept) kept else others)
+            }
+            pipeline(false).description shouldBe "Each opponent chooses a permanent they control of each permanent type, then sacrifices the rest"
+            pipeline(true).description shouldNotContain "sacrifices the rest"
         }
     }
 

@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.conditions.CollectionContainsMatch
 import com.wingedsheep.sdk.scripting.conditions.EntityMatches
+import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.util.numberToWord
@@ -93,6 +94,7 @@ internal fun describeSteps(effects: List<Effect>, render: (Effect) -> String): S
             ?: fuseRevealFromHand(effects, i, namedPlayers)
             ?: fuseZoneMove(effects, i)
             ?: fuseTargetsMove(effects, i)
+            ?: fuseKeepCategories(effects, i)
             ?: fuseBattlefieldGather(effects, i, render)
         if (fused != null) {
             sentences += fused.first
@@ -393,6 +395,37 @@ private fun MoveCollectionEffect.isPlainMove(expectedType: MoveType = MoveType.D
     order == CardOrder.Preserve && moveType == expectedType && !linkToSource && !unlinkFromSource &&
         faceDown == null && !lookableInExile && !noRegenerate && !underOwnersControl && addCounterType == null &&
         !markEnteredViaSourceAbility && filter == null && attachTo == null
+
+/** A keep choice and the sacrifice of its complement are one instruction. */
+private fun fuseKeepCategories(effects: List<Effect>, start: Int): Pair<String, Int>? {
+    val gather = effects[start] as? GatherCardsEffect ?: return null
+    val keep = effects.getOrNull(start + 1) as? ChooseOnePerCategoryEffect ?: return null
+    val rest = effects.getOrNull(start + 2) as? FilterCollectionEffect ?: return null
+    val move = effects.getOrNull(start + 3) as? MoveCollectionEffect ?: return null
+    if (gather.revealed || gather.search || keep.from != gather.storeAs ||
+        keep.purpose != CategoryPickPurpose.KEEP || keep.distinctPicks ||
+        rest.from != gather.storeAs || rest.filter != GameObjectFilter.Any ||
+        rest.collectionFilter != CollectionFilter.ExcludeOtherCollection(keep.storeAs) ||
+        move != MoveCollectionEffect(rest.storeMatching, CardDestination.ToZone(Zone.GRAVEYARD), moveType = MoveType.Sacrifice)
+    ) return null
+
+    val source = gather.source as? CardSource.BattlefieldMatching ?: return null
+    if (source != CardSource.BattlefieldMatching(filter = source.filter)) return null
+    val subject = when (source.filter.controllerPredicate) {
+        null -> "Each player"
+        ControllerPredicate.ControlledByOpponent -> "Each opponent"
+        else -> return null
+    }
+    val pool = source.filter.copy(controllerPredicate = null)
+    val picks = when {
+        pool == GameObjectFilter.Land && keep.categories == GameObjectFilter.BasicLandTypeCategories ->
+            "from the lands they control a land of each basic land type"
+        pool == GameObjectFilter.Permanent && keep.categories == GameObjectFilter.PermanentTypeCategories ->
+            "a permanent they control of each permanent type"
+        else -> return null
+    }
+    return "$subject chooses $picks, then sacrifices the rest" to 4
+}
 
 /**
  * A non-revealed gather of permanents on the battlefield, immediately consumed by a step that

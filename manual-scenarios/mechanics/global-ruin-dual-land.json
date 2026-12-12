@@ -1,0 +1,23 @@
+{
+  "mode": "SELF",
+  "player1Name": "Alice",
+  "player2Name": "Bob",
+  "player1": {
+    "hand": ["Global Ruin"],
+    "battlefield": [
+      {"name": "Plains"}, {"name": "Island"}, {"name": "Swamp"},
+      {"name": "Mountain"}, {"name": "Forest"}
+    ],
+    "library": ["Forest", "Island"]
+  },
+  "player2": {
+    "battlefield": [
+      {"name": "Hallowed Fountain"}, {"name": "Plains"},
+      {"name": "Island"}, {"name": "Cloudpost"}
+    ],
+    "library": ["Island", "Island"]
+  },
+  "phase": "PRECOMBAT_MAIN",
+  "activePlayer": 1,
+  "priorityPlayer": 1
+}

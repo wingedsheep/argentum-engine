@@ -5641,55 +5641,97 @@
     "oracleText": "Each player chooses from the lands they control a land of each basic land type, then sacrifices the rest.",
     "script": {
         "spellEffect": {
-            "type": "ForEach",
-            "space": {
-                "type": "IterationSpace.Players",
-                "players": "Each"
-            },
-            "body": {
-                "type": "Composite",
-                "effects": [
-                    {
-                        "type": "GatherCards",
-                        "source": {
-                            "type": "ControlledPermanents",
-                            "filter": "land"
-                        },
-                        "storeAs": "gathered0"
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "BattlefieldMatching",
+                        "group": {
+                            "baseFilter": "land"
+                        }
                     },
-                    {
-                        "type": "SelectFromCollection",
-                        "from": "gathered0",
-                        "selection": "ChooseAnyNumber",
-                        "storeSelected": "selected1",
-                        "storeRemainder": "remainder1",
-                        "prompt": "Choose a land of each basic land type to keep; the rest are sacrificed.",
-                        "selectedLabel": "Keep",
-                        "remainderLabel": "Sacrifice",
-                        "useTargetingUI": true,
-                        "restrictions": [
-                            "OnePerBasicLandType"
-                        ],
-                        "alwaysPrompt": true
-                    },
-                    {
-                        "type": "MoveCollection",
-                        "from": "remainder1",
-                        "destination": {
-                            "type": "ToZone",
-                            "zone": "Graveyard"
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "ChooseOnePerCategory",
+                    "from": "gathered0",
+                    "categories": [
+                        {
+                            "cardPredicates": [
+                                {
+                                    "type": "HasBasicLandType",
+                                    "landType": "Plains"
+                                }
+                            ]
                         },
-                        "moveType": "Sacrifice"
-                    }
-                ]
-            }
+                        {
+                            "cardPredicates": [
+                                {
+                                    "type": "HasBasicLandType",
+                                    "landType": "Island"
+                                }
+                            ]
+                        },
+                        {
+                            "cardPredicates": [
+                                {
+                                    "type": "HasBasicLandType",
+                                    "landType": "Swamp"
+                                }
+                            ]
+                        },
+                        {
+                            "cardPredicates": [
+                                {
+                                    "type": "HasBasicLandType",
+                                    "landType": "Mountain"
+                                }
+                            ]
+                        },
+                        {
+                            "cardPredicates": [
+                                {
+                                    "type": "HasBasicLandType",
+                                    "landType": "Forest"
+                                }
+                            ]
+                        }
+                    ],
+                    "storeAs": "kept1"
+                },
+                {
+                    "type": "FilterCollection",
+                    "from": "gathered0",
+                    "collectionFilter": {
+                        "type": "ExcludeOtherCollection",
+                        "otherCollectionName": "kept1"
+                    },
+                    "storeMatching": "matching2"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "matching2",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard"
+                    },
+                    "moveType": "Sacrifice"
+                }
+            ]
         }
     },
     "metadata": {
         "collectorNumber": "18",
         "rarity": "RARE",
         "artist": "Greg Staples",
-        "imageUri": "https://cards.scryfall.io/normal/front/3/3/336474b4-2cf5-44c0-b72c-f75f1a7ed928.jpg?1562905357"
+        "imageUri": "https://cards.scryfall.io/normal/front/3/3/336474b4-2cf5-44c0-b72c-f75f1a7ed928.jpg?1562905357",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "If a land counts as multiple basic land types, you can choose it for either or for both of those land types."
+            }
+        ]
     },
     "colorIdentityOverride": [
         "WHITE"
