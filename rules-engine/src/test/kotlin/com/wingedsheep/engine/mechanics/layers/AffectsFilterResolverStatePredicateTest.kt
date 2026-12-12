@@ -14,6 +14,8 @@ import com.wingedsheep.engine.state.components.battlefield.ProtectorComponent
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
 import com.wingedsheep.engine.state.components.battlefield.BattlefieldEntryTimestampComponent
+import com.wingedsheep.engine.state.components.battlefield.CastChoicesComponent
+import com.wingedsheep.engine.state.components.battlefield.ChoiceValue
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.EnteredThisTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.DamageTurnStamp
@@ -40,6 +42,7 @@ import com.wingedsheep.sdk.core.TypeLine
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.CreatureStats
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
@@ -187,6 +190,27 @@ class AffectsFilterResolverStatePredicateTest : FunSpec({
         ))
         val filter = lower(GroupFilter(GameObjectFilter.Creature.tapped().withChosenColor() or GameObjectFilter.Artifact))
         resolver.resolveAffectedEntities(state, source, filter) shouldBe setOf(artifact)
+    }
+
+    test("a chosen name reads the projected name and never the face-down card") {
+        val source = EntityId.generate()
+        val hidden = EntityId.generate()
+        val renamed = EntityId.generate()
+        val choices = CastChoicesComponent(chosen = mapOf(ChoiceSlot.CARD_NAME to ChoiceValue.TextChoice("Chosen")))
+        val state = battlefield(listOf(
+            source to container(playerA, auraCard(playerA), choices),
+            hidden to container(playerA, creature(playerA, "Chosen"), FaceDownComponent),
+            renamed to container(playerA, creature(playerA)),
+        ))
+        val projected = mapOf(renamed to MutableProjectedValues(name = "Chosen"))
+        val filter = lower(GroupFilter(GameObjectFilter.Any.namedFromChosenComponent()))
+        resolver.resolveAffectedEntities(state, source, filter, projected) shouldBe setOf(renamed)
+    }
+
+    test("a card predicate union inside a filter branch still depends on creature status") {
+        val types = GameObjectFilter.Creature or GameObjectFilter.Artifact
+        val filter = lower(GroupFilter(types or GameObjectFilter.Land.tapped()))
+        resolver.isCreatureDependentFilter(filter) shouldBe true
     }
 
     test("dependencies in a union branch participate in layer ordering") {

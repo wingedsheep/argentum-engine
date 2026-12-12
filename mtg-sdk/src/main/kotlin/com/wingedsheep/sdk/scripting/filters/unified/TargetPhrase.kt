@@ -31,8 +31,10 @@ internal object TargetPhrase {
 
     private fun clause(filter: TargetFilter, plural: Boolean): String {
         val base = filter.baseFilter
-        val (head, qualifiers) = head(base, filter.zone, plural)
-        val location = location(filter.zone, base.controllerPredicate ?: branchController(base))
+        val branches = flatten(base)
+        val shared = branches.map { it.controllerPredicate }.distinct().singleOrNull()
+        val (head, qualifiers) = head(base, branches, shared, filter.zone, plural)
+        val location = location(filter.zone, base.controllerPredicate ?: shared)
         // "creature you control with power 2 or less", but "creature card with mana value 3 or
         // less in your graveyard": a controller reads right after the noun, a zone after everything
         val parts = if (filter.zone == Zone.BATTLEFIELD || filter.zone == Zone.STACK) {
@@ -43,16 +45,16 @@ internal object TargetPhrase {
         return parts.filter { it.isNotEmpty() }.joinToString(" ")
     }
 
-    /** A controller shared by every `anyOf` branch reads once, after the whole group. */
-    private fun branchController(filter: GameObjectFilter): ControllerPredicate? =
-        filter.anyOf.map { it.controllerPredicate }.distinct().singleOrNull()
-
     /** The head noun group and, separately, its trailing qualifiers. */
-    private fun head(filter: GameObjectFilter, zone: Zone, plural: Boolean): Pair<String, String> {
+    private fun head(
+        filter: GameObjectFilter,
+        branches: List<GameObjectFilter>,
+        shared: ControllerPredicate?,
+        zone: Zone,
+        plural: Boolean,
+    ): Pair<String, String> {
         val own = words(filter)
-        val branches = flatten(filter)
         if (branches.isEmpty()) return nounGroup(own, zone, plural) to own.qualifiers.joinToString(" ")
-        val shared = branchController(filter)
         val branchWords = branches.map(::words)
         // "red or white creature": branches that only add adjectives modify the base noun
         if (shared == null && branches.all { it.controllerPredicate == null } &&
@@ -61,22 +63,35 @@ internal object TargetPhrase {
             val merged = Words(own.adjectives + oxfordOr(branchWords.map { it.adjectives.joinToString(" ") }), own.nouns, own.qualifiers)
             return nounGroup(merged, zone, plural) to own.qualifiers.joinToString(" ")
         }
-        val rendered = branches.map { branch ->
-            val w = words(branch)
+        // A shared noun needs to appear in each alternative ("creature you control
+        // or creature with flying"). A branch may itself contain another union.
+        val repeatBase = own.nouns.isNotEmpty()
+        val rendered = branches.mapIndexed { index, branch ->
+            val w = if (repeatBase) words(combine(filter, branch)) else branchWords[index]
             val group = nounGroup(w, zone, plural)
             val controller = if (shared == null) controllerSuffix(branch.controllerPredicate) else ""
             listOf(group, controller, w.qualifiers.joinToString(" ")).filter { it.isNotEmpty() }.joinToString(" ")
         }
-        // base predicates apply to every branch: "nonland artifact or creature"
+        if (repeatBase) return oxfordOr(rendered) to ""
+        // Shared adjectives read once: "nonland artifact or creature".
         val prefix = own.adjectives.joinToString(" ")
         return listOf(prefix, oxfordOr(rendered)).filter { it.isNotEmpty() }.joinToString(" ") to
             own.qualifiers.joinToString(" ")
     }
 
-    /** `(A or B) or C` is one three-way choice. */
+    /** Expand nested alternatives for display only, preserving each path's restrictions. */
     private fun flatten(filter: GameObjectFilter): List<GameObjectFilter> = filter.anyOf.flatMap { branch ->
-        val bare = branch.cardPredicates.isEmpty() && branch.statePredicates.isEmpty() && branch.controllerPredicate == null
-        if (bare && branch.anyOf.isNotEmpty()) flatten(branch) else listOf(branch)
+        if (branch.anyOf.isEmpty()) listOf(branch)
+        else flatten(branch).map { combine(branch, it) }
+    }
+
+    private fun combine(parent: GameObjectFilter, child: GameObjectFilter): GameObjectFilter {
+        val controllers = listOfNotNull(parent.controllerPredicate, child.controllerPredicate).distinct()
+        return GameObjectFilter(
+            cardPredicates = (parent.cardPredicates + child.cardPredicates).distinct(),
+            statePredicates = (parent.statePredicates + child.statePredicates).distinct(),
+            controllerPredicate = if (controllers.size > 1) ControllerPredicate.And(controllers) else controllers.singleOrNull(),
+        )
     }
 
     private class Words(

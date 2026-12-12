@@ -319,7 +319,7 @@ internal class AffectsFilterResolver(
             filter is AffectsFilter.CreaturesWithCounter ||
             filter is AffectsFilter.FaceDownCreatures ||
             (filter is AffectsFilter.Generic && nestedFilters(filter.groupFilter.baseFilter).any { f ->
-                f.cardPredicates.any { it is CardPredicate.IsCreature }
+                f.cardPredicates.any { readsCreatureStatus(it, positiveOnly = true) }
             })
     }
 
@@ -335,15 +335,16 @@ internal class AffectsFilterResolver(
     fun isCreatureStatusDependentFilter(filter: AffectsFilter): Boolean =
         isCreatureDependentFilter(filter) ||
             (filter is AffectsFilter.Generic && nestedFilters(filter.groupFilter.baseFilter).any {
-                it.cardPredicates.any(::readsCreatureStatus)
+                it.cardPredicates.any { p -> readsCreatureStatus(p, positiveOnly = false) }
             })
 
     /** Whether [predicate] reads creature status — "creature" or "noncreature", at any depth. */
-    private fun readsCreatureStatus(predicate: CardPredicate): Boolean = when (predicate) {
-        is CardPredicate.IsCreature, is CardPredicate.IsNoncreature -> true
-        is CardPredicate.Not -> readsCreatureStatus(predicate.predicate)
-        is CardPredicate.And -> predicate.predicates.any(::readsCreatureStatus)
-        is CardPredicate.Or -> predicate.predicates.any(::readsCreatureStatus)
+    private fun readsCreatureStatus(predicate: CardPredicate, positiveOnly: Boolean): Boolean = when (predicate) {
+        CardPredicate.IsCreature -> true
+        CardPredicate.IsNoncreature -> !positiveOnly
+        is CardPredicate.Not -> !positiveOnly && readsCreatureStatus(predicate.predicate, positiveOnly = false)
+        is CardPredicate.And -> predicate.predicates.any { readsCreatureStatus(it, positiveOnly) }
+        is CardPredicate.Or -> predicate.predicates.any { readsCreatureStatus(it, positiveOnly) }
         else -> false
     }
 
@@ -431,7 +432,8 @@ internal class AffectsFilterResolver(
             fun matchesPredicate(predicate: CardPredicate): Boolean = when (predicate) {
                 is CardPredicate.NameEqualsChosenComponent -> {
                     val choice = state.getEntity(sourceId)?.get<CastChoicesComponent>()?.chosen?.get(predicate.slot)
-                    choice is ChoiceValue.TextChoice && card.name.equals(choice.text, ignoreCase = true)
+                    !isFaceDown && choice is ChoiceValue.TextChoice &&
+                        (projected?.name ?: card.name).equals(choice.text, ignoreCase = true)
                 }
                 CardPredicate.HasChosenColor -> sourceChosenColor?.name?.let { it in colors } == true
                 is CardPredicate.And -> predicate.predicates.all(::matchesPredicate)
@@ -1184,7 +1186,7 @@ internal class AffectsFilterResolver(
             if (isFaceDown) false
             else card.manaCost.coloredSymbolCount(predicate.colors.toSet()) >= predicate.min
         // Face-down objects have no name (CR 708.2).
-        is CardPredicate.NameEquals -> !isFaceDown && card.name == predicate.name
+        is CardPredicate.NameEquals -> !isFaceDown && (projected?.name ?: card.name) == predicate.name
         // Room-name distinctness is a resolution-time search filter, not a continuous/static
         // affects-filter concern.
         CardPredicate.NameNotSharedWithControlledRoom -> false

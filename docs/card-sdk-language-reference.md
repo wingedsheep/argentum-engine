@@ -11838,7 +11838,7 @@ staticAbility {
   is never created for those objects, so they stay without the keyword even after the prohibition ends
   (a static grant such as an Aura's resumes). The engine reads it through
   `ProjectedState.cantGainKeyword`.
-- `ModifyStatsForCreatureGroup` — lord-style P/T booster targeting a group.
+- `ModifyStats(powerBonus, toughnessBonus, filter)` adjusts power and toughness for a group.
 - `SetBasePowerToughnessStatic(power: Int?, toughness: Int?, filter = GroupFilter.attachedCreature())` —
   *sets* base power and/or toughness of a group to fixed values (Layer 7b SET_VALUES, CR 613.4b).
   Leave a half `null` to leave that characteristic alone (at least one must be set): Deep Freeze
@@ -23289,8 +23289,7 @@ Card authors rarely reference these directly; they are created/updated by the ma
   `Conditions.BlightWasPaid(n)`.
 - **Divvy (Fact-or-Fiction)** — `Patterns.Library.factOrFiction(...)`; `SplitPilesDecision` stays dormant until N > 2.
 - **Astral Slide / delayed return** — `ExileUntilEndStepEffect` + `DelayedTriggeredAbility`.
-- **Lord effects** — multiple `staticAbility { }` blocks + `ModifyStatsForCreatureGroup` /
-  `GroupFilter.allCreaturesWithSubtype("Goblin").other()`. Add `.tapped()` to restrict the bonus to
+- **Lord effects** — use `ModifyStats(1, 1, GroupFilter.allCreaturesWithSubtype("Goblin").other())`. Add `.tapped()` to restrict the bonus to
   other tapped Goblin creatures. Continuous effects evaluate the full group against projected values.
 - **Player-scoped uncounterable grant** — `Effects.GrantSpellsCantBeCountered(target, filter, duration)` +
   `SpellsCantBeCounteredComponent`.
