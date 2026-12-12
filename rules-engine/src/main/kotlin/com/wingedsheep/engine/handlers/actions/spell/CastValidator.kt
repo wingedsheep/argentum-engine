@@ -264,6 +264,9 @@ internal class CastValidator(
             if (!state.canPayLife(action.playerId, life, LifePaymentPurpose.CAST_SPELL)) return "Cannot pay optional life cost"
         }
         if (action.castFaceDown) return validateFaceDownCast(state, action, cardDef, duringResolution)
+        // A land is played, never cast (CR 305.1 / 305.9). Judged on the face being cast, so the spell side of
+        // a land card (an Adventure, a modal double-faced card) still is castable.
+        if (castTypeLine(action, cardComponent, cardDef, source).isLand) return "A land can't be cast"
         if (!duringResolution) validateTiming(state, action, cardComponent, cardDef, source)?.let { return it }
         validateAlternativeCostSelections(state, action, cardDef)?.let { return it }
         validateAnnouncements(state, action, cardDef)?.let { return it }
@@ -521,6 +524,16 @@ internal class CastValidator(
         return castCostPayer.validateManaPayment(state, action, costCalculator.calculateFaceDownCost(state, action.playerId))
     }
 
+    /** The type line of the face this action casts: the chosen face, a transformed cast's back, or the card's own. */
+    private fun castTypeLine(
+        action: CastSpell,
+        cardComponent: CardComponent,
+        cardDef: CardDefinition?,
+        source: CastSource,
+    ) = action.faceIndex?.let { cardDef?.cardFaces?.getOrNull(it)?.typeLine }
+        ?: source.transformedFace?.typeLine
+        ?: cardComponent.typeLine
+
     /**
      * Timing (CR 307.1 / 304.1 / 702.8a). For Adventure / split faces the face's type line decides
      * (CR 715 / 709.4); a transformed cast is timed by the back face it puts on the stack
@@ -534,10 +547,7 @@ internal class CastValidator(
         source: CastSource,
     ): String? {
         val transformedFace = source.transformedFace
-        val effectiveTypeLine = action.faceIndex
-            ?.let { cardDef?.cardFaces?.getOrNull(it)?.typeLine }
-            ?: transformedFace?.typeLine
-            ?: cardComponent.typeLine
+        val effectiveTypeLine = castTypeLine(action, cardComponent, cardDef, source)
         if (effectiveTypeLine.isInstant) return null
         // Printed flash comes off the same face as the type line above, for the same reason:
         // CR 712.11c evaluates only the face being cast, so a modal DFC whose *front* has flash

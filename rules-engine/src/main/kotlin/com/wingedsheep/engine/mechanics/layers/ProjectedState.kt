@@ -572,9 +572,12 @@ class ProjectedState(
      * Whether this object's own mana abilities (CR 605.1a) are gone: it lost all abilities and no
      * "except mana abilities" clause spared them. Every reader of a permanent's mana abilities asks
      * this rather than [hasLostAllAbilities], which also covers Blood Sun's lands.
+     *
+     * A face-down permanent has none of its printed abilities either (CR 708.2), so it answers true:
+     * a face-down Zoetic Cavern or Rattleclaw Mystic is not a mana source. Granted ones are kept.
      */
     fun hasLostManaAbilities(entityId: EntityId): Boolean =
-        projectedValues[entityId]?.let { it.lostAllAbilities && !it.keepsManaAbilities } == true
+        projectedValues[entityId]?.let { it.isFaceDown || (it.lostAllAbilities && !it.keepsManaAbilities) } == true
 
     /**
      * Whether an ability-adding effect with layer-6 [timestamp] is undone by a "loses all
