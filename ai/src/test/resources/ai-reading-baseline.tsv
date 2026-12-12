@@ -17121,6 +17121,7 @@ Rienne, Angel of Rebirth
 Rift Bolt
 Rift Sower
 Riftburst Hellion
+Riftmarked Knight
 Riftwing Cloudskate
 Rig for War
 Rigging Runner
@@ -22093,6 +22094,7 @@ Tomb Robber
 Tomb Trawler
 Tomb Tyrant
 Tomb of the Spirit Dragon
+Tombstalker
 Tombstone, Career Criminal
 Tome Anima
 Tome Blast
@@ -22957,6 +22959,7 @@ Uthros Psionicist
 Uthros Scanship
 Uthros, Titanic Godcore
 Utility Knife
+Utopia Mycon
 Utopia Sprawl
 Utopia Tree
 Utopia Vow
@@ -23117,6 +23120,7 @@ Vectis Dominator
 Vectis Silencers
 Vector Asp
 Vector, Imperial Capital
+Vedalken Aethermage
 Vedalken Anatomist
 Vedalken Archmage
 Vedalken Blademaster
@@ -23137,6 +23141,7 @@ Veil of Assimilation
 Veil of Summer	timing: ForEach>GrantEvasionKeywordEffect; timing: GrantEvasionKeywordEffect
 Veilborn Ghoul
 Veiled Shade
+Veiling Oddity
 Vein Drinker
 Vein Ripper
 Veinfire Borderpost
@@ -24047,6 +24052,7 @@ Whimwader
 Whip Sergeant
 Whip Silk
 Whip of Erebos
+Whip-Spine Drake
 Whipcorder
 Whipflare
 Whipgrass Entangler	combat: GrantAttackBlockTaxPerCreatureTypeEffect; intent: GrantAttackBlockTaxPerCreatureTypeEffect; polarity: GrantAttackBlockTaxPerCreatureTypeEffect; timing: GrantAttackBlockTaxPerCreatureTypeEffect
@@ -24323,6 +24329,7 @@ Witch's Clinic
 Witch's Cottage
 Witch's Familiar
 Witch's Mark
+Witch's Mist
 Witch's Oven
 Witch's Vengeance
 Witch's Web
@@ -24749,6 +24756,7 @@ Zodiac Rooster
 Zodiac Snake
 Zodiac Tiger
 Zodiark, Umbral God
+Zoetic Cavern
 Zoetic Glyph
 Zof Consumption
 Zof Shade
