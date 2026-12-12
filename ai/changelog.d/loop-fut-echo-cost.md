@@ -1,0 +1,1 @@
+- #5201 The AI pays an "unless you" cost in full when it takes several cards (an echo of "sacrifice two lands"), with the cards worth least to it, or declines when keeping them leaves the better board. It used to offer one card, which counted as declining.

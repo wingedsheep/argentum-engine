@@ -705,6 +705,14 @@ class DecisionResponder(
             return CardsSelectedResponse(decision.id, ranked.take(min))
         }
 
+        // "Sacrifice it unless you [cost]" / "you may [cost]" answered with cards: all of the cost or none
+        // of it. The prompt-word routing below offered one card for "Echo—Sacrifice two lands", which
+        // the engine reads as declining.
+        ((state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }
+            ?.answer as? CostPaymentContinuation)?.let {
+            return payOrDecline(state, decision, playerId)
+        }
+
         // Context-aware ranking
         val prompt = decision.prompt.lowercase()
         // A library search says so on the decision; its prompt and label name the filter and the
@@ -773,6 +781,28 @@ class DecisionResponder(
                 CardsSelectedResponse(decision.id, ranked.take(min.coerceAtLeast(0)))
             }
         }
+    }
+
+    /**
+     * A resolution-time cost paid with cards ([CostPaymentContinuation]): the full count of the ones
+     * we can best spare, or nothing, whichever leaves the better board.
+     */
+    private fun payOrDecline(state: GameState, decision: SelectCardsDecision, playerId: EntityId): DecisionResponse {
+        val decline = CardsSelectedResponse(decision.id, emptyList())
+        if (decision.options.size < decision.maxSelections) return decline
+        val battlefield = state.getBattlefield().toSet()
+        val ranked = if (decision.options.all { it in battlefield }) {
+            decision.options.sortedBy { id ->
+                val card = state.getEntity(id)?.get<CardComponent>() ?: return@sortedBy 0.0
+                BoardPresence.permanentValue(state, state.projectedState, id, card, intents)
+            }
+        } else {
+            rankCardsContextual(state, decision.options, playerId, wantToKeep = false)
+        }
+        val payment = CardsSelectedResponse(decision.id, ranked.take(decision.maxSelections))
+        val payScore = evaluateChoice(state, simulator.simulateDecision(state, payment), playerId)
+        val declineScore = evaluateChoice(state, simulator.simulateDecision(state, decline), playerId)
+        return if (payScore >= declineScore) payment else decline
     }
 
     /**
