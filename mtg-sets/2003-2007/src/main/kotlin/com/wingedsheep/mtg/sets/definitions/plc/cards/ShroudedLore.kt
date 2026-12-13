@@ -3,6 +3,7 @@ package com.wingedsheep.mtg.sets.definitions.plc.cards
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.NumberSlot
 import com.wingedsheep.sdk.dsl.Targets
@@ -12,7 +13,6 @@ import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.effects.Chooser
 import com.wingedsheep.sdk.scripting.effects.CollectionFilter
 import com.wingedsheep.sdk.scripting.effects.RepeatCondition
-import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 /**
  * Shrouded Lore — Planar Chaos #91 (canonical printing)
@@ -50,7 +50,7 @@ val ShroudedLore = card("Shrouded Lore") {
                 var paid: NumberSlot? = null
                 run(Effects.MayPay(
                     cost = ManaCost.parse("{B}"),
-                    then = Effects.Pipeline { paid = storeNumber(DynamicAmount.Fixed(1)) },
+                    then = Effects.Pipeline { paid = storeNumber(DynamicAmounts.fixed(1)) },
                     subject = pick.asTarget
                 ))
                 pick to RepeatCondition.WhileCondition(
