@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.event
 
 import com.wingedsheep.sdk.scripting.AbilityTriggerCause
+import com.wingedsheep.engine.mechanics.targeting.ControllingOpponentTargets
 import com.wingedsheep.engine.mechanics.targeting.withTargetConstraints
 import com.wingedsheep.engine.mechanics.targeting.withTotalCap
 import com.wingedsheep.engine.handlers.TargetingSourceType
@@ -246,6 +247,7 @@ class TriggerProcessor(
         // enforces. CR 603.3d (applying 601.2c): X / target counts on triggered abilities are locked when
         // the ability triggers. TargetObject and AnyTarget carry dynamicMaxCount.
         val allRequirements = ability.allTargetRequirements.map { snapshotDynamicCount(state, trigger, it) }
+            .map { req -> trigger.opponentTargetChooserId?.let { ControllingOpponentTargets.bind(req, it) } ?: req }
 
         val sequential = DependentTargetSelection.isRequired(allRequirements)
         val targetingContext = com.wingedsheep.engine.handlers.PredicateContext(
@@ -284,7 +286,9 @@ class TriggerProcessor(
                 // resolve at legality time — Fear of Burning Alive's delirium payoff.
                 pipelineContext = targetingContext,
             )
-            allLegalTargets[index] = com.wingedsheep.engine.mechanics.targeting.NumericTargetEquality.eligible(state, legalTargets, req)
+            allLegalTargets[index] =
+                if (ControllingOpponentTargets.nobodyCanChoose(state, req, trigger.controllerId, legalTargets)) emptyList()
+                else com.wingedsheep.engine.mechanics.targeting.NumericTargetEquality.eligible(state, legalTargets, req)
         }
 
         // If no legal targets exist for any required requirement, the ability is not put on the stack
@@ -356,7 +360,7 @@ class TriggerProcessor(
         // decision below before raising it. Deliberately after the fizzle loop and the auto-select
         // shortcut, so a trigger with no legal target or exactly one never bothers anybody with the
         // question — the same order the activated-ability path takes.
-        pinOpponentTargetChooserOrPause(state, trigger, allRequirements, targetRequirement)
+        pinOpponentTargetChooserOrPause(state, trigger, allRequirements, allLegalTargets, targetRequirement)
             ?.let { return it }
 
         val chooserId = resolveTargetChooser(state, trigger, allRequirements)
@@ -385,7 +389,7 @@ class TriggerProcessor(
             }
             TargetRequirementInfo(
                 index = index,
-                description = req.description,
+                description = ControllingOpponentTargets.describeTo(req, chooserId),
                 mustDifferFromEarlier = req is com.wingedsheep.sdk.scripting.targets.TargetOther,
                 // A dependent slot is optional only if every slot after it is (DependentTargetSelection).
                 minTargets = when {
@@ -1156,7 +1160,8 @@ class TriggerProcessor(
      * Returns null when there is nothing to settle — no requirement carries
      * [TargetChooser.Opponent], the decider is already pinned, or the controller has no opponents
      * left (in which case [resolveTargetChooser] falls back to the controller, since a target was
-     * already found legal and somebody has to pick it).
+     * already found legal and somebody has to pick it). For a target the chooser must control
+     * ([TargetChooser.ControllingOpponent]), only opponents controlling a legal one are in the running.
      *
      * Otherwise it re-enters [processTargetedTrigger] with the decider pinned onto the trigger.
      * With exactly one opponent that is immediate; with two or more, *which* opponent decides is
@@ -1173,12 +1178,17 @@ class TriggerProcessor(
         state: GameState,
         trigger: PendingTrigger,
         allRequirements: List<TargetRequirement>,
+        allLegalTargets: Map<Int, List<EntityId>>,
         targetRequirement: TargetRequirement
     ): ExecutionResult? {
         if (trigger.opponentTargetChooserId != null) return null
-        if (allRequirements.none { it.chooser == TargetChooser.Opponent }) return null
+        if (allRequirements.none(ControllingOpponentTargets::isOpponentChosen)) return null
 
-        val opponentIds = state.getOpponents(trigger.controllerId).filter { state.hasEntity(it) }
+        val opponentIds = allRequirements.foldIndexed(
+            state.getOpponents(trigger.controllerId).filter { state.hasEntity(it) }
+        ) { index, opponents, req ->
+            ControllingOpponentTargets.deciders(state, req, opponents, allLegalTargets[index].orEmpty())
+        }
         if (opponentIds.isEmpty()) return null
 
         if (opponentIds.size == 1) {
@@ -1229,7 +1239,7 @@ class TriggerProcessor(
             TargetChooser.Controller, TargetChooser.Random -> controller
             // "… of an opponent's choice" (Mausoleum Turnkey). Pinned before the decision is
             // raised; see the note above for why it cannot be computed from the trigger alone.
-            TargetChooser.Opponent -> trigger.opponentTargetChooserId ?: controller
+            TargetChooser.Opponent, TargetChooser.ControllingOpponent -> trigger.opponentTargetChooserId ?: controller
             TargetChooser.TriggeringPlayer ->
                 trigger.triggerContext.triggeringPlayerId
                     ?: trigger.triggerContext.triggeringEntityId

@@ -527,6 +527,13 @@ data class ActivateAbility(
      * it, so it can't be used to skip the opponent-target pause.
      */
     val opponentTargetsChosen: Boolean = false,
+    /**
+     * Internal, set by the same resumer: the opponent who chose those targets. A target "of an
+     * opponent's choice they control" (Magus of the Arena) has to stay under this player's control,
+     * so the requirement that goes on the stack is bound to them. Rejected from a client like
+     * [opponentTargetsChosen].
+     */
+    val opponentTargetChooserId: EntityId? = null,
     /** Per-requirement target counts, as for [CastSpell.targetGroupCounts]. */
     val targetGroupCounts: List<Int>? = null,
     /** Null requests announcement-time mode selection; an empty list explicitly chooses none. */

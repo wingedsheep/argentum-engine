@@ -1,5 +1,8 @@
 package com.wingedsheep.engine.handlers.actions.ability
 
+import com.wingedsheep.engine.state.components.stack.ChosenTarget
+import com.wingedsheep.engine.state.nameVisibleToAll
+import com.wingedsheep.engine.mechanics.targeting.ControllingOpponentTargets
 import com.wingedsheep.engine.mechanics.targeting.withTargetConstraints
 
 import com.wingedsheep.engine.handlers.TargetingSourceType
@@ -93,7 +96,7 @@ internal class ActivationChoicePauses(
         val action = activation.action
         if (action.opponentTargetsChosen) return null
         val fullTargetReqs = activation.targetRequirements
-        val opponentReqs = fullTargetReqs.filter { it.chooser == TargetChooser.Opponent }
+        val opponentReqs = fullTargetReqs.filter(ControllingOpponentTargets::isOpponentChosen)
         if (opponentReqs.isEmpty()) return null
         return pauseForOpponentChosenTargets(
             state, action, activation.sourceName, fullTargetReqs, opponentReqs
@@ -911,7 +914,10 @@ internal class ActivationChoicePauses(
             )
         }
 
-        val opponentIds = state.getOpponents(action.playerId)
+        // Only an opponent with something legal to name can make the choice (CR 602.3a).
+        val opponentIds = opponentReqs.fold(state.getOpponents(action.playerId)) { opponents, req ->
+            ControllingOpponentTargets.deciders(state, req, opponents, opponentLegalTargets(state, action, req))
+        }
         if (opponentIds.isEmpty()) {
             return ExecutionResult.error(state, "No opponent available to choose a target")
         }
@@ -978,10 +984,10 @@ internal class ActivationChoicePauses(
             return ExecutionResult.error(state, "Chosen player is not an opponent")
         }
 
-        val finder = targetFinder
+        val boundOpponentReqs = opponentReqs.map { ControllingOpponentTargets.bind(it, deciderId) }
         val legalTargets = mutableMapOf<Int, List<EntityId>>()
-        val requirementInfos = opponentReqs.mapIndexed { index, req ->
-            val legal = finder.findLegalTargets(state, req, action.playerId, action.sourceId, targetingSourceType = TargetingSourceType.ACTIVATED_ABILITY)
+        val requirementInfos = boundOpponentReqs.mapIndexed { index, req ->
+            val legal = opponentLegalTargets(state, action, req)
             if (com.wingedsheep.engine.mechanics.targeting.NumericTargetEquality.eligible(state, legal, req).size < req.effectiveMinCount) {
                 // A required target with no legal choice means the ability can't be activated
                 // (the enumerator gates on this; guard the engine-direct path too).
@@ -990,7 +996,7 @@ internal class ActivationChoicePauses(
             legalTargets[index] = com.wingedsheep.engine.mechanics.targeting.NumericTargetEquality.eligible(state, legal, req)
             TargetRequirementInfo(
                 index = index,
-                description = req.description,
+                description = ControllingOpponentTargets.describeTo(req, deciderId),
                 mustDifferFromEarlier = req is com.wingedsheep.sdk.scripting.targets.TargetOther,
                 minTargets = req.effectiveMinCount,
                 maxTargets = if (req.unlimited) legal.size else req.count
@@ -999,13 +1005,13 @@ internal class ActivationChoicePauses(
 
         // The prompt is shown to the opponent who is making the choice, so the "of an opponent's
         // choice" suffix the requirement description carries is redundant noise here — strip it.
-        val prompt = "Choose ${opponentReqs.joinToString(" and ") {
-            it.description.removeSuffix(" of an opponent's choice")
+        val prompt = "Choose ${boundOpponentReqs.joinToString(" and ") {
+            ControllingOpponentTargets.describeTo(it, deciderId).removeSuffix(" of an opponent's choice")
         }} for $sourceName"
         val continuation = ActivateAbilityOpponentTargetContinuation(
             action = action,
-            opponentRequirements = opponentReqs,
-            fullRequirements = fullTargetReqs,
+            opponentRequirements = boundOpponentReqs,
+            fullRequirements = fullTargetReqs.map { ControllingOpponentTargets.bind(it, deciderId) },
             deciderId = deciderId
         )
         return state.suspendForDecision(
@@ -1014,13 +1020,41 @@ internal class ActivationChoicePauses(
                     id = decisionId,
                     playerId = deciderId,
                     prompt = prompt,
-                    context = castingContext(action, sourceName),
+                    context = castingContext(action, sourceName)
+                        .copy(effectHint = controllerTargetsHint(state, action)),
                     targetRequirements = requirementInfos,
                     legalTargets = legalTargets
                 )
             },
             answer = continuation
         )
+    }
+
+    private fun opponentLegalTargets(state: GameState, action: ActivateAbility, req: TargetRequirement): List<EntityId> =
+        targetFinder.findLegalTargets(
+            state, req, action.playerId, action.sourceId,
+            targetingSourceType = TargetingSourceType.ACTIVATED_ABILITY
+        )
+
+    /**
+     * "Alice targets Hill Giant" — the controller chose first (CR 602.3b), and what they chose is
+     * what the opponent's own pick turns on (which creature theirs will fight). Nothing else shows
+     * it yet: the ability isn't on the stack while its targets are being chosen.
+     */
+    private fun controllerTargetsHint(state: GameState, action: ActivateAbility): String? {
+        val names = action.targets.mapNotNull { target ->
+            val id = when (target) {
+                is ChosenTarget.Player -> return@mapNotNull state.getEntity(target.playerId)?.get<PlayerComponent>()?.name
+                is ChosenTarget.Permanent -> target.entityId
+                is ChosenTarget.Spell -> target.spellEntityId
+                is ChosenTarget.Card -> target.cardId
+            }
+            val entity = state.getEntity(id) ?: return@mapNotNull null
+            entity.get<CardComponent>()?.name?.let { nameVisibleToAll(state, id, it) }
+        }
+        if (names.isEmpty()) return null
+        val controller = state.getEntity(action.playerId)?.get<PlayerComponent>()?.name ?: return null
+        return "$controller targets ${names.joinToString(" and ")}"
     }
 
     private fun castingContext(action: ActivateAbility, sourceName: String) = DecisionContext(

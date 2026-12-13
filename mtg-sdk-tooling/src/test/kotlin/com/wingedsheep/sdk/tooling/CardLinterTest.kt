@@ -601,6 +601,26 @@ class CardLinterTest : DescribeSpec({
             findings[0].message shouldContain "an activated or triggered ability"
         }
 
+        it("flags a TargetChooser.ControllingOpponent target on a spell") {
+            val card = instant(
+                "Wrongly Theirs To Choose",
+                CardScript(
+                    spellEffect = DealDamageEffect(DynamicAmount.Fixed(1), EffectTarget.ContextTarget(0)),
+                    targetRequirements = listOf(
+                        TargetObject(
+                            filter = TargetFilter.CreatureOpponentControls,
+                            chooser = TargetChooser.ControllingOpponent,
+                        )
+                    ),
+                ),
+            )
+            val findings = CardLinter.lint(card)
+                .filterIsInstance<CardValidationError.UnsupportedOpponentChooser>()
+            findings.shouldHaveSize(1)
+            findings[0].message shouldContain "of an opponent's choice they control"
+            findings[0].message shouldContain "an activated or triggered ability"
+        }
+
         it("rejects a random target that isn't one mandatory target") {
             shouldThrow<IllegalArgumentException> {
                 TargetObject(filter = TargetFilter.Creature, optional = true, chooser = TargetChooser.Random)

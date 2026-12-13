@@ -2,6 +2,7 @@ package com.wingedsheep.engine.handlers.actions.ability
 
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.handlers.ObjectReferenceEnvironment
+import com.wingedsheep.engine.mechanics.targeting.ControllingOpponentTargets
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
@@ -37,9 +38,16 @@ internal data class Activation(
     val ability: ActivatedAbility get() = abilityLookup.ability
     val staticGranterId: EntityId? get() = abilityLookup.staticGranterId
 
-    /** The ability's target requirements with text-changing effects applied. */
+    /**
+     * The ability's target requirements with text-changing effects applied, and a target "of an
+     * opponent's choice they control" bound to the opponent who chose it.
+     */
     val targetRequirements: List<TargetRequirement>
-        get() = (ability.targetRequirements + modalTargetRequirements()).applyTextReplacement(textReplacement)
+        get() {
+            val requirements = (ability.targetRequirements + modalTargetRequirements()).applyTextReplacement(textReplacement)
+            val deciderId = action.opponentTargetChooserId ?: return requirements
+            return requirements.map { ControllingOpponentTargets.bind(it, deciderId) }
+        }
 
     private fun modalTargetRequirements(): List<TargetRequirement> =
         ((ability.effect as? com.wingedsheep.sdk.scripting.effects.ModalEffect))?.let { modal ->

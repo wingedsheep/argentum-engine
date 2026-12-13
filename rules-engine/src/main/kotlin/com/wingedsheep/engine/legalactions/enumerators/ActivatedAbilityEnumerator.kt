@@ -1220,6 +1220,10 @@ class ActivatedAbilityEnumerator(
                 if (allTargetReqs.any { it.chooser != com.wingedsheep.sdk.scripting.targets.TargetChooser.Controller }) {
                     val allReqInfos = context.targetUtils.buildTargetInfos(state, playerId, allTargetReqs, sourceId = entityId, targetingSourceType = TargetingSourceType.ACTIVATED_ABILITY)
                     if (!context.targetUtils.allRequirementsSatisfied(allReqInfos)) continue
+                    if (allTargetReqs.indices.any {
+                            com.wingedsheep.engine.mechanics.targeting.ControllingOpponentTargets
+                                .nobodyCanChoose(state, allTargetReqs[it], playerId, allReqInfos[it].validTargets)
+                        }) continue
                 }
                 val targetReqs = allTargetReqs.filter { it.chooser == com.wingedsheep.sdk.scripting.targets.TargetChooser.Controller }
                 if (targetReqs.isNotEmpty()) {

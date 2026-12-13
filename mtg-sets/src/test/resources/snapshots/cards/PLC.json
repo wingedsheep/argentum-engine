@@ -2094,6 +2094,114 @@
     ]
 }
 
+// Magus of the Arena
+{
+    "name": "Magus of the Arena",
+    "manaCost": "{4}{R}{R}",
+    "typeLine": "Creature — Human Wizard",
+    "oracleText": "{3}, {T}: Tap target creature you control and target creature of an opponent's choice they control. Those creatures fight each other. (Each deals damage equal to its power to the other.)",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Magus of the Arena:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{3}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "TapUntap",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "TapUntap",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t1"
+                            }
+                        },
+                        {
+                            "type": "Fight",
+                            "target1": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "target2": {
+                                "type": "BoundVariable",
+                                "name": "t1"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        },
+                        "id": "t0"
+                    },
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:opponent"
+                        },
+                        "id": "t1",
+                        "chooser": "ControllingOpponent"
+                    }
+                ],
+                "descriptionOverride": "{3}, {T}: Tap target creature you control and target creature of an opponent's choice they control. Those creatures fight each other."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "104",
+        "rarity": "RARE",
+        "artist": "Thomas M. Baxa",
+        "flavorText": "The magus still hears the roar of the crowds. They're gone, but the will to compete remains.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/2/d28af8d4-98e8-48aa-9697-49c94dfabedb.jpg?1783943146",
+        "rulings": [
+            {
+                "date": "2007-02-01",
+                "text": "Magus of the Arena's controller always chooses their creature first."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "If either target leaves the battlefield before the ability resolves, the ability taps the remaining target, but no damage is dealt. If both targets leave the battlefield, the ability doesn't resolve."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "Tapped creatures can be targeted. Tapping them again will do nothing, but they'll still deal damage."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "If an effect changes the targets of this ability, the second target can be changed to any creature the chosen opponent controls. The choice of opponent can't be changed."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Magus of the Bazaar
 {
     "name": "Magus of the Bazaar",

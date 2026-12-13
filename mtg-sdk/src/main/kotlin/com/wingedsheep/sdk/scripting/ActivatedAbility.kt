@@ -279,6 +279,10 @@ data class ActivatedAbility(
             (targetRequirements.size == 1 && modeTargets.isEmpty() && !isManaAbility)) {
             "A TargetChooser.Random target must be a non-mana activated ability's only target requirement"
         }
+        require(targetRequirements.count { it.chooser == TargetChooser.ControllingOpponent } <= 1 &&
+            modeTargets.none { it.chooser == TargetChooser.ControllingOpponent }) {
+            "An ability takes at most one TargetChooser.ControllingOpponent target, and never on a mode"
+        }
     }
 
     /** Backward-compatible secondary constructor for single-target abilities. */

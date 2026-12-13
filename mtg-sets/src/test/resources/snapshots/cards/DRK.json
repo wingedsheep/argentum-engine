@@ -4574,7 +4574,7 @@
                             "baseFilter": "creature ctrl:opponent"
                         },
                         "id": "t0",
-                        "chooser": "Opponent"
+                        "chooser": "ControllingOpponent"
                     }
                 ],
                 "descriptionOverride": "{T}: For as long as this creature remains tapped, gain control of target creature of an opponent's choice they control."

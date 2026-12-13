@@ -166,7 +166,7 @@ internal class ActivationValidator(
     }
 
     /**
-     * `opponentTargetsChosen` is an internal resume marker for "… of an opponent's choice"
+     * `opponentTargetsChosen` (with `opponentTargetChooserId`) is an internal resume marker for "… of an opponent's choice"
      * targets (Cuombajj Witches). Only the engine's resumer sets it, and the resumer re-enters
      * via execute() directly — never through validate() — so any action carrying it here came
      * from a player/client. Reject it: otherwise a client could set it to skip the
@@ -174,7 +174,7 @@ internal class ActivationValidator(
      * [com.wingedsheep.sdk.scripting.targets.TargetChooser].
      */
     private fun rejectClientResumeFlag(action: ActivateAbility): String? =
-        if (action.opponentTargetsChosen) "Internal resume flag cannot be set by a player" else null
+        if (action.opponentTargetsChosen || action.opponentTargetChooserId != null) "Internal resume flag cannot be set by a player" else null
 
     /**
      * Split second (CR 702.61a): while a spell with it is on the stack, only mana abilities may be
