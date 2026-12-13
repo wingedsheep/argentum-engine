@@ -7,7 +7,6 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.scripting.effects.CardSource
 
 /**
  * Nahiri, Forged in Fury — March of the Machine: The Aftermath #36
@@ -37,9 +36,7 @@ val NahiriForgedInFury = card("Nahiri, Forged in Fury") {
     triggeredAbility {
         trigger = Triggers.a(GameObjectFilter.Creature.youControl().equipped()).attacks()
         effect = Effects.Pipeline {
-            val exiled = gather(CardSource.TopOfLibrary(1))
-            exile(exiled)
-            run(Effects.GrantMayPlayFromExile(exiled))
+            val exiled = impulse()
             val equipment = filter(exiled, GameObjectFilter.Any.withSubtype(Subtype.EQUIPMENT))
             run(Effects.GrantPlayWithoutPayingCost(equipment))
         }

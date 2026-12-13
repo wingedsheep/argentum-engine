@@ -3,7 +3,6 @@ package com.wingedsheep.mtg.sets.definitions.tdm.cards
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
 import com.wingedsheep.sdk.scripting.effects.Mode
 import com.wingedsheep.sdk.scripting.effects.ModalEffect
@@ -32,11 +31,7 @@ val SeizeOpportunity = card("Seize Opportunity") {
         effect = ModalEffect.chooseOne(
             // Exile top two and play until end of next turn.
             Mode.noTarget(
-                effect = Effects.Pipeline {
-                    val exiledCards = gather(CardSource.TopOfLibrary(2))
-                    exile(exiledCards)
-                    run(Effects.GrantMayPlayFromExile(exiledCards, MayPlayExpiry.UntilEndOfNextTurn))
-                },
+                effect = Effects.Pipeline { impulse(2, MayPlayExpiry.UntilEndOfNextTurn) },
                 description = "Exile the top two cards of your library. Until the end of your next turn, you may play those cards"
             ),
             // Up to two target creatures each get +2/+1 until end of turn.

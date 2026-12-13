@@ -7,7 +7,6 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.SearchDestination
 
 /**
@@ -41,9 +40,7 @@ val GolosTirelessPilgrim = card("Golos, Tireless Pilgrim") {
     activatedAbility {
         cost = Costs.Mana("{2}{W}{U}{B}{R}{G}")
         effect = Effects.Pipeline {
-            val exiled = gather(CardSource.TopOfLibrary(3))
-            exile(exiled)
-            run(Effects.GrantMayPlayFromExile(exiled))
+            val exiled = impulse(3)
             run(Effects.GrantPlayWithoutPayingCost(exiled))
         }
     }

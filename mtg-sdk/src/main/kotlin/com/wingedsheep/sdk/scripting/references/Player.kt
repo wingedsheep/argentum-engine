@@ -545,6 +545,15 @@ sealed interface Player {
         override val description: String = "the granting permanent's controller"
     }
 
+    /** A list-only reference needs a player loop when each player receives a separate effect. */
+    val isPlural: Boolean
+        get() = when (this) {
+            Each, EachOpponent, EachOtherPlayer, EachDefendingPlayer, EachAttackedPlayer,
+            EachTargetedPlayer, ActivePlayerFirst, EachStartingWithYou, EachStartingWithNextOpponent,
+            OwnersOfLinkedExile, is InCollection -> true
+            else -> false
+        }
+
     // =============================================================================
     // Possessive Forms (for descriptions)
     // =============================================================================

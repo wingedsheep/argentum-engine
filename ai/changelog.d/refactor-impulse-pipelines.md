@@ -1,0 +1,1 @@
+- #5222 The AI favors a larger creature to deal damage to each other creature with effects like Waltz of Rage.

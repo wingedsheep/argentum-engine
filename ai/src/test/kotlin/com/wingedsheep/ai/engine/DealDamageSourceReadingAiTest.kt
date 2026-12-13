@@ -43,13 +43,13 @@ class DealDamageSourceReadingAiTest : ScenarioTestBase() {
             }
         }
 
-        test("Rabid Bite bites with Craw Wurm, not Llanowar Elves") {
+        fun chooseTargets(spellName: String, land: String, landCount: Int): Pair<TestGame, List<EntityId>> {
             val game = scenario()
                 .withPlayers()
                 .withTurnNumber(8)
                 .withActivePlayer(1)
-                .withLandsOnBattlefield(1, "Forest", 2)
-                .withCardInHand(1, "Rabid Bite")
+                .withLandsOnBattlefield(1, land, landCount)
+                .withCardInHand(1, spellName)
                 .withCardOnBattlefield(1, "Llanowar Elves")
                 .withCardOnBattlefield(1, "Craw Wurm")
                 .withCardOnBattlefield(2, "Hill Giant")
@@ -58,15 +58,23 @@ class DealDamageSourceReadingAiTest : ScenarioTestBase() {
             val cast = GameSimulator(cardRegistry).getLegalActions(game.state, game.player1Id)
                 .first { action ->
                     val spell = action.action as? CastSpell ?: return@first false
-                    game.state.getEntity(spell.cardId)?.get<CardComponent>()?.name == "Rabid Bite"
+                    game.state.getEntity(spell.cardId)?.get<CardComponent>()?.name == spellName
                 }
-
             val filled = TargetSelection.fillHeuristically(
                 game.state, cast, game.player1Id, fillPartialRequirements = true,
                 intents = intents, polarityFromEffect = true,
             ) as CastSpell
-            val targets = filled.targets.map { (it as ChosenTarget.Permanent).entityId }
+            return game to filled.targets.map { (it as ChosenTarget.Permanent).entityId }
+        }
 
+        test("a sweep that spares its source uses the larger creature") {
+            intents.spellTargetPolarities("Waltz of Rage") shouldBe listOf(TargetPolarity.BENEFICIAL)
+            val (game, targets) = chooseTargets("Waltz of Rage", "Mountain", 5)
+            targets shouldBe listOf(game.onBattlefield(game.player1Id, "Craw Wurm"))
+        }
+
+        test("Rabid Bite bites with Craw Wurm, not Llanowar Elves") {
+            val (game, targets) = chooseTargets("Rabid Bite", "Forest", 2)
             withClue("bite source reads as a creature we lend: Craw Wurm's 6 kills Hill Giant, Elves' 1 does not") {
                 targets shouldBe listOf(
                     game.onBattlefield(game.player1Id, "Craw Wurm"),

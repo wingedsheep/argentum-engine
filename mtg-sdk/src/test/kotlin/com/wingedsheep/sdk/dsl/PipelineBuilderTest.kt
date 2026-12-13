@@ -17,6 +17,7 @@ import com.wingedsheep.sdk.scripting.effects.ForEachEffect
 import com.wingedsheep.sdk.scripting.effects.IterationSpace
 import com.wingedsheep.sdk.scripting.effects.StorePlayerEffect
 import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
+import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
 import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.MoveType
 import com.wingedsheep.sdk.scripting.effects.RevealCollectionEffect
@@ -45,6 +46,52 @@ class PipelineBuilderTest : DescribeSpec({
 
     fun jsonOf(effect: Effect): String =
         CardSerialization.compactJson.encodeToString(Effect.serializer(), effect)
+
+    describe("impulse draw") {
+        it("keeps consecutive grants separate and returns the original slot for a rider") {
+            val concise = Effects.Pipeline {
+                val first = impulse()
+                impulse(DynamicAmounts.xValue(), MayPlayExpiry.UntilEndOfNextTurn)
+                run(Effects.GrantPlayWithoutPayingCost(first))
+            }
+            val explicit = Effects.Pipeline {
+                val first = gather(CardSource.TopOfLibrary(1))
+                exile(first)
+                run(Effects.GrantMayPlayFromExile(first))
+                val second = gather(CardSource.TopOfLibrary(DynamicAmounts.xValue()))
+                exile(second)
+                run(Effects.GrantMayPlayFromExile(second, MayPlayExpiry.UntilEndOfNextTurn))
+                run(Effects.GrantPlayWithoutPayingCost(first))
+            }
+            jsonOf(concise) shouldBe jsonOf(explicit)
+        }
+
+        it("rejects a pooled grant and allows a separate grant for each opponent") {
+            shouldThrow<IllegalArgumentException> { Patterns.Exile.impulse(player = Player.EachOpponent) }
+            shouldThrow<IllegalArgumentException> {
+                Effects.Pipeline { impulse(player = Player.InCollection("players")) }
+            }
+            val separate = Effects.Pipeline { forEachPlayer(Player.EachOpponent) { impulse() } }
+            val explicit = Effects.Pipeline {
+                forEachPlayer(Player.EachOpponent) {
+                    val top = gather(CardSource.TopOfLibrary(1))
+                    exile(top)
+                    run(Effects.GrantMayPlayFromExile(top))
+                }
+            }
+            jsonOf(separate) shouldBe jsonOf(explicit)
+        }
+
+        it("preserves the pattern's named slot and grants play to the player whose library was used") {
+            val pattern = Patterns.Exile.impulse(2, player = Player.TriggeringPlayer)
+            val explicit = Effects.Pipeline {
+                val cards = gather(CardSource.TopOfLibrary(2, Player.TriggeringPlayer), name = "impulseExiled")
+                exile(cards)
+                run(Effects.GrantMayPlayFromExile(cards, recipient = EffectTarget.PlayerRef(Player.TriggeringPlayer)))
+            }
+            jsonOf(pattern) shouldBe jsonOf(explicit)
+        }
+    }
 
     describe("casting spells for free") {
         it("preserves the existing effect and output keys") {

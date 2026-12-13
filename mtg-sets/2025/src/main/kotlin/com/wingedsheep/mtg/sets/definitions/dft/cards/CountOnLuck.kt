@@ -8,8 +8,6 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.effects.CardSource
-import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
 import com.wingedsheep.sdk.core.Step
 
 
@@ -26,11 +24,7 @@ val CountOnLuck = card("Count on Luck") {
     oracleText = "At the beginning of your upkeep, exile the top card of your library. You may play that card this turn."
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.UPKEEP)
-        effect = Effects.Pipeline {
-            val impulseExiled = gather(CardSource.TopOfLibrary(1))
-            exile(impulseExiled)
-            run(Effects.GrantMayPlayFromExile(impulseExiled, MayPlayExpiry.EndOfTurn))
-        }
+        effect = Effects.Pipeline { impulse() }
     }
     metadata {
         rarity = Rarity.RARE

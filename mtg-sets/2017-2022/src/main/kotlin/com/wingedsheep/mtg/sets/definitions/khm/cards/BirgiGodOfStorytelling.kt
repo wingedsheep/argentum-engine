@@ -10,7 +10,6 @@ import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.ExtraOnceOnlyActivations
 import com.wingedsheep.sdk.scripting.OnceOnlyAbilityKind
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.ManaExpiry
 
 /**
@@ -71,11 +70,7 @@ private val HarnfelHornOfBountyBack = card("Harnfel, Horn of Bounty") {
 
     activatedAbility {
         cost = Costs.DiscardCard
-        effect = Effects.Pipeline {
-            val exiled = gather(CardSource.TopOfLibrary(2))
-            exile(exiled)
-            run(Effects.GrantMayPlayFromExile(from = exiled))
-        }
+        effect = Effects.Pipeline { impulse(2) }
         description = "Exile the top two cards of your library. You may play those cards this turn."
     }
 

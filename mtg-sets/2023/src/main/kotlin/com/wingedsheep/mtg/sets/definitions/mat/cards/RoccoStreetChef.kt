@@ -10,7 +10,6 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.events.SpellCastPredicate
 
 /**
@@ -42,11 +41,7 @@ val RoccoStreetChef = card("Rocco, Street Chef") {
         trigger = Triggers.you.beginningOf(Step.END)
         effect = Effects.ForEachPlayer(
             Player.ActivePlayerFirst,
-            Effects.Pipeline {
-                val exiled = gather(CardSource.TopOfLibrary(1, Player.You))
-                exile(exiled)
-                run(Effects.GrantMayPlayFromExile(from = exiled, expiry = MayPlayExpiry.UntilNextEndStep))
-            }
+            Effects.Pipeline { impulse(expiry = MayPlayExpiry.UntilNextEndStep) }
         )
         description = "At the beginning of your end step, each player exiles the top card of their library. " +
             "Until your next end step, each player may play the card they exiled this way."

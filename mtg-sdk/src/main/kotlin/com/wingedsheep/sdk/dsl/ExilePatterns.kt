@@ -94,7 +94,7 @@ object ExilePatterns {
      * Named MTG mechanic ("impulse draw") with multiple users — Irascible Wolverine (1),
      * Annie Flash, the Veteran (2), etc.
      *
-     * [player] is whose library is exiled from and who may play the cards — "you" by default;
+     * [player] is the single player whose library supplies the cards and who may play them — "you" by default,
      * `Player.TriggeringPlayer` for "*they* exile the top card of *their* library. *They* may play
      * it this turn" (Urabrask, Heretic Praetor's replaced draw).
      */
@@ -115,22 +115,12 @@ object ExilePatterns {
         storeAs: String = "impulseExiled",
         player: Player = Player.You
     ): Effect = namedPattern {
-        impulseCards(count, expiry, storeAs, player)
-    }
-
-    private fun PipelineBuilder.impulseCards(
-        count: DynamicAmount, expiry: MayPlayExpiry, name: String, player: Player
-    ): CollectionSlot {
-        val cards = gather(CardSource.TopOfLibrary(count, player), name = name)
-        exile(cards)
-        val recipient = if (player == Player.You) EffectTarget.Controller else EffectTarget.PlayerRef(player)
-        run(Effects.GrantMayPlayFromExile(cards, expiry, recipient = recipient))
-        return cards
+        this.impulse(count, expiry, player, name = storeAs)
     }
 
     fun shuffleAndExileTopPlayFree(): Effect = namedPattern {
         run(ShuffleLibraryEffect())
-        val card = impulseCards(DynamicAmount.Fixed(1), MayPlayExpiry.EndOfTurn, "exiledCard", Player.You)
+        val card = this.impulse(name = "exiledCard")
         run(Effects.GrantPlayWithoutPayingCost(card))
     }
 

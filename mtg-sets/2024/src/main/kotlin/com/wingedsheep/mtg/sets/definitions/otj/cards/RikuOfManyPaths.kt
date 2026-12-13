@@ -9,7 +9,6 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.Duration
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
 import com.wingedsheep.sdk.scripting.effects.Mode
 import com.wingedsheep.sdk.scripting.effects.ModalEffect
@@ -56,14 +55,7 @@ val RikuOfManyPaths = card("Riku of Many Paths") {
             dynamicMax = DynamicAmounts.modesChosenOnTriggeringSpell(),
             // Mode 1 — impulse-draw with extended window.
             Mode.noTarget(
-                Effects.Pipeline {
-                    val rikuExile = gather(CardSource.TopOfLibrary(1))
-                    exile(rikuExile)
-                    run(Effects.GrantMayPlayFromExile(
-                        rikuExile,
-                        MayPlayExpiry.UntilEndOfNextTurn
-                    ))
-                },
+                Effects.Pipeline { impulse(expiry = MayPlayExpiry.UntilEndOfNextTurn) },
                 description = "Exile the top card of your library. Until the end of your next turn, you may play it."
             ),
             // Mode 2 — +1/+1 counter + trample until end of turn.

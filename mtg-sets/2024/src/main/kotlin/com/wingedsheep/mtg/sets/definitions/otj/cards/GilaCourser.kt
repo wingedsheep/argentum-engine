@@ -6,7 +6,6 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
 
 /**
@@ -32,11 +31,7 @@ val GilaCourser = card("Gila Courser") {
     triggeredAbility {
         trigger = Triggers.self.attacks()
         triggerRestriction = Conditions.SourceIsSaddled
-        effect = Effects.Pipeline {
-            val exiledCard = gather(CardSource.TopOfLibrary(1))
-            exile(exiledCard)
-            run(Effects.GrantMayPlayFromExile(exiledCard, MayPlayExpiry.UntilEndOfNextTurn))
-        }
+        effect = Effects.Pipeline { impulse(expiry = MayPlayExpiry.UntilEndOfNextTurn) }
     }
 
     keywordAbility(KeywordAbility.saddle(1))

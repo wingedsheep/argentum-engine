@@ -7,7 +7,6 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.SkipStepOrPhase
-import com.wingedsheep.sdk.scripting.effects.CardSource
 
 /**
  * Wild Wasteland
@@ -33,11 +32,7 @@ val WildWasteland = card("Wild Wasteland") {
 
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.UPKEEP)
-        effect = Effects.Pipeline {
-            val exiledCards = gather(CardSource.TopOfLibrary(2))
-            exile(exiledCards)
-            run(Effects.GrantMayPlayFromExile(exiledCards))
-        }
+        effect = Effects.Pipeline { impulse(2) }
     }
 
     metadata {

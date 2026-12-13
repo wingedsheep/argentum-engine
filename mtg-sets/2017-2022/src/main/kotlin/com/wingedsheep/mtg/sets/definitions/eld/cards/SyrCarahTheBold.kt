@@ -7,7 +7,6 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.events.Recipient
 
@@ -25,11 +24,7 @@ import com.wingedsheep.sdk.scripting.events.Recipient
  * two can never both fire for the same damage — together they are exactly the printed trigger. It
  * fires once per damaged player (ruling 2019-10-04), as `dealsDamage` is per recipient.
  */
-private val exileTopMayPlay: Effect = Effects.Pipeline {
-    val exiledCard = gather(CardSource.TopOfLibrary(1))
-    exile(exiledCard)
-    run(Effects.GrantMayPlayFromExile(exiledCard))
-}
+private val exileTopMayPlay: Effect = Effects.Pipeline { impulse() }
 
 val SyrCarahTheBold = card("Syr Carah, the Bold") {
     manaCost = "{3}{R}{R}"

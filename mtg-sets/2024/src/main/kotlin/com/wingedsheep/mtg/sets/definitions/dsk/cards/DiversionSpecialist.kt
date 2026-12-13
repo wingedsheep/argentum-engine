@@ -10,8 +10,6 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.CardSource
-import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
 
 
 /**
@@ -32,11 +30,7 @@ val DiversionSpecialist = card("Diversion Specialist") {
     keywords(Keyword.MENACE)
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{1}"), Costs.SacrificeAnother(GameObjectFilter.CreatureOrEnchantment))
-        effect = Effects.Pipeline {
-            val impulseExiled = gather(CardSource.TopOfLibrary(1))
-            exile(impulseExiled)
-            run(Effects.GrantMayPlayFromExile(impulseExiled, MayPlayExpiry.EndOfTurn))
-        }
+        effect = Effects.Pipeline { impulse() }
     }
     metadata {
         rarity = Rarity.UNCOMMON

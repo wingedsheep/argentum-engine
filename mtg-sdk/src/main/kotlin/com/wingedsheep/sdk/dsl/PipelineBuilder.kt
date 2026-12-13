@@ -38,6 +38,7 @@ import com.wingedsheep.sdk.scripting.effects.FaceDownMode
 import com.wingedsheep.sdk.scripting.effects.IterationSpace
 import com.wingedsheep.sdk.scripting.effects.LookAudience
 import com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender
+import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
 import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.MoveType
 import com.wingedsheep.sdk.scripting.effects.NoteCreatureTypeEffect
@@ -344,6 +345,34 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         val slot = CollectionSlot(slotKey("touched", nextIndex(), name))
         steps += FlipOntoBattlefieldEffect(storeTouchedAs = slot.key, filter = filter)
         return slot
+    }
+
+    /**
+     * Exile the top [count] cards of [player]'s library and let that player play them until [expiry].
+     * For multiple recipients use `forEachPlayer(players) { impulse(...) }`.
+     */
+    fun impulse(
+        count: Int = 1,
+        expiry: MayPlayExpiry = MayPlayExpiry.EndOfTurn,
+        player: Player = Player.You,
+        name: String? = null,
+    ): CollectionSlot = impulse(DynamicAmount.Fixed(count), expiry, player, name)
+
+    /** Dynamic impulse draw. The returned collection can feed a rider on those same cards. */
+    fun impulse(
+        count: DynamicAmount,
+        expiry: MayPlayExpiry = MayPlayExpiry.EndOfTurn,
+        player: Player = Player.You,
+        name: String? = null,
+    ): CollectionSlot {
+        require(!player.isPlural) {
+            "Impulse draw needs one recipient. Use forEachPlayer(players) { impulse(...) } for separate grants."
+        }
+        val cards = gather(CardSource.TopOfLibrary(count, player), name = name)
+        exile(cards)
+        val recipient = if (player == Player.You) EffectTarget.Controller else EffectTarget.PlayerRef(player)
+        run(Effects.GrantMayPlayFromExile(cards, expiry, recipient = recipient))
+        return cards
     }
 
     /**

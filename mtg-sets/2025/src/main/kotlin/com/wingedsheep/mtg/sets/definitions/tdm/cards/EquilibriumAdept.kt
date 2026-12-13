@@ -7,7 +7,6 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.flurry
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.Duration
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -32,11 +31,7 @@ val EquilibriumAdept = card("Equilibrium Adept") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        effect = Effects.Pipeline {
-            val exiledCard = gather(CardSource.TopOfLibrary(1))
-            exile(exiledCard)
-            run(Effects.GrantMayPlayFromExile(exiledCard, MayPlayExpiry.UntilEndOfNextTurn))
-        }
+        effect = Effects.Pipeline { impulse(expiry = MayPlayExpiry.UntilEndOfNextTurn) }
     }
 
     flurry {

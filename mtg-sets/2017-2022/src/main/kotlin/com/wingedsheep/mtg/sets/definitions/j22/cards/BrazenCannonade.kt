@@ -8,7 +8,6 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -56,9 +55,7 @@ val BrazenCannonade = card("Brazen Cannonade") {
         trigger = Triggers.you.beginningOf(Step.POSTCOMBAT_MAIN)
         interveningIf = Conditions.YouAttackedThisTurn
         effect = Effects.Pipeline {
-            val exiled = gather(CardSource.TopOfLibrary(1))
-            exile(exiled)
-            run(Effects.GrantMayPlayFromExile(from = exiled, expiry = MayPlayExpiry.EndOfTurn))
+            val exiled = impulse()
             run(
                 Effects.GrantMayPlayFromExile(
                     from = exiled,
