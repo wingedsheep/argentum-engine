@@ -531,7 +531,7 @@ class CastFromZoneEnumerator(
 
             // Check for a face-down cast on top of library (only for PlayFromTopOfLibrary) —
             // morph (CR 702.37a) and disguise (CR 702.168a) both allow it.
-            if (canPlayAllFromTop && topCardDef != null) {
+            if (canPlayAllFromTop && topCardDef != null && !context.cantCastSpells) {
                 val castableFaceDown = topCardDef.keywordAbilities.any {
                     it is KeywordAbility.Morph || it is KeywordAbility.Disguise
                 }

@@ -8455,15 +8455,7 @@ object Effects {
      */
     fun GrantFlashToNextSpell(
         spellFilter: com.wingedsheep.sdk.scripting.GameObjectFilter = com.wingedsheep.sdk.scripting.GameObjectFilter.Any
-    ): Effect = GrantFlashToSpellsEffect(
-        spellFilter = spellFilter,
-        duration = com.wingedsheep.sdk.scripting.Duration.NextUse(
-            if (spellFilter == com.wingedsheep.sdk.scripting.GameObjectFilter.Any) "you cast a spell"
-            else spellFilter.description.let { d ->
-                "you cast ${if (d.first().lowercaseChar() in "aeiou") "an" else "a"} $d spell"
-            }
-        )
-    )
+    ): Effect = flashForNext(spellFilter, com.wingedsheep.sdk.scripting.effects.FlashGrantScope.SPELLS_CAST)
 
     /**
      * "The next [cardFilter] card you play this turn can be played as though it had flash" (Scout's
@@ -8472,14 +8464,19 @@ object Effects {
      */
     fun GrantFlashToNextCardPlayed(
         cardFilter: com.wingedsheep.sdk.scripting.GameObjectFilter = com.wingedsheep.sdk.scripting.GameObjectFilter.Any
+    ): Effect = flashForNext(cardFilter, com.wingedsheep.sdk.scripting.effects.FlashGrantScope.CARDS_PLAYED)
+
+    private fun flashForNext(
+        filter: com.wingedsheep.sdk.scripting.GameObjectFilter,
+        scope: com.wingedsheep.sdk.scripting.effects.FlashGrantScope
     ): Effect = GrantFlashToSpellsEffect(
-        spellFilter = cardFilter,
+        spellFilter = filter,
         duration = com.wingedsheep.sdk.scripting.Duration.NextUse(
-            if (cardFilter == com.wingedsheep.sdk.scripting.GameObjectFilter.Any) "you play a card"
-            else cardFilter.description.let { d ->
-                "you play ${if (d.first().lowercaseChar() in "aeiou") "an" else "a"} $d card"
+            if (filter == com.wingedsheep.sdk.scripting.GameObjectFilter.Any) "you ${scope.verb} a ${scope.noun}"
+            else filter.description.let { d ->
+                "you ${scope.verb} ${if (d.first().lowercaseChar() in "aeiou") "an" else "a"} $d ${scope.noun}"
             }
         ),
-        scope = com.wingedsheep.sdk.scripting.effects.FlashGrantScope.CARDS_PLAYED
+        scope = scope
     )
 }

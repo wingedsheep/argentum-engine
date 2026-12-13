@@ -21,6 +21,8 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantFlashToSpellType
 import com.wingedsheep.sdk.scripting.KeywordAbility
+import com.wingedsheep.sdk.scripting.PlayFromTopOfLibrary
+import com.wingedsheep.sdk.scripting.RestrictSpellsCastPerTurn
 import com.wingedsheep.sdk.scripting.effects.FlashGrantScope
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -77,10 +79,29 @@ class CardPlayedFlashGrantTest : FunSpec({
     val orrery = granter("Test Orrery", GameObjectFilter.Any)
     val sliverGranter = granter("Test Sliver Granter", GameObjectFilter.Any.withSubtype(Subtype("Sliver")))
 
+    val firstCreatureGranter = card("Test First Creature Granter") {
+        manaCost = "{4}"
+        typeLine = "Artifact"
+        staticAbility {
+            ability = GrantFlashToSpellType(GameObjectFilter.Creature, controllerOnly = true, nthOfTypePerTurn = 1)
+        }
+    }
+    val ruleOfLaw = card("Test Rule of Law") {
+        manaCost = "{2}{W}"
+        typeLine = "Enchantment"
+        staticAbility { ability = RestrictSpellsCastPerTurn(maxPerTurn = 1) }
+    }
+    val topPlayer = card("Test Top Player") {
+        manaCost = "{4}"
+        typeLine = "Artifact"
+        staticAbility { ability = PlayFromTopOfLibrary }
+    }
+
     fun driver(): GameTestDriver = GameTestDriver().also {
         it.registerCards(
             TestCards.all + listOf<CardDefinition>(
-                landCreature, bear, morphArtifact, morphSliver, warning, orrery, sliverGranter
+                landCreature, bear, morphArtifact, morphSliver, warning, orrery, sliverGranter,
+                firstCreatureGranter, ruleOfLaw, topPlayer
             )
         )
         it.initMirrorMatch(deck = Deck.of("Plains" to 40), startingPlayer = 0)
@@ -280,5 +301,52 @@ class CardPlayedFlashGrantTest : FunSpec({
         d.castFaceDown(p1, sliver) shouldNotBe Outcome.Done
         d.giveMana(p1, Color.GREEN, 2)
         d.submit(CastSpell(p1, sliver, paymentStrategy = PaymentStrategy.FromPool)).outcome shouldBe Outcome.Done
+    }
+
+    test("a face-down cast is the turn's first creature spell for a first-spell grant (Radagast)") {
+        val d = driver()
+        val p1 = d.player1
+        d.putPermanentOnBattlefield(p1, "Test First Creature Granter")
+        d.passPriorityUntil(Step.END)
+        val first = d.putCardInHand(p1, "Test Morph Artifact")
+        val second = d.putCardInHand(p1, "Test Morph Sliver")
+        d.offersFaceDown(p1, second) shouldBe true
+        d.castFaceDown(p1, first) shouldBe Outcome.Done
+        d.bothPass()
+
+        d.offersFaceDown(p1, second) shouldBe false
+        d.castFaceDown(p1, second) shouldNotBe Outcome.Done
+        d.giveMana(p1, Color.GREEN, 2)
+        d.submit(CastSpell(p1, second, paymentStrategy = PaymentStrategy.FromPool)).outcome shouldNotBe Outcome.Done
+    }
+
+    test("a spent spell-per-turn limit withholds the face-down offer") {
+        val d = driver()
+        val p1 = d.player1
+        d.putPermanentOnBattlefield(p1, "Test Orrery")
+        d.putPermanentOnBattlefield(p1, "Test Rule of Law")
+        d.passPriorityUntil(Step.END)
+        val artifact = d.putCardInHand(p1, "Test Morph Artifact")
+        d.offersFaceDown(p1, artifact) shouldBe true
+        d.castFaceDown(p1, artifact) shouldBe Outcome.Done
+        d.bothPass()
+        d.offersFaceDown(p1, d.putCardInHand(p1, "Test Morph Sliver")) shouldBe false
+    }
+
+    test("the top of the library follows the same timing: a land creature, a face-down cast, no plain land") {
+        val d = driver()
+        val p1 = d.player1
+        d.putPermanentOnBattlefield(p1, "Test Top Player")
+        d.passPriorityUntil(Step.END)
+        d.warn(p1)
+        val plains = d.putCardOnTopOfLibrary(p1, "Plains")
+        d.offersLand(p1, plains) shouldBe false
+        val artifact = d.putCardOnTopOfLibrary(p1, "Test Morph Artifact")
+        d.offersFaceDown(p1, artifact) shouldBe true
+        val dryad = d.putCardOnTopOfLibrary(p1, "Test Land Creature")
+        d.offersLand(p1, dryad) shouldBe true
+        d.playLand(p1, dryad).error shouldBe null
+        d.grants(p1) shouldBe emptyList()
+        d.offersFaceDown(p1, artifact) shouldBe false
     }
 })

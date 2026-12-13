@@ -1355,7 +1355,8 @@ enum class FlashGrantScope(val verb: String, val participle: String, val noun: S
  * creature (CR 708.4) — for every scope.
  *
  * @property target Whose spells gain flash (default: controller).
- * @property spellFilter Which spells gain flash (defaults to every spell).
+ * @property spellFilter Which spells — or cards, under [FlashGrantScope.CARDS_PLAYED] — gain flash
+ *   (defaults to all of them).
  * @property duration How long the grant lasts (default: end of turn). The "as long as ~ is on
  *   the battlefield" variant is covered by [com.wingedsheep.sdk.scripting.GrantFlashToSpellType]
  *   instead, so this effect's typical durations are `EndOfTurn`, `UntilYourNextTurn`, and

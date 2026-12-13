@@ -49,11 +49,14 @@ class PredicateEvaluatorRecordTest : FunSpec({
             ) shouldBe true
         }
 
-        test("face-down cast records never match any non-empty filter") {
-            evaluator.matchesFilter(
-                record(TypeLine.creature(), isFaceDown = true),
-                GameObjectFilter.Creature
-            ) shouldBe false
+        test("a face-down cast record is a colorless creature spell with mana value 0, whatever the card") {
+            val faceDown = record(
+                TypeLine.artifact(), manaValue = 5, colors = setOf(Color.GREEN), isFaceDown = true
+            )
+            evaluator.matchesFilter(faceDown, GameObjectFilter.Creature) shouldBe true
+            evaluator.matchesFilter(faceDown, GameObjectFilter.Artifact) shouldBe false
+            evaluator.matchesFilter(faceDown, GameObjectFilter.Creature.withColor(Color.GREEN)) shouldBe false
+            evaluator.matchesFilter(faceDown, filter(CardPredicate.ManaValueEquals(0))) shouldBe true
         }
 
         test("conjunction (AND) requires every predicate to match") {

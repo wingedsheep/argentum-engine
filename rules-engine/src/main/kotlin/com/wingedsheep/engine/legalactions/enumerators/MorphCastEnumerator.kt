@@ -29,6 +29,10 @@ import com.wingedsheep.sdk.scripting.KeywordAbility
 class MorphCastEnumerator : ActionEnumerator {
 
     override fun enumerate(context: EnumerationContext): List<LegalAction> {
+        // A spent spell-per-turn limit (Rule of Law) or a hand-play ban (Memory Vessel) covers
+        // face-down casts too; an offer the validator refuses would also hold up auto-pass.
+        if (context.cantCastSpells || context.cantPlayCardsFromHand) return emptyList()
+
         val result = mutableListOf<LegalAction>()
         val state = context.state
         val playerId = context.playerId

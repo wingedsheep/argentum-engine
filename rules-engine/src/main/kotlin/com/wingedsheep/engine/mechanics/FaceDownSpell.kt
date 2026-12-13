@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics
 
+import com.wingedsheep.engine.state.CastSpellRecord
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.ManaCost
@@ -18,12 +19,18 @@ import com.wingedsheep.sdk.model.EntityId
  */
 internal object FaceDownSpell {
 
+    private val TYPE_LINE = TypeLine.parse("Creature")
+
     fun characteristics(card: CardComponent): CardComponent = card.copy(
-        name = "", manaCost = ManaCost.ZERO, typeLine = TypeLine.parse("Creature"), oracleText = "",
+        name = "", manaCost = ManaCost.ZERO, typeLine = TYPE_LINE, oracleText = "",
         colors = emptySet(), baseStats = CreatureStats(2, 2), baseKeywords = emptySet(),
         baseFlags = emptySet(), spellEffect = null, manaValueOverride = null,
         hasNonManaActivatedAbility = false, hasActivatedAbility = false, hasCycling = false, hasKicker = false,
     )
+
+    /** The same for the cast-history [record] of a spell that was cast face down. */
+    fun characteristics(record: CastSpellRecord): CastSpellRecord =
+        record.copy(typeLine = TYPE_LINE, manaValue = 0, colors = emptySet(), name = null)
 
     /** [state] with [cardId] carrying its face-down characteristics — for matching only, never kept. */
     fun proposed(state: GameState, cardId: EntityId): GameState {

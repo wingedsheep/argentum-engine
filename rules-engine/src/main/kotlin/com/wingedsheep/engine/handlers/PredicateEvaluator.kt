@@ -2841,8 +2841,8 @@ class PredicateEvaluator(
      * Only card predicates are evaluated — state and controller predicates are skipped
      * since they're not meaningful for historical cast records.
      *
-     * Face-down spells have no characteristics per CR 708.2, so only filters with
-     * no card predicates (i.e. GameObjectFilter.Any) match them.
+     * A spell cast face down is matched as what it was: a nameless, colorless 2/2 creature spell
+     * with mana value 0 (CR 708.2, 708.4). The record keeps the real card's characteristics.
      *
      * [state] is only needed by the source-relative chosen-color predicate ("a spell of the chosen
      * color", read off [PredicateContext.sourceId]'s recorded choice); without it that reads false.
@@ -2854,11 +2854,11 @@ class PredicateEvaluator(
         state: GameState? = null
     ): Boolean {
         if (filter.cardPredicates.isEmpty() && filter.anyOf.isEmpty()) return true
-        if (record.isFaceDown) return false
+        val judged = if (record.isFaceDown) com.wingedsheep.engine.mechanics.FaceDownSpell.characteristics(record) else record
 
         // A cast record can answer only the card predicates in each branch.
         return filter.matchesFilterTree { node ->
-            node.cardPredicates.all { matchesRecordPredicate(record, it, context, state) }
+            node.cardPredicates.all { matchesRecordPredicate(judged, it, context, state) }
         }
     }
 
