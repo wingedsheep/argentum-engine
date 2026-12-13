@@ -861,7 +861,9 @@ object SynergyAxes {
                 // `Player.You` rebound to them: what it bins is theirs, not ours. Only what the body
                 // makes for the source's controller by name feeds us — "for each opponent, create a
                 // 1/1 Human" under `ControllerOfSource` (Adeline, Resplendent Cathar).
-                if ((leaf.space as? IterationSpace.Players)?.players in CardIntentAnalyzer.OPPONENT_PLAYERS) {
+                // A teammate's gains aren't ours either (Imperial Mask).
+                val visited = (leaf.space as? IterationSpace.Players)?.players
+                if (visited == Player.EachTeammate || visited in CardIntentAnalyzer.OPPONENT_PLAYERS) {
                     for (gift in EffectWalker.leaves(leaf.body).filter(CardIntentAnalyzer::giftsTheSourceController)) {
                         addAll(effectFeeds(gift, creatureSource, requirements))
                     }

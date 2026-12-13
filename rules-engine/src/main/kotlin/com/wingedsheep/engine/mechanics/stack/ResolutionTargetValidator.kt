@@ -318,7 +318,7 @@ internal class ResolutionTargetValidator(
         // happened, is removed at resolution.
         val requirement = getRequirementForTargetIndex(index, targetRequirements)
         if ((requirement is TargetOpponent || requirement is TargetOpponentOrPlaneswalker) &&
-            target.playerId == controllerId) return false
+            !state.isOpponentOf(target.playerId, controllerId)) return false
         val restriction = when (requirement) {
             is TargetPlayer -> requirement.restriction
             is TargetOpponent -> requirement.restriction
@@ -408,12 +408,12 @@ internal class ResolutionTargetValidator(
         }
 
         // Check hexproof — can't be targeted by opponents (Rule 702.11)
-        val hexproofSuppressed = HexproofSuppression.isSuppressedForCaster(state, projected, target.entityId, controllerId, predicateEvaluator = predicateEvaluator)
-        if (!hexproofSuppressed && projected.hasKeyword(target.entityId, "HEXPROOF") && entityController != controllerId) return false
+        val hexproofStops = HexproofSuppression.hexproofStops(state, projected, target.entityId, controllerId, predicateEvaluator)
+        if (hexproofStops && projected.hasKeyword(target.entityId, "HEXPROOF")) return false
 
         // Check hexproof from a quality — color, non-color, card type (Rule 702.11d). Same
         // shared quality match as the cast-time check, so the two can't disagree.
-        if (!hexproofSuppressed && entityController != controllerId &&
+        if (hexproofStops &&
             HexproofFromRules.blockingQuality(
                 projected,
                 target.entityId,
@@ -433,7 +433,8 @@ internal class ResolutionTargetValidator(
         }
 
         // Check can't-be-targeted-by-abilities (Shanna, Sisay's Legacy)
-        if (targetingSourceType != TargetingSourceType.SPELL && entityController != controllerId) {
+        if (targetingSourceType != TargetingSourceType.SPELL &&
+            entityController != null && state.isOpponentOf(controllerId, entityController)) {
             if (ControllerGrants.isActiveOn<CantBeTargetedByOpponentAbilitiesComponent>(
                     state,
                     target.entityId,
@@ -513,7 +514,7 @@ internal class ResolutionTargetValidator(
 
         // Check protection from each opponent (Rule 702.16e)
         if (projected.hasKeyword(target.entityId, "PROTECTION_FROM_EACH_OPPONENT") &&
-            entityController != null && entityController != controllerId) {
+            entityController != null && state.isOpponentOf(controllerId, entityController)) {
             return false
         }
         return true

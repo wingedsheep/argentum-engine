@@ -1223,6 +1223,9 @@ object AiReadingAudit {
         // opponents-only iteration whose body is only their gain is the card's drawback, with
         // nothing to aim or hold; the rater prices it as one.
         if (leaf is ForEachEffect && CardIntentAnalyzer.giftsOnlyToOpponents(leaf)) return true
+        // "Each of your teammates creates a token …" (Imperial Mask): a teammate's gain is never
+        // ours, with no target to aim and no window to choose.
+        if (leaf is ForEachEffect && CardIntentAnalyzer.giftsOnlyToTeammates(leaf)) return true
         // A card moving itself — "return this card to its owner's hand" when it dies, ninjutsu,
         // "shuffle it into its owner's library" — has no target to aim and is no spell to time:
         // whether it is worth doing is the simulation's call on the activation or trigger.

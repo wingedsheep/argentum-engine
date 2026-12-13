@@ -102,7 +102,7 @@ object EnchantRestriction {
         if (playerId !in state.activePlayers) return false
         val restriction = when (val requirement = cardRegistry.getCard(auraCard.cardDefinitionId)?.script?.auraTarget) {
             is TargetPlayer -> requirement.restriction
-            is TargetOpponent -> if (playerId == controllerId) return false else requirement.restriction
+            is TargetOpponent -> if (!state.isOpponentOf(playerId, controllerId)) return false else requirement.restriction
             else -> return false
         }
         if (PlayerProtectionRules.isProtectedFromSource(state, playerId, auraId, controllerId, predicateEvaluator)) return false

@@ -1529,6 +1529,7 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
             Player.EachOpponent -> "the number of opponents"
             Player.Each -> "the number of players"
             Player.EachOtherPlayer -> "the number of other players"
+            Player.EachTeammate -> "the number of your teammates"
             else -> "the number of ${scope.description}"
         }
     }

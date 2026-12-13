@@ -63,8 +63,8 @@ object PlayerProtectionRules {
 
     /**
      * True if [playerId] has "hexproof from [quality]" (CR 702.11d, [PlayerHexproofFromComponent])
-     * against the source [sourceId] controlled by [casterId] — Veil of Summer. Hexproof never
-     * stops the player's own spells and abilities, and an unknown source matches no quality.
+     * against the source [sourceId] controlled by [casterId] — Veil of Summer. Only an
+     * opponent's spells and abilities are stopped, and an unknown source matches no quality.
      */
     fun hasHexproofFromSource(
         state: GameState,
@@ -74,7 +74,7 @@ object PlayerProtectionRules {
         predicateEvaluator: PredicateEvaluator
     ): Boolean {
         val grants = state.getEntity(playerId)?.get<PlayerHexproofFromComponent>()?.grants ?: return false
-        if (casterId == null || casterId == playerId || sourceId == null) return false
+        if (casterId == null || sourceId == null || !state.isOpponentOf(casterId, playerId)) return false
         return grants.any { scopeMatchesSource(state, playerId, it.scope, sourceId, casterId) } &&
             // CR 702.11e: "as though it didn't have hexproof" reaches "hexproof from [quality]" too.
             !HexproofSuppression.isPlayerSuppressedForCaster(state, playerId, casterId, predicateEvaluator = predicateEvaluator)

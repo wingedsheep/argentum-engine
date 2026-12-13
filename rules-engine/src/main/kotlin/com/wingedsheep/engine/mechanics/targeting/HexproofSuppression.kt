@@ -7,6 +7,7 @@ import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.state.components.battlefield.SuppressesHexproofForGroupComponent
+import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.SuppressHexproofForGroup
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
@@ -24,6 +25,26 @@ import com.wingedsheep.sdk.scripting.references.Player
  * Hexproof bypass is per-caster: only suppressors controlled by [casterId] grant the bypass.
  */
 object HexproofSuppression {
+
+    /**
+     * Whether hexproof on [targetId], plain or "from [quality]", stops [casterId]'s spells and
+     * abilities: only an opponent of its controller is stopped (CR 702.11b), so neither that player nor
+     * their teammates are, and a suppressor [casterId] controls lifts it. The caller checks that
+     * [targetId] has the hexproof; every permanent-targeting reader asks this for the rest.
+     */
+    fun hexproofStops(
+        state: GameState,
+        projected: ProjectedState,
+        targetId: EntityId,
+        casterId: EntityId,
+        predicateEvaluator: PredicateEvaluator
+    ): Boolean {
+        val controller = projected.getController(targetId)
+            ?: state.getEntity(targetId)?.get<ControllerComponent>()?.playerId
+            ?: return false
+        return state.isOpponentOf(casterId, controller) &&
+            !isSuppressedForCaster(state, projected, targetId, casterId, predicateEvaluator)
+    }
 
     /**
      * One live "as though they didn't have hexproof" grant: whose spells and abilities it frees
@@ -68,7 +89,7 @@ object HexproofSuppression {
         return printed + granted
     }
 
-    fun isSuppressedForCaster(
+    private fun isSuppressedForCaster(
         state: GameState,
         projected: ProjectedState,
         targetId: EntityId,

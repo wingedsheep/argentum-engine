@@ -692,14 +692,13 @@ class TargetValidator(
         if (entityId !in state.getBattlefield()) return null
 
         val projected = state.projectedState
-        val entityController = state.getEntity(entityId)?.get<ControllerComponent>()?.playerId
 
         if (projected.hasKeyword(entityId, Keyword.SHROUD)) {
             val cardName = state.getEntity(entityId)?.get<CardComponent>()?.name ?: "target"
             return "$cardName has shroud"
         }
-        if (projected.hasKeyword(entityId, Keyword.HEXPROOF) && entityController != casterId &&
-            !HexproofSuppression.isSuppressedForCaster(state, projected, entityId, casterId, predicateEvaluator = predicateEvaluator)
+        if (projected.hasKeyword(entityId, Keyword.HEXPROOF) &&
+            HexproofSuppression.hexproofStops(state, projected, entityId, casterId, predicateEvaluator)
         ) {
             val cardName = state.getEntity(entityId)?.get<CardComponent>()?.name ?: "target"
             return "$cardName has hexproof"
@@ -749,11 +748,8 @@ class TargetValidator(
         val entityId = (target as? ChosenTarget.Permanent)?.entityId ?: return null
         if (entityId !in state.getBattlefield()) return null
 
-        val entityController = state.getEntity(entityId)?.get<ControllerComponent>()?.playerId
-        if (entityController == casterId) return null
-
         val projected = state.projectedState
-        if (HexproofSuppression.isSuppressedForCaster(state, projected, entityId, casterId, predicateEvaluator = predicateEvaluator)) return null
+        if (!HexproofSuppression.hexproofStops(state, projected, entityId, casterId, predicateEvaluator)) return null
 
         val quality = HexproofFromRules.blockingQuality(
             projected,
@@ -786,7 +782,7 @@ class TargetValidator(
 
         val entityController = projected.getController(entityId)
             ?: state.getEntity(entityId)?.get<ControllerComponent>()?.playerId
-        if (entityController == null || entityController == casterId) return null
+        if (entityController == null || !state.isOpponentOf(casterId, entityController)) return null
 
         val cardName = state.getEntity(entityId)?.get<CardComponent>()?.name ?: "target"
         return "$cardName has protection from each of your opponents"
@@ -903,7 +899,7 @@ class TargetValidator(
         if (!state.hasEntity(target.playerId)) {
             return "Target player not found"
         }
-        if (target.playerId == casterId) {
+        if (!state.isOpponentOf(target.playerId, casterId)) {
             return "Target must be an opponent"
         }
         if (playerHasShroud(state, target.playerId)) {
@@ -999,7 +995,7 @@ class TargetValidator(
         return when (target) {
             is ChosenTarget.Player -> {
                 if (!state.hasEntity(target.playerId)) "Target player not found"
-                else if (target.playerId == casterId) "Target must be an opponent"
+                else if (!state.isOpponentOf(target.playerId, casterId)) "Target must be an opponent"
                 else if (playerHasShroud(state, target.playerId)) "Target player has shroud"
                 else if (playerHasHexproofAgainst(state, target.playerId, casterId)) "Target player has hexproof"
                 else null

@@ -93,6 +93,7 @@ class GatherUntilMatchExecutor(
             Player.EachStartingWithNextOpponent -> state.turnOrderStartingWithNextOpponent(context.controllerId)
             Player.EachOpponent -> state.getOpponents(context.controllerId)
             Player.EachOtherPlayer -> state.getOtherPlayers(context.controllerId)
+            Player.EachTeammate -> state.getTeammates(context.controllerId)
             else -> listOf(TargetResolutionUtils.resolvePlayerRef(player, context, state) ?: context.controllerId)
         }
 }

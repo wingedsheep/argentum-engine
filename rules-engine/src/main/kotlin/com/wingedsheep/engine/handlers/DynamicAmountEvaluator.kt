@@ -1634,6 +1634,7 @@ class DynamicAmountEvaluator(
                 listOfNotNull(TargetResolutionUtils.resolvePlayerRef(player, context, state))
             is Player.EachOpponent -> state.getOpponents(context.controllerId)
             is Player.EachOtherPlayer -> state.getOtherPlayers(context.controllerId)
+            is Player.EachTeammate -> state.getTeammates(context.controllerId)
             is Player.TargetOpponent, is Player.TargetPlayer -> listOfNotNull(
                 TargetResolutionUtils.resolvePlayerRef(player, context, state)
             )

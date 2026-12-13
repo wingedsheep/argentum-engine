@@ -117,6 +117,22 @@ sealed interface Player {
         override val description: String = "each other player"
     }
 
+    /**
+     * Each of your teammates still in the game, in turn order — "each of your teammates" (Imperial
+     * Mask). Never includes you, and names nobody when you have no teammates, so every two-player and
+     * free-for-all game makes it empty.
+     *
+     * The closest neighbours don't take the axis: [EachOtherPlayer] is your teammates *and* your
+     * opponents, and [EachOpponent] is never a teammate (CR 102.3). Like both, a
+     * plural reference: it fans out in effect, loop and counting slots and has no single-player
+     * resolution.
+     */
+    @SerialName("EachTeammate")
+    @Serializable
+    data object EachTeammate : Player {
+        override val description: String = "each of your teammates"
+    }
+
     /** All players */
     @SerialName("Each")
     @Serializable
@@ -579,6 +595,7 @@ sealed interface Player {
             EachStartingWithNextOpponent -> "each player's"
             EachOpponent -> "each opponent's"
             EachOtherPlayer -> "each other player's"
+            EachTeammate -> "each of your teammates'"
             Any -> "a player's"
             is ContextPlayer -> "that player's"
             is BoundVariable -> "$description's"

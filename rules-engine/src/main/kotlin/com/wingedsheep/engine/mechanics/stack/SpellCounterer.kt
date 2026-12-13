@@ -764,8 +764,9 @@ class SpellCounterer(
                 val pattern = effect.appliesTo as? EventPattern.CounterSpellEvent ?: continue
                 val countererMatches = when (pattern.counterer) {
                     Player.You -> countererId == controller
-                    Player.EachOpponent -> countererId != controller
+                    Player.EachOpponent -> state.isOpponentOf(countererId, controller)
                     Player.EachOtherPlayer -> countererId != controller
+                    Player.EachTeammate -> countererId in state.getTeammates(controller)
                     else -> true
                 }
                 if (countererMatches) return Triple(entityId, controller, effect)

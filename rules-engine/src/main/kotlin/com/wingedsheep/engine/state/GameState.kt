@@ -1181,6 +1181,12 @@ data class GameState(
     fun getOtherPlayers(playerId: EntityId): List<EntityId> = activePlayers.filter { it != playerId }
 
     /**
+     * [playerId]'s teammates still in the game, in turn order — `Player.EachTeammate`. Empty in
+     * non-team formats. [teammatesOf] is the same set with players who have lost or left kept in.
+     */
+    fun getTeammates(playerId: EntityId): List<EntityId> = teamActivePlayers(playerId).filter { it != playerId }
+
+    /**
      * Whether [playerId] is an opponent of [ofPlayerId] (CR 102.3) — the predicate form of
      * [getOpponents], for the `Player.EachOpponent` branch of every "does this player match the
      * pattern?" check. Never spell that branch as `playerId != controllerId`: in a team game the

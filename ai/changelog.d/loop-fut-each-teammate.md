@@ -1,0 +1,1 @@
+- #5223 The AI no longer counts what "each of your teammates" gets as its own (Imperial Mask's token copies): it isn't a token maker or sacrifice fodder for us, and adds nothing to a draft pick.
