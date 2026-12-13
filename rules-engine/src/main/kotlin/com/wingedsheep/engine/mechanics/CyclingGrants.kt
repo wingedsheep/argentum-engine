@@ -12,7 +12,6 @@ import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GrantCyclingToCardsInHand
 import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.scripting.costs.CostAtom
 
 /**
  * Single source of truth for "which cycling abilities does this card in hand have?" — read by the
@@ -30,7 +29,8 @@ object CyclingGrants {
      * One activatable cycling ability. [grantedBy] is null for a printed one, otherwise the permanent
      * whose [GrantCyclingToCardsInHand] grants it — the identity `CycleCard.grantedBy` and
      * `TypecycleCard.grantedBy` name. [variantIndex] tells apart several typecycling abilities from
-     * the same origin (`TypecycleCard.variantIndex`); plain cycling leaves it 0.
+     * the same origin (`TypecycleCard.variantIndex`). `CycleCard` carries no index, so one
+     * permanent can offer a card only one plain cycling ability.
      */
     data class CyclingOption(val ability: KeywordAbility.Cycling, val grantedBy: EntityId?, val variantIndex: Int = 0)
 

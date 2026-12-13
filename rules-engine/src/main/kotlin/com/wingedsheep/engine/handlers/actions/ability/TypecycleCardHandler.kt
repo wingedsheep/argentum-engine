@@ -259,8 +259,8 @@ class TypecycleCardHandler(
     }
 
     /**
-     * Unified view of the typecycling-family keywords, printed or granted in hand. Plain `Cycling` (no search filter)
-     * is filtered out — that goes through `CycleCardHandler`. Typed cycling shares the
+     * Unified view of the typecycling-family keywords, printed or granted in hand. Plain `Cycling`
+     * (no search filter) is filtered out — that goes through `CycleCardHandler`. Typed cycling shares the
      * same cost-pay/discard/search pipeline; only the search filter and display prefix differ.
      */
     private data class TypecyclingVariant(

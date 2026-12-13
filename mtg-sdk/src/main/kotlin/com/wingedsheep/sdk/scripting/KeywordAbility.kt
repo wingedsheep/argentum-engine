@@ -435,6 +435,7 @@ sealed interface KeywordAbility {
             require(nonManaCost == null || searchFilter == null) {
                 "Typecycling with a non-mana cost isn't supported"
             }
+            require(searchFilter == null || !cost.hasX) { "Typecycling with an {X} cost isn't supported" }
         }
 
         override val description: String = when {

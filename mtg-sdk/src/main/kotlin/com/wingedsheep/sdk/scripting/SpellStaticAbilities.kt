@@ -558,9 +558,9 @@ data class GrantMiracleToCardsInHand(
  *
  * Read wherever printed [KeywordAbility.Cycling] is read — the cycling enumerator, `CycleCardHandler`
  * and `TypecycleCardHandler` all go through `CyclingGrants`, so a granted cycling is paid, discarded,
- * counted and triggers exactly like a printed one. The player whose hand holds the card activates it. A card that already has cycling keeps it and
- * gains this one beside it — two separate activated abilities — so the player picks
- * which cost to pay. Hand-only by construction: cycling functions only from hand (CR 702.29a).
+ * counted and triggers exactly like a printed one. The player whose hand holds the card
+ * activates it. A card that already has cycling keeps it and gains this one beside it — two separate
+ * activated abilities — so the player picks which cost to pay. Hand-only by construction: cycling functions only from hand (CR 702.29a).
  *
  * @property filter Which cards in those hands gain the ability (e.g. creature cards), read relative to
  *   the granter's controller.
