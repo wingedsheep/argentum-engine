@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.ModifyStats
+import com.wingedsheep.sdk.scripting.BlockerQuota
 import com.wingedsheep.sdk.scripting.MustBeBlocked
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
@@ -16,7 +17,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
  * All creatures able to block this creature or enchanted creature do so.
  * Enchanted creature gets +1/+1.
  *
- * The Lure clause is two `MustBeBlocked(allCreatures = true)` statics: one source-scoped (binds
+ * The Lure clause is two `MustBeBlocked(quota = BlockerQuota.EVERY)` statics: one source-scoped (binds
  * only while Noble Quarry is itself an attacking creature) and one on the attached creature (binds
  * only while it is bestowed onto an attacker).
  */
@@ -32,8 +33,8 @@ val NobleQuarry = card("Noble Quarry") {
 
     keywordAbility(KeywordAbility.bestow("{5}{G}"))
 
-    staticAbility { ability = MustBeBlocked(allCreatures = true) }
-    staticAbility { ability = MustBeBlocked(allCreatures = true, filter = GroupFilter.attachedCreature()) }
+    staticAbility { ability = MustBeBlocked(quota = BlockerQuota.EVERY) }
+    staticAbility { ability = MustBeBlocked(quota = BlockerQuota.EVERY, filter = GroupFilter.attachedCreature()) }
     staticAbility { ability = ModifyStats(1, 1) }
 
     metadata {

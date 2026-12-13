@@ -40,7 +40,7 @@ val FrodoBaggins = card("Frodo Baggins") {
 
     staticAbility {
         ability = ConditionalStaticAbility(
-            ability = MustBeBlocked(allCreatures = false),
+            ability = MustBeBlocked(),
             condition = Conditions.SourceIsRingBearer
         )
     }

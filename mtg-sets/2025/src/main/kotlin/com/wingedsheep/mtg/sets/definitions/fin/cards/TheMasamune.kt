@@ -66,7 +66,7 @@ val TheMasamune = card("The Masamune") {
 
     // 1b. Must be blocked if able (relevant only while the equipped creature attacks).
     staticAbility {
-        ability = MustBeBlocked(allCreatures = false, filter = GroupFilter.attachedCreature())
+        ability = MustBeBlocked(filter = GroupFilter.attachedCreature())
     }
 
     // 2. Equipped creature's death/leave triggers (and owned emblems') trigger an additional time.

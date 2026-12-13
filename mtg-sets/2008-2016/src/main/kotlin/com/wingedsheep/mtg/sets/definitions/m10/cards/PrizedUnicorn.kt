@@ -2,6 +2,7 @@ package com.wingedsheep.mtg.sets.definitions.m10.cards
 
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.BlockerQuota
 import com.wingedsheep.sdk.scripting.MustBeBlocked
 
 /**
@@ -11,7 +12,7 @@ import com.wingedsheep.sdk.scripting.MustBeBlocked
  * 2/2
  * All creatures able to block this creature do so.
  *
- * The Lure clause is the static `MustBeBlocked(allCreatures = true)` (Breaker of Armies, Nessian Boar),
+ * The Lure clause is the static `MustBeBlocked(quota = BlockerQuota.EVERY)` (Breaker of Armies, Nessian Boar),
  * which only binds creatures that can block it — a tapped creature or one whose block carries a
  * cost stays free.
  */
@@ -24,7 +25,7 @@ val PrizedUnicorn = card("Prized Unicorn") {
     oracleText = "All creatures able to block this creature do so."
 
     staticAbility {
-        ability = MustBeBlocked(allCreatures = true)
+        ability = MustBeBlocked(quota = BlockerQuota.EVERY)
     }
 
     metadata {

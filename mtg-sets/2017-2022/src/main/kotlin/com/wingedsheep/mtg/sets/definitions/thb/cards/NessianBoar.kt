@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.BlockerQuota
 import com.wingedsheep.sdk.scripting.MustBeBlocked
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -16,7 +17,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * All creatures able to block this creature do so.
  * Whenever this creature becomes blocked by a creature, that creature's controller draws a card.
  *
- * The Lure clause is the static `MustBeBlocked(allCreatures = true)` (Nath's Elite), which only
+ * The Lure clause is the static `MustBeBlocked(quota = BlockerQuota.EVERY)` (Nath's Elite), which only
  * binds creatures that can block it — a tapped creature or one whose block carries a cost stays
  * free (first ruling). The draw is Grasping Giant's filtered `becomesBlocked(by = Creature)`, which
  * fires once per blocker with that blocker as the triggering entity, so each blocker's controller
@@ -32,7 +33,7 @@ val NessianBoar = card("Nessian Boar") {
         "Whenever this creature becomes blocked by a creature, that creature's controller draws a card."
 
     staticAbility {
-        ability = MustBeBlocked(allCreatures = true)
+        ability = MustBeBlocked(quota = BlockerQuota.EVERY)
     }
 
     triggeredAbility {

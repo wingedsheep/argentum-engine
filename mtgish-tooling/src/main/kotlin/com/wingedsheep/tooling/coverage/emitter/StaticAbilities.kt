@@ -667,7 +667,7 @@ internal fun EmitCtx.staticAbilityExpr(ruleName: String, ruleNode: JsonObject): 
         }
         "MustBlockAttacker" -> return call("MustBlock")
         // "This creature must be blocked if able" (Fear of Being Hunted) — the unconditional
-        // MustBeBlocked static (allCreatures = false: at least one able blocker must block it).
+        // MustBeBlocked static (default quota: at least one able blocker must block it).
         "MustBeBlocked" -> return call("MustBeBlocked")
         "MustAttackPlayer" -> return call("MustAttack")
         // "This creature attacks each combat if able" (Dauthi Slayer, Juggernaut) — the unfiltered

@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.BlockerQuota
 import com.wingedsheep.sdk.scripting.MustBeBlocked
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.model.EntityId
@@ -18,7 +19,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 
 /**
- * `MustBeBlocked(allCreatures = true, blockers = <filter>)` — a Lure that binds only the potential
+ * `MustBeBlocked(quota = BlockerQuota.EVERY, blockers = <filter>)` — a Lure that binds only the potential
  * blockers matching the filter ("All Walls able to block this creature do so", Marble Priest).
  * Blockers outside the filter are free to block anything or nothing; matching blockers that can't
  * block it (tapped) aren't bound either.
@@ -35,7 +36,7 @@ class MustBeBlockedByFilteredBlockersTest : FunSpec({
         typeLine = "Creature — Cleric"
         power = 3
         toughness = 3
-        staticAbility { ability = MustBeBlocked(allCreatures = true, blockers = walls) }
+        staticAbility { ability = MustBeBlocked(quota = BlockerQuota.EVERY, blockers = walls) }
     }
     val wall = card("Test Wall") {
         typeLine = "Creature — Wall"
@@ -262,7 +263,7 @@ class MustBeBlockedByFilteredBlockersTest : FunSpec({
     }
 
     test("the description reads the blocker filter") {
-        MustBeBlocked(allCreatures = true, blockers = walls).description shouldBe
+        MustBeBlocked(quota = BlockerQuota.EVERY, blockers = walls).description shouldBe
             "All Wall creatures able to block this creature do so"
     }
 })

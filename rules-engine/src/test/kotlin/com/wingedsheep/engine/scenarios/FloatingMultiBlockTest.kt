@@ -205,7 +205,7 @@ class FloatingMultiBlockTest : FunSpec({
     test("Lure and each-attacker requirements are maximized together") {
         val lure=card("Multi Block Lure") {
             typeLine="Creature";power=1;toughness=1
-            staticAbility { ability=MustBeBlocked(allCreatures=true) }
+            staticAbility { ability=MustBeBlocked(quota = BlockerQuota.EVERY) }
         }
         val d=driver();d.registerCards(listOf(lure));val me=d.activePlayer!!;val opp=d.getOpponent(me)
         val a=d.putCreatureOnBattlefield(me,lure.name);val b=d.putCreatureOnBattlefield(me,"Grizzly Bears")

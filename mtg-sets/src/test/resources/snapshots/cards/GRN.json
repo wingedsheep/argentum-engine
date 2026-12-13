@@ -10366,7 +10366,7 @@
         "staticAbilities": [
             {
                 "type": "MustBeBlockedStatic",
-                "allCreatures": true
+                "quota": "EVERY"
             }
         ]
     },

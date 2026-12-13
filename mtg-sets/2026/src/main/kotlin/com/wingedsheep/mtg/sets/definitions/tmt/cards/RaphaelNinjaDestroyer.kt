@@ -31,7 +31,7 @@ val RaphaelNinjaDestroyer = card("Raphael, Ninja Destroyer") {
     toughness = 4
 
     staticAbility {
-        ability = MustBeBlocked(allCreatures = false)
+        ability = MustBeBlocked()
     }
 
     triggeredAbility {

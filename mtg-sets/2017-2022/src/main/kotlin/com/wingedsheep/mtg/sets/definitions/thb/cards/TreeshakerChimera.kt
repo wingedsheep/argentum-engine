@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.BlockerQuota
 import com.wingedsheep.sdk.scripting.MustBeBlocked
 
 /**
@@ -14,7 +15,7 @@ import com.wingedsheep.sdk.scripting.MustBeBlocked
  * All creatures able to block this creature do so.
  * When this creature dies, draw three cards.
  *
- * The Lure clause is Nessian Boar's static `MustBeBlocked(allCreatures = true)`, which binds only
+ * The Lure clause is Nessian Boar's static `MustBeBlocked(quota = BlockerQuota.EVERY)`, which binds only
  * creatures able to block it (a tapped blocker, or one whose block carries a cost, stays free). The
  * death draw is a plain `Triggers.self.dies()` into [Effects.DrawCards].
  */
@@ -28,7 +29,7 @@ val TreeshakerChimera = card("Treeshaker Chimera") {
         "When this creature dies, draw three cards."
 
     staticAbility {
-        ability = MustBeBlocked(allCreatures = true)
+        ability = MustBeBlocked(quota = BlockerQuota.EVERY)
     }
 
     triggeredAbility {

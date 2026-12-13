@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.BlockerQuota
 import com.wingedsheep.sdk.scripting.MustBeBlocked
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -18,7 +19,7 @@ val NathsElite = card("Nath's Elite") {
     oracleText = "All creatures able to block this creature do so.\nWhen this creature enters, clash with an opponent. If you win, put a +1/+1 counter on this creature. (Each clashing player reveals the top card of their library, then puts that card on their choice of the top or bottom. A player wins if their card had a greater mana value.)"
 
     staticAbility {
-        ability = MustBeBlocked(allCreatures = true)
+        ability = MustBeBlocked(quota = BlockerQuota.EVERY)
     }
 
     triggeredAbility {

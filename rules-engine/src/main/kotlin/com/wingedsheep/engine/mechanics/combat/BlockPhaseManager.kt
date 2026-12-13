@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.mechanics.combat
 
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.mechanics.MaxGainAssignment
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
 import com.wingedsheep.engine.mechanics.mana.ManaPool
@@ -28,6 +29,7 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.sdk.scripting.BlockerCountLimit
+import com.wingedsheep.sdk.scripting.BlockerQuota
 import com.wingedsheep.sdk.scripting.CanBlockAnyNumber
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.GameObjectFilter
@@ -124,7 +126,7 @@ internal class BlockPhaseManager(
         val eachRequirements = eachAttackerRequirements(state, blockingPlayer, blockers)
         if (eachRequirements != null) {
             if (eachRequirements != blockers) {
-                return ExecutionResult.error(state, "Creatures must obey the maximum possible blocking requirements")
+                return ExecutionResult.error(state, unmetRequirementMessage(state, blockers, eachRequirements))
             }
         } else {
             // Check "must be blocked" requirements (Alluring Scent, etc.)
@@ -561,6 +563,23 @@ internal class BlockPhaseManager(
         return result.filterValues { it.isNotEmpty() }
     }
 
+    /**
+     * Why [submitted] obeys too few requirements, given a [better] declaration. Names the attacker
+     * when what it misses is "blocked by exactly one creature", since adding blockers is not the fix.
+     */
+    private fun unmetRequirementMessage(
+        state: GameState,
+        submitted: Map<EntityId, List<EntityId>>,
+        better: Map<EntityId, List<EntityId>>,
+    ): String {
+        fun blockerCount(blocks: Map<EntityId, List<EntityId>>, attacker: EntityId) = blocks.values.count { attacker in it }
+        val exact = findMustBeBlockedIfAble(state).firstOrNull {
+            it.quota == BlockerQuota.EXACTLY_ONE &&
+                blockerCount(submitted, it.attacker) != 1 && blockerCount(better, it.attacker) == 1
+        } ?: return "Creatures must obey the maximum possible blocking requirements"
+        return "${publicName(state, exact.attacker)} must be blocked by exactly one creature if able"
+    }
+
     /** A separate requirement per attacker, maximized together with the existing combat demands. */
     private fun eachAttackerRequirements(
         state: GameState,
@@ -574,11 +593,16 @@ internal class BlockPhaseManager(
         // A blocker-filtered "must be blocked by an Eldrazi if able" requirement is obeyed only by a
         // matching blocker, and one blocker can obey several requirements on the same attacker at
         // once — beyond the attacker↔blocker matching the simple validator computes, so it takes
-        // this exact search instead.
+        // this exact search instead. So does "blocked by exactly one creature", which a second blocker breaks.
         if (each.isEmpty() && state.sharedTurnTeam(blockingPlayer).size == 1 &&
-            mustBeBlockedIfAble.none { it.blockers != null }) return null
+            mustBeBlockedIfAble.none { it.blockers != null || it.quota == BlockerQuota.EXACTLY_ONE }) return null
         val attackers = state.findEntitiesWith<AttackingComponent>().map { it.first }
-        data class Demand(val blocker: EntityId? = null, val attacker: EntityId? = null, val gate: BlockerGate? = null)
+        data class Demand(
+            val blocker: EntityId? = null,
+            val attacker: EntityId? = null,
+            val gate: BlockerGate? = null,
+            val exactlyOne: Boolean = false,
+        )
         val demands = mutableListOf<Demand>()
         for (blocker in each) repeat(rules.eachRequirementCount(blocker)) {
             for (attacker in attackers) demands.add(Demand(blocker, attacker))
@@ -590,7 +614,7 @@ internal class BlockPhaseManager(
             if (requirement.binds(state, blocker)) demands.add(Demand(blocker, attacker))
         }
         for (hit in mustBeBlockedIfAble) {
-            demands.add(Demand(attacker = hit.attacker, gate = hit.blockers))
+            demands.add(Demand(attacker = hit.attacker, gate = hit.blockers, exactlyOne = hit.quota == BlockerQuota.EXACTLY_ONE))
         }
         for (floating in state.floatingEffects) {
             val modification = floating.effect.modification as? SerializableModification.MustBlockSpecificAttacker ?: continue
@@ -605,6 +629,8 @@ internal class BlockPhaseManager(
         fun admits(gate: BlockerGate?, blocker: EntityId): Boolean =
             gate == null || gateVerdicts.getOrPut(gate to blocker) { gate.binds(state, blocker) }
         fun obeyed(demand: Demand, blocks: Map<EntityId, List<EntityId>>): Boolean = when {
+            demand.blocker == null && demand.exactlyOne ->
+                blocks.filterValues { demand.attacker in it }.keys.singleOrNull()?.let { admits(demand.gate, it) } == true
             demand.blocker == null -> blocks.any { (blocker, targets) ->
                 demand.attacker in targets && admits(demand.gate, blocker)
             }
@@ -649,21 +675,33 @@ internal class BlockPhaseManager(
         }
         val byBlocker = demands.filter { it.blocker != null }.groupBy { it.blocker!! }
         val byAttacker = demands.filter { it.blocker == null }
+        // Whether the blockers still to come could make this unmet attacker requirement obeyed.
+        fun attainable(demand: Demand, blocks: Map<EntityId, List<EntityId>>, remaining: List<EntityId>): Boolean {
+            val attacker = demand.attacker!!
+            if (demand.exactlyOne &&
+                (minimumBlockers[attacker] != 1 || blocks.values.any { attacker in it })) return false
+            return remaining.any { attacker in candidates.getValue(it) && admits(demand.gate, it) }
+        }
         // Relax only declaration-wide restrictions. Each remaining blocker still has its actual
-        // capacity, so a board of one-block creatures does not explore every attacker permutation.
+        // capacity and can be counted for only as many attackers, so neither a board of one-block
+        // creatures nor more "must be blocked" attackers than blockers (Nacatl War-Pride and its
+        // tokens) explores every attacker permutation.
         fun optimistic(blocks: Map<EntityId, List<EntityId>>, remaining: List<EntityId>): Int {
-            val possible = blocks + remaining.associateWith { candidates[it]!! }
-            val attackerDemands = byAttacker.count { obeyed(it, possible) }
-            val blockerDemands = byBlocker.entries.sumOf { (blocker, requirements) ->
-                if (blocker !in remaining) requirements.count { obeyed(it, blocks) }
-                else {
-                    val eligible = candidates[blocker].orEmpty()
-                    val weights = eligible.map { attacker -> requirements.count { it.attacker == attacker } }
-                    weights.sortedDescending().take(minOf(eligible.size, capacities[blocker]!!)).sum() +
-                        requirements.count { it.attacker == null && eligible.isNotEmpty() }
-                }
-            }
-            return attackerDemands + blockerDemands
+            val attackerGain = byAttacker
+                .filter { !obeyed(it, blocks) && attainable(it, blocks, remaining) }
+                .groupingBy { it.attacker!! }.eachCount()
+            val gains = MaxGainAssignment.maxGain(
+                workers = remaining,
+                jobs = attackers,
+                capacity = { capacities.getValue(it) },
+                pairGain = { blocker, attacker ->
+                    if (attacker !in candidates.getValue(blocker)) null
+                    else byBlocker[blocker].orEmpty().count { it.attacker == attacker }
+                },
+                workerGain = { blocker -> byBlocker[blocker].orEmpty().count { it.attacker == null } },
+                jobGain = { attackerGain[it] ?: 0 },
+            )
+            return score(blocks) + gains
         }
         val upper = optimistic(emptyMap(), candidates.keys.toList())
         val threshold = submitted?.let(::score)
@@ -697,7 +735,8 @@ internal class BlockPhaseManager(
             }
             return current
         }
-        if (legal(candidates)) return needed(candidates)
+        // Blocking with everything obeys every requirement but "exactly one".
+        if (legal(candidates) && score(candidates) == upper) return needed(candidates)
         var best = emptyMap<EntityId, List<EntityId>>()
         var bestScore = 0
         val holders = candidates.keys.sortedByDescending { if (it in each) Int.MAX_VALUE else candidates[it]!!.size }
@@ -1447,22 +1486,26 @@ internal class BlockPhaseManager(
                 floatingEffect.effect.affectedEntities.filter { it in attackers }
                     .map { MustBeBlockedHit(it) }
             }
-        return (fromFloating + attackersWithMustBeBlockedStatic(state, allCreatures = true))
+        return (fromFloating + attackersWithMustBeBlockedStatic(state) { it == BlockerQuota.EVERY })
             .groupBy { it.attacker }
             .mapValues { (_, hits) -> ByAllRequirement(hits) }
     }
 
     /**
      * One attacker bound by a must-be-blocked requirement, with the blocker filter that requirement
-     * carries (none: binds every blocker).
+     * carries (none: binds every blocker) and, for the static form, how many blockers it asks for.
      */
-    private data class MustBeBlockedHit(val attacker: EntityId, val blockers: BlockerGate? = null)
+    private data class MustBeBlockedHit(
+        val attacker: EntityId,
+        val blockers: BlockerGate? = null,
+        val quota: BlockerQuota = BlockerQuota.AT_LEAST_ONE,
+    )
 
     /** A [MustBeBlocked.blockers] filter with the static holder's context it is evaluated in. */
     private data class BlockerGate(val filter: GameObjectFilter, val context: PredicateContext)
 
     /**
-     * Attackers that carry a [MustBeBlocked] static ability (matching [allCreatures]), including the
+     * Attackers that carry a [MustBeBlocked] static ability whose quota passes [wanted], including the
      * conditional form (e.g. Frodo Baggins: gated on `SourceIsRingBearer`). The gating condition is
      * evaluated with the static's holder as the source.
      *
@@ -1471,7 +1514,10 @@ internal class BlockPhaseManager(
      * imposes the requirement. Runtime grants ([GameState.grantedStaticAbilities]) are read alongside
      * the printed ones, as the granted "can't be blocked by more than N" form is.
      */
-    private fun attackersWithMustBeBlockedStatic(state: GameState, allCreatures: Boolean): List<MustBeBlockedHit> {
+    private fun attackersWithMustBeBlockedStatic(
+        state: GameState,
+        wanted: (BlockerQuota) -> Boolean,
+    ): List<MustBeBlockedHit> {
         val attackers = state.findEntitiesWith<AttackingComponent>().map { it.first }
         if (attackers.isEmpty()) return emptyList()
         val projected = state.projectedState
@@ -1481,7 +1527,7 @@ internal class BlockPhaseManager(
 
         fun apply(holder: EntityId, ability: StaticAbility) {
             val unwrapped = if (ability is ConditionalStaticAbility) ability.ability else ability
-            if (unwrapped !is MustBeBlocked || unwrapped.allCreatures != allCreatures) return
+            if (unwrapped !is MustBeBlocked || !wanted(unwrapped.quota)) return
             val controller = projected.getController(holder) ?: return
             if (ability is ConditionalStaticAbility &&
                 !conditionEvaluator.evaluate(
@@ -1497,9 +1543,10 @@ internal class BlockPhaseManager(
                 // The Masamune's "equipped creature ... must be blocked if able".
                 resolveFilteredAttackers(state, projected, holder, controller, filter, attackerSet)
             }
-            bound.mapTo(result) { MustBeBlockedHit(it, unwrapped.blockers?.let { f ->
+            val gate = unwrapped.blockers?.let { f ->
                 BlockerGate(f, PredicateContext(sourceId = holder, controllerId = controller))
-            }) }
+            }
+            bound.mapTo(result) { MustBeBlockedHit(it, gate, unwrapped.quota) }
         }
 
         for (holder in battlefield) {
@@ -1539,7 +1586,8 @@ internal class BlockPhaseManager(
 
     /**
      * Every "must be blocked if able" requirement on an attacker, with the blocker filter it
-     * carries (Slayer's Cleaver: only an Eldrazi obeys it). These only require one blocker, not all.
+     * carries (Slayer's Cleaver: only an Eldrazi obeys it). These ask for one blocker, not all; with
+     * [BlockerQuota.EXACTLY_ONE], for no second one either.
      */
     private fun findMustBeBlockedIfAble(state: GameState): List<MustBeBlockedHit> {
         val attackers = state.findEntitiesWith<AttackingComponent>().map { it.first }.toSet()
@@ -1551,7 +1599,7 @@ internal class BlockPhaseManager(
             .flatMap { floatingEffect ->
                 floatingEffect.effect.affectedEntities.filter { it in attackers }.map { MustBeBlockedHit(it) }
             }
-        return (fromFloating + attackersWithMustBeBlockedStatic(state, allCreatures = false)).distinct()
+        return (fromFloating + attackersWithMustBeBlockedStatic(state) { it != BlockerQuota.EVERY }).distinct()
     }
 
     /**

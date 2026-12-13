@@ -27,7 +27,7 @@ val FearOfBeingHunted = card("Fear of Being Hunted") {
     keywords(Keyword.HASTE)
 
     staticAbility {
-        ability = MustBeBlocked(allCreatures = false)
+        ability = MustBeBlocked()
     }
 
     metadata {

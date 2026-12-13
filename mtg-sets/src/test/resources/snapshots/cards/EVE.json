@@ -4395,7 +4395,7 @@
                 "type": "ConditionalStaticAbility",
                 "ability": {
                     "type": "MustBeBlockedStatic",
-                    "allCreatures": true,
+                    "quota": "EVERY",
                     "filter": {
                         "baseFilter": "permanent",
                         "scope": "AttachedTo"
