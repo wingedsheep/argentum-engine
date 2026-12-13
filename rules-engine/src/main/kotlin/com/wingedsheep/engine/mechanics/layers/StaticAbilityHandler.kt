@@ -679,10 +679,10 @@ class StaticAbilityHandler(
             ))
         }
 
-        // Layer 5 (COLOR): Add colors (e.g., GREEN)
+        // Layer 5 (COLOR): Set colors (e.g., GREEN); a new color replaces the old ones (CR 105.3)
         if (ability.colors.isNotEmpty()) {
             effects.add(ContinuousEffectData(
-                modification = Modification.AddColor(ability.colors.map { it.name }.toSet()),
+                modification = Modification.ChangeColor(ability.colors.map { it.name }.toSet()),
                 affectsFilter = filter
             ))
         }

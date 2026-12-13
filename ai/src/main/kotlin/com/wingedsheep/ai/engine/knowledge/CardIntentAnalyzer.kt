@@ -5690,7 +5690,14 @@ object CardIntentAnalyzer {
             if (grantsOurLands(static.filter) && static.addSubtypes.isNotEmpty() &&
                 static.addSubtypes.all { it in com.wingedsheep.sdk.core.Subtype.ALL_BASIC_LAND_TYPES }
             ) setOf(IntentTag.RAMP)
+            // "All Forests and all Saprolings are … creatures and … lands" (Life and Limb) rewrites
+            // card types across the board, as [GrantCardType] does one type at a time.
+            else if (static.addCardTypes.any { rewritesCardType(it, static.filter) }) setOf(IntentTag.RECOLOR)
             else emptySet()
+        // "All Forests are 1/1 creatures that are still lands" (Living Lands, Kormus Bell): the same
+        // board-wide rewrite. One on our own lands or on an Aura's host keeps its own reading.
+        is com.wingedsheep.sdk.scripting.AnimateLandGroup ->
+            if (rewritesCardType("CREATURE", static.filter)) setOf(IntentTag.RECOLOR) else emptySet()
         // "Creatures entering the battlefield don't cause abilities to trigger" (Torpor Orb, Tocatli
         // Honor Guard, Hushbringer) and its opponents-only form (Elesh Norn, Mother of Machines).
         is SuppressZoneChangeTriggers -> setOf(IntentTag.TRIGGER_LOCK)
@@ -5753,14 +5760,7 @@ object CardIntentAnalyzer {
         // ones of theirs dying as 0/0s. One narrowed to the source's host, or to one side's permanents
         // (Starfield of Nyx's "enchantments you control"), keeps its own reading.
         is com.wingedsheep.sdk.scripting.GrantCardType ->
-            if (static.filter.scope == Scope.Battlefield && static.cardType != "LAND" &&
-                StatePredicate.IsAttachedToBySource !in static.filter.baseFilter.statePredicates &&
-                (static.cardType != "CREATURE" || static.filter.baseFilter.controllerPredicate == null)
-            ) {
-                setOf(IntentTag.RECOLOR)
-            } else {
-                emptySet()
-            }
+            if (rewritesCardType(static.cardType, static.filter)) setOf(IntentTag.RECOLOR) else emptySet()
         // "You may cast creature spells from the top of your library" (Garruk's Horde, Elven Chorus),
         // "…play lands and cast spells from the top of your library" (Future Sight, Courser of
         // Kruphix's lands): every card played off the top is one we never had to draw — a standing
@@ -5848,8 +5848,16 @@ object CardIntentAnalyzer {
             else -> neutralizeTags(static.filter)
         }
         // A composite static is each of its parts (a conditional one is read above, by the
-        // ability it gates).
-        is CompositeStaticAbility -> static.abilities.flatMapTo(HashSet()) { tagsOf(it) }
+        // ability it gates). Where one part makes its group creatures, the base power and toughness
+        // beside it are those new bodies' stats, not a shrink of creatures already there.
+        is CompositeStaticAbility -> {
+            val animates = static.abilities.any {
+                (it is com.wingedsheep.sdk.scripting.GrantCardType && it.cardType == "CREATURE") ||
+                    (it is GrantAdditionalTypesToGroup && "CREATURE" in it.addCardTypes)
+            }
+            static.abilities.filterNot { animates && it is SetBasePowerToughnessStatic }
+                .flatMapTo(HashSet()) { tagsOf(it) }
+        }
         // "Creature spells can't be countered" (Gaea's Herald), "… you control can't be countered"
         // (Destiny Spinner): the standing form of Autumn's Veil's shield over our spells. A form with
         // no controller scope ("Spells can't be countered") shields the opponents' spells too, but
@@ -5865,6 +5873,12 @@ object CardIntentAnalyzer {
         com.wingedsheep.sdk.scripting.PreventManaPoolEmptying -> setOf(IntentTag.SYMMETRIC_RULE)
         else -> emptySet()
     }
+
+    /** Whether giving [filter]'s group [cardType] is a board-wide type rewrite: see [GrantCardType]'s reading. */
+    private fun rewritesCardType(cardType: String, filter: GroupFilter): Boolean =
+        filter.scope == Scope.Battlefield && cardType != "LAND" &&
+            StatePredicate.IsAttachedToBySource !in filter.baseFilter.statePredicates &&
+            (cardType != "CREATURE" || filter.baseFilter.controllerPredicate == null)
 
     /**
      * A static that reaches only creatures on our side: the source itself, what it is attached to

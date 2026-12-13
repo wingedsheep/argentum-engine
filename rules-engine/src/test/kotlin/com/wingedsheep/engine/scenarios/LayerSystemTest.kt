@@ -1366,9 +1366,11 @@ class LayerSystemTest : FunSpec({
     // These tests verify the graph algorithm itself: cycles, multi-way
     // dependencies, and timestamp fallback.
     //
-    // Current dependency triggers in EffectSorter.dependsOn():
-    //   - AddType/RemoveType: any effect sharing entities depends on it
-    //   - RemoveAllAbilities: GrantKeyword sharing entities depends on it
+    // Where the dependencies come from:
+    //   - Layer 4: TypeLayerPass applies one effect on trial and sees whether another one's
+    //     objects (or existence) change
+    //   - Layer 6: EffectSorter.dependsOn() (GrantKeyword depends on RemoveAllAbilities sharing
+    //     entities, keyword-reading sets on keyword changes)
     // =========================================================================
 
     context("Dependency graph resolution") {
@@ -1402,19 +1404,17 @@ class LayerSystemTest : FunSpec({
         }
 
         // -----------------------------------------------------------------
-        // Cycle: two AddType effects on the same entity
+        // Independent: two subtype grants on the same entity
         //
-        //   AddType("Wall") ←──→ AddType("Warrior")
+        //   AddSubtype("Wall")      AddSubtype("Warrior")
         //
-        // Both are type-changing and share entities, so each depends on
-        // the other → mutual dependency → cycle. The engine breaks the
-        // cycle and falls back to timestamp order. Both should still apply.
+        // Neither changes which creatures the other applies to, so there is
+        // no edge: timestamp order, and both apply.
         // -----------------------------------------------------------------
 
-        test("cycle: two AddType effects on same entity — cycle broken, both apply in timestamp order") {
+        test("independent: two subtype grants on the same entity both apply in timestamp order") {
             // Two enchantments both add different subtypes to all creatures.
-            // They create a dependency cycle (A depends on B, B depends on A).
-            // After cycle-breaking, they apply in timestamp order.
+            // Neither depends on the other, so they apply in timestamp order.
             // Since both are additive, the creature gets BOTH subtypes.
             val addWall = CardDefinition.enchantment(
                 name = "Wall Edict",
@@ -1451,8 +1451,7 @@ class LayerSystemTest : FunSpec({
             driver.putPermanentOnBattlefield(p, "Warrior Edict")
 
             val projected = projector.project(driver.state)
-            // Graph: Wall ←→ Warrior (cycle)
-            // Cycle broken → timestamp order → Wall first, then Warrior
+            // No edges → timestamp order → Wall first, then Warrior
             // Both additive → creature has both subtypes
             projected.hasSubtype(bears, "Bear") shouldBe true
             projected.hasSubtype(bears, "Wall") shouldBe true

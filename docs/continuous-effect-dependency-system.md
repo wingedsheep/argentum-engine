@@ -247,27 +247,25 @@ Confiscate loses its layer-2 fight against a later "each player gains control of
 own" (The Fall of Lord Konda), and a later Confiscate beats an earlier Act of Treason. A static
 ability granted by an effect takes the later of its holder's timestamp and the grant's.
 
-### Affects-filter dependencies inside Layer 4
+### Dependencies inside Layer 4
 
-`EffectSorter.dependsOn` compares the two effects' **already-resolved** `affectedEntities` sets, which
-cannot see one class of Rule 613.8a dependency: an effect whose *affected set* is only populated **by**
-another effect in the same layer. Lifecraft Engine is the case that surfaced it — "Vehicle creatures you
-control are the chosen creature type" affects nothing until something animates a Vehicle, and crew's
-animation is itself a Layer 4 effect. At sort time the grant's set is empty, so no edge is found, and a
-flat single-pass Layer 4 would apply the grant before the animation and silently do nothing.
+`TypeLayerPass` applies the type-changing effects. It is the trial application of section 2, run against the
+projection built so far:
 
-`StateProjector` handles it with the same two-phase move it already uses *between* layer bands, applied
-*within* Layer 3–4:
+* Effect A depends on effect B when applying B to a copy of the projection changes which objects A applies to
+  (its filter is re-resolved, its condition re-evaluated), or takes away the ability A comes from. "All Forests
+  are creatures" waits for Yavimaya, Cradle of Growth; "Vehicle creatures you control are the chosen type" for a
+  crew animation; Urborg, Tomb of Yawgmoth for the Blood Moon that sets its land type (CR 305.7).
+* The parts of one CR 613.6 group are tried, ordered and applied as one effect. A group that started in Layer 3
+  keeps its set, so it depends on nothing.
+* The next effect to apply is the earliest by timestamp whose dependencies are all inside a loop it is part of
+  (CR 613.8b). The answer is recomputed after every effect (CR 613.8c).
+* A trial runs only when A reads a kind of type (card type or subtype) that B writes, or B sets A's source to a
+  basic land type. Effects on a fixed object (an Aura, a resolved animation) read nothing, so a board without
+  type-reading groups applies Layer 4 in plain timestamp order.
 
-1. apply the effects whose filters don't read creature status, in dependency + timestamp order;
-2. then, for each effect whose filter *is* creature-dependent (`AffectsFilterResolver
-   .isCreatureDependentFilter`), re-resolve its affected set against the now-updated projection and
-   apply it.
-
-Phase 2 is the dependency: such an effect applies after every Layer 4 type change regardless of
-timestamp, which is what CR 613.8a requires. A CR 613.6 locked group keeps its frozen set through the
-re-resolve (`lockAffected` short-circuits), and the extra work is one filter re-resolution for the small
-subset of Layer 4 effects that read creature status.
+`EffectSorter` only sorts Layers 3 and 4 by timestamp. After Layer 4, the filters of Layers 5-7 that read types
+(`AffectsFilterResolver.isTypeDependentFilter`) are re-resolved, so "Forests have haste" sees the new Forests.
 
 ### Keyword-filter dependencies inside Layer 6
 

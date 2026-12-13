@@ -1050,6 +1050,12 @@ internal data class MutableProjectedValues(
     /** See [com.wingedsheep.engine.mechanics.layers.ProjectedValues.basicLandTypesSetByEffect]. */
     var basicLandTypesSetByEffect: Boolean = false,
     /**
+     * Set once a Layer 4 effect makes this a basic land type, which takes away the abilities its
+     * rules text gives it (CR 305.7). Projection-only: [TypeLayerPass] drops a type-changing static
+     * of this permanent that hasn't applied yet. Layer 6 removes the rest of its abilities.
+     */
+    var lostRulesTextToLandType: Boolean = false,
+    /**
      * Card types a Layer 4 effect removed this pass ([Modification.RemoveType]). Projection-only
      * bookkeeping for CR 205.1a: once Layer 4 is done, a removed creature type takes its creature
      * subtypes with it unless the object still has a card type those subtypes belong to.

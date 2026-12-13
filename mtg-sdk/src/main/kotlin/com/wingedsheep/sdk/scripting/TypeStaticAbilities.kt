@@ -622,14 +622,14 @@ data class SetLandTypesForGroup(
  *
  * This generates multiple continuous effects across different layers:
  * - Layer 4 (TYPE): AddType("CREATURE") + AddSubtype for each creature subtype
- * - Layer 5 (COLOR): AddColor for specified colors
+ * - Layer 5 (COLOR): ChangeColor to the specified colors
  * - Layer 7b (POWER_TOUGHNESS, SET_VALUES): SetPowerToughness
  *
  * @property filter Which lands to animate (e.g., Forests you control)
  * @property power Base power to set
  * @property toughness Base toughness to set
  * @property creatureSubtypes Creature subtypes to add (e.g., ["Elf"])
- * @property colors Colors to add to the animated lands
+ * @property colors The animated lands' colors, replacing any they had (CR 105.3); empty leaves them alone
  */
 @SerialName("AnimateLandGroup")
 @Serializable
