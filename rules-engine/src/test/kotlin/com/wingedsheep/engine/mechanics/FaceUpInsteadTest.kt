@@ -98,7 +98,7 @@ class FaceUpInsteadTest : FunSpec({
         d.removeSummoningSickness(id)
         val handler = StaticAbilityHandler(d.cardRegistry)
         d.replaceState(d.state.updateEntity(id) { c ->
-            val stamped = if (rider) FaceUpInstead.stamp(c, handler) else c
+            val stamped = if (rider) FaceUpInstead.stamp(c, handler, d.cardRegistry) else c
             stamped.without<ContinuousEffectSourceComponent>()
                 .without<ReplacementEffectSourceComponent>()
                 .with(FaceDownComponent)
@@ -399,6 +399,28 @@ class FaceUpInsteadTest : FunSpec({
         d.faceDown(blocker) shouldBe false
         (attacker in d.state.getBattlefield()) shouldBe false
         (blocker in d.state.getBattlefield()) shouldBe false
+    }
+
+    test("the active player gets priority after a combat-damage choice the defending player made (CR 117.3a)") {
+        val d = driver()
+        val attacker = d.putCreatureOnBattlefield(d.player1, "Centaur Courser")
+        d.removeSummoningSickness(attacker)
+        val blocker = d.putCreatureOnBattlefield(d.player2, dummy.name)
+        d.putPermanentOnBattlefield(d.player2, doubler.name)
+        d.putPermanentOnBattlefield(d.player2, halver.name)
+        d.passPriorityUntil(Step.DECLARE_ATTACKERS)
+        d.declareAttackers(d.player1, listOf(attacker), d.player2).error shouldBe null
+        d.passPriorityUntil(Step.DECLARE_BLOCKERS)
+        d.declareBlockers(d.player2, mapOf(blocker to listOf(attacker))).error shouldBe null
+        d.bothPass()
+        var last: EntityId? = null
+        while (d.pendingDecision != null) {
+            last = d.pendingDecision!!.playerId
+            choose(d, doubler.name)
+        }
+        last shouldBe d.player2
+        d.assertStep(Step.COMBAT_DAMAGE)
+        d.assertPriority(d.player1)
     }
 
     test("a first striker that loses first strike after the first-strike step doesn't assign again (CR 702.7c)") {

@@ -48,6 +48,7 @@ class ModalAndCloneContinuationResumer(
         resumer(EnteringAttackDefenderContinuation::class, ::resumeEnteringAttackDefender),
         resumer(com.wingedsheep.engine.core.DevourEnteringTokenContinuation::class, ::resumeDevourEnteringToken),
         resumer(com.wingedsheep.engine.core.EnteringAttackChoiceContinuation::class, ::resumeEnteringAttackChoice),
+        resumer(com.wingedsheep.engine.core.TurnedFaceUpChoiceContinuation::class, ::resumeTurnedFaceUpChoice),
         resumer(CloneAuraEntryContinuation::class, ::resumeCloneAuraEntry),
         resumer(CloneEntersContinuation::class, ::resumeCloneEnters),
         resumer(MutateMergeContinuation::class, ::resumeMutateMerge),
@@ -131,6 +132,23 @@ class ModalAndCloneContinuationResumer(
         return checkForMore(
             com.wingedsheep.engine.handlers.effects.EnteringAttackChoice.answer(
                 state, continuation.entrantId, continuation.controllerId, defender),
+            emptyList(),
+        )
+    }
+
+    /**
+     * Apply the choice a permanent made as it was turned face up —
+     * [com.wingedsheep.engine.handlers.effects.TurnedFaceUpChoice].
+     */
+    private fun resumeTurnedFaceUpChoice(
+        state: GameState, continuation: com.wingedsheep.engine.core.TurnedFaceUpChoiceContinuation,
+        response: DecisionResponse, checkForMore: CheckForMore,
+    ): ExecutionResult {
+        val modeId = (response as? OptionChosenResponse)?.let { continuation.modeOptionIds.getOrNull(it.optionIndex) }
+            ?: return ExecutionResult.error(state, "Expected one of the offered options")
+        return checkForMore(
+            com.wingedsheep.engine.handlers.effects.TurnedFaceUpChoice.answer(
+                state, continuation.entityId, modeId, services.cardRegistry),
             emptyList(),
         )
     }

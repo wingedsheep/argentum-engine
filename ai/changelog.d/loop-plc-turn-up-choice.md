@@ -1,0 +1,1 @@
+- #0000 The AI rates a creature that becomes your choice of sizes (Aquamorph Entity) by its best option when drafting, instead of as a 0/0

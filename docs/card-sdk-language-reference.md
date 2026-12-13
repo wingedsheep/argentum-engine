@@ -21160,6 +21160,13 @@ EntersWithChoice(
   replace the printed star/star, `keywords` and `subtypes` are added. No mode-gated statics needed.
 - An object that *becomes* a copy of it is the chosen shape without choosing. One *entering* as a
   copy makes its own choice on top: keywords accumulate, the last-chosen P/T wins.
+- **"As this creature enters *or is turned face up*, …"** — add `alsoAsTurnedFaceUp = true` (`MODE`
+  chosen by you only; Aquamorph Entity). The same choice is then also made however the permanent is
+  turned face up — morph or disguise cost, `Effects.TurnFaceUp`, manifest or cloak, Illusionary Mask —
+  as part of turning up: no stack, before state-based actions, and before the next instruction of the
+  effect that turned it up (CR 614.1e). A permanent entering face down asks nothing until then, and one
+  with no abilities as it turns up makes no choice. Not `morphFaceUpEffect`, which rides the morph cost
+  only.
 - Undone when the permanent leaves the battlefield (CR 400.7) — the card is star/star again. The
   mode id is still recorded, so `SourceChosenModeIs` keeps working alongside it.
 

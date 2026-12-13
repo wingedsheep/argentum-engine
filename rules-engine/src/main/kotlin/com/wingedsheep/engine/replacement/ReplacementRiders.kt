@@ -8,9 +8,11 @@ import com.wingedsheep.engine.event.TriggerContext
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PipelineState
 import com.wingedsheep.engine.handlers.effects.EnteringAttackChoice
+import com.wingedsheep.engine.handlers.effects.TurnedFaceUpChoice
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.EntersWithChoice
 import com.wingedsheep.sdk.scripting.ExileCounteredSpellInstead
 import com.wingedsheep.sdk.scripting.effects.Effect
 import kotlinx.serialization.Serializable
@@ -47,7 +49,7 @@ import kotlinx.serialization.Serializable
  *   rest moving it ([com.wingedsheep.engine.mechanics.sba.player.GameLossSourceChoiceCheck]), so
  *   "this creature" in the rest names an object that is gone (CR 400.7) and does nothing
  * @property effect the rest of the replacement as a card effect; `null` exactly when the rest is
- *   engine-side ([chooseEnteringAttackTarget])
+ *   engine-side ([chooseEnteringAttackTarget], [turnedFaceUpChoice])
  * @property chooseEnteringAttackTarget the rest is CR 508.4's choice of what [subjectId], a creature
  *   that just entered tapped and attacking through a global replacement, is attacking
  *   ([com.wingedsheep.engine.handlers.effects.EnteringAttackChoice]); asked of [controllerId]
@@ -56,6 +58,8 @@ import kotlinx.serialization.Serializable
  * @property namedTargets the same targets by the name the card bound them to (`target(...)`)
  * @property boundObjects the battlefield objects among [targets] and [namedTargets] with the identity they had when
  *   the replacement was created: one that has since become a new object names nothing (CR 400.7)
+ * @property turnedFaceUpChoice the rest is the choice [subjectId] makes as it's turned face up
+ *   ([com.wingedsheep.engine.handlers.effects.TurnedFaceUpChoice]); asked of [controllerId]
  */
 @Serializable
 data class PendingReplacementRider(
@@ -78,10 +82,11 @@ data class PendingReplacementRider(
     val targets: List<ChosenTarget> = emptyList(),
     val namedTargets: Map<String, ChosenTarget> = emptyMap(),
     val boundObjects: List<CapturedObjectBinding> = emptyList(),
+    val turnedFaceUpChoice: EntersWithChoice? = null,
 ) {
     init {
-        require((effect == null) == chooseEnteringAttackTarget) {
-            "A replacement rider carries either a card effect or the engine-side entering-attack choice"
+        require(listOf(effect != null, chooseEnteringAttackTarget, turnedFaceUpChoice != null).count { it } == 1) {
+            "A replacement rider carries exactly one of a card effect, the entering-attack choice or a turned-face-up choice"
         }
     }
 }
@@ -117,8 +122,11 @@ object ReplacementRiders {
             if (remaining.isNotEmpty()) current = current.pushContinuation(
                 com.wingedsheep.engine.core.ReplacementRidersContinuation(remaining))
             val previousChain = current.activeReplacementChain
+            val turnedFaceUpChoice = rider.turnedFaceUpChoice
             val result = if (rider.chooseEnteringAttackTarget) {
                 EnteringAttackChoice.ask(current, rider.subjectId, rider.controllerId)
+            } else if (turnedFaceUpChoice != null) {
+                TurnedFaceUpChoice.ask(current, rider.subjectId, rider.controllerId, turnedFaceUpChoice)
             } else execute(current.copy(activeReplacementChain = rider.replacementChain ?: previousChain),
                 checkNotNull(rider.effect), contextFor(current, rider))
             events += result.events

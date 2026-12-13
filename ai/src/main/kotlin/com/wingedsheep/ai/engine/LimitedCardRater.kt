@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.scripting.EntersWithCounters
 import com.wingedsheep.sdk.scripting.effects.IterationSpace
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.ai.draftsim.DraftsimData
+import com.wingedsheep.ai.engine.knowledge.ChosenBody
 import com.wingedsheep.ai.engine.knowledge.AmountSign
 import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.DamageAmplifiers
@@ -344,8 +345,9 @@ object LimitedCardRater {
         "Vehicle, ${stats.basePower!! + stats.baseToughness!!} stats for ${card.cmc.coerceAtLeast(1)} mana, crew $crew"
     } ?: when {
         card.typeLine.isCreature -> {
-            val p = card.creatureStats?.basePower
-            val t = card.creatureStats?.baseToughness
+            val chosen = ChosenBody.of(card)
+            val p = chosen?.power ?: card.creatureStats?.basePower
+            val t = chosen?.toughness ?: card.creatureStats?.baseToughness
             if (p == null || t == null) "creature with variable stats"
             else "creature, ${p + t} stats for ${card.cmc.coerceAtLeast(1)} mana"
         }
@@ -401,6 +403,8 @@ object LimitedCardRater {
                 VehicleBody.DRAFT_CREW_PENALTY * crew).coerceAtLeast(1.5)
         }
         if (card.typeLine.isCreature) {
+            // "It becomes your choice of 5/1 or 1/5": the body is the option, not the printed star/star.
+            ChosenBody.of(card)?.let { return statEfficiencyRating(it.power, it.toughness, card.cmc) }
             val stats = card.creatureStats ?: return 1.5
             val power = stats.basePower ?: return 2.0 // dynamic stats are usually good
             val toughness = stats.baseToughness ?: return 2.0

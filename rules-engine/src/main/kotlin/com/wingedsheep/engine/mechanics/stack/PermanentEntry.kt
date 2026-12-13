@@ -297,7 +297,7 @@ internal class PermanentEntry(
             FaceDownTurnUp.castMode(castDef)?.let { updated = updated.with(FaceDownModeComponent(it)) }
             // Illusionary Mask's rider belongs to "the creature that spell becomes as it resolves".
             if (spellComponent.turnsFaceUpInstead) {
-                updated = com.wingedsheep.engine.mechanics.FaceUpInstead.stamp(updated, staticAbilityHandler)
+                updated = com.wingedsheep.engine.mechanics.FaceUpInstead.stamp(updated, staticAbilityHandler, cardRegistry)
             }
         }
 

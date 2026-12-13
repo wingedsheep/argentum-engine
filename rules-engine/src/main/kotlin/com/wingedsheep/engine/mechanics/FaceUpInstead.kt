@@ -2,9 +2,11 @@ package com.wingedsheep.engine.mechanics
 
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.TurnFaceUpEvent
+import com.wingedsheep.engine.handlers.effects.TurnedFaceUpChoice
 import com.wingedsheep.engine.mechanics.layers.ContinuousEffectSourceComponent
 import com.wingedsheep.engine.mechanics.layers.LayerTimestamps
 import com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler
+import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSourceComponent
@@ -75,6 +77,7 @@ object FaceUpInstead {
             rider.faceUpReplacements?.let { updated = updated.with(it) }
             updated
         }.let { LayerTimestamps.renew(it, entityId) } // CR 613.7f
+            .let { TurnedFaceUpChoice.queue(it, entityId, controllerId, rider.faceUpChoice) }
         return newState to TurnFaceUpEvent(entityId, cardName, controllerId)
     }
 
@@ -94,7 +97,11 @@ object FaceUpInstead {
      * Put the rider on a face-down permanent, baking the face-up static components the replacement
      * installs later (see [TurnsFaceUpInsteadComponent]).
      */
-    fun stamp(container: ComponentContainer, staticAbilityHandler: StaticAbilityHandler): ComponentContainer {
+    fun stamp(
+        container: ComponentContainer,
+        staticAbilityHandler: StaticAbilityHandler,
+        cardRegistry: CardRegistry,
+    ): ComponentContainer {
         val bare = container.without<ContinuousEffectSourceComponent>().without<ReplacementEffectSourceComponent>()
         val faceUp = staticAbilityHandler.addReplacementEffectComponent(
             staticAbilityHandler.addContinuousEffectComponent(bare)
@@ -103,6 +110,7 @@ object FaceUpInstead {
             TurnsFaceUpInsteadComponent(
                 faceUpStatics = faceUp.get<ContinuousEffectSourceComponent>(),
                 faceUpReplacements = faceUp.get<ReplacementEffectSourceComponent>(),
+                faceUpChoice = TurnedFaceUpChoice.of(container, cardRegistry),
             )
         )
     }

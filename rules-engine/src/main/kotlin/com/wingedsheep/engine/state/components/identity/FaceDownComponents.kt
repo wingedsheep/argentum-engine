@@ -181,9 +181,12 @@ data class FaceDownModeComponent(
  * @property faceUpReplacements the
  *   [com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSourceComponent] it gets
  *   once face up, or null when its card has no replacement effects.
+ * @property faceUpChoice the choice its card makes as it's turned face up
+ *   ([com.wingedsheep.engine.handlers.effects.TurnedFaceUpChoice]), or null when it makes none.
  */
 @Serializable
 data class TurnsFaceUpInsteadComponent(
     val faceUpStatics: com.wingedsheep.engine.mechanics.layers.ContinuousEffectSourceComponent? = null,
     val faceUpReplacements: com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSourceComponent? = null,
+    val faceUpChoice: com.wingedsheep.sdk.scripting.EntersWithChoice? = null,
 ) : Component

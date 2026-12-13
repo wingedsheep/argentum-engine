@@ -9,6 +9,7 @@ import com.wingedsheep.engine.handlers.effects.damage.DamageReplacementChain
 import com.wingedsheep.engine.mechanics.battle.Battles
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.registry.CardRegistry
+import com.wingedsheep.engine.replacement.ReplacementRiders
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.stack.attachmentIdsOf
 import com.wingedsheep.engine.state.components.stack.captureLastKnown
@@ -69,7 +70,10 @@ internal class CombatDamageManager(
         // first and assigns with its real characteristics (CR 510.1). Assignment happens even when
         // the damage will be prevented, so this runs ahead of the prevent-all short circuit.
         val (faceUpState, faceUpEvents) = turnFaceUpAssigners(state, firstStrike)
-        val result = assignAndDealCombatDamage(faceUpState, firstStrike)
+        // One that chooses its power as it's turned face up (Aquamorph Entity) chooses before any
+        // damage is assigned. The step then starts over with everyone's real characteristics.
+        val result = askTurnedFaceUpChoices(faceUpState, firstStrike)
+            ?: assignAndDealCombatDamage(faceUpState, firstStrike)
         return if (faceUpEvents.isEmpty()) result else result.copy(events = faceUpEvents + result.events)
     }
 
@@ -112,6 +116,17 @@ internal class CombatDamageManager(
             current = next
             events.addAll(flipped)
         }
+    }
+
+    /** Ask what each creature just turned face up chooses, or null when none has a choice to make. */
+    private fun askTurnedFaceUpChoices(state: GameState, firstStrike: Boolean): ExecutionResult? {
+        val (choices, others) = state.pendingReplacementRiders.partition { it.turnedFaceUpChoice != null }
+        if (choices.isEmpty()) return null
+        val asking = state.copy(pendingReplacementRiders = choices)
+            .pushContinuation(ReplacementRidersContinuation(others))
+            .pushContinuation(AssignCombatDamageContinuation(firstStrike))
+        val asked = ReplacementRiders.drain(asking) { current, _, _ -> EffectResult.success(current) }
+        return if (asked.outcome is Outcome.Paused) ExecutionResult.propagatePause(asked.state, asked.events) else null
     }
 
     private fun assignAndDealCombatDamage(state: GameState, firstStrike: Boolean): ExecutionResult {
