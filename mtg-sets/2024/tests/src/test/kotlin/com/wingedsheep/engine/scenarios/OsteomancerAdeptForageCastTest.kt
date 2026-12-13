@@ -1,8 +1,11 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.ActivateAbility
+import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComponent
+import com.wingedsheep.engine.state.components.player.FlashGrant
+import com.wingedsheep.engine.state.components.player.FlashGrantsComponent
 import com.wingedsheep.engine.state.components.player.MayCastCreaturesFromGraveyardWithForageComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
@@ -14,6 +17,7 @@ import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.Deck
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -75,6 +79,25 @@ class OsteomancerAdeptForageCastTest : FunSpec({
         // Orator is on the stack (removed from graveyard)
         driver.state.getZone(com.wingedsheep.engine.state.ZoneKey(active, Zone.GRAVEYARD)) shouldNotContain orator
         driver.state.stack shouldContain orator
+    }
+
+    test("with a flash grant the forage cast is offered and legal on an opponent's turn, and not without one") {
+        val driver = createDriver()
+        driver.initMirrorMatch(deck = Deck.of("Swamp" to 20))
+        val opponent = driver.activePlayer!!
+        val player = driver.state.turnOrder.first { it != opponent }
+        driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
+        driver.putPermanentOnBattlefield(player, "Food")
+        val orator = driver.putCardInGraveyard(player, "Bonebind Orator")
+        driver.addComponent(player, MayCastCreaturesFromGraveyardWithForageComponent())
+        driver.giveMana(player, Color.BLACK, 2)
+        driver.passPriority(opponent)
+        fun offered() = driver.legalActions(player).any { (it.action as? CastSpell)?.cardId == orator && it.affordable }
+
+        offered() shouldBe false
+        driver.addComponent(player, FlashGrantsComponent(listOf(FlashGrant(GameObjectFilter.Creature))))
+        offered() shouldBe true
+        driver.castSpell(player, orator).outcome shouldBe Outcome.Done
     }
 
     test("Casting from graveyard via forage with no Food exiles 3 other graveyard cards") {

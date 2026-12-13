@@ -553,7 +553,7 @@ internal class CastValidator(
         val transformedFace = source.transformedFace
         val effectiveTypeLine = castTypeLine(action, cardComponent, cardDef, source)
         if (effectiveTypeLine.isInstant) return null
-        // Printed and granted flash are judged on the same face as the type line above: CR 712.11c
+        // Printed and granted flash are judged on the same face as the type line above: CR 712.8c
         // evaluates only the face being cast, so a modal DFC whose *front* has flash, or is a
         // creature under a grant over creature spells, gives none to a sorcery-speed back. Null for
         // an ordinary cast, which reads the card's own characteristics.

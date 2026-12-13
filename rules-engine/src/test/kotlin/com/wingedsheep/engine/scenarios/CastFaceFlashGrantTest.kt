@@ -22,8 +22,8 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
 /**
- * A flash grant is judged by the face actually cast: an Adventure (CR 715.3a), a split half
- * (CR 709.3a) and each side of a modal double-faced card (CR 712.11c) stand on their own. Every case
+ * A flash grant is judged by the face actually cast: an Adventure (CR 716.3a), a split half
+ * (CR 709.3a) and each side of a modal double-faced card (CR 712.8c) stand on their own. Every case
  * checks the offer and the cast together, so enumeration and validation can't drift apart.
  */
 class CastFaceFlashGrantTest : FunSpec({

@@ -147,9 +147,10 @@ class CastFromZoneEnumerator(
             val hasXCost = offer.hasXCost || counterMaxX != null
             val payableX = listOfNotNull(offer.maxAffordableX.takeIf { offer.hasXCost }, counterMaxX).minOrNull()
             // A flash that hangs on the announced X (Silver Scrutiny) caps it outside sorcery speed,
-            // as it does for a hand cast.
+            // as it does for a hand cast, unless the permission to play the card gives flash itself.
             val flashHangsOnX = payableX != null && !context.canPlaySorcerySpeed && action.faceIndex == null &&
-                cardDef?.script?.conditionalFlash != null && !card.typeLine.isInstant && Keyword.FLASH !in cardDef.keywords
+                cardDef?.script?.conditionalFlash != null && !card.typeLine.isInstant && Keyword.FLASH !in cardDef.keywords &&
+                state.activeMayPlayFor(action.cardId, playerId, context.conditionEvaluator, context.cardRegistry).none { it.asThoughFlash }
             val maxAffordableX = if (flashHangsOnX) {
                 context.castPermissionUtils.maxFlashX(state, action.cardId, playerId, payableX) ?: payableX
             } else payableX
@@ -2834,9 +2835,6 @@ class CastFromZoneEnumerator(
         // Check if player has the forage-graveyard permission
         val playerEntity = state.getEntity(playerId) ?: return
         if (!playerEntity.has<MayCastCreaturesFromGraveyardWithForageComponent>()) return
-
-        // Only the active player can cast creature spells (sorcery timing)
-        if (!state.isActiveTurnFor(playerId)) return
 
         val graveyardCards = state.getZone(ZoneKey(playerId, Zone.GRAVEYARD))
 

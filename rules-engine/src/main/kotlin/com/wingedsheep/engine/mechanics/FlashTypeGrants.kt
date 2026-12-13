@@ -57,8 +57,8 @@ import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
  *
  * ### The face being cast, face-down casts and land plays
  *
- * Only the characteristics the spell will have are judged: an Adventure's (CR 715.3a), a split
- * half's (CR 709.3a) or either side of a modal double-faced card (CR 712.11c), through the `castAs`
+ * Only the characteristics the spell will have are judged: an Adventure's (CR 716.3a), a split
+ * half's (CR 709.3a) or either side of a modal double-faced card (CR 712.8c), through the `castAs`
  * definition the caller passes. A grant over creature spells so never reaches a creature card's
  * sorcery Adventure, and one over sorcery spells does.
  *
@@ -151,7 +151,7 @@ object FlashTypeGrants {
     /** [state] with the card carrying the characteristics of the face it is cast as — for matching only. */
     private fun proposedFace(state: GameState, cardId: EntityId, printed: CardDefinition?, castAs: CardDefinition): GameState {
         val card = state.getEntity(cardId)?.get<CardComponent>() ?: return state
-        // A transformed back keeps the front's mana value (CR 712.8c); every other face has its own.
+        // A transformed back keeps the front's mana value (CR 202.3b); every other face has its own.
         val manaValue = if (castAs === printed?.backFace) dfcBackFaceManaValue(printed, card.manaValue) else null
         return state.updateEntity(cardId) { it.with(buildCardComponentForDfcFace(card, castAs, manaValue)) }
     }
