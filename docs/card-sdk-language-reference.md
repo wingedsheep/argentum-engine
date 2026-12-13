@@ -10823,17 +10823,11 @@ Triggers.you.casts(GameObjectFilter.Noncreature or
   target" (Loki, God of Mischief), `players = Player.You` is "**you** or another permanent you control"
   (Valkmira, Protector's Shield — `Triggers.another(Permanent.youControl()).becomesTarget(byOpponent =
   true, players = Player.You)`). Null (the default) matches no player. The two halves are independent:
-  the subject's `filter` and binding narrow only targeted objects, `players` only targeted players. The
-  **retarget/reselect** effects (`Effects.ChangeTarget`, `Effects.ChangeSpellTarget`,
-  `Effects.ReselectTargetRandomly`, "change the triggering object's targets") rewrite a stack
-  object's targets without emitting a fresh `BecomesTargetEvent` — for any target kind — so no
-  becomes-target trigger sees a redirect. **Known bug (ward and every other becomes-target trigger
-  miss redirects), not intended behaviour:** CR 115.9c counts the targets chosen when the spell or
-  ability was put on the stack "(as modified by effects that changed those targets)", so a redirected
-  object *is* a target of it, and by CR 603.2f the "becomes a target" event happens at the moment the
-  redirect makes it one. Pre-existing and orthogonal to the player axis, so it is pinned rather than
-  fixed by `BecomesTargetPlayerAndAbilityAxesTest`, which characterizes current-and-wrong behaviour —
-  when a later unit fixes it, invert that test rather than deleting it.
+  the subject's `filter` and binding narrow only targeted objects, `players` only targeted players.
+  **Changing targets counts too** (`Effects.ChangeTarget`, `Effects.ChangeSpellTarget`,
+  `Effects.ReselectTargetRandomly`, `Effects.ChangeTriggeringObjectTargets`): each object or player the
+  change makes a target emits the event then (CR 603.2e), so ward answers a redirect. A target that was
+  already one, or is kept, emits nothing again, and a change is neither a crime nor "chooses targets".
 - `Triggers.you.becomesTarget(of?, byYou, byOpponent, spellsOnly, abilitiesOnly)` — the
   **player-only** wording: "whenever **you** become the target of a spell or ability an opponent controls"
   (**Amulet of Safekeeping**: `Triggers.you.becomesTarget(byOpponent = true)` +

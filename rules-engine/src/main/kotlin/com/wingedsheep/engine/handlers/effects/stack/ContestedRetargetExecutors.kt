@@ -166,7 +166,7 @@ object ContestedRetargetLogic {
         }
 
         // All slots resolved — write the (possibly unchanged) targets back onto the object.
-        return EffectResult.success(StackRetargeting.replaceTargets(state, stackObjectId, acc))
+        return StackRetargeting.replaceTargets(state, stackObjectId, acc)
     }
 
     /**

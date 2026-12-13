@@ -19,8 +19,9 @@ import com.wingedsheep.sdk.scripting.OnceOnlyAbilityKind
 /**
  * Puts the non-cast stack objects on the stack — a copy of a spell (CR 707.10), a triggered
  * ability, an activated ability — and owns the "becomes the target" announcement every stack
- * object makes as it goes on the stack (CR 601.2c / 602.2b), including crime detection and the
- * Valiant "first time each turn" tracking.
+ * object makes as it goes on the stack (CR 601.2c / 602.2b) and again for each new target a later
+ * change of targets gives it (`StackRetargeting`), with the Valiant "first time each turn"
+ * tracking. Crimes are detected only as the object goes on the stack.
  */
 internal object StackPlacement {
     /**
