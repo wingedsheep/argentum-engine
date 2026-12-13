@@ -3,6 +3,7 @@ package com.wingedsheep.ai.engine
 import com.wingedsheep.ai.engine.evaluation.BoardPresence
 import com.wingedsheep.ai.engine.knowledge.CounterThresholds
 import com.wingedsheep.ai.engine.knowledge.IntentCatalog
+import com.wingedsheep.ai.engine.evaluation.SuspendedCards
 import com.wingedsheep.engine.state.components.battlefield.SuspendedComponent
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.CastSpell
@@ -131,8 +132,8 @@ internal object SelectionCostPayment {
     /**
      * "Remove three counters from among creatures you control" (Lieutenant Commander Data): the
      * fixed total, riding on whichever payload carries it. Counters whose loss is a gain go first:
-     * -1/-1 counters, and time counters on a suspended card, which bring its free cast closer
-     * (Rift Elemental). The rest come off the least valuable permanents first, so the counters
+     * -1/-1 counters, then time counters on suspended cards, which bring their free casts closer
+     * (Rift Elemental), the card that gains most by it first. The rest come off the least valuable permanents first, so the counters
      * that are given up are the cheapest ones. An X total is left to the caller that chose X.
      */
     private fun withFixedCounterRemovals(
@@ -146,12 +147,17 @@ internal object SelectionCostPayment {
         val order = cheapestFirst.permanents(byId.keys.toList())
         val pool = order.flatMap { id ->
             byId.getValue(id).availableCountersByType.entries.map { (type, count) -> Triple(id, type, count) }
-        }.sortedBy { (id, type, _) ->
-            val gains = type == CounterType.MINUS_ONE_MINUS_ONE.printed ||
-                (type == CounterType.TIME.printed &&
-                    cheapestFirst.state.getEntity(id)?.has<SuspendedComponent>() == true)
-            if (gains) 0 else 1
-        }
+        }.sortedWith(
+            compareBy<Triple<EntityId, String, Int>> { (id, type, _) ->
+                when {
+                    type == CounterType.MINUS_ONE_MINUS_ONE.printed -> 0
+                    type == CounterType.TIME.printed && cheapestFirst.isSuspended(id) -> 1
+                    else -> 2
+                }
+            }.thenByDescending { (id, type, _) ->
+                if (type == CounterType.TIME.printed) cheapestFirst.suspendedGain(id) else 0.0
+            }
+        )
         var remaining = total
         val removals = mutableListOf<DistributedCounterRemoval>()
         for ((id, type, available) in pool) {
@@ -306,6 +312,14 @@ internal object SelectionCostPayment {
             val abilities = intents.definition(card.name)?.script?.activatedAbilities ?: return 0.0
             return if (abilities.any { !it.isManaAbility }) ABILITY_LAND_PREMIUM else 0.0
         }
+
+        private val suspendedCards by lazy { SuspendedCards(intents) }
+
+        fun isSuspended(id: EntityId): Boolean = state.getEntity(id)?.has<SuspendedComponent>() == true
+
+        /** What the payer gains from one time counter coming off their suspended card [id]; 0 if it isn't one. */
+        fun suspendedGain(id: EntityId): Double =
+            payerId?.let { suspendedCards.counterRemovalGain(state, state.projectedState, id, it) } ?: 0.0
 
         fun cardsInHand(candidates: List<EntityId>): List<EntityId> {
             if (candidates.size < 2) return candidates

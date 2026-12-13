@@ -71,6 +71,33 @@ class SuspendedCards(private val intents: IntentCatalog) : BoardFeature {
         counters: Int,
     ): Double {
         if (counters <= 0) return 0.0
+        return comingValue(state, projected, card, owner, counters)
+    }
+
+    /**
+     * What [owner] gains when one time counter comes off their suspended [cardId] now. Losing the
+     * last one is the free cast arriving, where [suspendedValue] would read it as nothing left.
+     * Zero for a card that isn't suspended.
+     */
+    fun counterRemovalGain(state: GameState, projected: ProjectedState, cardId: EntityId, owner: EntityId): Double {
+        val container = state.getEntity(cardId) ?: return 0.0
+        if (!container.has<SuspendedComponent>()) return 0.0
+        val counters = container.get<CountersComponent>()?.getCount(CounterType.TIME) ?: 0
+        val card = container.get<CardComponent>() ?: return 0.0
+        if (counters <= 0) return 0.0
+        val perCounter = intents.definition(card.name)?.let(::readingOf)?.perCounter ?: 0.0
+        return perCounter + comingValue(state, projected, card, owner, counters - 1) -
+            comingValue(state, projected, card, owner, counters)
+    }
+
+    /** What is coming from [card] with [counters] time counters still to come off; at 0 it is being cast. */
+    private fun comingValue(
+        state: GameState,
+        projected: ProjectedState,
+        card: CardComponent,
+        owner: EntityId,
+        counters: Int,
+    ): Double {
         val reading = intents.definition(card.name)?.let(::readingOf)
         val atTheEnd = castValue(state, projected, card, owner) + (reading?.onLastCounter ?: 0.0)
         val alongTheWay = (reading?.perCounter ?: 0.0).takeIf { it != 0.0 }

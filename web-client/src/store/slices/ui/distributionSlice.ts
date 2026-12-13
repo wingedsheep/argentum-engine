@@ -236,7 +236,8 @@ export const createDistributionSlice: SliceCreator<DistributionSlice> = (set, ge
   },
 })
 
-function totalAllocated(distribution: Record<string, Record<string, number>>): number {
+/** Counters allocated so far across every object and counter type in a counter distribution. */
+export function totalAllocated(distribution: Readonly<Record<string, Readonly<Record<string, number>>>>): number {
   let sum = 0
   for (const byType of Object.values(distribution)) {
     for (const v of Object.values(byType)) sum += v

@@ -1,7 +1,8 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useGameStore } from '@/store/gameStore.ts'
 import { selectGameState } from '@/store/selectors.ts'
-import { ZoneType } from '@/types'
+import { totalAllocated } from '@/store/slices/ui/distributionSlice.ts'
+import { ZoneType, type EntityId } from '@/types'
 import { getCardImageUrl } from '@/utils/cardImages.ts'
 import { handleImageError, useResponsiveContext } from './shared'
 
@@ -21,16 +22,17 @@ export function ExiledCounterRows() {
   const decrement = useGameStore((state) => state.decrementCounterRemoval)
   const hoverCard = useGameStore((state) => state.hoverCard)
   const responsive = useResponsiveContext()
-  // Confirming unmounts the rows under the cursor, so no mouseleave clears the preview.
-  useEffect(() => () => hoverCard(null), [hoverCard])
+  // Rows that unmount under the cursor get no mouseleave: clear the preview, but only our own.
+  const previewed = useRef<EntityId | null>(null)
+  useEffect(() => () => {
+    const store = useGameStore.getState()
+    if (previewed.current && store.hoveredCardId === previewed.current) store.hoverCard(null)
+  }, [])
 
   const exiled = dist?.creatures.filter((c) => cards?.[c.entityId]?.zone?.zoneType === ZoneType.EXILE) ?? []
   if (!dist || exiled.length === 0) return null
 
-  const allocated = Object.values(dist.distribution)
-    .flatMap((byType) => Object.values(byType))
-    .reduce((sum, n) => sum + n, 0)
-  const full = dist.requiredTotal != null && allocated >= dist.requiredTotal
+  const full = dist.requiredTotal != null && totalAllocated(dist.distribution) >= dist.requiredTotal
   const thumbWidth = responsive.isMobile ? 26 : 32
   const buttonSize = responsive.isMobile ? 26 : 24
 
@@ -69,9 +71,13 @@ export function ExiledCounterRows() {
                 // left of the panel there, instead of over the steppers.
                 onMouseEnter={(e) => {
                   const box = e.currentTarget.getBoundingClientRect()
+                  previewed.current = card.entityId
                   hoverCard(card.entityId, { x: box.left, y: box.top })
                 }}
-                onMouseLeave={() => hoverCard(null)}
+                onMouseLeave={() => {
+                  previewed.current = null
+                  hoverCard(null)
+                }}
                 style={{
                   width: thumbWidth,
                   height: Math.round(thumbWidth * 1.4),

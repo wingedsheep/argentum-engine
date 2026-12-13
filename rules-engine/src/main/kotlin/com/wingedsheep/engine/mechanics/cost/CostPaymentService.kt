@@ -527,7 +527,7 @@ class CostPaymentService(private val services: EngineServices) {
             }
             return applyDistributedCounterRemovals(newState, payerId, atom, removals, sourceId, predicateEvaluator = predicateEvaluator)
         } else {
-            // Auto-resolve: remove from permanents with the most counters first
+            // Auto-resolve: remove from the pool members with the most counters first
             val candidates = CounterRemovalPool.members(newState, payerId, atom, sourceId, predicateEvaluator)
                 .sortedByDescending { CounterRemovalPool.countersOn(newState, it, counterType) }
             for (entityId in candidates) {

@@ -63,6 +63,21 @@ function combat(overrides: Record<string, unknown>) {
 }
 
 describe('selectCardInteraction', () => {
+  it('reports a counter removal as full only for a candidate of a fixed total that is allocated', () => {
+    const dist = (n: number, requiredTotal?: number) => store({
+      counterDistributionState: {
+        creatures: [{ entityId: id('golem'), name: 'Golem', availableCounters: 2 }],
+        distribution: { golem: { time: 0 }, vision: { time: n } },
+        ...(requiredTotal != null ? { requiredTotal } : {}),
+      },
+    })
+    expect(selectCardInteraction(dist(1, 1), input('golem')).counterDistFull).toBe(true)
+    expect(selectCardInteraction(dist(0, 1), input('golem')).counterDistFull).toBe(false)
+    expect(selectCardInteraction(dist(1, 1), input('bears')).counterDistFull).toBe(false)
+    // An X cost has no fixed total to fill.
+    expect(selectCardInteraction(dist(1), input('golem')).counterDistFull).toBe(false)
+  })
+
   it('answers targeting membership for long lists, not just short ones', () => {
     const valid = many('t')
     const s = store({ targetingState: { action: { type: 'CastSpell', cardId: id('bolt') }, validTargets: valid, selectedTargets: [valid[30]] } })

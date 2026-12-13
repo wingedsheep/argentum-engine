@@ -5,11 +5,14 @@ import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.Outcome
 import com.wingedsheep.engine.core.SuspendCardFromHand
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
+import com.wingedsheep.engine.state.components.battlefield.SuspendedComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.fut.cards.RiftElemental
 import com.wingedsheep.mtg.sets.definitions.trk.cards.LieutenantCommanderData
 import com.wingedsheep.mtg.sets.definitions.tsp.cards.AncestralVision
+import com.wingedsheep.mtg.sets.definitions.tsp.cards.CorpulentCorpse
+import com.wingedsheep.mtg.sets.definitions.tsp.cards.ErrantEphemeron
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Step
@@ -86,5 +89,36 @@ class FixedCounterRemovalCostAiTest : FunSpec({
             listOf(DistributedCounterRemoval(vision, CounterType.TIME.printed, 1))
         val result = d.submit(paid)
         withClue("activation failed: ${result.error}") { result.outcome shouldBe Outcome.Done }
+    }
+
+    test("of several suspended cards, the AI speeds up the one that gains most by it") {
+        fun pick(first: Pair<String, Int>, second: Pair<String, Int>): String {
+            val d = GameTestDriver().apply {
+                registerCards(TestCards.all + listOf(RiftElemental, CorpulentCorpse, ErrantEphemeron))
+                initMirrorMatch(Deck.of("Mountain" to 40), skipMulligans = true, startingPlayer = 0)
+                passPriorityUntil(Step.PRECOMBAT_MAIN)
+            }
+            d.putCreatureOnBattlefield(d.player1, "Rift Elemental")
+            val suspended = listOf(first, second).associateBy { (name, counters) ->
+                val id = d.putCardInExile(d.player1, name)
+                d.replaceState(d.state.updateEntity(id) { it.with(SuspendedComponent) })
+                d.addCounters(id, CounterType.TIME, counters)
+                id
+            }
+            d.giveMana(d.player1, Color.RED, 2)
+            val offer = d.legalActions(d.player1)
+                .first { it.actionType == "ActivateAbility" && it.additionalCostInfo?.costType == "RemoveCounters" }
+            val paid = SelectionCostPayment.withPlainCosts(
+                d.state, offer, offer.action, IntentCatalog.of(d.cardRegistry),
+            ) as ActivateAbility
+            val removal = paid.costPayment!!.distributedCounterRemovals.single()
+            return suspended.getValue(removal.entityId).let { (name, counters) -> "$name with $counters" }
+        }
+
+        // The 4/4 flier over the 3/3, whichever was suspended first.
+        pick("Corpulent Corpse" to 3, "Errant Ephemeron" to 3) shouldBe "Errant Ephemeron with 3"
+        pick("Errant Ephemeron" to 3, "Corpulent Corpse" to 3) shouldBe "Errant Ephemeron with 3"
+        // The last counter is the cast itself, worth more than shortening a longer wait.
+        pick("Errant Ephemeron" to 4, "Errant Ephemeron" to 1) shouldBe "Errant Ephemeron with 1"
     }
 })

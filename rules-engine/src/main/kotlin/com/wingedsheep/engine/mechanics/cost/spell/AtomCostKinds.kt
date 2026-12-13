@@ -1065,16 +1065,9 @@ internal object RemoveCountersCostKind : SpellCostKind<CostAtom.RemoveCounters> 
         val total = removals.sumOf { it.count }
         if (isX(cost)) {
             val x = check.action.xValue ?: 0
-            if (total != x) {
-                return "You must remove exactly $x counters from among ${cost.filter.description}s you control to cast this spell"
-            }
+            if (total != x) return "To cast this spell you must ${cost.description} (X is $x, you chose $total)"
         }
-        val needed = fixedCount(cost)
-        if (total < needed) {
-            val phrase = if (needed == 1) "1 counter from a" else "$needed counters from among"
-            val plural = if (needed == 1) "" else "s"
-            return "You must remove $phrase ${cost.filter.description}$plural you control to cast this spell"
-        }
+        if (total < fixedCount(cost)) return "To cast this spell you must ${cost.description}"
         val demanded = mutableMapOf<Pair<EntityId, CounterType>, Int>()
         for (removal in removals) {
             if (removal.count <= 0) {

@@ -144,5 +144,12 @@ class RiftElementalScenarioTest : FunSpec({
         driver.offer(opponent) shouldBe null
         driver.pump(opponent, theirElemental, vision to 1).outcome.shouldBeInstanceOf<Outcome.Rejected>()
         driver.timeCounters(vision) shouldBe 4
+
+        // A time counter of their own, on the Elemental itself, is all they were missing.
+        driver.setTimeCounters(theirElemental, 1)
+        driver.offer(opponent)!!.additionalCostInfo!!.counterRemovalCreatures.map { it.entityId } shouldBe
+            listOf(theirElemental)
+        driver.pump(opponent, theirElemental, theirElemental to 1).outcome shouldBe Outcome.Done
+        driver.timeCounters(theirElemental) shouldBe 0
     }
 })

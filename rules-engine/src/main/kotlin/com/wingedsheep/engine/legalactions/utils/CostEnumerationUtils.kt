@@ -796,7 +796,7 @@ class CostEnumerationUtils(
 
         if (abilityCost == AbilityCost.LoyaltyX) {
             val loyalty = sourceId?.let { state.getEntity(it)?.get<CountersComponent>() }
-                ?.getCount(com.wingedsheep.sdk.core.CounterType.LOYALTY) ?: 0
+                ?.getCount(CounterType.LOYALTY) ?: 0
             maxX = minOf(maxX, loyalty + loyaltySurcharge)
         }
 
