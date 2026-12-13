@@ -1170,7 +1170,8 @@
                                 "target": "Self"
                             }
                         }
-                    }
+                    },
+                    "descriptionOverride": "{0}: If this permanent is on the battlefield, flip a coin. If you win the flip, exile this permanent and return it to the battlefield under its owner's control at the beginning of the next end step. If you lose the flip, sacrifice it."
                 },
                 "filter": {
                     "baseFilter": "permanent Sliver"
@@ -1710,7 +1711,8 @@
                             }
                         ]
                     }
-                }
+                },
+                "descriptionOverride": "Whenever Intet deals combat damage to a player, you may pay {2}{U}. If you do, exile the top card of your library face down. You may look at that card for as long as it remains exiled. You may play that card without paying its mana cost for as long as Intet remains on the battlefield."
             }
         ]
     },
