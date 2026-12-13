@@ -91,6 +91,7 @@ import com.wingedsheep.sdk.scripting.effects.PreventLandPlaysThisTurnEffect
 import com.wingedsheep.sdk.scripting.conditions.CollectionContainsMatch
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.EmitBendEventEffect
+import com.wingedsheep.sdk.scripting.effects.ForEachEffect
 import com.wingedsheep.sdk.scripting.effects.ForEachInGroupEffect
 import com.wingedsheep.sdk.scripting.effects.ForEachPlayerEffect
 import com.wingedsheep.sdk.scripting.effects.CopyCardIntoCollectionEffect
@@ -5552,6 +5553,18 @@ object Effects {
         effect: Effect,
         noRegenerate: Boolean = false
     ): Effect = ForEachInGroupEffect(filter, effect, noRegenerate)
+
+    /**
+     * Build the body once with a handle to the current permanent. The engine snapshots the group
+     * at resolution and binds that handle for each member. [EffectTarget.Self] remains the source.
+     * Nested group bodies share [EffectTarget.IterationEntity]. Even an outer parameter refers to
+     * the innermost member there. Combine actions with [Effect.then] to return a single body.
+     */
+    inline fun ForEachInGroup(
+        filter: GroupFilter,
+        noRegenerate: Boolean = false,
+        body: (EffectTarget.IterationEntity) -> Effect
+    ): ForEachEffect = ForEachInGroupEffect(filter, body(EffectTarget.IterationEntity), noRegenerate)
 
     /**
      * Run [effects] in sequence once for each player matching [players] (Rule: "each player …",
