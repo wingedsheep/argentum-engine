@@ -1299,12 +1299,12 @@ data class EntersAs(
         if (condition != null) append(" if ${condition.description}")
     }
 
-    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
-        val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        val newCondition = condition?.applyTextReplacement(replacer)
-        return if (newAppliesTo !== appliesTo || newCondition !== condition)
-            copy(appliesTo = newAppliesTo, condition = newCondition)
-        else this
+    override fun applyTextReplacement(replacer: TextReplacer): EntersAs {
+        val pattern = appliesTo.applyTextReplacement(replacer)
+        val gate = condition?.applyTextReplacement(replacer)
+        val entry = characteristics.applyTextReplacement(replacer)
+        return if (pattern === appliesTo && gate === condition && entry === characteristics) this
+        else copy(appliesTo = pattern, condition = gate, characteristics = entry)
     }
 }
 

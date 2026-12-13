@@ -1,10 +1,12 @@
 package com.wingedsheep.sdk.scripting.text
 
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.giftEffect
 import com.wingedsheep.sdk.scripting.ChoiceSlot
+import com.wingedsheep.sdk.scripting.EntersAs
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GiftKind
@@ -17,10 +19,13 @@ import com.wingedsheep.sdk.scripting.effects.CopyExceptions
 import com.wingedsheep.sdk.scripting.effects.CreateTokenBatchEffect
 import com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfTargetEffect
 import com.wingedsheep.sdk.scripting.effects.CreateTokenEffect
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
+import com.wingedsheep.sdk.scripting.effects.EntryCounter
 import com.wingedsheep.sdk.scripting.effects.FilterCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.ModalEffect
 import com.wingedsheep.sdk.scripting.effects.Mode
 import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
+import com.wingedsheep.sdk.scripting.effects.MoveToZoneEffect
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.references.Player
@@ -72,6 +77,28 @@ class TextReplacementListTest : FunSpec({
         aura.applyTextReplacement(redToBlue) shouldBe aura.copy(auraHostFilter = blue)
         val unchanged = move.copy(filter = null)
         unchanged.applyTextReplacement(redToBlue) shouldBeSameInstanceAs unchanged
+    }
+
+    test("single moves, collection moves and entry replacements share printed color and type changes") {
+        val rewrite = object : TextReplacer by redToBlue {
+            override fun replaceSubtype(subtype: Subtype) = if (subtype == Subtype.ZOMBIE) Subtype.ELF else subtype
+        }
+        val printed = EntersWithCharacteristics.adding(Subtype.ZOMBIE, Color.RED)
+        val changed = EntersWithCharacteristics.adding(Subtype.ELF, Color.BLUE)
+        val counter = EntryCounter(CounterType.PLUS_ONE_PLUS_ONE, onlyIf = red)
+        val move = MoveToZoneEffect(EffectTarget.Self, Zone.BATTLEFIELD, entryCounters = listOf(counter), entersWith = printed)
+        val group = MoveCollectionEffect("pool", CardDestination.ToZone(Zone.BATTLEFIELD), entersWith = printed)
+        val replacement = EntersAs(printed)
+        move.applyTextReplacement(rewrite) shouldBe
+            move.copy(entryCounters = listOf(counter.copy(onlyIf = blue)), entersWith = changed)
+        group.applyTextReplacement(rewrite) shouldBe group.copy(entersWith = changed)
+        replacement.applyTextReplacement(rewrite) shouldBe replacement.copy(characteristics = changed)
+        changed.applyTextReplacement(rewrite) shouldBeSameInstanceAs changed
+        val assimilated = EntersWithCharacteristics.assimilated()
+        val allTypes = object : TextReplacer by rewrite {
+            override fun replaceSubtype(subtype: Subtype) = Subtype.ELF
+        }
+        assimilated.applyTextReplacement(allTypes) shouldBeSameInstanceAs assimilated
     }
 
     val goblin = CreateTokenEffect(power = 1, toughness = 1, colors = setOf(Color.RED), creatureTypes = setOf("Goblin"))

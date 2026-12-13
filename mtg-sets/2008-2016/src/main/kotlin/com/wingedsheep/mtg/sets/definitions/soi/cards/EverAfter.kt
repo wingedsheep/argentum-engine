@@ -39,10 +39,7 @@ val EverAfter = card("Ever After") {
             move(
                 gather(CardSource.ChosenTargets),
                 CardDestination.ToZone(Zone.BATTLEFIELD),
-                entersWith = EntersWithCharacteristics(
-                    addedSubtypes = setOf(Subtype.ZOMBIE),
-                    addedColors = setOf(Color.BLACK),
-                ),
+                entersWith = EntersWithCharacteristics.adding(Subtype.ZOMBIE, Color.BLACK),
             )
         }
         selfPutOnBottomOfLibrary()

@@ -67,6 +67,8 @@ import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.EntersTapped
+import com.wingedsheep.sdk.scripting.EntersWithCounters
+import com.wingedsheep.sdk.scripting.EntersWithDynamicCounters
 import com.wingedsheep.sdk.scripting.GrantDynamicStats
 import com.wingedsheep.sdk.scripting.GrantAdditionalTypesToGroup
 import com.wingedsheep.sdk.scripting.GrantKeyword
@@ -123,6 +125,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetPlayerOrPlaneswalker
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
+import com.wingedsheep.sdk.scripting.values.EntityNumericProperty
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -792,6 +795,7 @@ object CardIntentAnalyzer {
         // instead" (Furnace of Rath, Dictate of the Twin Gods): every player's damage grows alike.
         if (DamageAmplifiers.symmetric(replacement)) add(IntentTag.SYMMETRIC_RULE)
         addAll(entryTaxTags(replacement))
+        if (growsAllEntrants(replacement)) add(IntentTag.ANTHEM)
         if (DamageShields.reads(replacement) || LossShields.reads(replacement)) add(IntentTag.PROTECTION)
         if (DiscardShields.reads(replacement)) add(IntentTag.DISCARD_SHIELD)
         if (PreventionLocks.reads(replacement)) add(IntentTag.PREVENTION_LOCK)
@@ -3977,7 +3981,7 @@ object CardIntentAnalyzer {
             // "This turn, each creature you control enters with an additional +1/+1 counter on it"
             // (Zameck Guildmage, Combine Guildmage): the creatures we put down this turn arrive
             // bigger — the lasting growth the next-spell rider of the same counter reads as.
-            is com.wingedsheep.sdk.scripting.EntersWithCounters -> when {
+            is EntersWithCounters -> when {
                 countersOwnEnteringCreatures(replacement) -> setOf(IntentTag.PUMP)
                 // "Whenever you cast a Vampire creature spell, it gains bloodthirst 3" (Bloodlord of
                 // Vaasgoth): the spell's own enters-with counters, granted to it on the stack — the
@@ -4416,15 +4420,33 @@ object CardIntentAnalyzer {
         }
     }
 
+    private val ownCreatureEntry = EventPattern.ZoneChangeEvent(filter = GameObjectFilter.Creature.youControl(), to = Zone.BATTLEFIELD)
+
+    /** Standing bonus for every future creature. A tribal filter or a payment-dependent count needs its own fuel. */
+    internal fun growsAllEntrants(replacement: ReplacementEffect): Boolean {
+        if (replacement !is EntersWithCounters && replacement !is EntersWithDynamicCounters) return false
+        if (replacement.appliesTo != ownCreatureEntry || Zone.BATTLEFIELD !in replacement.activeZones) return false
+        return when (replacement) {
+            is EntersWithCounters -> replacement.condition == null && countersOwnEnteringCreatures(replacement)
+            is EntersWithDynamicCounters -> replacement.otherOnly &&
+                replacement.counterType == CounterType.PLUS_ONE_PLUS_ONE && when (val amount = replacement.count) {
+                    is DynamicAmount.Fixed -> amount.amount > 0
+                    is DynamicAmount.EntityProperty -> amount.entity == EffectTarget.GrantingSource &&
+                        (amount.numericProperty == EntityNumericProperty.Power || amount.numericProperty == EntityNumericProperty.Toughness)
+                    else -> false
+                }
+            else -> false
+        }
+    }
+
     /**
      * Whether [replacement] puts +1/+1 counters on every creature of ours that enters — "each
      * creature you control enters with an additional +1/+1 counter on it" (Zameck Guildmage's
      * grant for the turn). A self-only one is a card's own entry, not a grant over what follows.
      */
     internal fun countersOwnEnteringCreatures(replacement: ReplacementEffect): Boolean {
-        if (replacement !is com.wingedsheep.sdk.scripting.EntersWithCounters || replacement.selfOnly) return false
-        if (replacement.counterType != CounterType.PLUS_ONE_PLUS_ONE || replacement.count <= 0) return false
-        if (replacement.placedBy != com.wingedsheep.sdk.scripting.references.Player.You) return false
+        if (replacement !is EntersWithCounters || replacement.selfOnly || replacement.count <= 0) return false
+        if (replacement.placedBy != Player.You || replacement.counterType != CounterType.PLUS_ONE_PLUS_ONE) return false
         val event = replacement.appliesTo as? EventPattern.ZoneChangeEvent ?: return false
         if (event.to != Zone.BATTLEFIELD) return false
         return event.filter.controllerPredicate == ControllerPredicate.ControlledByYou &&
@@ -6249,9 +6271,11 @@ object CardIntentAnalyzer {
             // A second life (Exquisite Archangel, Enduring Angel — [LossShields]): while it stands,
             // the opponent's lethal turn only resets us, so it is worth repeatable removal's term.
             val lossShield = scripts.any { script -> script.replacementEffects.any(LossShields::reads) }
+            // Removing the source stops future counters. Creatures already in play keep theirs.
+            val growsEntrants = scripts.any { it.replacementEffects.any(::growsAllEntrants) }
             val ability = when {
                 repeatableRemoval || lossShield -> 1.5
-                shieldsItself || repeatableDraw -> 1.0
+                shieldsItself || repeatableDraw || growsEntrants -> 1.0
                 repeatableHate -> 0.5
                 else -> 0.0
             }

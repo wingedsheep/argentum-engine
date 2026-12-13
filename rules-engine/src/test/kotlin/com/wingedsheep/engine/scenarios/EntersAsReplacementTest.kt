@@ -1,6 +1,11 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.handlers.effects.EntryCharacteristics
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.TextReplacement
+import com.wingedsheep.engine.state.components.identity.TextReplacementCategory
+import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
@@ -95,6 +100,25 @@ class EntersAsReplacementTest : FunSpec({
         giveMana(player, color, mana)
         castSpell(player, card, targets)
         bothPass()
+    }
+
+    test("a changed type on the source applies to both the entry preview and the actual entrant") {
+        val driver = newDriver()
+        val me = driver.activePlayer!!
+        val source = driver.putCreatureOnBattlefield(me, "Mutant Lab")
+        val change = TextReplacement("Mutant", "Wizard", TextReplacementCategory.CREATURE_TYPE)
+        driver.replaceState(driver.state.updateEntity(source) { it.with(TextReplacementComponent(listOf(change))) })
+        val bear = driver.putCardInHand(me, "Grizzly Bears")
+        val preview = EntryCharacteristics.projectedAsEntering(
+            driver.state, bear, me, null, driver.cardRegistry, PredicateEvaluator(cardRegistry = driver.cardRegistry)
+        )!!
+        preview.hasSubtype(bear, "Wizard") shouldBe true
+        preview.hasSubtype(bear, "Mutant") shouldBe false
+
+        driver.giveMana(me, Color.GREEN, 2)
+        driver.castSpell(me, bear)
+        driver.bothPass()
+        driver.state.projectedState.getSubtypes(bear) shouldBe preview.getSubtypes(bear)
     }
 
     test("another creature you control enters as a Mutant in addition to its other types") {
