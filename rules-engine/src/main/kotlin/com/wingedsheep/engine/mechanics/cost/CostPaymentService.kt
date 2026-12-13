@@ -527,16 +527,9 @@ class CostPaymentService(private val services: EngineServices) {
             }
             return applyDistributedCounterRemovals(newState, payerId, atom, removals, sourceId, predicateEvaluator = predicateEvaluator)
         } else {
-            // Auto-resolve: remove from permanents with the most counters first
-            val projected = newState.projectedState
-            val candidates = projected.getBattlefieldControlledBy(payerId).filter {
-                predicateEvaluator.matches(newState, projected, it, atom.filter, PredicateContext(controllerId = payerId, sourceId = sourceId))
-            }.sortedByDescending { entityId ->
-                val counters = newState.getEntity(entityId)
-                    ?.get<CountersComponent>()
-                if (counterType != null) counters?.getCount(counterType) ?: 0
-                else counters?.counters?.values?.sum() ?: 0
-            }
+            // Auto-resolve: remove from the pool members with the most counters first
+            val candidates = CounterRemovalPool.members(newState, payerId, atom, sourceId, predicateEvaluator)
+                .sortedByDescending { CounterRemovalPool.countersOn(newState, it, counterType) }
             for (entityId in candidates) {
                 if (remaining <= 0) break
                 val container = newState.getEntity(entityId) ?: continue
@@ -936,14 +929,7 @@ class CostPaymentService(private val services: EngineServices) {
                             if (ct != null) counters.getCount(ct) >= needed
                             else counters.counters.values.sum() >= needed
                         } else {
-                            val counterType = atom.counterType?.let { it }
-                            val candidates = domain(state, payerId, c, sourceId, predicateEvaluator = predicateEvaluator)
-                            val total = candidates.sumOf { entityId ->
-                                val counters = state.getEntity(entityId)?.get<CountersComponent>() ?: return@sumOf 0
-                                if (counterType != null) counters.getCount(counterType)
-                                else counters.counters.values.sum()
-                            }
-                            total >= needed
+                            CounterRemovalPool.available(state, payerId, atom, sourceId, predicateEvaluator) >= needed
                         }
                     }
                     // VariablePermanents is an activated-ability-only cost, never a PayCost.
@@ -1010,7 +996,7 @@ class CostPaymentService(private val services: EngineServices) {
                 // The source is in the pool unless the filter says "other" (`notSourceItself()`,
                 // Tekuthal), which the source id lets the evaluator see. Self-removal picks nothing.
                 is CostAtom.RemoveCounters ->
-                    if (atom.self) null else controlledMatching(state, payerId, atom.filter, sourceId = sourceId, predicateEvaluator = predicateEvaluator)
+                    if (atom.self) null else CounterRemovalPool.members(state, payerId, atom, sourceId, predicateEvaluator)
                 // ExileFromGraveyardForTotal does pick objects, but only ever as an activated-ability
                 // cost — CostHandler owns its selection, and [canAfford] already reports it
                 // unaffordable as a PayCost, so it has no domain on this path.
@@ -1119,7 +1105,7 @@ class CostPaymentService(private val services: EngineServices) {
 
         /**
          * Apply distributed counter removals from [removals], validating each against the atom's
-         * filter, controller, and counter availability. Returns the updated state, emitted events,
+         * [CounterRemovalPool] and counter availability. Returns the updated state, emitted events,
          * and whether the operation succeeded.
          *
          * Single implementation shared by [CostHandler][com.wingedsheep.engine.handlers.CostHandler]
@@ -1135,8 +1121,7 @@ class CostPaymentService(private val services: EngineServices) {
             predicateEvaluator: PredicateEvaluator
         ): CostPaymentExecution {
             if (removals.isEmpty()) return CostPaymentExecution(state, emptyList(), success = true)
-            val projected = state.projectedState
-            val ctx = PredicateContext(controllerId = playerId, sourceId = sourceId)
+            val pool = CounterRemovalPool.members(state, playerId, atom, sourceId, predicateEvaluator)
             val atomCounterType = atom.counterType
             var newState = state
             val events = mutableListOf<GameEvent>()
@@ -1144,10 +1129,7 @@ class CostPaymentService(private val services: EngineServices) {
                 if (removal.count <= 0) continue
                 val container = newState.getEntity(removal.entityId)
                     ?: return CostPaymentExecution(state, emptyList(), success = false)
-                if (projected.getController(removal.entityId) != playerId) {
-                    return CostPaymentExecution(state, emptyList(), success = false)
-                }
-                if (!predicateEvaluator.matches(state, projected, removal.entityId, atom.filter, ctx)) {
+                if (removal.entityId !in pool) {
                     return CostPaymentExecution(state, emptyList(), success = false)
                 }
                 val resolvedType = CounterType.of(removal.counterType)

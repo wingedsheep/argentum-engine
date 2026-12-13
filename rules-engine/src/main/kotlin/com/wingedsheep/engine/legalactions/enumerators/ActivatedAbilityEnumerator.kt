@@ -525,7 +525,7 @@ class ActivatedAbilityEnumerator(
                                 if (needed > 0 && available < needed) continue
                             } else if (needed > 0) {
                                 val available = context.costUtils.buildRemoveCountersPermanents(
-                                    state, playerId, atom.filter, atom.counterType, entityId
+                                    state, playerId, atom, entityId
                                 ).sumOf { it.availableCounters }
                                 if (available < needed) continue
                             }
@@ -826,7 +826,7 @@ class ActivatedAbilityEnumerator(
                                             else counters?.counters?.values?.sum() ?: 0
                                         } else {
                                             context.costUtils.buildRemoveCountersPermanents(
-                                                state, playerId, atom.filter, atom.counterType, entityId
+                                                state, playerId, atom, entityId
                                             ).sumOf { it.availableCounters }
                                         }
                                         if (needed > 0 && available < needed) {
@@ -1056,7 +1056,7 @@ class ActivatedAbilityEnumerator(
                 }
                 val counterRemovalCreatures = when {
                     removeCountersAtom != null && !removeCountersAtom.self -> context.costUtils.buildRemoveCountersPermanents(
-                        state, playerId, removeCountersAtom.filter, removeCountersAtom.counterType, entityId
+                        state, playerId, removeCountersAtom, entityId
                     )
                     else -> emptyList()
                 }

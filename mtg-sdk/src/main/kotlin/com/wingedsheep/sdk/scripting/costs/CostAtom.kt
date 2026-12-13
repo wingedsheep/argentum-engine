@@ -653,6 +653,12 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
      *
      * The player distributes the removal across eligible permanents, choosing
      * which counter types to remove where.
+     *
+     * [exileFilter] widens the pool beyond the battlefield: cards the payer *owns in exile* that
+     * match it may supply counters too. "Remove a time counter from a permanent you control or
+     * suspended card you own" (Rift Elemental) passes `GameObjectFilter.Any.suspended()`. Null (the
+     * default) keeps the pool to permanents. It is a separate axis rather than part of [filter]
+     * because the two halves read ownership differently: control on the battlefield, ownership in exile.
      */
     @SerialName("AtomRemoveCounters")
     @Serializable
@@ -660,8 +666,15 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
         val counterType: CounterType? = null,
         val count: DynamicAmount = DynamicAmount.Fixed(1),
         val filter: GameObjectFilter = GameObjectFilter.Permanent,
-        val self: Boolean = false
+        val self: Boolean = false,
+        val exileFilter: GameObjectFilter? = null
     ) : CostAtom {
+        init {
+            require(!self || exileFilter == null) {
+                "A cost paid only from its own source (self = true) has no exile pool"
+            }
+        }
+
         override val selectionCount: Int get() = when (val c = count) {
             is DynamicAmount.Fixed -> if (self) 0 else c.amount
             else -> 0
@@ -678,16 +691,25 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
             if (self) append(" from this permanent")
             else if (isSingle) {
                 append(" from ${filter.indefiniteArticle} ${filter.description} you control")
+                if (exileFilter != null) append(" or ${exiledNoun(exileFilter)} you own")
             } else {
                 append(" from among ")
                 append(filter.description)
                 append("s you control")
+                if (exileFilter != null) append(" and ${exiledNoun(exileFilter)}s you own")
             }
         }
 
+        /** Oracle text calls an object in exile a "card", which a filter's own description leaves out. */
+        private fun exiledNoun(filter: GameObjectFilter): String =
+            filter.description.let { if (it.endsWith("card")) it else "$it card" }
+
         override fun applyTextReplacement(replacer: TextReplacer): CostAtom {
             val newFilter = filter.applyTextReplacement(replacer)
-            return if (newFilter !== filter) copy(filter = newFilter) else this
+            val newExileFilter = exileFilter?.applyTextReplacement(replacer)
+            return if (newFilter !== filter || newExileFilter !== exileFilter) {
+                copy(filter = newFilter, exileFilter = newExileFilter)
+            } else this
         }
     }
 

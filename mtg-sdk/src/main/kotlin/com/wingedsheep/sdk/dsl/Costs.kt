@@ -717,12 +717,19 @@ object Costs {
      *   — "Remove two +1/+1 counters from among artifacts you control"
      * - `Costs.RemoveCounters(count = 3, filter = Filters.Creature)`
      *   — "Remove three counters from among creatures you control" (any type)
+     * - `Costs.RemoveCounters(counterType = CounterType.TIME, exileFilter = GameObjectFilter.Any.suspended())`
+     *   — "Remove a time counter from a permanent you control or suspended card you own"
+     *
+     * [exileFilter] adds matching cards you own in exile to the pool; null keeps it to permanents.
      */
     fun RemoveCounters(
         count: Int = 1,
         counterType: CounterType? = null,
-        filter: GameObjectFilter = GameObjectFilter.Permanent
-    ): AbilityCost = AbilityCost.Atom(CostAtom.RemoveCounters(counterType, DynamicAmount.Fixed(count), filter))
+        filter: GameObjectFilter = GameObjectFilter.Permanent,
+        exileFilter: GameObjectFilter? = null
+    ): AbilityCost = AbilityCost.Atom(
+        CostAtom.RemoveCounters(counterType, DynamicAmount.Fixed(count), filter, exileFilter = exileFilter)
+    )
 
     /**
      * Remove X counters of any type from among creatures you control.

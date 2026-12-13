@@ -14,6 +14,7 @@ import com.wingedsheep.engine.mechanics.cost.SharedCreatureTypeTapCost
 import com.wingedsheep.engine.mechanics.cost.SameNameDiscardCost
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.handlers.costs.CostAtomAmounts
+import com.wingedsheep.engine.mechanics.cost.CounterRemovalPool
 import com.wingedsheep.engine.mechanics.cost.PlayerCounterPayment
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.mechanics.cost.SharedColorRevealCost
@@ -966,19 +967,9 @@ class CostHandler(
                 if (ct != null) counters.getCount(ct) >= needed
                 else counters.counters.values.sum() >= needed
             } else {
-                val counterType = atom.counterType
-                val projected = state.projectedState
-                // sourceId, so "from among other …" (`notSourceItself()`) leaves the source out.
-                val ctx = PredicateContext(controllerId = controllerId, sourceId = sourceId)
                 val needed = getAtomCount(atom.count)
-                if (needed <= 0) return true
-                val total = projected.getBattlefieldControlledBy(controllerId).sumOf { entityId ->
-                    if (!predicateEvaluator.matches(state, projected, entityId, atom.filter, ctx)) return@sumOf 0
-                    val counters = state.getEntity(entityId)?.get<CountersComponent>() ?: return@sumOf 0
-                    if (counterType != null) counters.getCount(counterType)
-                    else counters.counters.values.sum()
-                }
-                total >= needed
+                needed <= 0 ||
+                    CounterRemovalPool.available(state, controllerId, atom, sourceId, predicateEvaluator) >= needed
             }
         }
     }

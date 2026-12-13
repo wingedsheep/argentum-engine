@@ -18,7 +18,6 @@ import com.wingedsheep.engine.mechanics.cost.PaymentResult
 import com.wingedsheep.engine.mechanics.mana.ManaSolver
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
-import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
@@ -1188,26 +1187,8 @@ class PayOrSufferExecutor(
                 // See the execute branch: unpayable rather than prompting into an error.
                 is CostAtom.CollectEvidence -> false
                 is CostAtom.ExileFromGraveyardForTotal -> false
-                is CostAtom.PayPlayerCounters -> costPaymentService().canAfford(state, playerId, cost, sourceId)
-                is CostAtom.RemoveCounters -> {
-                    // Can pay if there are permanents matching the filter with enough counters.
-                    // Don't exclude the source — removing counters from the source itself is a
-                    // legitimate payment, matching the logic in handleSharedPayment.
-                    val candidates = if (atom.self) listOf(sourceId)
-                    else BattlefieldFilterUtils.findMatchingOnBattlefield(
-                        state, atom.filter.youControl(),
-                        payerContext(context, playerId),
-                        predicateEvaluator = predicateEvaluator
-                    )
-                    val counterType = atom.counterType
-                    val required = (atom.count as? com.wingedsheep.sdk.scripting.values.DynamicAmount.Fixed)?.amount ?: 0
-                    val total = candidates.sumOf { permId ->
-                        val counters = state.getEntity(permId)?.get<CountersComponent>() ?: return@sumOf 0
-                        if (counterType != null) counters.getCount(counterType)
-                        else counters.counters.values.sum()
-                    }
-                    total >= required
-                }
+                is CostAtom.PayPlayerCounters, is CostAtom.RemoveCounters ->
+                    costPaymentService().canAfford(state, playerId, cost, sourceId)
             }
         }
     }

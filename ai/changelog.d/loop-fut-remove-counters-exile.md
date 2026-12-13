@@ -1,0 +1,1 @@
+- #5240 Takes "remove a time counter" costs (Rift Elemental) off its own suspended cards first, starting with the one whose free cast gains most, before touching a permanent.

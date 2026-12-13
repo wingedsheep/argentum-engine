@@ -3,6 +3,7 @@ package com.wingedsheep.engine.legalactions.utils
 import com.wingedsheep.engine.handlers.actions.ability.tapXExcludedSource
 import com.wingedsheep.engine.state.LifePaymentPurpose
 
+import com.wingedsheep.engine.mechanics.cost.CounterRemovalPool
 import com.wingedsheep.engine.mechanics.cost.PlayerCounterPayment
 import com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality
 import com.wingedsheep.engine.handlers.PredicateContext
@@ -674,21 +675,17 @@ class CostEnumerationUtils(
     /**
      * Build counter removal info for [CostAtom.RemoveCounters] — the general atom that
      * works for any counter type (or any type when null) and any [GameObjectFilter].
-     * Each permanent matching [filter] that has counters of the relevant type is surfaced
+     * Each object in the cost's [CounterRemovalPool] that has counters of the relevant type is surfaced
      * with a per-type breakdown so the client can offer a distributed counter-removal UI.
      */
     fun buildRemoveCountersPermanents(
         state: GameState,
         playerId: EntityId,
-        filter: GameObjectFilter,
-        counterType: CounterType?,
+        atom: CostAtom.RemoveCounters,
         sourceId: EntityId? = null
     ): List<CounterRemovalCreatureData> {
-        // The ability's source, so a "from among other …" filter (`notSourceItself()`) excludes it.
-        val context = PredicateContext(controllerId = playerId, sourceId = sourceId)
-        val projected = state.projectedState
-        return projected.getBattlefieldControlledBy(playerId).mapNotNull { eid ->
-            if (!predicateEvaluator.matches(state, projected, eid, filter, context)) return@mapNotNull null
+        val counterType = atom.counterType
+        return CounterRemovalPool.members(state, playerId, atom, sourceId, predicateEvaluator).mapNotNull { eid ->
             val container = state.getEntity(eid) ?: return@mapNotNull null
             val counters = container.get<CountersComponent>() ?: return@mapNotNull null
             val card = container.get<CardComponent>() ?: return@mapNotNull null
@@ -799,7 +796,7 @@ class CostEnumerationUtils(
 
         if (abilityCost == AbilityCost.LoyaltyX) {
             val loyalty = sourceId?.let { state.getEntity(it)?.get<CountersComponent>() }
-                ?.getCount(com.wingedsheep.sdk.core.CounterType.LOYALTY) ?: 0
+                ?.getCount(CounterType.LOYALTY) ?: 0
             maxX = minOf(maxX, loyalty + loyaltySurcharge)
         }
 
@@ -861,7 +858,6 @@ class CostEnumerationUtils(
             else -> emptyList()
         }
         if (removeXAtoms.isNotEmpty()) {
-            val projected = state.projectedState
             val counterCaps = removeXAtoms.map { atom ->
                     // A self-scoped removal ("remove any number of counters from ~") comes off the
                     // source alone; counting every matching permanent would overstate the cap.
@@ -871,19 +867,7 @@ class CostEnumerationUtils(
                         return@map if (type != null) counters?.getCount(type) ?: 0
                         else counters?.counters?.values?.sum() ?: 0
                     }
-                    val type = atom.counterType
-                    projected.getBattlefieldControlledBy(playerId).sumOf { entityId ->
-                        if (!predicateEvaluator.matches(
-                                state, projected, entityId, atom.filter,
-                                PredicateContext(controllerId = playerId, sourceId = sourceId)
-                            )
-                        ) 0
-                        else {
-                            val counters = state.getEntity(entityId)?.get<CountersComponent>()
-                            if (type != null) counters?.getCount(type) ?: 0
-                            else counters?.counters?.values?.sum() ?: 0
-                        }
-                    }
+                    CounterRemovalPool.available(state, playerId, atom, sourceId, predicateEvaluator)
                 }
             if (counterCaps.isNotEmpty()) maxX = minOf(maxX, counterCaps.minOrNull()!!)
         }

@@ -15,6 +15,7 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.AbilityCost
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantKeyword
@@ -339,7 +340,7 @@ class CostEnumerationUtilsTest : FunSpec({
             driver.game.replaceState(driver.game.state.withEntity(bears[0], boosted))
 
             val creatures = utils(driver).buildRemoveCountersPermanents(
-                driver.game.state, driver.player1, GameObjectFilter.Creature, null
+                driver.game.state, driver.player1, CostAtom.RemoveCounters(filter = GameObjectFilter.Creature)
             )
 
             creatures shouldHaveSize 1
@@ -351,7 +352,7 @@ class CostEnumerationUtilsTest : FunSpec({
             val driver = setupP1(battlefield = listOf("Grizzly Bears", "Forest"))
 
             utils(driver).buildRemoveCountersPermanents(
-                driver.game.state, driver.player1, GameObjectFilter.Creature, null
+                driver.game.state, driver.player1, CostAtom.RemoveCounters(filter = GameObjectFilter.Creature)
             ).shouldBeEmpty()
         }
     }

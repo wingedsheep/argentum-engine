@@ -1,5 +1,6 @@
 import { useShallow } from 'zustand/react/shallow'
 import { useGameStore, type GameStore } from '@/store/gameStore.ts'
+import { totalAllocated } from '@/store/slices/ui/distributionSlice.ts'
 import type { EntityId } from '@/types'
 import { bandIsLegal, mergedBand } from '@/utils/combatBands'
 import type { CounterRemovalCreatureInfo } from '@/types/messages.ts'
@@ -53,6 +54,8 @@ export interface CardInteractionState {
   // references into the store that stay put while other creatures' allocations change.
   readonly counterCreature: CounterRemovalCreatureInfo | undefined
   readonly counterDistInner: Readonly<Record<string, number>> | undefined
+  /** This card is in a fixed-total counter removal whose total is already allocated. */
+  readonly counterDistFull: boolean
   // Selection-based payments
   readonly isInManaSelectionMode: boolean
   readonly isManaValidSource: boolean
@@ -228,6 +231,8 @@ export function selectCardInteraction(state: GameStore, input: CardInteractionIn
   const counterDist = state.counterDistributionState
   const counterCreature = counterDist?.creatures.find((c) => c.entityId === cardId)
   const counterDistInner = counterCreature != null ? counterDist?.distribution[cardId] : undefined
+  const counterDistFull = counterCreature != null && counterDist?.requiredTotal != null &&
+    totalAllocated(counterDist.distribution) >= counterDist.requiredTotal
 
   // Selection-based payments
   const mana = state.manaSelectionState
@@ -315,6 +320,7 @@ export function selectCardInteraction(state: GameStore, input: CardInteractionIn
     distributeMaxForCard,
     counterCreature,
     counterDistInner,
+    counterDistFull,
     isInManaSelectionMode: mana !== null,
     isManaValidSource: listHas(mana?.validSources, cardId),
     isManaSelected: listHas(mana?.selectedSources, cardId),

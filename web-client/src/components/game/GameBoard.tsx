@@ -35,6 +35,7 @@ import { SeatPortrait, useHasSeatPortrait } from './SeatPortrait'
 import { useResponsiveContext } from './board/shared'
 import { Battlefield, CardRow, CommandZone, AnteZone, AnteIndicator, OpponentBoardArea, BoardNamePlate, HandCountBadge, CollapsedBoardTab, COLLAPSED_TAB_WIDTH, CELL_PLATE_BAND, useCellHandMetrics, StackDisplay, ZonePile, ResponsiveContext } from './board'
 import { RenderProfiler } from '@/utils/renderProfiler'
+import { ExiledCounterRows } from './board/ExiledCounterRows'
 import { PooledBattlefieldLayoutContext } from './board/shared'
 import { useBoardGroups } from './board/useBoardGroups'
 import { usePooledBattlefieldLayout } from './board/usePooledBattlefieldLayout'
@@ -2211,7 +2212,7 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
             zIndex: 110,
             display: 'flex',
             flexDirection: 'column',
-            backgroundColor: 'rgba(17, 24, 39, 0.92)',
+            backgroundColor: 'rgba(17, 24, 39, 0.98)',
             border: '1px solid rgba(255, 255, 255, 0.1)',
             borderRadius: 8,
             boxShadow: '0 6px 18px rgba(0, 0, 0, 0.35)',
@@ -2228,6 +2229,8 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
               }}>
                 {subtext}
               </div>
+
+              <ExiledCounterRows />
 
               <div style={{
                 display: 'flex',

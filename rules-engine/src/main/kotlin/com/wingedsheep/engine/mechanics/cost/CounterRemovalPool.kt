@@ -1,0 +1,59 @@
+package com.wingedsheep.engine.mechanics.cost
+
+import com.wingedsheep.engine.handlers.PredicateContext
+import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.ZoneKey
+import com.wingedsheep.engine.state.components.battlefield.CountersComponent
+import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.costs.CostAtom
+
+/**
+ * Which objects may give up counters to a non-self [CostAtom.RemoveCounters], and how many they hold.
+ *
+ * The one rule behind affordability, the legal-action payload, the X ceiling and payment validation,
+ * so an offer and its payment can't disagree about the pool: permanents the payer controls matching
+ * [CostAtom.RemoveCounters.filter], then cards the payer owns in exile matching
+ * [CostAtom.RemoveCounters.exileFilter] when the cost has one.
+ */
+internal object CounterRemovalPool {
+
+    /**
+     * Every object in the pool, whether or not it holds a counter. [sourceId] is the ability's
+     * source, which lets a "from among other ..." filter (`notSourceItself()`) leave it out.
+     */
+    fun members(
+        state: GameState,
+        payerId: EntityId,
+        atom: CostAtom.RemoveCounters,
+        sourceId: EntityId?,
+        predicateEvaluator: PredicateEvaluator,
+    ): List<EntityId> {
+        val projected = state.projectedState
+        val context = PredicateContext(controllerId = payerId, sourceId = sourceId)
+        val permanents = projected.getBattlefieldControlledBy(payerId)
+            .filter { predicateEvaluator.matches(state, projected, it, atom.filter, context) }
+        val exileFilter = atom.exileFilter ?: return permanents
+        // Exile is keyed by owner, so this player's pile is exactly the cards they own there.
+        return permanents + state.getZone(ZoneKey(payerId, Zone.EXILE))
+            .filter { predicateEvaluator.matches(state, projected, it, exileFilter, context) }
+    }
+
+    /** Counters of [counterType] on [entityId], or of every kind when null. */
+    fun countersOn(state: GameState, entityId: EntityId, counterType: CounterType?): Int {
+        val counters = state.getEntity(entityId)?.get<CountersComponent>() ?: return 0
+        return if (counterType != null) counters.getCount(counterType) else counters.counters.values.sum()
+    }
+
+    /** How many counters the whole pool could give up. */
+    fun available(
+        state: GameState,
+        payerId: EntityId,
+        atom: CostAtom.RemoveCounters,
+        sourceId: EntityId?,
+        predicateEvaluator: PredicateEvaluator,
+    ): Int = members(state, payerId, atom, sourceId, predicateEvaluator)
+        .sumOf { countersOn(state, it, atom.counterType) }
+}
