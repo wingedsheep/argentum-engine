@@ -773,7 +773,7 @@ object Costs {
      * ability. Combine with [Mana] inside [Composite] to express the full cost shape:
      *
      * ```kotlin
-     * Costs.Composite(Costs.Mana("{4}{R}"), Costs.Craft(Filters.Dinosaur))
+     * Costs.Composite(Costs.Mana("{4}{R}"), Costs.Craft(GameObjectFilter.Any.withSubtype(Subtype.DINOSAUR)))
      * ```
      */
     fun Craft(filter: GameObjectFilter, minCount: Int = 1, maxCount: Int? = null): AbilityCost =

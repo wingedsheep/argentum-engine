@@ -2,12 +2,15 @@ package com.wingedsheep.ai.engine
 
 import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.IntentTag
+import com.wingedsheep.mtg.sets.definitions.lci.cards.UnstableGlyphbridge
 import com.wingedsheep.mtg.sets.definitions.leg.cards.EvilEyeOfOrmsByGore
 import com.wingedsheep.mtg.sets.definitions.leg.cards.Moat
 import com.wingedsheep.mtg.sets.definitions.m10.cards.WallOfFrost
 import com.wingedsheep.mtg.sets.definitions.m11.cards.StormtideLeviathan
 import com.wingedsheep.mtg.sets.definitions.m15.cards.EnsoulArtifact
 import com.wingedsheep.mtg.sets.definitions.znr.cards.ClericOfChillDepths
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
@@ -36,6 +39,14 @@ class AnimateAuraLandwalkAndAttackLockReadingAiTest : FunSpec({
     test("all lands are Islands beside islandwalk reads as evasion, the attack lock as protection") {
         CardIntentAnalyzer.analyze(StormtideLeviathan).tags shouldContainAll
             listOf(IntentTag.EVASION_GRANT, IntentTag.PROTECTION)
+    }
+
+    test("a temporary attack lock protects us only if it can reach opposing creatures") {
+        val wanderglyph = requireNotNull(UnstableGlyphbridge.backFace)
+        val lock = wanderglyph.triggeredAbilities.single().effect
+        CardIntentAnalyzer.analyzeEffect(lock).tags shouldContain IntentTag.PROTECTION
+        val drawback = Effects.CantAttackGroup(GroupFilter.AllCreaturesYouControl)
+        CardIntentAnalyzer.analyzeEffect(drawback).tags shouldNotContain IntentTag.PROTECTION
     }
 
     test("a battlefield-wide attack lock shields its controller; an own-side one does not") {

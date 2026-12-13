@@ -56,13 +56,7 @@ private val TithingBladeFront = card("Tithing Blade") {
     }
 
     // Craft with creature {4}{B} — exactly one creature material.
-    craft(
-        filter = GameObjectFilter.Creature,
-        cost = "{4}{B}",
-        materialDescription = "creature",
-        minCount = 1,
-        maxCount = 1
-    )
+    craft(GameObjectFilter.Creature, "{4}{B}", count = 1)
 
     metadata {
         rarity = Rarity.COMMON

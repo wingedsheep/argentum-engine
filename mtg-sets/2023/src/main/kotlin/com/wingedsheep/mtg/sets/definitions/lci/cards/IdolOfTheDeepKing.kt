@@ -59,13 +59,7 @@ private val IdolOfTheDeepKingFront = card("Idol of the Deep King") {
     }
 
     // Craft with artifact {2}{R} — exactly one artifact material.
-    craft(
-        filter = GameObjectFilter.Artifact,
-        cost = "{2}{R}",
-        materialDescription = "artifact",
-        minCount = 1,
-        maxCount = 1
-    )
+    craft(GameObjectFilter.Artifact, "{2}{R}", count = 1)
 
     metadata {
         rarity = Rarity.COMMON

@@ -34,26 +34,7 @@ fun CardBuilder.mobilize(n: Int) {
     val tokenWord = if (n == 1) "token" else "tokens"
     val pronoun = if (n == 1) "it" else "those tokens"
     val article = if (n == 1) "a" else "$n"
-    triggeredAbilities.add(
-        TriggeredAbility.create(
-            trigger = Triggers.self.attacks(),
-            effect = CreateTokenEffect(
-                templateSource = TokenTemplateSource.KEYWORD,
-                count = DynamicAmount.Fixed(n),
-                power = 1,
-                toughness = 1,
-                colors = setOf(Color.RED),
-                creatureTypes = setOf("Warrior"),
-                imageUri = MOBILIZE_WARRIOR_TOKEN_IMAGE,
-                tapped = true,
-                attacking = true,
-                sacrificeAtStep = Step.END
-            ),
-            descriptionOverride = "Whenever this creature attacks, create $article tapped " +
-                "and attacking 1/1 red Warrior creature $tokenWord. Sacrifice $pronoun at the " +
-                "beginning of the next end step."
-        )
-    )
+    addMobilizeTrigger(DynamicAmount.Fixed(n), article, tokenWord, pronoun)
 }
 
 /**
@@ -72,6 +53,15 @@ fun CardBuilder.mobilize(n: Int) {
  */
 fun CardBuilder.mobilize(amount: DynamicAmount, amountDescription: String, label: String = "X") {
     keywordAbilityList.add(KeywordAbility.mobilizeVariable(label))
+    addMobilizeTrigger(amount, amountDescription, "tokens", "those tokens")
+}
+
+private fun CardBuilder.addMobilizeTrigger(
+    amount: DynamicAmount,
+    quantity: String,
+    tokenWord: String,
+    pronoun: String,
+) {
     triggeredAbilities.add(
         TriggeredAbility.create(
             trigger = Triggers.self.attacks(),
@@ -87,8 +77,8 @@ fun CardBuilder.mobilize(amount: DynamicAmount, amountDescription: String, label
                 attacking = true,
                 sacrificeAtStep = Step.END
             ),
-            descriptionOverride = "Whenever this creature attacks, create $amountDescription " +
-                "tapped and attacking 1/1 red Warrior creature tokens. Sacrifice those tokens " +
+            descriptionOverride = "Whenever this creature attacks, create $quantity " +
+                "tapped and attacking 1/1 red Warrior creature $tokenWord. Sacrifice $pronoun " +
                 "at the beginning of the next end step."
         )
     )

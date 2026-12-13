@@ -60,13 +60,7 @@ private val SpringLoadedSawbladesFront = card("Spring-Loaded Sawblades") {
     }
 
     // "Craft with artifact" = exactly one artifact material (CR 702.167a-b).
-    craft(
-        filter = GameObjectFilter.Artifact,
-        cost = "{3}{W}",
-        materialDescription = "artifact",
-        minCount = 1,
-        maxCount = 1
-    )
+    craft(GameObjectFilter.Artifact, "{3}{W}", count = 1)
 
     metadata {
         rarity = Rarity.UNCOMMON

@@ -69,13 +69,7 @@ private val ClayFiredBricksFront = card("Clay-Fired Bricks") {
     }
 
     // Craft with artifact {5}{W}{W} — exactly one artifact material.
-    craft(
-        filter = GameObjectFilter.Artifact,
-        cost = "{5}{W}{W}",
-        materialDescription = "artifact",
-        minCount = 1,
-        maxCount = 1
-    )
+    craft(GameObjectFilter.Artifact, "{5}{W}{W}", count = 1)
 
     metadata {
         rarity = Rarity.UNCOMMON

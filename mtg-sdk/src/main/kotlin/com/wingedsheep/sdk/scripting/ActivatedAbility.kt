@@ -21,6 +21,9 @@ import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.text.applyTextReplacement
+import com.wingedsheep.sdk.scripting.util.numberToWord
+import com.wingedsheep.sdk.scripting.util.pluralNounPhrase
+import com.wingedsheep.sdk.scripting.util.quantify
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.scripting.values.ManaColorSet
 import kotlinx.serialization.EncodeDefault
@@ -1064,32 +1067,40 @@ sealed interface AbilityCost : TextReplaceable<AbilityCost> {
          */
         val slots: List<GameObjectFilter> = emptyList(),
     ) : AbilityCost {
+        /** The keyword spells out counts and omits the article in "Craft with artifact". */
+        internal val materialDescription: String get() = materials(short = true)
+
+        private fun materials(short: Boolean): String {
+            if (slots.isNotEmpty()) {
+                val nouns = slots.map { quantify(1, it.description) }
+                return when (nouns.size) {
+                    1 -> nouns.single()
+                    2 -> nouns.joinToString(" and ")
+                    else -> nouns.dropLast(1).joinToString(", ") + ", and " + nouns.last()
+                }
+            }
+
+            val noun = filter.description
+            if (minCount == 1 && maxCount == 1) return if (short) noun else quantify(1, noun)
+            val minimum = if (short || (maxCount == null && minCount == 1)) numberToWord(minCount) else minCount.toString()
+            val quantity = when (maxCount) {
+                null -> "$minimum or more"
+                minCount -> minimum
+                else -> "$minimum to ${if (short) numberToWord(maxCount) else maxCount}"
+            }
+            return "$quantity ${pluralNounPhrase(noun)}"
+        }
+
         override val description: String = buildString {
             append("Exile this permanent, Exile ")
+            append(materials(short = false))
             if (slots.isNotEmpty()) {
-                // Heterogeneous: "a Dinosaur, a Merfolk, a Pirate, and a Vampire from among ...".
-                slots.forEachIndexed { i, slot ->
-                    if (i > 0) append(if (i == slots.size - 1) ", and " else ", ")
-                    val d = slot.description
-                    append(if (d.firstOrNull()?.lowercaseChar() in listOf('a', 'e', 'i', 'o', 'u')) "an " else "a ")
-                    append(d)
-                }
                 append(" from among permanents you control and/or cards in your graveyard")
             } else {
-                val exactlyOne = maxCount == 1
-                val article = if (filter.description.firstOrNull()?.lowercaseChar() in listOf('a', 'e', 'i', 'o', 'u')) "an" else "a"
-                when {
-                    maxCount == null && minCount == 1 -> append("one or more ")
-                    maxCount == null -> append("$minCount or more ")
-                    exactlyOne -> append("$article ")
-                    else -> append("$minCount ")
-                }
-                append(filter.description)
-                if (!exactlyOne) append("s")
-                append(" you control and/or ")
-                if (exactlyOne) append("$article ")
-                append(filter.description)
-                append(if (exactlyOne) " card from your graveyard" else " cards from your graveyard")
+                append(if (maxCount == 1) " you control or " else " you control and/or ")
+                val noun = filter.description
+                append(if (maxCount == 1) quantify(1, "$noun card") else "$noun cards")
+                append(" from your graveyard")
             }
         }
 

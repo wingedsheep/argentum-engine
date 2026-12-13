@@ -55,13 +55,7 @@ private val JadeSeedstonesFront = card("Jade Seedstones") {
     }
 
     // "Craft with creature" = exactly one creature material (CR 702.167a).
-    craft(
-        filter = GameObjectFilter.Creature,
-        cost = "{5}{G}{G}",
-        materialDescription = "creature",
-        minCount = 1,
-        maxCount = 1
-    )
+    craft(GameObjectFilter.Creature, "{5}{G}{G}", count = 1)
 
     metadata {
         rarity = Rarity.UNCOMMON

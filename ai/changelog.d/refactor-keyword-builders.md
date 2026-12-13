@@ -1,0 +1,1 @@
+- #5224 The AI recognizes temporary restrictions on opposing attackers as protection, including Sandswirl Wanderglyph’s triggered ability.

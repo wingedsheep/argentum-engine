@@ -66,13 +66,7 @@ private val MastersGuideMuralFront = card("Master's Guide-Mural") {
     }
 
     // "Craft with artifact" = exactly one artifact material.
-    craft(
-        filter = GameObjectFilter.Artifact,
-        cost = "{4}{W}{W}{U}",
-        materialDescription = "artifact",
-        minCount = 1,
-        maxCount = 1
-    )
+    craft(GameObjectFilter.Artifact, "{4}{W}{W}{U}", count = 1)
 
     metadata {
         rarity = Rarity.UNCOMMON

@@ -57,7 +57,7 @@ private val SaheelisLatticeFront = card("Saheeli's Lattice") {
         )
     }
 
-    craft(filter = DinosaurFilter, cost = "{4}{R}", materialDescription = "one or more Dinosaurs")
+    craft(DinosaurFilter, "{4}{R}")
 
     metadata {
         rarity = Rarity.UNCOMMON
