@@ -1,1 +1,1 @@
-- #5247 the AI no longer takes Life and Limb for a board sweeper, and reads Living Lands and Kormus Bell as board-wide type changes instead of cards it can't read
+- #5248 the AI no longer takes Life and Limb for a board sweeper, and reads Living Lands and Kormus Bell as board-wide type changes instead of cards it can't read
