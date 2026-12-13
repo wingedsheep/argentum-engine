@@ -92,7 +92,7 @@ class TriggerDetector(
     private val matcher = TriggerMatcher(predicateEvaluator, conditionEvaluator)
     private val abilityResolver = TriggerAbilityResolver(cardRegistry, abilityRegistry, predicateEvaluator = predicateEvaluator)
     private val deathAndLeaveDetector = DeathAndLeaveTriggerDetector(abilityResolver, matcher)
-    private val damageDetector = DamageTriggerDetector(abilityResolver, matcher, predicateEvaluator = predicateEvaluator)
+    private val damageDetector = DamageTriggerDetector(abilityResolver, matcher)
     private val attachmentDetector = AttachmentTriggerDetector(abilityResolver, matcher)
     private val sourceTriggerDoublers = SourceTriggerDoublers(cardRegistry, predicateEvaluator, conditionEvaluator)
 

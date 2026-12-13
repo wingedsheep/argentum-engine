@@ -3,14 +3,13 @@ package com.wingedsheep.engine.event
 import com.wingedsheep.engine.mechanics.monarch.MonarchService
 import com.wingedsheep.engine.core.DamageDealtEvent
 import com.wingedsheep.engine.core.GameEvent as EngineGameEvent
-import com.wingedsheep.engine.handlers.PredicateContext
-import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.LastKnownPermanentComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
+import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.TriggerBinding
@@ -23,8 +22,7 @@ import com.wingedsheep.sdk.scripting.events.Recipient
  */
 class DamageTriggerDetector(
     private val abilityResolver: TriggerAbilityResolver,
-    private val matcher: TriggerMatcher,
-    private val predicateEvaluator: PredicateEvaluator
+    private val matcher: TriggerMatcher
 ) {
 
 
@@ -42,10 +40,7 @@ class DamageTriggerDetector(
         val entityId = event.targetId
         val container = state.getEntity(entityId) ?: return
         val cardComponent = container.get<CardComponent>() ?: return
-        // ControllerComponent is stripped when creature dies via SBAs, fall back to ownerId
-        val controllerId = container.get<ControllerComponent>()?.playerId
-            ?: cardComponent.ownerId
-            ?: return
+        val controllerId = damagedPermanentController(state, event, cardComponent) ?: return
 
         // Face-down creatures have no abilities (Rule 708.2)
         // Check both current state AND the event's recorded face-down status, because
@@ -127,8 +122,8 @@ class DamageTriggerDetector(
         abilities: List<TriggeredAbility>,
         event: DamageDealtEvent,
         state: GameState,
-        controllerId: com.wingedsheep.sdk.model.EntityId,
-        sourceId: com.wingedsheep.sdk.model.EntityId,
+        controllerId: EntityId,
+        sourceId: EntityId,
         sourceName: String,
         departed: com.wingedsheep.engine.state.components.stack.EntitySnapshot?,
         triggers: MutableList<PendingTrigger>,
@@ -162,6 +157,19 @@ class DamageTriggerDetector(
     }
 
     /**
+     * The controller of the damaged permanent's own triggers (CR 603.3a): its controller now, or
+     * the one it had as it was dealt the damage if it has since left the battlefield — a stolen
+     * creature's trigger isn't its owner's.
+     */
+    private fun damagedPermanentController(
+        state: GameState,
+        event: DamageDealtEvent,
+        card: CardComponent,
+    ): EntityId? =
+        if (event.targetId in state.getBattlefield()) state.projectedState.getController(event.targetId)
+        else event.targetLastKnown?.controllerId ?: card.ownerId
+
+    /**
      * Detect the per-source "whenever [a source matching X] deals damage to this" triggers
      * (Tephraderm: "a creature", "a spell"; Nested Ghoul and Belltower Sphinx: "a source"). One
      * trigger per damage source, even when several deal damage at once (Nested Ghoul's ruling).
@@ -170,8 +178,9 @@ class DamageTriggerDetector(
      *
      * Neither end has to still be on the battlefield: the damaged permanent may have died to the
      * damage, and combat damage is dealt simultaneously, so the attacker may have died to the same
-     * exchange (CR 603.10). The source filter is evaluated against the source as it is now —
-     * projected characteristics while it is still a permanent, its card's own once it has left.
+     * exchange (CR 603.10). The source filter is evaluated by [TriggerMatcher.matchesDamageSourceFilter]:
+     * live while the source is still the object that dealt the damage, as it last existed once it
+     * has left its zone.
      */
     fun detectDamagedBySourceTriggers(
         state: GameState,
@@ -185,14 +194,12 @@ class DamageTriggerDetector(
         // Get the damaged entity (might be on battlefield or in graveyard)
         val container = state.getEntity(damagedEntityId) ?: return
         val cardComponent = container.get<CardComponent>() ?: return
-        val controllerId = container.get<ControllerComponent>()?.playerId
-            ?: cardComponent.ownerId ?: return
+        val controllerId = damagedPermanentController(state, event, cardComponent) ?: return
 
         // Face-down creatures have no abilities (Rule 708.2)
         if (container.has<FaceDownComponent>() || event.targetWasFaceDown) return
 
         val abilities = abilityResolver.getTriggeredAbilities(damagedEntityId, cardComponent.cardDefinitionId, state, statics)
-        val context = PredicateContext(controllerId = controllerId, sourceId = damagedEntityId)
 
         for (ability in abilities) {
             val trigger = ability.trigger
@@ -201,8 +208,8 @@ class DamageTriggerDetector(
             if (!matcher.matchesDamageType(trigger.damageType, event)) continue
             // "A source" asks nothing of the source, so it needn't still exist (a token that
             // dealt the damage and died to the same combat exchange has ceased to exist).
-            if (sourceFilter != GameObjectFilter.Any && (state.getEntity(sourceId) == null ||
-                    !predicateEvaluator.matches(state, state.projectedState, sourceId, sourceFilter, context))
+            if (sourceFilter != GameObjectFilter.Any &&
+                !matcher.matchesDamageSourceFilter(sourceFilter, event, state, controllerId, damagedEntityId)
             ) continue
             triggers.add(
                 PendingTrigger(
@@ -358,9 +365,9 @@ class DamageTriggerDetector(
         event: DamageDealtEvent,
         triggers: MutableList<PendingTrigger>,
         ability: com.wingedsheep.sdk.scripting.TriggeredAbility,
-        sourceId: com.wingedsheep.sdk.model.EntityId,
+        sourceId: EntityId,
         sourceName: String,
-        controllerId: com.wingedsheep.sdk.model.EntityId
+        controllerId: EntityId
     ) {
         val trigger = ability.trigger
         if (trigger !is EventPattern.DealsDamageEvent || ability.binding != TriggerBinding.ANY) return
@@ -454,7 +461,7 @@ class DamageTriggerDetector(
                     ability.binding == TriggerBinding.ANY && isGeneralDamageObserver(ability)
                 ) {
                     // Once per (source, instruction): the instruction's first matching event.
-                    val fired = mutableSetOf<Pair<com.wingedsheep.sdk.model.EntityId?, Int>>()
+                    val fired = mutableSetOf<Pair<EntityId?, Int>>()
                     damageEvents.forEachIndexed { i, event ->
                         val key = event.sourceId to instructions[i]
                         if (key in fired) return@forEachIndexed
