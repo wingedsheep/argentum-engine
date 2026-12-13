@@ -52,7 +52,7 @@ class AquamorphEntityScenarioTest : ScenarioTestBase() {
             val entity = game.findCardsInHand(1, "Aquamorph Entity").single()
             game.execute(CastSpell(game.player1Id, entity, castFaceDown = true)).error shouldBe null
             game.resolveStack()
-            withClue("entering face down asks nothing (CR 708.2)") { game.getPendingDecision().shouldBeNull() }
+            withClue("entering face down asks nothing (CR 708.3)") { game.getPendingDecision().shouldBeNull() }
             game.size(entity) shouldBe (2 to 2)
 
             game.execute(TurnFaceUp(game.player1Id, entity)).error shouldBe null

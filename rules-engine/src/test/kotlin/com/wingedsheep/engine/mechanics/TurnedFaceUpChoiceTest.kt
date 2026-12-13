@@ -1,7 +1,9 @@
 package com.wingedsheep.engine.mechanics
 
+import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.ChooseOptionDecision
 import com.wingedsheep.engine.core.OptionChosenResponse
+import com.wingedsheep.engine.core.TurnFaceUp
 import com.wingedsheep.engine.core.TurnFaceUpEvent
 import com.wingedsheep.engine.core.engineSerializersModule
 import com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler
@@ -9,6 +11,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
@@ -78,6 +81,20 @@ class TurnedFaceUpChoiceTest : FunSpec({
             effect = Effects.RemoveAllAbilities(t)
         }
     }
+    val steal = card("Turn Up Test Steal") {
+        manaCost = "{0}"
+        typeLine = "Instant"
+        spell {
+            val t = target(TargetFilter.Creature)
+            effect = Effects.GainControl(t)
+        }
+    }
+    val firstStriker = card("Turn Up Test Knight") {
+        typeLine = "Creature — Knight"
+        power = 3
+        toughness = 3
+        keywords(Keyword.FIRST_STRIKE)
+    }
     val tapPulse = card("Turn Up Test Tap Pulse") {
         manaCost = "{0}"
         typeLine = "Instant"
@@ -96,7 +113,7 @@ class TurnedFaceUpChoiceTest : FunSpec({
     }
 
     fun driver() = GameTestDriver().also {
-        it.registerCards(TestCards.all + listOf(shifter, turnUp, turnDown, muzzle, tapPulse, bolt))
+        it.registerCards(TestCards.all + listOf(shifter, turnUp, turnDown, muzzle, steal, firstStriker, tapPulse, bolt))
         it.initMirrorMatch(Deck.of("Forest" to 40), skipMulligans = true, startingPlayer = 0)
         it.passPriorityUntil(Step.PRECOMBAT_MAIN)
     }
@@ -138,6 +155,49 @@ class TurnedFaceUpChoiceTest : FunSpec({
         d.size(id) shouldBe (5 to 1)
         d.getLifeTotal(d.player1) shouldBe 25
         d.pendingDecision.shouldBeNull()
+    }
+
+    test("a stolen creature's new controller chooses when an effect turns it face up") {
+        val d = driver()
+        val id = d.faceDownShifter(d.player2)
+        d.cast(steal.name, id)
+        d.cast(turnUp.name, id)
+        d.choose(d.player1, "1/5")
+        d.size(id) shouldBe (1 to 5)
+    }
+
+    test("only a stolen creature's new controller can turn it face up for its morph cost") {
+        val d = driver()
+        val id = d.putCardInHand(d.player1, shifter.name)
+        d.giveColorlessMana(d.player1, 5)
+        d.submit(CastSpell(d.player1, id, castFaceDown = true)).error shouldBe null
+        d.bothPass()
+        d.giveColorlessMana(d.player2, 2)
+        d.passPriority(d.player1)
+        d.castSpell(d.player2, d.putCardInHand(d.player2, steal.name), listOf(id)).error shouldBe null
+        d.bothPass()
+
+        d.submitExpectFailure(TurnFaceUp(d.player1, id))
+        d.passPriority(d.player1)
+        d.submit(TurnFaceUp(d.player2, id)).error shouldBe null
+        d.choose(d.player2, "5/1")
+        d.size(id) shouldBe (5 to 1)
+    }
+
+    test("turned face up only as it is dealt first-strike damage, it chooses and the active player gets priority") {
+        val d = driver()
+        val attacker = d.putCreatureOnBattlefield(d.player1, firstStriker.name)
+        d.removeSummoningSickness(attacker)
+        val blocker = d.faceDownShifter(d.player2, masked = true)
+        d.passPriorityUntil(Step.DECLARE_ATTACKERS)
+        d.declareAttackers(d.player1, listOf(attacker), d.player2).error shouldBe null
+        d.passPriorityUntil(Step.DECLARE_BLOCKERS)
+        d.declareBlockers(d.player2, mapOf(blocker to listOf(attacker))).error shouldBe null
+        d.bothPass()
+        d.choose(d.player2, "1/5")
+        d.state.getBattlefield() shouldContain blocker
+        d.assertStep(Step.FIRST_STRIKE_COMBAT_DAMAGE)
+        d.assertPriority(d.player1)
     }
 
     test("the question survives a save and load") {

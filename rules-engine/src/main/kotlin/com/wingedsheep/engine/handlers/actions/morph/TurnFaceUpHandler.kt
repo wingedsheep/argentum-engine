@@ -85,7 +85,8 @@ class TurnFaceUpHandler(
         val container = state.getEntity(action.sourceId)
             ?: return "Permanent not found: ${action.sourceId}"
 
-        val controller = container.get<ControllerComponent>()?.playerId
+        val controller = state.projectedState.getController(action.sourceId)
+            ?: container.get<ControllerComponent>()?.playerId
         if (controller != action.playerId) {
             return "You don't control this permanent"
         }

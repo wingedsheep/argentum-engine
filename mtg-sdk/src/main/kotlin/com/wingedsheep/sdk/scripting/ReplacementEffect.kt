@@ -3289,9 +3289,9 @@ data class EntersWithChoice(
      * creature enters or is turned face up, it becomes your choice of 5/1 or 1/5" (Aquamorph Entity).
      * Both halves are one replacement effect (CR 614.1c / 614.1e): the turn-up choice doesn't use the
      * stack, is made however the permanent was turned face up (its morph cost, an effect, manifest or
-     * cloak), and a [ModeOption.becomes] it picks sets copiable values just as the entry choice does,
-     * overwriting an earlier one. A permanent that *enters* face down makes no choice (CR 708.2) until
-     * then. Only [ChoiceType.MODE] chosen by you honours it.
+     * cloak), and a [ModeOption.becomes] it picks sets copiable values just as the entry choice does: its
+     * power and toughness replace an earlier choice's, and its keywords and subtypes are added. A
+     * permanent that *enters* face down makes no choice until then (CR 708.3). Only [ChoiceType.MODE] chosen by you honours it.
      */
     val alsoAsTurnedFaceUp: Boolean = false,
     override val appliesTo: EventPattern = EventPattern.ZoneChangeEvent(

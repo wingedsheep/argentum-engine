@@ -49,7 +49,9 @@ class TurnFaceUpExecutor(
             return EffectResult.success(state)
         }
 
-        val controllerId = container.get<ControllerComponent>()?.playerId ?: context.controllerId
+        val controllerId = state.projectedState.getController(targetId)
+            ?: container.get<ControllerComponent>()?.playerId
+            ?: context.controllerId
         val cardComponent = container.get<CardComponent>()
         val cardName = cardComponent?.name ?: "Unknown"
 

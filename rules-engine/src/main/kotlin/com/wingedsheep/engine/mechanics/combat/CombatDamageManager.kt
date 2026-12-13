@@ -123,7 +123,7 @@ internal class CombatDamageManager(
         val (choices, others) = state.pendingReplacementRiders.partition { it.turnedFaceUpChoice != null }
         if (choices.isEmpty()) return null
         val asking = state.copy(pendingReplacementRiders = choices)
-            .pushContinuation(ReplacementRidersContinuation(others))
+            .let { if (others.isEmpty()) it else it.pushContinuation(ReplacementRidersContinuation(others)) }
             .pushContinuation(AssignCombatDamageContinuation(firstStrike))
         val asked = ReplacementRiders.drain(asking) { current, _, _ -> EffectResult.success(current) }
         return if (asked.outcome is Outcome.Paused) ExecutionResult.propagatePause(asked.state, asked.events) else null
