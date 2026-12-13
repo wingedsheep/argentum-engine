@@ -219,7 +219,9 @@
             {
                 "type": "GrantCyclingToCardsInHand",
                 "filter": "creature",
-                "cost": "{1}{U}"
+                "cycling": {
+                    "cost": "{1}{U}"
+                }
             }
         ]
     },

@@ -1,0 +1,1 @@
+- #0000 The AI recognises creatures that give cards in hand cycling, such as Rhet-Tomb Mystic and Homing Sliver, when drafting and building decks.
