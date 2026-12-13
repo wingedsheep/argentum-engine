@@ -3230,11 +3230,12 @@ class CastSpellEnumerator(
     ): ModeEnumeration {
         val state = context.state
 
-        // A per-target cost modifier (Hinata, Dawn-Crowned) prices each mode by its own targets.
+        // A modifier that reads the spell's targets — counted per target (Hinata, Dawn-Crowned) or a
+        // discount for targeting something (Spellwild Ouphe) — prices each mode by its own targets.
         // [baseEffectiveCost] was priced at the spell's cheapest mode, and target counts only move
         // the generic, so this mode owes the generic difference on top — per target count, too.
         val cardDef = state.getEntity(cardId)?.get<CardComponent>()?.name?.let { context.cardRegistry.getCard(it) }
-        val modePricing = cardDef?.takeIf { priceModeByTargets && context.costCalculator.pricedPerTarget(state, it, playerId) }?.let {
+        val modePricing = cardDef?.takeIf { priceModeByTargets && context.costCalculator.pricedByTargets(state, it, playerId) }?.let {
             context.costCalculator.priceByTargets(state, it, playerId, cardId, requirements = mode.targetRequirements)
         }
         val cheapestMode = if (modePricing != null) {

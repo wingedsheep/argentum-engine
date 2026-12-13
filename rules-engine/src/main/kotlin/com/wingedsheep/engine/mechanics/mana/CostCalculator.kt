@@ -20,6 +20,7 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.player.CreaturesDiedThisTurnComponent
 import com.wingedsheep.engine.state.components.identity.CommanderComponent
 import com.wingedsheep.sdk.core.CardType
+import com.wingedsheep.engine.mechanics.targeting.DynamicTargetCount
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
@@ -1150,9 +1151,40 @@ class CostCalculator(
         announcedX: Int? = null,
     ): ManaCost = priceByTargets(state, cardDef, casterId, spellId, baseCost, withTable = false, announcedX = announcedX).min
 
-    /** Whether any modifier that applies to [cardDef] cast by [casterId] is priced per target. */
-    fun pricedPerTarget(state: GameState, cardDef: CardDefinition, casterId: EntityId): Boolean =
-        targetCountDirections(state, cardDef, casterId, scanModifySpellCost(state)).isNotEmpty()
+    /**
+     * Whether what [cardDef] targets changes its price when [casterId] casts it: a modifier counted
+     * per target (Hinata) or a "costs less if it targets …" discount (Killian, Spellwild Ouphe). Each
+     * mode of a choose-one spell is then priced by its own targets.
+     */
+    fun pricedByTargets(state: GameState, cardDef: CardDefinition, casterId: EntityId): Boolean {
+        val modifiers = scanModifySpellCost(state)
+        return targetCountDirections(state, cardDef, casterId, modifiers).isNotEmpty() ||
+            targetDiscounts(state, cardDef, casterId, modifiers).isNotEmpty()
+    }
+
+    /** Each "costs less if it targets …" reduction that applies to this cast, with the permanent it is on. */
+    private fun targetDiscounts(
+        state: GameState,
+        cardDef: CardDefinition,
+        casterId: EntityId,
+        modifiers: List<Pair<EntityId, ModifySpellCost>>,
+        announcedX: Int? = null,
+    ): List<Pair<CostReductionSource.FixedIfAnyTargetMatches, EntityId?>> = buildList {
+        for (ability in cardDef.script.staticAbilities) {
+            if (ability !is ModifySpellCost) continue
+            if (ability.target != SpellCostTarget.SelfCast) continue
+            val src = sourceFromModification(ability.modification)
+            if (src is CostReductionSource.FixedIfAnyTargetMatches) add(src to null)
+        }
+        // A permanent's target-conditional discount (Strong Back: "Aura spells you cast that target
+        // enchanted creature cost {3} less") is just as unknowable before targets are chosen.
+        for ((sourceId, ability) in modifiers) {
+            val src = sourceFromModification(ability.modification) as? CostReductionSource.FixedIfAnyTargetMatches
+                ?: continue
+            if (!targetMatchesSpell(ability.target, cardDef, casterId, sourceId, state, manaValue = spellManaValue(cardDef, announcedX), spellColors = spellColorsFor(state, cardDef, casterId))) continue
+            add(src to sourceId)
+        }
+    }
 
     /**
      * A spell's pre-target price: [min] is [calculateMinPossibleCost]'s cheapest reachable cost,
@@ -1294,8 +1326,9 @@ class CostCalculator(
     /**
      * Every mode selection [modal] allows — each choosable number of modes, as index lists
      * (non-decreasing with repeats when a mode may be chosen more than once, CR 700.2d). Only
-     * walked under a per-target modifier, where a choose-N spell's targets — and so its price —
-     * are those of the whole combination it is cast with.
+     * walked when the spell's targets move its price (a per-target modifier or a target-conditional
+     * discount), where a choose-N spell's targets — and so its price — are those of the whole
+     * combination it is cast with.
      */
     private fun modeSelections(modal: ModalEffect): List<List<Int>> {
         val modeCount = modal.modes.size
@@ -1336,23 +1369,8 @@ class CostCalculator(
         }
         private val legalTargets: List<EntityId> by lazy { legalByRequirement.flatten().distinct() }
 
-        /** Each "costs less if it targets …" reduction that applies to this cast, with the permanent it is on. */
-        val targetDiscounts: List<Pair<CostReductionSource.FixedIfAnyTargetMatches, EntityId?>> = buildList {
-            for (ability in cardDef.script.staticAbilities) {
-                if (ability !is ModifySpellCost) continue
-                if (ability.target != SpellCostTarget.SelfCast) continue
-                val src = sourceFromModification(ability.modification)
-                if (src is CostReductionSource.FixedIfAnyTargetMatches) add(src to null)
-            }
-            // A permanent's target-conditional discount (Strong Back: "Aura spells you cast that target
-            // enchanted creature cost {3} less") is just as unknowable before targets are chosen.
-            for ((sourceId, ability) in modifiers) {
-                val src = sourceFromModification(ability.modification) as? CostReductionSource.FixedIfAnyTargetMatches
-                    ?: continue
-                if (!targetMatchesSpell(ability.target, cardDef, casterId, sourceId, state, manaValue = spellManaValue(cardDef, announcedX), spellColors = spellColorsFor(state, cardDef, casterId))) continue
-                add(src to sourceId)
-            }
-        }
+        /** The [targetDiscounts][CostCalculator.targetDiscounts] this cast could earn. */
+        val targetDiscounts = targetDiscounts(state, cardDef, casterId, modifiers, announcedX)
 
         /** A legal target earning each of [targetDiscounts]. A spell with no targets earns none. */
         val optimisticTargets: List<EntityId> = targetDiscounts
@@ -1383,8 +1401,20 @@ class CostCalculator(
             val target = targets.firstOrNull() ?: return true
             return requirements.indices.any { index ->
                 val taken = used[index] ?: 0
-                (requirements[index].unlimited || taken < requirements[index].count) && target in legalByRequirement[index] &&
+                taken < slotSizes[index] && target in legalByRequirement[index] &&
                     canTargetTogether(targets.drop(1), used + (index to taken + 1))
+            }
+        }
+
+        /** How many targets each requirement takes at most; a count set by an X not yet announced is open. */
+        private val slotSizes: List<Int> by lazy {
+            val context = EffectContext(sourceId = spellId, controllerId = casterId, xValue = announcedX)
+            requirements.map { requirement ->
+                val dynamicMax = DynamicTargetCount.bounds(requirement, announcedX) {
+                    dynamicAmountEvaluator.evaluate(state, it, context)
+                }.max
+                val unboundX = requirement.dynamicMaxCount == DynamicAmount.XValue && announcedX == null
+                dynamicMax ?: if (requirement.unlimited || unboundX) Int.MAX_VALUE else requirement.count
             }
         }
 

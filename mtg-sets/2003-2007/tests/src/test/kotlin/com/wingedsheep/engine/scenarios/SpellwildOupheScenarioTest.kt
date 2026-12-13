@@ -6,11 +6,15 @@ import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.fut.cards.SpellwildOuphe
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -66,9 +70,28 @@ class SpellwildOupheScenarioTest : FunSpec({
         spell { effect = Effects.DrawCards(1) }
     }
 
+    val stand = card("Spellbook Stand") {
+        manaCost = "{1}"
+        typeLine = "Artifact"
+        oracleText = ""
+    }
+    val scatteredZap = card("Scattered Zap") {
+        manaCost = "{4}{R}"
+        typeLine = "Instant"
+        oracleText = "Scattered Zap deals 1 damage to each of up to X target creatures, where X is the number of artifacts you control."
+        spell {
+            targets(
+                TargetFilter.Creature,
+                optional = true,
+                dynamicMaxCount = DynamicAmounts.battlefield(Player.You, GameObjectFilter.Artifact).count(),
+            )
+            effect = Effects.ForEachTarget(Effects.DealDamage(1, EffectTarget.ContextTarget(0)))
+        }
+    }
+
     fun setup(): Triple<GameTestDriver, EntityId, EntityId> {
         val d = GameTestDriver()
-        d.registerCards(TestCards.all + listOf(SpellwildOuphe, bigZap, forkedZap, studyOrZap, bigStudy))
+        d.registerCards(TestCards.all + listOf(SpellwildOuphe, bigZap, forkedZap, studyOrZap, bigStudy, stand, scatteredZap))
         d.initMirrorMatch(deck = Deck.of("Mountain" to 40), skipMulligans = true)
         d.passPriorityUntil(Step.PRECOMBAT_MAIN)
         val me = d.activePlayer!!
@@ -124,6 +147,19 @@ class SpellwildOupheScenarioTest : FunSpec({
         d.castSpell(me, zap, listOf(ouphe)).error shouldBe null
     }
 
+    test("a spell whose target count is read off the game can earn both discounts") {
+        val (d, me, opponent) = setup()
+        repeat(2) { d.putCreatureOnBattlefield(opponent, "Spellwild Ouphe") }
+        val scatter = d.putCardInHand(me, "Scattered Zap")
+        fun minCost() = d.services.costCalculator
+            .calculateMinPossibleCost(d.state, d.cardRegistry.getCard("Scattered Zap")!!, me, scatter).toString()
+
+        d.putPermanentOnBattlefield(me, "Spellbook Stand")
+        withClue("one artifact: one target") { minCost() shouldBe mana("{2}{R}") }
+        d.putPermanentOnBattlefield(me, "Spellbook Stand")
+        withClue("two artifacts: two targets") { minCost() shouldBe mana("{R}") }
+    }
+
     test("only a cast that can target it is offered at the discount") {
         val (d, me, opponent) = setup()
         d.putCreatureOnBattlefield(opponent, "Spellwild Ouphe")
@@ -136,6 +172,11 @@ class SpellwildOupheScenarioTest : FunSpec({
         minCost("Big Study", study) shouldBe mana("{4}{R}")
         d.legalActions(me).any { it.affordable && (it.action as? CastSpell)?.cardId == study } shouldBe false
         minCost("Study or Zap", modal) shouldBe mana("{2}{R}")
-        d.legalActions(me).any { it.affordable && (it.action as? CastSpell)?.cardId == modal } shouldBe true
+        fun affordableModes() = d.legalActions(me)
+            .filter { it.affordable && (it.action as? CastSpell)?.cardId == modal }
+            .flatMap { (it.action as CastSpell).chosenModes }
+        withClue("the life mode targets nothing, so it still costs {4}{R}") { affordableModes() shouldBe listOf(1) }
+        repeat(2) { d.putPermanentOnBattlefield(me, "Mountain") }
+        affordableModes() shouldBe listOf(0, 1)
     }
 })
