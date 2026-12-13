@@ -8,10 +8,12 @@ import com.wingedsheep.sdk.scripting.effects.CaptureControllersEffect
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.Chooser
+import com.wingedsheep.sdk.scripting.effects.CollectionFilter
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.ConditionalOnCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.DealDamageEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.sdk.scripting.effects.FilterCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.ForEachCapturedControllerEffect
 import com.wingedsheep.sdk.scripting.effects.ForEachEffect
 import com.wingedsheep.sdk.scripting.effects.IterationSpace
@@ -46,6 +48,28 @@ class PipelineBuilderTest : DescribeSpec({
 
     fun jsonOf(effect: Effect): String =
         CardSerialization.compactJson.encodeToString(Effect.serializer(), effect)
+
+    describe("collection filters") {
+        it("combines a candidate filter and a ranking in one step and shares one index per split") {
+            val creatures = GameObjectFilter.Creature
+            val greatest = CollectionFilter.GreatestManaValue
+            val pipeline = Effects.Pipeline {
+                val pool = gather(Zone.HAND)
+                filter(pool, creatures)
+                filter(pool, greatest, matching = creatures)
+                filterSplit(pool, creatures, name = "bodies")
+                filterSplit(pool, greatest, restName = "others", matching = creatures)
+                filterSplit(pool, greatest)
+            } as CompositeEffect
+            pipeline.effects.drop(1) shouldBe listOf(
+                FilterCollectionEffect("gathered0", creatures, storeMatching = "matching1"),
+                FilterCollectionEffect("gathered0", creatures, greatest, "matching2"),
+                FilterCollectionEffect("gathered0", creatures, storeMatching = "bodies", storeNonMatching = "rest3"),
+                FilterCollectionEffect("gathered0", creatures, greatest, "matching4", "others"),
+                FilterCollectionEffect("gathered0", GameObjectFilter.Any, greatest, "matching5", "rest5"),
+            )
+        }
+    }
 
     describe("impulse draw") {
         it("keeps consecutive grants separate and returns the original slot for a rider") {

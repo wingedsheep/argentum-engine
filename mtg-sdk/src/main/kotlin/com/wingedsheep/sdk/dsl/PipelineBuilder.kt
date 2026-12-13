@@ -886,52 +886,49 @@ class PipelineBuilder private constructor(private val shared: Shared) {
     // Filter / partition (no player choice)
     // =========================================================================
 
-    /** Keep only the cards in [from] matching [filter] ([FilterCollectionEffect]). */
-    fun filter(from: CollectionSlot, filter: GameObjectFilter, name: String? = null): CollectionSlot {
-        val slot = CollectionSlot(slotKey("matching", nextIndex(), name))
-        steps += FilterCollectionEffect(from = from.key, filter = filter, storeMatching = slot.key)
-        return slot
+    private fun filterStep(
+        from: CollectionSlot,
+        matching: GameObjectFilter,
+        relative: CollectionFilter?,
+        name: String?,
+        split: Boolean = false,
+        restName: String? = null,
+    ): FilterCollectionEffect {
+        val index = nextIndex()
+        return FilterCollectionEffect(
+            from = from.key,
+            filter = matching,
+            collectionFilter = relative,
+            storeMatching = slotKey("matching", index, name),
+            storeNonMatching = if (split) slotKey("rest", index, restName) else null,
+        ).also { steps += it }
     }
 
-    /**
-     * Keep only the cards in [from] passing the collection-relative [filter] ([FilterCollectionEffect]) —
-     * "the creature with the greatest power among them". A [GameObjectFilter] in [matching] narrows
-     * the candidates first.
-     */
+    private val FilterCollectionEffect.matchingSlot get() = CollectionSlot(storeMatching)
+
+    private fun FilterCollectionEffect.splitSlots() =
+        FilterSlots(matchingSlot, CollectionSlot(checkNotNull(storeNonMatching)))
+
+    /** Keep only the cards in [from] matching [filter]. */
+    fun filter(from: CollectionSlot, filter: GameObjectFilter, name: String? = null): CollectionSlot =
+        filterStep(from, filter, null, name).matchingSlot
+
+    /** Apply [filter] among the cards passing [matching], e.g. the greatest power among creatures. */
     fun filter(
         from: CollectionSlot,
         filter: CollectionFilter,
         matching: GameObjectFilter = GameObjectFilter.Any,
         name: String? = null
-    ): CollectionSlot {
-        val slot = CollectionSlot(slotKey("matching", nextIndex(), name))
-        steps += FilterCollectionEffect(
-            from = from.key,
-            filter = matching,
-            collectionFilter = filter,
-            storeMatching = slot.key
-        )
-        return slot
-    }
+    ): CollectionSlot = filterStep(from, matching, filter, name).matchingSlot
 
-    /** Partition [from] by a collection-relative [filter] into passing and failing slots. */
+    /** Partition [from] by [filter]. Cards outside [matching] also go into the rest. */
     fun filterSplit(
         from: CollectionSlot,
         filter: CollectionFilter,
         name: String? = null,
-        restName: String? = null
-    ): FilterSlots {
-        val index = nextIndex()
-        val matching = CollectionSlot(slotKey("matching", index, name))
-        val rest = CollectionSlot(slotKey("rest", index, restName))
-        steps += FilterCollectionEffect(
-            from = from.key,
-            collectionFilter = filter,
-            storeMatching = matching.key,
-            storeNonMatching = rest.key
-        )
-        return FilterSlots(matching, rest)
-    }
+        restName: String? = null,
+        matching: GameObjectFilter = GameObjectFilter.Any,
+    ): FilterSlots = filterStep(from, matching, filter, name, split = true, restName = restName).splitSlots()
 
     /** Partition [from] by a [GameObjectFilter] into matching and non-matching slots. */
     fun filterSplit(
@@ -939,18 +936,7 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         filter: GameObjectFilter,
         name: String? = null,
         restName: String? = null
-    ): FilterSlots {
-        val index = nextIndex()
-        val matching = CollectionSlot(slotKey("matching", index, name))
-        val rest = CollectionSlot(slotKey("rest", index, restName))
-        steps += FilterCollectionEffect(
-            from = from.key,
-            filter = filter,
-            storeMatching = matching.key,
-            storeNonMatching = rest.key
-        )
-        return FilterSlots(matching, rest)
-    }
+    ): FilterSlots = filterStep(from, filter, null, name, split = true, restName = restName).splitSlots()
 
     /**
      * Set difference: the members of [from] that are **not** in [minus]

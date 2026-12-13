@@ -1635,6 +1635,13 @@ data class MoveCollectionEffect(
         auraHostFilter?.let { append(" attached to ${it.description}") }
         if (lookableInExile) append(". You may look at those cards for as long as they remain exiled")
     }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val cards = filter?.applyTextReplacement(replacer)
+        val hosts = auraHostFilter?.applyTextReplacement(replacer)
+        return if (cards === filter && hosts === auraHostFilter) this
+        else copy(filter = cards, auraHostFilter = hosts)
+    }
 }
 
 /**
@@ -2468,6 +2475,11 @@ data class FilterCollectionEffect(
     val storeNonMatching: String? = null
 ) : Effect {
     override val description: String = "Filter those cards"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val changed = filter.applyTextReplacement(replacer)
+        return if (changed === filter) this else copy(filter = changed)
+    }
 }
 
 /**
