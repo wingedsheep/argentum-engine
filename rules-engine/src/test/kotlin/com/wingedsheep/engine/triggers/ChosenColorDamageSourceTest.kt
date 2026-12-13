@@ -12,6 +12,7 @@ import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Targets
@@ -77,6 +78,18 @@ class ChosenColorDamageSourceTest : FunSpec({
             effect = Effects.DealDamage(1, t)
         }
     }
+    val soul = card("Red Soul") {
+        manaCost = "{R}"
+        typeLine = "Creature — Avatar"
+        power = 1
+        toughness = 1
+        activatedAbility {
+            cost = Costs.ExileSelf
+            activateFromZone = Zone.GRAVEYARD
+            val t = target(Targets.Any)
+            effect = Effects.DealDamage(1, t)
+        }
+    }
     val paintBlack = card("Paint It Black") {
         manaCost = "{0}"
         typeLine = "Instant"
@@ -105,7 +118,7 @@ class ChosenColorDamageSourceTest : FunSpec({
 
     /** player1 is active; player2 has the Circle, with [chosen] recorded as its color choice. */
     fun driver(vararg chosen: Color) = GameTestDriver().also { d ->
-        d.registerCards(TestCards.all + listOf(circle, ownSources, trampler, wall, fanatic, paintBlack, copier, split))
+        d.registerCards(TestCards.all + listOf(circle, ownSources, trampler, wall, fanatic, soul, paintBlack, copier, split))
         d.initMirrorMatch(Deck.of("Plains" to 40), startingPlayer = 0)
         d.passPriorityUntil(Step.PRECOMBAT_MAIN)
         val id = d.putPermanentOnBattlefield(d.player2, circle.name)
@@ -182,6 +195,17 @@ class ChosenColorDamageSourceTest : FunSpec({
         val paintedRed = driver(Color.RED)
         paintedRed.sacrificeFanatic(painted = true)
         paintedRed.getLifeTotal(paintedRed.player2) shouldBe 20 - 1
+    }
+
+    test("a card exiled from the graveyard for its own damage ability keeps its color and its owner as controller") {
+        val d = driver(Color.RED)
+        d.putPermanentOnBattlefield(d.player1, ownSources.name)
+        val source = d.putCardInGraveyard(d.player1, soul.name)
+        d.submit(ActivateAbility(d.player1, source, soul.activatedAbilities.single().id,
+            targets = listOf(ChosenTarget.Player(d.player2)))).error shouldBe null
+        d.resolveAll()
+        d.getLifeTotal(d.player2) shouldBe 20 - 1 + 100
+        d.getLifeTotal(d.player1) shouldBe 20 + 1000
     }
 
     test("a spell and its copy, which has ceased to exist, are both sources of their color and controller") {
