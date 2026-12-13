@@ -1020,6 +1020,26 @@ data class AiProfile(
      */
     val suspendedCardsAreComing: Boolean = false,
     /**
+     * Price cards a pending delayed trigger returns to the battlefield at a coming step — the
+     * evaluator's [com.wingedsheep.ai.engine.evaluation.DueBack] term. A creature we blink out of
+     * the way of removal is a little late, not lost; one of theirs we slide away is back soon, not
+     * gone.
+     *
+     * Without it exiled until the end step scored like dead, and a card worse; only the playouts saw
+     * the return. So the AI let Murder take a Hill Giant or a Cloudkin Seer with Liberate in hand and
+     * the mana for it open. `DueBackAiTest` pins it.
+     */
+    val exiledPermanentsComeBack: Boolean = false,
+    /**
+     * Score a play that **flips a coin** as the average of its outcomes rather than as the one the
+     * simulated state's own generator happens to give — which is also the one the real flip will
+     * give, so the AI was reading the coin before flipping it. See `Strategist.otherFlips`. With it,
+     * a second activation of an ability already waiting on the stack that adds nothing to the board
+     * counts as passing (`Strategist.alreadyWaiting`), so a free flip is not piled on itself.
+     * `CoinFlipDecisionAiTest` pins it.
+     */
+    val coinFlipsWeighBothSides: Boolean = false,
+    /**
      * Cast **enablers before what they discount**: in our own main phase a spell scores as at
      * least the best spell it makes cheaper (or castable), judged from the position right after it
      * — the same credit [landDropUnlocksSpells] gives a land.
@@ -2648,6 +2668,8 @@ data class AiProfile(
             finishersEndTheGame = true,
             marksBeforeTheSweep = true,
             suspendedCardsAreComing = true,
+            exiledPermanentsComeBack = true,
+            coinFlipsWeighBothSides = true,
             rollouts = PRODUCTION_CANDIDATE_EXPIRING.rollouts?.copy(staticPriorPlayouts = 1.0),
         )
 

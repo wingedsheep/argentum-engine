@@ -1,6 +1,5 @@
 package com.wingedsheep.ai.engine.evaluation
 
-import com.wingedsheep.ai.engine.LimitedCardRater
 import com.wingedsheep.ai.engine.OpponentAggregate
 import com.wingedsheep.ai.engine.knowledge.EffectWalker
 import com.wingedsheep.ai.engine.knowledge.IntentCatalog
@@ -16,7 +15,6 @@ import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.TriggerBinding
-import com.wingedsheep.sdk.scripting.TriggeredAbility
 import kotlin.math.pow
 
 /**
@@ -27,10 +25,7 @@ import kotlin.math.pow
  * without this term suspending read as a card and its mana thrown away, and the AI never did it.
  *
  * What is coming, in board-value units, each part discounted by [WAIT] per counter still to come off:
- *  - a creature: the body [BoardPresence.spellValue] gives the same card on the stack, plus what its
- *    own entry triggers do;
- *  - any other permanent: the larger of that method's prior, which reads entry triggers itself, and
- *    what they do;
+ *  - a permanent: what it is worth on arrival ([ArrivalValue]);
  *  - an instant or sorcery: what its effect does, read by the rater's effect scores;
  *  - the abilities it has while exiled: "whenever a time counter is removed" once per counter
  *    (Aeon Chronicler), "when the last time counter is removed" once, at the end (Veiling Oddity).
@@ -40,8 +35,10 @@ import kotlin.math.pow
  */
 class SuspendedCards(private val intents: IntentCatalog) : BoardFeature {
 
-    /** What a definition's text does, apart from its body; read once per definition. */
-    private data class Reading(val onCast: Double, val perCounter: Double, val onLastCounter: Double)
+    private val arrivals = ArrivalValue(intents)
+
+    /** What a definition's text does, apart from entering; read once per definition. */
+    private data class Reading(val onResolution: Double, val perCounter: Double, val onLastCounter: Double)
 
     /** Per definition, by identity. */
     private val readings: MutableMap<CardDefinition, Reading> =
@@ -83,15 +80,8 @@ class SuspendedCards(private val intents: IntentCatalog) : BoardFeature {
 
     /** What [card] is worth to [owner] on the turn it is cast. */
     private fun castValue(state: GameState, projected: ProjectedState, card: CardComponent, owner: EntityId): Double {
-        val text = intents.definition(card.name)?.let(::readingOf)?.onCast ?: 0.0
-        if (!card.isPermanent) return text
-        val body = BoardPresence.spellValue(state, projected, card, owner, intents)
-            // A */* has no printed size to read (Aeon Chronicler): the size its mana value buys.
-            ?: ((card.manaValue + 1) / 2).let { size ->
-                BoardPresence.creatureBodyValue(size, size, card.baseKeywords.mapTo(mutableSetOf()) { it.name })
-            }
-        // The prior of a noncreature permanent already reads its entry trigger (an O-Ring's removal).
-        return if (card.isCreature) body + text else maxOf(body, text)
+        if (card.isPermanent) return arrivals.permanent(state, projected, card, owner)
+        return intents.definition(card.name)?.let(::readingOf)?.onResolution ?: 0.0
     }
 
     /**
@@ -115,28 +105,17 @@ class SuspendedCards(private val intents: IntentCatalog) : BoardFeature {
 
     private fun readingOf(definition: CardDefinition): Reading = readings.getOrPut(definition) {
         val script = definition.script
-        fun worth(trigger: TriggeredAbility): Double = EFFECT_SCALE * LimitedCardRater.slotValue(
-            EffectWalker.Slot(
-                EffectWalker.readableEffect(trigger),
-                EffectWalker.Origin.TRIGGERED,
-                listOfNotNull(trigger.targetRequirement) + trigger.additionalTargetRequirements,
-            ),
-            definition,
-        )
         val own = script.triggeredAbilities.filter { it.binding == TriggerBinding.SELF }
         val countdown = own.filter { Zone.EXILE in it.activeZones }.mapNotNull { trigger ->
             (trigger.trigger as? EventPattern.CountersRemovedEvent)
                 ?.takeIf { it.counterType == null || it.counterType == CounterType.TIME }
-                ?.let { it.lastRemoved to worth(trigger) }
+                ?.let { it.lastRemoved to ArrivalValue.trigger(trigger, definition) }
         }
         val spell = script.spellEffect?.let {
-            EFFECT_SCALE * LimitedCardRater.slotValue(
-                EffectWalker.Slot(it, EffectWalker.Origin.SPELL, script.targetRequirements), definition,
-            )
+            ArrivalValue.effect(EffectWalker.Slot(it, EffectWalker.Origin.SPELL, script.targetRequirements), definition)
         } ?: 0.0
-        val entry = own.filter { (it.trigger as? EventPattern.ZoneChangeEvent)?.to == Zone.BATTLEFIELD }.sumOf(::worth)
         Reading(
-            onCast = spell + entry,
+            onResolution = spell,
             perCounter = countdown.filterNot { it.first }.sumOf { it.second },
             onLastCounter = countdown.filter { it.first }.sumOf { it.second },
         )
@@ -148,11 +127,5 @@ class SuspendedCards(private val intents: IntentCatalog) : BoardFeature {
          * of one on the board: less than casting it now, more than leaving it uncastable in hand.
          */
         const val WAIT = 0.85
-
-        /**
-         * Board value of one point of the rater's effect score: a removal spell (1.5) comes out at
-         * 3.0, beside the 3.5 of an O-Ring's prior, and a drawn card (0.6) at 1.2.
-         */
-        const val EFFECT_SCALE = 2.0
     }
 }

@@ -1,0 +1,1 @@
+- #5225 The AI counts a permanent exiled until a later step as coming back, so it saves ordinary creatures from removal with Liberate; it weighs both sides of a coin flip instead of reading the result in advance, so Frenetic Sliver always flips for its life; and it no longer stacks a second copy of a waiting ability that would add nothing

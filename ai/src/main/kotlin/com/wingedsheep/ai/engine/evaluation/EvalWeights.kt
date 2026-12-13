@@ -57,6 +57,7 @@ data class EvaluationWeights(
         finishersEndTheGame: Boolean = false,
         marksBeforeTheSweep: Boolean = false,
         suspendedCardsAreComing: Boolean = false,
+        exiledPermanentsComeBack: Boolean = false,
     ): BoardEvaluator = CompositeBoardEvaluator(
         listOfNotNull(
             life to LifeDifferential,
@@ -86,6 +87,8 @@ data class EvaluationWeights(
             if (marksBeforeTheSweep) boardPresence to MarkedForRemoval(intents) else null,
             // In board-value units, so on [boardPresence]'s weight: a suspended card is on its way there.
             if (suspendedCardsAreComing) boardPresence to SuspendedCards(intents) else null,
+            // In board-value units, so on [boardPresence]'s weight: it was there, and will be again.
+            if (exiledPermanentsComeBack) boardPresence to DueBack(intents) else null,
         )
     )
 
@@ -177,6 +180,7 @@ object EvalWeights {
         finishersEndTheGame: Boolean = false,
         marksBeforeTheSweep: Boolean = false,
         suspendedCardsAreComing: Boolean = false,
+        exiledPermanentsComeBack: Boolean = false,
     ): BoardEvaluator =
         apprenticeWeights[id]?.takeIf(RawEvaluationWeights::isValid)?.toEvaluator(intents)
             ?: rawResourceWeights[id]?.takeIf(RawEvaluationWeights::isValid)?.toEvaluator(intents)
@@ -185,7 +189,7 @@ object EvalWeights {
                 creatureValuation, priceLandsInHandAsMana, evasionAfterAttacking, pendingLandDropIsMana,
                 surplusAwareLands, libraryClock, surplusLandsReadTheHand, oneShotManaIsMana,
                 payoffsReadTheirFuel, finishersEndTheGame, marksBeforeTheSweep,
-                suspendedCardsAreComing,
+                suspendedCardsAreComing, exiledPermanentsComeBack,
             )
 
     /** Whether [id] selects a complete, finite raw vector rather than the composite fallback. */
