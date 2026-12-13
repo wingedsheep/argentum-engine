@@ -1872,7 +1872,7 @@ Bilbo's Gambit
 Bilbo's Ring
 Bilbo, Luckwearer
 Bilbo, Retired Burglar
-Bilbo, Thief in the Night	intent: GrantStaticAbilityEffect
+Bilbo, Thief in the Night
 Bile Blight
 Bile-Vial Boggart
 Bilious Skulldweller
@@ -3294,7 +3294,7 @@ Chained to the Rocks
 Chainer's Edict
 Chainer's Torment
 Chainer, Dementia Master
-Chainer, Nightmare Adept	intent: GrantStaticAbilityEffect
+Chainer, Nightmare Adept
 Chainflail Centipede
 Chains of Custody
 Chains of Mephistopheles
@@ -12226,7 +12226,7 @@ Liliana, Death Wielder
 Liliana, Death's Majesty
 Liliana, Dreadhorde General
 Liliana, Heretical Healer
-Liliana, Untouched by Death	intent: GrantStaticAbilityEffect
+Liliana, Untouched by Death
 Liliana, Waker of the Dead
 Liliana, the Last Hope
 Liliana, the Necromancer
@@ -21115,7 +21115,7 @@ Tarmogoyf
 Tarnation Vista
 Tarnished Citadel
 Tarpan
-Tarrian's Journal	intent: GrantStaticAbilityEffect; timing: GrantStaticAbilityEffect
+Tarrian's Journal	timing: GrantStaticAbilityEffect
 Tarrian's Soulcleaver
 Tasha Yar, Out of Time
 Tasha's Hideous Laughter	intent: ExileLibraryUntilManaValueEffect
@@ -22919,7 +22919,7 @@ Upriser Renegade
 Upwelling
 Ur-Drago
 Ur-Golem's Eye
-Urabrask	intent: GrantStaticAbilityEffect
+Urabrask
 Urabrask the Hidden
 Urabrask's Anointer
 Urabrask's Forge
@@ -23681,7 +23681,7 @@ Waking Nightmare
 Waking the Trolls	polarity: CreateTokenEffect
 Walk the Plank
 Walk with the Ancestors
-Walk-In Closet // Forgotten Cellar	intent: GrantReplacementEffectEffect; intent: GrantStaticAbilityEffect
+Walk-In Closet // Forgotten Cellar
 Walker of the Grove
 Walker of the Wastes
 Walking Atlas
@@ -24178,6 +24178,7 @@ Wild Nacatl
 Wild Onslaught
 Wild Ox
 Wild Pack Squad
+Wild Pair
 Wild Research
 Wild Ricochet
 Wild Ride
