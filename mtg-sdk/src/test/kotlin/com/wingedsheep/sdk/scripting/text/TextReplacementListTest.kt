@@ -11,12 +11,16 @@ import com.wingedsheep.sdk.scripting.GiftKind
 import com.wingedsheep.sdk.scripting.ModifyDrawAmount
 import com.wingedsheep.sdk.scripting.ReplaceDrawWith
 import com.wingedsheep.sdk.scripting.conditions.Exists
+import com.wingedsheep.sdk.scripting.effects.CardDestination
+import com.wingedsheep.sdk.scripting.effects.CollectionFilter
 import com.wingedsheep.sdk.scripting.effects.CopyExceptions
 import com.wingedsheep.sdk.scripting.effects.CreateTokenBatchEffect
 import com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfTargetEffect
 import com.wingedsheep.sdk.scripting.effects.CreateTokenEffect
+import com.wingedsheep.sdk.scripting.effects.FilterCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.ModalEffect
 import com.wingedsheep.sdk.scripting.effects.Mode
+import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.references.Player
@@ -54,6 +58,20 @@ class TextReplacementListTest : FunSpec({
         changed.cardPredicates shouldBeSameInstanceAs filter.cardPredicates
         filter.anyOf shouldBe listOf(green, red, green, red)
         changed.applyTextReplacement(redToBlue) shouldBeSameInstanceAs changed
+    }
+
+    test("filter and move steps rewrite predicates without changing the slots or ranking") {
+        val split = FilterCollectionEffect("pool", red, CollectionFilter.GreatestPower, "winners", "rest")
+        val changed = split.applyTextReplacement(redToBlue)
+        changed shouldBe split.copy(filter = blue)
+        changed.applyTextReplacement(redToBlue) shouldBeSameInstanceAs changed
+
+        val move = MoveCollectionEffect("winners", CardDestination.ToZone(Zone.BATTLEFIELD), filter = red)
+        move.applyTextReplacement(redToBlue) shouldBe move.copy(filter = blue)
+        val aura = move.copy(filter = green, auraHostFilter = red)
+        aura.applyTextReplacement(redToBlue) shouldBe aura.copy(auraHostFilter = blue)
+        val unchanged = move.copy(filter = null)
+        unchanged.applyTextReplacement(redToBlue) shouldBeSameInstanceAs unchanged
     }
 
     val goblin = CreateTokenEffect(power = 1, toughness = 1, colors = setOf(Color.RED), creatureTypes = setOf("Goblin"))

@@ -21,6 +21,7 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.CollectionFilter
 import com.wingedsheep.sdk.scripting.effects.FilterCollectionEffect
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -106,6 +107,23 @@ class FilterCollectionMatchesFilterTest : FunSpec({
         result.outcome shouldBe Outcome.Done
         result.updatedCollections["matching"]!!.shouldContainExactlyInAnyOrder(creatureId1)
         result.updatedCollections["nonMatching"]!!.shouldContainExactlyInAnyOrder(enchantmentId)
+    }
+
+    test("rank eligible creatures only and preserve both ties and the original order of the rest") {
+        val bear = cardComponent("Bear", playerId).copy(manaCost = ManaCost.parse("{2}"))
+        val aura = cardComponent("Aura", playerId, setOf(CardType.ENCHANTMENT)).copy(manaCost = ManaCost.parse("{5}"))
+        val state = battlefieldState(
+            Triple(creatureId1, playerId, bear),
+            Triple(creatureId2, playerId, bear),
+            Triple(creatureId3, playerId, cardComponent("Cub", playerId)),
+            Triple(enchantmentId, playerId, aura)
+        )
+        val cards = listOf(enchantmentId, creatureId2, creatureId3, creatureId1)
+        val effect = filterEffect(GameObjectFilter.Creature).copy(collectionFilter = CollectionFilter.GreatestManaValue)
+        val result = executor.execute(state, effect, context(playerId, mapOf("gathered" to cards)))
+
+        result.updatedCollections["matching"] shouldBe listOf(creatureId2, creatureId1)
+        result.updatedCollections["nonMatching"] shouldBe listOf(enchantmentId, creatureId3)
     }
 
     test("filters by subtype") {

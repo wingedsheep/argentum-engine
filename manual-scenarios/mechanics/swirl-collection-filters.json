@@ -1,0 +1,19 @@
+{
+  "mode": "SELF",
+  "player1Name": "Alice",
+  "player2Name": "Bob",
+  "player1": {
+    "hand": ["Culmination of Studies"],
+    "battlefield": [
+      {"name": "Swirl the Mists", "chosenColor": "BLUE"},
+      {"name": "Island"}, {"name": "Island"}, {"name": "Mountain"}
+    ],
+    "library": ["Opt", "Unsummon", "Divination"]
+  },
+  "player2": {
+    "library": ["Forest", "Forest"]
+  },
+  "phase": "PRECOMBAT_MAIN",
+  "activePlayer": 1,
+  "priorityPlayer": 1
+}

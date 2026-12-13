@@ -51,6 +51,31 @@ class SwirlTheMistsScenarioTest : ScenarioTestBase() {
             .flatMap { it.validTargets.orEmpty() }
 
     init {
+        test("Swirl changes both color filters of Culmination of Studies after exile") {
+            for (color in listOf(Color.BLUE, Color.GREEN)) {
+                val game = scenario()
+                    .withPlayers("Alice", "Bob")
+                    .withCardOnBattlefield(1, "Swirl the Mists")
+                    .withCardInHand(1, "Culmination of Studies")
+                    .withCardInLibrary(1, "Opt")
+                    .withCardInLibrary(1, "Unsummon")
+                    .withLandsOnBattlefield(1, "Island", 2)
+                    .withLandsOnBattlefield(1, "Mountain", 1)
+                    .withActivePlayer(1)
+                    .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                    .build()
+                game.chooseSwirlColor(color)
+                game.castXSpell(1, "Culmination of Studies", xValue = 1).error shouldBe null
+                game.resolveStack()
+
+                val hits = if (color == Color.BLUE) 1 else 0
+                withClue("each printed color word now reads $color") {
+                    game.handSize(1) shouldBe hits
+                    game.getLifeTotal(2) shouldBe 20 - hits
+                }
+            }
+        }
+
         context("Swirl the Mists — the entry color choice") {
             test("casting it asks for a color and records it") {
                 val game = scenario()
