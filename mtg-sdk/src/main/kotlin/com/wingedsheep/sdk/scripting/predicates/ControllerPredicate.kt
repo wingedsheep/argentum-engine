@@ -107,8 +107,7 @@ sealed interface ControllerPredicate {
     @SerialName("ControlledByReferencedPlayer")
     @Serializable
     data class ControlledByReferencedPlayer(val target: EffectTarget) : ControllerPredicate {
-        override val description: String =
-            if (target is EffectTarget.SpecificEntity) "that player controls" else "${target.description} controls"
+        override val description: String = "${target.description} controls"
     }
 
     // =============================================================================
