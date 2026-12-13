@@ -14,6 +14,9 @@ enum class TurnPart(val displayName: String) {
     /** The untap step (CR 502). */
     UNTAP_STEP("untap step"),
 
+    /** Every upkeep step this turn, additional ones included (CR 503). */
+    UPKEEP_STEP("upkeep step"),
+
     /** The draw step (CR 504). */
     DRAW_STEP("draw step"),
 
@@ -26,6 +29,7 @@ enum class TurnPart(val displayName: String) {
     /** True when [step] belongs to this part of the turn. */
     fun covers(step: Step): Boolean = when (this) {
         UNTAP_STEP -> step == Step.UNTAP
+        UPKEEP_STEP -> step == Step.UPKEEP
         DRAW_STEP -> step == Step.DRAW
         MAIN_PHASE -> step.isMainPhase
         COMBAT_PHASE -> step.phase == Phase.COMBAT

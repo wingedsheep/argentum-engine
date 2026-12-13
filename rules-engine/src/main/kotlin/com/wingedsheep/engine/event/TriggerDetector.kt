@@ -3819,15 +3819,15 @@ class TriggerDetector(
      * count via `DynamicAmount.DistinctEntitiesInCollections(TRIGGER_CAPTURED_COLLECTION)`.
      *
      * The "during your untap step" restriction is enforced here rather than as a `triggerRestriction`:
-     * the untap step advances straight to upkeep (no priority), so by the time these events reach
-     * detection `state.step` is already `UPKEEP` and an `IsInStep(UNTAP)` intervening-if would read
-     * false. The reliable "these untaps are the untap step's turn-based action" signal is instead the
-     * `UPKEEP` `StepChangedEvent` bundled in the same event batch (the untap step emits no
-     * `StepChangedEvent` of its own here) — or, on the `MAY_NOT_UNTAP` keep-tapped decision resume,
-     * `state.step` still being `UNTAP`. "Your" scopes to the trigger controller being the active
+     * the untap step advances straight to upkeep (no priority) — or to the draw step, when the upkeep
+     * is skipped — so by the time these events reach detection `state.step` has moved on and an
+     * `IsInStep(UNTAP)` intervening-if would read false. The reliable "these untaps are the untap
+     * step's turn-based action" signal is instead that they precede that next step's
+     * `StepChangedEvent` in the same event batch — or, on the `MAY_NOT_UNTAP` keep-tapped decision
+     * resume, `state.step` still being `UNTAP`. "Your" scopes to the trigger controller being the active
      * player whose untap step just ran (so an opponent-turn Seedborn Muse untap of your permanents
-     * does not fire it), and a later upkeep-triggered untap resolves in its own batch (no `UPKEEP`
-     * `StepChangedEvent`) so it is correctly excluded.
+     * does not fire it), and a later upkeep-triggered untap resolves in its own batch (no
+     * `StepChangedEvent` after it) so it is correctly excluded.
      */
     private fun detectUntapBatchTriggers(
         state: GameState,
@@ -3835,20 +3835,22 @@ class TriggerDetector(
         triggers: MutableList<PendingTrigger>,
         index: TriggerIndex
     ) {
-        val untappedIds = events.filterIsInstance<UntappedEvent>().map { it.entityId }
-        if (untappedIds.isEmpty()) return
         // "during your untap step": only the untap step's turn-based untap fires this trigger — not
         // instant-speed untaps, nor an opponent-turn Seedborn Muse untap of your permanents. The
         // untap step grants no priority and advances straight to upkeep without its own priority
         // point, so in the normal flow these UntappedEvents reach detection once the step is already
-        // UPKEEP, bundled in the same event batch as the entry into upkeep (a StepChangedEvent whose
-        // newStep is UPKEEP; the untap step itself emits no StepChangedEvent here). The rare
-        // MAY_NOT_UNTAP keep-tapped decision instead resumes and detects them while the step is still
-        // UNTAP. Either signal marks the beginning-of-turn untap; a later upkeep-triggered untap
-        // resolves in its own batch (no UPKEEP StepChangedEvent) and is correctly excluded.
-        val isUntapStepBatch = state.step == Step.UNTAP ||
-            events.any { it is StepChangedEvent && it.newStep == Step.UPKEEP }
-        if (!isUntapStepBatch) return
+        // UPKEEP — or DRAW, when the upkeep is skipped (Gibbering Descent) — bundled in the same event
+        // batch ahead of the StepChangedEvent entering that step. The rare MAY_NOT_UNTAP keep-tapped
+        // decision instead resumes and detects them while the step is still UNTAP. Either signal marks
+        // the beginning-of-turn untap; an untap made during the upkeep or draw step itself follows its
+        // StepChangedEvent or resolves in its own batch, and is excluded.
+        val untapStepEvents = if (state.step == Step.UNTAP) events else events.take(
+            events.indexOfFirst {
+                it is StepChangedEvent && (it.newStep == Step.UPKEEP || it.newStep == Step.DRAW)
+            }.coerceAtLeast(0)
+        )
+        val untappedIds = untapStepEvents.filterIsInstance<UntappedEvent>().map { it.entityId }
+        if (untappedIds.isEmpty()) return
         val activePlayer = state.activePlayerId ?: return
 
         for (entry in index.getEntitiesForCategory(TriggerCategory.UNTAPPED)) {

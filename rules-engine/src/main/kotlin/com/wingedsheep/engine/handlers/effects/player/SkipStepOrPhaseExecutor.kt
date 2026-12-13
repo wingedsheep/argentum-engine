@@ -60,7 +60,7 @@ class SkipStepOrPhaseExecutor : EffectExecutor<SkipStepOrPhaseEffect> {
                         val pending = container.get<SkipNextCombatPhaseComponent>()?.phases ?: 0
                         container.with(SkipNextCombatPhaseComponent(phases = pending + 1))
                     }
-                    TurnPart.MAIN_PHASE ->
+                    TurnPart.UPKEEP_STEP, TurnPart.MAIN_PHASE ->
                         error("A next-instance skip of ${effect.part} is rejected at construction")
                 }
             }
