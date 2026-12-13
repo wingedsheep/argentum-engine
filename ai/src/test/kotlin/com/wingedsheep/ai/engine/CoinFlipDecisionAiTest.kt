@@ -70,6 +70,7 @@ class CoinFlipDecisionAiTest : ScenarioTestBase() {
         }
 
         test("a Sliver in no danger does not gamble itself") {
+            // A guard, not a reproduction: the flag-off AI holds here too.
             val gambles = SEEDS.filter { seed ->
                 val game = scene(seed) { withCardOnBattlefield(1, "Frenetic Sliver") }.advanceToPriority(1, Step.PRECOMBAT_MAIN)
                 choose(game).first is ActivateAbility

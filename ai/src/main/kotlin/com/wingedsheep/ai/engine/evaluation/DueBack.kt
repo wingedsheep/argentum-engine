@@ -30,12 +30,13 @@ import kotlin.math.pow
  * sliding an opponent's creature read as removing it for good.
  *
  * Each such card is worth what it will be on arrival ([ArrivalValue]) to the player it returns to,
- * less for the time it is away ([waited]). It never scores as high as the permanent still in play
- * did, so a blink with no entry trigger to re-buy stays an answer, not a play of its own.
+ * less for the time it is away ([waited]). So an undamaged creature with no entry trigger to re-buy
+ * is worth less away than in play, and blinking it stays an answer, not a play of its own.
  *
  * Only unconditional, step-timed returns are read, the counterpart of `LeavesThisTurn`: a return
  * that waits on an event (an O-Ring leaving) or sits behind a condition may never come. A card that
- * has since moved on (CR 400.7) and one that is back already count for nothing here.
+ * is back already counts for nothing here, nor does one the trigger has lost track of (CR 400.7),
+ * as far as the trigger itself records which object it means.
  */
 class DueBack(private val intents: IntentCatalog) : BoardFeature {
 

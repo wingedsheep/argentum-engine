@@ -1033,7 +1033,9 @@ data class AiProfile(
     /**
      * Score a play that **flips a coin** as the average of its outcomes rather than as the one the
      * simulated state's own generator happens to give — which is also the one the real flip will
-     * give, so the AI was reading the coin before flipping it. See `Strategist.otherFlips`.
+     * give, so the AI was reading the coin before flipping it. See `Strategist.otherFlips`. With it,
+     * a second activation of an ability already waiting on the stack that adds nothing to the board
+     * counts as passing (`Strategist.alreadyWaiting`), so a free flip is not piled on itself.
      * `CoinFlipDecisionAiTest` pins it.
      */
     val coinFlipsWeighBothSides: Boolean = false,

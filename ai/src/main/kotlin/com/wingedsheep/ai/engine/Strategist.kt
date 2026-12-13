@@ -579,7 +579,7 @@ class Strategist(
         var nextFlip = leafStates.size + followUps.size
         val flipScores = flipped.map { states -> states.map { allScores[nextFlip++] } }
         val leafScores = leafStates.indices.map { i ->
-            if (flipScores[i].isEmpty()) allScores[i] else (flipScores[i] + allScores[i]).average()
+            if (flipScores[i].isEmpty()) allScores[i] else meanOf(flipScores[i] + allScores[i])
         }
         val passScore = if (pass != null) {
             leafScores.first()
@@ -591,7 +591,7 @@ class Strategist(
         // ── Pass 3: per-card timing and advisor adjustments, in raw evaluator units ──
         val firstCandidate = if (pass != null) 1 else 0
         val rooted by lazy(LazyThreadSafetyMode.NONE) { evaluator.rootedAt(evaluationState, playerId) }
-        fun staticScore(i: Int) = (flipped[i] + leafStates[i]).map { rooted.evaluate(it, it.projectedState, playerId) }.average()
+        fun staticScore(i: Int) = (flipped[i] + leafStates[i]).map { rooted.evaluate(it, it.projectedState, playerId) }.let(::meanOf)
         val owns = (0 until leaves.size).map { i ->
             if (i < firstCandidate) null
             else if (forcedPlay) AdjustedScore(leafScores[i])
@@ -608,7 +608,7 @@ class Strategist(
                     adjustScore(evaluationState, leaves[i], playerId, score, passScore, leaf)
                 }
                 AdjustedScore(
-                    score = sides.map { it.score }.average(),
+                    score = meanOf(sides.map { it.score }),
                     note = listOfNotNull("coin flip: mean of ${sides.size} outcomes", sides.firstNotNullOfOrNull { it.note }).joinToString("; "),
                     idleBonus = sides.map { it.idleBonus }.average(),
                     floored = sides.all { it.floored },
@@ -877,6 +877,9 @@ class Strategist(
      * line is replayed on reseeded generators. For a single coin that is until it lands the other
      * way, giving the two sides equal weight; for several it is [FLIP_SAMPLES] independent replays.
      * Reseeding is a fixed function of the state, so every candidate of a decision sees the same coins.
+     *
+     * Not replayed: a line paid for with sacrificed mana ([sacrificeManaFirst]), and a follow-up
+     * credited to a line that flipped. Both keep the one result the state's generator gave.
      */
     private fun otherFlips(
         state: GameState,
@@ -901,6 +904,9 @@ class Strategist(
             replays.take(FLIP_SAMPLES).map { it.state }.toList()
         }
     }
+
+    /** The mean, divided before summing: a won game scores near `Double.MAX_VALUE`, and a few would overflow. */
+    private fun meanOf(scores: List<Double>): Double = scores.sumOf { it / scores.size }
 
     /**
      * Whether [action] activates an ability that is already on the stack from the same source.
