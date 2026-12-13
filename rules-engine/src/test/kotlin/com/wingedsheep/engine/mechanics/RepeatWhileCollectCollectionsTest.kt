@@ -13,6 +13,7 @@ import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.scripting.conditions.Compare
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.effects.CardSource
+import com.wingedsheep.sdk.scripting.effects.CollectionFilter
 import com.wingedsheep.sdk.scripting.effects.RepeatCondition
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -34,6 +35,9 @@ import io.kotest.matchers.types.shouldBeInstanceOf
  * and a body that pauses for a card choice with a `PlayerChooses` condition — because the two
  * paths hand the aggregates on through different seams (the result's `updatedCollections` vs.
  * the resumers' `exposeCollectionsToNextFrame`).
+ *
+ * `repeatAccumulating { soFar -> }` also shows each pass's body the union of the earlier passes.
+ * The pausing path of that is pinned by `ShroudedLoreScenarioTest`; the synchronous one is here.
  */
 class RepeatWhileCollectCollectionsTest : FunSpec({
 
@@ -80,8 +84,28 @@ class RepeatWhileCollectCollectionsTest : FunSpec({
         }
     }
 
+    // Synchronous body that reads the running union: gains life for the cards earlier passes milled.
+    val growingMill = card("Growing Mill") {
+        manaCost = "{G}"
+        typeLine = "Sorcery"
+        oracleText = "Mill a card, then gain 1 life for each card milled this way before it. Repeat this " +
+            "process until three cards are in your graveyard. Return the last card milled this way to your hand."
+        spell {
+            effect = Effects.Pipeline {
+                val milled = repeatAccumulating { soFar ->
+                    val card = mill(1)
+                    run(Effects.GainLife(soFar.count))
+                    card to RepeatCondition.WhileCondition(
+                        Compare(DynamicAmount.AggregateZone(Player.You, Zone.GRAVEYARD), ComparisonOperator.LT, DynamicAmount.Fixed(3))
+                    )
+                }
+                toHand(filter(milled, CollectionFilter.LastAdded))
+            }
+        }
+    }
+
     fun driver(): GameTestDriver = GameTestDriver().apply {
-        registerCards(TestCards.all + listOf(millUntilThree, exileAndBury))
+        registerCards(TestCards.all + listOf(millUntilThree, exileAndBury, growingMill))
         initMirrorMatch(deck = Deck.of("Forest" to 20), startingLife = 20)
         passPriorityUntil(Step.PRECOMBAT_MAIN)
     }
@@ -100,6 +124,24 @@ class RepeatWhileCollectCollectionsTest : FunSpec({
             d.getGraveyardCardNames(me) shouldBe listOf("Mill Until Three")
             // -1 for the spell cast, +3 for the milled cards returned.
             d.getHandSize(me) shouldBe handBefore - 1 + 3
+        }
+    }
+
+    test("each pass of a synchronous loop reads what the earlier passes collected") {
+        val d = driver()
+        val me = d.activePlayer!!
+        val spell = d.putCardInHand(me, "Growing Mill")
+        d.giveMana(me, Color.GREEN, 1)
+        val library = d.state.getLibrary(me).take(3)
+
+        d.castSpell(me, spell)
+        d.bothPass()
+
+        withClue("0 + 1 + 2 cards milled before each pass") {
+            d.getLifeTotal(me) shouldBe 23
+        }
+        withClue("only the last card milled came back") {
+            library.filter { it in d.getHand(me) } shouldBe listOf(library[2])
         }
     }
 

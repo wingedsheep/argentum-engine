@@ -115,6 +115,8 @@ class FilterCollectionExecutor(
                     ?.toSet() ?: emptySet()
                 cards.filter { it !in excluded }
             }
+
+            is CollectionFilter.LastAdded -> cards.takeLast(1)
         }
     }
 }

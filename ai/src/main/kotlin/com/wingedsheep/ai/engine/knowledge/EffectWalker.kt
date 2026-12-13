@@ -418,7 +418,7 @@ object EffectWalker {
             // open its suffer, and the paid branch is read beside it.
             leaf is PayOrSufferEffect -> listOf(leaf) + leaf.onPaid?.let { payoffLeaves(it) }.orEmpty()
             leaf is RepeatDynamicTimesEffect -> payoffLeaves(leaf.body)
-            leaf is RepeatWhileEffect -> payoffLeaves(leaf.body)
+            leaf is RepeatWhileEffect -> payoffLeaves(leaf.body) + unionSteps(leaf)
             leaf is FlipCoinEffect -> listOfNotNull(leaf.wonEffect, leaf.lostEffect).flatMap { payoffLeaves(it) }
             leaf is SecretChoiceEffect && secretBranches(leaf).isNotEmpty() ->
                 secretBranches(leaf).flatMap { payoffLeaves(it) }
@@ -428,6 +428,15 @@ object EffectWalker {
             else -> listOfNotNull(leaf.then, leaf.otherwise).flatMap { payoffLeaves(it) }
         }
     }
+
+    /**
+     * What a do-while hands on once it stops, spelled as the pipeline steps it amounts to: each union
+     * it collected is the same cards its body stored. Without them a move after the loop acts on a
+     * collection no step made, and "put the last chosen card into your hand" (Shrouded Lore) doesn't
+     * read as a return from the graveyard the body chose it in.
+     */
+    private fun unionSteps(loop: RepeatWhileEffect): List<Effect> =
+        loop.collectCollections.map { (pass, union) -> GatherCardsEffect(CardSource.FromVariable(pass), storeAs = union) }
 
     /** The branches a secret number choice runs once for its controller, and what follows them. */
     private fun secretBranches(choice: SecretChoiceEffect): List<Effect> =

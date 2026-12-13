@@ -344,6 +344,7 @@ Families:
 - `CollectionFilter.ExcludeOtherCollection(otherCollectionName: String)` — Exclude all entities present in another stored collection — i.e., set difference.
 - `CollectionFilter.GreatestManaValue` — Keep only the cards with the greatest mana value in the collection.
 - `CollectionFilter.GreatestPower` — Keep only creatures with the greatest power in the collection.
+- `CollectionFilter.LastAdded` — Keep only the entry added to the collection last; an empty collection keeps nothing.
 - `CollectionFilter.LeastToughness` — Keep only creatures with the least toughness in the collection.
 - `CollectionFilter.SharesSubtypeWithSacrificed` — Keep only entities that share at least one subtype with the sacrificed creature.
 
@@ -912,7 +913,7 @@ Families:
 - `GainControlEffect(target: EffectTarget, duration: Duration)` — Gain control of target permanent.
 - `GainLifeEffect(amount: DynamicAmount, target: EffectTarget)` — Gain life effect.
 - `GameIsDrawEffect` — "The game is a draw." (CR 104.4c) — the game ends at once with no winner and no loser (Divine Intervention).
-- `GatedEffect(gate: Gate, then: Effect, otherwise: Effect?, decisionMaker: EffectTarget?, descriptionOverride: String?, hint: String?)` — One resolution frame for the optional / gated-effect cluster.
+- `GatedEffect(gate: Gate, then: Effect, otherwise: Effect?, decisionMaker: EffectTarget?, descriptionOverride: String?, hint: String?, subject: EffectTarget.SingleEntity?)` — One resolution frame for the optional / gated-effect cluster.
 - `GatherCardsEffect(source: CardSource, storeAs: String, revealed: Boolean, lookAudience: LookAudience, search: Boolean, searcher: Player)` — Gather cards from a source and store them in a named collection.
 - `GatherSubtypesEffect(from: String, storeAs: String)` — Extract the subtypes of each entity in a stored collection and save the result as a list of subtype sets in `storedSubtypeGroupsstoreAs`.
 - `GatherUntilMatchEffect(player: Player, filter: GameObjectFilter, storeMatch: String, storeRevealed: String, count: DynamicAmount)` — Walk a player's library top-down until count cards matching filter have been revealed (or the library runs out).

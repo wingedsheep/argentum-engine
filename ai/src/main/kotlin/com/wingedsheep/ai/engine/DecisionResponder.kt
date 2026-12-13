@@ -1063,7 +1063,38 @@ class DecisionResponder(
         if (yesScore >= noScore && yesOnlyDeclinesThePayment(state, decision)) {
             return YesNoResponse(decision.id, false)
         }
+        if (castabilityAwareCardSelection) {
+            returnedCardsGain(state, yesResult, noResult, playerId)?.let { gain ->
+                return YesNoResponse(decision.id, yesScore + gain * RETURNED_CARD_WEIGHT > noScore)
+            }
+        }
         return YesNoResponse(decision.id, yesScore >= noScore)
+    }
+
+    /**
+     * How much better the cards yes brings back are than the ones no does, on [CardSelectionValue]'s
+     * scale, when the question only decides *which* of our graveyard cards return to hand: "you may
+     * pay {B}. If you do, [that opponent chooses another card]" (Shrouded Lore). The evaluator counts
+     * cards in hand and not how good they are, so on its own it tied the two branches with floating
+     * mana and paid to swap the Angel it was getting for a one-drop, and never paid by tapping a land.
+     * Null when either branch returns nothing, or they return different numbers of cards, which the
+     * evaluator does see. Only graveyard cards are compared, so nothing hidden is read.
+     */
+    private fun returnedCardsGain(
+        state: GameState,
+        yesResult: SimulationResult,
+        noResult: SimulationResult,
+        playerId: EntityId,
+    ): Double? {
+        fun returned(result: SimulationResult): Set<EntityId> =
+            result.events.filterIsInstance<ZoneChangeEvent>()
+                .filter { it.ownerId == playerId && it.fromZone == Zone.GRAVEYARD && it.toZone == Zone.HAND }
+                .mapTo(HashSet()) { it.entityId }
+        val withYes = returned(yesResult)
+        val withNo = returned(noResult)
+        if (withYes.isEmpty() || withYes.size != withNo.size) return null
+        val value = CardSelectionValue.of(state, playerId, intents)
+        return withYes.sumOf(value::score) - withNo.sumOf(value::score)
     }
 
     /**
@@ -2164,6 +2195,12 @@ class DecisionResponder(
     private companion object {
         /** Score movement below this is the evaluation not seeing a proliferate recipient. */
         const val PROLIFERATE_EPSILON = 1e-6
+
+        /**
+         * The evaluator's points per [CardSelectionValue] point, for [returnedCardsGain]: an average
+         * spell scores about six there and is worth about two points in a hand of a few cards.
+         */
+        const val RETURNED_CARD_WEIGHT = 0.3
 
         /** The most opponent permanents [opponentPermanentPick] simulates one pick each for. */
         const val OPPONENT_PICK_SIMULATION_CAP = 8

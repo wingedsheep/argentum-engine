@@ -94,8 +94,17 @@ class RepeatWhileExecutor(
             val afterBodyContinuation = loop.copy(bodyCollections = emptyMap(), bodyNumbers = emptyMap())
             val stateWithContinuation = state.pushContinuation(afterBodyContinuation)
 
-            // Execute the body
-            val result = effectExecutor(stateWithContinuation, loop.body, loop.effectContext)
+            // Execute the body. It sees what earlier passes collected, under the aggregates' own
+            // keys ("that opponent can't choose a card already chosen"), and otherwise starts from
+            // the pre-loop context. The aggregates are laid on for the body only: the frame keeps
+            // them apart, so each pass reads the current ones.
+            val context = loop.effectContext
+            val bodyContext = if (loop.collectCollections.isEmpty()) context else context.copy(
+                pipeline = context.pipeline.copy(
+                    storedCollections = context.pipeline.storedCollections + published(loop)
+                )
+            )
+            val result = effectExecutor(stateWithContinuation, loop.body, bodyContext)
 
             if (result.outcome is Outcome.Paused) {
                 // Body paused — AFTER_BODY continuation is below body's continuation on the stack.
@@ -169,8 +178,8 @@ class RepeatWhileExecutor(
         }
 
         /**
-         * What the loop publishes once it stops: every aggregate, empty if no pass wrote to it (so a
-         * reader after the loop sees "no cards", never a missing key).
+         * What the loop publishes once it stops, and shows each pass's body meanwhile: every
+         * aggregate, empty if no pass wrote to it (so a reader sees "no cards", never a missing key).
          */
         fun published(loop: RepeatWhileContinuation): Map<String, List<EntityId>> =
             loop.collectCollections.values.associateWith { loop.accumulatedCollections[it].orEmpty() }

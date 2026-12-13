@@ -405,8 +405,9 @@ data class ForEachContinuation(
  * @property collectCollections The effect's body-collection → aggregate map
  *   ([com.wingedsheep.sdk.scripting.effects.RepeatWhileEffect.collectCollections]).
  * @property accumulatedCollections The aggregates folded from every *completed* pass before this
- *   one. It rides the frame rather than [effectContext] for the same reason [bodyCollections] does:
- *   the body must never see it. Published to the frame beneath once the loop stops.
+ *   one. It rides the frame rather than [effectContext], which stays the pre-loop context; each
+ *   pass's body is run with the aggregates laid over it, so it can read what earlier passes
+ *   collected. Published to the frame beneath once the loop stops.
  */
 @Serializable
 data class RepeatWhileContinuation(
