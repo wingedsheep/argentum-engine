@@ -18721,7 +18721,7 @@ default to "you" so card authors don't need to pass it explicitly.
   and commander (COMMAND) casts are all distinguished from hand casts.
   `filter` is matched against the `CastSpellRecord`'s snapshot of the spell's characteristics, so
   only card-level predicates mean anything there (state and controller predicates are skipped, and a
-  face-down spell matches nothing but `GameObjectFilter.Any`). **`namedFromVariable(key)` works**:
+  face-down spell is matched as a nameless, colorless creature spell with mana value 0, CR 708.2). **`namedFromVariable(key)` works**:
   the record matcher receives the resolving pipeline's chosen values, so a name captured earlier in
   the same resolution can be matched against cast history — Grim Reminder's "each opponent who cast
   a spell this turn with the same name as that card", where `storeCardName` supplies the key. In a
