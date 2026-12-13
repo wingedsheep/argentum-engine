@@ -3,11 +3,10 @@ package com.wingedsheep.sdk.scripting
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.PipelineBuilder.Companion.namedPattern
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.CastFromCollectionWithoutPayingCostEffect
-import com.wingedsheep.sdk.scripting.effects.CompositeEffect
-import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
 import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -62,23 +61,14 @@ object Sieges {
         ),
         binding = TriggerBinding.SELF,
         activeZones = setOf(Zone.BATTLEFIELD),
-        effect = CompositeEffect(
-            listOf(
-                GatherCardsEffect(CardSource.Entity(EffectTarget.Self), storeAs = DEFEAT_COLLECTION),
-                MoveCollectionEffect(
-                    from = DEFEAT_COLLECTION,
-                    destination = CardDestination.ToZone(Zone.EXILE),
-                    storeMovedAs = DEFEAT_EXILED_COLLECTION,
-                ),
-                Effects.May(
-                    CastFromCollectionWithoutPayingCostEffect(
-                        from = DEFEAT_EXILED_COLLECTION,
-                        castTransformed = true,
-                    ),
-                    descriptionOverride = "cast it transformed without paying its mana cost",
-                ),
-            )
-        ),
+        effect = namedPattern {
+            val siege = storeEntity(EffectTarget.Self, name = DEFEAT_COLLECTION)
+            val exiled = moveTracked(siege, CardDestination.ToZone(Zone.EXILE), name = DEFEAT_EXILED_COLLECTION)
+            run(Effects.May(
+                CastFromCollectionWithoutPayingCostEffect(from = exiled.key, castTransformed = true),
+                descriptionOverride = "cast it transformed without paying its mana cost",
+            ))
+        },
         descriptionOverride = "When the last defense counter is removed from this permanent, " +
             "exile it, then you may cast it transformed without paying its mana cost.",
     )

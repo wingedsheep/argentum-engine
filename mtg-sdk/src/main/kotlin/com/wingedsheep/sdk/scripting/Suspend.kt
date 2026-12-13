@@ -5,12 +5,10 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.scripting.conditions.CollectionContainsMatch
+import com.wingedsheep.sdk.dsl.PipelineBuilder.Companion.namedPattern
 import com.wingedsheep.sdk.scripting.conditions.EntityMatches
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.CastFromCollectionWithoutPayingCostEffect
-import com.wingedsheep.sdk.scripting.effects.CompositeEffect
-import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
 import com.wingedsheep.sdk.scripting.effects.RemoveCountersEffect
 import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.references.Player
@@ -102,20 +100,16 @@ object Suspend {
         // The optional play is wrapped in [Effects.May] — the proven cast-from-exile path used by
         // Shiko, Paragon of the Way.
         effect = Effects.May(
-            CompositeEffect(
-                listOf(
-                    GatherCardsEffect(CardSource.Entity(EffectTarget.Self), storeAs = PLAY_COLLECTION),
-                    CastFromCollectionWithoutPayingCostEffect(from = PLAY_COLLECTION, storeCastTo = CAST_COLLECTION),
-                    Effects.If(
-                        CollectionContainsMatch(CAST_COLLECTION, GameObjectFilter.Creature),
-                        Effects.GrantKeyword(
-                            Keyword.HASTE,
-                            EffectTarget.PipelineTarget(CAST_COLLECTION),
-                            Duration.WhileControlledByController,
-                        ),
-                    ),
-                )
-            ),
+            namedPattern {
+                val card = storeEntity(EffectTarget.Self, name = PLAY_COLLECTION)
+                val spell = runStoringCollection(CAST_COLLECTION) { key ->
+                    Effects.CastFromCollectionWithoutPayingCost(card, storeCastTo = key)
+                }
+                run(Effects.If(
+                    whenMatches(spell, GameObjectFilter.Creature),
+                    Effects.GrantKeyword(Keyword.HASTE, spell.asTarget, Duration.WhileControlledByController),
+                ))
+            },
             descriptionOverride = "play it without paying its mana cost",
         ),
         descriptionOverride = "When the last time counter is removed from this card, if it's " +

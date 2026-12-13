@@ -1602,8 +1602,12 @@ class PipelineBuilder private constructor(private val shared: Shared) {
      * storeAs = it)` — and return a typed handle to what it wrote. The key is generated, so the
      * producer and every reader stay linked by the handle rather than by a spelled-out string.
      */
-    fun runStoringCollection(effect: (key: String) -> Effect): CollectionSlot {
-        val slot = CollectionSlot(slotKey("stored", nextIndex(), null))
+    fun runStoringCollection(effect: (key: String) -> Effect): CollectionSlot =
+        runStoringCollection(null, effect)
+
+    /** Standalone patterns can keep the published name of a collection written by another effect. */
+    internal fun runStoringCollection(name: String?, effect: (key: String) -> Effect): CollectionSlot {
+        val slot = CollectionSlot(slotKey("stored", nextIndex(), name))
         steps += effect(slot.key)
         return slot
     }

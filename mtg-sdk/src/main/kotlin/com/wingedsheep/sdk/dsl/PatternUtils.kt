@@ -1,8 +1,11 @@
 package com.wingedsheep.sdk.dsl
 
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.effects.CardDestination
+import com.wingedsheep.sdk.scripting.effects.CastFromCollectionWithoutPayingCostEffect
 import com.wingedsheep.sdk.scripting.effects.Chooser
+import com.wingedsheep.sdk.scripting.effects.GatedEffect
 import com.wingedsheep.sdk.scripting.effects.SearchDestination
 import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.scripting.references.Player
@@ -88,3 +91,18 @@ internal fun SearchDestination.toZone(entersTapped: Boolean = false): CardDestin
         Zone.BATTLEFIELD, placement = if (entersTapped) ZonePlacement.Tapped else ZonePlacement.Default
     )
 }
+
+/** The resolving card offers its own paid cast. Madness gets its price from exile, miracle from [castUsing]. */
+internal fun mayCastSelf(
+    name: String,
+    description: String,
+    sourceRequiredZone: Zone? = null,
+    castUsing: Keyword? = null
+): GatedEffect = Effects.May(
+    PipelineBuilder.namedPattern {
+        val card = storeEntity(EffectTarget.Self, name = name)
+        run(CastFromCollectionWithoutPayingCostEffect(from = card.key, payManaCost = true, castUsing = castUsing))
+    },
+    sourceRequiredZone = sourceRequiredZone,
+    descriptionOverride = description
+)

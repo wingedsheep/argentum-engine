@@ -3,6 +3,7 @@ package com.wingedsheep.sdk.dsl
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.PipelineBuilder.Companion.namedPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.effects.CHAMPIONED_CARDS
@@ -10,16 +11,11 @@ import com.wingedsheep.sdk.scripting.effects.CHAMPION_CANDIDATES
 import com.wingedsheep.sdk.scripting.effects.CHAMPION_CHOICE
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
-import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.EmitChampionedEventEffect
-import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
-import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.SacrificeSelfEffect
-import com.wingedsheep.sdk.scripting.effects.SelectFromCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.SelectionMode
 import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 /**
  * Printed reminder text for champion, parameterized by the quality — the Lorwyn wording, which is
@@ -97,35 +93,16 @@ fun CardBuilder.champion(quality: GameObjectFilter, qualityDescription: String) 
         TriggeredAbility.create(
             trigger = Triggers.self.enters(),
             effect = Effects.IfYouDo(
-                action = CompositeEffect(
-                    listOf(
-                        GatherCardsEffect(
-                            source = CardSource.BattlefieldMatching(
-                                filter = quality.notSourceItself(),
-                                player = Player.You
-                            ),
-                            storeAs = CHAMPION_CANDIDATES
-                        ),
-                        SelectFromCollectionEffect(
-                            from = CHAMPION_CANDIDATES,
-                            selection = SelectionMode.ChooseUpTo(DynamicAmount.Fixed(1)),
-                            storeSelected = CHAMPION_CHOICE,
-                            // Choosing among permanents in play: keep it on the battlefield rather
-                            // than behind a card-list overlay, so counters, auras and board context
-                            // stay visible while deciding what to give up.
-                            useTargetingUI = true,
-                            prompt = "Exile another ${bareNoun(qualityDescription)} you control, " +
-                                "or choose nothing to sacrifice this permanent",
-                            selectedLabel = "Exile"
-                        ),
-                        MoveCollectionEffect(
-                            from = CHAMPION_CHOICE,
-                            destination = CardDestination.ToZone(Zone.EXILE),
-                            linkToSource = true,
-                            storeMovedAs = CHAMPIONED_CARDS
-                        )
+                action = namedPattern {
+                    val candidates = gather(quality.notSourceItself(), Player.You, name = CHAMPION_CANDIDATES)
+                    val chosen = chooseUpTo(
+                        1, candidates, name = CHAMPION_CHOICE, useTargetingUI = true,
+                        prompt = "Exile another ${bareNoun(qualityDescription)} you control, " +
+                            "or choose nothing to sacrifice this permanent",
+                        selectedLabel = "Exile"
                     )
-                ),
+                    moveTracked(chosen, CardDestination.ToZone(Zone.EXILE), linkToSource = true, name = CHAMPIONED_CARDS)
+                },
                 then = EmitChampionedEventEffect(),
                 otherwise = SacrificeSelfEffect,
                 successCriterion = SuccessCriterion.CollectionNonEmpty(CHAMPIONED_CARDS)

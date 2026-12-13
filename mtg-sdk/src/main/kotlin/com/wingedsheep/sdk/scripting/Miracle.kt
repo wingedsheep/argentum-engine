@@ -3,12 +3,8 @@ package com.wingedsheep.sdk.scripting
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Zone
-import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.scripting.effects.CardSource
+import com.wingedsheep.sdk.dsl.mayCastSelf
 import com.wingedsheep.sdk.scripting.effects.CastFromCollectionWithoutPayingCostEffect
-import com.wingedsheep.sdk.scripting.effects.CompositeEffect
-import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Miracle (CR 702.94) as a composable, content-agnostic primitive — the mirror of [Madness].
@@ -54,19 +50,9 @@ object Miracle {
         trigger = EventPattern.CardRevealedFromDrawEvent(),
         binding = TriggerBinding.SELF,
         activeZones = setOf(Zone.HAND),
-        effect = Effects.May(
-            CompositeEffect(
-                listOf(
-                    GatherCardsEffect(CardSource.Entity(EffectTarget.Self), storeAs = CAST_COLLECTION),
-                    CastFromCollectionWithoutPayingCostEffect(
-                        from = CAST_COLLECTION,
-                        payManaCost = true,
-                        castUsing = Keyword.MIRACLE,
-                    ),
-                )
-            ),
-            sourceRequiredZone = Zone.HAND,
-            descriptionOverride = "cast it for its miracle cost $cost",
+        effect = mayCastSelf(
+            CAST_COLLECTION, "cast it for its miracle cost $cost",
+            sourceRequiredZone = Zone.HAND, castUsing = Keyword.MIRACLE,
         ),
         descriptionOverride = "Miracle $cost — When you reveal this card as the first card you drew " +
             "this turn, you may cast it for its miracle cost.",

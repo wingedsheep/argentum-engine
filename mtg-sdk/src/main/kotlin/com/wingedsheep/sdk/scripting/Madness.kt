@@ -2,11 +2,8 @@ package com.wingedsheep.sdk.scripting
 
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Zone
-import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.scripting.effects.CardSource
+import com.wingedsheep.sdk.dsl.mayCastSelf
 import com.wingedsheep.sdk.scripting.effects.CastFromCollectionWithoutPayingCostEffect
-import com.wingedsheep.sdk.scripting.effects.CompositeEffect
-import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
 import com.wingedsheep.sdk.scripting.effects.MoveToZoneEffect
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -64,23 +61,8 @@ object Madness {
         ),
         binding = TriggerBinding.SELF,
         activeZones = setOf(Zone.EXILE),
-        effect = CompositeEffect(
-            listOf(
-                Effects.May(
-                    CompositeEffect(
-                        listOf(
-                            GatherCardsEffect(CardSource.Entity(EffectTarget.Self), storeAs = CAST_COLLECTION),
-                            CastFromCollectionWithoutPayingCostEffect(
-                                from = CAST_COLLECTION,
-                                payManaCost = true,
-                            ),
-                        )
-                    ),
-                    descriptionOverride = "cast it for its madness cost $cost",
-                ),
-                MoveToZoneEffect(EffectTarget.Self, Zone.GRAVEYARD, fromZone = Zone.EXILE),
-            )
-        ),
+        effect = mayCastSelf(CAST_COLLECTION, "cast it for its madness cost $cost") then
+            MoveToZoneEffect(EffectTarget.Self, Zone.GRAVEYARD, fromZone = Zone.EXILE),
         descriptionOverride = "When this card is discarded into exile, its owner may cast it for " +
             "its madness cost $cost. If they don't, they put it into their graveyard.",
     )
