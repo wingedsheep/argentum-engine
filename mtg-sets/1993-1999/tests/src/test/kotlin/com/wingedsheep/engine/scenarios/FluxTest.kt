@@ -3,7 +3,9 @@ package com.wingedsheep.engine.scenarios
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.Deck
 import io.kotest.core.spec.style.FunSpec
@@ -94,12 +96,58 @@ class FluxTest : FunSpec({
         val activeCardsToDiscard = activeHand.take(2)
         driver.submitCardSelection(activePlayer, activeCardsToDiscard)
 
+        // The second player must choose without seeing any of the first player's discards or draws.
+        driver.getHand(activePlayer) shouldBe activeHand
+        driver.getGraveyard(activePlayer) shouldHaveSize 0
+
         // Should now be paused for opponent's selection
         driver.isPaused shouldBe true
 
         val decision = driver.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>()
         decision.playerId shouldBe opponent
         decision.minSelections shouldBe 0
+    }
+
+    test("any number includes an entire hand larger than 100 cards") {
+        val driver = createDriver()
+        driver.initMirrorMatch(deck = Deck.of("Island" to 130), skipMulligans = true)
+        val active = driver.activePlayer!!
+        driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
+        repeat(94) { driver.putCardInHand(active, "Island") }
+        val flux = driver.putCardInHand(active, "Flux")
+        driver.giveMana(active, Color.BLUE, 3)
+        driver.castSpell(active, flux)
+        driver.bothPass()
+
+        val hand = driver.getHand(active)
+        hand shouldHaveSize 101
+        driver.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>().maxSelections shouldBe hand.size
+        driver.submitCardSelection(active, hand)
+        driver.submitCardSelection(driver.getOpponent(active), emptyList())
+        driver.isPaused shouldBe false
+        driver.getGraveyard(active) shouldHaveSize 102
+        driver.getHandSize(active) shouldBe 102
+    }
+
+    test("a protected opponent draws nothing for cards they keep") {
+        val driver = createDriver()
+        driver.initMirrorMatch(deck = Deck.of("Island" to 30), skipMulligans = true)
+        val active = driver.activePlayer!!
+        val opponent = driver.getOpponent(active)
+        driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
+        val tamiyo = driver.putPermanentOnBattlefield(opponent, "Tamiyo, Collector of Tales")
+        driver.addComponent(tamiyo, CountersComponent(mapOf(CounterType.LOYALTY to 5)))
+        val protectedHand = driver.getHand(opponent)
+        val flux = driver.putCardInHand(active, "Flux")
+        driver.giveMana(active, Color.BLUE, 3)
+        driver.castSpell(active, flux)
+        driver.bothPass()
+
+        driver.submitCardSelection(active, driver.getHand(active).take(1))
+        driver.isPaused shouldBe false
+        driver.getHand(opponent) shouldBe protectedHand
+        driver.getGraveyard(opponent) shouldHaveSize 0
+        driver.getHandSize(active) shouldBe 8
     }
 
     test("Players can discard zero cards") {

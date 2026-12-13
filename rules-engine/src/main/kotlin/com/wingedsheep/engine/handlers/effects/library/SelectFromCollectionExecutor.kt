@@ -18,6 +18,7 @@ import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.CompelledAction
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
+import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.IterationSpace
 import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.MoveType
@@ -94,18 +95,34 @@ class SelectFromCollectionExecutor(
         }
         if (!owners.all { CompelledActionImmunity.appliesTo(state, it, cause, CompelledAction.DISCARD, predicateEvaluator) }) return false
         if (!cards.all { cardId -> owners.any { cardId in state.getHand(it) } }) return false
-        val program = state.peekContinuation() as? EffectProgram ?: return false
-        val steps = program.cursor.steps.filterIsInstance<CursorStep.Child>()
-        if (steps.size != program.cursor.steps.size || steps.isEmpty()) return false
-        var composite = program.root as? CompositeEffect ?: return false
-        for (step in steps.dropLast(1)) {
-            composite = composite.effects.getOrNull(step.index) as? CompositeEffect ?: return false
+        val frames = state.continuationStack
+        val program = frames.lastOrNull() as? EffectProgram ?: return false
+        val tail = program.followingSteps(effect) ?: return false
+        if (tail.isNotEmpty()) return tail.any { it.discards(effect.storeSelected) }
+        if (program.cursor.steps.size != 1) return false
+
+        // A player loop can collect private picks and discard them together. Follow the
+        // explicit export only when this pick ends the body and the next step discards it.
+        val loop = frames.getOrNull(frames.lastIndex - 1) as? ForEachContinuation ?: return false
+        if (loop.effect.space !is IterationSpace.Players || loop.effect.body != program.root) return false
+        val combined = loop.effect.collectCollections[effect.storeSelected] ?: return false
+        val outer = frames.getOrNull(frames.lastIndex - 2) as? EffectProgram ?: return false
+        return outer.followingSteps(loop.effect)?.firstOrNull()?.discards(combined) == true
+    }
+
+    private fun Effect.discards(slot: String) =
+        this is MoveCollectionEffect && from == slot && moveType == MoveType.Discard
+
+    /** Siblings after the current instruction, or null if the cursor doesn't point at [current]. */
+    private fun EffectProgram.followingSteps(current: Effect): List<Effect>? {
+        var node = root
+        for ((depth, step) in cursor.steps.withIndex()) {
+            if (step !is CursorStep.Child || node !is CompositeEffect) return null
+            val siblings = node.effects
+            node = siblings.getOrNull(step.index) ?: return null
+            if (depth == cursor.steps.lastIndex && node == current) return siblings.drop(step.index + 1)
         }
-        val index = steps.last().index
-        if (composite.effects.getOrNull(index) != effect) return false
-        return composite.effects.drop(index + 1).any {
-            it is MoveCollectionEffect && it.from == effect.storeSelected && it.moveType == MoveType.Discard
-        }
+        return null
     }
 
     override fun execute(

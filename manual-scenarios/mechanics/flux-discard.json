@@ -1,0 +1,17 @@
+{
+  "mode": "SELF",
+  "player1Name": "Alice",
+  "player2Name": "Bob",
+  "player1": {
+    "hand": ["Flux", "Grizzly Bears", "Hill Giant"],
+    "battlefield": [{"name": "Island"}, {"name": "Island"}, {"name": "Island"}],
+    "library": ["Forest", "Plains", "Swamp", "Mountain"]
+  },
+  "player2": {
+    "hand": ["Savannah Lions", "Serra Angel"],
+    "library": ["Island", "Island", "Island"]
+  },
+  "phase": "PRECOMBAT_MAIN",
+  "activePlayer": 1,
+  "priorityPlayer": 1
+}
