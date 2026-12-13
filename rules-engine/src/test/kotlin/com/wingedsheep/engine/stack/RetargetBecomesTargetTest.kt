@@ -82,6 +82,17 @@ class RetargetBecomesTargetTest : FunSpec({
             effect = Effects.ChangeTarget(to = EffectTarget.Self)
         }
     }
+    val pinger = card("Test Pinger") {
+        manaCost = "{R}"
+        typeLine = "Creature — Human"
+        power = 1
+        toughness = 1
+        activatedAbility {
+            cost = Costs.Free
+            val creature = target(TargetFilter.Creature)
+            effect = Effects.DealDamage(1, creature)
+        }
+    }
     val chaos = card("Test Chaos") {
         manaCost = "{R}"
         typeLine = "Enchantment"
@@ -109,7 +120,7 @@ class RetargetBecomesTargetTest : FunSpec({
     }
 
     fun driver(): GameTestDriver = GameTestDriver().apply {
-        registerCards(TestCards.all + listOf(warded, valiant, redirect, newTargets, lure, chaos, twinBolt, blink))
+        registerCards(TestCards.all + listOf(warded, valiant, redirect, newTargets, lure, pinger, chaos, twinBolt, blink))
         initMirrorMatch(deck = Deck.of("Island" to 40))
         passPriorityUntil(Step.PRECOMBAT_MAIN)
     }
@@ -260,5 +271,49 @@ class RetargetBecomesTargetTest : FunSpec({
             if (becameTargets(d.bothPass()).any { it.targetEntityId == bear }) announced += size
         }
         announced shouldHaveSize 1
+    }
+
+    test("a redirected ability targets as an ability, not as a spell") {
+        val d = driver()
+        val pinger = d.putCreatureOnBattlefield(d.player1, "Test Pinger")
+        val courser = d.putCreatureOnBattlefield(d.player2, "Centaur Courser")
+        val bear = d.putCreatureOnBattlefield(d.player2, "Warded Bear")
+        d.submit(
+            ActivateAbility(
+                d.player1, pinger, d.cardRegistry.requireCard("Test Pinger").script.activatedAbilities.single().id,
+                targets = listOf(ChosenTarget.Permanent(courser))
+            )
+        ).error shouldBe null
+        val ability = d.getTopOfStack()!!
+        d.cast("Test Redirect", Color.BLUE, ChosenTarget.Spell(ability))
+        d.bothPass()
+
+        val event = becameTargets(d.submitCardSelection(d.player1, listOf(bear))).single()
+        event.targetEntityId shouldBe bear
+        event.sourceEntityId shouldBe ability
+        event.sourceIsSpell shouldBe false
+    }
+
+    test("a blinked target chosen again for another slot becomes a target as the new object") {
+        val d = driver()
+        val lureId = d.putCreatureOnBattlefield(d.player1, "Test Lure")
+        val courser = d.putCreatureOnBattlefield(d.player2, "Centaur Courser")
+        val twin = d.cast("Test Twin Bolt", Color.RED, ChosenTarget.Permanent(lureId), ChosenTarget.Permanent(courser))
+        d.cast("Test Blink", Color.WHITE, ChosenTarget.Permanent(lureId))
+        d.bothPass()
+
+        d.submit(
+            ActivateAbility(
+                d.player1, lureId, d.cardRegistry.requireCard("Test Lure").script.activatedAbilities.single().id,
+                targets = listOf(ChosenTarget.Spell(twin))
+            )
+        ).error shouldBe null
+        becameTargets(d.bothPass()).map { it.targetEntityId } shouldBe listOf(lureId)
+
+        d.bothPass()
+        withClue("the redirected slot names the returned creature, so its damage lands") {
+            (d.state.getEntity(lureId)?.get<DamageComponent>() != null) shouldBe true
+        }
+        d.state.getEntity(courser)?.get<DamageComponent>() shouldBe null
     }
 })

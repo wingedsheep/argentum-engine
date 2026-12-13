@@ -37,8 +37,12 @@ internal object StackRetargeting {
     ): EffectResult {
         val current = state.getEntity(stackObjectId)?.get<TargetsComponent>() ?: return EffectResult.success(state)
         val old = current.targets
-        val keptIds = (keptSlots ?: newTargets.indices.filter { newTargets[it] == old.getOrNull(it) })
-            .mapNotNullTo(HashSet()) { slot -> old.getOrNull(slot)?.let(ContestedRetargetLogic::entityIdOf) }
+        // Identity is recorded per object, not per slot, so an object also chosen for a changed slot
+        // is judged as it is now.
+        val (keptTargets, changedTargets) = newTargets.withIndex()
+            .partition { (slot, target) -> if (keptSlots != null) slot in keptSlots else target == old.getOrNull(slot) }
+        val keptIds = keptTargets.mapNotNullTo(HashSet()) { ContestedRetargetLogic.entityIdOf(it.value) }
+        changedTargets.mapNotNull { ContestedRetargetLogic.entityIdOf(it.value) }.forEach(keptIds::remove)
         val oldIds = old.mapNotNullTo(HashSet(), ContestedRetargetLogic::entityIdOf)
         val becameTargets = newTargets.distinct().filter { target ->
             val id = ContestedRetargetLogic.entityIdOf(target) ?: return@filter false
