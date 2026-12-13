@@ -141,7 +141,7 @@ enum class SkipDuration {
      * (Elfhame Sanctuary, Fasting), "that player skips their next untap step" (Shisato, Whispering
      * Hunter; Yosei, the Morning Star), "target opponent skips their next combat phase" (Stonehorn
      * Dignitary — one combat phase, natural or additional, never every combat of a turn). Every part
-     * but [TurnPart.MAIN_PHASE] has one.
+     * but [TurnPart.UPKEEP_STEP] and [TurnPart.MAIN_PHASE] has one.
      */
     NEXT,
 

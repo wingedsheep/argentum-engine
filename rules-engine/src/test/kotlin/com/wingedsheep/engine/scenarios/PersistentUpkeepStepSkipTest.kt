@@ -19,6 +19,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.SkipStepOrPhase
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
@@ -74,7 +75,14 @@ class PersistentUpkeepStepSkipTest : FunSpec({
             effect = Effects.ModifyStats(2, 2, t, Duration.EndOfYourNextUpkeep)
         }
     }
-    val cards = TestCards.all + listOf(own, everyone, whileTapped, witness, firstWitness, buff)
+    val untapWatcher = card("Untap Watcher") {
+        typeLine = "Enchantment"
+        triggeredAbility {
+            trigger = Triggers.oneOrMore(GameObjectFilter.Permanent.youControl()).becomeUntapped()
+            effect = Effects.GainLife(1)
+        }
+    }
+    val cards = TestCards.all + listOf(untapWatcher, own, everyone, whileTapped, witness, firstWitness, buff)
 
     fun newDriver() = GameTestDriver().apply {
         registerCards(cards)
@@ -97,6 +105,17 @@ class PersistentUpkeepStepSkipTest : FunSpec({
         d.getLifeTotal(me) shouldBe life
         d.getHandSize(me) shouldBe hand + 1
         d.state.getEntity(land)!!.has<TappedComponent>() shouldBe false
+    }
+
+    test("\"whenever you untap one or more permanents during your untap step\" still triggers, once") {
+        val d = newDriver(); val me = d.player1
+        d.putPermanentOnBattlefield(me, own.name)
+        d.putPermanentOnBattlefield(me, untapWatcher.name)
+        repeat(2) { d.putPermanentOnBattlefield(me, "Forest").also(d::tapPermanent) }
+        val life = d.getLifeTotal(me)
+        d.passPriorityUntil(Step.PRECOMBAT_MAIN, d.player2)
+        d.passPriorityUntil(Step.PRECOMBAT_MAIN, me)
+        d.getLifeTotal(me) shouldBe life + 1
     }
 
     test("the skip covers only the players in scope") {
