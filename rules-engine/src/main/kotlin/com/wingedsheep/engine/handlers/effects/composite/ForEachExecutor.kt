@@ -72,7 +72,8 @@ class ForEachExecutor(
     ): EffectResult {
         val items = enumerateItems(state, effect.space, context)
         if (items.isEmpty()) {
-            return EffectResult.success(state)
+            val empty = effect.collectCollections.values.associateWith { emptyList<EntityId>() }
+            return EffectResult(state = state, updatedCollections = empty)
         }
 
         // Group with noRegenerate: mark every matched entity before any iteration
@@ -129,8 +130,15 @@ class ForEachExecutor(
             IterationSpace.Targets -> move.target == EffectTarget.ContextTarget(0)
             else -> false
         }
+        // Start a fresh aggregate on entry only. A paused loop resumes in processItems
+        // with earlier players' picks intact.
+        val outputs = effect.collectCollections.values
+        val pipeline = loopContext.pipeline
+        val fresh = if (outputs.any { it in pipeline.storedCollections }) {
+            loopContext.copy(pipeline = pipeline.copy(storedCollections = pipeline.storedCollections - outputs))
+        } else loopContext
         return processItems(currentState, effect, items,
-            if (simultaneousMove) loopContext.copy(deferGraveyardOrdering = true) else loopContext)
+            if (simultaneousMove) fresh.copy(deferGraveyardOrdering = true) else fresh)
     }
 
     /**

@@ -88,7 +88,7 @@ object Hand {
             if (count == null) slot("n", Cardinals.word)
             build { bindings -> scriptFor(count ?: bindings.int("n")) }
             match { script ->
-                val cards = count ?: eachOpponentDiscardedCount(script) ?: return@match null
+                val cards = count ?: discardedCount(script) ?: return@match null
                 if (count == null && !Cardinals.spellable(cards)) return@match null
                 if (script != scriptFor(cards)) return@match null
                 bind("n" to cards)
@@ -204,18 +204,12 @@ object Hand {
         }
     }
 
-    /** How many cards each opponent discards in an `eachOpponentDiscards` iteration, off its select step. */
-    private fun eachOpponentDiscardedCount(script: CardScript): Int? {
-        val body = (script.spellEffect as? ForEachEffect)?.body as? CompositeEffect ?: return null
-        val select = body.effects.filterIsInstance<SelectFromCollectionEffect>().firstOrNull() ?: return null
-        val mode = select.selection as? SelectionMode.ChooseExactly ?: return null
-        return (mode.count as? DynamicAmount.Fixed)?.amount
-    }
-
-    /** How many cards a `discardCards` pipeline discards, read off its select step. */
+    /** Direct discard and collected opponent choices use the same fixed-count selection. */
     private fun discardedCount(script: CardScript): Int? {
-        val select = (script.spellEffect as? CompositeEffect)?.effects
-            ?.filterIsInstance<SelectFromCollectionEffect>()?.firstOrNull() ?: return null
+        val steps = (script.spellEffect as? CompositeEffect)?.effects ?: return null
+        val loop = steps.firstOrNull() as? ForEachEffect
+        val choices = if (loop == null) steps else (loop.body as? CompositeEffect)?.effects ?: return null
+        val select = choices.filterIsInstance<SelectFromCollectionEffect>().firstOrNull() ?: return null
         val mode = select.selection as? SelectionMode.ChooseExactly ?: return null
         return (mode.count as? DynamicAmount.Fixed)?.amount
     }

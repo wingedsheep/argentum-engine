@@ -61,24 +61,23 @@ object HandPatterns {
     internal fun choosePrompt(count: Int, action: String) =
         "Choose ${if (count == 1) "a card" else "$count cards"} to $action"
 
-    fun eachOpponentDiscards(count: Int, controllerDrawsPerDiscard: Int = 0): Effect {
-        if (controllerDrawsPerDiscard <= 0) return eachOpponentDiscards(DynamicAmount.Fixed(count))
+    fun eachOpponentDiscards(count: Int, controllerDrawsPerDiscard: Int = 0): Effect =
+        opponentDiscards(DynamicAmount.Fixed(count), controllerDrawsPerDiscard)
 
-        return namedPattern {
-            val cards = discardTogether(Player.EachOpponent, count).count
-            val draws = if (controllerDrawsPerDiscard == 1) cards else DynamicAmount.Multiply(cards, controllerDrawsPerDiscard)
-            run(DrawCardsEffect(draws))
+    /** Resolution-time count, e.g. pairs of black mana spent to cast Bladecoil Serpent. */
+    fun eachOpponentDiscards(count: DynamicAmount): Effect = opponentDiscards(count, 0)
+
+    private fun opponentDiscards(count: DynamicAmount, drawsPerDiscard: Int): CompositeEffect {
+        val quantity = if (count == DynamicAmount.Fixed(1)) "a card" else "${count.description} cards"
+        val description = if (drawsPerDiscard > 0) null else "Each opponent discards $quantity"
+        return namedPattern(description) {
+            val cards = discardTogether(Player.EachOpponent, count)
+            if (drawsPerDiscard > 0) {
+                val draws = if (drawsPerDiscard == 1) cards.count else DynamicAmount.Multiply(cards.count, drawsPerDiscard)
+                run(DrawCardsEffect(draws))
+            }
         }
     }
-
-    /**
-     * Each opponent discards [count] cards, a number read at resolution — "for each {B}{B} spent
-     * to cast it, each opponent discards a card" (Bladecoil Serpent).
-     */
-    fun eachOpponentDiscards(count: DynamicAmount): Effect =
-        ForEachPlayerEffect(Player.EachOpponent, namedPattern {
-            discard(chooseExactly(count, hand(), name = discarded.key))
-        }.effects)
 
     /**
      * "Each player discards N cards" — the symmetric twin of [eachOpponentDiscards], including the

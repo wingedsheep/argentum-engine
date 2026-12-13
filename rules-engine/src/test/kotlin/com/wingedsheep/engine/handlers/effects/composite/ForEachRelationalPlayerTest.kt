@@ -14,6 +14,25 @@ import io.kotest.matchers.shouldBe
 /** Regression coverage for relational single-player loops with no referent. */
 class ForEachRelationalPlayerTest : FunSpec({
 
+    test("a new loop replaces an old aggregate, even when nobody is eligible") {
+        val controller = EntityId("controller")
+        val other = EntityId("opponent")
+        val oldCard = EntityId("old")
+        val newCard = EntityId("new")
+        val executor = ForEachExecutor(
+            { state, _, _ -> EffectResult(state = state, updatedCollections = mapOf("pick" to listOf(newCard))) },
+            PredicateEvaluator(cardRegistry = null)
+        )
+        val effect = (Effects.ForEachPlayer(Player.EachOpponent, listOf(Effects.DrawCards(1))) as ForEachEffect)
+            .copy(collectCollections = mapOf("pick" to "all"))
+        val base = EffectContext(sourceId = null, controllerId = controller, targets = emptyList())
+        val context = base.copy(pipeline = base.pipeline.copy(storedCollections = mapOf("all" to listOf(oldCard))))
+        val alone = GameState(turnOrder = listOf(controller))
+        executor.execute(alone, effect, context).updatedCollections["all"] shouldBe emptyList()
+        val table = GameState(turnOrder = listOf(controller, other))
+        executor.execute(table, effect, context).updatedCollections["all"] shouldBe listOf(newCard)
+    }
+
     test("an unresolved ControllerOf reference iterates nobody rather than every active player") {
         var executions = 0
         val executor = ForEachExecutor(

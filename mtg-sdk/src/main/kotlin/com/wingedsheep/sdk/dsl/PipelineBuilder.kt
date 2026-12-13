@@ -1496,8 +1496,14 @@ class PipelineBuilder private constructor(private val shared: Shared) {
      * all choices are discarded together. Use the returned slot for "discarded this way".
      */
     fun discardTogether(players: Player, count: Int = 1): CollectionSlot =
+        discardTogether(players, DynamicAmount.Fixed(count))
+
+    /** Evaluate [count] for each player before moving any cards. */
+    fun discardTogether(players: Player, count: DynamicAmount): CollectionSlot =
         discardTogether(if (players == Player.Each) Player.ActivePlayerFirst else players, null) {
-            chooseExactly(count, gather(Zone.HAND), prompt = HandPatterns.choosePrompt(count, "discard"))
+            val prompt = if (count is DynamicAmount.Fixed) HandPatterns.choosePrompt(count.amount, "discard")
+                else "Choose cards to discard"
+            chooseExactly(count, gather(Zone.HAND), prompt = prompt)
         }
 
     /** Standalone patterns can preserve published slot names or choose any number. */
