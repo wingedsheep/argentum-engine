@@ -7089,6 +7089,8 @@ non-object shapes are the `Targets.*` presets.
   is attached to. Desugars to `TargetOther(AnyTarget(), excludeAttachedCreature = true)`; for Aura/Equipment
   abilities worded "enchanted/equipped creature deals damage … to **any other target**" (e.g. Pain for All),
   where the dealer is the attached creature, not the ability's source permanent.
+- `TargetedEffectBuilder` — declare targets in order with `target(...)` or `targets(...)` and pass their handles to the effect.
+- `CardEffectBuilder` — spells, modes, triggered, activated and loyalty abilities, and Saga chapters also accept `target = Targets.Opponent` for an implicit reference such as `Player.TargetOpponent`. This fallback applies only when no handles were declared.
 - `target(TargetFilter.Creature)` — any creature.
 - `target(TargetFilter.CreatureYouControl)` / `CreatureOpponentControls` — controller-restricted.
 - `target(TargetFilter.OtherCreatureYouControl)` — "another target creature you control"; excludes the source.
