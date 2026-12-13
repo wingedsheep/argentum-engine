@@ -1,0 +1,30 @@
+{
+  "mode": "SELF",
+  "players": [
+    {
+      "name": "Alice",
+      "config": {
+        "hand": ["Unnerve"],
+        "battlefield": [{"name": "Swamp"}, {"name": "Swamp"}, {"name": "Swamp"}, {"name": "Swamp"}],
+        "library": ["Forest", "Plains", "Island", "Mountain"]
+      }
+    },
+    {
+      "name": "Bob",
+      "config": {
+        "hand": ["Grizzly Bears", "Hill Giant", "Forest"],
+        "library": ["Forest", "Forest"]
+      }
+    },
+    {
+      "name": "Carol",
+      "config": {
+        "hand": ["Savannah Lions", "Serra Angel", "Plains"],
+        "library": ["Island", "Island"]
+      }
+    }
+  ],
+  "phase": "PRECOMBAT_MAIN",
+  "activePlayer": 1,
+  "priorityPlayer": 1
+}

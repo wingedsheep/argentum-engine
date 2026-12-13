@@ -911,11 +911,7 @@ object Effects {
     fun EachPlayerPutsCardsOnTopOfLibrary(count: Int = 1): Effect =
         HandPatterns.eachPlayerPutsCardsOnTopOfLibrary(count)
 
-    /**
-     * Each opponent exiles N cards from their hand (Mindleech Ghoul). Same
-     * ForEachPlayer(EachOpponent) → Gather → Select → Move pipeline as [EachOpponentDiscards], but
-     * the destination is exile; each opponent chooses their own card(s).
-     */
+    /** Each opponent chooses and exiles [count] cards from their own hand (Mindleech Ghoul). */
     fun EachOpponentExilesFromHand(count: Int = 1): Effect = HandPatterns.eachOpponentExilesFromHand(count)
 
     /**
