@@ -51,6 +51,16 @@ data class AssignAsUnblockedContinuation(
 ) : AnswerContinuation
 
 /**
+ * Assign and deal this step's combat damage, once the creatures turned face up to assign it have made
+ * their turned-face-up choices (Illusionary Mask's rider on an Aquamorph Entity): the power they
+ * assign is the chosen one.
+ *
+ * @property firstStrike Whether this is the first strike combat damage step
+ */
+@Serializable
+data class AssignCombatDamageContinuation(val firstStrike: Boolean) : AutomaticContinuation
+
+/**
  * Resume combat damage after the player picks (or declines to pick) a creature for an unblocked
  * attacker with AssignUnblockedCombatDamageToDefendingCreature (Cunning Giant) to assign its
  * combat damage to.

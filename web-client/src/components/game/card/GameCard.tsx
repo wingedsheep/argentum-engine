@@ -323,8 +323,19 @@ function GameCardImpl({
   // preview would land on top of the menu's buttons — the menu already shows the card full-size.
   const menuOpen = useGameStore((s) => s.selectedCardId !== null)
 
+  // An element that goes away under the pointer gets no leave event: tapping lands to pay regroups
+  // them, and the preview of the land under the cursor stayed up over the next decision.
+  const openedPreview = useRef(false)
+  useEffect(() => () => {
+    if (!openedPreview.current) return
+    openedPreview.current = false
+    const store = useGameStore.getState()
+    if (store.hoveredCardId === card.id) store.hoverCard(null)
+  }, [card.id])
+
   const handleHoverEnter = useCallback((e: React.PointerEvent) => {
     if (e.pointerType === 'touch' || menuOpen) return
+    openedPreview.current = true
     useGameStore.getState().hoverCard(card.id, { x: e.clientX, y: e.clientY })
   }, [card.id, menuOpen])
 
@@ -337,6 +348,7 @@ function GameCardImpl({
   // the preview that long-press just opened.
   const handleHoverLeave = useCallback((e: React.PointerEvent) => {
     if (e.pointerType === 'touch') return
+    openedPreview.current = false
     useGameStore.getState().hoverCard(null)
   }, [])
 
@@ -352,6 +364,7 @@ function GameCardImpl({
     longPressTimer.current = setTimeout(() => {
       setLongPressActive(true)
       const store = useGameStore.getState()
+      openedPreview.current = true
       store.hoverCard(card.id)
       // Cancel any in-progress drag
       store.stopDraggingCard()
@@ -370,6 +383,7 @@ function GameCardImpl({
     }
     if (longPressActive) {
       setLongPressActive(false)
+      openedPreview.current = false
       useGameStore.getState().hoverCard(null)
       // Mark as handled by drag to suppress click
       handledByDrag.current = true

@@ -66,7 +66,9 @@ class SubmitDecisionHandler(
         // whose bottom frame was waiting beneath the question — the active player receives
         // priority (CR 117.3b), whoever answered last. If it put a triggered ability on the stack
         // (its order, mode, target or cost), the answer is neutral: the player who would have
-        // received priority before the trigger paused still receives it (CR 117.5). Otherwise the
+        // received priority before the trigger paused still receives it (CR 117.5); so is a choice made
+        // as a permanent is turned face up. Combat damage is a turn-based action, after which the
+        // active player receives priority (CR 117.3a) whoever answered for it. Otherwise the
         // work was the answering player's own announcement or special action, and they keep
         // priority (CR 117.3c).
         val finishedInStep = result.state.turnNumber == state.turnNumber && result.state.step == state.step
@@ -84,7 +86,9 @@ class SubmitDecisionHandler(
             // "You draw a card during each opponent's draw step" — leaves priority with the active
             // player once those draws are dealt with (CR 117.3a).
             finishedDrawStepDraw -> result.state.activePlayerId ?: action.playerId
-            answer.placesTrigger() -> state.priorityPlayerId ?: result.state.activePlayerId ?: action.playerId
+            answer.dealsCombatDamage() || state.continuationStack.any { it is AssignCombatDamageContinuation } ->
+                result.state.activePlayerId ?: action.playerId
+            answer.placesTrigger() || answer is TurnedFaceUpChoiceContinuation -> state.priorityPlayerId ?: result.state.activePlayerId ?: action.playerId
             else -> action.playerId
         }
         val settled = if (finishedInStep && !finishedBlockerPiles) result.state.withPriority(recipient) else result.state
@@ -94,6 +98,17 @@ class SubmitDecisionHandler(
     /** The answer is an optional replacement of one of the draw step's draws (CR 504.1 and its followers). */
     private fun AnswerContinuation?.isDrawStepDraw(): Boolean =
         this is StaticDrawReplacementContinuation && isDrawStep
+
+    /** The answer belongs to assigning or dealing the combat damage step's damage (CR 510). */
+    private fun AnswerContinuation?.dealsCombatDamage(): Boolean = when (this) {
+        is AssignAsUnblockedContinuation,
+        is AssignUnblockedToCreatureContinuation,
+        is CombatResolutionContinuation,
+        is DamageAssignmentContinuation,
+        is CombatDamageReplacementContinuation,
+        is CombatOptionalRedirectContinuation -> true
+        else -> false
+    }
 
     /** The answer belongs to putting a triggered ability on the stack (CR 603.3), not to an announcement. */
     private fun AnswerContinuation?.placesTrigger(): Boolean = when (this) {

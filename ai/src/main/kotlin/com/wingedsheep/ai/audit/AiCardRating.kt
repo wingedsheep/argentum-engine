@@ -9,6 +9,7 @@ import com.wingedsheep.ai.engine.LimitedCardRater
 import com.wingedsheep.ai.engine.advisor.CardAdvisorRegistry
 import com.wingedsheep.ai.engine.evaluation.BoardPresence
 import com.wingedsheep.ai.engine.evaluation.StatRelevance
+import com.wingedsheep.ai.engine.knowledge.ChosenBody
 import com.wingedsheep.ai.engine.knowledge.CardIntent
 import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.IntentTag
@@ -153,8 +154,11 @@ object AiCardRating {
                         else -> 0
                     }
                 }
-            val power = card.creatureStats?.basePower?.plus(entryCounters)
-            val toughness = card.creatureStats?.baseToughness?.plus(entryCounters)
+            // A body chosen as it enters (Primal Clay) is written into the permanent, so in play the
+            // evaluator reads the option, keywords included.
+            val chosen = ChosenBody.of(card)
+            val power = (chosen?.power ?: card.creatureStats?.basePower)?.plus(entryCounters)
+            val toughness = (chosen?.toughness ?: card.creatureStats?.baseToughness)?.plus(entryCounters)
             // "This creature gets +X/+X, where X is …" (Nighthowler, Eidolon of Countless Battles — a
             // printed 0/0): the body is the bonus, known only in play, where the evaluator reads
             // projected P/T. A self-penalty keeps the printed body as its ceiling.
@@ -201,7 +205,7 @@ object AiCardRating {
                 add(Part("Power", body(power, 0, none), statDetail(power, 1.0, StatRelevance.POWER_KNEE)))
                 add(Part("Toughness", body(0, toughness, none), statDetail(toughness, 0.4, StatRelevance.TOUGHNESS_KNEE)))
                 val base = body(power, toughness, none)
-                for (keyword in card.keywords.sortedBy { it.name }) {
+                for (keyword in (card.keywords + chosen?.keywords.orEmpty()).sortedBy { it.name }) {
                     val v = body(power, toughness, setOf(keyword.name)) - base
                     if (v != 0.0) add(Part(keyword.displayName, v))
                 }

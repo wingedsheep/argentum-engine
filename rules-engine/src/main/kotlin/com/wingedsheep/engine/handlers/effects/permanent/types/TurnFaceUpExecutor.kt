@@ -5,6 +5,7 @@ import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.TurnFaceUpEvent
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
+import com.wingedsheep.engine.handlers.effects.TurnedFaceUpChoice
 import com.wingedsheep.engine.mechanics.layers.LayerTimestamps
 import com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler
 import com.wingedsheep.engine.registry.CardRegistry
@@ -25,7 +26,7 @@ import kotlin.reflect.KClass
  * payment of the morph cost — the spell effect simply flips the creature.
  */
 class TurnFaceUpExecutor(
-    cardRegistry: CardRegistry
+    private val cardRegistry: CardRegistry
 ) : EffectExecutor<TurnFaceUpEffect> {
 
     private val staticAbilityHandler = StaticAbilityHandler(cardRegistry)
@@ -48,7 +49,9 @@ class TurnFaceUpExecutor(
             return EffectResult.success(state)
         }
 
-        val controllerId = container.get<ControllerComponent>()?.playerId ?: context.controllerId
+        val controllerId = state.projectedState.getController(targetId)
+            ?: container.get<ControllerComponent>()?.playerId
+            ?: context.controllerId
         val cardComponent = container.get<CardComponent>()
         val cardName = cardComponent?.name ?: "Unknown"
 
@@ -86,6 +89,7 @@ class TurnFaceUpExecutor(
             updated = staticAbilityHandler.addReplacementEffectComponent(updated)
             updated
         }.let { LayerTimestamps.renew(it, targetId) } // CR 613.7f
+            .let { TurnedFaceUpChoice.queue(it, targetId, controllerId, TurnedFaceUpChoice.of(container, cardRegistry)) }
 
         return EffectResult.success(
             newState,

@@ -11,6 +11,7 @@ import com.wingedsheep.engine.core.TurnFaceUpEvent
 import com.wingedsheep.engine.handlers.CostHandler
 import com.wingedsheep.engine.core.EngineServices
 import com.wingedsheep.engine.handlers.actions.ActionHandler
+import com.wingedsheep.engine.handlers.effects.TurnedFaceUpChoice
 import com.wingedsheep.engine.mechanics.cost.CostPaymentContext
 import com.wingedsheep.engine.mechanics.cost.CostPaymentService
 import com.wingedsheep.engine.mechanics.cost.PaymentResult
@@ -84,7 +85,8 @@ class TurnFaceUpHandler(
         val container = state.getEntity(action.sourceId)
             ?: return "Permanent not found: ${action.sourceId}"
 
-        val controller = container.get<ControllerComponent>()?.playerId
+        val controller = state.projectedState.getController(action.sourceId)
+            ?: container.get<ControllerComponent>()?.playerId
         if (controller != action.playerId) {
             return "You don't control this permanent"
         }
@@ -483,6 +485,12 @@ class TurnFaceUpHandler(
                 ?: TurnedPermanentFaceUpThisTurnComponent()
             container.with(TurnedPermanentFaceUpThisTurnComponent(existing.count + 1))
         }
+
+        // "As this creature is turned face up, it becomes your choice of …" — asked once this action
+        // settles, before state-based actions.
+        currentState = TurnedFaceUpChoice.queue(
+            currentState, action.sourceId, action.playerId, TurnedFaceUpChoice.of(container, cardRegistry)
+        )
 
         // Player retains priority after turning face up.
         // Must call withPriority to clear priorityPassedBy — otherwise the opponent's

@@ -3284,6 +3284,16 @@ data class EntersWithChoice(
      * choose it enters under its usual controller. Only [ChoiceType.OPPONENT] honours it.
      */
     val chosenOpponentControls: Boolean = false,
+    /**
+     * When true, the same choice is also made **as the permanent is turned face up** — "As this
+     * creature enters or is turned face up, it becomes your choice of 5/1 or 1/5" (Aquamorph Entity).
+     * Both halves are one replacement effect (CR 614.1c / 614.1e): the turn-up choice doesn't use the
+     * stack, is made however the permanent was turned face up (its morph cost, an effect, manifest or
+     * cloak), and a [ModeOption.becomes] it picks sets copiable values just as the entry choice does: its
+     * power and toughness replace an earlier choice's, and its keywords and subtypes are added. A
+     * permanent that *enters* face down makes no choice until then (CR 708.3). Only [ChoiceType.MODE] chosen by you honours it.
+     */
+    val alsoAsTurnedFaceUp: Boolean = false,
     override val appliesTo: EventPattern = EventPattern.ZoneChangeEvent(
         filter = GameObjectFilter.Any,
         to = Zone.BATTLEFIELD
@@ -3298,6 +3308,9 @@ data class EntersWithChoice(
         }
         require(!chosenOpponentControls || (choiceType == ChoiceType.OPPONENT && chooser == Player.You)) {
             "chosenOpponentControls applies only to ChoiceType.OPPONENT chosen by you"
+        }
+        require(!alsoAsTurnedFaceUp || (choiceType == ChoiceType.MODE && chooser == Player.You)) {
+            "alsoAsTurnedFaceUp applies only to ChoiceType.MODE chosen by you"
         }
         require(cardNameSource == CardNameSource.ANY_CARD || (choiceType == ChoiceType.CARD_NAME && !lookAtOpponentHand)) {
             "cardNameSource applies only to ChoiceType.CARD_NAME, and never with lookAtOpponentHand"
@@ -3345,6 +3358,8 @@ data class EntersWithChoice(
             val labels = modeOptions.joinToString(" or ") { it.label }
             if (chooser == Player.AnOpponent) {
                 "As this permanent enters, an opponent chooses $labels"
+            } else if (alsoAsTurnedFaceUp) {
+                "As this permanent enters or is turned face up, choose $labels"
             } else {
                 "As this permanent enters, choose $labels"
             }

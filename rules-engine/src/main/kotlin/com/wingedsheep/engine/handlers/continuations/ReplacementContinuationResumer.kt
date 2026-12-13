@@ -54,6 +54,11 @@ class ReplacementContinuationResumer(
             if (result.outcome is Outcome.Paused) ExecutionResult.propagatePause(result.state, events + result.events)
             else checkForMore(result.state, events + result.events)
         },
+        autoResumer(AssignCombatDamageContinuation::class) { state, continuation, events, checkForMore ->
+            val result = services.combatManager.applyCombatDamage(state, firstStrike = continuation.firstStrike)
+            if (result.outcome !is Outcome.Done) result.copy(events = events + result.events)
+            else checkForMore(result.state, events + result.events)
+        },
         autoResumer(PerformLifeGainContinuation::class) { state, continuation, events, checkForMore ->
             val (gained, event) = com.wingedsheep.engine.handlers.effects.DamageUtils.gainLifePrimitive(
                 state, continuation.playerId, continuation.amount)

@@ -1070,7 +1070,9 @@ class TurnManager(
                 if (!hasAttackingCreatures(newState) || !hasCombatFirstStrikeOrDoubleStrike(newState)) {
                     return advanceStep(newState.copy(step = Step.FIRST_STRIKE_COMBAT_DAMAGE))
                 }
-                newState = combatManager.stampFirstStrikeStepAssigners(newState)
+                // Whoever answers a question the damage asks, the active player has priority once it
+                // is dealt (CR 117.3a), not the player who passed last in the previous step.
+                newState = combatManager.stampFirstStrikeStepAssigners(newState).withPriority(activePlayer)
                 val damageResult = combatManager.applyCombatDamage(newState, firstStrike = true)
                 if (damageResult.outcome !is Outcome.Done) return damageResult
                 newState = damageResult.newState
@@ -1092,7 +1094,7 @@ class TurnManager(
                 // CR 510.1 / 510.4: this step's damage is assigned from scratch. Anything a
                 // first-strike assignment locked in belongs to the step that just ended — a
                 // double striker re-divides among the blockers still blocking it.
-                newState = combatManager.clearDamageAssignmentsForNewDamageStep(newState)
+                newState = combatManager.clearDamageAssignmentsForNewDamageStep(newState).withPriority(activePlayer)
                 val damageResult = combatManager.applyCombatDamage(newState, firstStrike = false)
                 if (damageResult.outcome !is Outcome.Done) return damageResult
                 newState = damageResult.newState

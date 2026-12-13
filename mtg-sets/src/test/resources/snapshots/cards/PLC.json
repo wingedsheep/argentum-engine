@@ -160,6 +160,65 @@
     ]
 }
 
+// Aquamorph Entity
+{
+    "name": "Aquamorph Entity",
+    "manaCost": "{2}{U}{U}",
+    "typeLine": "Creature — Shapeshifter",
+    "oracleText": "As this creature enters or is turned face up, it becomes your choice of 5/1 or 1/5.\nMorph {2}{U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 0
+    },
+    "keywordAbilities": [
+        {
+            "type": "Morph",
+            "morphCost": {
+                "type": "PayAtom",
+                "atom": {
+                    "type": "AtomMana",
+                    "cost": "{2}{U}"
+                }
+            }
+        }
+    ],
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "EntersWithChoice",
+                "choiceType": "MODE",
+                "modeOptions": [
+                    {
+                        "id": "5/1",
+                        "label": "5/1",
+                        "becomes": {
+                            "power": 5,
+                            "toughness": 1
+                        }
+                    },
+                    {
+                        "id": "1/5",
+                        "label": "1/5",
+                        "becomes": {
+                            "power": 1,
+                            "toughness": 5
+                        }
+                    }
+                ],
+                "alsoAsTurnedFaceUp": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "33",
+        "artist": "Brian Despain",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/7/9781ab73-5c79-41f3-b319-c9299b03353a.jpg?1783943165"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Aven Riftwatcher
 {
     "name": "Aven Riftwatcher",

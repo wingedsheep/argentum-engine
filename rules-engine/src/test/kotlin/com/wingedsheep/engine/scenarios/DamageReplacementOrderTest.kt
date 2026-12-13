@@ -193,7 +193,7 @@ class DamageReplacementOrderTest : FunSpec({
             val later = d.putCreatureOnBattlefield(d.player2, marauders.name)
             val handler = com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler(d.cardRegistry)
             d.replaceState(d.state.updateEntity(later) { c ->
-                com.wingedsheep.engine.mechanics.FaceUpInstead.stamp(c, handler)
+                com.wingedsheep.engine.mechanics.FaceUpInstead.stamp(c, handler, d.cardRegistry)
                     .without<com.wingedsheep.engine.mechanics.layers.ContinuousEffectSourceComponent>()
                     .without<com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSourceComponent>()
                     .with(com.wingedsheep.engine.state.components.identity.FaceDownComponent)
