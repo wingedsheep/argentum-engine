@@ -58,7 +58,7 @@ val KefkaDancingMad = card("Kefka, Dancing Mad") {
             }
             exile(picked)
             val castable = filter(picked, GameObjectFilter.Nonland)
-            val cast = runStoringCollection { Effects.CastAnyNumberFromCollectionWithoutPayingCost(castable, storeCastTo = it) }
+            val cast = castSpellsForFreeTracked(castable)
             run(
                 Effects.ForEachInCollection(
                     cast,

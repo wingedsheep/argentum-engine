@@ -62,12 +62,10 @@ val FinaleOfPromise = card("Finale of Promise") {
 
         fun promise(copyTwice: Boolean) = Effects.Pipeline {
             val targeted = gather(CardSource.ChosenTargets)
-            run(
-                Effects.CastUpToNFromCollectionWithoutPayingCost(
-                    targeted,
-                    maxCasts = 2,
-                    insteadOfGraveyard = AfterResolveDestination.EXILE,
-                )
+            castSpellsForFree(
+                targeted,
+                maxCasts = 2,
+                insteadOfGraveyard = AfterResolveDestination.EXILE,
             )
             if (copyTwice) {
                 val stillInGraveyard = gather(CardSource.FromZone(Zone.GRAVEYARD, Player.You))

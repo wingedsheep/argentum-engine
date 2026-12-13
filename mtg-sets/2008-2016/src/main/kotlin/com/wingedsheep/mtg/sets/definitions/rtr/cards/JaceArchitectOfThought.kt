@@ -95,7 +95,7 @@ val JaceArchitectOfThought = card("Jace, Architect of Thought") {
                 run(Effects.ShuffleLibrary())
                 found
             }
-            run(Effects.CastAnyNumberFromCollectionWithoutPayingCost(exiled))
+            castSpellsForFree(exiled)
         }
         description = "For each player, search that player's library for a nonland card and exile it, " +
             "then that player shuffles. You may cast those cards without paying their mana costs."

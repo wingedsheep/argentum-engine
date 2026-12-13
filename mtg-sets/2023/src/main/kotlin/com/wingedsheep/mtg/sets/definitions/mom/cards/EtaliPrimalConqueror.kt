@@ -41,7 +41,7 @@ private val EtaliPrimalConquerorFront = card("Etali, Primal Conqueror") {
         effect = Effects.Pipeline {
             val (nonlands, revealed) = gatherUntilMatch(GameObjectFilter.Nonland, player = Player.Each)
             exile(revealed)
-            run(Effects.CastAnyNumberFromCollectionWithoutPayingCost(nonlands))
+            castSpellsForFree(nonlands)
         }
         description = "When Etali enters, each player exiles cards from the top of their library until " +
             "they exile a nonland card. You may cast any number of spells from among the nonland cards " +

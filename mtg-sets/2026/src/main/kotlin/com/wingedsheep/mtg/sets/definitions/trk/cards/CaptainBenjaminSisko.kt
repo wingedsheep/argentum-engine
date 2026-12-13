@@ -58,7 +58,7 @@ val CaptainBenjaminSisko = card("Captain Benjamin Sisko") {
             val spells = filter(exiled, GameObjectFilter.Nonland)
             val officers = DynamicAmounts.battlefield(Player.You, GameObjectFilter.Any.withSubtype("Officer")).count()
             val castable = filter(spells, GameObjectFilter.Any.manaValueAtMostDynamic(officers))
-            run(Effects.CastAnyNumberFromCollectionWithoutPayingCost(castable))
+            castSpellsForFree(castable)
         }
     }
 

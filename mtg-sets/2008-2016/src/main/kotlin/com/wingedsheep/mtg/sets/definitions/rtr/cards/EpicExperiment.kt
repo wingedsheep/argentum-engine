@@ -34,7 +34,7 @@ val EpicExperiment = card("Epic Experiment") {
                 exiled,
                 GameObjectFilter.InstantOrSorcery.manaValueAtMostDynamic(DynamicAmounts.xValue()),
             )
-            run(Effects.CastAnyNumberFromCollectionWithoutPayingCost(castable))
+            castSpellsForFree(castable)
             val uncast = filter(exiled, GameObjectFilter.Any.currentlyIn(Zone.EXILE))
             toGraveyard(uncast)
         }

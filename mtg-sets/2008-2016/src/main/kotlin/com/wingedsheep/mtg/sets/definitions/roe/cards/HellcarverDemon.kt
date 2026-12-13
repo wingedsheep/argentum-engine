@@ -25,7 +25,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  *   which spares only this Demon itself (lands included in the sacrifice — 2010-06-15 ruling). If
  *   the Demon has already left the battlefield, every permanent you control is sacrificed.
  * - The casts happen during the ability's resolution, in any order the controller picks one at a
- *   time, ignoring card-type timing (2010-06-15 ruling): `CastAnyNumberFromCollectionWithoutPayingCost`
+ *   time, ignoring card-type timing (2010-06-15 ruling): `castSpellsForFree`
  *   over the nonland cards exiled this way. Lands can't be cast, so they're filtered out and simply
  *   stay exiled, as do any spells the controller declines or can't cast (no legal targets).
  */
@@ -50,7 +50,7 @@ val HellcarverDemon = card("Hellcarver Demon") {
                 val exiled = gather(CardSource.TopOfLibrary(6, Player.You))
                 exile(exiled)
                 val spells = filter(exiled, GameObjectFilter.Nonland)
-                run(Effects.CastAnyNumberFromCollectionWithoutPayingCost(spells))
+                castSpellsForFree(spells)
             }
     }
 

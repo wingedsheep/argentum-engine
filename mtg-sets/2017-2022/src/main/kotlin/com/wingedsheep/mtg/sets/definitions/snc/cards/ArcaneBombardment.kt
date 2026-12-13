@@ -25,7 +25,7 @@ import com.wingedsheep.sdk.scripting.effects.CardSource
  * - **"Each card exiled with this enchantment"** reads the whole linked-exile pile
  *   ([CardSource.FromLinkedExile]) — the pile grows every turn. A new object (re-entered or another
  *   copy) has an empty pile, matching the last ruling.
- * - **The casts** happen during resolution ([Effects.CastAnyNumberFromCollectionWithoutPayingCost]);
+ * - **The casts** happen during resolution (`castSpellsForFree`);
  *   uncast copies cease to exist as a state-based action.
  */
 val ArcaneBombardment = card("Arcane Bombardment") {
@@ -46,7 +46,7 @@ val ArcaneBombardment = card("Arcane Bombardment") {
             move(bombardmentPick, CardDestination.ToZone(Zone.EXILE), linkToSource = true)
             val bombardmentPile = gather(CardSource.FromLinkedExile())
             val bombardmentCopies = copyCards(bombardmentPile)
-            run(Effects.CastAnyNumberFromCollectionWithoutPayingCost(from = bombardmentCopies))
+            castSpellsForFree(bombardmentCopies)
         }
         description = "Whenever you cast your first instant or sorcery spell each turn, exile an " +
             "instant or sorcery card at random from your graveyard. Then copy each card exiled " +

@@ -43,7 +43,7 @@ val PlarggAndNassari = card("Plargg and Nassari") {
                 chooser = Chooser.Opponent,
                 prompt = "Choose a nonland card exiled this way",
             )
-            run(Effects.CastUpToNFromCollectionWithoutPayingCost(others, maxCasts = 2))
+            castSpellsForFree(others, maxCasts = 2)
         }
         description = "At the beginning of your upkeep, each player exiles cards from the top of their " +
             "library until they exile a nonland card. An opponent chooses a nonland card exiled this way. " +

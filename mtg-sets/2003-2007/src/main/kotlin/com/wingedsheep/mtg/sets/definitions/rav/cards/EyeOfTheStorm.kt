@@ -44,7 +44,7 @@ val EyeOfTheStorm = card("Eye of the Storm") {
                     val eyeExiled = gather(CardSource.FromLinkedExile())
                     // Only instants and sorceries ever enter this pile, so no type filter.
                     val eyeCopies = copyCards(eyeExiled)
-                    run(Effects.CastAnyNumberFromCollectionWithoutPayingCost(from = eyeCopies))
+                    castSpellsForFree(eyeCopies)
                 }
             )
     }

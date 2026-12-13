@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.conditions.CollectionContainsMatch
 import com.wingedsheep.sdk.scripting.conditions.Condition
+import com.wingedsheep.sdk.scripting.effects.AfterResolveDestination
 import com.wingedsheep.sdk.scripting.effects.CaptureControllersEffect
 import com.wingedsheep.sdk.scripting.effects.ShufflePileEffect
 import com.wingedsheep.sdk.scripting.effects.CategoryPickPurpose
@@ -674,6 +675,24 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         selectedLabel, remainderLabel, useTargetingUI, showAllCards, restrictions, alwaysPrompt,
         matchChosenCreatureType, name, remainderName, withRemainder = true
     ).splitSlots()
+
+    /** Offer spells from [from] one at a time for free. Either or both limits may be omitted. */
+    fun castSpellsForFree(
+        from: CollectionSlot,
+        maxCasts: Int? = null,
+        maxTotalManaValue: Int? = null,
+        insteadOfGraveyard: AfterResolveDestination? = null,
+    ) = run(Effects.castSpellsForFree(from.key, maxCasts, maxTotalManaValue, insteadOfGraveyard))
+
+    /** Like [castSpellsForFree], returning just the spells cast this way, in cast order. */
+    fun castSpellsForFreeTracked(
+        from: CollectionSlot,
+        maxCasts: Int? = null,
+        maxTotalManaValue: Int? = null,
+        insteadOfGraveyard: AfterResolveDestination? = null,
+    ): CollectionSlot = runStoringCollection { key ->
+        Effects.castSpellsForFree(from.key, maxCasts, maxTotalManaValue, insteadOfGraveyard, storeCastTo = key)
+    }
 
     /**
      * Player may choose up to one *spell* from [from] ([SelectionMode.ChooseSpell]) — [filter] is

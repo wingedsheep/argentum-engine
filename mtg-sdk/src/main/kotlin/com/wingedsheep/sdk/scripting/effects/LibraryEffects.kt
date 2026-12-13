@@ -615,24 +615,13 @@ data class PlayFromCollectionWithoutPayingCostEffect(
  * **Capping the number of casts.** [maxCasts] bounds the loop for the "you may cast **up to N**
  * spells from among them" wording (Doom Reigns Supreme — "up to two"). It is a ceiling, never a
  * floor: the controller may still stop early, and the loop also ends when the collection runs
- * out. `null` (the default) is the uncapped "any number" form. The remaining budget is carried
- * through each loop iteration by the engine's continuation, so a cast that pauses for
- * targets / X / modes resumes with the count already spent. The budget is spent on a cast that
- * *initiates*, not on the pick: choosing a card whose required target has no legal choice
- * (CR 601.2c) casts nothing and leaves the count untouched, though that card is out of the pool
- * for the rest of the loop.
- *
- * **[maxCasts] is only wired for the free form.** No printed card pairs "up to N" with "paying
- * their mana costs", so the facade ([com.wingedsheep.sdk.dsl.Effects.CastUpToNFromCollectionWithoutPayingCost])
- * only offers the `payManaCost = false` combination. The raw constructor does allow both together,
- * but the engine's "did the cast initiate" precondition asks only about legal targets — not about
- * whether the controller can afford the cost — so a pick that is abandoned for want of mana would
- * still spend one of the N. Don't author that combination without wiring the affordability check
- * to match.
+ * out. `null` (the default) is the uncapped "any number" form.
+ * Both limits use the single-spell cast record, even across a pause for targets or modes.
+ * An unsuccessful pick leaves the pool without spending either allowance.
  *
  * **Capping the total mana value.** [maxTotalManaValue] is the "any number of spells with **total
  * mana value N or less** from among them" wording (Uldaros Theorix). It is a budget, spent by the
- * mana value of each spell whose cast *initiates* (the same precondition as [maxCasts]): each
+ * mana value of each spell whose cast *initiates*: each
  * iteration offers only the cards whose mana value still fits in what is left, and the loop ends
  * once nothing fits. A free cast has X = 0 (CR 107.3b), so a card's mana value off the stack is the
  * mana value it is cast with. Like [maxCasts], it is only wired for the free form.

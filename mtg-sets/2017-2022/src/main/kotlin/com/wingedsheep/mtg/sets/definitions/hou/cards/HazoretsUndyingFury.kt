@@ -31,7 +31,7 @@ val HazoretsUndyingFury = card("Hazoret's Undying Fury") {
                 val exiled = gather(CardSource.TopOfLibrary(4))
                 exile(exiled)
                 val castable = filter(exiled, GameObjectFilter.Nonland.manaValueAtMost(5))
-                run(Effects.CastAnyNumberFromCollectionWithoutPayingCost(castable))
+                castSpellsForFree(castable)
             } then
             Effects.SkipUntap(EffectTarget.Controller, GameObjectFilter.Land)
     }

@@ -55,7 +55,7 @@ val MizzixsMastery = card("Mizzix's Mastery") {
             val each = gather(CardSource.FromZone(Zone.GRAVEYARD, Player.You, GameObjectFilter.InstantOrSorcery))
             val exiled = moveTracked(each, CardDestination.ToZone(Zone.EXILE))
             val copies = copyCards(exiled)
-            run(Effects.CastAnyNumberFromCollectionWithoutPayingCost(copies))
+            castSpellsForFree(copies)
         }
 
         selfExile()

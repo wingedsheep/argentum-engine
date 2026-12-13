@@ -53,7 +53,7 @@ val UldarosTheorix = card("Uldaros Theorix") {
             val exiled = gather(CardSource.ChosenTargets)
             exile(exiled)
             val copies = copyCards(exiled)
-            run(Effects.CastWithTotalManaValueFromCollectionWithoutPayingCost(from = copies, maxTotalManaValue = 6))
+            castSpellsForFree(copies, maxTotalManaValue = 6)
         }
     }
 

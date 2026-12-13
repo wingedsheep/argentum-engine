@@ -7,6 +7,7 @@ import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
@@ -32,13 +33,17 @@ import io.kotest.matchers.shouldBe
  */
 class CastAnyNumberStoreCastToTest : FunSpec({
 
-    val raid = card("Test Graveyard Raid") {
+    fun raid(capped: Boolean = false) = card("Test Graveyard Raid") {
         manaCost = "{B}"
         typeLine = "Sorcery"
         spell {
             effect = Effects.Pipeline {
                 val pool = filter(gather(CardSource.FromZone(Zone.GRAVEYARD, Player.EachOpponent)), GameObjectFilter.Nonland)
-                val cast = runStoringCollection { Effects.CastAnyNumberFromCollectionWithoutPayingCost(pool, storeCastTo = it) }
+                val cast = if (capped) {
+                    castSpellsForFreeTracked(pool, maxCasts = 1, maxTotalManaValue = 2)
+                } else {
+                    castSpellsForFreeTracked(pool)
+                }
                 run(
                     Effects.ForEachInCollection(
                         cast,
@@ -59,9 +64,16 @@ class CastAnyNumberStoreCastToTest : FunSpec({
         spell { effect = Effects.Modal(listOf(Mode.noTarget(Effects.GainLife(2)), Mode.noTarget(Effects.GainLife(4)))) }
     }
 
-    fun setup(): Triple<GameTestDriver, com.wingedsheep.sdk.model.EntityId, com.wingedsheep.sdk.model.EntityId> {
+    val sacrifice = card("Test Sacrifice") {
+        manaCost = "{B}"
+        typeLine = "Sorcery"
+        additionalCost(Costs.additional.SacrificePermanent(GameObjectFilter.Creature))
+        spell { effect = Effects.DrawCards(1) }
+    }
+
+    fun setup(spell: com.wingedsheep.sdk.model.CardDefinition = raid()): Triple<GameTestDriver, com.wingedsheep.sdk.model.EntityId, com.wingedsheep.sdk.model.EntityId> {
         val d = GameTestDriver()
-        d.registerCards(TestCards.all + raid + modal)
+        d.registerCards(TestCards.all + spell + modal + sacrifice)
         d.initMirrorMatch(Deck.of("Swamp" to 40))
         d.passPriorityUntil(Step.PRECOMBAT_MAIN)
         val me = d.activePlayer!!
@@ -74,6 +86,45 @@ class CastAnyNumberStoreCastToTest : FunSpec({
         castSpell(me, spell).error shouldBe null
         var guard = 0
         while (pendingDecision == null && stackSize > 0 && guard++ < 10) passPriority(state.priorityPlayerId!!)
+    }
+
+    test("two independent cast steps over the same pool each get a fresh allowance and skip lands") {
+        val twice = card("Test Graveyard Raid") {
+            manaCost = "{B}"
+            typeLine = "Sorcery"
+            spell {
+                effect = Effects.Pipeline {
+                    val pool = gather(Zone.GRAVEYARD, Player.EachOpponent)
+                    castSpellsForFree(pool, maxCasts = 1)
+                    castSpellsForFree(pool, maxCasts = 1)
+                }
+            }
+        }
+        val (d, me, opp) = setup(twice)
+        val land = d.putCardInGraveyard(opp, "Swamp")
+        val bears = d.putCardInGraveyard(opp, "Grizzly Bears")
+        val courser = d.putCardInGraveyard(opp, "Centaur Courser")
+
+        d.castRaid(me)
+        (d.pendingDecision as SelectCardsDecision).options.toSet() shouldBe setOf(bears, courser)
+        d.submitCardSelection(me, listOf(bears)).error shouldBe null
+        (d.pendingDecision as SelectCardsDecision).options shouldBe listOf(courser)
+        d.submitCardSelection(me, listOf(courser)).error shouldBe null
+        d.pendingDecision shouldBe null
+        d.getGraveyard(opp) shouldBe listOf(land)
+    }
+
+    test("a failed additional cost spends neither cast count nor mana value") {
+        val (d, me, opp) = setup(raid(capped = true))
+        val unpayable = d.putCardInGraveyard(opp, "Test Sacrifice")
+        val bears = d.putCardInGraveyard(opp, "Grizzly Bears")
+
+        d.castRaid(me)
+        d.submitCardSelection(me, listOf(unpayable)).error shouldBe null
+        d.getGraveyard(opp) shouldContain unpayable
+        (d.pendingDecision as? SelectCardsDecision)?.options shouldBe listOf(bears)
+        d.submitCardSelection(me, listOf(bears)).error shouldBe null
+        d.getLifeTotal(opp) shouldBe 18
     }
 
     test("declining after one cast records only the spell that was cast") {

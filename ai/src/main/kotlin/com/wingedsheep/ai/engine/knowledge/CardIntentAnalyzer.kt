@@ -1391,10 +1391,7 @@ object CardIntentAnalyzer {
             (leaf as? GatherCardsEffect)?.takeIf { it.source == CardSource.ChosenTargets }?.storeAs
         }
         if (chosen.isEmpty()) return false
-        do {
-            val before = chosen.size
-            for (leaf in leaves) chosen += derivedCollections(leaf, chosen)
-        } while (chosen.size != before)
+        expandDerivedCollections(leaves, chosen)
         return leaves.any { leaf ->
             val move = leaf as? MoveCollectionEffect ?: return@any false
             val to = move.destination as? CardDestination.ToZone ?: return@any false
@@ -1447,10 +1444,7 @@ object CardIntentAnalyzer {
             (leaf as? GatherCardsEffect)?.takeIf { it.source == CardSource.ChosenTargets }?.storeAs
         }
         if (chosen.isEmpty()) return false
-        do {
-            val before = chosen.size
-            for (leaf in leaves) chosen += derivedCollections(leaf, chosen)
-        } while (chosen.size != before)
+        expandDerivedCollections(leaves, chosen)
         return leaves.any { leaf ->
             val move = leaf as? MoveCollectionEffect ?: return@any false
             val to = move.destination as? CardDestination.ToZone ?: return@any false
@@ -1473,10 +1467,7 @@ object CardIntentAnalyzer {
             (leaf as? GatherCardsEffect)?.takeIf { it.source == CardSource.ChosenTargets }?.storeAs
         }
         if (chosen.isEmpty()) return false
-        do {
-            val before = chosen.size
-            for (leaf in leaves) chosen += derivedCollections(leaf, chosen)
-        } while (chosen.size != before)
+        expandDerivedCollections(leaves, chosen)
         val exiles = leaves.any { leaf ->
             leaf is MoveCollectionEffect && leaf.from in chosen && leaf.faceDown == null &&
                 (leaf.destination as? CardDestination.ToZone)?.zone == Zone.EXILE
@@ -1639,10 +1630,7 @@ object CardIntentAnalyzer {
             leaf.storeAs.takeIf { Zone.HAND in zones }
         }
         if (fromHand.isEmpty()) return emptyList()
-        do {
-            val before = fromHand.size
-            for (leaf in leaves) fromHand += derivedCollections(leaf, fromHand)
-        } while (fromHand.size != before)
+        expandDerivedCollections(leaves, fromHand)
         val sizes = fromHand.mapTo(HashSet()) { "${it}_count" }
         return leaves.filterIsInstance<DrawCardsEffect>().filter { draw ->
             draw.target != EffectTarget.Controller &&
@@ -1988,10 +1976,11 @@ object CardIntentAnalyzer {
         accepts: (CardSource) -> Boolean
     ): Set<String> {
         val names = leaves.mapNotNullTo(HashSet()) { leaf -> (leaf as? GatherCardsEffect)?.takeIf { accepts(it.source) }?.storeAs }
-        return derivedFrom(leaves, names, includeCopies)
+        return expandDerivedCollections(leaves, names, includeCopies)
     }
 
-    private fun derivedFrom(
+    /** Expand [names] in place to include downstream slots, optionally following copied cards too. */
+    internal fun expandDerivedCollections(
         leaves: List<Effect>,
         names: MutableSet<String>,
         includeCopies: Boolean = false
@@ -2193,10 +2182,7 @@ object CardIntentAnalyzer {
         if (ourGraveyard.isEmpty() && everyGraveyard.isEmpty() && linkedExile.isEmpty() && triggeringCard.isEmpty() &&
             ourExile.isEmpty()) return emptySet()
         fun closed(seed: MutableSet<String>): Set<String> {
-            do {
-                val before = seed.size
-                for (leaf in leaves) seed += derivedCollections(leaf, seed)
-            } while (seed.size != before)
+            expandDerivedCollections(leaves, seed)
             return seed
         }
         val fromGraveyard = closed(ourGraveyard)
@@ -2281,10 +2267,7 @@ object CardIntentAnalyzer {
             (leaf as? GatherCardsEffect)?.takeIf { wishFilterOf(it) != null }?.storeAs
         }
         if (wished.isEmpty()) return emptySet()
-        do {
-            val before = wished.size
-            for (leaf in leaves) wished += derivedCollections(leaf, wished)
-        } while (wished.size != before)
+        expandDerivedCollections(leaves, wished)
         val toOurHand = leaves.any { leaf ->
             val move = leaf as? MoveCollectionEffect ?: return@any false
             val to = move.destination as? CardDestination.ToZone ?: return@any false
@@ -2550,10 +2533,7 @@ object CardIntentAnalyzer {
             gather.storeAs.takeIf { fromOpponentsLibrary && gather.searcher == Player.You }
         }
         if (seed.isEmpty()) return emptySet()
-        do {
-            val before = seed.size
-            for (leaf in leaves) seed += derivedCollections(leaf, seed)
-        } while (seed.size != before)
+        expandDerivedCollections(leaves, seed)
         val exiles = leaves.any { leaf ->
             leaf is MoveCollectionEffect && leaf.from in seed &&
                 (leaf.destination as? CardDestination.ToZone)?.zone == Zone.EXILE
@@ -2609,7 +2589,7 @@ object CardIntentAnalyzer {
             val inner = opposingGraveyardCards(readingLeaves(loop.body), players in SYMMETRIC_PLAYERS || players in OPPONENT_PLAYERS)
             sources += loop.collectCollections.filterKeys { it in inner }.values
         }
-        return derivedFrom(leaves, sources)
+        return expandDerivedCollections(leaves, sources)
     }
 
     /**
@@ -2681,10 +2661,7 @@ object CardIntentAnalyzer {
             for ((each, all) in loop.collectCollections) if (each in inner) theirHand += all
         }
         if (theirHand.isEmpty()) return emptySet()
-        do {
-            val before = theirHand.size
-            for (leaf in leaves) theirHand += derivedCollections(leaf, theirHand)
-        } while (theirHand.size != before)
+        expandDerivedCollections(leaves, theirHand)
         val takesThem = leaves.any {
             it is MoveCollectionEffect && it.from in theirHand &&
                 (it.destination as? CardDestination.ToZone)?.zone in HAND_DISRUPTION_DESTINATIONS
@@ -2708,10 +2685,7 @@ object CardIntentAnalyzer {
             }
             leaf.storeAs.takeIf { Zone.HAND in zones && isAnotherPlayersHand(player, eachPlayer, draws, symmetric) }
         }
-        do {
-            val before = theirHand.size
-            for (leaf in leaves) theirHand += derivedCollections(leaf, theirHand)
-        } while (theirHand.size != before)
+        expandDerivedCollections(leaves, theirHand)
         return theirHand
     }
 
@@ -3239,10 +3213,7 @@ object CardIntentAnalyzer {
             }?.storeAs
         }
         if (found.isEmpty()) return emptySet()
-        do {
-            val before = found.size
-            for (leaf in leaves) found += derivedCollections(leaf, found)
-        } while (found.size != before)
+        expandDerivedCollections(leaves, found)
         val grants = leaves.filter { it is GrantMayPlayFromExileEffect && it.from in found }.map { it as GrantMayPlayFromExileEffect }
         return when {
             grants.any { isLastingImpulse(it, turnAhead) } -> setOf(IntentTag.TUTOR)
@@ -3284,10 +3255,7 @@ object CardIntentAnalyzer {
             }
         }
         if (revealed.isEmpty()) return emptySet()
-        do {
-            val before = revealed.size
-            for (leaf in leaves) revealed += derivedCollections(leaf, revealed)
-        } while (revealed.size != before)
+        expandDerivedCollections(leaves, revealed)
         val binned = leaves.any {
             it is MoveCollectionEffect && it.from in revealed &&
                 (it.destination as? CardDestination.ToZone)?.zone == Zone.GRAVEYARD
@@ -3336,10 +3304,7 @@ object CardIntentAnalyzer {
             else -> {}
         }
         if (names.isEmpty()) return names
-        do {
-            val before = names.size
-            for (leaf in leaves) names += derivedCollections(leaf, names)
-        } while (names.size != before)
+        expandDerivedCollections(leaves, names)
         return names
     }
 

@@ -64,7 +64,7 @@ val EmergentUltimatum = card("Emergent Ultimatum") {
             run(Effects.ShuffleLibrary())
             // CR 701.23 — the search happened whether or not anything was found.
             run(EmitLibrarySearchedEventEffect)
-            run(Effects.CastAnyNumberFromCollectionWithoutPayingCost(castable))
+            castSpellsForFree(castable)
         }
         selfExile()
     }

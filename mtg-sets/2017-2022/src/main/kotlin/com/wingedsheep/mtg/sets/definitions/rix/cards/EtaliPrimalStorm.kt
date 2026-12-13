@@ -29,7 +29,7 @@ val EtaliPrimalStorm = card("Etali, Primal Storm") {
             val castable = filter(exiledCards, GameObjectFilter.Nonland)
             // Cast any number of them for free, during this trigger's resolution (the
             // controller can't wait until later in the turn — see the 2021-03-19 ruling).
-            run(Effects.CastAnyNumberFromCollectionWithoutPayingCost(castable))
+            castSpellsForFree(castable)
         }
     }
 
