@@ -17711,7 +17711,8 @@
                                 "baseFilter": "creature ctrl:you"
                             }
                         },
-                        "target": "Self"
+                        "target": "Self",
+                        "gainsAbility": false
                     },
                     "descriptionOverride": "You may pay 2 life. If you do, until end of turn, creatures you control with toughness greater than their power assign combat damage equal to their toughness rather than their power."
                 },

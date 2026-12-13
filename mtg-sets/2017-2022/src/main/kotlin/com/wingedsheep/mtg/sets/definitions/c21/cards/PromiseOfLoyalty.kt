@@ -55,7 +55,8 @@ val PromiseOfLoyalty = card("Promise of Loyalty") {
                         Effects.GrantStaticAbility(
                             CantAttackYou(coversPlaneswalkers = true),
                             EffectTarget.IterationEntity,
-                            Duration.WhileAffectedHasCounter(CounterType.VOW)
+                            Duration.WhileAffectedHasCounter(CounterType.VOW),
+                            gainsAbility = false,
                         )
                 )
             )

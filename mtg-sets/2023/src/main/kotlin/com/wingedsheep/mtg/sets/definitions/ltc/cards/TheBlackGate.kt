@@ -63,7 +63,8 @@ val TheBlackGate = card("The Black Gate") {
                         )
                     ),
                     creature,
-                    Duration.EndOfTurn
+                    Duration.EndOfTurn,
+                    gainsAbility = false,
                 )
             )
         }

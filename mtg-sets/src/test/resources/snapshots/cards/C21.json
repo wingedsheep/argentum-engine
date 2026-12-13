@@ -921,7 +921,8 @@
                                 "duration": {
                                     "type": "WhileAffectedHasCounter",
                                     "counterType": "VOW"
-                                }
+                                },
+                                "gainsAbility": false
                             }
                         ]
                     }

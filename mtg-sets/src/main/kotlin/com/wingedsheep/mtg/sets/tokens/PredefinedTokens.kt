@@ -64,6 +64,7 @@ object PredefinedTokens {
      */
     val EldraziSpawn = card("Eldrazi Spawn") {
         typeLine = "Creature — Eldrazi Spawn"
+        oracleText = "Sacrifice this token: Add {C}."
         power = 0
         toughness = 1
 
@@ -85,6 +86,7 @@ object PredefinedTokens {
      */
     val Treasure = card("Treasure") {
         typeLine = "Artifact - Treasure"
+        oracleText = "{T}, Sacrifice this token: Add one mana of any color."
 
         activatedAbility {
             cost = Costs.Composite(
@@ -150,6 +152,8 @@ object PredefinedTokens {
      */
     val Meteorite = card("Meteorite") {
         typeLine = "Artifact"
+        oracleText = "When this token enters, it deals 2 damage to any target.\n" +
+            "{T}: Add one mana of any color."
 
         triggeredAbility {
             trigger = Triggers.self.enters()
@@ -176,6 +180,7 @@ object PredefinedTokens {
      */
     val Food = card("Food") {
         typeLine = "Artifact - Food"
+        oracleText = "{2}, {T}, Sacrifice this token: You gain 3 life."
 
         activatedAbility {
             cost = Costs.Composite(
@@ -221,6 +226,7 @@ object PredefinedTokens {
      */
     val Blood = card("Blood") {
         typeLine = "Artifact — Blood"
+        oracleText = "{1}, {T}, Discard a card, Sacrifice this token: Draw a card."
 
         activatedAbility {
             cost = Costs.Composite(
@@ -244,6 +250,7 @@ object PredefinedTokens {
      */
     val Clue = card("Clue") {
         typeLine = "Artifact — Clue"
+        oracleText = "{2}, Sacrifice this token: Draw a card."
 
         activatedAbility {
             cost = Costs.Composite(
@@ -266,6 +273,7 @@ object PredefinedTokens {
      */
     val Shard = card("Shard") {
         typeLine = "Enchantment — Shard"
+        oracleText = "{2}, Sacrifice this token: Scry 1, then draw a card."
 
         activatedAbility {
             cost = Costs.Composite(
@@ -287,6 +295,7 @@ object PredefinedTokens {
      */
     val Lander = card("Lander") {
         typeLine = "Artifact - Lander"
+        oracleText = "{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle."
 
         activatedAbility {
             cost = Costs.Composite(
@@ -316,6 +325,7 @@ object PredefinedTokens {
      */
     val JustOneGlass = card("Just One Glass") {
         typeLine = "Artifact - Food"
+        oracleText = "{2}, {T}, Sacrifice this token: You gain 3 life."
 
         activatedAbility {
             cost = Costs.Composite(
@@ -338,6 +348,8 @@ object PredefinedTokens {
      */
     val Sword = card("Sword") {
         typeLine = "Artifact — Equipment"
+        oracleText = "Equipped creature gets +1/+1.\n" +
+            "Equip {2}"
 
         staticAbility {
             ability = ModifyStats(+1, +1, Filters.EquippedCreature)
@@ -357,6 +369,8 @@ object PredefinedTokens {
      */
     val NeurofluxHeirloom = card("Neuroflux Heirloom") {
         typeLine = "Artifact — Equipment"
+        oracleText = "Equipped creature gets +1/+1.\n" +
+            "Equip {2}"
 
         staticAbility {
             ability = ModifyStats(+1, +1, Filters.EquippedCreature)
@@ -377,6 +391,8 @@ object PredefinedTokens {
      */
     val Cragflame = card("Cragflame") {
         typeLine = "Legendary Artifact — Equipment"
+        oracleText = "Equipped creature gets +1/+1 and has vigilance, trample, and haste.\n" +
+            "Equip {2}"
 
         staticAbility {
             ability = ModifyStats(+1, +1, Filters.EquippedCreature)
@@ -409,6 +425,9 @@ object PredefinedTokens {
      */
     val IcingdeathFrostTongue = card("Icingdeath, Frost Tongue") {
         typeLine = "Legendary Artifact — Equipment"
+        oracleText = "Equipped creature gets +2/+0.\n" +
+            "Whenever equipped creature attacks, tap target creature defending player controls.\n" +
+            "Equip {2}"
         colorIdentity = "W"
 
         staticAbility {
@@ -437,6 +456,8 @@ object PredefinedTokens {
      */
     val Mutavault = card("Mutavault") {
         typeLine = "Land — Mutavault"
+        oracleText = "{T}: Add {C}.\n" +
+            "{1}: This token becomes a 2/2 creature with all creature types until end of turn. It's still a land."
 
         activatedAbility {
             cost = Costs.Tap
@@ -680,6 +701,7 @@ object PredefinedTokens {
     val Incubator = doubleFacedPermanent(
         frontFace = card("Incubator") {
             typeLine = "Artifact — Incubator"
+            oracleText = "{2}: Transform this token."
 
             activatedAbility {
                 cost = Costs.Mana("{2}")
@@ -701,6 +723,7 @@ object PredefinedTokens {
      */
     val Map = card("Map") {
         typeLine = "Artifact — Map"
+        oracleText = "{1}, {T}, Sacrifice this token: Target creature you control explores. Activate only as a sorcery."
 
         activatedAbility {
             val creature = target(TargetFilter.CreatureYouControl)
@@ -728,6 +751,8 @@ object PredefinedTokens {
      */
     val Drone = card("Drone") {
         typeLine = "Artifact Creature — Drone"
+        oracleText = "Flying\n" +
+            "This token can block only creatures with flying."
         power = 1
         toughness = 1
 
@@ -756,6 +781,7 @@ object PredefinedTokens {
      */
     val Everywhere = card("Everywhere") {
         typeLine = "Token Land — Plains Island Swamp Mountain Forest"
+        oracleText = "({T}: Add {W}, {U}, {B}, {R}, or {G}.)"
 
         activatedAbility {
             cost = Costs.Tap
@@ -798,6 +824,7 @@ object PredefinedTokens {
      */
     val Munitions = card("Munitions") {
         typeLine = "Artifact"
+        oracleText = "When this token leaves the battlefield, it deals 2 damage to any target."
 
         triggeredAbility {
             val anyTarget = target(Targets.Any)
@@ -821,6 +848,7 @@ object PredefinedTokens {
      */
     val Mutagen = card("Mutagen") {
         typeLine = "Artifact — Mutagen"
+        oracleText = "{1}, {T}, Sacrifice this token: Put a +1/+1 counter on target creature. Activate only as a sorcery."
 
         activatedAbility {
             val creature = target(TargetFilter.Creature)
@@ -901,6 +929,7 @@ object PredefinedTokens {
      */
     val Vehicle = card("Vehicle") {
         typeLine = "Artifact — Vehicle"
+        oracleText = "Crew 1"
         power = 3
         toughness = 2
 
@@ -924,6 +953,8 @@ object PredefinedTokens {
      */
     val Zeppelin = card("Zeppelin") {
         typeLine = "Artifact — Vehicle"
+        oracleText = "Flying\n" +
+            "Crew 3"
         power = 5
         toughness = 5
 
@@ -1177,6 +1208,7 @@ object PredefinedTokens {
      */
     val Pest = card("Pest") {
         typeLine = "Creature — Pest"
+        oracleText = "When this token dies, you gain 1 life."
         colorIdentity = "BG"
         power = 1
         toughness = 1
@@ -1478,6 +1510,7 @@ object PredefinedTokens {
      */
     val Junk = card("Junk") {
         typeLine = "Artifact — Junk"
+        oracleText = "{T}, Sacrifice this token: Exile the top card of your library. You may play that card this turn. Activate only as a sorcery."
         activatedAbility {
             description = "Exile the top card of your library. You may play it this turn."
             cost = Costs.Composite(Costs.Tap, Costs.SacrificeSelf)

@@ -5,10 +5,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
 import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.scripting.TriggeredAbility
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.events.Recipient
 
 /**
@@ -18,11 +15,8 @@ import com.wingedsheep.sdk.scripting.events.Recipient
  * Whenever a creature you control deals combat damage to a player, you may draw a card.
  * Cycling {2} ({2}, Discard this card: Draw a card.)
  *
- * "Whenever a creature you control deals combat damage to a player" is not a trigger on the
- * enchantment — it is an ability the enchantment *grants* to every creature you control, so it
- * fires once per creature that connects. [GrantTriggeredAbility] with a group filter is that
- * shape; the granted ability keeps the SELF binding of
- * `Triggers.self.dealsCombatDamage(Recipient.AnyPlayer)`, which resolves against whichever creature it is riding on.
+ * The enchantment's own trigger watches each creature you control, firing once per creature that
+ * connects. The creatures themselves gain nothing.
  *
  * The printed "you may" is a [Effects.May] consent gate around the draw, not an `optional` flag.
  */
@@ -34,14 +28,9 @@ val ReconnaissanceMission = card("Reconnaissance Mission") {
 
     keywordAbility(KeywordAbility.cycling("{2}"))
 
-    staticAbility {
-        ability = GrantTriggeredAbility(
-            ability = TriggeredAbility.create(
-                trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer),
-                effect = Effects.May(effect = Effects.DrawCards(1))
-            ),
-            filter = GroupFilter(GameObjectFilter.Creature.youControl())
-        )
+    triggeredAbility {
+        trigger = Triggers.a(GameObjectFilter.Creature.youControl()).dealsCombatDamage(Recipient.AnyPlayer)
+        effect = Effects.May(Effects.DrawCards(1))
     }
 
     metadata {

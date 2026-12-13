@@ -15,8 +15,8 @@ val BlazeOfGlory = card("Blaze of Glory") {
     spell {
         castOnlyIf(Conditions.IsInStep(Step.BEGIN_COMBAT, Step.DECLARE_ATTACKERS, yoursOnly = false))
         val creature = target(TargetFilter.Creature.defendingPlayerControls())
-        effect = Effects.GrantStaticAbility(CanBlockAnyNumber(), creature, Duration.EndOfTurn) then
-            Effects.GrantStaticAbility(MustBlockEachAttacker(), creature, Duration.EndOfTurn)
+        effect = Effects.GrantStaticAbility(CanBlockAnyNumber(), creature, Duration.EndOfTurn, gainsAbility = false) then
+            Effects.GrantStaticAbility(MustBlockEachAttacker(), creature, Duration.EndOfTurn, gainsAbility = false)
     }
     metadata {
         rarity = Rarity.RARE

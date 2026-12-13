@@ -1,19 +1,12 @@
 package com.wingedsheep.mtg.sets.definitions.mrd.cards
 
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Filters
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
-import com.wingedsheep.sdk.scripting.TriggeredAbility
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetObject
-
-/** "its controller loses 3 life" — the granted ability is controlled by the enchanted creature's
- *  controller, so [EffectTarget.Controller] is exactly "its controller". */
-private val controllerLosesThree = Effects.LoseLife(3, EffectTarget.Controller)
 
 /**
  * Contaminated Bond — Mirrodin #61
@@ -26,17 +19,9 @@ private val controllerLosesThree = Effects.LoseLife(3, EffectTarget.Controller)
  * That makes the controller distinction load-bearing rather than incidental — the life loss must
  * hit the creature's controller, never the Aura's.
  *
- * One printed ability with two trigger conditions, so it is the Super-Soldier Serum idiom: two
- * [GrantTriggeredAbility] statics over [Filters.EnchantedCreature], one for `Triggers.self.attacks()`
- * and one for `Triggers.self.blocks()`. Installing the triggers *on the creature* rather than keeping
- * them on the Aura is required, not stylistic — the engine's `AttachmentTriggerDetector` has no
- * block branch, so an `ATTACHED`-bound blocks trigger would never fire. It also lands the
- * controller question on the right answer for free: the granted ability's controller is the
- * creature's controller, which is what [EffectTarget.Controller] reads.
- *
- * "Attacks or blocks" is two separate triggers, and a creature that attacks this turn and blocks
- * on the crawl-back does lose its controller 3 life each time. A creature that blocks two
- * attackers at once still only triggers the blocks half once (it "blocks" a single time).
+ * The trigger stays on the Aura (the Luminous Wake shape): the creature gains no ability. The life
+ * loss goes to the creature's controller ([EffectTarget.ControllerOfTriggeringEntity]), not the Aura's.
+ * A creature that blocks several attackers at once still triggers it only once.
  */
 val ContaminatedBond = card("Contaminated Bond") {
     manaCost = "{1}{B}"
@@ -47,28 +32,10 @@ val ContaminatedBond = card("Contaminated Bond") {
 
     auraTarget = TargetObject(filter = TargetFilter.Creature)
 
-    // "Whenever enchanted creature attacks ..."
-    staticAbility {
-        ability = GrantTriggeredAbility(
-            ability = TriggeredAbility.create(
-                trigger = Triggers.self.attacks(),
-                effect = controllerLosesThree,
-                descriptionOverride = "Whenever this creature attacks, its controller loses 3 life.",
-            ),
-            filter = Filters.EnchantedCreature,
-        )
-    }
-
-    // "... or blocks, its controller loses 3 life."
-    staticAbility {
-        ability = GrantTriggeredAbility(
-            ability = TriggeredAbility.create(
-                trigger = Triggers.self.blocks(),
-                effect = controllerLosesThree,
-                descriptionOverride = "Whenever this creature blocks, its controller loses 3 life.",
-            ),
-            filter = Filters.EnchantedCreature,
-        )
+    triggeredAbility {
+        trigger = Triggers.or(Triggers.attached.attacks(), Triggers.attached.blocks())
+        effect = Effects.LoseLife(3, EffectTarget.ControllerOfTriggeringEntity)
+        description = "Whenever enchanted creature attacks or blocks, its controller loses 3 life."
     }
 
     metadata {

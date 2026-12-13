@@ -47,7 +47,8 @@ val DeadlockTrap = card("Deadlock Trap") {
             Effects.GrantStaticAbility(
                 ability = PreventActivatedAbilities(GameObjectFilter.Permanent.sourceItself()),
                 target = permanent,
-                duration = Duration.EndOfTurn
+                duration = Duration.EndOfTurn,
+                gainsAbility = false,
             )
         description = "{T}, Pay {E}: Tap target creature or planeswalker. Its activated abilities can't be " +
             "activated this turn."

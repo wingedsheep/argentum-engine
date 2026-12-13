@@ -205,7 +205,7 @@ Families:
 - `CardPredicate.HasKeyword(keyword: Keyword)`
 - `CardPredicate.HasKicker` — Matches a card with a kicker ability — kicker, multikicker (a kicker variant, CR 702.33c) or "kicker A and/or B".
 - `CardPredicate.HasManaSymbolInCost(kind: ManaSymbolKind)` — Matches a card whose printed mana cost contains a symbol of kind — "a card with {X} in its mana cost" (Paradox Surveyor, ManaSymbolKind.X) or "a spell with {H} in its mana cost" (Rage Extractor, Ma…
-- `CardPredicate.HasNoAbilities` — Matches a card whose Oracle rules-text box is empty.
+- `CardPredicate.HasNoAbilities` — Matches an object with no abilities.
 - `CardPredicate.HasNonManaActivatedAbility` — Matches a permanent that has at least one intrinsic activated ability that isn't a mana ability (and isn't a loyalty ability).
 - `CardPredicate.HasRepeatedManaSymbol` — Matches a card whose printed mana cost holds the same mana symbol more than once — `{1}{G}{G}`, `{X}{X}{R}`, `{R/G}{R/G}`.
 - `CardPredicate.HasSubtype(subtype: Subtype)`
@@ -963,7 +963,7 @@ Families:
 - `GrantSpellKeywordEffect(keyword: Keyword, spellFilter: GameObjectFilter)` — Grant a keyword to spells of a certain type that the controller casts.
 - `GrantSpellsCantBeCounteredEffect(target: EffectTarget, spellFilter: GameObjectFilter, duration: Duration, counteredBy: GameObjectFilter?)` — Spells matching spellFilter that target casts can't be countered until duration.
 - `GrantStateTriggeredAbilityEffect(ability: StateTriggeredAbility, target: EffectTarget, duration: Duration)` — The permanent target names **gains a state-triggered ability** (CR 603.8) for duration.
-- `GrantStaticAbilityEffect(ability: StaticAbility, target: EffectTarget, duration: Duration)` — Grant a static ability to a target until end of turn.
+- `GrantStaticAbilityEffect(ability: StaticAbility, target: EffectTarget, duration: Duration, gainsAbility: Boolean)` — Grant a static ability to a target until end of turn.
 - `GrantSuspendEffect(target: EffectTarget)` — Mark target as suspended (CR 702.62) — the engine attaches the suspended marker component so the card gains the countdown and last-counter cast triggered abilities while in exile (see com.wingedshe…
 - `GrantToEnchantedCreatureTypeGroupEffect(powerModifier: Int, toughnessModifier: Int, keyword: Keyword?, protectionColors: Set<Color>, duration: Duration)` — Grant stats and/or a keyword to the enchanted creature and all other creatures that share a creature type with it.
 - `GrantTriggeredAbilityEffect(ability: TriggeredAbility, target: EffectTarget, duration: Duration)` — Grant a triggered ability to a target until end of turn.

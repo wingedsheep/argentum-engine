@@ -940,7 +940,8 @@ class PredicateEvaluator(
             // Likewise for double-faced-ness (CR 712.1): a whole-card layout characteristic stamped
             // at entity creation, not a projected type, and true on either face.
             CardPredicate.IsDoubleFaced -> card.isDoubleFaced
-            CardPredicate.HasNoAbilities -> card.oracleText.isBlank()
+            CardPredicate.HasNoAbilities ->
+                !com.wingedsheep.engine.mechanics.AbilityPresence.hasAny(state, projected, entityId, card, this)
             CardPredicate.IsBasicLand -> "LAND" in types && card.typeLine.supertypes.any { it.name == "BASIC" }
             CardPredicate.IsPermanent -> types.any { it in com.wingedsheep.sdk.core.CardType.PERMANENT_TYPE_NAMES }
             CardPredicate.IsNonland -> "LAND" !in types

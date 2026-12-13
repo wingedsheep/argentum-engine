@@ -3399,7 +3399,8 @@
                             "target": {
                                 "type": "BoundVariable",
                                 "name": "t0"
-                            }
+                            },
+                            "gainsAbility": false
                         }
                     ]
                 },
@@ -20263,7 +20264,8 @@
                             ]
                         }
                     },
-                    "target": "Self"
+                    "target": "Self",
+                    "gainsAbility": false
                 },
                 "descriptionOverride": "{1}{G}: This creature can't be blocked by creatures with power 2 or less this turn."
             }

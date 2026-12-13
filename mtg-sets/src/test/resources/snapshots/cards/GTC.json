@@ -7912,7 +7912,8 @@
                                         ]
                                     }
                                 },
-                                "target": "IterationEntity"
+                                "target": "IterationEntity",
+                                "gainsAbility": false
                             }
                         ]
                     }

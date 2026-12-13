@@ -261,11 +261,13 @@ internal class AffectsFilterResolver(
     fun isSubtypeDependentFilter(filter: AffectsFilter): Boolean = readsSubtypes(filter)
 
     /**
-     * True when the filter reads keywords ("creatures without flying" — Moat). Such a filter must
-     * be re-resolved where its effect applies, after the Layer-6 grants and removals it depends on
-     * (CR 613.8a); see [keywordsReadBy].
+     * True when the filter reads keywords ("creatures without flying" — Moat) or whether an object
+     * has abilities at all ("creatures with no abilities" — Muraganda Petroglyphs). Such a filter
+     * must be re-resolved where its effect applies, after the Layer-6 grants and removals it depends
+     * on (CR 613.8a); see [keywordsReadBy] and [readsAbilityPresence].
      */
-    fun isKeywordDependentFilter(filter: AffectsFilter): Boolean = keywordsReadBy(filter).isNotEmpty()
+    fun isAbilityDependentFilter(filter: AffectsFilter): Boolean =
+        keywordsReadBy(filter).isNotEmpty() || readsAbilityPresence(filter)
 
     /**
      * True when the filter reads power or toughness ("creatures with power 3 or less" — Temur
@@ -442,6 +444,8 @@ internal class AffectsFilterResolver(
                 // Relational to another permanent (Konda's Banner's "creatures that share a color /
                 // a creature type with equipped creature"): evaluated against the intermediate
                 // projection, so the reference's layer-4/5 types and colors are the ones seen here.
+                // "With no abilities" reads the same snapshot, plus the grants kept outside the layers.
+                CardPredicate.HasNoAbilities,
                 is CardPredicate.CompareNumericProperty,
                 is CardPredicate.SharesColorWith,
                 is CardPredicate.SharesCreatureTypeWith -> relationalEvaluator.matchesCardPredicate(
@@ -1092,7 +1096,8 @@ internal class AffectsFilterResolver(
         CardPredicate.HasAdventure -> card.hasAdventure
         // Double-faced-ness is likewise a static whole-card characteristic, not a projected type.
         CardPredicate.IsDoubleFaced -> card.isDoubleFaced
-        CardPredicate.HasNoAbilities -> card.oracleText.isBlank()
+        // Answered by the relational evaluator before this leaf is reached.
+        CardPredicate.HasNoAbilities -> false
         CardPredicate.IsPermanent -> types.any { it in com.wingedsheep.sdk.core.CardType.PERMANENT_TYPE_NAMES }
         CardPredicate.IsNonland -> "LAND" !in types
         CardPredicate.IsNoncreature -> "CREATURE" !in types
@@ -1292,6 +1297,30 @@ private fun readsSubtypes(predicate: CardPredicate): Boolean = when (predicate) 
 internal fun keywordsReadBy(filter: AffectsFilter): Set<Keyword> {
     if (filter !is AffectsFilter.Generic) return emptySet()
     return nestedFilters(filter.groupFilter.baseFilter).flatMapTo(mutableSetOf(), ::keywordsReadBy)
+}
+
+/** Whether [filter] reads if an object has any abilities ([CardPredicate.HasNoAbilities]), at any depth. */
+internal fun readsAbilityPresence(filter: AffectsFilter): Boolean =
+    filter is AffectsFilter.Generic && readsAbilityPresence(filter.groupFilter.baseFilter)
+
+/** [readsAbilityPresence] for a condition gating an effect ("as long as it has no abilities"). */
+internal fun readsAbilityPresence(condition: Condition): Boolean = when (condition) {
+    is EntityMatches -> readsAbilityPresence(condition.filter)
+    is AllConditions -> condition.conditions.any(::readsAbilityPresence)
+    is AnyCondition -> condition.conditions.any(::readsAbilityPresence)
+    is NotCondition -> readsAbilityPresence(condition.condition)
+    else -> false
+}
+
+private fun readsAbilityPresence(filter: GameObjectFilter): Boolean {
+    fun reads(p: CardPredicate): Boolean = when (p) {
+        CardPredicate.HasNoAbilities -> true
+        is CardPredicate.And -> p.predicates.any(::reads)
+        is CardPredicate.Or -> p.predicates.any(::reads)
+        is CardPredicate.Not -> reads(p.predicate)
+        else -> false
+    }
+    return nestedFilters(filter).any { it.cardPredicates.any(::reads) }
 }
 
 /**

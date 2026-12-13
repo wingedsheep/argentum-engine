@@ -1,16 +1,13 @@
 package com.wingedsheep.mtg.sets.definitions.lgn.cards
 
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
-import com.wingedsheep.sdk.scripting.TriggeredAbility
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
-import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.scripting.events.Recipient
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Toxin Sliver
@@ -27,17 +24,10 @@ val ToxinSliver = card("Toxin Sliver") {
     toughness = 3
     oracleText = "Whenever a Sliver deals combat damage to a creature, destroy that creature. It can't be regenerated."
 
-    val sliverFilter = GroupFilter(GameObjectFilter.Permanent.withSubtype("Sliver"))
-
-    staticAbility {
-        ability = GrantTriggeredAbility(
-            ability = TriggeredAbility.create(
-                trigger = Triggers.self.dealsCombatDamage(Recipient.AnyCreature),
-                effect = Effects.CantBeRegenerated(EffectTarget.TriggeringEntity) then
-                        Effects.Move(EffectTarget.TriggeringEntity, Zone.GRAVEYARD, byDestruction = true)
-            ),
-            filter = sliverFilter
-        )
+    triggeredAbility {
+        trigger = Triggers.a(GameObjectFilter.Permanent.withSubtype("Sliver")).dealsCombatDamage(Recipient.AnyCreature)
+        effect = Effects.CantBeRegenerated(EffectTarget.DamageRecipient) then
+            Effects.Move(EffectTarget.DamageRecipient, Zone.GRAVEYARD, byDestruction = true)
     }
 
     metadata {

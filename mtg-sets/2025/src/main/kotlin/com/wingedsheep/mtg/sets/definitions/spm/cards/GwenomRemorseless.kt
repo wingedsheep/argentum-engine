@@ -51,11 +51,13 @@ val GwenomRemorseless = card("Gwenom, Remorseless") {
             ),
             target = EffectTarget.Self,
             duration = Duration.EndOfTurn,
+            gainsAbility = false,
         ) then
             Effects.GrantStaticAbility(
                 ability = LookAtTopOfLibrary(),
                 target = EffectTarget.Self,
                 duration = Duration.EndOfTurn,
+                gainsAbility = false,
             )
         description = "Whenever Gwenom attacks, until end of turn, you may look at the top card of " +
             "your library any time and you may play cards from the top of your library. If you " +

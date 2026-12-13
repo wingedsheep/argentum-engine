@@ -41,7 +41,8 @@ val DovinBaan = card("Dovin Baan") {
             Effects.GrantStaticAbility(
                 ability = PreventActivatedAbilities(GameObjectFilter.Permanent.sourceItself()),
                 target = creature,
-                duration = Duration.UntilYourNextTurn
+                duration = Duration.UntilYourNextTurn,
+                gainsAbility = false,
             )
         description = "Until your next turn, up to one target creature gets -3/-0 and its activated " +
             "abilities can't be activated."

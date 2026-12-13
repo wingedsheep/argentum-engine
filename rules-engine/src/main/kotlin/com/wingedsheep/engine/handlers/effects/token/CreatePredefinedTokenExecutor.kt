@@ -164,6 +164,7 @@ class CreatePredefinedTokenExecutor(
                 name = effect.tokenType,
                 manaCost = cardDef.manaCost,
                 typeLine = cardDef.typeLine,
+                oracleText = cardDef.oracleText,
                 baseStats = cardDef.creatureStats,
                 baseKeywords = cardDef.keywords,
                 // A token has no mana cost unless its creator defines one (CR 202.1b) — the
@@ -284,6 +285,7 @@ class CreatePredefinedTokenExecutor(
         name = effect.tokenType,
         manaCost = cardDef.manaCost,
         typeLine = cardDef.typeLine,
+        oracleText = cardDef.oracleText,
         baseStats = cardDef.creatureStats,
         baseKeywords = cardDef.keywords,
         colors = cardDef.colorIdentityOverride ?: cardDef.colors,

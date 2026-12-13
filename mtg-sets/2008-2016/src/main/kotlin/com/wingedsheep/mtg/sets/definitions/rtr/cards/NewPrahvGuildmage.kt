@@ -47,6 +47,7 @@ val NewPrahvGuildmage = card("New Prahv Guildmage") {
                 ability = PreventActivatedAbilities(GameObjectFilter.Permanent.sourceItself()),
                 target = permanent,
                 duration = Duration.UntilYourNextTurn,
+                gainsAbility = false,
             )
     }
 

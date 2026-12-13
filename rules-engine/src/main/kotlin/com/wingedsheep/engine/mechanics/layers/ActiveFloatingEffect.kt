@@ -1057,8 +1057,8 @@ fun SerializableModification.toModification(): Modification = when (this) {
     is SerializableModification.CantBeBlockedExceptByColor -> Modification.NoOp
     // CantBeBlockedByColor doesn't map to a layer modification - it's checked by CombatManager directly
     is SerializableModification.CantBeBlockedByColor -> Modification.NoOp
-    // AttackBlockTaxPerCreatureType doesn't map to a layer modification - it's checked by CombatManager directly
-    is SerializableModification.AttackBlockTaxPerCreatureType -> Modification.NoOp
+    // CombatManager reads the tax directly; the layers only record that the creature gained an ability.
+    is SerializableModification.AttackBlockTaxPerCreatureType -> Modification.GrantUnprojectedAbility()
     is SerializableModification.GrantProtectionFromColor -> Modification.GrantProtectionFromColor(color)
     is SerializableModification.GrantProtectionFromCardType -> Modification.GrantProtectionFromCardType(cardType)
     // PreventNextDamage doesn't map to a layer modification - it's checked during damage resolution directly

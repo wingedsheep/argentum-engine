@@ -38,7 +38,8 @@ val CheekyHouseMouse = card("Cheeky House-Mouse") {
             effect = Effects.ModifyStats(1, 1, t) then
                 Effects.GrantStaticAbility(
                     CantBeBlockedBy(GameObjectFilter.Creature.powerAtLeast(3)),
-                    t
+                    t,
+                    gainsAbility = false,
                 )
         }
     }

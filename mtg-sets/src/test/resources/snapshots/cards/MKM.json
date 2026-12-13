@@ -14660,7 +14660,8 @@
                 "effect": {
                     "type": "GrantStaticAbility",
                     "ability": "LookAtFaceDownCreatures",
-                    "target": "Self"
+                    "target": "Self",
+                    "gainsAbility": false
                 },
                 "descriptionOverride": "Until end of turn, you may look at face-down creatures you don't control any time."
             }

@@ -44,6 +44,7 @@ val QuarumTrenchGnomes = card("Quarum Trench Gnomes") {
             ),
             target = plains,
             duration = Duration.Permanent,
+            gainsAbility = false,
         )
         description = "{T}: If target Plains is tapped for mana, it produces colorless mana instead " +
             "of white mana."

@@ -47,6 +47,7 @@ val LaviniaOfTheTenth = card("Lavinia of the Tenth") {
                     ability = PreventActivatedAbilities(GameObjectFilter.Permanent.sourceItself()),
                     target = EffectTarget.IterationEntity,
                     duration = Duration.UntilYourNextTurn,
+                    gainsAbility = false,
                 )
         )
     }

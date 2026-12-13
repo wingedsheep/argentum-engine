@@ -52,6 +52,7 @@ val LumberingLaundry = card("Lumbering Laundry") {
             ability = LookAtFaceDownCreatures,
             target = EffectTarget.Self,
             duration = Duration.EndOfTurn,
+            gainsAbility = false,
         )
         description = "Until end of turn, you may look at face-down creatures you don't control any time."
     }

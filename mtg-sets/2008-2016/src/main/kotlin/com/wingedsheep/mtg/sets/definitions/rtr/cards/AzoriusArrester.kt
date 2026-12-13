@@ -39,6 +39,7 @@ val AzoriusArrester = card("Azorius Arrester") {
                 ability = PreventActivatedAbilities(GameObjectFilter.Permanent.sourceItself()),
                 target = creature,
                 duration = Duration.UntilYourNextTurn,
+                gainsAbility = false,
             )
     }
 

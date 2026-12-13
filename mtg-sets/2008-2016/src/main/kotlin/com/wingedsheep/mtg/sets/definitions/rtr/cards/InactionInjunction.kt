@@ -36,6 +36,7 @@ val InactionInjunction = card("Inaction Injunction") {
                 ability = PreventActivatedAbilities(GameObjectFilter.Permanent.sourceItself()),
                 target = creature,
                 duration = Duration.UntilYourNextTurn,
+                gainsAbility = false,
             ) then
             Effects.DrawCards(1)
     }

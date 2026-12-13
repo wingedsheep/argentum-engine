@@ -1576,7 +1576,8 @@
                         "oncePerTurn": true,
                         "exileCastThisWay": "INSTEAD_OF_GRAVEYARD"
                     },
-                    "target": "Self"
+                    "target": "Self",
+                    "gainsAbility": false
                 },
                 "descriptionOverride": "Whenever Bilbo attacks, you may cast an artifact, instant, or sorcery spell from your graveyard. If an instant or sorcery spell cast this way would be put into your graveyard, exile it instead."
             }

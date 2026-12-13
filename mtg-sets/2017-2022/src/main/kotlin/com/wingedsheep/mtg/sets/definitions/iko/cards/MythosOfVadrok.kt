@@ -47,6 +47,7 @@ val MythosOfVadrok = card("Mythos of Vadrok") {
                             ability = PreventActivatedAbilities(GameObjectFilter.Permanent.sourceItself()),
                             target = EffectTarget.ContextTarget(0),
                             duration = Duration.UntilYourNextTurn,
+                            gainsAbility = false,
                         )
                 ),
             )

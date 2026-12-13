@@ -1122,7 +1122,8 @@
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "gainsAbility": false
                 },
                 {
                     "type": "GrantStaticAbility",
@@ -1130,7 +1131,8 @@
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "gainsAbility": false
                 }
             ]
         },

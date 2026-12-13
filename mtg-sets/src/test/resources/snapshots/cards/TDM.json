@@ -19710,7 +19710,14 @@
             {
                 "type": "ConditionalStaticAbility",
                 "ability": {
-                    "type": "CantBeSacrificed",
+                    "type": "GrantStaticAbility",
+                    "ability": {
+                        "type": "CantBeSacrificed",
+                        "filter": {
+                            "baseFilter": "permanent",
+                            "scope": "Self"
+                        }
+                    },
                     "filter": {
                         "baseFilter": "token Warrior ctrl:you"
                     }

@@ -16,7 +16,7 @@ import io.kotest.matchers.shouldBe
 
 /**
  * "Whenever enchanted creature attacks or blocks, its controller loses 2 life" (Sinister
- * Possession, Contaminated Bond): a harmful trigger the Aura hands its host, whose `you` is the
+ * Possession, Contaminated Bond): a trigger of the Aura that drains the
  * host's controller. The Aura's polarity already puts it on an opponent's creature; what it is
  * *for* is the life that opponent loses on every attack or block — [IntentTag.DAMAGE_TO_PLAYERS].
  *
@@ -28,7 +28,7 @@ class HostControllerCombatLossAuraIntentAiTest : ScenarioTestBase() {
     private fun card(name: String) = cardRegistry.getCard(name) ?: error("$name is not registered")
 
     init {
-        test("a granted 'its controller loses life' trigger on the host drains its controller") {
+        test("an attack-or-block trigger that drains the host's controller is a curse") {
             for (name in listOf("Sinister Possession", "Contaminated Bond")) {
                 withClue(name) {
                     TargetPolarityAnalyzer.forSpell(card(name)) shouldBe listOf(TargetPolarity.HARMFUL)

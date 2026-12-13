@@ -4321,11 +4321,21 @@ object TargetPolarityAnalyzer {
      * will, while an opponent's creature only blocks when that suits them — the slot belongs on one
      * of ours, as a gain off the host's damage does ([hostDamageTriggerReadings]). Attacking is the
      * host controller's choice too, so "whenever enchanted creature attacks or blocks, you gain 4
-     * life" (Luminous Wake, an [EventPattern.AnyOf] of the two) reads the same way.
+     * life" (Luminous Wake, an [EventPattern.AnyOf] of the two) reads the same way. When the trigger
+     * drains or burns the host's own controller instead (Contaminated Bond, Sinister Possession), it
+     * taxes every use of the creature: a curse for an opponent's.
      */
     private fun hostBlockPayoffReadings(ability: TriggeredAbility): List<TargetPolarity> {
         if (ability.binding != TriggerBinding.ATTACHED || !hostChosenCombatEvent(ability.trigger)) return emptyList()
-        return if (servesController(ability.effect)) listOf(TargetPolarity.BENEFICIAL) else emptyList()
+        val taxesHost = EffectWalker.payoffLeaves(ability.effect).any {
+            (it is LoseLifeEffect && it.target == EffectTarget.ControllerOfTriggeringEntity) ||
+                (it is DealDamageEffect && it.target == EffectTarget.ControllerOfTriggeringEntity)
+        }
+        return when {
+            taxesHost -> listOf(TargetPolarity.HARMFUL)
+            servesController(ability.effect) -> listOf(TargetPolarity.BENEFICIAL)
+            else -> emptyList()
+        }
     }
 
     /** An attack or block — or any mix of the two — whose host's controller decides whether it happens. */

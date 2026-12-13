@@ -38,6 +38,8 @@ import kotlinx.serialization.Serializable
  *   only mirror statics already baked into the holder's `ContinuousEffectSourceComponent` (a
  *   token's own statics), which must not be applied a second time, and for player- or
  *   graveyard-anchored grants, which have no battlefield object to project onto.
+ * @property isAbility False when the effect only states a quality of the permanent ("target creature
+ *   can't be blocked this turn"): no ability it has, so it still has no abilities (CR 113.12).
  */
 @Serializable
 data class GrantedStaticAbility(
@@ -46,5 +48,6 @@ data class GrantedStaticAbility(
     val duration: Duration,
     val sourceId: EntityId? = null,
     val controllerId: EntityId? = null,
-    val layerTimestamp: Long? = null
+    val layerTimestamp: Long? = null,
+    val isAbility: Boolean = true
 )

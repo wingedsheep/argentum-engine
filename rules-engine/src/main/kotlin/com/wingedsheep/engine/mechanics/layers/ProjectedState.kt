@@ -153,6 +153,8 @@ data class ProjectedValues(
     val keepsManaAbilities: Boolean = false,
     /** See [Modification.GrantExileOnDeathAbility]. */
     val hasExileOnDeathAbility: Boolean = false,
+    /** See [Modification.GrantUnprojectedAbility]. */
+    val hasUnprojectedAbility: Boolean = false,
     /**
      * True when a continuous effect SET this permanent's basic land types (Blood Moon,
      * Zhao's "nonbasic lands are Mountains", Spreading Seas, …). Such effects grant the
@@ -681,6 +683,7 @@ internal fun buildIntermediateProjectedState(
             lostAllAbilitiesTimestamp = v.lostAllAbilitiesTimestamp,
             keepsManaAbilities = v.keepsManaAbilities,
             hasExileOnDeathAbility = v.hasExileOnDeathAbility,
+            hasUnprojectedAbility = v.hasUnprojectedAbility,
             name = v.name
         )
     }

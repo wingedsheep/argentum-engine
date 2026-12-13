@@ -238,7 +238,8 @@
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "gainsAbility": false
                 }
             ]
         },
@@ -10539,7 +10540,8 @@
                                     ]
                                 }
                             },
-                            "target": "Self"
+                            "target": "Self",
+                            "gainsAbility": false
                         }
                     ]
                 }

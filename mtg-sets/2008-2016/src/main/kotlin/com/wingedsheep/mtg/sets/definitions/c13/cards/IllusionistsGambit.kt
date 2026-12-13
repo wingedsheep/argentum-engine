@@ -48,7 +48,8 @@ val IllusionistsGambit = card("Illusionist's Gambit") {
                 Effects.GrantStaticAbility(
                     CantAttackYou(coversPlaneswalkers = true),
                     EffectTarget.IterationEntity,
-                    Duration.EndOfTurn
+                    Duration.EndOfTurn,
+                    gainsAbility = false,
                 )
         ) then Effects.AddCombatPhase
     }

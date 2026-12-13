@@ -1264,8 +1264,15 @@
         ],
         "staticAbilities": [
             {
-                "type": "GrantKeyword",
-                "keyword": "REMOVE_COUNTER_TO_UNTAP"
+                "type": "GrantStaticAbility",
+                "ability": {
+                    "type": "GrantKeyword",
+                    "keyword": "REMOVE_COUNTER_TO_UNTAP",
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                }
             }
         ],
         "auraTarget": {

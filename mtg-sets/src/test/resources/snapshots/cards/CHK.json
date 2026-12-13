@@ -14197,6 +14197,32 @@
         "toughness": 4
     },
     "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Seshiro the Anointed:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    },
+                    "sourceFilter": "permanent Snake ctrl:you"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                }
+            }
+        ],
         "staticAbilities": [
             {
                 "type": "ModifyStats",
@@ -14205,34 +14231,6 @@
                 "filter": {
                     "baseFilter": "creature Snake ctrl:you",
                     "excludeSelf": true
-                }
-            },
-            {
-                "type": "GrantTriggeredAbility",
-                "ability": {
-                    "id": "Seshiro the Anointed:1",
-                    "trigger": {
-                        "type": "DealsDamageEvent",
-                        "damageType": "DamageCombat",
-                        "recipient": {
-                            "type": "RecipientPlayer",
-                            "player": "Any"
-                        }
-                    },
-                    "effect": {
-                        "type": "Gated",
-                        "gate": "Gate.MayDecide",
-                        "then": {
-                            "type": "DrawCards",
-                            "count": {
-                                "type": "Fixed",
-                                "amount": 1
-                            }
-                        }
-                    }
-                },
-                "filter": {
-                    "baseFilter": "permanent Snake ctrl:you"
                 }
             }
         ]
@@ -15486,6 +15484,31 @@
         "toughness": 4
     },
     "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Sosuke, Son of Seshiro:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientObject",
+                        "filter": "creature"
+                    },
+                    "sourceFilter": "permanent Warrior ctrl:you"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "CreateDelayedTrigger",
+                    "step": "END_COMBAT",
+                    "effect": {
+                        "type": "MoveToZone",
+                        "target": "DamageRecipient",
+                        "destination": "Graveyard",
+                        "byDestruction": true
+                    }
+                }
+            }
+        ],
         "staticAbilities": [
             {
                 "type": "ModifyStats",
@@ -15494,33 +15517,6 @@
                 "filter": {
                     "baseFilter": "creature Snake ctrl:you",
                     "excludeSelf": true
-                }
-            },
-            {
-                "type": "GrantTriggeredAbility",
-                "ability": {
-                    "id": "Sosuke, Son of Seshiro:1",
-                    "trigger": {
-                        "type": "DealsDamageEvent",
-                        "damageType": "DamageCombat",
-                        "recipient": {
-                            "type": "RecipientObject",
-                            "filter": "creature"
-                        }
-                    },
-                    "effect": {
-                        "type": "CreateDelayedTrigger",
-                        "step": "END_COMBAT",
-                        "effect": {
-                            "type": "MoveToZone",
-                            "target": "TriggeringEntity",
-                            "destination": "Graveyard",
-                            "byDestruction": true
-                        }
-                    }
-                },
-                "filter": {
-                    "baseFilter": "permanent Warrior ctrl:you"
                 }
             }
         ]

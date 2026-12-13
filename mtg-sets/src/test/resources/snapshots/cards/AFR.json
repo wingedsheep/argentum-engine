@@ -10580,7 +10580,8 @@
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "gainsAbility": false
                 },
                 "VentureIntoTheDungeon"
             ]

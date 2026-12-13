@@ -83,6 +83,19 @@ class TheMasamuneScenarioTest : ScenarioTestBase() {
                 }
             }
 
+            test("the equipped creature has the quoted ability, so it doesn't have \"no abilities\"") {
+                val game = scenario()
+                    .withPlayers("Player", "Opponent")
+                    .withCardOnBattlefield(1, "Muraganda Petroglyphs")
+                    .withCardOnBattlefield(1, "Grizzly Bears")
+                    .withCardAttachedTo(1, "The Masamune", "Grizzly Bears")
+                    .withCardOnBattlefield(1, "Hill Giant")
+                    .build()
+                val projected = projector.project(game.state)
+                projected.getPower(game.findPermanent("Grizzly Bears")!!) shouldBe 2
+                projected.getPower(game.findPermanent("Hill Giant")!!) shouldBe 5
+            }
+
             test("equipped attacker must be blocked if able") {
                 val game = scenario()
                     .withPlayers("Player", "Opponent")

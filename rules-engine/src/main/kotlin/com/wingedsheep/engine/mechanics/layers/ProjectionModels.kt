@@ -636,6 +636,21 @@ sealed interface Modification {
         override val layer get() = Layer.ABILITY
     }
 
+    /**
+     * The affected object has a granted ability the layers don't carry: a triggered or activated
+     * ability that its own subsystem reads off the granting static (`GrantTriggeredAbility`,
+     * `GrantActivatedAbility`, `HasAllActivatedAbilitiesOfCards`). It only records that the ability is
+     * there, for "creatures with no abilities" ([ProjectedValues.hasUnprojectedAbility]).
+     *
+     * [donated] is set when the abilities come from a donor pool; an empty pool gives none.
+     */
+    @Serializable
+    data class GrantUnprojectedAbility(
+        val donated: com.wingedsheep.sdk.scripting.HasAllActivatedAbilitiesOfCards? = null
+    ) : Modification {
+        override val layer get() = Layer.ABILITY
+    }
+
     /** [spares]: which attachments this protection doesn't remove — see [ProjectedState.protectionRemovesAttachment]. */
     @Serializable
     data class GrantProtectionFromColor(
@@ -1030,6 +1045,8 @@ internal data class MutableProjectedValues(
     /** See [com.wingedsheep.engine.mechanics.layers.ProjectedValues.lostAllAbilitiesTimestamp]. */
     var lostAllAbilitiesTimestamp: Long? = null,
     var hasExileOnDeathAbility: Boolean = false,
+    /** See [Modification.GrantUnprojectedAbility]. */
+    var hasUnprojectedAbility: Boolean = false,
     /** See [com.wingedsheep.engine.mechanics.layers.ProjectedValues.basicLandTypesSetByEffect]. */
     var basicLandTypesSetByEffect: Boolean = false,
     /**
@@ -1039,6 +1056,10 @@ internal data class MutableProjectedValues(
      */
     val removedCardTypes: MutableSet<String> = mutableSetOf()
 )
+
+/** Whether this gives the affected object an ability in Layer 6, so it is gone once its source or the object loses them. */
+internal fun Modification.isAbilityGrant(): Boolean = this is Modification.GrantKeyword ||
+    this is Modification.GrantStaticAbility || this is Modification.GrantUnprojectedAbility
 
 /** Whether this is a "can't have or gain [keyword]" prohibition ([Modification.RemoveKeyword.prohibitsGain]). */
 internal fun Modification.isKeywordProhibition(): Boolean = this is Modification.RemoveKeyword && prohibitsGain

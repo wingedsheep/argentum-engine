@@ -377,7 +377,8 @@
                                     "type": "ContextTarget",
                                     "index": 0
                                 },
-                                "duration": "UntilYourNextTurn"
+                                "duration": "UntilYourNextTurn",
+                                "gainsAbility": false
                             }
                         ]
                     }
@@ -1034,7 +1035,8 @@
                                 "type": "BoundVariable",
                                 "name": "t0"
                             },
-                            "duration": "UntilYourNextTurn"
+                            "duration": "UntilYourNextTurn",
+                            "gainsAbility": false
                         }
                     ]
                 },
@@ -1274,7 +1276,8 @@
                                     "type": "ContextTarget",
                                     "index": 0
                                 },
-                                "duration": "UntilYourNextTurn"
+                                "duration": "UntilYourNextTurn",
+                                "gainsAbility": false
                             }
                         ]
                     }
@@ -6768,7 +6771,8 @@
                         "type": "BoundVariable",
                         "name": "t0"
                     },
-                    "duration": "UntilYourNextTurn"
+                    "duration": "UntilYourNextTurn",
+                    "gainsAbility": false
                 },
                 {
                     "type": "DrawCards",
@@ -6883,7 +6887,8 @@
                                 "type": "BoundVariable",
                                 "name": "t0"
                             },
-                            "duration": "UntilYourNextTurn"
+                            "duration": "UntilYourNextTurn",
+                            "gainsAbility": false
                         }
                     ]
                 },
@@ -8096,7 +8101,8 @@
                                 "type": "BoundVariable",
                                 "name": "t0"
                             },
-                            "duration": "UntilYourNextTurn"
+                            "duration": "UntilYourNextTurn",
+                            "gainsAbility": false
                         }
                     ]
                 },
@@ -8282,7 +8288,8 @@
                                 "type": "BoundVariable",
                                 "name": "t0"
                             },
-                            "duration": "UntilYourNextTurn"
+                            "duration": "UntilYourNextTurn",
+                            "gainsAbility": false
                         }
                     ]
                 },
@@ -8806,7 +8813,8 @@
                                 "type": "BoundVariable",
                                 "name": "t1"
                             },
-                            "duration": "UntilYourNextTurn"
+                            "duration": "UntilYourNextTurn",
+                            "gainsAbility": false
                         }
                     ]
                 },
@@ -12338,7 +12346,8 @@
                                 "type": "BoundVariable",
                                 "name": "t0"
                             },
-                            "duration": "UntilYourNextTurn"
+                            "duration": "UntilYourNextTurn",
+                            "gainsAbility": false
                         }
                     ]
                 },

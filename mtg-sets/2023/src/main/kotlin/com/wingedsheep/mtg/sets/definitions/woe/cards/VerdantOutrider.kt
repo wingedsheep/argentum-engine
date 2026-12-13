@@ -35,7 +35,8 @@ val VerdantOutrider = card("Verdant Outrider") {
         cost = Costs.Mana("{1}{G}")
         effect = Effects.GrantStaticAbility(
             ability = CantBeBlockedBy(GameObjectFilter.Creature.powerAtMost(2)),
-            target = EffectTarget.Self
+            target = EffectTarget.Self,
+            gainsAbility = false,
         )
         description = "{1}{G}: This creature can't be blocked by creatures with power 2 or less this turn."
     }

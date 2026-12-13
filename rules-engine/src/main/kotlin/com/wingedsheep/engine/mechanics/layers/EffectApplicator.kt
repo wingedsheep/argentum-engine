@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.mechanics.layers
 
+import com.wingedsheep.engine.legalactions.utils.donorCards
+import com.wingedsheep.engine.mechanics.AbilityPresence
 import com.wingedsheep.engine.state.components.battlefield.entitiesChoice
 import com.wingedsheep.engine.state.components.battlefield.chosenLandType
 import com.wingedsheep.engine.state.components.battlefield.chosenColor
@@ -124,6 +126,14 @@ internal class EffectApplicator(
                     ConditionEvaluationContext.Projection(grantedBy, granterValues, projectedValues))) return
         }
 
+        // A donor pool is the same for every recipient, so it's read once.
+        val grantsAbility by lazy(LazyThreadSafetyMode.NONE) {
+            val donated = (effect.modification as? Modification.GrantUnprojectedAbility)?.donated
+            donated == null || donorCards(
+                state, effect.sourceId, conditionEvaluator.predicates, donated.donors, donated.cardFilter,
+                buildIntermediateProjectedState(state, projectedValues)
+            ).any { AbilityPresence.hasActivatedAbilityToDonate(it.second) }
+        }
         for (entityId in effect.affectedEntities) {
             val values = projectedValues.getOrPut(entityId) { MutableProjectedValues() }
 
@@ -588,9 +598,13 @@ internal class EffectApplicator(
                     values.lostAllAbilitiesTimestamp =
                         maxOf(values.lostAllAbilitiesTimestamp ?: effect.timestamp, effect.timestamp)
                     values.hasExileOnDeathAbility = false
+                    values.hasUnprojectedAbility = false
                 }
                 is Modification.GrantExileOnDeathAbility -> {
                     values.hasExileOnDeathAbility = true
+                }
+                is Modification.GrantUnprojectedAbility -> {
+                    if (grantsAbility) values.hasUnprojectedAbility = true
                 }
                 is Modification.NoOp -> {
                     // No-op: effect doesn't modify projected state

@@ -4495,7 +4495,8 @@
                                 "type": "BoundVariable",
                                 "name": "t1"
                             },
-                            "duration": "UntilYourNextTurn"
+                            "duration": "UntilYourNextTurn",
+                            "gainsAbility": false
                         }
                     ]
                 },

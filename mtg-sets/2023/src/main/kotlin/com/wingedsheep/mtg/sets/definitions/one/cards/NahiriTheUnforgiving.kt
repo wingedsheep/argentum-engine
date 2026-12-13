@@ -48,7 +48,7 @@ val NahiriTheUnforgiving = card("Nahiri, the Unforgiving") {
 
     loyaltyAbility(+1) {
         val creature = target(TargetFilter.Creature, optional = true)
-        effect = Effects.GrantStaticAbility(MustAttack(defender = MustAttackDefender.APlayer), creature, Duration.UntilYourNextTurn)
+        effect = Effects.GrantStaticAbility(MustAttack(defender = MustAttackDefender.APlayer), creature, Duration.UntilYourNextTurn, gainsAbility = false)
     }
 
     loyaltyAbility(+1) {

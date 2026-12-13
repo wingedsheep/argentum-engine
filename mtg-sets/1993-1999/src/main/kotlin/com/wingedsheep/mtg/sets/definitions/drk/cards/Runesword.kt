@@ -55,6 +55,7 @@ val Runesword = card("Runesword") {
             Effects.GrantStaticAbility(
                 CreaturesDamagedBySourceAreDoomed(),
                 attackingCreature,
+                gainsAbility = false,
             ) then
             Effects.CreateDelayedTrigger(
                 trigger = Triggers.self.leaves(),

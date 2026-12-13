@@ -40,6 +40,7 @@ val KickInTheDoor = card("Kick in the Door") {
                 ability = CantBeBlockedBy(GameObjectFilter.Creature.withSubtype(Subtype.WALL)),
                 target = creature,
                 duration = Duration.EndOfTurn,
+                gainsAbility = false,
             ) then
             Effects.VentureIntoTheDungeon()
     }

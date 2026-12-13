@@ -2306,12 +2306,16 @@ object Effects {
      * from the holder exactly as the printed form would be. A granted `GrantWard` also gets its ward
      * trigger — "until end of turn, this land becomes a 7/7 blue Giant creature with ward {3}" (Hall
      * of Storm Giants) is `BecomeCreature` + `GrantStaticAbility(GrantWard(cost, Filters.Self), Self)`.
+     *
+     * Pass `gainsAbility = false` when the card states a quality of the permanent rather than saying it
+     * gains an ability ("target creature can't be blocked by Walls this turn", detain — CR 113.12).
      */
     fun GrantStaticAbility(
         ability: com.wingedsheep.sdk.scripting.StaticAbility,
         target: EffectTarget,
-        duration: Duration = Duration.EndOfTurn
-    ): Effect = GrantStaticAbilityEffect(ability, target, duration)
+        duration: Duration = Duration.EndOfTurn,
+        gainsAbility: Boolean = true
+    ): Effect = GrantStaticAbilityEffect(ability, target, duration, gainsAbility)
 
     /**
      * [target] gains a triggered ability until [duration] ends — "until end of turn, target creature

@@ -1,19 +1,12 @@
 package com.wingedsheep.mtg.sets.definitions.dgm.cards
 
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Filters
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
-import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetObject
-
-/** "its controller loses 2 life" — the granted ability is controlled by the enchanted creature's
- *  controller, so [EffectTarget.Controller] is exactly "its controller". */
-private val controllerLosesTwo = Effects.LoseLife(2, EffectTarget.Controller)
 
 /**
  * Sinister Possession — Dragon's Maze #29
@@ -22,10 +15,9 @@ private val controllerLosesTwo = Effects.LoseLife(2, EffectTarget.Controller)
  * Enchant creature
  * Whenever enchanted creature attacks or blocks, its controller loses 2 life.
  *
- * The Contaminated Bond idiom: two [GrantTriggeredAbility] statics over [Filters.EnchantedCreature]
- * (attacks, blocks). The triggers live on the creature, so the life loss lands on the creature's
- * controller rather than the Aura's, and the blocks half fires (an ATTACHED-bound blocks trigger
- * would not).
+ * The trigger stays on the Aura (the Luminous Wake shape): the creature gains no ability. The life
+ * loss goes to the creature's controller ([EffectTarget.ControllerOfTriggeringEntity]), not the Aura's.
+ * A creature that blocks several attackers at once still triggers it only once.
  */
 val SinisterPossession = card("Sinister Possession") {
     manaCost = "{B}"
@@ -36,28 +28,10 @@ val SinisterPossession = card("Sinister Possession") {
 
     auraTarget = TargetObject(filter = TargetFilter.Creature)
 
-    // "Whenever enchanted creature attacks ..."
-    staticAbility {
-        ability = GrantTriggeredAbility(
-            ability = TriggeredAbility.create(
-                trigger = Triggers.self.attacks(),
-                effect = controllerLosesTwo,
-                descriptionOverride = "Whenever this creature attacks, its controller loses 2 life.",
-            ),
-            filter = Filters.EnchantedCreature,
-        )
-    }
-
-    // "... or blocks, its controller loses 2 life."
-    staticAbility {
-        ability = GrantTriggeredAbility(
-            ability = TriggeredAbility.create(
-                trigger = Triggers.self.blocks(),
-                effect = controllerLosesTwo,
-                descriptionOverride = "Whenever this creature blocks, its controller loses 2 life.",
-            ),
-            filter = Filters.EnchantedCreature,
-        )
+    triggeredAbility {
+        trigger = Triggers.or(Triggers.attached.attacks(), Triggers.attached.blocks())
+        effect = Effects.LoseLife(2, EffectTarget.ControllerOfTriggeringEntity)
+        description = "Whenever enchanted creature attacks or blocks, its controller loses 2 life."
     }
 
     metadata {

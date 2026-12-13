@@ -1075,12 +1075,12 @@ internal class CardActiveEffectsProjector(
         seenDescriptions: MutableSet<String>
     ): List<ClientCardEffect> {
         val effects = mutableListOf<ClientCardEffect>()
-        fun grant(effectId: String, description: String) {
+        fun grant(effectId: String, description: String, name: String = "Granted Ability") {
             if (!seenDescriptions.add(description)) return
             effects.add(
                 ClientCardEffect(
                     effectId = effectId,
-                    name = "Granted Ability",
+                    name = name,
                     description = description,
                     icon = "granted-ability"
                 )
@@ -1120,7 +1120,12 @@ internal class CardActiveEffectsProjector(
         // feeds `abilityFlags`. Without this badge the grant is invisible after it resolves.
         for (granted in state.grantedStaticAbilities) {
             if (granted.entityId != entityId) continue
-            grant("granted_static_${granted.ability.description.hashCode()}", granted.ability.description)
+            // A quality the effect only states (detain) is no ability, so the badge doesn't claim one.
+            grant(
+                "granted_static_${granted.ability.description.hashCode()}",
+                granted.ability.description,
+                name = if (granted.isAbility) "Granted Ability" else "Ongoing Effect",
+            )
         }
         return effects
     }

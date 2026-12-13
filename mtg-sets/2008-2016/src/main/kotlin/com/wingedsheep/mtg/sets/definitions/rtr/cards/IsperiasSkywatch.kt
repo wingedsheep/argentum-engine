@@ -42,6 +42,7 @@ val IsperiasSkywatch = card("Isperia's Skywatch") {
                 ability = PreventActivatedAbilities(GameObjectFilter.Permanent.sourceItself()),
                 target = creature,
                 duration = Duration.UntilYourNextTurn,
+                gainsAbility = false,
             )
     }
 

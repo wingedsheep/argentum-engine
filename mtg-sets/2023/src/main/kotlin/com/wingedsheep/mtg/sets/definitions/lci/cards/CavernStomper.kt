@@ -41,7 +41,8 @@ val CavernStomper = card("Cavern Stomper") {
         cost = Costs.Mana("{3}{G}")
         effect = Effects.GrantStaticAbility(
             CantBeBlockedBy(GameObjectFilter.Creature.powerAtMost(2)),
-            EffectTarget.Self
+            EffectTarget.Self,
+            gainsAbility = false,
         )
     }
 

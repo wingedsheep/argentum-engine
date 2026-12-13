@@ -21439,7 +21439,8 @@
                                         "type": "MayCastFromGraveyard",
                                         "filter": "nonland"
                                     },
-                                    "target": "Self"
+                                    "target": "Self",
+                                    "gainsAbility": false
                                 },
                                 {
                                     "type": "GrantReplacementEffect",

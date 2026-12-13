@@ -44,7 +44,8 @@ val HarvesttideSentry = card("Harvesttide Sentry") {
         )
         effect = Effects.GrantStaticAbility(
             ability = CantBeBlockedBy(GameObjectFilter.Creature.powerAtMost(2)),
-            target = EffectTarget.Self
+            target = EffectTarget.Self,
+            gainsAbility = false,
         )
     }
 
