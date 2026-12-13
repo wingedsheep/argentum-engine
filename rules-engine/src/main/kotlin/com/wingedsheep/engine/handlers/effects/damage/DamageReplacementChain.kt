@@ -590,7 +590,16 @@ object DamageReplacementChain {
         } } || state.floatingEffects.any {
             (it.effect.modification as? SerializableModification.AmplifyDamage)?.appliesTo?.amount?.let { amount -> amount != com.wingedsheep.sdk.scripting.events.AmountFilter.Any } == true
         }
-        return if (thresholdSensitive) out.map { if (it.commute in setOf("multiply", "add", PREVENT_FIXED)) it.copy(commute = null) else it } else out
+        // A minimum ("deals damage equal to … instead") starts applying once preventions take the
+        // damage below it, so it can come between two of them.
+        val hasFloor = hosts.any { host -> host.effects.any { effect ->
+            effect is SetMinimumDamage && (effect.appliesTo as? EventPattern.DamageEvent)?.let { matches(it, host.id, host.controller) } == true
+        } }
+        val orderMatters = buildSet {
+            if (thresholdSensitive) { add("multiply"); add("add") }
+            if (thresholdSensitive || hasFloor) add(PREVENT_FIXED)
+        }
+        return if (orderMatters.isEmpty()) out else out.map { if (it.commute in orderMatters) it.copy(commute = null) else it }
     }
 
     private fun floatingCandidates(zones: ZoneTransitionService, state: GameState, d: Instance, disabled: Boolean,

@@ -1,5 +1,7 @@
 package com.wingedsheep.ai.engine.evaluation
 
+import com.wingedsheep.engine.mechanics.AbsorbInstances
+import com.wingedsheep.engine.mechanics.layers.containsKeyword
 import com.wingedsheep.engine.mechanics.targeting.UntargetableByRules
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.ai.engine.OpponentAggregate
@@ -33,7 +35,6 @@ import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
-import com.wingedsheep.sdk.scripting.Absorb
 import com.wingedsheep.sdk.scripting.CardsInZonesCantBeTargeted
 import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.sdk.scripting.predicates.StatePredicate
@@ -566,10 +567,11 @@ object BoardPresence : BoardFeature {
             } else 0.0
             // [creatureBodyValue] already pays for one exalted instance through the keyword.
             val extraExalted = (exaltedInstances(projected, entityId, container, card) - 1).coerceAtLeast(0)
+            val extraAbsorb = (AbsorbInstances.total(state, projected, entityId) - 1).coerceAtLeast(0)
             val blocksAnyNumber = intents.isEnabled && !container.has<FaceDownComponent>() &&
                 !projected.hasLostAllAbilities(entityId) && intents.blocksAnyNumber(card.name)
             return (creatureValue(state, projected, entityId, container, creatureValuation, context, blocksAnyNumber) + growth + millValue + abilityValue +
-                extraExalted * EXALTED_INSTANCE_VALUE)
+                extraExalted * EXALTED_INSTANCE_VALUE + extraAbsorb * ABSORB_POINT_VALUE)
                 .coerceAtLeast(0.1)
         }
 
@@ -601,6 +603,12 @@ object BoardPresence : BoardFeature {
      * a little under vigilance's 0.8, about provoke's worth.
      */
     internal const val EXALTED_INSTANCE_VALUE = 0.5
+
+    /**
+     * One point of absorb: every hit on the creature, combat and burn alike, is 1 smaller, so it
+     * outlasts a point of toughness (0.4).
+     */
+    internal const val ABSORB_POINT_VALUE = 0.7
 
     /** The projected spelling of every scoped protection — `PROTECTION_FROM_BLACK`, `PROTECTION_FROM_MANAVALUE_GTE_3`. */
     internal const val PROTECTION_FROM_PREFIX = "PROTECTION_FROM_"
@@ -1038,8 +1046,8 @@ object BoardPresence : BoardFeature {
         if (Keyword.INGEST.name in keywords) value += 0.3
 
         // ── Survivability ──
-        // Absorb N shrinks every hit, combat and burn alike, so a point of it outlasts a point of toughness.
-        keywords.forEach { if (it == Keyword.ABSORB.name) value += 0.7 else Absorb.grantedN(it)?.let { n -> value += 0.7 * n } }
+        // Absorb: a point off every hit ([permanentValue] adds the points past the first).
+        if (keywords.containsKeyword(Keyword.ABSORB)) value += ABSORB_POINT_VALUE
         if (Keyword.INDESTRUCTIBLE.name in keywords) value += 3.0
         if (Keyword.HEXPROOF.name in keywords) value += 1.5
         if (Keyword.SHROUD.name in keywords) value += 1.2

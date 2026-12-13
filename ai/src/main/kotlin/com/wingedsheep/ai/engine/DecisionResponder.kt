@@ -13,6 +13,7 @@ import com.wingedsheep.ai.engine.knowledge.GraveyardSynergy
 import com.wingedsheep.ai.engine.knowledge.IntentCatalog
 import com.wingedsheep.ai.engine.knowledge.TargetPolarity
 import com.wingedsheep.ai.engine.knowledge.TargetPolarityAnalyzer
+import com.wingedsheep.engine.mechanics.AbsorbInstances
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.effects.composite.asConditional
 import com.wingedsheep.engine.mechanics.layers.ActiveFloatingEffect
@@ -1376,7 +1377,8 @@ class DecisionResponder(
                 isOpponentCreature(state, target, playerId) -> {
                     val toughness = projected.getToughness(target) ?: 0
                     val damage = state.getEntity(target)?.get<com.wingedsheep.engine.state.components.battlefield.DamageComponent>()?.amount ?: 0
-                    val remainingToughness = toughness - damage
+                    // Absorb comes off the one hit this source deals, so killing it takes that much more.
+                    val remainingToughness = toughness - damage + AbsorbInstances.total(state, projected, target)
                     val alreadyAssigned = distribution[target] ?: 0
                     val neededToKill = (remainingToughness - alreadyAssigned).coerceAtLeast(0)
 

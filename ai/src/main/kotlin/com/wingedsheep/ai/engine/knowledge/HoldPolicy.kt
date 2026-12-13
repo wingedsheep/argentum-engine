@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.AbilityCost
 import com.wingedsheep.ai.engine.evaluation.SynergyPresence
 import com.wingedsheep.ai.engine.evaluation.EvaluationWeights
+import com.wingedsheep.engine.mechanics.AbsorbInstances
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.CycleCard
@@ -1130,7 +1131,9 @@ class HoldPolicy(
     private fun remainingToughness(state: GameState, projected: ProjectedState, creature: EntityId): Int? {
         if (!projected.isCreature(creature)) return null
         val toughness = projected.getToughness(creature) ?: return null
-        return toughness - (state.getEntity(creature)?.get<DamageComponent>()?.amount ?: 0)
+        // Absorb takes its points off the hit, so dying takes that much more damage.
+        return toughness - (state.getEntity(creature)?.get<DamageComponent>()?.amount ?: 0) +
+            AbsorbInstances.total(state, projected, creature)
     }
 
     /**

@@ -29,6 +29,7 @@ import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.PreventDamage
 import com.wingedsheep.sdk.scripting.ReplacementEffect
+import com.wingedsheep.sdk.scripting.SetMinimumDamage
 import com.wingedsheep.sdk.scripting.events.AmountFilter
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -77,10 +78,11 @@ class AbsorbKeywordTest : FunSpec({
     val doubler = rule("Absorb Test Doubler", DoubleDamage(appliesTo = EventPattern.DamageEvent()))
     val lock = rule("Absorb Test Lock", DamageCantBePrevented())
     val ward = rule("Absorb Test Ward", PreventDamage(amount = DynamicAmounts.fixed(1), appliesTo = EventPattern.DamageEvent()))
+    val floor = rule("Absorb Test Floor", SetMinimumDamage(4, appliesTo = EventPattern.DamageEvent()))
     val bigWard = rule("Absorb Test Big Ward", PreventDamage(appliesTo = EventPattern.DamageEvent(amount = AmountFilter.AtLeast(3))))
 
     fun driver() = GameTestDriver().apply {
-        registerCards(TestCards.all + listOf(plain, two, twice, relic, grantOne, grantTwo, doubler, lock, ward, bigWard))
+        registerCards(TestCards.all + listOf(plain, two, twice, relic, grantOne, grantTwo, doubler, lock, ward, bigWard, floor))
         initMirrorMatch(Deck.of("Mountain" to 40), startingPlayer = 0)
         passPriorityUntil(Step.PRECOMBAT_MAIN)
     }
@@ -100,6 +102,11 @@ class AbsorbKeywordTest : FunSpec({
         (index >= 0) shouldBe true
         submitDecision(player2, OptionChosenResponse(choice.id, index)).error shouldBe null
     }
+
+    fun GameTestDriver.absorbValue(id: EntityId) = zones.predicateEvaluator.amounts.evaluate(
+        state, DynamicAmounts.propertyOf(EffectTarget.Self, EntityNumericProperty.KeywordValue(Keyword.ABSORB)),
+        EffectContext(sourceId = id, controllerId = player2)
+    )
 
     fun GameTestDriver.instances(id: EntityId) = AbsorbInstances.of(state, state.projectedState, id, cardRegistry)
 
@@ -141,10 +148,7 @@ class AbsorbKeywordTest : FunSpec({
         d.putPermanentOnBattlefield(d.player2, grantOne.name)
         d.instances(target) shouldContainExactly listOf(1, 2, 1, 1, 2)
         AbsorbInstances.total(d.state, d.state.projectedState, target) shouldBe 7
-        d.zones.predicateEvaluator.amounts.evaluate(
-            d.state, DynamicAmounts.propertyOf(EffectTarget.Self, EntityNumericProperty.KeywordValue(Keyword.ABSORB)),
-            EffectContext(sourceId = target, controllerId = d.player2)
-        ) shouldBe 7
+        d.absorbValue(target) shouldBe 7
         d.simultaneous(target, 8) shouldContainExactly listOf(1)
     }
 
@@ -185,6 +189,24 @@ class AbsorbKeywordTest : FunSpec({
         d.damageOn(target) shouldBe 1
     }
 
+    test("a minimum that preventions fall below can be applied between them, so the controller is asked") {
+        val d = driver()
+        val target = d.putCreatureOnBattlefield(d.player2, two.name)
+        d.putPermanentOnBattlefield(d.player2, ward.name)
+        d.putPermanentOnBattlefield(d.player1, floor.name)
+        val source = d.putCreatureOnBattlefield(d.player1, "Grizzly Bears")
+        val damage = listOf(DamageReplacementChain.Instance(source, target, 5))
+        val first = DamageReplacementChain.resolve(d.zones, d.state, damage).shouldBeInstanceOf<DamageReplacementChain.Result.Ask>()
+        val (absorbKey, wardKey) = first.optionKeys.partition { it.startsWith("absorb:") }.let { (a, w) -> a.single() to w.single() }
+        // 5 - 2 = 3, and now the minimum competes with the ward.
+        var state = DamageReplacementChain.record(first.state, first.choiceKey, absorbKey)
+        val second = DamageReplacementChain.resolve(d.zones, state, damage).shouldBeInstanceOf<DamageReplacementChain.Result.Ask>()
+        state = DamageReplacementChain.record(second.state, second.choiceKey, second.optionKeys.single { it != wardKey })
+        // Raised to 4, then the ward takes 1.
+        DamageReplacementChain.resolve(d.zones, state, damage)
+            .shouldBeInstanceOf<DamageReplacementChain.Result.Done>().instances.map { it.amount } shouldContainExactly listOf(3)
+    }
+
     test("CR 615.12 — absorb prevents nothing from damage that can't be prevented") {
         val d = driver()
         val target = d.putCreatureOnBattlefield(d.player2, two.name)
@@ -204,6 +226,7 @@ class AbsorbKeywordTest : FunSpec({
         d.instances(target) shouldBe emptyList()
         float(SerializableModification.GrantKeyword(KeywordAbility.grantedAbsorb(1)), 1_000_001)
         d.instances(target) shouldContainExactly listOf(1)
+        d.absorbValue(target) shouldBe 1
         d.bolt(target)
         d.damageOn(target) shouldBe 2
     }

@@ -349,6 +349,10 @@ object CombatMath {
         return lethalForBlocker.coerceAtMost(aPower)
     }
 
+    /** What one hit from [source] deals to the creature [target]: its power, less what the target absorbs. */
+    fun hitOn(state: GameState, projected: ProjectedState, source: EntityId, target: EntityId): Int =
+        ((projected.getPower(source) ?: 0) - AbsorbInstances.total(state, projected, target)).coerceAtLeast(0)
+
     /**
      * Would [attacker] kill [defender] in regular combat?
      * Accounts for power, toughness, existing damage, deathtouch, absorb, and indestructible.
@@ -359,12 +363,11 @@ object CombatMath {
         attacker: EntityId,
         defender: EntityId
     ): Boolean {
-        val aPower = projected.getPower(attacker) ?: 0
         val aKeywords = projected.getKeywords(attacker)
         val dKeywords = projected.getKeywords(defender)
 
         if (Keyword.INDESTRUCTIBLE.name in dKeywords) return false
-        val aDeals = aPower - AbsorbInstances.total(state, projected, defender)
+        val aDeals = hitOn(state, projected, attacker, defender)
         if (aDeals <= 0) return false
         if (Keyword.DEATHTOUCH.name in aKeywords) return true
 
@@ -390,8 +393,8 @@ object CombatMath {
     ): Pair<Boolean, Boolean> {
         val aKeywords = projected.getKeywords(attacker)
         val bKeywords = projected.getKeywords(blocker)
-        val aPower = (projected.getPower(attacker) ?: 0) - AbsorbInstances.total(state, projected, blocker)
-        val bPower = (projected.getPower(blocker) ?: 0) - AbsorbInstances.total(state, projected, attacker)
+        val aPower = hitOn(state, projected, attacker, blocker)
+        val bPower = hitOn(state, projected, blocker, attacker)
         val aLeft = (projected.getToughness(attacker) ?: 0) - (state.getEntity(attacker)?.get<DamageComponent>()?.amount ?: 0)
         val bLeft = (projected.getToughness(blocker) ?: 0) - (state.getEntity(blocker)?.get<DamageComponent>()?.amount ?: 0)
         val aIndestructible = Keyword.INDESTRUCTIBLE.name in aKeywords

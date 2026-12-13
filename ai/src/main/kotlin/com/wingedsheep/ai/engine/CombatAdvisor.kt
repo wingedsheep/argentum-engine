@@ -8,6 +8,7 @@ import com.wingedsheep.ai.engine.evaluation.BoardEvaluator
 import com.wingedsheep.ai.engine.evaluation.LifeDifferential
 import com.wingedsheep.ai.engine.evaluation.ThreatAssessment
 import com.wingedsheep.ai.insight.CombatPlanTrace
+import com.wingedsheep.engine.mechanics.AbsorbInstances
 import com.wingedsheep.engine.core.DeclareAttackers
 import com.wingedsheep.engine.core.DeclareBlockers
 import com.wingedsheep.engine.core.GameAction
@@ -1195,7 +1196,7 @@ class CombatAdvisor(
                 for (j in i + 1 until sorted.size) {
                     val b1 = sorted[i]
                     val b2 = sorted[j]
-                    val combinedPower = (projected.getPower(b1) ?: 0) + (projected.getPower(b2) ?: 0)
+                    val combinedPower = CombatMath.hitOn(state, projected, b1, attacker) + CombatMath.hitOn(state, projected, b2, attacker)
                     if (combinedPower < aToughness) continue
 
                     if (aHasFirstStrike) {
@@ -1210,8 +1211,8 @@ class CombatAdvisor(
                         val b1HasFS = Keyword.FIRST_STRIKE.name in b1Keywords || Keyword.DOUBLE_STRIKE.name in b1Keywords
                         val b2HasFS = Keyword.FIRST_STRIKE.name in b2Keywords || Keyword.DOUBLE_STRIKE.name in b2Keywords
                         val survivingPower =
-                            (if (b1Survives || b1HasFS) projected.getPower(b1) ?: 0 else 0) +
-                            (if (b2Survives || b2HasFS) projected.getPower(b2) ?: 0 else 0)
+                            (if (b1Survives || b1HasFS) CombatMath.hitOn(state, projected, b1, attacker) else 0) +
+                            (if (b2Survives || b2HasFS) CombatMath.hitOn(state, projected, b2, attacker) else 0)
                         if (survivingPower < aToughness) continue
                     }
 
@@ -1256,8 +1257,8 @@ class CombatAdvisor(
                     if (found) break
                     for (k in j + 1 until sorted.size) {
                         val b1 = sorted[i]; val b2 = sorted[j]; val b3 = sorted[k]
-                        val combinedPower = (projected.getPower(b1) ?: 0) +
-                            (projected.getPower(b2) ?: 0) + (projected.getPower(b3) ?: 0)
+                        val combinedPower = CombatMath.hitOn(state, projected, b1, attacker) +
+                            CombatMath.hitOn(state, projected, b2, attacker) + CombatMath.hitOn(state, projected, b3, attacker)
                         if (combinedPower < aToughness) continue
 
                         if (aHasFirstStrike) {
@@ -1266,7 +1267,7 @@ class CombatAdvisor(
                                     Keyword.FIRST_STRIKE.name in projected.getKeywords(blocker) ||
                                     Keyword.DOUBLE_STRIKE.name in projected.getKeywords(blocker)
                             }
-                            val survivingPower = survivors.sumOf { projected.getPower(it) ?: 0 }
+                            val survivingPower = survivors.sumOf { CombatMath.hitOn(state, projected, it, attacker) }
                             if (survivingPower < aToughness) continue
                         }
 
@@ -1349,7 +1350,7 @@ class CombatAdvisor(
         val lethal = killable.map { b ->
             if (deathtouch) 1
             else ((projected.getToughness(b) ?: 0) - (state.getEntity(b)?.get<DamageComponent>()?.amount ?: 0)).coerceAtLeast(1)
-        }
+        }.zip(killable) { needed, b -> needed + AbsorbInstances.total(state, projected, b) }
         val values = killable.map { tradeValue(state, projected, it) }
         var best = 0.0
         for (mask in 1 until (1 shl killable.size)) {
@@ -1376,19 +1377,18 @@ class CombatAdvisor(
     ): List<EntityId>? {
         val aKeywords = projected.getKeywords(attacker)
         if (Keyword.DEATHTOUCH.name in aKeywords || Keyword.INDESTRUCTIBLE.name in aKeywords) return null
-        val aPower = projected.getPower(attacker) ?: 0
         val aToughness = projected.getToughness(attacker) ?: 0
         if (aToughness <= 0) return null
         // Damage each survivor deals to the attacker; deathtouch makes any of it lethal.
         val survivors = availableBlockersFor(state, projected, attacker, validBlockers, assignedBlockers)
             .filter { blocker ->
                 val bKeywords = projected.getKeywords(blocker)
-                (Keyword.INDESTRUCTIBLE.name in bKeywords || (projected.getToughness(blocker) ?: 0) > aPower) &&
-                    (projected.getPower(blocker) ?: 0) > 0 &&
+                (Keyword.INDESTRUCTIBLE.name in bKeywords || (projected.getToughness(blocker) ?: 0) > CombatMath.hitOn(state, projected, attacker, blocker)) &&
+                    CombatMath.hitOn(state, projected, blocker, attacker) > 0 &&
                     CombatMath.blockerDealsDamage(state, projected, attacker, blocker)
             }
             .associateWith { blocker ->
-                val power = projected.getPower(blocker) ?: 0
+                val power = CombatMath.hitOn(state, projected, blocker, attacker)
                 if (Keyword.DEATHTOUCH.name in projected.getKeywords(blocker)) maxOf(power, aToughness) else power
             }
         if (survivors.size < 2) return null
@@ -2589,7 +2589,7 @@ class CombatAdvisor(
         val dealing = bodies.filter { CombatMath.blockerDealsDamage(state, projected, attacker, it) }
         val kills = Keyword.INDESTRUCTIBLE.name !in projected.getKeywords(attacker) && (
             dealing.any { CombatMath.wouldKillInCombat(state, projected, it, attacker) } ||
-                (dealing.isNotEmpty() && dealing.sumOf { projected.getPower(it) ?: 0 } >= (projected.getToughness(attacker) ?: 0))
+                (dealing.isNotEmpty() && dealing.sumOf { CombatMath.hitOn(state, projected, it, attacker) } >= (projected.getToughness(attacker) ?: 0))
             )
         return lost - if (kills) CombatMath.creatureValue(state, projected, attacker) else 0.0
     }

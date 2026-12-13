@@ -1989,7 +1989,8 @@ class DynamicAmountEvaluator(
             // Renown and absorb grants aren't summed into one string, so count each instance's N.
             if (n == 0) 0 else n * projection.grantedKeywordInstances(entityId, it)
         }
-        return granted + if (projection.hasKeyword(entityId, keyword)) printed else 0
+        // The bare name only: a granted `<KEYWORD>_<n>` doesn't bring back a printed N the object lost.
+        return granted + if (keyword.name in projection.getKeywords(entityId)) printed else 0
     }
 
     private fun resolveSubtypeCount(

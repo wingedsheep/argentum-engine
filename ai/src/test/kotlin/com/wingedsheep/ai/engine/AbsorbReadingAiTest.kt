@@ -3,6 +3,8 @@ package com.wingedsheep.ai.engine
 import com.wingedsheep.ai.audit.AiReadingAudit
 import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.IntentTag
+import com.wingedsheep.ai.engine.evaluation.BoardPresence
+import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.fut.cards.LymphSliver
@@ -11,6 +13,7 @@ import com.wingedsheep.sdk.model.Deck
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 
@@ -41,5 +44,13 @@ class AbsorbReadingAiTest : FunSpec({
         CombatMath.wouldKillInCombat(state, projected, sliver, giant) shouldBe true
         CombatMath.duel(state, projected, giant, sliver) shouldBe (true to false)
         CombatMath.creatureValue(state, projected, sliver) shouldBeGreaterThan CombatMath.creatureValue(state, projected, giant)
+
+        // A second Lymph Sliver is a second instance, so it adds to the first one's value.
+        fun worth() = BoardPresence.permanentValue(
+            driver.state, driver.state.projectedState, sliver, driver.state.getEntity(sliver)!!.get<CardComponent>()!!
+        )
+        val alone = worth()
+        driver.putCreatureOnBattlefield(driver.player2, "Lymph Sliver")
+        worth() shouldBe (alone + BoardPresence.ABSORB_POINT_VALUE plusOrMinus 1e-9)
     }
 })
