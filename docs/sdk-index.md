@@ -1549,6 +1549,7 @@ Families:
 - `Player.EachStartingWithNextOpponent` — All players in turn order **starting with the next opponent** after you (the ability's controller) and ending with you — "Starting with the next opponent in turn order, each player …" (Sadistic She…
 - `Player.EachStartingWithYou` — All players in turn order **starting with you** (the ability's controller), then each other player in turn order from the one after you — "Starting with you, each player …" (Eureka).
 - `Player.EachTargetedPlayer` — **Every** player among the spell or ability's chosen targets — "those players" after "choose any number of target players" (Officious Interrogation).
+- `Player.EachTeammate` — Each of your teammates still in the game, in turn order — "each of your teammates" (Imperial Mask).
 - `Player.EnchantedPlayer` — The player enchanted by the source Aura — read from the source's com.wingedsheep.engine.state.components.battlefield.AttachedToComponent target id when it is a player.
 - `Player.InCollection(collection: String)` — "Those players" — every player recorded in the pipeline collection collection (written by com.wingedsheep.sdk.scripting.effects.StorePlayerEffect), iterated in APNAP order (CR 101.4) and skipping a…
 - `Player.OwnerOf(targetDescription: String, entity: EffectTarget.SingleEntity)` — The **owner** of entity — by default the effect's first chosen target ("Return target permanent to its owner's hand.

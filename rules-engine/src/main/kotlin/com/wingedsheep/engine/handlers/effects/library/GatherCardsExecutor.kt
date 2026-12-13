@@ -678,6 +678,7 @@ class GatherCardsExecutor(
         is Player.EachStartingWithNextOpponent -> state.turnOrderStartingWithNextOpponent(context.controllerId)
         is Player.EachOpponent -> state.turnOrder.filter { it != context.controllerId }
         is Player.EachOtherPlayer -> state.getOtherPlayers(context.controllerId)
+        is Player.EachTeammate -> state.getTeammates(context.controllerId)
         // "Up to one target player" with no player chosen names nobody (Endurance) — never fall
         // back to the controller, whose own zone the effect would otherwise sweep.
         Player.TargetPlayer, Player.TargetOpponent, is Player.ContextPlayer ->

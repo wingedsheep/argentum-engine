@@ -408,12 +408,12 @@ internal class ResolutionTargetValidator(
         }
 
         // Check hexproof — can't be targeted by opponents (Rule 702.11)
-        val hexproofSuppressed = HexproofSuppression.isSuppressedForCaster(state, projected, target.entityId, controllerId, predicateEvaluator = predicateEvaluator)
-        if (!hexproofSuppressed && projected.hasKeyword(target.entityId, "HEXPROOF") && entityController != controllerId) return false
+        val hexproofStops = HexproofSuppression.hexproofStops(state, projected, target.entityId, controllerId, predicateEvaluator)
+        if (hexproofStops && projected.hasKeyword(target.entityId, "HEXPROOF")) return false
 
         // Check hexproof from a quality — color, non-color, card type (Rule 702.11d). Same
         // shared quality match as the cast-time check, so the two can't disagree.
-        if (!hexproofSuppressed && entityController != controllerId &&
+        if (hexproofStops &&
             HexproofFromRules.blockingQuality(
                 projected,
                 target.entityId,

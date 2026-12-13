@@ -2032,6 +2032,51 @@
     ]
 }
 
+// Imperial Mask
+{
+    "name": "Imperial Mask",
+    "manaCost": "{4}{W}",
+    "typeLine": "Enchantment",
+    "oracleText": "When this enchantment enters, if it's not a token, each of your teammates creates a token that's a copy of this enchantment.\nYou have hexproof. (You can't be the target of spells or abilities your opponents control.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Imperial Mask:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "EachTeammate"
+                    },
+                    "body": "CreateTokenCopyOfSource"
+                },
+                "interveningIf": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "nontoken"
+                },
+                "descriptionOverride": "When this enchantment enters, if it's not a token, each of your teammates creates a token that's a copy of this enchantment."
+            }
+        ],
+        "staticAbilities": [
+            "GrantHexproofToController"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "23",
+        "rarity": "RARE",
+        "artist": "Christopher Moeller",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/b/bb02f692-80a9-4740-afde-cb4792d24774.jpg?1783943124"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Infiltrator il-Kor
 {
     "name": "Infiltrator il-Kor",

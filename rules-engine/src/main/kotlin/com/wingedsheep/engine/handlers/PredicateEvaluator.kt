@@ -348,6 +348,7 @@ class PredicateEvaluator(
         Player.You -> playerId == context.controllerId
         Player.EachOpponent, Player.AnOpponent -> state.isOpponentOf(playerId, context.controllerId)
         Player.EachOtherPlayer -> playerId != context.controllerId && playerId in state.activePlayers
+        Player.EachTeammate -> playerId in state.getTeammates(context.controllerId)
         else -> {
             val reference = EffectTarget.PlayerRef(player)
             (context.resolvePlayerTarget(reference)

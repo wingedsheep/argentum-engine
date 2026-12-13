@@ -479,6 +479,8 @@ class ReflexiveTriggerEffectExecutor(
             state.turnOrder.filter { it != context.controllerId }
         is com.wingedsheep.sdk.scripting.references.Player.EachOtherPlayer ->
             state.getOtherPlayers(context.controllerId)
+        is com.wingedsheep.sdk.scripting.references.Player.EachTeammate ->
+            state.getTeammates(context.controllerId)
         else -> TargetResolutionUtils.resolvePlayerRef(player, context, state)?.let { listOf(it) }
     }
 

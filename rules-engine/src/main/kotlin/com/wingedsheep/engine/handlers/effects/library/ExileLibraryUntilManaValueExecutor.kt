@@ -107,6 +107,7 @@ class ExileLibraryUntilManaValueExecutor(private val zones: ZoneTransitionServic
             Player.You -> listOf(context.controllerId)
             Player.EachOpponent -> state.getOpponents(context.controllerId)
             Player.EachOtherPlayer -> state.getOtherPlayers(context.controllerId)
+            Player.EachTeammate -> state.getTeammates(context.controllerId)
             Player.TargetOpponent -> listOfNotNull(
                 TargetResolutionUtils.resolvePlayerRef(player, context, state)
             )

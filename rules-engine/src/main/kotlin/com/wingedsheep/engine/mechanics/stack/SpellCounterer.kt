@@ -766,6 +766,7 @@ class SpellCounterer(
                     Player.You -> countererId == controller
                     Player.EachOpponent -> countererId != controller
                     Player.EachOtherPlayer -> countererId != controller
+                    Player.EachTeammate -> countererId in state.getTeammates(controller)
                     else -> true
                 }
                 if (countererMatches) return Triple(entityId, controller, effect)

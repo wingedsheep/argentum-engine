@@ -272,11 +272,11 @@ class TargetFinder(
             if (!projected.isPlaneswalker(entityId)) continue
 
             // Check hexproof/shroud
-            if (projected.hasKeyword(entityId, Keyword.HEXPROOF) && entityController != controllerId &&
-                !HexproofSuppression.isSuppressedForCaster(state, projected, entityId, controllerId, predicateEvaluator)) continue
+            if (projected.hasKeyword(entityId, Keyword.HEXPROOF) &&
+                HexproofSuppression.hexproofStops(state, projected, entityId, controllerId, predicateEvaluator)) continue
             if (projected.hasKeyword(entityId, Keyword.SHROUD)) continue
             // Check hexproof from color
-            if (hasHexproofFromSource(state, projected, entityId, entityController, controllerId, sourceId)) continue
+            if (hasHexproofFromSource(state, projected, entityId, controllerId, sourceId)) continue
             // Check can't-be-targeted-by-abilities
             if (hasCantBeTargetedRestriction(state, entityId, entityController, controllerId, targetingSourceType, sourceId)) continue
 
@@ -312,11 +312,11 @@ class TargetFinder(
             if (!projected.isPlaneswalker(entityId)) continue
 
             // Check hexproof/shroud
-            if (projected.hasKeyword(entityId, Keyword.HEXPROOF) && entityController != controllerId &&
-                !HexproofSuppression.isSuppressedForCaster(state, projected, entityId, controllerId, predicateEvaluator)) continue
+            if (projected.hasKeyword(entityId, Keyword.HEXPROOF) &&
+                HexproofSuppression.hexproofStops(state, projected, entityId, controllerId, predicateEvaluator)) continue
             if (projected.hasKeyword(entityId, Keyword.SHROUD)) continue
             // Check hexproof from color
-            if (hasHexproofFromSource(state, projected, entityId, entityController, controllerId, sourceId)) continue
+            if (hasHexproofFromSource(state, projected, entityId, controllerId, sourceId)) continue
             // Check can't-be-targeted-by-abilities
             if (hasCantBeTargetedRestriction(state, entityId, entityController, controllerId, targetingSourceType, sourceId)) continue
 
@@ -364,15 +364,15 @@ class TargetFinder(
 
             if (!ignoreTargetingRestrictions) {
                 // Check hexproof/shroud
-                if (projected.hasKeyword(entityId, Keyword.HEXPROOF) && entityController != controllerId &&
-                    !HexproofSuppression.isSuppressedForCaster(state, projected, entityId, controllerId, predicateEvaluator)) {
+                if (projected.hasKeyword(entityId, Keyword.HEXPROOF) &&
+                    HexproofSuppression.hexproofStops(state, projected, entityId, controllerId, predicateEvaluator)) {
                     return@filter false
                 }
                 if (projected.hasKeyword(entityId, Keyword.SHROUD)) {
                     return@filter false
                 }
                 // Check hexproof from color
-                if (hasHexproofFromSource(state, projected, entityId, entityController, controllerId, sourceId)) {
+                if (hasHexproofFromSource(state, projected, entityId, controllerId, sourceId)) {
                     return@filter false
                 }
                 // Check can't-be-targeted-by-abilities
@@ -418,15 +418,15 @@ class TargetFinder(
             }
 
             // Check hexproof/shroud
-            if (projected.hasKeyword(entityId, Keyword.HEXPROOF) && entityController != controllerId &&
-                !HexproofSuppression.isSuppressedForCaster(state, projected, entityId, controllerId, predicateEvaluator)) {
+            if (projected.hasKeyword(entityId, Keyword.HEXPROOF) &&
+                HexproofSuppression.hexproofStops(state, projected, entityId, controllerId, predicateEvaluator)) {
                 continue
             }
             if (projected.hasKeyword(entityId, Keyword.SHROUD)) {
                 continue
             }
             // Check hexproof from color
-            if (hasHexproofFromSource(state, projected, entityId, entityController, controllerId, sourceId)) {
+            if (hasHexproofFromSource(state, projected, entityId, controllerId, sourceId)) {
                 continue
             }
             // Check can't-be-targeted-by-abilities
@@ -516,15 +516,15 @@ class TargetFinder(
             }
 
             // Check hexproof/shroud
-            if (projected.hasKeyword(entityId, Keyword.HEXPROOF) && entityController != controllerId &&
-                !HexproofSuppression.isSuppressedForCaster(state, projected, entityId, controllerId, predicateEvaluator)) {
+            if (projected.hasKeyword(entityId, Keyword.HEXPROOF) &&
+                HexproofSuppression.hexproofStops(state, projected, entityId, controllerId, predicateEvaluator)) {
                 return@filter false
             }
             if (projected.hasKeyword(entityId, Keyword.SHROUD)) {
                 return@filter false
             }
             // Check hexproof from color
-            if (hasHexproofFromSource(state, projected, entityId, entityController, controllerId, sourceId)) {
+            if (hasHexproofFromSource(state, projected, entityId, controllerId, sourceId)) {
                 return@filter false
             }
             // Check can't-be-targeted-by-abilities
@@ -644,11 +644,11 @@ class TargetFinder(
             container.get<CardComponent>() ?: continue
             val entityController = container.get<ControllerComponent>()?.playerId
 
-            if (projected.hasKeyword(entityId, Keyword.HEXPROOF) && entityController != controllerId &&
-                !HexproofSuppression.isSuppressedForCaster(state, projected, entityId, controllerId, predicateEvaluator)) continue
+            if (projected.hasKeyword(entityId, Keyword.HEXPROOF) &&
+                HexproofSuppression.hexproofStops(state, projected, entityId, controllerId, predicateEvaluator)) continue
             if (projected.hasKeyword(entityId, Keyword.SHROUD)) continue
             // Check hexproof from color
-            if (hasHexproofFromSource(state, projected, entityId, entityController, controllerId, sourceId)) continue
+            if (hasHexproofFromSource(state, projected, entityId, controllerId, sourceId)) continue
             if (hasCantBeTargetedRestriction(state, entityId, entityController, controllerId, targetingSourceType, sourceId)) continue
 
             if (permanentFilter != null &&
@@ -703,11 +703,10 @@ class TargetFinder(
         state: GameState,
         projected: ProjectedState,
         entityId: EntityId,
-        entityController: EntityId?,
         controllerId: EntityId,
         sourceId: EntityId?
     ): Boolean {
-        if (entityController == controllerId || sourceId == null) return false
+        if (sourceId == null) return false
         val sourceColors = sourceColorNames(state, projected, sourceId)
         return HexproofFromRules.blockingQuality(
             projected,
@@ -715,9 +714,7 @@ class TargetFinder(
             sourceColors = sourceColors,
             sourceCardTypes = SourceTypeTargeting.sourceCardTypes(state, sourceId),
             sourceKnown = state.getEntity(sourceId) != null
-        ) != null && !HexproofSuppression.isSuppressedForCaster(
-            state, projected, entityId, controllerId, predicateEvaluator
-        )
+        ) != null && HexproofSuppression.hexproofStops(state, projected, entityId, controllerId, predicateEvaluator)
     }
 
     private fun sourceColorNames(state: GameState, projected: ProjectedState, sourceId: EntityId): Set<String> =

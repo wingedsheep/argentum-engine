@@ -1351,6 +1351,7 @@ class ConditionEvaluator(
             is Player.You -> controllerId?.let { listOf(it) } ?: emptyList()
             is Player.EachOpponent -> controllerId?.let { state.getOpponents(it) } ?: emptyList()
             is Player.EachOtherPlayer -> controllerId?.let { state.getOtherPlayers(it) } ?: emptyList()
+            is Player.EachTeammate -> controllerId?.let { state.getTeammates(it) } ?: emptyList()
             is Player.EachDefendingPlayer -> com.wingedsheep.engine.mechanics.combat.CombatDefenders
                 .allDefendingPlayersInApnapOrder(state)
             is Player.EachAttackedPlayer -> com.wingedsheep.engine.mechanics.combat.CombatDefenders
@@ -1658,6 +1659,8 @@ class ConditionEvaluator(
                 resolvePlayer(state, Player.You, ctx)?.let { state.getOpponents(it) }.orEmpty()
             is Player.EachOtherPlayer ->
                 resolvePlayer(state, Player.You, ctx)?.let { state.getOtherPlayers(it) }.orEmpty()
+            is Player.EachTeammate ->
+                resolvePlayer(state, Player.You, ctx)?.let { state.getTeammates(it) }.orEmpty()
             else -> listOfNotNull(resolvePlayer(state, player, ctx))
         }
 
@@ -1698,6 +1701,10 @@ class ConditionEvaluator(
             is Player.EachOtherPlayer -> {
                 val controller = resolvePlayer(state, Player.You, ctx) ?: return 0
                 state.getOtherPlayers(controller)
+            }
+            is Player.EachTeammate -> {
+                val controller = resolvePlayer(state, Player.You, ctx) ?: return 0
+                state.getTeammates(controller)
             }
             else -> listOfNotNull(resolvePlayer(state, condition.player, ctx))
         }

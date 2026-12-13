@@ -4067,7 +4067,8 @@ object CardIntentAnalyzer {
                 // Over opponents only, the body's `you` is the opponent visited: what it gains is
                 // theirs, not ours (see [OPPONENT_GIFTS]) — unless a leaf hands it to the source's
                 // controller by name (Adeline's tokens, Garruk, Veiled Butcher's draw).
-                space is IterationSpace.Players -> (if (includesYou(space.players)) inner else opponentIterationTags(effect.body, inner)) +
+                // Over teammates only, the same gains go to a teammate (Imperial Mask's copies).
+                space is IterationSpace.Players -> (if (runsForYou(space.players)) inner else otherPlayersIterationTags(effect.body, space.players, inner)) +
                     destroyAll(effect.body, eachPlayer = space.players).tags +
                     handDisruptionTags(effect.body, eachPlayer = space.players) +
                     discardPunisherTags(effect.body, eachPlayer = space.players) +
@@ -4508,19 +4509,33 @@ object CardIntentAnalyzer {
      */
     internal fun giftsOnlyToOpponents(effect: ForEachEffect): Boolean {
         val space = effect.space as? IterationSpace.Players ?: return false
-        if (includesYou(space.players)) return false
+        return !includesYou(space.players) && bodyOnlyGifts(effect)
+    }
+
+    /**
+     * The same gain handed to our teammates (Imperial Mask's copies): no drawback, and no payoff of
+     * ours either. Outside team play the loop visits nobody.
+     */
+    internal fun giftsOnlyToTeammates(effect: ForEachEffect): Boolean =
+        (effect.space as? IterationSpace.Players)?.players == Player.EachTeammate && bodyOnlyGifts(effect)
+
+    /** Whether all the body of [effect] does is a gain for the player visited, none of it ours by name. */
+    private fun bodyOnlyGifts(effect: ForEachEffect): Boolean {
         if (readingLeaves(effect.body).any(::giftsTheSourceController)) return false
         val inner = effectTags(effect.body)
         return inner.isNotEmpty() && inner.all { it in OPPONENT_GIFTS }
     }
 
+    /** Whether a loop over [players] hands what its body's `you` gains to the ability's controller. */
+    private fun runsForYou(players: Player): Boolean = includesYou(players) && players != Player.EachTeammate
+
     /**
-     * An opponents-only body's tags: the visited opponent's gains dropped, ours by name kept, and
-     * the life the visited opponent loses by its own `you` read as the clock it is.
+     * The tags of a body that never visits us: the visited player's gains dropped, ours by name kept.
+     * When they are opponents, the life one loses by its own `you` is read as the clock it is.
      */
-    private fun opponentIterationTags(body: Effect, inner: Set<IntentTag>): Set<IntentTag> =
+    private fun otherPlayersIterationTags(body: Effect, players: Player, inner: Set<IntentTag>): Set<IntentTag> =
         (inner - OPPONENT_GIFTS) + readingLeaves(body).filter(::giftsTheSourceController).flatMap { tagsOf(it) } +
-            visitedOpponentLossTags(body) +
+            (if (includesYou(players)) emptySet() else visitedOpponentLossTags(body)) +
             // An emblem pumping each creature attacking the visited opponent pumps *our* attackers
             // (Garruk, Apex Predator's −8): the pump is ours, not a gift to them.
             (if (visitedPlayerArmsTheirAttackers(body)) setOf(IntentTag.PUMP) else emptySet())

@@ -923,6 +923,9 @@ object LimitedCardRater {
                 // "Each opponent may search their library for a basic land" (Old-Growth Dryads):
                 // the body's gain is the opponent's, so it is the card's price, not a payoff.
                 else if (CardIntentAnalyzer.giftsOnlyToOpponents(effect)) -EffectWalker.fold(effect.body, LimitedScoreFold(source = source))
+                // "Each of your teammates creates …" (Imperial Mask): a limited deck is drafted for
+                // games where there are no teammates, so the loop runs for nobody.
+                else if (CardIntentAnalyzer.giftsOnlyToTeammates(effect)) 0.0
                 // Iteration can rebind context targets; do not mistake an outer own-side
                 // slot for the object visited by the loop.
                 else EffectWalker.fold(effect.body, LimitedScoreFold(source = source))

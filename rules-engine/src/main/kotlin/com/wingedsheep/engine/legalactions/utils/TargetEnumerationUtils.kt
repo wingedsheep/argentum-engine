@@ -138,8 +138,7 @@ class TargetEnumerationUtils(
                         val container = state.getEntity(entityId) ?: return@filter false
                         val entityController = container.get<ControllerComponent>()?.playerId
                         if (projected.hasKeyword(entityId, Keyword.HEXPROOF) &&
-                            entityController != playerId &&
-                            !HexproofSuppression.isSuppressedForCaster(state, projected, entityId, playerId, predicateEvaluator = predicateEvaluator)
+                            HexproofSuppression.hexproofStops(state, projected, entityId, playerId, predicateEvaluator)
                         ) return@filter false
                         if (projected.hasKeyword(entityId, Keyword.SHROUD)) return@filter false
                         if (sourceId != null && hasColorProtectionFromSource(state, entityId, sourceId)) return@filter false
@@ -195,13 +194,13 @@ class TargetEnumerationUtils(
         return battlefield.filter { entityId ->
             if (filter.excludeSelf && entityId == sourceId) return@filter false
             val entityController = state.getEntity(entityId)?.get<ControllerComponent>()?.playerId
-            if (projected.hasKeyword(entityId, Keyword.HEXPROOF) && entityController != playerId &&
-                !HexproofSuppression.isSuppressedForCaster(state, projected, entityId, playerId, predicateEvaluator = predicateEvaluator)
+            if (projected.hasKeyword(entityId, Keyword.HEXPROOF) &&
+                HexproofSuppression.hexproofStops(state, projected, entityId, playerId, predicateEvaluator)
             ) return@filter false
-            if (entityController != playerId && sourceId != null &&
+            if (sourceId != null &&
                 hasHexproofFromSource(state, entityId, sourceId) &&
                 // CR 702.11e: a hexproof suppressor looks through "hexproof from" as well.
-                !HexproofSuppression.isSuppressedForCaster(state, projected, entityId, playerId, predicateEvaluator = predicateEvaluator)
+                HexproofSuppression.hexproofStops(state, projected, entityId, playerId, predicateEvaluator)
             ) return@filter false
             if (projected.hasKeyword(entityId, Keyword.SHROUD)) return@filter false
             if (sourceId != null && hasColorProtectionFromSource(state, entityId, sourceId)) return@filter false

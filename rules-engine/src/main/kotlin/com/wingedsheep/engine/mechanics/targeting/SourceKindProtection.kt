@@ -7,7 +7,6 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.WasCastComponent
 import com.wingedsheep.engine.state.components.battlefield.EnteredThisTurnComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.RingBearerComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.sdk.model.EntityId
@@ -253,10 +252,7 @@ object SourceKindProtection {
         kinds.firstOrNull { projected.hasKeyword(targetId, protectionKeyword(it)) }
             ?.let { return "$name has protection from ${it.phrase}" }
         val hexproof = kinds.firstOrNull { projected.hasKeyword(targetId, hexproofKeyword(it)) } ?: return null
-        val controller = projected.getController(targetId)
-            ?: state.getEntity(targetId)?.get<ControllerComponent>()?.playerId
-        if (controller == casterId) return null
-        if (HexproofSuppression.isSuppressedForCaster(state, projected, targetId, casterId, predicateEvaluator = predicateEvaluator)) return null
+        if (!HexproofSuppression.hexproofStops(state, projected, targetId, casterId, predicateEvaluator)) return null
         return "$name has hexproof from ${hexproof.phrase}"
     }
 

@@ -75,6 +75,8 @@ class AnyPlayerMayPayExecutor(
             Player.EachOpponent -> state.getOpponents(context.controllerId).toSet()
                 .let { opponents -> apnapOrder.filter { it in opponents } }
             Player.EachOtherPlayer -> apnapOrder.filter { it != context.controllerId }
+            Player.EachTeammate -> state.getTeammates(context.controllerId).toSet()
+                .let { teammates -> apnapOrder.filter { it in teammates } }
             Player.You -> apnapOrder.filter { it == context.controllerId }
             else -> apnapOrder
         }

@@ -6925,6 +6925,12 @@ A resolving nonpermanent spell retains its stack instance through serialized eff
   patterns. Grave Pact ("whenever a creature you control dies, each other player sacrifices a creature
   of their choice") = `Effects.Sacrifice(GameObjectFilter.Creature, 1,
   EffectTarget.PlayerRef(Player.EachOtherPlayer))` — in 2HG the teammate sacrifices too.
+- `Player.EachTeammate` — **each of your teammates** still in the game, in turn order; never you, and
+  nobody at all outside team play. A plural reference that resolves wherever `EachOtherPlayer` does,
+  except the two combat-declaration slots (`attacks(...)`, `ChooseBlockersThisTurn`). Imperial Mask
+  ("each of your teammates creates a token that's a copy of this enchantment") =
+  `Effects.ForEachPlayer(Player.EachTeammate, Effects.CreateTokenCopyOfSelf())` — the loop rebinds
+  `Player.You`, so each teammate creates, owns and controls their own copy.
 - `handle.asPlayer` (`Player.BoundVariable(name)`) — the player chosen for a named target, read in a
   player-typed slot: `CardSource.FromZone(Zone.HAND, opponent.asPlayer)`,
   `DynamicAmounts.damageReceivedThisTurn(opponent.asPlayer)`. It shares `EffectTarget.BoundVariable`'s
