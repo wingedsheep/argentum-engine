@@ -3732,6 +3732,51 @@
     ]
 }
 
+// Scout's Warning
+{
+    "name": "Scout's Warning",
+    "manaCost": "{W}",
+    "typeLine": "Instant",
+    "oracleText": "The next creature card you play this turn can be played as though it had flash.\nDraw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GrantFlashToSpells",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ]
+                    },
+                    "duration": {
+                        "type": "NextUse",
+                        "sourceDescription": "you play a creature card"
+                    },
+                    "scope": "CARDS_PLAYED"
+                },
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "16",
+        "rarity": "RARE",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "flavorText": "\"There is no tactic I enjoy more than ambushing the ambushers.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/6/e6639e3d-b0c4-4c08-83d5-f3fc58fac9b2.jpg?1783943127"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Second Wind
 {
     "name": "Second Wind",

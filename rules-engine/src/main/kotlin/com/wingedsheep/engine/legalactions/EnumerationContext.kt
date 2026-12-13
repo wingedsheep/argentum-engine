@@ -103,15 +103,35 @@ class EnumerationContext(
             (state.step.isMainPhase && state.stack.isEmpty() && state.isActiveTurnFor(playerId))
     }
 
-    // Land drop availability (accounts for static ability bonuses like GrantAdditionalLandDrop)
+    // Whether some land may be playable outside sorcery timing: a "cards you play" flash grant
+    // (Scout's Warning). Cached so [landTimingAllows] stays O(1) in the common case.
+    private val landPlayFlashPresent: Boolean by lazy {
+        com.wingedsheep.engine.mechanics.FlashTypeGrants.anyLandPlayFlash(state, playerId)
+    }
+
+    /**
+     * Land drop availability (accounts for static ability bonuses like GrantAdditionalLandDrop).
+     * True outside sorcery timing too while a flash grant may cover a land, so every PlayLand offer
+     * also asks [landTimingAllows] about its own card.
+     */
     val canPlayLand: Boolean by lazy {
-        canPlaySorcerySpeed && state.isActiveTurnFor(playerId) && castPermissionUtils.hasLandPlayLeft(state, playerId) &&
+        (canPlaySorcerySpeed || landPlayFlashPresent) && state.isActiveTurnFor(playerId) && castPermissionUtils.hasLandPlayLeft(state, playerId) &&
             // Worms of the Earth's "players can't play lands". Mirrored in PlayLandHandler: a
             // legal-action list that offers a land drop the handler will refuse is worse than
             // either check alone.
             !com.wingedsheep.engine.legalactions.utils.LandDropUtils
                 .playerCantPlayLands(state, playerId, cardRegistry, conditionEvaluator = conditionEvaluator)
     }
+
+    /**
+     * Whether the land [cardId] may be played at this moment: any land at sorcery speed, otherwise
+     * only one that may be played as though it had flash. `PlayLandHandler` makes the same check.
+     */
+    fun landTimingAllows(cardId: EntityId, asBackFace: Boolean = false): Boolean =
+        canPlaySorcerySpeed || (landPlayFlashPresent &&
+            com.wingedsheep.engine.mechanics.FlashTypeGrants.hasLandPlayFlash(
+                state, cardId, playerId, asBackFace, cardRegistry, predicateEvaluator
+            ))
 
     // Whether any battlefield permanent carries a *filtered* land-play lock at all — a cheap guard
     // so [cantPlayLand] stays O(1) when none exists (the common case). The land-play mirror of

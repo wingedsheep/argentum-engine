@@ -113,8 +113,11 @@ class MeaningfulActionFilterTest : FunSpec({
         MeaningfulActionFilter.isMeaningful(action("DeclareBlockers", validBlockers = listOf(someone))) shouldBe true
     }
 
-    test("a land drop is always meaningful") {
+    test("a land drop is meaningful whenever it can be made, and a response outside a main phase") {
         MeaningfulActionFilter.isMeaningful(action("PlayLand")) shouldBe true
+        // A land playable from exile is offered greyed out outside its window.
+        MeaningfulActionFilter.isMeaningful(action("PlayLand", affordable = false)) shouldBe false
+        ("PlayLand" in MeaningfulActionFilter.INSTANT_RESPONSE_ACTION_TYPES) shouldBe true
     }
 
     test("filterMeaningful preserves the caller's own action type and order") {

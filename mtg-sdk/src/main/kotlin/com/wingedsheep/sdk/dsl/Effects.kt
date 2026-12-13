@@ -8464,4 +8464,22 @@ object Effects {
             }
         )
     )
+
+    /**
+     * "The next [cardFilter] card you play this turn can be played as though it had flash" (Scout's
+     * Warning) — [GrantFlashToNextSpell] for cards *played*: a matching land (Dryad Arbor) may also be
+     * played at instant speed on your own turn, and playing or casting a matching card spends it.
+     */
+    fun GrantFlashToNextCardPlayed(
+        cardFilter: com.wingedsheep.sdk.scripting.GameObjectFilter = com.wingedsheep.sdk.scripting.GameObjectFilter.Any
+    ): Effect = GrantFlashToSpellsEffect(
+        spellFilter = cardFilter,
+        duration = com.wingedsheep.sdk.scripting.Duration.NextUse(
+            if (cardFilter == com.wingedsheep.sdk.scripting.GameObjectFilter.Any) "you play a card"
+            else cardFilter.description.let { d ->
+                "you play ${if (d.first().lowercaseChar() in "aeiou") "an" else "a"} $d card"
+            }
+        ),
+        scope = com.wingedsheep.sdk.scripting.effects.FlashGrantScope.CARDS_PLAYED
+    )
 }

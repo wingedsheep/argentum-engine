@@ -37,6 +37,7 @@ import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.effects.DelayedTriggerExpiry
 import com.wingedsheep.sdk.scripting.effects.DelayedTriggerStepScope
 import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.sdk.scripting.effects.FlashGrantScope
 import com.wingedsheep.sdk.scripting.effects.GrantNextSpellRiderEffect
 import com.wingedsheep.sdk.scripting.effects.ManaSpellRider
 import com.wingedsheep.sdk.scripting.events.DamageType
@@ -544,28 +545,30 @@ internal class PlayerActiveEffectsProjector(
         container.get<FlashGrantsComponent>()?.let { component ->
             // One-shot "the next sorcery spell you cast this turn" grants (Quicken) get their own
             // badge: they cover a single spell, not every matching spell for the window.
+            // A grant over cards played (Scout's Warning) reads "card you play" and covers lands too.
             val (nextSpell, lasting) = component.grants.partition { it.nextSpellOnly }
-            if (nextSpell.isNotEmpty()) {
-                val rendered = nextSpell.map { it.filter }
-                    .map { if (it == GameObjectFilter.Any) "" else it.description.lowercase() }
-                    .filter { it.isNotEmpty() }
-                    .distinct()
-                val spellPhrase = if (rendered.isEmpty()) "spell" else "${rendered.joinToString(" or ")} spell"
-                effects.add(
-                    ClientPlayerEffect(
-                        effectId = "flash_grants_next_spell",
-                        name = "Flash",
-                        description = "The next $spellPhrase you cast this turn can be cast as though it had flash",
-                        icon = "lightning"
-                    )
-                )
-            }
-            for ((removeOn, grants) in lasting.groupBy { it.removeOn }) {
+            for ((scope, grants) in nextSpell.groupBy { it.scope }) {
                 val rendered = grants.map { it.filter }
                     .map { if (it == GameObjectFilter.Any) "" else it.description.lowercase() }
                     .filter { it.isNotEmpty() }
                     .distinct()
-                val spellPhrase = if (rendered.isEmpty()) "spells" else "${rendered.joinToString(" or ")} spells"
+                val spellPhrase = if (rendered.isEmpty()) scope.noun else "${rendered.joinToString(" or ")} ${scope.noun}"
+                effects.add(
+                    ClientPlayerEffect(
+                        effectId = "flash_grants_next_${scope.noun}",
+                        name = "Flash",
+                        description = "The next $spellPhrase you ${scope.verb} this turn can be ${scope.participle} as though it had flash",
+                        icon = "lightning"
+                    )
+                )
+            }
+            for ((lifetime, grants) in lasting.groupBy { it.removeOn to it.scope }) {
+                val (removeOn, scope) = lifetime
+                val rendered = grants.map { it.filter }
+                    .map { if (it == GameObjectFilter.Any) "" else it.description.lowercase() }
+                    .filter { it.isNotEmpty() }
+                    .distinct()
+                val spellPhrase = if (rendered.isEmpty()) "${scope.noun}s" else "${rendered.joinToString(" or ")} ${scope.noun}s"
                 val (idSuffix, window) = when (removeOn) {
                     PlayerEffectRemoval.EndOfTurn -> "this_turn" to " this turn"
                     PlayerEffectRemoval.UntilYourNextTurn -> "until_next_turn" to " until your next turn"
@@ -575,9 +578,9 @@ internal class PlayerActiveEffectsProjector(
                 }
                 effects.add(
                     ClientPlayerEffect(
-                        effectId = "flash_grants_$idSuffix",
+                        effectId = if (scope == FlashGrantScope.SPELLS_CAST) "flash_grants_$idSuffix" else "flash_grants_cards_$idSuffix",
                         name = "Flash",
-                        description = "You may cast $spellPhrase$window as though they had flash",
+                        description = "You may ${scope.verb} $spellPhrase$window as though they had flash",
                         icon = "lightning"
                     )
                 )

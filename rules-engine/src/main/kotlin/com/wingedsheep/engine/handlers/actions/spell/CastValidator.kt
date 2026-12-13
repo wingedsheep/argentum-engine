@@ -500,9 +500,10 @@ internal class CastValidator(
 
     /**
      * Face-down casting — morph (CR 702.37a) or disguise (CR 702.168a). Both are "cast this card
-     * face down as a 2/2 for {3}" at sorcery speed; the mode only decides what the resulting
-     * permanent looks like and costs to turn up. Nothing printed on the card applies, so this is the
-     * whole check.
+     * face down as a 2/2 for {3}" at sorcery speed, unless an effect lets the player cast a spell
+     * with the face-down characteristics as though it had flash (CR 708.4: Vedalken Orrery, Scout's
+     * Warning); the mode only decides what the resulting permanent looks like and costs to turn up.
+     * Nothing printed on the card applies, so this is the whole check.
      */
     private fun validateFaceDownCast(state: GameState, action: CastSpell, cardDef: CardDefinition?, duringResolution: Boolean): String? {
         val castableFaceDown = cardDef?.keywordAbilities?.any {
@@ -516,7 +517,9 @@ internal class CastValidator(
         if (!castableFaceDown && !permittedFaceDown) {
             return "This card cannot be cast face down (no morph or disguise ability)"
         }
-        if (!duringResolution && !turnManager.canPlaySorcerySpeed(state, action.playerId)) {
+        if (!duringResolution && !turnManager.canPlaySorcerySpeed(state, action.playerId) &&
+            !zoneResolver.hasGrantedFlash(state, action.cardId, action.playerId, castFaceDown = true)
+        ) {
             return "You can only cast face-down creatures at sorcery speed"
         }
         // "Cast it face down without paying its mana cost": the face-down {3} is waived too — but

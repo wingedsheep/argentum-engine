@@ -1309,6 +1309,19 @@ data class GrantSpellKeywordEffect(
 }
 
 /**
+ * What a [GrantFlashToSpellsEffect] covers. Playing a card means casting it as a spell or playing it
+ * as a land, whichever is appropriate (CR 701.18b), so only [CARDS_PLAYED] reaches a land play.
+ */
+@Serializable
+enum class FlashGrantScope(val verb: String, val participle: String, val noun: String) {
+    /** "Spells you cast … as though they had flash" (Borne Upon a Wind, Quicken). */
+    SPELLS_CAST("cast", "cast", "spell"),
+
+    /** "Cards you play … as though they had flash" (Scout's Warning). */
+    CARDS_PLAYED("play", "played", "card"),
+}
+
+/**
  * [target] may cast spells matching [spellFilter] as though they had flash, for [duration].
  *
  * Player-scoped, duration-bounded counterpart to the permanent-static
@@ -1332,30 +1345,41 @@ data class GrantSpellKeywordEffect(
  * Summoning rulings) — and several such grants are all spent by that one spell. An unspent grant
  * lapses at end of turn.
  *
+ * **Cards played ([FlashGrantScope.CARDS_PLAYED]).** "The next creature card you play this turn can be
+ * *played* as though it had flash" (Scout's Warning) also covers playing a matching land card (CR
+ * 701.18b: playing a card is playing it as a land or casting it as a spell). The land still needs the
+ * player's own turn and a land play left (CR 305.2b, 305.3); only the main-phase and empty-stack
+ * timing is lifted. A one-shot grant is spent by whichever comes first, the land or the spell.
+ *
+ * A spell cast face down is judged by its face-down characteristics — a nameless, colorless 2/2
+ * creature (CR 708.4) — for every scope.
+ *
  * @property target Whose spells gain flash (default: controller).
  * @property spellFilter Which spells gain flash (defaults to every spell).
  * @property duration How long the grant lasts (default: end of turn). The "as long as ~ is on
  *   the battlefield" variant is covered by [com.wingedsheep.sdk.scripting.GrantFlashToSpellType]
  *   instead, so this effect's typical durations are `EndOfTurn`, `UntilYourNextTurn`, and
  *   `NextUse` for the one-shot "next spell" grant.
+ * @property scope Whether only spells cast are covered (default), or every matching card played.
  */
 @SerialName("GrantFlashToSpells")
 @Serializable
 data class GrantFlashToSpellsEffect(
     val target: EffectTarget = EffectTarget.Controller,
     val spellFilter: GameObjectFilter = GameObjectFilter.Any,
-    val duration: Duration = Duration.EndOfTurn
+    val duration: Duration = Duration.EndOfTurn,
+    val scope: FlashGrantScope = FlashGrantScope.SPELLS_CAST
 ) : Effect {
     override val description: String = if (duration is Duration.NextUse) buildString {
         append("The next ")
         if (spellFilter != GameObjectFilter.Any) append("${spellFilter.description} ")
-        append("spell ")
-        append(if (target == EffectTarget.Controller) "you cast" else "${target.description} casts")
-        append(" this turn can be cast as though it had flash")
+        append("${scope.noun} ")
+        append(if (target == EffectTarget.Controller) "you ${scope.verb}" else "${target.description} ${scope.verb}s")
+        append(" this turn can be ${scope.participle} as though it had flash")
     } else buildString {
         append(target.description.replaceFirstChar { it.uppercase() })
-        append(" may cast ")
-        append(if (spellFilter == GameObjectFilter.Any) "spells" else "${spellFilter.description} spells")
+        append(" may ${scope.verb} ")
+        append(if (spellFilter == GameObjectFilter.Any) "${scope.noun}s" else "${spellFilter.description} ${scope.noun}s")
         if (duration != Duration.Permanent) append(" ${duration.description}")
         append(" as though they had flash")
     }

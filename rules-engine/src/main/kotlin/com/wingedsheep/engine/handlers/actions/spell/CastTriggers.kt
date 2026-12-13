@@ -1,6 +1,5 @@
 package com.wingedsheep.engine.handlers.actions.spell
 
-import com.wingedsheep.engine.state.components.player.FlashGrantsComponent
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.ExecutionResult
 import com.wingedsheep.engine.core.GameEvent
@@ -10,6 +9,8 @@ import com.wingedsheep.engine.event.TriggerContext
 import com.wingedsheep.engine.handlers.ObjectReferenceEnvironment
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.mechanics.FaceDownSpell
+import com.wingedsheep.engine.mechanics.FlashTypeGrants
 import com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver
 import com.wingedsheep.engine.mechanics.stack.StackResolver
 import com.wingedsheep.engine.state.GameState
@@ -505,18 +506,13 @@ internal class CastTriggers(
      * One-shot "the next sorcery spell you cast this turn can be cast as though it had flash" grants
      * (Quicken). Flash was already honoured at cast legality while the grant was live; the first
      * matching cast spends every matching one-shot grant — even a spell cast at sorcery speed, per
-     * the Quicken ruling — while whole-duration grants (Borne Upon a Wind) are never consumed.
+     * the Quicken ruling — while whole-duration grants (Borne Upon a Wind) are never consumed. A grant
+     * over cards played (Scout's Warning) is spent here by a matching spell and by `PlayLandHandler`
+     * when the matching card is played as a land.
      */
     private fun consumeNextSpellFlashGrants(state: GameState, spell: CastSpellOnStack): GameState {
         val casterId = spell.action.playerId
-        val component = state.getEntity(casterId)?.get<FlashGrantsComponent>() ?: return state
-        val remaining = component.grants.filterNot {
-            it.nextSpellOnly && spellMatchesRider(state, spell, casterId, null, it.filter)
-        }
-        if (remaining.size == component.grants.size) return state
-        return state.updateEntity(casterId) {
-            if (remaining.isEmpty()) it.without<FlashGrantsComponent>() else it.with(FlashGrantsComponent(remaining))
-        }
+        return FlashTypeGrants.spendOneShots(state, casterId) { spellMatchesRider(state, spell, casterId, null, it.filter) }
     }
 
     /**
@@ -538,7 +534,10 @@ internal class CastTriggers(
         return state.copy(spellCostModifiers = state.spellCostModifiers.filter { it !in matching })
     }
 
-    /** The rider's own sourceId goes into the context so `EffectTarget.Self` resolves to it. */
+    /**
+     * The rider's own sourceId goes into the context so `EffectTarget.Self` resolves to it. A spell
+     * cast face down is matched as the nameless 2/2 creature it is (CR 708.4).
+     */
     private fun spellMatchesRider(
         state: GameState,
         spell: CastSpellOnStack,
@@ -549,6 +548,7 @@ internal class CastTriggers(
         val action = spell.action
         if (riderController != action.playerId) return false
         val context = PredicateContext(controllerId = action.playerId, sourceId = riderSource)
-        return predicateEvaluator.matches(state, state.projectedState, action.cardId, spellFilter, context)
+        val judged = if (action.castFaceDown) FaceDownSpell.proposed(state, action.cardId) else state
+        return predicateEvaluator.matches(judged, state.projectedState, action.cardId, spellFilter, context)
     }
 }

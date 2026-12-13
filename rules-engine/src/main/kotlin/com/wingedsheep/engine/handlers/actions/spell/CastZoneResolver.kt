@@ -950,10 +950,13 @@ class CastZoneResolver(
      * condition. Delegates to [FlashTypeGrants], the shared decision
      * `CastPermissionUtils.hasGrantedFlash` also uses, so this authoritative cast-time re-check can
      * never disagree with what enumeration offered. [xValue] is the announced X, read by a
-     * `conditionalFlash` over X (Silver Scrutiny).
+     * `conditionalFlash` over X (Silver Scrutiny). [castFaceDown] asks about casting it face down.
      */
-    fun hasGrantedFlash(state: GameState, spellCardId: EntityId, casterId: EntityId, xValue: Int? = null): Boolean =
+    fun hasGrantedFlash(
+        state: GameState, spellCardId: EntityId, casterId: EntityId, xValue: Int? = null, castFaceDown: Boolean = false,
+    ): Boolean =
         FlashTypeGrants.hasGrantedFlash(
+            castFaceDown = castFaceDown,
             state = state,
             spellCardId = spellCardId,
             casterId = casterId,
