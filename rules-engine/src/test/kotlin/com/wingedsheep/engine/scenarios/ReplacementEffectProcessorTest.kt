@@ -13,17 +13,24 @@ import com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSour
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
+import com.wingedsheep.engine.state.components.identity.TextReplacement
+import com.wingedsheep.engine.state.components.identity.TextReplacementCategory
+import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Filters
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.ModifyDrawAmount
 import com.wingedsheep.sdk.scripting.PreventDraw
+import com.wingedsheep.sdk.scripting.ReplaceDrawWith
 import com.wingedsheep.sdk.scripting.ReplacementEffect
+import com.wingedsheep.sdk.scripting.conditions.Exists
 import com.wingedsheep.sdk.scripting.references.Player
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
@@ -34,7 +41,8 @@ class ReplacementEffectProcessorTest : ScenarioTestBase() {
     fun GameTestDriver.addPermanentWithReplacement(
         playerId: EntityId,
         name: String,
-        effect: ReplacementEffect
+        effect: ReplacementEffect,
+        colors: Set<Color> = emptySet()
     ): EntityId {
         val permanentId = EntityId.generate()
         val container = ComponentContainer.of(
@@ -44,7 +52,7 @@ class ReplacementEffectProcessorTest : ScenarioTestBase() {
                 manaCost = ManaCost.ZERO,
                 typeLine = TypeLine.parse("Enchantment"),
                 oracleText = effect.description,
-                colors = emptySet(),
+                colors = colors,
                 ownerId = playerId,
             ),
             OwnerComponent(playerId),
@@ -64,6 +72,35 @@ class ReplacementEffectProcessorTest : ScenarioTestBase() {
     }
 
     init {
+        test("both draw stages evaluate the source's changed color restriction") {
+            val driver = createDriver()
+            driver.initMirrorMatch(deck = Deck.of("Plains" to 20))
+            val player = driver.activePlayer!!
+            val restriction = Exists(Player.You, Zone.BATTLEFIELD, Filters.WithColor(Color.RED))
+            val action = Effects.GainLife(1)
+            val source = driver.addPermanentWithReplacement(
+                player, "Blue Enchantment", ReplaceDrawWith(action, restrictions = listOf(restriction)),
+                colors = setOf(Color.BLUE)
+            )
+            val processor = ReplacementEffectProcessor(conditionEvaluator = services.conditionEvaluator)
+            val change = TextReplacementComponent(listOf(TextReplacement("red", "blue", TextReplacementCategory.COLOR_WORD)))
+            val printed = driver.state
+            val changed = printed.updateEntity(source) { it.withComponent(change) }
+
+            val draw = PendingGameEvent.DrawPending(player, 1)
+            processor.process(printed, draw) shouldBe ProcessorResult.Pass
+            (processor.process(changed, draw) as ProcessorResult.Resolved).outcome shouldBe ReplacementOutcome.Replaced(action)
+
+            val amountSource = driver.addPermanentWithReplacement(
+                player, "Draw Booster", ModifyDrawAmount(modifier = 1, restrictions = listOf(restriction))
+            )
+            val amount = PendingGameEvent.DrawAmountPending(player, 1)
+            processor.process(driver.state, amount) shouldBe ProcessorResult.Pass
+            val boosted = driver.state.updateEntity(amountSource) { it.withComponent(change) }
+            (processor.process(boosted, amount) as ProcessorResult.Resolved).outcome shouldBe
+                ReplacementOutcome.Modified(amount.copy(totalCount = 2))
+        }
+
         test("zero matches — processor returns pass for unrelated event") {
             val driver = createDriver()
             driver.initMirrorMatch(deck = Deck.of("Plains" to 20))

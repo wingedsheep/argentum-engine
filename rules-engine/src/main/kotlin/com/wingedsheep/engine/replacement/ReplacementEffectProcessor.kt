@@ -9,6 +9,8 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
 import com.wingedsheep.engine.state.components.identity.SelfZoneRedirectComponent
+import com.wingedsheep.engine.state.components.identity.TextChanges
+import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.ReplacementEffect
@@ -430,6 +432,9 @@ class ReplacementEffectProcessor(
         val results = mutableListOf<GatheredReplacement>()
         val battlefieldSet = state.getBattlefield().toSet()
 
+        // Scan once, and only if a battlefield source needs its text read.
+        val globalText by lazy(LazyThreadSafetyMode.NONE) { TextChanges.global(state) }
+
         // 1. Battlefield permanents with ReplacementEffectSourceComponent
         for (entityId in battlefieldSet) {
             val container = state.getEntity(entityId) ?: continue
@@ -441,8 +446,7 @@ class ReplacementEffectProcessor(
                 ?: container.get<ControllerComponent>()?.playerId
                 ?: continue
 
-            val text = if (event is PendingGameEvent.LifeGainPending)
-                com.wingedsheep.engine.state.components.identity.TextChanges.of(state, entityId) else null
+            val text = TextChanges.merge(globalText, container.get<TextReplacementComponent>())
             for ((index, printedEffect) in replacementSource.replacementEffects.withIndex()) {
                 val effect = if (text == null) printedEffect else printedEffect.applyTextReplacement(text)
                 val evalContext = if (event is PendingGameEvent.LifeGainPending) EffectContext(controllerId = controllerId, sourceId = entityId) else context ?: EffectContext(
