@@ -639,12 +639,28 @@ data class TargetsComponent(
 
     /**
      * The same requirements with [newTargets] chosen in place of the current ones (a retarget), each
-     * stamped as it becomes a target. The attachment host the requirements were first satisfied
+     * stamped as it becomes a target; a target in [keptIds] keeps the stamp it was chosen with, so one
+     * that has left and come back stays illegal (CR 115.7d). The attachment host the requirements were first satisfied
      * against is kept, though a retarget's own legality check reads the source's current host —
      * the two differ only when the source was moved after the ability was put on the stack.
      */
-    fun retargeted(state: GameState, newTargets: List<ChosenTarget>): TargetsComponent =
-        capture(state, newTargets, targetRequirements).copy(targetingAttachmentHost = targetingAttachmentHost)
+    fun retargeted(
+        state: GameState,
+        newTargets: List<ChosenTarget>,
+        keptIds: Set<EntityId> = emptySet(),
+    ): TargetsComponent {
+        val fresh = capture(state, newTargets, targetRequirements)
+        return fresh.copy(
+            targetingAttachmentHost = targetingAttachmentHost,
+            targetEntryStamps = fresh.targetEntryStamps - keptIds + targetEntryStamps.filterKeys { it in keptIds },
+            targetObjectRefs = fresh.targetObjectRefs - keptIds + targetObjectRefs.filterKeys { it in keptIds },
+        )
+    }
+
+    /** True when [targetId] is no longer the object that was targeted: it changed zones since (CR 400.7). */
+    fun isDifferentObject(state: GameState, targetId: EntityId): Boolean =
+        targetObjectRefs[targetId]?.let { !state.isCurrentObject(it) }
+            ?: isDifferentObject(state, targetId, targetEntryStamps)
 
     companion object {
         /**

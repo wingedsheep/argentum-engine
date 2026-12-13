@@ -1031,18 +1031,17 @@ class ManaPaymentContinuationResumer(
                 targetsComponent.targets.getOrNull(slot)
                     ?.let { ContestedRetargetLogic.entityIdOf(it) } == selectedEntityId
             } ?: return checkForMore(state, emptyList())
-            return checkForMore(
-                ChangeTargetExecutor.replaceTargetSlots(state, continuation.spellEntityId, listOf(slot), fixed),
-                emptyList()
-            )
+            val redirected =
+                ChangeTargetExecutor.replaceTargetSlots(state, continuation.spellEntityId, listOf(slot), fixed)
+            return checkForMore(redirected.state, redirected.events)
         }
 
         // One target, or — "targets only" — several that all named the same object: each becomes
         // the chosen one.
         val newTargets = targetsComponent.targets.map { entityIdToChosenTarget(state, selectedEntityId) }
-        val updatedState = StackRetargeting.replaceTargets(state, continuation.spellEntityId, newTargets)
+        val retargeted = StackRetargeting.replaceTargets(state, continuation.spellEntityId, newTargets)
 
-        return checkForMore(updatedState, emptyList())
+        return checkForMore(retargeted.state, retargeted.events)
     }
 
     /**

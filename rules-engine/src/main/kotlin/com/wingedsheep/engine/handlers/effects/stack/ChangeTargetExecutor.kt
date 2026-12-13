@@ -78,9 +78,7 @@ class ChangeTargetExecutor(
             if (effect.newTargetMustBePlayer && newTargetId !in state.turnOrder) return EffectResult.success(state)
             if (effect.changes == ChangedTargets.ALL) {
                 if (newTargetId !in judge.legalForEveryTarget()) return EffectResult.success(state)
-                return EffectResult.success(
-                    replaceTargetSlots(state, spellEntityId, spellTargets.indices.toList(), newTargetId)
-                )
+                return replaceTargetSlots(state, spellEntityId, spellTargets.indices.toList(), newTargetId)
             }
             return redirectOneToFixedTarget(state, context, effect, newTargetId, spellTargets, judge, spellEntityId)
         }
@@ -176,9 +174,7 @@ class ChangeTargetExecutor(
 
         val candidateIds = candidateSlots.mapNotNull { getTargetEntityId(targets[it]) }.distinct()
         if (candidateIds.size <= 1) {
-            return EffectResult.success(
-                replaceTargetSlots(state, spellEntityId, candidateSlots.take(1), newTargetId)
-            )
+            return replaceTargetSlots(state, spellEntityId, candidateSlots.take(1), newTargetId)
         }
 
         val sourceName = context.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name }
@@ -286,8 +282,9 @@ class ChangeTargetExecutor(
 
     companion object {
         /** Change target [slots] of [spellEntityId] to [newTargetId]. */
-        fun replaceTargetSlots(state: GameState, spellEntityId: EntityId, slots: List<Int>, newTargetId: EntityId): GameState {
-            val targets = state.getEntity(spellEntityId)?.get<TargetsComponent>()?.targets ?: return state
+        fun replaceTargetSlots(state: GameState, spellEntityId: EntityId, slots: List<Int>, newTargetId: EntityId): EffectResult {
+            val targets = state.getEntity(spellEntityId)?.get<TargetsComponent>()?.targets
+                ?: return EffectResult.success(state)
             val newTarget = entityIdToChosenTarget(state, newTargetId)
             return StackRetargeting.replaceTargets(
                 state, spellEntityId, targets.mapIndexed { slot, target -> if (slot in slots) newTarget else target }

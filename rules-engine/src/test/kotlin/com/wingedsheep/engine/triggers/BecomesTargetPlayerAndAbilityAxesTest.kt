@@ -308,26 +308,8 @@ class BecomesTargetPlayerAndAbilityAxesTest : FunSpec({
             }
         }
 
-        /**
-         * **Characterization of a known bug, not endorsement.** The three retarget/reselect sites
-         * (`ManaPaymentContinuationResumer.resumeChangeSpellTarget`, `ContestedRetargetLogic.advance`,
-         * `ReselectTargetRandomlyExecutor`) rewrite a stack object's `TargetsComponent` without
-         * emitting any [BecomesTargetEvent] — for players *and* for permanents alike.
-         *
-         * That is **wrong** under the rules, not an open question: CR 115.9c counts the objects and
-         * players chosen as targets when the spell or ability was put on the stack "(as modified by
-         * effects that changed those targets)", so a redirected object *is* one of its targets, and
-         * by CR 603.2f a "becomes" trigger fires at the moment the named event happens — which for a
-         * redirect is the moment the new object becomes a target. So ward (CR 702.21a) and every
-         * other becomes-target trigger *should* fire on a Spellskite/Misdirection redirect and do
-         * not.
-         *
-         * The bug predates this change and is orthogonal to it (the player half rides on the four
-         * target-*declaration* sites), so it is pinned here rather than fixed — a fix newly wakes
-         * ward across the whole pool and needs its own unit. This test therefore locks in
-         * current-and-wrong behaviour: when that unit lands, **invert** this test, don't delete it.
-         */
-        test("changing a spell's target to a player emits no BecomesTargetEvent (known bug, CR 115.9c)") {
+        /** A redirect makes its new target a target then (CR 603.2e); RetargetBecomesTargetTest has the rest. */
+        test("changing a spell's target to a player emits a player BecomesTargetEvent") {
             val driver = createDriver()
             // Both spells are cast by the same player, back to back, so priority never has to
             // change hands; an empty battlefield leaves the opposing player as the only legal
@@ -351,9 +333,11 @@ class BecomesTargetPlayerAndAbilityAxesTest : FunSpec({
             decision.shouldNotBeNull()
 
             val result = driver.submitCardSelection(driver.player1, listOf(driver.player1))
-            withClue("the retarget path is silent for every target kind today") {
-                becomesTargetEvents(result) shouldHaveSize 0
-            }
+            val event = becomesTargetEvents(result).single()
+            event.targetEntityId shouldBe driver.player1
+            event.targetIsPlayer shouldBe true
+            event.sourceEntityId shouldBe boltOnStack
+            event.sourceIsSpell shouldBe true
         }
     }
 
