@@ -55,8 +55,8 @@ multi-paragraph entry down the same way when you touch it.
 
 ## 1. Top-level card DSL
 
-- `AbilityDeclarations` — cards, faces and Class levels share `triggeredAbility`, `activatedAbility`, `staticAbility` and `replacementEffect`.
-- `ScriptDeclarations` — cards and faces also share `spell`, `additionalCost` and `stateTriggeredAbility`. A face can use `selfExile()` but only a whole card can specify suspend counters.
+- `AbilityDeclarations` — cards, faces, Class levels and `maxSpeed` blocks share `triggeredAbility`, `activatedAbility`, `staticAbility` and `replacementEffect`.
+- `ScriptDeclarations` — cards and faces also share `manaCost`, `typeLine`, `oracleText`, `keywords`, `spell`, `additionalCost` and `stateTriggeredAbility`. A face can use `selfExile()` but only a whole card can specify suspend counters.
 
 **Entry points**
 

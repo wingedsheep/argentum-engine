@@ -155,7 +155,7 @@ class BasicLandBuilder(private val landType: String) {
 @DslMarker
 annotation class CardDsl
 
-/** Cards, individual faces and Class levels all declare these four kinds of abilities. */
+/** Cards, individual faces, Class levels and max speed blocks all declare these four kinds of abilities. */
 @CardDsl
 abstract class AbilityDeclarations internal constructor() {
     internal val triggeredAbilities = mutableListOf<TriggeredAbility>()
@@ -184,6 +184,27 @@ abstract class AbilityDeclarations internal constructor() {
 /** A castable face and a whole card share the same script declarations. */
 @CardDsl
 abstract class ScriptDeclarations internal constructor() : AbilityDeclarations() {
+    /**
+     * Mana cost as a string (e.g., "{2}{U}{U}").
+     */
+    var manaCost: String = ""
+
+    /**
+     * Type line as a string (e.g., "Creature — Human Wizard").
+     */
+    var typeLine: String = ""
+
+    /**
+     * Oracle text (rules text).
+     */
+    var oracleText: String = ""
+
+    internal val keywordSet = mutableSetOf<Keyword>()
+
+    fun keywords(vararg keywords: Keyword) {
+        keywordSet.addAll(keywords)
+    }
+
     private val stateTriggeredAbilities = mutableListOf<StateTriggeredAbility>()
     private val additionalCosts = mutableListOf<AdditionalCost>()
     protected var spellBuilder: SpellBuilder? = null
@@ -243,16 +264,6 @@ class CardBuilder(private val name: String) : ScriptDeclarations() {
     // =========================================================================
     // Basic Properties
     // =========================================================================
-
-    /**
-     * Mana cost as a string (e.g., "{2}{U}{U}").
-     */
-    var manaCost: String = ""
-
-    /**
-     * Type line as a string (e.g., "Creature — Human Wizard").
-     */
-    var typeLine: String = ""
 
     /**
      * Authoritative color identity, sourced from Scryfall via `syncColorIdentityFromDump`.
@@ -342,11 +353,6 @@ class CardBuilder(private val name: String) : ScriptDeclarations() {
      * The battle enters with that many defense counters (CR 310.4b).
      */
     var startingDefense: Int? = null
-
-    /**
-     * Oracle text (rules text).
-     */
-    var oracleText: String = ""
 
     /**
      * Aura target requirement (for Auras).
@@ -520,10 +526,6 @@ class CardBuilder(private val name: String) : ScriptDeclarations() {
     // Internal State
     // =========================================================================
 
-    // These five collections are `internal` (not `private`) so that set-mechanic DSL helpers
-    // living in `dsl/mechanics/` can compose abilities onto the builder as extension functions
-    // (see §2.2 of the June 2026 SDK plan). Everything else stays private.
-    internal var keywordSet: MutableSet<Keyword> = mutableSetOf()
     private var flagSet: MutableSet<AbilityFlag> = mutableSetOf()
     internal var keywordAbilityList: MutableList<KeywordAbility> = mutableListOf()
     private var spellWaterbend: SpellWaterbendCost? = null
@@ -536,13 +538,6 @@ class CardBuilder(private val name: String) : ScriptDeclarations() {
     // =========================================================================
     // Keywords
     // =========================================================================
-
-    /**
-     * Add keywords to this card.
-     */
-    fun keywords(vararg keywords: Keyword) {
-        keywordSet.addAll(keywords)
-    }
 
     /**
      * Add ability flags to this card.
@@ -941,7 +936,6 @@ class CardBuilder(private val name: String) : ScriptDeclarations() {
         }
 
         val parsedTypeLine = TypeLine.parse(typeLine)
-        val parsedManaCost = if (manaCost.isNotEmpty()) ManaCost.parse(manaCost) else ManaCost.ZERO
 
         // Build creature stats if power/toughness provided
         // Dynamic values take precedence over fixed Int values
@@ -1035,7 +1029,7 @@ class CardBuilder(private val name: String) : ScriptDeclarations() {
 
         return CardDefinition(
             name = name,
-            manaCost = parsedManaCost,
+            manaCost = ManaCost.parse(manaCost),
             typeLine = parsedTypeLine,
             oracleText = oracleText,
             creatureStats = creatureStats,
@@ -2153,30 +2147,18 @@ class MetadataBuilder {
  */
 @CardDsl
 class CardFaceBuilder(private val name: String) : ScriptDeclarations() {
-    var manaCost: String = ""
-    var typeLine: String = ""
-    var oracleText: String = ""
-
     /** Art for this face when it differs from the front (e.g. a MODAL_DFC back). */
     var imageUri: String? = null
 
-    private val keywordSet: MutableSet<Keyword> = mutableSetOf()
-
-    fun keywords(vararg keywords: Keyword) {
-        keywordSet.addAll(keywords)
-    }
-
     fun build(): CardFace {
-        val parsedManaCost = if (manaCost.isNotEmpty()) ManaCost.parse(manaCost) else ManaCost.ZERO
-        val parsedTypeLine = TypeLine.parse(typeLine)
         val script = buildScript(name)
         require((spellBuilder?.exileTimeCounters ?: 0) == 0) {
             "$name: selfExile(timeCounters) is a whole-card clause (suspend), not supported on a face"
         }
         return CardFace(
             name = name,
-            manaCost = parsedManaCost,
-            typeLine = parsedTypeLine,
+            manaCost = ManaCost.parse(manaCost),
+            typeLine = TypeLine.parse(typeLine),
             oracleText = oracleText,
             keywords = keywordSet.toSet(),
             script = script,
