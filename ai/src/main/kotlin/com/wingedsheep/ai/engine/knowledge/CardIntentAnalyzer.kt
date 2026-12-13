@@ -3027,7 +3027,7 @@ object CardIntentAnalyzer {
         }
     }
 
-    /** Whether an iteration over [players] visits the ability's controller. */
+    /** Whether an iteration over [players] visits our side: ours, or a teammate's (see [runsForYou]). */
     private fun includesYou(players: Player): Boolean = players !in OPPONENT_PLAYERS
 
     /** The players that are always an opponent of the ability's controller; shared with [SynergyAxes]. */
@@ -4558,7 +4558,8 @@ object CardIntentAnalyzer {
      * [sacrificesOwnPermanents] leaves untagged on the leaf.
      */
     private fun visitedPlayerSacrificeTags(body: Effect, players: Player): Set<IntentTag> =
-        if (players != Player.You && readingLeaves(body).any { it is ForceSacrificeEffect && sacrificesOwnPermanents(it) }) {
+        if (players != Player.You && players != Player.EachTeammate &&
+            readingLeaves(body).any { it is ForceSacrificeEffect && sacrificesOwnPermanents(it) }) {
             setOf(IntentTag.REMOVAL)
         } else emptySet()
 

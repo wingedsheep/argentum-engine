@@ -200,7 +200,7 @@ class TargetFinder(
         triggeringEntityId: EntityId? = null,
         triggeringPlayerId: EntityId? = null
     ): List<EntityId> {
-        return state.turnOrder.filter { it != controllerId && state.hasEntity(it) &&
+        return state.turnOrder.filter { state.isOpponentOf(it, controllerId) && state.hasEntity(it) &&
             (ignoreTargetingRestrictions || (!playerHasShroud(state, it) && !playerHasHexproofAgainst(state, it, controllerId))) &&
             PlayerTargetRestriction.isSatisfied(state, requirement.restriction, it, controllerId, sourceId,
                 triggeringEntityId, triggeringPlayerId, predicateEvaluator = predicateEvaluator) }
@@ -237,7 +237,8 @@ class TargetFinder(
             return true
         }
 
-        if (entityController == controllerId) return false  // own permanents are never restricted
+        // Your own and your teammates' abilities are never restricted.
+        if (entityController == null || !state.isOpponentOf(controllerId, entityController)) return false
         if (targetingSourceType == TargetingSourceType.SPELL) return false  // spells bypass this restriction
 
         // For ABILITY source type, always blocked. For ANY (unknown), conservatively block since
@@ -256,7 +257,7 @@ class TargetFinder(
         val targets = mutableListOf<EntityId>()
 
         // Add opponents (excluding those with shroud or hexproof)
-        targets.addAll(state.turnOrder.filter { it != controllerId && state.hasEntity(it) &&
+        targets.addAll(state.turnOrder.filter { state.isOpponentOf(it, controllerId) && state.hasEntity(it) &&
             !playerHasShroud(state, it) && !playerHasHexproofAgainst(state, it, controllerId) })
 
         // Add all planeswalkers on the battlefield

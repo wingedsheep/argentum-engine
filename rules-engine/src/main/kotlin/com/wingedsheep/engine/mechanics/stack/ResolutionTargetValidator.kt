@@ -318,7 +318,7 @@ internal class ResolutionTargetValidator(
         // happened, is removed at resolution.
         val requirement = getRequirementForTargetIndex(index, targetRequirements)
         if ((requirement is TargetOpponent || requirement is TargetOpponentOrPlaneswalker) &&
-            target.playerId == controllerId) return false
+            !state.isOpponentOf(target.playerId, controllerId)) return false
         val restriction = when (requirement) {
             is TargetPlayer -> requirement.restriction
             is TargetOpponent -> requirement.restriction
@@ -433,7 +433,8 @@ internal class ResolutionTargetValidator(
         }
 
         // Check can't-be-targeted-by-abilities (Shanna, Sisay's Legacy)
-        if (targetingSourceType != TargetingSourceType.SPELL && entityController != controllerId) {
+        if (targetingSourceType != TargetingSourceType.SPELL &&
+            entityController != null && state.isOpponentOf(controllerId, entityController)) {
             if (ControllerGrants.isActiveOn<CantBeTargetedByOpponentAbilitiesComponent>(
                     state,
                     target.entityId,
@@ -513,7 +514,7 @@ internal class ResolutionTargetValidator(
 
         // Check protection from each opponent (Rule 702.16e)
         if (projected.hasKeyword(target.entityId, "PROTECTION_FROM_EACH_OPPONENT") &&
-            entityController != null && entityController != controllerId) {
+            entityController != null && state.isOpponentOf(controllerId, entityController)) {
             return false
         }
         return true

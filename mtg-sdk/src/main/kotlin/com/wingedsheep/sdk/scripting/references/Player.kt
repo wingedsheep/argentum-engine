@@ -123,7 +123,7 @@ sealed interface Player {
      * free-for-all game makes it empty.
      *
      * The closest neighbours don't take the axis: [EachOtherPlayer] is your teammates *and* your
-     * opponents, and [EachOpponent] is exactly the players this one leaves out (CR 102.3). Like both, a
+     * opponents, and [EachOpponent] is never a teammate (CR 102.3). Like both, a
      * plural reference: it fans out in effect, loop and counting slots and has no single-player
      * resolution.
      */

@@ -676,7 +676,7 @@ class GatherCardsExecutor(
         is Player.Each, is Player.ActivePlayerFirst -> state.turnOrder
         is Player.EachStartingWithYou -> state.turnOrderStartingWith(context.controllerId)
         is Player.EachStartingWithNextOpponent -> state.turnOrderStartingWithNextOpponent(context.controllerId)
-        is Player.EachOpponent -> state.turnOrder.filter { it != context.controllerId }
+        is Player.EachOpponent -> state.getOpponents(context.controllerId)
         is Player.EachOtherPlayer -> state.getOtherPlayers(context.controllerId)
         is Player.EachTeammate -> state.getTeammates(context.controllerId)
         // "Up to one target player" with no player chosen names nobody (Endurance) — never fall
