@@ -1757,6 +1757,9 @@ class DynamicAmountEvaluator(
             CardNumericProperty.COUNTERS -> counterCountOf(state, entityId, counterType = null)
             CardNumericProperty.COLOR_COUNT ->
                 resolveColorCount(state, entityId, useProjected = projected != null, explicitProjected = projected)
+            CardNumericProperty.TOTAL_POWER_AND_TOUGHNESS ->
+                resolveCardNumericProperty(state, projected, entityId, CardNumericProperty.POWER, cdaProjection) +
+                    resolveCardNumericProperty(state, projected, entityId, CardNumericProperty.TOUGHNESS, cdaProjection)
         }
     }
 

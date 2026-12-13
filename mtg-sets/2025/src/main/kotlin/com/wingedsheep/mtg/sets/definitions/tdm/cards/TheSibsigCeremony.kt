@@ -24,7 +24,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * The cost reduction is a [ModifySpellCost] static targeting creature spells you cast. The ETB
  * trigger uses an ANY binding over creatures you control (the enchantment itself isn't a
  * creature, so it never self-triggers). The "if you cast it" intervening-if refers to the
- * entering creature, so it is gated with [Conditions.TriggeringEntityWasCast] — the cast-subject
+ * entering creature, so it is gated with [Conditions.YouCastTriggeringEntity] — the cast-subject
  * version of "if you cast it" (a plain `WasCast` would test the enchantment, not the creature).
  * On resolution the entering creature is destroyed ([EffectTarget.TriggeringEntity]) and a 2/2
  * black Zombie Druid token is created.
@@ -46,7 +46,7 @@ val TheSibsigCeremony = card("The Sibsig Ceremony") {
 
     triggeredAbility {
         trigger = Triggers.a(GameObjectFilter.Creature.youControl()).enters()
-        interveningIf = Conditions.TriggeringEntityWasCast
+        interveningIf = Conditions.YouCastTriggeringEntity()
         effect = Effects.Destroy(EffectTarget.TriggeringEntity) then
             Effects.CreateToken(
                 power = 2,

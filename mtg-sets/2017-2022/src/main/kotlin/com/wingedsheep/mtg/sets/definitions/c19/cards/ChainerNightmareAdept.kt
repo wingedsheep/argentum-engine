@@ -58,7 +58,7 @@ val ChainerNightmareAdept = card("Chainer, Nightmare Adept") {
 
     triggeredAbility {
         trigger = Triggers.a(GameObjectFilter.Creature.nontoken().youControl()).enters()
-        interveningIf = Conditions.Not(Conditions.TriggeringEntityWasCastFrom(Zone.HAND))
+        interveningIf = Conditions.Not(Conditions.YouCastTriggeringEntity(Zone.HAND))
         effect = Effects.GrantKeyword(Keyword.HASTE, EffectTarget.TriggeringEntity, Duration.UntilYourNextTurn)
     }
 

@@ -351,7 +351,11 @@ internal class PermanentEntry(
     ): ComponentContainer {
         var updated = container
         if (spellComponent.castFromZone != null) {
-            updated = updated.with(com.wingedsheep.engine.state.components.battlefield.WasCastComponent)
+            updated = updated.with(
+                com.wingedsheep.engine.state.components.battlefield.WasCastComponent(
+                    castBy = spellComponent.castBy
+                )
+            )
         }
         // Track if this permanent was cast from hand (for cards like Phage the Untouchable)
         if (spellComponent.castFromZone == Zone.HAND) {

@@ -22,6 +22,11 @@ object NumericTargetEquality {
             CardNumericProperty.MANA_VALUE -> if (projected.isFaceDown(id)) 0 else ManaValues.of(state, id, card)
             CardNumericProperty.COUNTERS -> state.getEntity(id)?.get<CountersComponent>()?.counters?.values?.sum() ?: 0
             CardNumericProperty.COLOR_COUNT -> projected.colorsOf(id).size
+            CardNumericProperty.TOTAL_POWER_AND_TOUGHNESS -> {
+                val power = value(state, id, CardNumericProperty.POWER) ?: return null
+                val toughness = value(state, id, CardNumericProperty.TOUGHNESS) ?: return null
+                power + toughness
+            }
         }
     }
 

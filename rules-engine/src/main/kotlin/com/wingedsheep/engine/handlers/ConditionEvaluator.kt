@@ -962,7 +962,7 @@ class ConditionEvaluator(
             is SacrificedPermanentWasSuspected -> ifResolution { evaluateSacrificedPermanentWasSuspected(it) }
             is YouSacrificedPermanentThisWay -> ifResolution { evaluateYouSacrificedPermanentThisWay(it) }
             is TriggeringEntityWasHistoric -> ifResolution { evaluateTriggeringEntityWasHistoric(state, it) }
-            is TriggeringEntityWasCast -> ifResolution { evaluateTriggeringEntityWasCast(state, it, condition.zone) }
+            is TriggeringEntityWasCast -> ifResolution { evaluateTriggeringEntityWasCast(state, it, condition, ctx) }
             is com.wingedsheep.sdk.scripting.conditions.TriggeringSpellCastWithoutPayingMana ->
                 ifResolution { evaluateTriggeringSpellCastWithoutPayingMana(state, it) }
             is com.wingedsheep.sdk.scripting.conditions.TriggeringSpellManaSpentAtLeast ->
@@ -2294,18 +2294,42 @@ class ConditionEvaluator(
     }
 
     /**
-     * "if you cast it" referring to the triggering (entering) permanent. Mirrors
-     * [evaluateWasCast] but reads the cast-origin markers off the triggering entity rather than
-     * the ability's source, so it works for "whenever a creature you control enters, if you cast
-     * it" triggers where the source is a separate permanent. Tokens, reanimated, and
-     * "put onto the battlefield" permanents lack these markers and are correctly excluded.
+     * "if it was cast" / "if you cast it from your hand" about the triggering (entering) permanent,
+     * read off the cast markers stamped as its spell resolved. A permanent that left since the
+     * ability triggered lost them (CR 400.7), so the intervening-if recheck on resolution (CR 603.4)
+     * reads its last-known record instead.
      */
-    private fun evaluateTriggeringEntityWasCast(state: GameState, context: EffectContext, zone: Zone?): Boolean {
+    private fun evaluateTriggeringEntityWasCast(
+        state: GameState,
+        context: EffectContext,
+        condition: TriggeringEntityWasCast,
+        ctx: ConditionEvaluationContext
+    ): Boolean {
         val entityId = context.triggeringEntityId ?: return false
-        val entity = state.getEntity(entityId) ?: return false
-        if (!entity.has<WasCastComponent>()) return false
-        return zone == null || castFromMarker(entity, zone)
+        val departed = departedTriggeringSnapshot(context, entityId)
+        val entity = if (departed == null) state.getEntity(entityId) ?: return false else null
+        val marker = entity?.get<WasCastComponent>()
+        if (departed?.wasCast != true && marker == null) return false
+
+        val zone = condition.zone
+        if (zone != null && (if (departed != null) departed.castFromZone != zone else !castFromMarker(entity!!, zone))) {
+            return false
+        }
+        val caster = condition.caster ?: return true
+        val expected = resolvePlayer(state, caster, ctx) ?: return false
+        if ((departed?.castBy ?: marker?.castBy) != expected) return false
+        // "Your hand": a card in a hand, graveyard or library is in its owner's.
+        if (zone !in OWNED_CAST_ZONES) return true
+        return (departed?.ownerId ?: entity?.get<CardComponent>()?.ownerId) == expected
     }
+
+    /** Zones with an owner each, so "cast from your hand" also asks whose card it is. */
+    private val OWNED_CAST_ZONES = setOf(Zone.HAND, Zone.GRAVEYARD, Zone.LIBRARY)
+
+    /** The triggering permanent as it last existed, when it has left since the ability triggered (CR 608.2h). */
+    private fun departedTriggeringSnapshot(context: EffectContext, entityId: EntityId) =
+        context.triggerContext?.triggeringLastKnownSnapshot?.takeIf { it.entityId == entityId }
+            ?: context.lastKnownSourceSnapshot?.takeIf { it.entityId == entityId }
 
     private fun evaluateTriggeringEntityEnteredOrWasCastFrom(
         state: GameState,
@@ -2316,9 +2340,7 @@ class ConditionEvaluator(
         // The triggering permanent may have left since the ability triggered (Fblthp shuffled
         // away in response to its own enters trigger): the zone change stripped its provenance
         // markers, so read the last-known record frozen for it (CR 608.2h).
-        val departed = context.triggerContext?.triggeringLastKnownSnapshot?.takeIf { it.entityId == entityId }
-            ?: context.lastKnownSourceSnapshot?.takeIf { it.entityId == entityId }
-        departed?.let {
+        departedTriggeringSnapshot(context, entityId)?.let {
             return it.castFromZone == zone || it.enteredFromZone == zone
         }
         val entity = state.getEntity(entityId) ?: return false

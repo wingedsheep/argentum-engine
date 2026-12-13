@@ -23,7 +23,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *
  * Modeling notes:
  *  - "if you cast it" is an intervening-if on the *triggering* Aura
- *    ([Conditions.TriggeringEntityWasCast]), so an Aura Light-Paws itself puts onto the
+ *    ([Conditions.YouCastTriggeringEntity]), so an Aura Light-Paws itself puts onto the
  *    battlefield never re-triggers it.
  *  - The search pool is read at resolution: mana value capped by the triggering Aura
  *    (`manaValueAtMostEntity(TriggeringEntity)`), and the name compared against every Aura you
@@ -45,7 +45,7 @@ val LightPawsEmperorsVoice = card("Light-Paws, Emperor's Voice") {
 
     triggeredAbility {
         trigger = Triggers.a(GameObjectFilter.Enchantment.withSubtype("Aura").youControl()).enters()
-        interveningIf = Conditions.TriggeringEntityWasCast
+        interveningIf = Conditions.YouCastTriggeringEntity()
         optional = true
         effect = Effects.Pipeline {
             val searchable = gather(

@@ -127,6 +127,12 @@ class CardIntentAnalyzerTest : ScenarioTestBase() {
             GraveyardSynergy.isPayoff(sarcophagus) shouldBe true
         }
 
+        test("a turn-long cast-from-graveyard permission we are given reads as recursion") {
+            val chainer = cardRegistry.requireCard("Chainer, Nightmare Adept").script.activatedAbilities.single()
+            CardIntentAnalyzer.analyzeEffect(chainer.effect).tags shouldContain IntentTag.RECURSION
+            intentOf("Bilbo, Thief in the Night").tags shouldContain IntentTag.RECURSION
+        }
+
         test("an Aura that returns from the graveyard attached to a new host reads as recursion") {
             val reins = cardRegistry.requireCard("Reins of the Vinesteed").script.triggeredAbilities.single()
             CardIntentAnalyzer.analyzeEffect(reins.effect).tags shouldContain IntentTag.RECURSION

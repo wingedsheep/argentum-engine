@@ -12455,7 +12455,10 @@
                         ]
                     }
                 },
-                "interveningIf": "TriggeringEntityWasCast"
+                "interveningIf": {
+                    "type": "TriggeringEntityWasCast",
+                    "caster": "You"
+                }
             }
         ]
     },
