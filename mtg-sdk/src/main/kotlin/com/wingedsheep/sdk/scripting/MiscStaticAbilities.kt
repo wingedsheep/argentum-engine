@@ -1738,7 +1738,8 @@ data class LegendRuleDoesNotApplyTo(
 /**
  * [player] skips every [part] for as long as this static applies — "Skip your draw step."
  * (Colfenor's Plans, Necrodominance; [player] = [Player.You]) and "Players skip their untap
- * steps." (Stasis; [Player.Each]).
+ * steps." (Stasis; [Player.Each]). Hellbent's "Skip your upkeep step if you have no cards in hand."
+ * (Gibbering Descent) is this inside a [ConditionalStaticAbility].
  *
  * A turn-based read rather than a continuous-projection effect: the engine scans the battlefield
  * (and granted statics) as the step begins, resolving [player] from each source's controller, and
@@ -1746,8 +1747,10 @@ data class LegendRuleDoesNotApplyTo(
  * [CompositeStaticAbility] wrappers are unwrapped. Unlike the one-shot and this-turn
  * [com.wingedsheep.sdk.scripting.effects.SkipStepOrPhaseEffect], it is never consumed.
  *
- * Only [com.wingedsheep.sdk.core.TurnPart.UNTAP_STEP] and
- * [com.wingedsheep.sdk.core.TurnPart.DRAW_STEP] have a standing reader.
+ * Only the beginning phase's three steps have a standing reader
+ * ([com.wingedsheep.sdk.core.TurnPart.UNTAP_STEP], [com.wingedsheep.sdk.core.TurnPart.UPKEEP_STEP]
+ * and [com.wingedsheep.sdk.core.TurnPart.DRAW_STEP]). An upkeep skip is read as each upkeep step,
+ * natural or additional, would begin; one already under way goes on (CR 614.10).
  */
 @SerialName("SkipStepOrPhase")
 @Serializable
@@ -1766,8 +1769,11 @@ data class SkipStepOrPhase(
 
     companion object {
         /** The parts the engine reads a standing skip for. */
-        val SUPPORTED: Set<com.wingedsheep.sdk.core.TurnPart> =
-            setOf(com.wingedsheep.sdk.core.TurnPart.UNTAP_STEP, com.wingedsheep.sdk.core.TurnPart.DRAW_STEP)
+        val SUPPORTED: Set<com.wingedsheep.sdk.core.TurnPart> = setOf(
+            com.wingedsheep.sdk.core.TurnPart.UNTAP_STEP,
+            com.wingedsheep.sdk.core.TurnPart.UPKEEP_STEP,
+            com.wingedsheep.sdk.core.TurnPart.DRAW_STEP,
+        )
     }
 }
 

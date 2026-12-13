@@ -69,6 +69,7 @@ import com.wingedsheep.engine.mechanics.stack.SpellCounterer
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.core.TurnPart
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.Effect
@@ -614,6 +615,17 @@ class TurnManager(
                 (step.phase == Phase.COMBAT && entity?.has<SkippingCombatPhaseComponent>() == true)
         }
 
+    /**
+     * Whether an upkeep step of [playerId]'s turn, natural or additional, is skipped if it would
+     * begin now: a this-turn skip, or a standing one (Gibbering Descent) on any member of the active
+     * team. Asked only as an upkeep step would begin — once it has begun it can't be skipped
+     * (CR 614.10), however the standing skip's condition changes during it.
+     */
+    private fun skipsUpkeepStep(state: GameState, playerId: EntityId): Boolean =
+        skipsTurnPart(state, Step.UPKEEP, playerId) || state.sharedTurnTeam(playerId).any {
+            hasStandingSkip(state, cardRegistry, zones.predicateEvaluator, it, TurnPart.UPKEEP_STEP)
+        }
+
     /** True when a member of [playerId]'s (shared-turn) team has a pending "skip your next combat phase". */
     private fun hasNextCombatSkip(state: GameState, playerId: EntityId): Boolean =
         state.sharedTurnTeam(playerId).any { state.getEntity(it)?.has<SkipNextCombatPhaseComponent>() == true }
@@ -692,12 +704,21 @@ class TurnManager(
             state = cleanupPhaseManager.expireEndOfYourNextUpkeepEffects(state, activePlayer)
             state = ControlHistory.endUpkeep(state, state.sharedTurnTeam(activePlayer))
             // An upkeep that actually happened is over: later upkeeps this turn are not its first
-            // (IsFirstUpkeepStepOfTurn). A skipped one doesn't count, as for combat above.
-            if (!skipsTurnPart(state, Step.UPKEEP, activePlayer) &&
-                state.getEntity(activePlayer)?.has<UpkeepStepEndedThisTurnComponent>() != true
-            ) {
+            // (IsFirstUpkeepStepOfTurn). A skipped one is never entered, so it never ends here.
+            if (state.getEntity(activePlayer)?.has<UpkeepStepEndedThisTurnComponent>() != true) {
                 state = state.updateEntity(activePlayer) { it.with(UpkeepStepEndedThisTurnComponent) }
             }
+        }
+
+        // CR 500.11 — additional upkeep steps about to begin while upkeeps are skipped never happen.
+        // Nothing can change between one skipped step and the next (CR 500.12), so the whole queue
+        // goes at once. Each is asked as it would begin: a hand emptied during the first upkeep makes
+        // Gibbering Descent skip the one Paradox Haze added after it.
+        if (currentStep == Step.UPKEEP &&
+            state.getEntity(activePlayer)?.has<AdditionalUpkeepStepsAfterStepComponent>() == true &&
+            skipsUpkeepStep(state, activePlayer)
+        ) {
+            state = state.updateEntity(activePlayer) { it.without<AdditionalUpkeepStepsAfterStepComponent>() }
         }
 
         // Drain any additional upkeep steps added "after this step" (Paradox Haze). Per CR 500.9 each
@@ -767,6 +788,12 @@ class TurnManager(
             // InAdditionalUpkeepStepComponent marker makes the redirect at the top of advanceStep
             // send the game back here after that upkeep step, draining the next one until the
             // count is exhausted, after which the turn proceeds to the postcombat main phase.
+            // A player skipping upkeeps skips those too, leaving each such phase with no step at all.
+            if (state.getEntity(activePlayer)?.has<AdditionalUpkeepStepsComponent>() == true &&
+                skipsUpkeepStep(state, activePlayer)
+            ) {
+                state = state.updateEntity(activePlayer) { it.without<AdditionalUpkeepStepsComponent>() }
+            }
             val additionalUpkeeps = state.getEntity(activePlayer)?.get<AdditionalUpkeepStepsComponent>()
             if (additionalUpkeeps != null && additionalUpkeeps.count > 0) {
                 var redirectedState = if (additionalUpkeeps.count <= 1) {
@@ -838,7 +865,12 @@ class TurnManager(
             }
         }
 
-        val nextStep = currentStep.next()
+        // A skipped upkeep step is proceeded past without being entered: none of the bookkeeping that
+        // belongs to an upkeep beginning or ending runs, so "until your next upkeep", "until the end
+        // of your next upkeep" and "since your last upkeep" all wait for one that happens (CR 614.10a).
+        val nextStep = currentStep.next().let {
+            if (it == Step.UPKEEP && skipsUpkeepStep(state, activePlayer)) it.next() else it
+        }
 
         // "Skips their next combat phase" (Stonehorn Dignitary): the natural combat phase is about
         // to begin, nothing else skips it, so it uses up one pending skip and every one of its

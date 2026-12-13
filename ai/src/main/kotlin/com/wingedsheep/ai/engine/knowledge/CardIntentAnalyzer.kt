@@ -3682,6 +3682,9 @@ object CardIntentAnalyzer {
             TurnPart.UNTAP_STEP -> setOf(IntentTag.TAPPER)
             TurnPart.DRAW_STEP -> setOf(IntentTag.DRAW_LOCK)
             TurnPart.MAIN_PHASE -> setOf(IntentTag.CAST_BAN)
+            // Nothing is taken from a player whose upkeep doesn't happen: their triggers there are
+            // as often a price as a gain.
+            TurnPart.UPKEEP_STEP -> emptySet()
         } else emptySet()
         is TapUntapCollectionEffect -> if (effect.tap) setOf(IntentTag.TAPPER) else emptySet()
 
