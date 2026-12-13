@@ -33,6 +33,8 @@ data class CardIntent(
      * leaves reach null: its size is only known on the stack, so no static reading can bound it.
      */
     val removalReach: Int?,
+    /** Whether [removalReach] is damage, which absorb reduces, rather than -N/-N, which it doesn't. */
+    val removalReachIsDamage: Boolean = false,
     /** Cards drawn on a single resolution, or null when the card draws none. */
     val cardsDrawn: Int?,
     /** Whether any recognized effect points at an opponent's stuff rather than our own. */

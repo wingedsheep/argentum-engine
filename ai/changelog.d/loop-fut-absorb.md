@@ -1,0 +1,1 @@
+- #5247 The AI counts absorb in combat maths, board value and draft ratings, so it blocks and attacks with Slivers under Lymph Sliver knowing each hit on them is 1 smaller.

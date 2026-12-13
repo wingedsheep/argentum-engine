@@ -307,7 +307,8 @@ internal class CombatDamageManager(
                         ),
                         totalAmount = attackerPower,
                         targets = targets,
-                        minPerTarget = 0
+                        minPerTarget = 0,
+                        dealsDamage = true
                     )
                 },
                 answer = continuation

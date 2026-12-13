@@ -2232,7 +2232,15 @@ sealed interface KeywordAbility {
         fun annihilator(n: Int): KeywordAbility = Numeric(Keyword.ANNIHILATOR, n)
         fun bushido(n: Int): KeywordAbility = Numeric(Keyword.BUSHIDO, n)
         fun rampage(n: Int): KeywordAbility = Numeric(Keyword.RAMPAGE, n)
+        /** Absorb N (CR 702.64) — engine-live: the engine prevents the damage from the keyword alone; see [Absorb]. */
         fun absorb(n: Int): KeywordAbility = Numeric(Keyword.ABSORB, n)
+
+        /**
+         * The projected keyword a *granted* "absorb [n]" floats — `ABSORB_<n>` — for
+         * `GrantKeyword(KeywordAbility.grantedAbsorb(1), slivers)` ("All Sliver creatures have
+         * absorb 1", Lymph Sliver). Each grant is its own instance (CR 702.64c); see [Absorb].
+         */
+        fun grantedAbsorb(n: Int): String = Absorb.grantedKeyword(n)
         fun afflict(n: Int): KeywordAbility = Numeric(Keyword.AFFLICT, n)
         fun crew(n: Int, onceEachTurn: Boolean = false): KeywordAbility =
             Numeric(Keyword.CREW, n, onceEachTurn)

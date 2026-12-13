@@ -68,6 +68,8 @@ export const keywordManaClass: Record<string, string> = {
   CHANGELING: 'ability-changeling',
   EXPLOIT: 'ability-exploit',
   TRAINING: 'ability-training',
+  // No mana-font glyph of its own; absorb is damage prevention on the creature's own body.
+  ABSORB: 'ability-prevent-damage',
   /** Suspect status (CR 701.60). Rendered via the synthetic SUSPECTED pseudo-keyword from
    *  ProjectedState.isSuspected — the status itself isn't a keyword, but reusing this
    *  icon table keeps the badge rendering uniform. */
@@ -94,7 +96,7 @@ export const displayableKeywords = new Set([
   'SWAMPWALK', 'FORESTWALK', 'ISLANDWALK', 'MOUNTAINWALK', 'PLAINSWALK',
   'DESERTWALK', 'NONBASIC_LANDWALK', 'LEGENDARY_LANDWALK',
   'WITHER', 'TOXIC', 'CANT_BE_BLOCKED', 'CHANGELING',
-  'PERSIST', 'BANDING', 'FLANKING', 'EXPLOIT', 'TRAINING',
+  'PERSIST', 'BANDING', 'FLANKING', 'EXPLOIT', 'TRAINING', 'ABSORB',
 ])
 
 /** Maps engine CounterType to mana-font counter class suffixes */

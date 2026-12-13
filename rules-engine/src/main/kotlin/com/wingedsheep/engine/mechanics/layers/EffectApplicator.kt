@@ -44,12 +44,12 @@ internal class EffectApplicator(
      * printed toxic 2 plus a granted toxic 2 — would otherwise collapse to one and lose the N the
      * readers sum (CR 702.164b's total toxic value, `KeywordValue`).
      *
-     * Crew and renown are the exceptions: each `CREW_<n>` / `RENOWN_<n>` is a separate ability,
+     * Crew, renown and absorb are the exceptions: each `<KEYWORD>_<n>` is a separate ability,
      * not a share of one total (a Vehicle with crew 3 that gains crew 1 can be crewed for 1, not 4;
-     * renown 1 twice is two triggers, CR 702.112c, not one renown 2), so distinct Ns sit side by
-     * side. Renown grants are also tallied in [MutableProjectedValues.grantedKeywordInstances],
+     * renown 1 twice is two triggers, CR 702.112c, not one renown 2; each absorb applies
+     * separately, CR 702.64c), so distinct Ns sit side by side. Renown and absorb grants are also tallied in [MutableProjectedValues.grantedKeywordInstances],
      * because the set alone can't tell one "has renown 1" grant from two — and unlike crew, the
-     * number of renown instances matters. Bare exalted is tallied the same way: each grant of it is
+     * number of those instances matters. Bare exalted is tallied the same way: each grant of it is
      * its own triggered ability, so two "other creatures you control have exalted"
      * statics give a creature two instances.
      */
@@ -60,9 +60,10 @@ internal class EffectApplicator(
         val keywords = values.keywords
         val split = keyword.lastIndexOf('_')
         val n = if (split > 0) keyword.substring(split + 1).toIntOrNull() else null
-        if (n == null || keyword.startsWith(CREW_PREFIX) || keyword.startsWith(RENOWN_PREFIX)) {
+        val tallied = keyword.startsWith(RENOWN_PREFIX) || keyword.startsWith(ABSORB_PREFIX)
+        if (n == null || tallied || keyword.startsWith(CREW_PREFIX)) {
             keywords.add(keyword)
-            if (keyword.startsWith(RENOWN_PREFIX) || keyword == EXALTED_KEYWORD) {
+            if (tallied || keyword == EXALTED_KEYWORD) {
                 values.grantedKeywordInstances.merge(keyword, 1, Int::plus)
             }
             return
@@ -649,4 +650,7 @@ private val CREW_PREFIX = "${com.wingedsheep.sdk.core.Keyword.CREW.name}_"
 
 /** Prefix of a granted renown keyword ([com.wingedsheep.sdk.scripting.KeywordAbility.grantedRenown]); see `addKeyword`. */
 private val RENOWN_PREFIX = "${com.wingedsheep.sdk.core.Keyword.RENOWN.name}_"
+
+/** Prefix of a granted absorb keyword ([com.wingedsheep.sdk.scripting.KeywordAbility.grantedAbsorb]); see `addKeyword`. */
+private val ABSORB_PREFIX = "${com.wingedsheep.sdk.core.Keyword.ABSORB.name}_"
 private val EXALTED_KEYWORD = com.wingedsheep.sdk.core.Keyword.EXALTED.name

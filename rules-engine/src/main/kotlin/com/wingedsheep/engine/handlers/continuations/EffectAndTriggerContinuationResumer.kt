@@ -194,7 +194,8 @@ class EffectAndTriggerContinuationResumer(
             val minPerTarget = AnnouncedDivision.minPerTarget(division)
             return createTriggerDistributionDecision(
                 state, continuation, selectedTargets, alignedRequirements, total, prompt, minPerTarget, partial,
-                preventsDamage = AnnouncedDivision.preventsDamage(division)
+                preventsDamage = AnnouncedDivision.preventsDamage(division),
+                dealsDamage = AnnouncedDivision.dealsDamage(division)
             )
         }
 
@@ -244,6 +245,7 @@ class EffectAndTriggerContinuationResumer(
         minPerTarget: Int,
         allowPartial: Boolean = false,
         preventsDamage: Boolean = false,
+        dealsDamage: Boolean = false,
     ): ExecutionResult {
         val sourceName = continuation.sourceId.let { sourceId ->
             state.getEntity(sourceId)?.get<CardComponent>()?.name
@@ -270,7 +272,8 @@ class EffectAndTriggerContinuationResumer(
             targets = targetEntityIds,
             minPerTarget = minPerTarget,
             allowPartial = allowPartial,
-            preventsDamage = preventsDamage
+            preventsDamage = preventsDamage,
+            dealsDamage = dealsDamage
         ) }
 
         val distributionContinuation = TriggerDamageDistributionContinuation(

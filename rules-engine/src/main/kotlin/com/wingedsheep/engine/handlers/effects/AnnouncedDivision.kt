@@ -161,6 +161,9 @@ object AnnouncedDivision {
     /** Whether the shares are prevention shields *on* the targets (Angel of Salvation) rather than something dealt to them. */
     fun preventsDamage(division: Effect): Boolean = division is PreventDamageEffect
 
+    /** Whether the shares are damage dealt to the targets. */
+    fun dealsDamage(division: Effect): Boolean = division is DividedDamageEffect
+
     /**
      * Whether a cast among two or more targets must arrive with [division] announced. Damage and
      * prevention must; a counter pool may read an {X} that can't be priced before it is chosen, and

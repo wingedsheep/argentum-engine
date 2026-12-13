@@ -129,7 +129,8 @@ class DividedDamageExecutor(
             ),
             totalAmount = total,
             targets = targets,
-            minPerTarget = 1 // Per MTG rules, must assign at least 1 damage to each target
+            minPerTarget = 1, // Per MTG rules, must assign at least 1 damage to each target
+            dealsDamage = true
         ) }
 
         val continuation = DistributeDamageContinuation(

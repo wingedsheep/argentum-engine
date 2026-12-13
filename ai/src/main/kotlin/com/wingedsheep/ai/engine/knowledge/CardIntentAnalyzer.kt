@@ -342,7 +342,7 @@ object CardIntentAnalyzer {
         opposingTriggeringEntity: Boolean = false,
     ): CardIntent {
         val tags = pipelineTags(effect, turnAhead = turnAhead, ownPile = ownPile, pileCast = pileCast).toMutableSet()
-        var removalReach: Int? = null
+        var removalReach: Reach? = null
         val refunds = refundsOf(effect)
         for (leaf in readingLeaves(effect, requirements)) {
             tags += refundedTagsOf(leaf, refunds)
@@ -374,9 +374,13 @@ object CardIntentAnalyzer {
                 !TargetPolarityAnalyzer.targetsOwnSide(leaf.target, requirements) &&
                 TargetPolarityAnalyzer.markerCounterPolarity(source, leaf.counterType, TargetPolarityAnalyzer.NO_DEFINITIONS) == TargetPolarity.HARMFUL
             ) tags += IntentTag.REMOVAL
-            reachOf(leaf)?.let { removalReach = maxOf(removalReach ?: 0, it) }
+            removalReach = largest(removalReach, reachOf(leaf))
         }
-        return CardIntent.UNKNOWN.copy(tags = tags, removalReach = removalReach)
+        return CardIntent.UNKNOWN.copy(
+            tags = tags,
+            removalReach = removalReach?.toughness,
+            removalReachIsDamage = removalReach?.isDamage == true,
+        )
     }
 
     /**
@@ -466,7 +470,7 @@ object CardIntentAnalyzer {
         }
 
         val tags = mutableSetOf<IntentTag>()
-        var removalReach: Int? = null
+        var removalReach: Reach? = null
         var cardsDrawn: Int? = null
         var expiringPump = false
         var pumpToughness = 0
@@ -516,7 +520,7 @@ object CardIntentAnalyzer {
         }
         for (effect in leaves) {
             tags += if (rummageLeaves.any { it === effect }) asRummage(tagsOf(effect)) else refundedTagsOf(effect, refunds)
-            reachOf(effect)?.let { removalReach = maxOf(removalReach ?: 0, it) }
+            removalReach = largest(removalReach, reachOf(effect))
             drawsOf(effect)?.let { cardsDrawn = maxOf(cardsDrawn ?: 0, it) }
             if (isExpiringPump(effect)) {
                 expiringPump = true
@@ -647,7 +651,8 @@ object CardIntentAnalyzer {
         val intent = CardIntent(
             tags = tags,
             speed = speed,
-            removalReach = removalReach,
+            removalReach = removalReach?.toughness,
+            removalReachIsDamage = removalReach?.isDamage == true,
             cardsDrawn = cardsDrawn,
             affectsOpponent = tags.any { it in OPPONENT_FACING },
             repeatable = repeatable,
@@ -4905,6 +4910,13 @@ object CardIntentAnalyzer {
         else -> true
     }
 
+    /** The keyword a grant's string names: the bare name, or the counted `<KEYWORD>_<n>` form ("has absorb 1"). */
+    internal fun grantedKeyword(name: String): Keyword? {
+        val upper = name.uppercase()
+        val bare = upper.substringBeforeLast('_').takeIf { upper.substringAfterLast('_', "").toIntOrNull() != null }
+        return Keyword.entries.firstOrNull { it.name == upper || it.name == bare }
+    }
+
     private fun keywordTags(keyword: String): Set<IntentTag> {
         // A keyword string also carries an [AbilityFlag]'s name: "can't be blocked" is the purest
         // evasion there is, and "can't be blocked by more than one creature" is menace's cousin.
@@ -4914,8 +4926,7 @@ object CardIntentAnalyzer {
         // each color"): `Effects.GrantProtectionFromColor` grants it as a `PROTECTION_FROM_<X>`
         // string, the keyword's scoped form — the same shield as [Keyword.PROTECTION].
         if (keyword.startsWith(PROTECTION_FROM)) return setOf(IntentTag.PROTECTION)
-        val parsed = runCatching { Keyword.valueOf(keyword.uppercase()) }.getOrNull()
-            ?: return emptySet()
+        val parsed = grantedKeyword(keyword) ?: return emptySet()
         return when (parsed) {
             in EVASION_KEYWORDS -> setOf(IntentTag.EVASION_GRANT)
             in PROTECTIVE_KEYWORDS -> setOf(IntentTag.PROTECTION)
@@ -4924,21 +4935,31 @@ object CardIntentAnalyzer {
         }
     }
 
+    /** The toughness an effect answers by size, and whether it does so with damage rather than -N/-N. */
+    private data class Reach(val toughness: Int, val isDamage: Boolean)
+
+    /** The reach that answers more; shrinking wins a tie, since absorb can't reduce it. */
+    private fun largest(a: Reach?, b: Reach?): Reach? =
+        listOfNotNull(a, b).maxWithOrNull(compareBy({ it.toughness }, { !it.isDamage }))
+
     /** The largest creature this effect answers by damage or shrinking, if it answers by size. */
-    private fun reachOf(effect: Effect): Int? = when (effect) {
+    private fun reachOf(effect: Effect): Reach? = when (effect) {
         // Face damage answers no creature, so it contributes no reach — same exclusion as the tag.
         is DealDamageEffect ->
-            if (hitsAnotherPermanent(effect.target)) fixed(effect.amount) else null
+            if (hitsAnotherPermanent(effect.target)) fixed(effect.amount)?.let { Reach(it, isDamage = true) } else null
 
         // A dynamic total (Huatli's X, Ureni's land count) is only known on the board, so it
         // claims no fixed reach — not the placeholder 0 its `totalDamage` carries.
-        is DividedDamageEffect -> effect.dynamicTotal?.let(::fixed) ?: effect.totalDamage.takeIf { effect.dynamicTotal == null }
-        is ModifyStatsEffect -> fixed(effect.toughnessModifier)?.takeIf { it < 0 }?.let { -it }
+        is DividedDamageEffect ->
+            (effect.dynamicTotal?.let(::fixed) ?: effect.totalDamage.takeIf { effect.dynamicTotal == null })
+                ?.let { Reach(it, isDamage = true) }
+        is ModifyStatsEffect -> fixed(effect.toughnessModifier)?.takeIf { it < 0 }?.let { Reach(-it, isDamage = false) }
         is AddCountersEffect ->
-            effect.counterType.ptDelta?.second?.takeIf { it < 0 && hitsAnotherPermanent(effect.target) }?.let { -it * effect.count }
+            effect.counterType.ptDelta?.second?.takeIf { it < 0 && hitsAnotherPermanent(effect.target) }
+                ?.let { Reach(-it * effect.count, isDamage = false) }
         // The largest creature any one mode answers, the union [tagsOf] reads for the tags.
-        is ModalEffect -> effect.modes.flatMap { readingLeaves(it.effect) }.mapNotNull { reachOf(it) }.maxOrNull()
-        is BudgetModalEffect -> effect.modes.flatMap { readingLeaves(it.effect) }.mapNotNull { reachOf(it) }.maxOrNull()
+        is ModalEffect -> effect.modes.flatMap { readingLeaves(it.effect) }.map { reachOf(it) }.fold(null, ::largest)
+        is BudgetModalEffect -> effect.modes.flatMap { readingLeaves(it.effect) }.map { reachOf(it) }.fold(null, ::largest)
         else -> null
     }
 
@@ -6517,6 +6538,8 @@ object CardIntentAnalyzer {
         Keyword.MYRIAD,
         // +1/+1 to whichever of our creatures attacks alone, every turn (CR 702.83a).
         Keyword.EXALTED,
+        // N less damage from every source (Lymph Sliver): its holder wins fights it would have lost.
+        Keyword.ABSORB,
     )
 
     private val PROTECTIVE_KEYWORDS = setOf(
