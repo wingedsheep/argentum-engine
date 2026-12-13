@@ -1985,7 +1985,9 @@ class DynamicAmountEvaluator(
         val projection = resolveProjection(state, explicitProjected)
         val prefix = "${keyword.name}_"
         val granted = projection.getKeywords(entityId).sumOf {
-            if (it.startsWith(prefix)) it.removePrefix(prefix).toIntOrNull() ?: 0 else 0
+            val n = if (it.startsWith(prefix)) it.removePrefix(prefix).toIntOrNull() ?: 0 else 0
+            // Renown and absorb grants aren't summed into one string, so count each instance's N.
+            if (n == 0) 0 else n * projection.grantedKeywordInstances(entityId, it)
         }
         return granted + if (projection.hasKeyword(entityId, keyword)) printed else 0
     }

@@ -4899,6 +4899,13 @@ object CardIntentAnalyzer {
         else -> true
     }
 
+    /** The keyword a grant's string names: the bare name, or the counted `<KEYWORD>_<n>` form ("has absorb 1"). */
+    internal fun grantedKeyword(name: String): Keyword? {
+        val upper = name.uppercase()
+        val bare = upper.substringBeforeLast('_').takeIf { upper.substringAfterLast('_', "").toIntOrNull() != null }
+        return Keyword.entries.firstOrNull { it.name == upper || it.name == bare }
+    }
+
     private fun keywordTags(keyword: String): Set<IntentTag> {
         // A keyword string also carries an [AbilityFlag]'s name: "can't be blocked" is the purest
         // evasion there is, and "can't be blocked by more than one creature" is menace's cousin.
@@ -4908,8 +4915,7 @@ object CardIntentAnalyzer {
         // each color"): `Effects.GrantProtectionFromColor` grants it as a `PROTECTION_FROM_<X>`
         // string, the keyword's scoped form — the same shield as [Keyword.PROTECTION].
         if (keyword.startsWith(PROTECTION_FROM)) return setOf(IntentTag.PROTECTION)
-        val parsed = runCatching { Keyword.valueOf(keyword.uppercase()) }.getOrNull()
-            ?: return emptySet()
+        val parsed = grantedKeyword(keyword) ?: return emptySet()
         return when (parsed) {
             in EVASION_KEYWORDS -> setOf(IntentTag.EVASION_GRANT)
             in PROTECTIVE_KEYWORDS -> setOf(IntentTag.PROTECTION)
@@ -6511,6 +6517,8 @@ object CardIntentAnalyzer {
         Keyword.MYRIAD,
         // +1/+1 to whichever of our creatures attacks alone, every turn (CR 702.83a).
         Keyword.EXALTED,
+        // N less damage from every source (Lymph Sliver): its holder wins fights it would have lost.
+        Keyword.ABSORB,
     )
 
     private val PROTECTIVE_KEYWORDS = setOf(

@@ -1,7 +1,5 @@
 package com.wingedsheep.engine
 
-import com.wingedsheep.engine.core.ChooseOptionDecision
-import com.wingedsheep.engine.core.OptionChosenResponse
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.sdk.core.Color
@@ -16,8 +14,6 @@ import com.wingedsheep.sdk.scripting.PreventDamage
 import com.wingedsheep.sdk.scripting.events.Recipient
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
-import io.kotest.matchers.types.shouldBeInstanceOf
 
 /**
  * `PreventDamage(amount = <DynamicAmount>)` — the standing "prevent X of that damage, where X is …"
@@ -95,7 +91,7 @@ class DynamicPreventDamageReplacementTest : FunSpec({
         d.getLifeTotal(d.player2) shouldBe 20
     }
 
-    test("stacks with a fixed prevention; the ordering prompt shows X as evaluated: 3 - 2 - 1 = 0") {
+    test("stacks with a fixed prevention without asking: 3 - 2 - 1 = 0") {
         val d = newGame()
         d.putPermanentOnBattlefield(d.player2, "Test Crowd Ward")
         d.putPermanentOnBattlefield(d.player2, "Test Ward One")
@@ -105,15 +101,7 @@ class DynamicPreventDamageReplacementTest : FunSpec({
         var passes = 0
         while (d.stackSize > 0 && d.pendingDecision == null && passes++ < 20) d.bothPass()
 
-        // CR 616.1: the affected player orders the two prevention effects.
-        val choice = d.pendingDecision.shouldBeInstanceOf<ChooseOptionDecision>()
-        choice.playerId shouldBe d.player2
-        val crowd = choice.options.indexOfFirst { it.contains("Test Crowd Ward") }
-        choice.options[crowd] shouldContain "prevent 2 damage"
-        d.submitDecision(d.player2, OptionChosenResponse(choice.id, crowd)).error shouldBe null
-        passes = 0
-        while (d.stackSize > 0 && d.pendingDecision == null && passes++ < 20) d.bothPass()
-
+        // The two preventions give the same result in either order, so the player isn't asked.
         d.pendingDecision shouldBe null
         d.getLifeTotal(d.player2) shouldBe 20
     }

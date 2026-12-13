@@ -467,6 +467,8 @@ object LimitedCardRater {
         Keyword.FLASH to 0.3,
         // Defense
         Keyword.INDESTRUCTIBLE to 0.6,
+        // Every hit on it, combat or burn, is smaller by N.
+        Keyword.ABSORB to 0.3,
         Keyword.HEXPROOF to 0.4,
         Keyword.REACH to 0.2,
         // Negative
@@ -556,7 +558,7 @@ object LimitedCardRater {
         if (static is ConditionalStaticAbility) return staticScore(static.ability) * 0.6
         // A keyword the creature grants itself is a keyword on its body, priced like a printed one.
         if (static is GrantKeyword && static.filter.scope == Scope.Self) {
-            val keyword = runCatching { Keyword.valueOf(static.keyword.uppercase()) }.getOrNull()
+            val keyword = CardIntentAnalyzer.grantedKeyword(static.keyword)
             keyword?.let { KEYWORD_BONUS[it] }?.let { return it }
         }
         when (static) {

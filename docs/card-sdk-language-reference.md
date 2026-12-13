@@ -16492,7 +16492,15 @@ MacCready, Lamplight Mayor (granted).
   n, EffectTarget.PlayerRef(Player.DefendingPlayer)) }` (Nulldrifter). `Permanent`, not `Creature`:
   annihilator eats any permanent, and the *defending player* chooses, which is why it's the edict
   facade rather than a targeted sacrifice.
-- `Absorb(n)` — prevent N damage each time it would be dealt to this.
+- `Absorb(n)` — **engine-live** (CR 702.64). Declare it and nothing else:
+  `keywordAbility(KeywordAbility.absorb(n))`. "If a source would deal damage to this creature, prevent N of
+  that damage": the damage replacement chain reads the keyword off projected state and prevents N from each
+  source, each time. A **granted** absorb ("All Sliver creatures have absorb 1", Lymph Sliver) is
+  `GrantKeyword(KeywordAbility.grantedAbsorb(1), GroupFilter(GameObjectFilter.Creature.withSubtype("Sliver")))`,
+  which floats `ABSORB_<n>`. Like granted renown and unlike toxic/bushido, grants are **not summed**: each
+  instance applies separately (CR 702.64c), so the creature's controller may apply another replacement
+  between two of them. Preventions alone give the same result in any order and never prompt. Don't also
+  write a `PreventDamage`, it would stack. Pinned by `AbsorbKeywordTest`.
 - **Buyback** (CR 702.27) — `keywordAbility(KeywordAbility.buyback("{3}"))`, or
   `KeywordAbility.buyback(Costs.additional.SacrificePermanent(GameObjectFilter.Land))` for "Buyback—Sacrifice
   a land". An `OptionalAdditionalCost` under `declaredSlot = ChoiceSlot.BOUGHT_BACK` (so it never reads as

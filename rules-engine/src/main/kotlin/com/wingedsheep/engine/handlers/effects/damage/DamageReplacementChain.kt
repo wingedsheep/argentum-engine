@@ -7,6 +7,7 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.effects.DamageUtils
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
+import com.wingedsheep.engine.mechanics.AbsorbInstances
 import com.wingedsheep.engine.mechanics.FaceUpInstead
 import com.wingedsheep.engine.mechanics.layers.ActiveFloatingEffect
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
@@ -233,7 +234,7 @@ object DamageReplacementChain {
             } else firstChoices.map { 0 to it }
             if (actions.isEmpty()) { final += pending.removeFirst(); continue }
             val picked = if (actions.size == 1 || !sharedShield && actions.first().second.commute != null &&
-                actions.all { it.second.commute == actions.first().second.commute }) actions.first() else {
+                actions.all { commutes(it.second.commute, actions.first().second.commute) }) actions.first() else {
                 val options = actions.map { (index, option) ->
                     if (!sharedShield) option else {
                         val incoming = pending[index].damage
@@ -388,6 +389,18 @@ object DamageReplacementChain {
         return Result.Done(finished, final.map { it.damage }, finalEvents, gains, results)
     }
 
+    /**
+     * Whether two replacements give the same result in either order, so the player isn't asked:
+     * multipliers with multipliers, bonuses with bonuses, and preventions (all or a fixed amount)
+     * with each other.
+     */
+    private fun commutes(a: String?, b: String?): Boolean =
+        a != null && b != null && (a == b || a in PREVENTIONS && b in PREVENTIONS)
+
+    private const val PREVENT_ALL = "prevent-all"
+    private const val PREVENT_FIXED = "prevent-fixed"
+    private val PREVENTIONS = setOf(PREVENT_ALL, PREVENT_FIXED)
+
     private fun identity(key: String): String = key.substringBefore(":amount:")
 
     private fun name(state: GameState, id: EntityId): String =
@@ -412,7 +425,7 @@ object DamageReplacementChain {
         fun amount(key: String, label: String, host: EntityId?, next: Int, commute: String? = null) {
             out += Candidate(key, label, host, commute = commute) { Step(state, listOf(d.copy(amount = next.coerceAtLeast(0)))) }
         }
-        fun prevent(key: String, label: String, host: EntityId?) { if (!disabled) amount(key, label, host, 0, "prevent-all") }
+        fun prevent(key: String, label: String, host: EntityId?) { if (!disabled) amount(key, label, host, 0, PREVENT_ALL) }
 
         for (id in listOfNotNull(d.sourceId.takeIf { d.sourceSnapshot == null }, d.targetId).distinct()) {
             if (FaceUpInstead.applies(viewState, id)) out += Candidate("face-up:$id", "Turn face-down permanent face up", id) {
@@ -452,6 +465,11 @@ object DamageReplacementChain {
                     Step(shield.state, if (disabled) listOf(d) else emptyList(), listOf(shield.event))
                 }
             }
+        }
+        // Absorb N (CR 702.64a): each instance prevents N of this source's damage on its own.
+        if (!disabled) AbsorbInstances.of(viewState, projected, d.targetId, zones.cardRegistry).forEachIndexed { index, n ->
+            val prevented = minOf(n, d.amount)
+            amount("absorb:${d.targetId}:$index", "Absorb $n — prevent $prevented damage", d.targetId, d.amount - prevented, PREVENT_FIXED)
         }
         data class Host(val id: EntityId, val controller: EntityId, val effects: List<ReplacementEffect>, val identity: String)
         val hosts = (viewState.getBattlefield() + viewState.emblemReplacementHolders).mapNotNull { host ->
@@ -495,7 +513,8 @@ object DamageReplacementChain {
                         // A "you may prevent" that would prevent nothing isn't worth a question.
                         if (effect.optional && prevented == 0) continue
                         out += Candidate(key, "$hostName — prevent $prevented damage", host,
-                            commute = if (effect.amount == null && !effect.half && effect.allBut == null && effect.onPrevented == null && !effect.optional) "prevent-all" else null,
+                            commute = if (effect.half || effect.allBut != null || effect.onPrevented != null || effect.optional) null
+                                else if (effect.amount == null) PREVENT_ALL else PREVENT_FIXED,
                             optionalController = if (effect.optional) controller else null,
                             optionalYes = "Prevent $prevented", optionalNo = "Don't prevent") {
                             val next = if (effect.onPrevented == null || prevented == 0 && !disabled) state else state.copy(pendingReplacementRiders = state.pendingReplacementRiders +
@@ -571,7 +590,7 @@ object DamageReplacementChain {
         } } || state.floatingEffects.any {
             (it.effect.modification as? SerializableModification.AmplifyDamage)?.appliesTo?.amount?.let { amount -> amount != com.wingedsheep.sdk.scripting.events.AmountFilter.Any } == true
         }
-        return if (thresholdSensitive) out.map { if (it.commute in setOf("multiply", "add")) it.copy(commute = null) else it } else out
+        return if (thresholdSensitive) out.map { if (it.commute in setOf("multiply", "add", PREVENT_FIXED)) it.copy(commute = null) else it } else out
     }
 
     private fun floatingCandidates(zones: ZoneTransitionService, state: GameState, d: Instance, disabled: Boolean,
@@ -630,7 +649,7 @@ object DamageReplacementChain {
                     return
                 }
                 out += Candidate(key, "$hostName — $label", floating.sourceId,
-                    commute = if (gainTo == null && !consume && onPrevented == null) "prevent-all" else null) {
+                    commute = if (gainTo == null && !consume && onPrevented == null) PREVENT_ALL else null) {
                     val base = if (consume) replace(floating, null) else state
                     // The rest of the shield ("for each 1 damage prevented this way …") is owed once
                     // per application, with what that application prevented.

@@ -3142,7 +3142,7 @@ object TargetPolarityAnalyzer {
         // "Gains toxic 1" (Skrelv, Defector Mite) is granted as `TOXIC_<n>`, the counted form of
         // [Keyword.TOXIC]: its combat damage also poisons — good for the attacker holding it.
         if (name.uppercase().startsWith("TOXIC_")) return TargetPolarity.BENEFICIAL
-        runCatching { Keyword.valueOf(name.uppercase()) }.getOrNull()?.let { keyword ->
+        CardIntentAnalyzer.grantedKeyword(name)?.let { keyword ->
             return when (keyword) {
                 in BENEFICIAL_KEYWORDS -> TargetPolarity.BENEFICIAL
                 Keyword.DEFENDER -> TargetPolarity.HARMFUL
@@ -4515,6 +4515,8 @@ object TargetPolarityAnalyzer {
         // them costs the creature that gains it anything.
         Keyword.WITHER, Keyword.INFECT, Keyword.PERSIST, Keyword.UNDYING, Keyword.MYRIAD,
         Keyword.CHANGELING,
+        // N of every source's damage prevented.
+        Keyword.ABSORB,
     )
 }
 

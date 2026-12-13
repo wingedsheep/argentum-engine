@@ -2555,6 +2555,56 @@
     ]
 }
 
+// Lymph Sliver
+{
+    "name": "Lymph Sliver",
+    "manaCost": "{4}{W}",
+    "typeLine": "Creature — Sliver",
+    "oracleText": "All Sliver creatures have absorb 1. (If a source would deal damage to a Sliver, prevent 1 of that damage.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "ABSORB_1",
+                "filter": {
+                    "baseFilter": "creature Sliver"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "26",
+        "artist": "Ittoku",
+        "flavorText": "Its skin remains in a flowing, liquid state that keeps its body coated with potent restorative lymph.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/9/d9cdb51f-c785-47d1-b23c-de74eeb22a31.jpg?1783943124",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "If multiple sources would deal damage to a Sliver at once, prevent 1 damage from each of those sources."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If multiple replacement effects apply to a creature being dealt damage, the controller of the creature chooses the order to apply them, not the controller of the source of damage."
+            },
+            {
+                "date": "2013-07-01",
+                "text": "Abilities that Slivers grant, as well as power/toughness boosts, are cumulative. However, for some abilities, like flying, having more than one instance of the ability doesn't provide any additional benefit."
+            },
+            {
+                "date": "2013-07-01",
+                "text": "If the creature type of a Sliver changes so it's no longer a Sliver, it will no longer be affected by its own ability. Its ability will continue to affect other Sliver creatures."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Marshaling Cry
 {
     "name": "Marshaling Cry",

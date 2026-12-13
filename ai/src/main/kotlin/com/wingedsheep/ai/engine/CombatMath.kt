@@ -1,5 +1,6 @@
 package com.wingedsheep.ai.engine
 
+import com.wingedsheep.engine.mechanics.AbsorbInstances
 import com.wingedsheep.engine.core.doesntUntapDuringUntapStep
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
@@ -350,7 +351,7 @@ object CombatMath {
 
     /**
      * Would [attacker] kill [defender] in regular combat?
-     * Accounts for power, toughness, existing damage, deathtouch, and indestructible.
+     * Accounts for power, toughness, existing damage, deathtouch, absorb, and indestructible.
      */
     fun wouldKillInCombat(
         state: GameState,
@@ -363,12 +364,13 @@ object CombatMath {
         val dKeywords = projected.getKeywords(defender)
 
         if (Keyword.INDESTRUCTIBLE.name in dKeywords) return false
-        if (aPower <= 0) return false
+        val aDeals = aPower - AbsorbInstances.total(state, projected, defender)
+        if (aDeals <= 0) return false
         if (Keyword.DEATHTOUCH.name in aKeywords) return true
 
         val dToughness = projected.getToughness(defender) ?: 0
         val existingDamage = state.getEntity(defender)?.get<DamageComponent>()?.amount ?: 0
-        return aPower + existingDamage >= dToughness
+        return aDeals + existingDamage >= dToughness
     }
 
     /**
@@ -378,7 +380,7 @@ object CombatMath {
      * and double strikers deal damage, then a regular step in which every creature still alive
      * without first strike deals it. So a double striker hits twice, a first striker that kills
      * takes nothing back — deathtouch included — and marked damage counts. Indestructible survives.
-     * Board-only: no tricks, triggers or damage prevention.
+     * Absorb takes its N off each hit. Board-only: no tricks, triggers or other damage prevention.
      */
     fun duel(
         state: GameState,
@@ -388,8 +390,8 @@ object CombatMath {
     ): Pair<Boolean, Boolean> {
         val aKeywords = projected.getKeywords(attacker)
         val bKeywords = projected.getKeywords(blocker)
-        val aPower = projected.getPower(attacker) ?: 0
-        val bPower = projected.getPower(blocker) ?: 0
+        val aPower = (projected.getPower(attacker) ?: 0) - AbsorbInstances.total(state, projected, blocker)
+        val bPower = (projected.getPower(blocker) ?: 0) - AbsorbInstances.total(state, projected, attacker)
         val aLeft = (projected.getToughness(attacker) ?: 0) - (state.getEntity(attacker)?.get<DamageComponent>()?.amount ?: 0)
         val bLeft = (projected.getToughness(blocker) ?: 0) - (state.getEntity(blocker)?.get<DamageComponent>()?.amount ?: 0)
         val aIndestructible = Keyword.INDESTRUCTIBLE.name in aKeywords

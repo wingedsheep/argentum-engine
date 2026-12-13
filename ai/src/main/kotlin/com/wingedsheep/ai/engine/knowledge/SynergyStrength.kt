@@ -142,7 +142,7 @@ internal object SynergyStrength {
             if (opponents(base)) return 0.0
             return when (static) {
                 is ModifyStats -> statValue(static.powerBonus, static.toughnessBonus)
-                is GrantKeyword -> Keyword.entries.firstOrNull { it.name == static.keyword }
+                is GrantKeyword -> CardIntentAnalyzer.grantedKeyword(static.keyword)
                     ?.let(LimitedCardRater::keywordValue)?.takeIf { it > 0.0 } ?: GRANT
                 else -> GRANT
             }

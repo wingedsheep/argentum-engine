@@ -33,6 +33,7 @@ import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.Absorb
 import com.wingedsheep.sdk.scripting.CardsInZonesCantBeTargeted
 import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.sdk.scripting.predicates.StatePredicate
@@ -1037,6 +1038,8 @@ object BoardPresence : BoardFeature {
         if (Keyword.INGEST.name in keywords) value += 0.3
 
         // ── Survivability ──
+        // Absorb N shrinks every hit, combat and burn alike, so a point of it outlasts a point of toughness.
+        keywords.forEach { if (it == Keyword.ABSORB.name) value += 0.7 else Absorb.grantedN(it)?.let { n -> value += 0.7 * n } }
         if (Keyword.INDESTRUCTIBLE.name in keywords) value += 3.0
         if (Keyword.HEXPROOF.name in keywords) value += 1.5
         if (Keyword.SHROUD.name in keywords) value += 1.2

@@ -3,6 +3,7 @@ package com.wingedsheep.engine.mechanics.combat
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.mechanics.AbsorbInstances
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
@@ -329,8 +330,8 @@ class DamageCalculator(
     /**
      * Estimate how much damage prevention would apply to a creature.
      *
-     * Scans the battlefield for ReplacementEffectSourceComponent containing
-     * PreventDamage effects that match the target creature.
+     * Counts the creature's own absorb, then scans the battlefield for
+     * ReplacementEffectSourceComponent containing PreventDamage effects that match it.
      * This is used to adjust the default damage assignment so that "lethal"
      * accounts for prevention (e.g., Daunting Defender prevents 1 to Clerics).
      */
@@ -339,7 +340,7 @@ class DamageCalculator(
         projected: ProjectedState,
         targetId: EntityId
     ): Int {
-        var totalPrevention = 0
+        var totalPrevention = AbsorbInstances.total(state, projected, targetId)
 
         for (entityId in state.getBattlefield()) {
             val container = state.getEntity(entityId) ?: continue
