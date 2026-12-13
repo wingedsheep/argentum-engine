@@ -731,6 +731,105 @@
     ]
 }
 
+// Circle of Affliction
+{
+    "name": "Circle of Affliction",
+    "manaCost": "{1}{B}",
+    "typeLine": "Enchantment",
+    "oracleText": "As this enchantment enters, choose a color.\nWhenever a source of the chosen color deals damage to you, you may pay {1}. If you do, target player loses 1 life and you gain 1 life.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Circle of Affliction:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "You"
+                    },
+                    "sourceFilter": {
+                        "cardPredicates": [
+                            "SharesChosenColorWithSource"
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{1}"
+                        }
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "LoseLife",
+                                "amount": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            {
+                                "type": "GainLife",
+                                "amount": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            }
+                        ]
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetPlayer",
+                    "id": "t0"
+                },
+                "descriptionOverride": "Whenever a source of the chosen color deals damage to you, you may pay {1}. If you do, target player loses 1 life and you gain 1 life."
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithChoice",
+                "choiceType": "COLOR"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "66",
+        "rarity": "UNCOMMON",
+        "artist": "Rob Alexander",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/f/1f059cd0-7924-495e-bac4-021f0e46bb87.jpg?1783943156",
+        "rulings": [
+            {
+                "date": "2007-02-01",
+                "text": "Each time a source deals damage to you, you may pay {1}. You can't pay more than {1}, even if more than 1 damage was dealt."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "If several sources deal damage to you simultaneously (for example, several attacking creatures), this ability triggers once for each source."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "The player you target doesn't have to be the controller of the source that dealt damage to you."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "If the damage reduces you to 0 or less life, you lose the game before Circle of Affliction's ability has a chance to give you life."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Citanul Woodreaders
 {
     "name": "Citanul Woodreaders",

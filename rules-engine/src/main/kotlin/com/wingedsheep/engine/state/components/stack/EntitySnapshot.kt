@@ -531,7 +531,8 @@ fun captureEntitySnapshots(
         toughness = projected.getToughness(id),
         basePower = projected.getBasePower(id),
         baseToughness = projected.getBaseToughness(id),
-        colors = projected.getColors(id),
+        // Any zone: a spell's colors too, for a copy that ceases to exist once it has dealt damage.
+        colors = projected.colorsOf(id),
         subtypes = projected.getSubtypes(id),
         supertypes = projected.getSupertypes(id),
         controllerId = projected.getController(id),
@@ -612,6 +613,11 @@ fun captureLastKnown(state: GameState, entityId: EntityId): EntitySnapshot {
     val attachedTo = container?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()?.targetId
     return captureEntitySnapshots(listOf(entityId), state).single().copy(
         typeLine = projectedTypeLine(state, entityId),
+        // A spell has no projected controller; its caster controls it (CR 112.2). A card in any
+        // other zone has none at all, and its owner answers instead (CR 108.4a).
+        controllerId = state.projectedState.getController(entityId)
+            ?: container?.get<SpellOnStackComponent>()?.casterId
+            ?: container?.get<CardComponent>()?.ownerId,
         keywords = state.projectedState.getKeywords(entityId),
         // A self-sacrifice cost wipes the counters before the effect reads "the number of stash
         // counters on this artifact" (Glittering Stockpile) — freeze them here like the zone-exit

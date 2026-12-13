@@ -1,0 +1,1 @@
+- #5238 The AI's draft rating now counts the payoff of "you may pay …. If you do, …" abilities (Circle of Affliction, Oros, the Avenger), which used to score nothing

@@ -810,6 +810,13 @@ object LimitedCardRater {
                     EffectWalker.fold(effect.then, this),
                     effect.otherwise?.let { EffectWalker.fold(it, this) },
                 )
+            } else if (effect is GatedEffect && effect.decisionMaker == null &&
+                (effect.gate is Gate.MayPay || effect.gate is Gate.MayPayX)
+            ) {
+                // "You may pay {1}. If you do, [then]" (Circle of Affliction, Oros): the payoff is the
+                // `then`, discounted like a conditional because it costs something every time. An
+                // `otherwise` is an upkeep-style penalty for not paying and is left out, as before.
+                conditional(EffectWalker.fold(effect.then, this), null)
             } else {
                 scoreEffect(effect, targets, source)
             }
