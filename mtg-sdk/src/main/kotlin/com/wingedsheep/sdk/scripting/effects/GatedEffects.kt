@@ -109,6 +109,10 @@ data class ChoiceLabels(
  *   Only the prompt is delegated; [then] still resolves under the original controller.
  * @property descriptionOverride Hand-written text to use instead of the gate-derived one.
  * @property hint Optional reminder text shown under the yes/no prompt.
+ * @property subject The object the question is about, shown to the player beside the prompt: the card
+ *   an opponent just chose, when paying decides whether they choose again (Shrouded Lore). It names
+ *   the object only for display and changes nothing about the gate. Null (the default) shows the
+ *   object an enclosing per-object loop is visiting, if any.
  */
 @SerialName("Gated")
 @Serializable
@@ -118,7 +122,8 @@ data class GatedEffect(
     val otherwise: Effect? = null,
     val decisionMaker: EffectTarget? = null,
     val descriptionOverride: String? = null,
-    val hint: String? = null
+    val hint: String? = null,
+    val subject: EffectTarget.SingleEntity? = null
 ) : Effect, SelfReferentialDescription {
     // Built twice from one renderer: once over each sub-effect's self-noun *template* (so the
     // type-aware render layer can say "tap this land" / name the card), once over the plain

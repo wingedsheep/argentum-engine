@@ -1637,6 +1637,28 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         RepeatWhileEffect(body, repeatWhile(pass), outputs)
     }
 
+    /**
+     * [repeatCollecting] for one collection whose **running union is visible to the body**: [block]
+     * receives `soFar`, everything earlier passes recorded (empty in the first pass), and returns
+     * this pass's handle together with the condition for another pass. The do-while twin of
+     * [forEachInGroupAccumulating]. "Target opponent chooses a card in your graveyard. You may pay
+     * {B}. If you do, repeat this process except that opponent can't choose a card already chosen"
+     * (Shrouded Lore): `chooseExactly(1, exclude(graveyard, soFar), …)`, then
+     * `filter(chosen, CollectionFilter.LastAdded)` on the returned union for "the last chosen card".
+     */
+    fun repeatAccumulating(
+        block: PipelineBuilder.(soFar: CollectionSlot) -> Pair<CollectionSlot, RepeatCondition>
+    ): CollectionSlot {
+        nextIndex()
+        val aggregate = CollectionSlot(slotKey("collected", nextIndex(), null))
+        val inner = PipelineBuilder(shared)
+        val (pass, repeatCondition) = inner.block(aggregate)
+        val body = inner.asBody("repeatAccumulating { }")
+        require(pass.key != aggregate.key) { "repeatAccumulating { } must return this pass's slot, not soFar" }
+        steps += RepeatWhileEffect(body, repeatCondition, mapOf(pass.key to aggregate.key))
+        return aggregate
+    }
+
     /** Allocate outputs in return order, after the body, so nested loops keep stable slot names. */
     private fun collecting(
         verb: String,

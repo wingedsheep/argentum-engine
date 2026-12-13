@@ -2448,6 +2448,16 @@ sealed interface CollectionFilter {
     @SerialName("ExcludeOtherCollection")
     @Serializable
     data class ExcludeOtherCollection(val otherCollectionName: String) : CollectionFilter
+
+    /**
+     * Keep only the entry added to the collection last; an empty collection keeps nothing. A
+     * collection holds its entries in the order they were recorded, and a loop's aggregate grows in
+     * pass order, so over the cards a [RepeatWhileEffect] collected this is "the last chosen card"
+     * (Shrouded Lore) even when the final pass had nothing left to choose.
+     */
+    @SerialName("LastAdded")
+    @Serializable
+    data object LastAdded : CollectionFilter
 }
 
 /**

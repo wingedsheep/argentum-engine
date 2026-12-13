@@ -1,0 +1,1 @@
+- #5240 Reads a loop that keeps choosing cards (Shrouded Lore, Forgotten Lore) as a return from the graveyard, and pays for another pass only when it brings back a better card

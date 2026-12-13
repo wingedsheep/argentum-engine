@@ -4898,19 +4898,22 @@ object Effects {
      *
      * @param decisionMaker Who is offered the payment ("…unless that creature's controller pays
      *   {1}"). Defaults to the controller.
+     * @param subject The object the question is about, shown beside the prompt ([GatedEffect.subject]).
      */
     fun MayPay(
         cost: Effect,
         then: Effect,
         otherwise: Effect? = null,
         decisionMaker: EffectTarget? = null,
-        descriptionOverride: String? = null
+        descriptionOverride: String? = null,
+        subject: EffectTarget.SingleEntity? = null
     ): GatedEffect = GatedEffect(
         gate = Gate.MayPay(cost),
         then = then,
         otherwise = otherwise,
         decisionMaker = decisionMaker,
-        descriptionOverride = descriptionOverride
+        descriptionOverride = descriptionOverride,
+        subject = subject
     )
 
     /**
@@ -4920,8 +4923,12 @@ object Effects {
      * "When you do, … target …" passes a `ReflexiveTrigger` as [then], so the reflexive half targets
      * after paying.
      */
-    fun MayPay(cost: ManaCost, then: Effect, otherwise: Effect? = null): GatedEffect =
-        MayPay(PayManaCostEffect(cost), then, otherwise)
+    fun MayPay(
+        cost: ManaCost,
+        then: Effect,
+        otherwise: Effect? = null,
+        subject: EffectTarget.SingleEntity? = null
+    ): GatedEffect = MayPay(PayManaCostEffect(cost), then, otherwise, subject = subject)
 
     /**
      * "You may pay {X}. If you do, [then]." — asks whether to pay, then for X (0 to the most the

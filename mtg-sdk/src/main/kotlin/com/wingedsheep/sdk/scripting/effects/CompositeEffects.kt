@@ -1474,14 +1474,17 @@ sealed interface RepeatCondition {
  * Each iteration's body starts from the pristine pre-loop context, so nothing a pass stores
  * survives into the next pass — except through [collectCollections], the loop's twin of
  * [ForEachEffect.collectCollections]: "repeat this process until …; then return the cards
- * exiled this way" (Struggle for Sanity) needs every pass's picks after the loop ends.
+ * exiled this way" (Struggle for Sanity) needs every pass's picks after the loop ends. The same
+ * aggregates are what a later pass may read: "repeat this process except that opponent can't choose
+ * a card already chosen" (Shrouded Lore) excludes the cards earlier passes recorded.
  *
  * @property body The effect to execute each iteration
  * @property repeatCondition Determines whether to repeat after each body execution
  * @property collectCollections Per-iteration collection outputs to append across passes. The key
  *   is the collection written by [body]; the value is the aggregate published to the effects
- *   after the loop once it stops (an aggregate no pass wrote to is published empty). The repeat
- *   condition still reads only the pass just run, never the aggregate.
+ *   after the loop once it stops (an aggregate no pass wrote to is published empty). [body] can
+ *   read the aggregate too, as the union of the passes before the current one (empty in the first).
+ *   The repeat condition still reads only the pass just run, never the aggregate.
  */
 @SerialName("RepeatWhile")
 @Serializable
