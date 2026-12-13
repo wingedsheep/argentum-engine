@@ -48,8 +48,9 @@ internal object SplitFaceCastOffers {
         val playerId = context.playerId
         val description = "Cast ${face.name}$descriptionSuffix"
 
-        // Per-face timing: the chosen half's own type line governs sorcery-speed restriction.
-        if (!face.typeLine.isInstant && !context.canPlaySorcerySpeed) return
+        // Per-face timing: only the chosen half is judged (CR 709.3a).
+        val faceDef = context.costCalculator.faceCharacteristics(cardDef, face)
+        if (!context.castTimingAllows(cardId, faceDef)) return
 
         // The half's own additional costs: an unpayable one makes the half uncastable.
         val faceCosts = face.script.additionalCosts
@@ -59,7 +60,6 @@ internal object SplitFaceCastOffers {
 
         val cachedSources = context.availableManaSources
         val free = useWithoutPayingManaCost || state.getEntity(cardId)?.has<com.wingedsheep.engine.state.components.identity.PlayWithoutPayingCostComponent>() == true
-        val faceDef = context.costCalculator.faceCharacteristics(cardDef, face)
         // A paid half is priced by its own target count; a free cast pays no mana cost to price.
         val pricing = if (free) null else context.costCalculator.priceByTargets(
             state, faceDef, playerId, cardId, withTable = !context.skipAutoTapPreview,

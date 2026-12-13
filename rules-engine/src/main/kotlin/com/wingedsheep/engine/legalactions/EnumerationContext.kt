@@ -23,6 +23,9 @@ import com.wingedsheep.engine.state.components.player.bindingCastBans
 import com.wingedsheep.engine.state.components.player.CantCastFromNonHandZonesComponent
 import com.wingedsheep.engine.state.components.player.PlayerCantPlayFromHandComponent
 import com.wingedsheep.sdk.core.ManaCost
+import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 
 /**
@@ -132,6 +135,19 @@ class EnumerationContext(
             com.wingedsheep.engine.mechanics.FlashTypeGrants.hasLandPlayFlash(
                 state, cardId, playerId, asBackFace, cardRegistry, predicateEvaluator
             ))
+
+    /**
+     * Whether the timing rules let [cardId] be cast right now: any spell at sorcery speed, otherwise
+     * an instant or one with flash, printed or granted. [castAs] is the face being cast when it isn't
+     * the card's own characteristics; only that face is judged. `CastValidator` makes the same check.
+     */
+    fun castTimingAllows(cardId: EntityId, castAs: CardDefinition? = null): Boolean {
+        if (canPlaySorcerySpeed) return true
+        val card = state.getEntity(cardId)?.get<CardComponent>() ?: return false
+        return (castAs?.typeLine ?: card.typeLine).isInstant ||
+            Keyword.FLASH in (castAs ?: cardRegistry.getCard(card.cardDefinitionId))?.keywords.orEmpty() ||
+            castPermissionUtils.hasGrantedFlash(state, cardId, playerId, castAs = castAs)
+    }
 
     // Whether any battlefield permanent carries a *filtered* land-play lock at all — a cheap guard
     // so [cantPlayLand] stays O(1) when none exists (the common case). The land-play mirror of

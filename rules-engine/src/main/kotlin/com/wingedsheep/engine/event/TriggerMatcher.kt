@@ -2564,12 +2564,7 @@ class TriggerMatcher(
         // No card predicates = match any spell (equivalent to old SpellTypeFilter.ANY)
         if (spellFilter.cardPredicates.isEmpty()) return true
 
-        val container = state.getEntity(spellEntityId) ?: return false
-
-        // Face-down spells have no characteristics (CR 708.2) — they don't match any type filter
-        val isFaceDown = container.get<SpellOnStackComponent>()?.castFaceDown == true
-        if (isFaceDown) return false
-
+        // A spell cast face down is judged as the 2/2 creature it is (CR 708.2), by the evaluator.
         // Use base-state matching (spells on the stack don't get continuous effects)
         // Pass sourceId so HasChosenSubtype can read the trigger source's CastChoicesComponent
         val context = com.wingedsheep.engine.handlers.PredicateContext(

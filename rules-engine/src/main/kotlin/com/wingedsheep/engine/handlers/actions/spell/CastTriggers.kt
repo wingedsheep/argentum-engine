@@ -9,7 +9,6 @@ import com.wingedsheep.engine.event.TriggerContext
 import com.wingedsheep.engine.handlers.ObjectReferenceEnvironment
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
-import com.wingedsheep.engine.mechanics.FaceDownSpell
 import com.wingedsheep.engine.mechanics.FlashTypeGrants
 import com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver
 import com.wingedsheep.engine.mechanics.stack.StackResolver
@@ -536,7 +535,7 @@ internal class CastTriggers(
 
     /**
      * The rider's own sourceId goes into the context so `EffectTarget.Self` resolves to it. A spell
-     * cast face down is matched as the nameless 2/2 creature it is (CR 708.4).
+     * cast face down is already on the stack here, so it is matched as the 2/2 creature it is.
      */
     private fun spellMatchesRider(
         state: GameState,
@@ -548,7 +547,6 @@ internal class CastTriggers(
         val action = spell.action
         if (riderController != action.playerId) return false
         val context = PredicateContext(controllerId = action.playerId, sourceId = riderSource)
-        val judged = if (action.castFaceDown) FaceDownSpell.proposed(state, action.cardId) else state
-        return predicateEvaluator.matches(judged, state.projectedState, action.cardId, spellFilter, context)
+        return predicateEvaluator.matches(state, state.projectedState, action.cardId, spellFilter, context)
     }
 }

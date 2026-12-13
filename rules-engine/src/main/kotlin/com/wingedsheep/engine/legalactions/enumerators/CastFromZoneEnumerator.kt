@@ -145,7 +145,14 @@ class CastFromZoneEnumerator(
             val owed = costs.owedAdditionalCosts(state, action, cardDef)
             val counterMaxX = SpellCosts.additionalCostMaxX(state, playerId, owed, context.predicateEvaluator, castCardId = action.cardId)
             val hasXCost = offer.hasXCost || counterMaxX != null
-            val maxAffordableX = listOfNotNull(offer.maxAffordableX.takeIf { offer.hasXCost }, counterMaxX).minOrNull()
+            val payableX = listOfNotNull(offer.maxAffordableX.takeIf { offer.hasXCost }, counterMaxX).minOrNull()
+            // A flash that hangs on the announced X (Silver Scrutiny) caps it outside sorcery speed,
+            // as it does for a hand cast.
+            val flashHangsOnX = payableX != null && !context.canPlaySorcerySpeed && action.faceIndex == null &&
+                cardDef?.script?.conditionalFlash != null && !card.typeLine.isInstant && Keyword.FLASH !in cardDef.keywords
+            val maxAffordableX = if (flashHangsOnX) {
+                context.castPermissionUtils.maxFlashX(state, action.cardId, playerId, payableX) ?: payableX
+            } else payableX
             // "If you cast this spell this way, X can't be 0" (Light Up the Night): the flashback
             // route floors X, so an offer whose ceiling is below the floor can't be cast.
             val minX = if (action.alternativeCostType == AlternativeCostType.FLASHBACK && cardDef != null) {
@@ -388,8 +395,7 @@ class CastFromZoneEnumerator(
 
         if (!topCardComponent.typeLine.isLand && topCardMatchesFilter) {
             // Check timing
-            val isInstant = topCardComponent.typeLine.isInstant
-            if (isInstant || context.canPlaySorcerySpeed) {
+            if (context.castTimingAllows(topCardId)) {
                 // Check cast restrictions
                 val castRestrictions = topCardDef?.script?.castRestrictions ?: emptyList()
                 if (context.legality.castRestrictionsMet(state, playerId, castRestrictions)) {
@@ -674,11 +680,10 @@ class CastFromZoneEnumerator(
                                 alternativeCostType = AlternativeCostType.MODAL_BACK_FACE,
                                 useWithoutPayingManaCost = free,
                             ) else CastSpell(playerId, cardId, faceIndex = prepareCopyFaceIndex, useWithoutPayingManaCost = free)
-                        val isInstant = effectiveTypeLine.isInstant
                         // A may-play permission with an "as though it had flash" rider (Azula, Cunning
                         // Usurper) unlocks instant-speed casting of even a sorcery/creature exiled with it.
                         val grantsFlashTiming = permissions.any { it.asThoughFlash }
-                        val hasCorrectTiming = isInstant || grantsFlashTiming || context.canPlaySorcerySpeed
+                        val hasCorrectTiming = grantsFlashTiming || context.castTimingAllows(cardId, castDef.takeIf { it !== cardDef })
                         val castRestrictions = effectiveScript?.castRestrictions ?: emptyList()
                         val meetsRestrictions = context.legality.castRestrictionsMet(state, playerId, castRestrictions)
                         val castZone = when (sourceZoneLabel) {
@@ -1137,10 +1142,7 @@ class CastFromZoneEnumerator(
                         )
                     )
                 } else {
-                    val isInstant = exiledCard.typeLine.isInstant
-                    val hasCorrectTiming = isInstant || context.canPlaySorcerySpeed ||
-                        exiledCardDef?.keywords?.contains(com.wingedsheep.sdk.core.Keyword.FLASH) == true ||
-                        context.castPermissionUtils.hasGrantedFlash(state, exiledId, context.playerId)
+                    val hasCorrectTiming = context.castTimingAllows(exiledId)
                     val castRestrictions = exiledCardDef?.script?.castRestrictions ?: emptyList()
                     val meetsRestrictions = context.legality.castRestrictionsMet(state, playerId, castRestrictions)
                     val freeCastFromGranter = grantAbility.withoutPayingManaCost
@@ -1350,8 +1352,7 @@ class CastFromZoneEnumerator(
                         )
                     )
                 } else {
-                    val isInstant = cardComponent.typeLine.isInstant
-                    val hasCorrectTiming = isInstant || context.canPlaySorcerySpeed
+                    val hasCorrectTiming = context.castTimingAllows(cardId)
                     val castRestrictions = cardDef.script.castRestrictions
                     val meetsRestrictions = context.legality.castRestrictionsMet(state, playerId, castRestrictions)
                     // A permission that names its own price pays it rather than the mana cost.
@@ -1479,8 +1480,7 @@ class CastFromZoneEnumerator(
                     )
                 )
             } else {
-                val isInstant = cardComponent.typeLine.isInstant
-                val hasCorrectTiming = isInstant || context.canPlaySorcerySpeed
+                val hasCorrectTiming = context.castTimingAllows(cardId)
                 val castRestrictions = cardDef.script.castRestrictions
                 val meetsRestrictions = context.legality.castRestrictionsMet(state, playerId, castRestrictions)
                 val pricing = context.costCalculator.priceByTargets(
@@ -1611,9 +1611,7 @@ class CastFromZoneEnumerator(
                 state, cardId, cardDef, playerId, context.cardRegistry, context.predicateEvaluator
             ) ?: continue
 
-            // Check timing: instants at instant speed, sorceries at sorcery speed
-            val isInstant = cardComponent.typeLine.isInstant
-            if (!isInstant && !context.canPlaySorcerySpeed) continue
+            if (!context.castTimingAllows(cardId)) continue
 
             if (context.cantCastSpell(cardId)) {
                 result.add(
@@ -1983,10 +1981,7 @@ class CastFromZoneEnumerator(
                     val spell = faceIndex?.let {
                         context.costCalculator.faceCharacteristics(cardDef, cardDef.cardFaces[it])
                     } ?: cardDef
-                    val isInstant = spell.typeLine.isInstant
-                    val hasFlash = spell.keywords.contains(com.wingedsheep.sdk.core.Keyword.FLASH) ||
-                        context.castPermissionUtils.hasGrantedFlash(state, cardId, context.playerId)
-                    if (!isInstant && !hasFlash && !context.canPlaySorcerySpeed) continue
+                    if (!context.castTimingAllows(cardId, spell.takeIf { faceIndex != null })) continue
 
                     val action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = AlternativeCostType.ESCAPE, escapeAbility = escape, faceIndex = faceIndex)
                     fun offer(
@@ -2093,10 +2088,7 @@ class CastFromZoneEnumerator(
             val disturb = DisturbCasts.printedDisturb(cardDef) ?: continue
             val backFace = DisturbCasts.castFace(cardDef) ?: continue
 
-            val isInstant = backFace.typeLine.isInstant
-            val hasFlash = backFace.keywords.contains(com.wingedsheep.sdk.core.Keyword.FLASH) ||
-                context.castPermissionUtils.hasGrantedFlash(state, cardId, context.playerId)
-            if (!isInstant && !hasFlash && !context.canPlaySorcerySpeed) continue
+            if (!context.castTimingAllows(cardId, backFace)) continue
 
             val description = "Cast ${backFace.name} (Disturb)"
             val disturbAction = CastSpell(
@@ -2235,10 +2227,7 @@ class CastFromZoneEnumerator(
             // Harmonize may be printed on the card or granted at runtime (Songcrafter Mage).
             val harmonize = HarmonizeGrants.effectiveHarmonize(state, cardId, cardDef) ?: continue
 
-            // Timing: instants at instant speed, sorceries at sorcery speed (all current
-            // Harmonize cards are sorceries, but gate generically).
-            val isInstant = cardComponent.typeLine.isInstant
-            if (!isInstant && !context.canPlaySorcerySpeed) continue
+            if (!context.castTimingAllows(cardId)) continue
 
             if (context.cantCastSpell(cardId)) {
                 result.add(
@@ -2401,9 +2390,8 @@ class CastFromZoneEnumerator(
             // (CR 702.185a — default warp is hand-only).
             if (zone == Zone.GRAVEYARD && !warpAbility.fromGraveyard) continue
 
-            // Warp permanents at sorcery speed, instants at instant speed
-            val isInstant = cardComponent.typeLine.isInstant
-            if (!isInstant && !context.canPlaySorcerySpeed) continue
+            // Warp adds no timing permission of its own.
+            if (!context.castTimingAllows(cardId)) continue
 
             if (context.cantCastSpell(cardId)) {
                 result.add(
@@ -2885,7 +2873,7 @@ class CastFromZoneEnumerator(
                 continue
             }
 
-            if (!context.canPlaySorcerySpeed) continue
+            if (!context.castTimingAllows(cardId)) continue
 
             val castRestrictions = cardDef.script.castRestrictions
             val meetsRestrictions = context.legality.castRestrictionsMet(state, playerId, castRestrictions)
@@ -3101,9 +3089,7 @@ class CastFromZoneEnumerator(
                     )
                 ) continue
 
-                // Check timing: instants at instant speed, everything else at sorcery speed
-                val isInstant = cardComponent.typeLine.isInstant
-                if (!isInstant && !context.canPlaySorcerySpeed) continue
+                if (!context.castTimingAllows(cardId)) continue
 
                 if (context.cantCastSpell(cardId)) continue
 

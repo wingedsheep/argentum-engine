@@ -553,14 +553,16 @@ internal class CastValidator(
         val transformedFace = source.transformedFace
         val effectiveTypeLine = castTypeLine(action, cardComponent, cardDef, source)
         if (effectiveTypeLine.isInstant) return null
-        // Printed flash comes off the same face as the type line above, for the same reason:
-        // CR 712.11c evaluates only the face being cast, so a modal DFC whose *front* has flash
-        // grants none to a sorcery-speed back. `transformedFace` is null for an ordinary cast, which
-        // leaves this reading the card's own keywords. A *granted* flash below is a property of the
-        // card object, not of a face, so it is unaffected.
-        val faceKeywords = action.faceIndex?.let { cardDef?.cardFaces?.getOrNull(it)?.keywords }
-            ?: transformedFace?.keywords ?: cardDef?.keywords ?: emptySet()
-        val grantedFlash = faceKeywords.contains(Keyword.FLASH) || zoneResolver.hasGrantedFlash(state, action.cardId, action.playerId, action.xValue)
+        // Printed and granted flash are judged on the same face as the type line above: CR 712.11c
+        // evaluates only the face being cast, so a modal DFC whose *front* has flash, or is a
+        // creature under a grant over creature spells, gives none to a sorcery-speed back. Null for
+        // an ordinary cast, which reads the card's own characteristics.
+        val castAs = action.faceIndex
+            ?.let { index -> cardDef?.cardFaces?.getOrNull(index)?.let { costCalculator.faceCharacteristics(cardDef, it) } }
+            ?: transformedFace
+        val faceKeywords = (castAs ?: cardDef)?.keywords ?: emptySet()
+        val grantedFlash = faceKeywords.contains(Keyword.FLASH) ||
+            zoneResolver.hasGrantedFlash(state, action.cardId, action.playerId, action.xValue, castAs = castAs)
         // A from-exile may-play permission with an "as though it had flash" rider (Azula, Cunning
         // Usurper) lets a non-instant exiled card be cast at instant speed (CR 702.8).
         val mayPlayFlash = state.activeMayPlayFor(action.cardId, action.playerId, conditionEvaluator, cardRegistry)

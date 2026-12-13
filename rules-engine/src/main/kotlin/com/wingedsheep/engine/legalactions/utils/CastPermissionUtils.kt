@@ -41,6 +41,7 @@ import com.wingedsheep.engine.state.components.player.bindingCastBans
 import com.wingedsheep.engine.state.components.player.CantCastFromNonHandZonesComponent
 import com.wingedsheep.engine.state.components.player.EquipActivationsThisTurnComponent
 import com.wingedsheep.sdk.core.ManaCost
+import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AbilityCost
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
@@ -620,13 +621,16 @@ class CastPermissionUtils(
      * Whether [spellCardId] may be cast at instant speed by something other than a printed flash
      * keyword. Delegates to [FlashTypeGrants] — the shared decision `CastZoneResolver.hasGrantedFlash`
      * also uses, so enumeration and the authoritative cast-time re-check can never disagree.
-     * [castFaceDown] asks about casting it face down (CR 708.4).
+     * [castFaceDown] asks about casting it face down (CR 708.4), [castAs] about casting another of
+     * its faces.
      */
     fun hasGrantedFlash(
         state: GameState, spellCardId: EntityId, casterId: EntityId, castFaceDown: Boolean = false,
+        castAs: CardDefinition? = null,
     ): Boolean =
         FlashTypeGrants.hasGrantedFlash(
             castFaceDown = castFaceDown,
+            castAs = castAs,
             state = state,
             spellCardId = spellCardId,
             casterId = casterId,

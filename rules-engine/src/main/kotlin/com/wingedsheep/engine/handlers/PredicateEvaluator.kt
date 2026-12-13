@@ -916,7 +916,13 @@ class PredicateEvaluator(
             return matchesSnapshot(state, snapshot, predicate.subfilter, subContext)
         }
 
-        val card = container.get<CardComponent>() ?: return false
+        // A spell cast face down has only its face-down characteristics (CR 708.2), though the stack
+        // entity keeps the real card.
+        @Suppress("NAME_SHADOWING")
+        val state = if (container.get<SpellOnStackComponent>()?.castFaceDown == true) {
+            com.wingedsheep.engine.mechanics.FaceDownSpell.proposed(state, entityId)
+        } else state
+        val card = state.getEntity(entityId)?.get<CardComponent>() ?: return false
         val projectedValues = projected.getProjectedValues(entityId)
 
         fun hasSubtype(type: String) = projected.subtypesOf(state, entityId).hasSubtype(type)
