@@ -855,7 +855,7 @@ class DecisionResponder(
      * span several owners, or the probe moves nothing before the next decision — the prompt-word
      * routing answers those.
      *
-     * The prompt cannot carry this: Tinybones' "each opponent discards a card" asks "Choose 1
+     * The prompt cannot carry this: Tinybones' "each opponent discards a card" once asked "Choose 1
      * card", and the generic branch then *kept* the best card, i.e. discarded it.
      */
     private fun selectionFate(state: GameState, decision: SelectCardsDecision): SelectionFate? {

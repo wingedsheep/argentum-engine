@@ -136,7 +136,7 @@ class SelectionSeesWhoseCardsTest : ScenarioTestBase() {
         }
 
         test("a discard asked as \"Choose 1 card\" pitches the uncastable card, not the only land") {
-            // 98be3ea5 T5: Tinybones' "each opponent discards a card" prompts "Choose 1 card",
+            // 98be3ea5 T5: Tinybones' "each opponent discards a card" prompted "Choose 1 card",
             // so no prompt word said discard and the AI *kept* its best card — by discarding it:
             // the only Plains of a two-land hand of three- to five-drops.
             val game = scenario().withPlayers()
@@ -158,13 +158,20 @@ class SelectionSeesWhoseCardsTest : ScenarioTestBase() {
                 .withActivePlayer(2)
                 .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                 .build()
-            game.each { profile ->
+            with(game) {
                 castSpell(2, "Tinybones, Pocket Nuisance").error shouldBe null
-                val chosen = resolveWith(profile).selected(this)
-                withClue("${profile.id}: $chosen") {
-                    if (profile == before) chosen shouldBe listOf("Plains")
-                    else chosen shouldBe listOf("Karn, Gilded Guardian")
+                resolveStack()
+                // The shared discard pipeline now names the action. Replay the logged wording
+                // against the same pending choice so only the fate probe can identify the loss.
+                val original = (state.pendingDecision as SelectCardsDecision).copy(prompt = "Choose 1 card")
+                fun replay(profile: AiProfile): List<String> {
+                    val ai = AIPlayer.create(cardRegistry, player1Id, profile)
+                    val answer = ai.respondToDecision(state, original) as CardsSelectedResponse
+                    return answer.selectedCards.map { nameOf(it) }
                 }
+                replay(before) shouldBe listOf("Plains")
+                replay(after) shouldBe listOf("Karn, Gilded Guardian")
+                resolveWith(after).selected(this) shouldBe listOf("Karn, Gilded Guardian")
             }
         }
 
