@@ -13,7 +13,7 @@ import com.wingedsheep.sdk.scripting.MustBeBlocked
  * This creature must be blocked if able.
  * Blitz {3}{G} (If you cast this spell for its blitz cost, it gains haste and "When this creature dies, draw a card." Sacrifice it at the beginning of the next end step.)
  *
- * "Must be blocked if able" is the at-least-one form of [MustBeBlocked] (`allCreatures = false`).
+ * "Must be blocked if able" is the at-least-one form of [MustBeBlocked] (`BlockerQuota.AT_LEAST_ONE`).
  */
 val RiveteersDecoy = card("Riveteers Decoy") {
     manaCost = "{1}{G}"

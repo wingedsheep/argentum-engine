@@ -13,7 +13,7 @@ import com.wingedsheep.sdk.scripting.MustBeBlocked
  * Haste
  * This creature must be blocked if able.
  *
- * "Must be blocked if able" is the `MustBeBlocked` static ability (allCreatures = false: at least
+ * "Must be blocked if able" is the `MustBeBlocked` static ability (`BlockerQuota.AT_LEAST_ONE`: at least
  * one creature able to block it must do so), honored by the block-phase validation.
  */
 val FearOfBeingHunted = card("Fear of Being Hunted") {

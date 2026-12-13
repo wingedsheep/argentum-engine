@@ -687,21 +687,42 @@ internal class BlockPhaseManager(
         // creatures nor more "must be blocked" attackers than blockers (Nacatl War-Pride and its
         // tokens) explores every attacker permutation.
         fun optimistic(blocks: Map<EntityId, List<EntityId>>, remaining: List<EntityId>): Int {
-            val attackerGain = byAttacker
-                .filter { !obeyed(it, blocks) && attainable(it, blocks, remaining) }
-                .groupingBy { it.attacker!! }.eachCount()
-            val gains = MaxGainAssignment.maxGain(
-                workers = remaining,
-                jobs = attackers,
-                capacity = { capacities.getValue(it) },
-                pairGain = { blocker, attacker ->
-                    if (attacker !in candidates.getValue(blocker)) null
-                    else byBlocker[blocker].orEmpty().count { it.attacker == attacker }
-                },
-                workerGain = { blocker -> byBlocker[blocker].orEmpty().count { it.attacker == null } },
-                jobGain = { attackerGain[it] ?: 0 },
-            )
-            return score(blocks) + gains
+            // Demands on [brokenAttacker] for exactly one blocker count as given up; [room] caps how
+            // many more blockers each attacker takes.
+            fun bound(brokenAttacker: EntityId?, room: (EntityId) -> Int): Int {
+                fun givenUp(demand: Demand) = demand.exactlyOne && demand.attacker == brokenAttacker
+                val attackerGain = byAttacker
+                    .filter { !givenUp(it) && !obeyed(it, blocks) && attainable(it, blocks, remaining) }
+                    .groupingBy { it.attacker!! }.eachCount()
+                return demands.count { !givenUp(it) && obeyed(it, blocks) } + MaxGainAssignment.maxGain(
+                    workers = remaining,
+                    jobs = attackers,
+                    capacity = { capacities.getValue(it) },
+                    pairGain = { blocker, attacker ->
+                        if (attacker !in candidates.getValue(blocker)) null
+                        else byBlocker[blocker].orEmpty().count { it.attacker == attacker }
+                    },
+                    workerGain = { blocker -> byBlocker[blocker].orEmpty().count { it.attacker == null } },
+                    jobGain = { attackerGain[it] ?: 0 },
+                    jobRoom = room,
+                )
+            }
+            val relaxed = bound(null) { remaining.size }
+            // Blockers no requirement binds can stay home, so crowding never costs an "exactly one".
+            if (byBlocker.isEmpty()) return relaxed
+            // Bound ones have to go somewhere. Either every "exactly one" still open stays at one
+            // blocker, or at least one of them is given up; without this, 14 creatures that must
+            // block 10 such attackers would be tried in every arrangement.
+            val blockersOn = blocks.values.flatten().groupingBy { it }.eachCount()
+            val open = byAttacker.filter { it.exactlyOne }.map { it.attacker!! }.distinct()
+                .filter { minimumBlockers[it] == 1 && (blockersOn[it] ?: 0) <= 1 }
+            if (open.isEmpty()) return relaxed
+            var best = bound(null) { if (it in open) 1 - (blockersOn[it] ?: 0) else remaining.size }
+            for (attacker in open) {
+                if (best >= relaxed) return relaxed
+                best = maxOf(best, bound(attacker) { remaining.size })
+            }
+            return minOf(best, relaxed)
         }
         val upper = optimistic(emptyMap(), candidates.keys.toList())
         val threshold = submitted?.let(::score)

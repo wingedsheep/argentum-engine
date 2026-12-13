@@ -24,7 +24,7 @@ import io.kotest.matchers.shouldNotBe
  * Blockers outside the filter are free to block anything or nothing; matching blockers that can't
  * block it (tapped) aren't bound either.
  *
- * `MustBeBlocked(blockers = <filter>)` (no `allCreatures`) — "must be blocked by an Eldrazi if able"
+ * `MustBeBlocked(blockers = <filter>)` (default quota) — "must be blocked by an Eldrazi if able"
  * (Slayer's Cleaver): only a matching blocker obeys the requirement, one is enough, and the
  * declaration must obey as many requirements as possible (CR 509.1c) — counted per requirement, so
  * one Eldrazi blocking a creature under two Cleavers obeys both.

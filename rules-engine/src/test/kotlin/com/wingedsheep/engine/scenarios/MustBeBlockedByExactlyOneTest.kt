@@ -172,6 +172,23 @@ class MustBeBlockedByExactlyOneTest : FunSpec({
         }
     }
 
+    test("more creatures that must block than such attackers: one attacker takes the surplus") {
+        for ((attackerCount, blockerCount) in listOf(3 to 5, 10 to 14)) {
+            val (d, p1, p2) = setup()
+            d.putPermanentOnBattlefield(p1, melee.name)
+            val attackers = List(attackerCount) { d.putCreatureOnBattlefield(p1, duelist.name) }
+            val blockers = List(blockerCount) { d.putCreatureOnBattlefield(p2, "Grizzly Bears") }
+            attackWith(d, p1, p2, attackers)
+
+            // Doubling up on two attackers gives up two requirements where one is enough.
+            val spread = blockers.mapIndexed { i, b -> b to listOf(attackers[minOf(i, attackerCount - 1)]) }.toMap()
+            d.declareBlockers(p2, spread + (blockers[1] to listOf(attackers[0]))).outcome shouldNotBe Outcome.Done
+            d.declareBlockers(p2, spread - blockers.last()).outcome shouldNotBe Outcome.Done
+            suggestion(d, p2).keys shouldHaveSize blockerCount
+            d.declareBlockers(p2, spread).outcome shouldBe Outcome.Done
+        }
+    }
+
     test("a lured one among many: one creature on it and the rest spread out obeys the most") {
         val (d, p1, p2) = setup()
         val luredId = d.putCreatureOnBattlefield(p1, lured.name)

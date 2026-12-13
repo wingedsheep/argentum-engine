@@ -30,7 +30,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *     filter drops its base-filter predicates during projection, so ".attacking()" on the filter
  *     alone would not gate.
  *  2. Must be blocked if able while attacking - the filtered MustBeBlocked static
- *     (filter = attachedCreature(), allCreatures = false) projects the "must be blocked if able"
+ *     (filter = attachedCreature()) projects the "must be blocked if able"
  *     requirement onto the equipped creature. Must-be-blocked only affects a creature while it
  *     attacks, so no separate attacking gate is needed.
  *  3. Death-trigger doubling - AdditionalDeathTriggers scoped to the equipped creature

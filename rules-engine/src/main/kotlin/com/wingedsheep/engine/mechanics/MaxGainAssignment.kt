@@ -2,7 +2,7 @@ package com.wingedsheep.engine.mechanics
 
 /**
  * The most that assigning workers to jobs can gain, where each worker takes up to its capacity of
- * distinct jobs and a job takes any number of workers. Solved exactly as a maximum-gain flow
+ * distinct jobs and a job takes as many workers as it has room for. Solved exactly as a maximum-gain flow
  * (repeated best augmenting path), so it stays polynomial where trying every assignment would not.
  *
  * [com.wingedsheep.engine.mechanics.combat.BlockPhaseManager] bounds with it how many blocking
@@ -17,6 +17,7 @@ object MaxGainAssignment {
      * @param pairGain gained by this worker taking this job, or null if it can't
      * @param workerGain gained once when the worker takes any job
      * @param jobGain gained once when the job gets any worker
+     * @param jobRoom how many workers the job takes
      */
     fun <W, J> maxGain(
         workers: List<W>,
@@ -25,6 +26,7 @@ object MaxGainAssignment {
         pairGain: (W, J) -> Int?,
         workerGain: (W) -> Int,
         jobGain: (J) -> Int,
+        jobRoom: (J) -> Int = { workers.size },
     ): Int {
         val source = workers.size + jobs.size
         val sink = source + 1
@@ -45,8 +47,9 @@ object MaxGainAssignment {
             }
         }
         jobs.forEachIndexed { j, job ->
-            connect(workers.size + j, sink, 1, jobGain(job))
-            connect(workers.size + j, sink, workers.size - 1, 0)
+            val room = jobRoom(job)
+            connect(workers.size + j, sink, minOf(room, 1), jobGain(job))
+            connect(workers.size + j, sink, room - 1, 0)
         }
 
         var total = 0
