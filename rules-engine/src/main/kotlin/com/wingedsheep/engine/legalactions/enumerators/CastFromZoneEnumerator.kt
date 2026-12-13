@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.legalactions.enumerators
 
+import com.wingedsheep.engine.handlers.effects.AnnouncedDivision
+import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.mechanics.BeamMeUp
 import com.wingedsheep.engine.state.LifePaymentPurpose
 
@@ -59,7 +61,6 @@ import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.MayCastFromGraveyard
 import com.wingedsheep.engine.state.components.identity.emblemStaticAbilitiesOf
 import com.wingedsheep.sdk.scripting.MayCastSelfFromZones
-import com.wingedsheep.sdk.scripting.effects.DividedDamageEffect
 import com.wingedsheep.engine.handlers.actions.spell.CastZoneResolver
 import com.wingedsheep.engine.mechanics.DisturbCasts
 import com.wingedsheep.engine.mechanics.FlashbackGrants
@@ -3406,12 +3407,24 @@ class CastFromZoneEnumerator(
 
                     val castLabel = if (repeatable) "$kickLabel ×$times" else kickLabel
 
-                    // Check for DividedDamageEffect in the kicked spell effect
+                    // The damage or damage prevention the kicked spell effect divides as it is cast
                     val kickerSpellEffect = cardDef.script.kickerSpellEffect ?: cardDef.script.spellEffect
-                    val kickerDividedDamage = kickerSpellEffect as? DividedDamageEffect
-                    val kickerRequiresDamageDistribution = kickerDividedDamage != null
-                    val kickerTotalDamage = kickerDividedDamage?.totalDamage
-                    val kickerMinDamagePerTarget = if (kickerDividedDamage != null) 1 else null
+                    val kickerDivision = AnnouncedDivision.ofSpell(kickerSpellEffect)
+                        ?.takeIf(AnnouncedDivision::mustBeAnnouncedAtCast)
+                    val kickerRequiresDamageDistribution = kickerDivision != null
+                    val kickerTotalDamage = kickerDivision?.let {
+                        AnnouncedDivision.total(
+                            state, it, EffectContext(sourceId = cardId, controllerId = playerId),
+                            context.predicateEvaluator.amounts, cardDef.script.castTimeCaptures
+                        )
+                    }
+                    val kickerMinDamagePerTarget = kickerDivision?.let(AnnouncedDivision::minPerTarget)
+                    val kickerDistributionUnit = kickerDivision?.let(AnnouncedDivision::unit)
+                    val kickerDistributionTargetGroup = kickerDivision?.let {
+                        AnnouncedDivision.groupIndex(
+                            it, cardDef.script.kickerTargetRequirements.ifEmpty { cardDef.script.targetRequirements }
+                        )
+                    }
 
                     if (targetReqs.isNotEmpty()) {
                         val targetReqInfos = context.targetUtils.buildTargetInfos(state, playerId, targetReqs, sourceId = cardId, targetingSourceType = TargetingSourceType.SPELL,
@@ -3441,6 +3454,8 @@ class CastFromZoneEnumerator(
                                     requiresDamageDistribution = kickerRequiresDamageDistribution,
                                     totalDamageToDistribute = kickerTotalDamage,
                                     minDamagePerTarget = kickerMinDamagePerTarget,
+                                    distributionUnit = kickerDistributionUnit,
+                                    distributionTargetGroup = kickerDistributionTargetGroup,
                                     sourceZone = sourceZone,
                                     additionalLifeCost = originalAction.additionalLifeCost
                                 ))
@@ -3466,6 +3481,8 @@ class CastFromZoneEnumerator(
                                     requiresDamageDistribution = kickerRequiresDamageDistribution,
                                     totalDamageToDistribute = kickerTotalDamage,
                                     minDamagePerTarget = kickerMinDamagePerTarget,
+                                    distributionUnit = kickerDistributionUnit,
+                                    distributionTargetGroup = kickerDistributionTargetGroup,
                                     sourceZone = sourceZone,
                                     additionalLifeCost = originalAction.additionalLifeCost
                                 ))

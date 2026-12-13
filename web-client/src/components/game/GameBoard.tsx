@@ -2137,7 +2137,7 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
         }}>
           {(() => {
             const isPartial = distributeState.allowPartial === true
-            const isPrevention = distributeState.prompt.toLowerCase().includes('prevention')
+            const isPrevention = distributeState.preventsDamage === true || distributeState.prompt.toLowerCase().includes('prevention')
             const isCounters = distributeState.prompt.toLowerCase().includes('counter')
             const noun = isCounters ? 'counters' : isPrevention ? 'prevention' : 'damage'
             const confirmLabel = isCounters ? 'Confirm' : isPrevention ? 'Confirm Prevention' : 'Confirm Damage'

@@ -278,6 +278,13 @@ class DecisionResponder(
             }
         if (decision.targetRequirements.size == 1) {
             val req = decision.targetRequirements.first()
+            val shieldPool = if (targetPolarityFromEffect) TargetSelection.dividedPreventionPool(state, decision) else null
+            if (shieldPool != null) {
+                val shielded = PreventionDivision.targets(
+                    state, decision.legalTargets[req.index].orEmpty(), playerId, shieldPool, req.maxTargets,
+                ) { creatureKillValue(state, it) }
+                if (shielded.size >= req.minTargets) return TargetsResponse(decision.id, mapOf(req.index to shielded))
+            }
             if (req.exclusiveGroups != null || req.distinctCategories != null) {
                 val picks = constrainedTargetSelection(decision.legalTargetsFor(req.index, emptyMap()), req.minTargets, req.maxTargets,
                     req.selectionGroups, req.exclusiveGroups, heuristicFor(req), req.distinctCategories)
@@ -1309,6 +1316,13 @@ class DecisionResponder(
         decision: DistributeDecision,
         playerId: EntityId
     ): DecisionResponse {
+        // A divided prevention shield goes to what should live, the reverse of the damage reading below.
+        if (decision.preventsDamage) {
+            return DistributionResponse(
+                decision.id,
+                PreventionDivision.shares(state, decision, playerId) { creatureKillValue(state, it) },
+            )
+        }
         val projected = state.projectedState
 
         val distribution = mutableMapOf<EntityId, Int>()

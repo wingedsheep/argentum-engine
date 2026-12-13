@@ -955,6 +955,11 @@ object TargetPolarityAnalyzer {
                 val scoped = leaf.among?.let { id -> requirements.indices.filter { requirements[it].id == id } }
                 for (slot in scoped ?: requirements.indices.toList()) perSlot[slot] += TargetPolarity.HARMFUL
             }
+            // "Prevent the next 5 damage … to any number of targets, divided as you choose" (Angel of
+            // Salvation, Remedy) names no target either: every one of them gets a shield.
+            if (leaf is PreventDamageEffect && leaf.dividedAmongTargets) {
+                requirements.indices.forEach { perSlot[it] += TargetPolarity.BENEFICIAL }
+            }
             // "Distribute N counters among …" names no target either: the counter it divides is what
             // each target gets (Biogenic Upgrade's +1/+1, Armament Corps' +1/+1 among ours).
             if (leaf is DistributeCountersAmongTargetsEffect) {
@@ -1456,7 +1461,8 @@ object TargetPolarityAnalyzer {
         }
     }
 
-    private fun slotOf(target: EffectTarget, requirements: List<TargetRequirement>): Int? = when (target) {
+    /** Which of [requirements] the handle [target] was chosen for, or null when it names no chosen target. */
+    internal fun slotOf(target: EffectTarget, requirements: List<TargetRequirement>): Int? = when (target) {
         // A count-N requirement's handles are `id[0]`, `id[1]`, … (the DSL's destructured
         // `targets(TargetPlayer(count = 2))`): each one is a pick of that requirement's slot.
         is EffectTarget.BoundVariable -> target.name.substringBefore('[')

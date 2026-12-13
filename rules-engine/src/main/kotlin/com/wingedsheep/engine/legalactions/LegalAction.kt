@@ -225,7 +225,7 @@ data class LegalAction(
      */
     val totalDamageByX: Map<Int, Int>? = null,
     val minDamagePerTarget: Int? = null,
-    /** What the division divides when it isn't damage — "+1/+1 counter" for a counter division. Null means damage. */
+    /** What the division divides when it isn't damage — "+1/+1 counter" for a counter division, "damage prevention" for a divided shield. Null means damage. */
     val distributionUnit: String? = null,
     /**
      * Which target requirement (index into the spell's requirements) the division is among, when it

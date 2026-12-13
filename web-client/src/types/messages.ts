@@ -727,6 +727,8 @@ export interface DistributeDecision extends PendingDecisionBase {
   readonly minPerTarget: number
   readonly maxPerTarget?: Record<EntityId, number>
   readonly allowPartial?: boolean
+  /** The shares are prevention shields on the targets, not something dealt to them. */
+  readonly preventsDamage?: boolean
 }
 
 /**
@@ -1292,7 +1294,7 @@ export interface LegalActionInfo {
   readonly totalDamageByX?: Readonly<Record<number, number>>
   /** Minimum damage per target (usually 1 per MTG rules) */
   readonly minDamagePerTarget?: number
-  /** What the division divides when it isn't damage — "+1/+1 counter" (Ajani, Sleeper Agent's −3). Absent means damage. */
+  /** What the division divides when it isn't damage — "+1/+1 counter" (Ajani, Sleeper Agent's −3), "damage prevention" (Remedy). Absent means damage. */
   readonly distributionUnit?: string
   /** Which target requirement (index) the division is among, when scoped to one — Magma Opus divides among its "any number of targets", not the permanents it taps. Absent means every chosen target. */
   readonly distributionTargetGroup?: number | null

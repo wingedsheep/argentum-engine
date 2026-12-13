@@ -5,13 +5,17 @@ import com.wingedsheep.engine.handlers.CapturedObjectBinding
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.core.suspendForDecision
 import com.wingedsheep.engine.core.DecisionContext
+import com.wingedsheep.engine.core.DecisionPhase
 import com.wingedsheep.engine.core.DeflectDamageSourceChoiceContinuation
+import com.wingedsheep.engine.core.DistributeDamageContinuation
+import com.wingedsheep.engine.core.DistributeDecision
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.PreventDamageFromChosenSourceContinuation
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
+import com.wingedsheep.engine.handlers.effects.AnnouncedDivision
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.ResolutionFilterBaker
 import com.wingedsheep.engine.mechanics.layers.Layer
@@ -20,6 +24,7 @@ import com.wingedsheep.engine.mechanics.layers.addFloatingEffect
 import com.wingedsheep.engine.mechanics.layers.addFloatingEffects
 import com.wingedsheep.engine.mechanics.layers.createFloatingEffect
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
+import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils.toEntityId
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.chosenSubtype
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -32,6 +37,7 @@ import com.wingedsheep.sdk.scripting.effects.PreventionDirection
 import com.wingedsheep.sdk.scripting.effects.PreventionScope
 import com.wingedsheep.sdk.scripting.effects.PreventionSourceFilter
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
+import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlin.reflect.KClass
 
 /**
@@ -55,7 +61,7 @@ class PreventDamageExecutor(
         state: GameState,
         effect: PreventDamageEffect,
         context: EffectContext
-    ): EffectResult = when (val sources = effect.sourceFilter) {
+    ): EffectResult = if (effect.dividedAmongTargets) divideAmongTargets(state, effect, context) else when (val sources = effect.sourceFilter) {
         // A chosen source needs a player decision before the shield exists.
         is PreventionSourceFilter.Chosen -> handleChosenSource(state, effect, sources.eligible, context)
         is PreventionSourceFilter.Matching -> {
@@ -73,6 +79,88 @@ class PreventDamageExecutor(
         PreventionSourceFilter.AnySource -> createFloatingEffect(state, effect, sourceFilter = null, context)
         is PreventionSourceFilter.Specific -> handleSpecificSource(state, effect, sources.source, context)
         PreventionSourceFilter.TargetingRecipient -> handleTargetingRecipient(state, effect, context)
+    }
+
+    /**
+     * "Prevent the next 5 damage that would be dealt this turn to any number of targets, divided as
+     * you choose" (Angel of Salvation): one ordinary amount shield per target, each for its share.
+     *
+     * The shares are the ones announced with the targets (CR 601.2d), honored verbatim: a target
+     * that became illegal is gone from the context's targets and its share is lost (CR 608.2b). With
+     * none announced, a lone target takes the whole pool and several are divided among now — the
+     * path a controller that submitted no split takes.
+     */
+    private fun divideAmongTargets(
+        state: GameState,
+        effect: PreventDamageEffect,
+        context: EffectContext
+    ): EffectResult {
+        val pool = effect.amount
+        if (pool == null || effect.direction != PreventionDirection.ToTarget ||
+            effect.sourceFilter != PreventionSourceFilter.AnySource || effect.recipientGroup != null ||
+            effect.recipientGroupIncludesController || effect.onPrevented != null || !effect.preventDamage ||
+            effect.nextInstanceOnly || effect.halvePreventedDamage || effect.gainLifeFromColors.isNotEmpty() ||
+            effect.toPlayersOnly
+        ) {
+            return EffectResult.error(
+                state,
+                "PreventDamageEffect.dividedAmongTargets supports only an amount shield to its targets from any source"
+            )
+        }
+        val targets = context.targets.map { it.toEntityId() }.distinct()
+        if (targets.isEmpty()) return EffectResult.success(state)
+
+        val shares = context.damageDistribution
+            ?: run {
+                val total = amountEvaluator.evaluate(state, pool, context)
+                if (total <= 0) return EffectResult.success(state)
+                if (targets.size > 1) return askForDivision(state, effect, context, targets, total)
+                mapOf(targets.single() to total)
+            }
+        return targets.fold(EffectResult.success(state)) { result, targetId ->
+            createFloatingEffect(
+                result.state,
+                effect.copy(
+                    target = EffectTarget.SpecificEntity(targetId),
+                    amount = DynamicAmount.Fixed(shares[targetId] ?: 0),
+                    dividedAmongTargets = false
+                ),
+                sourceFilter = null,
+                context
+            )
+        }
+    }
+
+    private fun askForDivision(
+        state: GameState,
+        effect: PreventDamageEffect,
+        context: EffectContext,
+        targets: List<EntityId>,
+        total: Int
+    ): EffectResult {
+        val decision = { decisionId: String -> DistributeDecision(
+            id = decisionId,
+            playerId = context.controllerId,
+            prompt = AnnouncedDivision.prompt(effect, total, targets.size),
+            context = DecisionContext(
+                sourceId = context.sourceId,
+                sourceName = context.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name },
+                phase = DecisionPhase.RESOLUTION
+            ),
+            totalAmount = total,
+            targets = targets,
+            minPerTarget = AnnouncedDivision.minPerTarget(effect),
+            preventsDamage = true
+        ) }
+        val continuation = DistributeDamageContinuation(
+            sourceId = context.sourceId,
+            objectReferences = context.objectReferences,
+            controllerId = context.controllerId,
+            targets = targets,
+            effect = effect,
+            context = context
+        )
+        return EffectResult.from(state.suspendForDecision(decision, continuation, eventType = "DISTRIBUTE"))
     }
 
     /**

@@ -1,3 +1,4 @@
+import { distributeAccent } from '@/utils/divisionUnit.ts'
 import React from 'react'
 import { createPortal } from 'react-dom'
 import { useGameStore } from '@/store/gameStore.ts'
@@ -194,10 +195,11 @@ export function LifeDisplay({
   const bgColor = seatColor
     ? `color-mix(in srgb, ${seatColor} 32%, #0b0e16)`
     : isPlayer ? '#1a3a5a' : '#4a2812'
+  const distributeColors = distributeAccent(distributeState?.preventsDamage === true)
   const borderColor = isDistributeTarget && distributeAllocated > 0
-    ? '#ff6b35' // Orange for distribute targets with allocation
+    ? distributeColors.border
     : isDistributeTarget
-      ? '#ff8c42' // Dim orange for unallocated distribute targets
+      ? distributeColors.idleBorder
       : isSelected
         ? '#ffff00' // Yellow if selected as target
         : isValidTarget
@@ -208,9 +210,9 @@ export function LifeDisplay({
 
   const cursor = isValidTarget || isDistributeTarget || isDefenderClickTarget ? 'pointer' : 'default'
   const boxShadow = isDistributeTarget && distributeAllocated > 0
-    ? '0 0 16px rgba(255, 107, 53, 0.7), 0 0 32px rgba(255, 107, 53, 0.4)'
+    ? distributeColors.glow
     : isDistributeTarget
-      ? '0 0 12px rgba(255, 140, 66, 0.5)'
+      ? distributeColors.idleGlow
       : isSelected
         ? '0 0 20px rgba(255, 255, 0, 0.8)'
         : isValidTarget
@@ -388,13 +390,13 @@ export function LifeDisplay({
           {/* The seat's last emote, over the orb: above yours (bottom of the screen), below theirs. */}
           <EmoteBubble playerId={playerId} placement={isPlayer ? 'above' : 'below'} />
 
-          {/* Damage allocation badge */}
+          {/* Damage (or prevention) allocation badge */}
           {isDistributeTarget && distributeAllocated > 0 && (
             <div style={{
               position: 'absolute',
               top: -4,
               right: -4,
-              backgroundColor: '#dc2626',
+              backgroundColor: distributeColors.badge,
               color: 'white',
               width: 18,
               height: 18,
@@ -404,7 +406,7 @@ export function LifeDisplay({
               justifyContent: 'center',
               fontWeight: 'bold',
               fontSize: 11,
-              boxShadow: '0 2px 6px rgba(220, 38, 38, 0.6)',
+              boxShadow: distributeColors.badgeShadow,
               zIndex: 5,
             }}>
               {distributeAllocated}

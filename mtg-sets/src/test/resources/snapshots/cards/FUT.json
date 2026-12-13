@@ -66,6 +66,71 @@
     }
 }
 
+// Angel of Salvation
+{
+    "name": "Angel of Salvation",
+    "manaCost": "{6}{W}{W}",
+    "typeLine": "Creature — Angel",
+    "oracleText": "Flash; convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)\nFlying\nWhen this creature enters, prevent the next 5 damage that would be dealt this turn to any number of targets, divided as you choose.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "FLASH",
+        "CONVOKE",
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Angel of Salvation:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "PreventDamageShield",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 5
+                    },
+                    "dividedAmongTargets": true
+                },
+                "targetRequirement": {
+                    "type": "AnyTarget",
+                    "count": 5,
+                    "minCount": 0,
+                    "optional": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "1",
+        "rarity": "RARE",
+        "artist": "D. Alexander Gregory",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/b/2bf69645-d1f1-4836-bdc3-76874abcfd5f.jpg?1783943131",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "You divide the prevention effects as Angel of Salvation's triggered ability is put onto the stack, not as it resolves. Each target must be assigned at least 1 prevention \"shield.\" You can't choose more than five targets and assign none to a target."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If some of the targets become illegal for Angel of Salvation's ability, the original division of prevention effects still applies, but the effects that would have been created for illegal targets aren't created at all."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If multiple sources would deal damage to an affected target at once, that target or that target's controller chooses which source's damage to prevent for each \"shield.\""
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Augur il-Vec
 {
     "name": "Augur il-Vec",

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.view.projection
 
+import com.wingedsheep.engine.handlers.effects.AnnouncedDivision
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
@@ -15,6 +16,7 @@ import com.wingedsheep.engine.view.Visibility
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.ModalEffect
 
 /**
@@ -98,6 +100,8 @@ internal class StackItemProjector(
             targets = StackTextRenderer.toClientTargets(targetsComponent),
             imageUri = sourceCard?.imageUri ?: cardDef?.metadata?.imageUri,
             chosenX = activatedAbility.xValue,
+            damageDistribution = activatedAbility.damageDistribution?.takeIf { it.isNotEmpty() },
+            damageDistributionUnit = divisionUnit(activatedAbility.effect, activatedAbility.damageDistribution),
             chosenModeDescriptions = (activatedAbility.effect as? com.wingedsheep.sdk.scripting.effects.ModalEffect)?.let { modal ->
                 activatedAbility.chosenModes.map { modal.modes[it].description }
             } ?: emptyList(),
@@ -110,6 +114,14 @@ internal class StackItemProjector(
             }
         )
     }
+
+    /**
+     * What the ability's announced division divides when it isn't damage ("+1/+1 counter" — Ajani,
+     * Sleeper Agent's −3; "damage prevention" — Angel of Salvation), so the target arrows don't label
+     * it as damage. Null for damage, and when nothing was announced.
+     */
+    private fun divisionUnit(effect: Effect, announced: Map<EntityId, Int>?): String? =
+        if (announced.isNullOrEmpty()) null else AnnouncedDivision.of(effect)?.let(AnnouncedDivision::unit)
 
     /** A room ability's source is a dungeon card (CR 309.4c), which has no [CardComponent]. */
     private fun dungeonImage(state: GameState, sourceId: EntityId): String? =
@@ -199,6 +211,8 @@ internal class StackItemProjector(
                 ?: dungeonImage(state, triggeredAbility.sourceId),
             sourceZone = sourceZone,
             chosenX = triggeredAbility.xValue,
+            damageDistribution = triggeredAbility.damageDistribution?.takeIf { it.isNotEmpty() },
+            damageDistributionUnit = divisionUnit(triggeredAbility.effect, triggeredAbility.damageDistribution),
             abilityIdentity = triggeredAbility.abilityIdentity?.takeIf { identityVisible }?.let {
                 ClientAbilityIdentity(it.cardDefinitionId, it.abilityId.value)
             },

@@ -858,6 +858,7 @@ function processStateUpdate(
       minPerTarget: decision.minPerTarget,
       ...(decision.maxPerTarget ? { maxPerTarget: decision.maxPerTarget } : {}),
       ...(decision.allowPartial ? { allowPartial: decision.allowPartial } : {}),
+      ...(decision.preventsDamage ? { preventsDamage: true } : {}),
       distribution: initial,
     })
   } else if (!decision && get().distributeState) {

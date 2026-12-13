@@ -594,6 +594,8 @@ data class ChooseNumberDecision(
  * @property totalAmount The total to distribute
  * @property targets The targets to distribute among
  * @property minPerTarget Minimum each target must receive (usually 1 for damage)
+ * @property preventsDamage The shares are prevention shields on the targets (Angel of Salvation), so
+ *   the most goes to what needs protecting, not to what should die
  */
 @Serializable
 @SerialName("DistributeDecision")
@@ -606,7 +608,8 @@ data class DistributeDecision(
     val targets: List<EntityId>,
     val minPerTarget: Int = 0,
     val maxPerTarget: Map<EntityId, Int> = emptyMap(),
-    val allowPartial: Boolean = false
+    val allowPartial: Boolean = false,
+    val preventsDamage: Boolean = false
 ) : PendingDecision
 
 /**

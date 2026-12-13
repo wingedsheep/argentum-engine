@@ -1943,15 +1943,8 @@ class CombatAdvisor(
 
     /** What a blocked trampler still pushes through its blockers in [plan]. */
     private fun trampleSpill(projected: ProjectedState, attacker: EntityId, plan: Map<EntityId, List<EntityId>>): Int {
-        val keywords = projected.getKeywords(attacker)
-        val blockers = plan.filterValues { attacker in it }.keys
-        val lethalToBlockers = if (Keyword.DEATHTOUCH.name in keywords) {
-            blockers.size
-        } else {
-            blockers.sumOf { projected.getToughness(it) ?: 0 }
-        }
-        val hits = if (stackChumpsOnTramplers && Keyword.DOUBLE_STRIKE.name in keywords) 2 else 1
-        return (hits * (projected.getPower(attacker) ?: 0) - lethalToBlockers).coerceAtLeast(0)
+        val hits = if (stackChumpsOnTramplers) CombatMath.combatHits(projected, attacker) else 1
+        return CombatMath.trampleSpill(projected, attacker, plan.filterValues { attacker in it }.keys, hits)
     }
 
     /**

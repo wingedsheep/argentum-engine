@@ -1377,7 +1377,7 @@ class ActivatedAbilityEnumerator(
                             },
                             totalDamageByX = divisionByX,
                             minDamagePerTarget = division?.let(AnnouncedDivision::minPerTarget),
-                            distributionUnit = division?.let(AnnouncedDivision::counterUnit),
+                            distributionUnit = division?.let(AnnouncedDivision::unit),
                             inertReason = abilityInertReason
                         ))
                     }

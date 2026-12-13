@@ -7416,6 +7416,10 @@ object Effects {
      * @param toPlayersOnly Only damage that would be dealt to a player — "would deal combat damage to
      *   one or more players" (Ria Ivor, Bane of Bladehold). Needs `direction = FromTarget` plus
      *   [nextInstanceOnly] or [onPrevented].
+     * @param dividedAmongTargets Split [amount] among every target as the controller chooses, at
+     *   least 1 each, instead of shielding [target] — "prevent the next 5 damage that would be dealt
+     *   this turn to any number of targets, divided as you choose" (Angel of Salvation). Cap the
+     *   requirement's count at the amount.
      */
     fun PreventDamage(
         target: EffectTarget = EffectTarget.Controller,
@@ -7432,6 +7436,7 @@ object Effects {
         gainLifeFromColors: Set<Color> = emptySet(),
         gainLifeFromPrevented: Boolean = false,
         toPlayersOnly: Boolean = false,
+        dividedAmongTargets: Boolean = false,
         duration: Duration = Duration.EndOfTurn
     ): Effect =
         PreventDamageEffect(
@@ -7449,7 +7454,8 @@ object Effects {
             nextInstanceOnly = nextInstanceOnly,
             halvePreventedDamage = halve,
             gainLifeFromPrevented = gainLifeFromPrevented,
-            toPlayersOnly = toPlayersOnly
+            toPlayersOnly = toPlayersOnly,
+            dividedAmongTargets = dividedAmongTargets
         )
 
     /**

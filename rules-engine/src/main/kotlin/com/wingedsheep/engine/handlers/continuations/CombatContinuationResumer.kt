@@ -369,8 +369,8 @@ class CombatContinuationResumer(
         }
 
         if (continuation.effect != null && continuation.context != null) {
-            // The division a DividedDamageEffect asked for at resolution is dealt as if it had
-            // been announced, through the effect's own executor, so its outputs are handed on.
+            // The division an effect (damage, or a prevention shield) asked for at resolution is
+            // applied as if it had been announced, through the effect's own executor, so its outputs are handed on.
             val result = services.effectExecutorRegistry.execute(state, continuation.effect,
                 continuation.context.copy(damageDistribution = response.distribution))
             if (result.outcome is Outcome.Paused) return ExecutionResult.propagatePause(result.state, result.events)

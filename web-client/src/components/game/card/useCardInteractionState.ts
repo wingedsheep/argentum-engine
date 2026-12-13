@@ -47,6 +47,7 @@ export interface CardInteractionState {
   // Inline damage distribution — the remaining/min figures are only filled in for a target.
   readonly isDistributeTarget: boolean
   readonly distributeAllocated: number
+  readonly distributePreventsDamage: boolean
   readonly distributeRemaining: number
   readonly distributeMinPerTarget: number
   readonly distributeMaxForCard: number | undefined
@@ -315,6 +316,7 @@ export function selectCardInteraction(state: GameStore, input: CardInteractionIn
     isSelectedDecisionOption,
     isDistributeTarget,
     distributeAllocated,
+    distributePreventsDamage: isDistributeTarget && distribute?.preventsDamage === true,
     distributeRemaining,
     distributeMinPerTarget,
     distributeMaxForCard,

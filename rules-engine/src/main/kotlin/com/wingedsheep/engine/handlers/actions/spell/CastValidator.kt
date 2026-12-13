@@ -131,7 +131,6 @@ import com.wingedsheep.sdk.scripting.TriggerBinding
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.costs.PermanentCostAction
-import com.wingedsheep.sdk.scripting.effects.DividedDamageEffect
 import com.wingedsheep.sdk.scripting.effects.ModalEffect
 import com.wingedsheep.sdk.scripting.effects.StormCopyEffect
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
@@ -1073,7 +1072,7 @@ internal class CastValidator(
 
     /**
      * A spell that divides among its targets announces the division as it is cast (CR 601.2d) —
-     * required for divided damage among two or more targets: the distribution names exactly the chosen targets, sums to the amount divided, and
+     * required for divided damage or damage prevention among two or more targets: the distribution names exactly the chosen targets, sums to the amount divided, and
      * gives each at least the division's floor (1 for damage, the effect's `minPerTarget` for
      * counters). The kicked or cleaved effect is the one divided when that variant is cast. A
      * `dynamicTotal` is evaluated with the announced X — the same value the stack object carries to
@@ -1092,13 +1091,13 @@ internal class CastValidator(
         if (division == null) {
             return if (distribution != null) "This spell does not divide anything among its targets" else null
         }
-        val isDamage = division is DividedDamageEffect
-        val unit = if (isDamage) "damage" else "counters"
+        val required = AnnouncedDivision.mustBeAnnouncedAtCast(division)
+        val unit = AnnouncedDivision.unit(division) ?: "damage"
         val dividedTargets = dividedTargets(state, action, cardDef, division, source.transformedFace)
         if (distribution == null) {
             // A counter division submitted without a split divides at resolution, as an activation's does.
-            return if (isDamage && dividedTargets.size > 1) {
-                "Damage distribution required for this spell when targeting multiple creatures"
+            return if (required && dividedTargets.size > 1) {
+                "This spell must divide its $unit when it has multiple targets"
             } else null
         }
         if (distribution.keys != dividedTargets.map { it.toEntityId() }.toSet()) {
