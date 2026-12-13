@@ -7,9 +7,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.events.Recipient
-import com.wingedsheep.sdk.scripting.references.Player
 
 /**
  * Maelstrom Archangel
@@ -22,8 +20,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  * without paying its mana cost.
  *
  * Combat-damage trigger as Wrexial, the Risen Deep; the free cast is Oracle of Bones' shape — an
- * optional [chooseSpell] over your hand (lands aren't spells, hence [GameObjectFilter.Nonland])
- * feeding [Effects.CastFromCollectionWithoutPayingCost] during resolution.
+ * optional `castOneForFree` from your hand during resolution.
  *
  * Canonical printing: Conflux #115.
  */
@@ -42,15 +39,12 @@ val MaelstromArchangel = card("Maelstrom Archangel") {
     triggeredAbility {
         trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer)
         effect = Effects.Pipeline {
-            val hand = gather(CardSource.FromZone(Zone.HAND, Player.You))
-            val spellToCast = chooseSpell(
-                from = hand,
+            castOneForFree(
+                from = gather(Zone.HAND),
                 filter = GameObjectFilter.Nonland,
                 showAllCards = true,
                 prompt = "You may cast a spell from your hand without paying its mana cost",
-                selectedLabel = "Cast for free"
             )
-            run(Effects.CastFromCollectionWithoutPayingCost(spellToCast))
         }
     }
 

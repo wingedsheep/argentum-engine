@@ -20,7 +20,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  * cost if it's an instant spell with mana value 2 or less. If you don't, put that card into your hand.
  *
  * Hideaway's look-and-exile-face-down shape ([FaceDownMode.HIDDEN]), followed by Beseech the
- * Mirror's "cast it for free, else to hand" tail. The free cast goes through `chooseSpell`, which
+ * Mirror's "cast it for free, else to hand" tail. The free cast goes through `castOneForFree`, which
  * tests the instant / mana-value-2 filter against the face that would actually be cast — per the
  * ruling, an adventurer, split card or modal DFC qualifies when the *resulting spell* is an instant
  * with mana value 2 or less. Declining (or having no such face) leaves the card in exile, and
@@ -51,15 +51,13 @@ val DiscoverTheImpossible = card("Discover the Impossible") {
                 faceDown = FaceDownMode.HIDDEN
             )
             toLibraryBottom(rest, order = CardOrder.Random)
-            val castable = chooseSpell(
+            castOneForFree(
                 from = exiled,
                 filter = GameObjectFilter.Instant.manaValueAtMost(2),
                 showAllCards = true,
                 prompt = "You may cast the exiled card without paying its mana cost if it's an " +
                     "instant spell with mana value 2 or less",
-                selectedLabel = "Cast for free"
             )
-            run(Effects.CastFromCollectionWithoutPayingCost(castable))
             // "If you don't, put that card into your hand." — the cast card has left exile.
             toHand(filter(exiled, GameObjectFilter.Any.currentlyIn(Zone.EXILE)))
         }

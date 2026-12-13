@@ -27,9 +27,8 @@ import com.wingedsheep.sdk.scripting.references.Player
  * under `ForEachPlayer(Player.TriggeringPlayer)` (Possibility Storm's shape): `Player.You`, the
  * land's controller and the free cast's caster all rebind to that player. Neither branch is
  * optional (ruling): a land goes onto the battlefield (not a land play), and a nonland card is cast
- * if able: `chooseSpell(required = true)` picks the spell it is cast as — a split half, an
- * Adventure, a modal back face, among the faces that could be cast — and the bare
- * `CastFromCollectionWithoutPayingCost` (no `May`) casts it during the trigger's resolution,
+ * if able: `castOneForFree(required = true)` picks the spell it is cast as — a split half, an
+ * Adventure, a modal back face, among the faces that could be cast — and casts it during resolution,
  * ignoring timing. A card with no castable face (no legal target for a required slot, a cast
  * prohibition) simply stays in exile.
  */
@@ -53,8 +52,7 @@ val OmenMachine = card("Omen Machine") {
                 exile(top)
                 move(top, CardDestination.ToZone(Zone.BATTLEFIELD, Player.You), filter = GameObjectFilter.Land)
                 val nonland = filter(top, GameObjectFilter.Nonland)
-                val spell = chooseSpell(nonland, required = true)
-                run(Effects.CastFromCollectionWithoutPayingCost(spell))
+                castOneForFree(nonland, required = true)
             }
         )
         description = "At the beginning of each player's draw step, that player exiles the top card of their " +

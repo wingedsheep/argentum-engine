@@ -1,0 +1,1 @@
+- #5227 The AI recognizes Brazen Bluff’s choice, values repeatable free casts and pairs cards like Omnispell Adept with spells they can cast.

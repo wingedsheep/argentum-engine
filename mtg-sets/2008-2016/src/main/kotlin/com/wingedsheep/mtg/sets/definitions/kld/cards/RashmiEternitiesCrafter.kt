@@ -25,7 +25,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  * - "That spell's mana value" is [DynamicAmounts.triggeringSpellManaValue], captured on the cast
  *   event: {X} counts as the chosen X, and it stays right when the triggering spell is countered
  *   before the trigger resolves (both 2016-09-20 rulings). "Lesser" is "at most that minus one".
- * - The free cast is Discover the Impossible's `chooseSpell` tail: the mana-value filter is tested
+ * - The free cast is Discover the Impossible's `castOneForFree` tail: the mana-value filter is tested
  *   against the face that would be cast, and land faces are never offered (a land isn't a spell).
  *   Choosing nothing is the "may" decline.
  * - "If you don't cast it, put it into your hand" — a land, a too-expensive spell, a decline, or a
@@ -46,17 +46,15 @@ val RashmiEternitiesCrafter = card("Rashmi, Eternities Crafter") {
         trigger = Triggers.you.castsNth(1)
         effect = Effects.Pipeline {
             val revealed = gather(CardSource.TopOfLibrary(1, Player.You), revealed = true)
-            val chosen = chooseSpell(
+            castOneForFree(
                 from = revealed,
                 filter = GameObjectFilter.Any
                     .manaValueAtMostDynamic(DynamicAmounts.triggeringSpellManaValue() - 1),
                 showAllCards = true,
                 prompt = "You may cast the revealed card without paying its mana cost if it's a spell " +
                     "with lesser mana value. Otherwise it goes to your hand.",
-                selectedLabel = "Cast for free",
                 remainderLabel = "Put into hand",
             )
-            run(Effects.CastFromCollectionWithoutPayingCost(from = chosen))
             // "If you don't cast it, put it into your hand." — a cast card has left the library.
             toHand(filter(revealed, GameObjectFilter.Any.currentlyIn(Zone.LIBRARY)))
         }

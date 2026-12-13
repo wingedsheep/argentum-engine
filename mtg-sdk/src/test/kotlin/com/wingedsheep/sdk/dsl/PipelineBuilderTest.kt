@@ -94,6 +94,33 @@ class PipelineBuilderTest : DescribeSpec({
     }
 
     describe("casting spells for free") {
+        it("uses the same caster for face selection and casting, with a fresh slot per spell") {
+            val concise = Effects.Pipeline {
+                val pool = gather(Zone.EXILE)
+                castOneForFree(pool, GameObjectFilter.Instant, caster = Chooser.ChosenOpponent, showAllCards = true)
+                castOneForFree(pool, required = true)
+            }
+            val explicit = Effects.Pipeline {
+                val pool = gather(Zone.EXILE)
+                val offered = chooseSpell(
+                    pool, chooser = Chooser.ChosenOpponent, filter = GameObjectFilter.Instant,
+                    selectedLabel = "Cast for free", showAllCards = true,
+                )
+                run(Effects.CastFromCollectionWithoutPayingCost(offered, caster = Chooser.ChosenOpponent))
+                val forced = chooseSpell(pool, required = true)
+                run(Effects.CastFromCollectionWithoutPayingCost(forced))
+            }
+            jsonOf(concise) shouldBe jsonOf(explicit)
+        }
+
+        it("rejects a caster that can change between selecting the face and casting it") {
+            for (caster in listOf(Chooser.Opponent, Chooser.ControllerOfSelection)) {
+                shouldThrow<IllegalArgumentException> {
+                    Effects.Pipeline { castOneForFree(gather(Zone.EXILE), caster = caster) }
+                }
+            }
+        }
+
         it("preserves the existing effect and output keys") {
             val concise = Effects.Pipeline {
                 val pool = gather(Zone.HAND)

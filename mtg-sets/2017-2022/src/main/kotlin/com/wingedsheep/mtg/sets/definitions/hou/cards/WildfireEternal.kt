@@ -6,8 +6,6 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.CardSource
-import com.wingedsheep.sdk.scripting.references.Player
 
 /**
  * Wildfire Eternal — Hour of Devastation #109 (canonical printing)
@@ -35,15 +33,12 @@ val WildfireEternal = card("Wildfire Eternal") {
     triggeredAbility {
         trigger = Triggers.self.attacksAndIsntBlocked()
         effect = Effects.Pipeline {
-            val hand = gather(CardSource.FromZone(Zone.HAND, Player.You))
-            val spellToCast = chooseSpell(
-                from = hand,
+            castOneForFree(
+                from = gather(Zone.HAND),
                 filter = GameObjectFilter.InstantOrSorcery,
                 showAllCards = true,
                 prompt = "You may cast an instant or sorcery spell from your hand without paying its mana cost",
-                selectedLabel = "Cast for free"
             )
-            run(Effects.CastFromCollectionWithoutPayingCost(spellToCast))
         }
     }
 

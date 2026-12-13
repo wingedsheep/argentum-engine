@@ -45,12 +45,11 @@ val UnexpectedResults = card("Unexpected Results") {
                 move(land, CardDestination.ToZone(Zone.BATTLEFIELD, Player.You))
                 run(Effects.ReturnToHand(EffectTarget.Self))
             }
-            val spell = chooseSpell(
+            castOneForFree(
                 from = filter(top, GameObjectFilter.Nonland),
                 prompt = "You may cast the revealed card without paying its mana cost",
                 selectedLabel = "Cast without paying",
             )
-            run(Effects.CastFromCollectionWithoutPayingCost(spell))
         }
     }
 

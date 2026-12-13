@@ -43,6 +43,8 @@ import com.wingedsheep.sdk.scripting.effects.MoveChosenCountersToTargetEffect
 import com.wingedsheep.sdk.scripting.effects.MoveCountersEffect
 import com.wingedsheep.sdk.scripting.effects.ProliferateEffect
 import com.wingedsheep.sdk.scripting.effects.CardSource
+import com.wingedsheep.sdk.scripting.effects.Chooser
+import com.wingedsheep.sdk.scripting.effects.SelectionMode
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CopyEachSpellCastEffect
 import com.wingedsheep.sdk.scripting.events.DamageType
@@ -287,6 +289,11 @@ object SynergyAxes {
             // sorcery spells you cast cost {1} less" (Goblin Electromancer): a discount that reaches
             // only instants and sorceries saves nothing until the deck casts them.
             if (scripts.any { script -> script.staticAbilities.any(::discountsSpells) }) add(SynergyAxis.SPELLS)
+            // Omnispell Adept needs an instant or sorcery in hand. A cast from an opponent's
+            // pool or an unrestricted choice of any spell makes no such demand on our deck.
+            if (scripts.any { script -> EffectWalker.slots(script).any { choosesSpellsFromHand(it.effect) } }) {
+                add(SynergyAxis.SPELLS)
+            }
             // "Exile an instant or sorcery spell you control: …" (Nivmagus Elemental) spends the
             // deck's spells as its cost: with none cast, the ability can't be activated.
             if (scripts.any { script -> script.activatedAbilities.any { exilesOwnSpell(it.cost) } }) {
@@ -721,6 +728,17 @@ object SynergyAxes {
             else -> return false
         }
         return namesSpells(filter)
+    }
+
+    private fun choosesSpellsFromHand(effect: Effect): Boolean {
+        val leaves = CardIntentAnalyzer.gateInteriorLeaves(effect)
+        return leaves.any { pick ->
+            pick is SelectFromCollectionEffect && pick.selection is SelectionMode.ChooseSpell &&
+                pick.chooser == Chooser.Controller && namesSpells(pick.filter) && leaves.any { gather ->
+                    gather is GatherCardsEffect && gather.storeAs == pick.from &&
+                        (gather.source as? CardSource.FromZone)?.let { it.zone == Zone.HAND && it.player == Player.You } == true
+                }
+        }
     }
 
     private fun rewardsSpells(filter: GameObjectFilter): Boolean =

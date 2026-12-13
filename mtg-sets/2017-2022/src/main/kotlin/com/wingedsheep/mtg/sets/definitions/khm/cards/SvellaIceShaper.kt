@@ -41,14 +41,12 @@ val SvellaIceShaper = card("Svella, Ice Shaper") {
         cost = Costs.Composite(Costs.Mana("{6}{R}{G}"), Costs.Tap)
         effect = Effects.Pipeline {
             val looked = gather(CardSource.TopOfLibrary(4, Player.You))
-            val chosen = chooseSpell(
+            castOneForFree(
                 from = looked,
                 showAllCards = true,
                 prompt = "You may cast a spell from among them without paying its mana cost.",
-                selectedLabel = "Cast for free",
                 remainderLabel = "Put on bottom",
             )
-            run(Effects.CastFromCollectionWithoutPayingCost(from = chosen))
             val notCast = filter(looked, GameObjectFilter.Any.currentlyIn(Zone.LIBRARY))
             toLibraryBottom(notCast, order = CardOrder.Random)
         }

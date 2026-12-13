@@ -5,9 +5,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
-import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -33,14 +31,11 @@ val BrazenBluff = card("Brazen Bluff") {
         effect = Effects.May(
             effect = Effects.ExileTargetSpell(),
             otherwise = Effects.Pipeline {
-                val hand = gather(CardSource.FromZone(Zone.HAND, Player.You))
-                val spellToCast = chooseSpell(
-                    from = hand,
+                castOneForFree(
+                    from = gather(Zone.HAND),
                     filter = GameObjectFilter.Nonland and GameObjectFilter.Noncreature,
                     prompt = "You may cast a noncreature spell from your hand without paying its mana cost",
-                    selectedLabel = "Cast for free"
                 )
-                run(Effects.CastFromCollectionWithoutPayingCost(spellToCast))
             },
             decisionMaker = EffectTarget.TargetController,
             prompt = "Exile your spell? If you don't, your opponent may cast a noncreature spell from their hand for free."

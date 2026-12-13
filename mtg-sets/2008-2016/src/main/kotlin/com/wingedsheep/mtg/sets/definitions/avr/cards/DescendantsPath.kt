@@ -30,7 +30,7 @@ val DescendantsPath = card("Descendants' Path") {
         trigger = Triggers.you.beginningOf(Step.UPKEEP)
         effect = Effects.Pipeline {
             val revealed = gather(CardSource.TopOfLibrary(1, Player.You), revealed = true)
-            val chosen = chooseSpell(
+            castOneForFree(
                 from = revealed,
                 filter = GameObjectFilter.Creature
                     .sharingCreatureTypeWithPermanentYouControl(GameObjectFilter.Creature),
@@ -38,10 +38,8 @@ val DescendantsPath = card("Descendants' Path") {
                 prompt = "You may cast the revealed card without paying its mana cost if it's a creature card " +
                     "that shares a creature type with a creature you control. Otherwise it goes to the bottom " +
                     "of your library.",
-                selectedLabel = "Cast for free",
                 remainderLabel = "Put on bottom",
             )
-            run(Effects.CastFromCollectionWithoutPayingCost(from = chosen))
             // "If you don't cast it, put it on the bottom of your library." — a cast card has left the library.
             move(
                 filter(revealed, GameObjectFilter.Any.currentlyIn(Zone.LIBRARY)),
