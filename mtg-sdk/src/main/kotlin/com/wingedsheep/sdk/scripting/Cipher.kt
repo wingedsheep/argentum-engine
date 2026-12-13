@@ -2,22 +2,18 @@ package com.wingedsheep.sdk.scripting
 
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.PipelineBuilder.Companion.namedPattern
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.conditions.EntityMatches
+import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.CastFromCollectionWithoutPayingCostEffect
 import com.wingedsheep.sdk.scripting.effects.ChoiceLabels
-import com.wingedsheep.sdk.scripting.effects.CardSource
-import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.CopyCardIntoCollectionEffect
-import com.wingedsheep.sdk.scripting.effects.EncodeOnCreatureEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
-import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
-import com.wingedsheep.sdk.scripting.effects.SelectFromCollectionEffect
-import com.wingedsheep.sdk.scripting.effects.SelectionMode
+import com.wingedsheep.sdk.scripting.effects.EncodeOnCreatureEffect
 import com.wingedsheep.sdk.scripting.events.DamageType
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
-import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 /**
  * Cipher (CR 702.99) as pure data — the two abilities the keyword stands for, which no cipher card
@@ -60,24 +56,15 @@ object Cipher {
     private const val ABILITY_ID_PREFIX = "cipher"
 
     /** CR 702.99a, first ability — "you may exile this card encoded on a creature you control". */
-    val encodeStep: Effect = CompositeEffect(
-        listOf(
-            GatherCardsEffect(
-                source = CardSource.ControlledPermanents(filter = GameObjectFilter.Creature),
-                storeAs = CANDIDATES,
-            ),
-            SelectFromCollectionEffect(
-                from = CANDIDATES,
-                selection = SelectionMode.ChooseUpTo(DynamicAmount.Fixed(1)),
-                storeSelected = CHOSEN,
-                prompt = "Cipher — you may encode this card on a creature you control",
-                selectedLabel = "Encode",
-                useTargetingUI = true,
-            ),
-            EncodeOnCreatureEffect(from = CHOSEN),
-        ),
-        descriptionOverride = "you may exile this card encoded on a creature you control",
-    )
+    val encodeStep: Effect = namedPattern("you may exile this card encoded on a creature you control") {
+        val creatures = gather(CardSource.ControlledPermanents(filter = GameObjectFilter.Creature), name = CANDIDATES)
+        val chosen = chooseUpTo(
+            1, creatures, name = CHOSEN, useTargetingUI = true,
+            prompt = "Cipher — you may encode this card on a creature you control",
+            selectedLabel = "Encode"
+        )
+        run(EncodeOnCreatureEffect(from = chosen.key))
+    }
 
     /**
      * CR 702.99a, second ability — the trigger the creature has while [cardId] is encoded on it.
@@ -102,15 +89,10 @@ object Cipher {
                 GameObjectFilter.Any.currentlyIn(Zone.EXILE),
             ),
             Effects.May(
-                CompositeEffect(
-                    listOf(
-                        CopyCardIntoCollectionEffect(
-                            source = EffectTarget.SpecificEntity(cardId),
-                            storeAs = COPY_COLLECTION,
-                        ),
-                        CastFromCollectionWithoutPayingCostEffect(from = COPY_COLLECTION),
-                    )
-                ),
+                namedPattern {
+                    val copy = copyCard(EffectTarget.SpecificEntity(cardId), name = COPY_COLLECTION)
+                    run(Effects.CastFromCollectionWithoutPayingCost(copy))
+                },
                 descriptionOverride = "copy $cardName and cast the copy without paying its mana cost",
                 choiceLabels = ChoiceLabels(
                     prompt = "Cipher — cast a copy of $cardName without paying its mana cost?",

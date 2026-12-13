@@ -16936,11 +16936,11 @@ MacCready, Lamplight Mayor (granted).
   creature", the three Changelings) is the only printed one. It adds the keyword plus **two linked
   triggered abilities** (CR 702.72b / 607.2k), both composed from existing primitives with no new
   executor:
-  - **enters** — an `Effects.IfYouDo` over a Gather → Select → Move pipeline. The quality is chosen,
-    **not targeted** (the printed text has no "target"): `CardSource.BattlefieldMatching(filter =
-    quality.notSourceItself(), player = Player.You)`, then `SelectionMode.ChooseUpTo(1)` with
-    `useTargetingUI = true`, then a move to exile carrying `linkToSource = true` and
-    `storeMovedAs = CHAMPIONED_CARDS`. `ChooseUpTo(1)` **is** the "unless": picking nothing is always
+  - **enters** — `Effects.IfYouDo` checks the result of a three-step pipeline.
+    `gather(quality.notSourceItself(), Player.You)` finds other eligible permanents you control.
+    `chooseUpTo(1, candidates, useTargetingUI = true)` lets you pick on the battlefield without
+    targeting. `moveTracked` exiles the choice with `linkToSource = true` and records the result
+    under `CHAMPIONED_CARDS`. Picking nothing is always
     legal, and with no eligible permanent the selection resolves with no prompt at all. The gate's
     criterion is `SuccessCriterion.CollectionNonEmpty(CHAMPIONED_CARDS)` — the cards that actually
     reached exile, not merely the ones picked — with `otherwise = SacrificeSelfEffect` and
@@ -17392,8 +17392,9 @@ MacCready, Lamplight Mayor (granted).
   still see it. As it lands in exile it is stamped `MadnessExiledComponent` plus a
   `PlayWithFixedAlternativeManaCostComponent` carrying the madness cost, and `ZoneTransitionService.moveToZone` emits
   `CardExiledWithMadnessEvent`; `TriggerDetector.detectMadnessCastTriggers` turns that into `Madness.castAbility`, an
-  **owner-controlled** synthesized trigger (`activeZone = EXILE`) composing `Effects.May(GatherCardsEffect(CardSource.Entity(EffectTarget.Self))
-  → CastFromCollectionWithoutPayingCostEffect(payManaCost = true))` with a trailing
+  **owner-controlled** synthesized trigger active in exile. Madness and miracle share an optional
+  paid cast of `storeEntity(EffectTarget.Self)`. Miracle checks the hand and announces its keyword
+  cost. Madness uses the fixed price on the exiled card and follows the offer with
   `MoveToZoneEffect(Self, GRAVEYARD, fromZone = EXILE)`. That `fromZone` gate is the whole "if that player doesn't"
   clause: it is a no-op when the card is on the stack (cast) and puts it in the graveyard when it isn't (declined, or
   the cost couldn't be paid). Because the cast happens while the trigger resolves, **timing restrictions don't apply** —
