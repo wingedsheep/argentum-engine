@@ -2,7 +2,6 @@ package com.wingedsheep.sdk.dsl
 
 import com.wingedsheep.sdk.model.DungeonDefinition
 import com.wingedsheep.sdk.model.DungeonRoom
-import com.wingedsheep.sdk.scripting.effects.Effect
 
 /**
  * Build a [DungeonDefinition] (CR 309). Rooms are declared topmost first, and each names the rooms
@@ -50,7 +49,7 @@ class DungeonBuilder(private val name: String) {
                     name = room.name,
                     text = room.text,
                     effect = requireNotNull(room.builder.effect) { "Room ${room.name} of $name has no effect" },
-                    targetRequirements = room.builder.requirements,
+                    targetRequirements = room.builder.targetRequirements,
                     leadsTo = room.leadsTo.map { next ->
                         requireNotNull(indexByName[next]) { "Room ${room.name} of $name leads to unknown room $next" }
                     },
@@ -64,10 +63,4 @@ class DungeonBuilder(private val name: String) {
 
 /** One room's ability: its targets (declared with `target(…)`) and its [effect]. */
 @CardDsl
-class DungeonRoomBuilder(
-    private val declaredTargets: TargetList = TargetList(),
-) : TargetDeclarations by declaredTargets {
-    var effect: Effect? = null
-
-    internal val requirements get() = declaredTargets.requirements
-}
+class DungeonRoomBuilder(declaredTargets: TargetList = TargetList()) : TargetedEffectBuilder(declaredTargets)

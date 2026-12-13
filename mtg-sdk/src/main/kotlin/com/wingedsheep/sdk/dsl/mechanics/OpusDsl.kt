@@ -40,10 +40,7 @@ fun CardBuilder.opus(init: OpusBuilder.() -> Unit) {
 }
 
 @CardDsl
-class OpusBuilder(private val declaredTargets: TargetList = TargetList()) : TargetDeclarations by declaredTargets {
-    /** The base effect — happens whenever you cast an instant or sorcery spell. */
-    var effect: Effect? = null
-
+class OpusBuilder(declaredTargets: TargetList = TargetList()) : TargetedEffectBuilder(declaredTargets) {
     /** Bonus that **replaces** [effect] when 5+ mana was spent (rendered "… <bonus> instead"). */
     var insteadIfFiveOrMore: Effect? = null
 
@@ -55,8 +52,6 @@ class OpusBuilder(private val declaredTargets: TargetList = TargetList()) : Targ
      * string). Leave null to auto-compose it from the base/bonus effect descriptions.
      */
     var description: String? = null
-
-
 
     internal fun build(): TriggeredAbility {
         val base = requireNotNull(effect) { "opus { } requires a base `effect`" }
@@ -79,14 +74,14 @@ class OpusBuilder(private val declaredTargets: TargetList = TargetList()) : Targ
             base then Effects.If(condition = fiveOrMoreManaSpent, then = bonus)
         }
 
-        val targets = declaredTargets.requirements
+        val targets = targetRequirements
         val trigger = Triggers.you.casts(GameObjectFilter.InstantOrSorcery)
         return TriggeredAbility.create(
             trigger = trigger.event,
             binding = trigger.binding,
             effect = combined,
             targetRequirement = targets.firstOrNull(),
-            additionalTargetRequirements = if (targets.size > 1) targets.drop(1) else emptyList(),
+            additionalTargetRequirements = targets.drop(1),
             descriptionOverride = description ?: renderText(base, bonus, replaces),
         )
     }

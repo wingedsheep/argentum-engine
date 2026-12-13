@@ -155,7 +155,6 @@ class BasicLandBuilder(private val landType: String) {
 @DslMarker
 annotation class CardDsl
 
-
 /** Cards, individual faces and Class levels all declare these four kinds of abilities. */
 @CardDsl
 abstract class AbilityDeclarations internal constructor() {
@@ -1085,9 +1084,7 @@ class CardBuilder(private val name: String) : ScriptDeclarations() {
  * ```
  */
 @CardDsl
-class SpellBuilder(private val declaredTargets: TargetList = TargetList()) : TargetDeclarations by declaredTargets {
-    var effect: Effect? = null
-    var target: TargetRequirement? = null
+class SpellBuilder(declaredTargets: TargetList = TargetList()) : CardEffectBuilder(declaredTargets) {
     var condition: Condition? = null
     /** Colors that may be spent on the `{X}` portion of this spell's cost (empty = any). */
     var xManaRestriction: Set<Color> = emptySet()
@@ -1279,7 +1276,6 @@ class SpellBuilder(private val declaredTargets: TargetList = TargetList()) : Tar
             listOfNotNull(cleaveTarget)
         }
 
-
     // Cast restrictions
     private val castRestrictions: MutableList<CastRestriction> = mutableListOf()
 
@@ -1341,15 +1337,6 @@ class SpellBuilder(private val declaredTargets: TargetList = TargetList()) : Tar
 
     internal val castTimeCaptures: List<CastTimeCapture>
         get() = castTimeCaptureList.toList()
-
-
-
-    internal val targetRequirements: List<TargetRequirement>
-        get() = if (!declaredTargets.isEmpty()) {
-            declaredTargets.requirements
-        } else {
-            listOfNotNull(target)
-        }
 
     /**
      * Define a modal spell effect.
@@ -1506,20 +1493,31 @@ open class TargetedEffectBuilder(
 ) : TargetDeclarations by declared {
     var effect: Effect? = null
 
-
-
     /** The requirements declared so far, in declaration order. */
-    internal val declaredTargets: List<TargetRequirement> get() = declared.requirements
+    internal open val targetRequirements: List<TargetRequirement> get() = declared.requirements
 
     internal fun requireEffect(what: String): Effect = requireNotNull(effect) { "$what must have an effect" }
+}
+
+/**
+ * A targeted effect that also accepts a single unbound requirement, e.g. a spell
+ * referring to [Player.TargetOpponent]. Named declarations take precedence.
+ */
+@CardDsl
+abstract class CardEffectBuilder internal constructor(
+    declaredTargets: TargetList = TargetList(),
+) : TargetedEffectBuilder(declaredTargets) {
+    var target: TargetRequirement? = null
+
+    internal final override val targetRequirements: List<TargetRequirement>
+        get() = super.targetRequirements.ifEmpty { listOfNotNull(target) }
 }
 
 /**
  * Builder for a single mode within a modal spell.
  */
 @CardDsl
-class ModeBuilder(private val description: String) : TargetedEffectBuilder() {
-    var target: TargetRequirement? = null
+class ModeBuilder(private val description: String) : CardEffectBuilder() {
 
     /** An additional mana cost paid as you cast the spell when this mode is chosen (Spree). */
     var additionalManaCost: String? = null
@@ -1529,8 +1527,7 @@ class ModeBuilder(private val description: String) : TargetedEffectBuilder() {
 
     internal fun build(): Mode {
         val effect = requireEffect("Mode '$description'")
-        val allTargets = declaredTargets.ifEmpty { listOfNotNull(target) }
-        return Mode(effect, allTargets, description, additionalManaCost, additionalCosts)
+        return Mode(effect, targetRequirements, description, additionalManaCost, additionalCosts)
     }
 }
 
@@ -1595,15 +1592,12 @@ class TieredBuilder {
 // =============================================================================
 
 @CardDsl
-class TriggeredAbilityBuilder(private val declaredTargets: TargetList = TargetList()) : TargetDeclarations by declaredTargets {
+class TriggeredAbilityBuilder(declaredTargets: TargetList = TargetList()) : CardEffectBuilder(declaredTargets) {
     /**
      * The trigger specification. Assign a [TriggerSpec] from the [Triggers] facade
      * (e.g., `trigger = Triggers.self.enters()`).
      */
     var trigger: TriggerSpec = Triggers.self.enters()
-
-    var effect: Effect? = null
-    var target: TargetRequirement? = null
 
     /**
      * `you may …` — authoring shorthand for wrapping [effect] in a [Gate.MayDecide].
@@ -1682,23 +1676,14 @@ class TriggeredAbilityBuilder(private val declaredTargets: TargetList = TargetLi
     /** Optional human-readable description that overrides the auto-generated one. */
     var description: String? = null
 
-
-
-
     fun build(): TriggeredAbility {
-        val declared = requireNotNull(effect) { "Triggered ability must have an effect" }
+        val declared = requireEffect("Triggered ability")
         require(!optional || !declared.ownsConsentGate()) {
             "Triggered ability sets optional = true on an effect that already asks — the lowering " +
                 "would wrap a second 'you may' around it and prompt twice. Drop one of them. " +
                 "Effect: $declared"
         }
-        val allTargets = if (!declaredTargets.isEmpty()) {
-            declaredTargets.requirements
-        } else {
-            listOfNotNull(target)
-        }
-        val primaryTarget = allTargets.firstOrNull()
-        val additionalTargets = if (allTargets.size > 1) allTargets.drop(1) else emptyList()
+        val allTargets = targetRequirements
         return TriggeredAbility.create(
             trigger = trigger.event,
             binding = trigger.binding,
@@ -1728,8 +1713,8 @@ class TriggeredAbilityBuilder(private val declaredTargets: TargetList = TargetLi
             } else {
                 declared
             },
-            targetRequirement = primaryTarget,
-            additionalTargetRequirements = additionalTargets,
+            targetRequirement = allTargets.firstOrNull(),
+            additionalTargetRequirements = allTargets.drop(1),
             elseEffect = if (optional) null else elseEffect,
             activeZones = triggerZones,
             interveningIf = interveningIf,
@@ -1775,10 +1760,8 @@ class StateTriggeredAbilityBuilder {
 // =============================================================================
 
 @CardDsl
-class ActivatedAbilityBuilder(private val declaredTargets: TargetList = TargetList()) : TargetDeclarations by declaredTargets {
+class ActivatedAbilityBuilder(declaredTargets: TargetList = TargetList()) : CardEffectBuilder(declaredTargets) {
     var cost: AbilityCost = AbilityCost.Tap
-    var effect: Effect? = null
-    var target: TargetRequirement? = null
     /**
      * When true, this is a mana ability (CR 605.1a) — it doesn't use the stack and may be activated
      * during the payment of a cost. Not an authoring preference: 605.1a decides it from the ability,
@@ -1881,19 +1864,8 @@ class ActivatedAbilityBuilder(private val declaredTargets: TargetList = TargetLi
     /** When true, this ability can't be copied by copy-ability effects (CR 707.10e). */
     var cantBeCopied: Boolean = false
 
-    // Named target bindings (for multi-target abilities)
-
-
-
-    internal val targetRequirements: List<TargetRequirement>
-        get() = if (!declaredTargets.isEmpty()) {
-            declaredTargets.requirements
-        } else {
-            listOfNotNull(target)
-        }
-
     fun build(): ActivatedAbility {
-        requireNotNull(effect) { "Activated ability must have an effect" }
+        val declared = requireEffect("Activated ability")
         // Exhaust (CR 702.177a) and power-up (CR 702.193a) both mean "Activate only once": ensure
         // the once-per-object restriction is present so the keyword marker and its enforcement
         // can't drift apart.
@@ -1917,7 +1889,7 @@ class ActivatedAbilityBuilder(private val declaredTargets: TargetList = TargetLi
         return ActivatedAbility(
             id = AbilityId.next(),
             cost = cost,
-            effect = effect!!,
+            effect = declared,
             targetRequirements = targetRequirements,
             isManaAbility = manaAbility,
             isEquipAbility = isEquipAbility,
@@ -2011,11 +1983,9 @@ class StaticAbilityBuilder {
 @CardDsl
 class LoyaltyAbilityBuilder(
     private val loyaltyCost: AbilityCost,
-    private val declaredTargets: TargetList = TargetList(),
-) : TargetDeclarations by declaredTargets {
+    declaredTargets: TargetList = TargetList(),
+) : CardEffectBuilder(declaredTargets) {
     constructor(loyaltyChange: Int) : this(AbilityCost.Loyalty(loyaltyChange))
-    var effect: Effect? = null
-    var target: TargetRequirement? = null
     var description: String? = null
 
     /**
@@ -2034,17 +2004,12 @@ class LoyaltyAbilityBuilder(
     var xDefinedAs: DynamicAmount? = null
 
     fun build(): ActivatedAbility {
-        requireNotNull(effect) { "Loyalty ability must have an effect" }
-        val targetReqs = if (!declaredTargets.isEmpty()) {
-            declaredTargets.requirements
-        } else {
-            listOfNotNull(target)
-        }
+        val declared = requireEffect("Loyalty ability")
         return ActivatedAbility(
             id = AbilityId.next(),
             cost = loyaltyCost,
-            effect = effect!!,
-            targetRequirements = targetReqs,
+            effect = declared,
+            targetRequirements = targetRequirements,
             isPlaneswalkerAbility = true,
             timing = TimingRule.SorcerySpeed,
             restrictions = restrictions,
@@ -2114,28 +2079,17 @@ class ClassLevelBuilder(private val level: Int, private val costString: String) 
 @CardDsl
 class SagaChapterBuilder(
     private val chapter: Int,
-    private val declaredTargets: TargetList = TargetList(),
-) : TargetDeclarations by declaredTargets {
-    var effect: Effect? = null
-    var target: TargetRequirement? = null
-
-
-
+    declaredTargets: TargetList = TargetList(),
+) : CardEffectBuilder(declaredTargets) {
 
     fun build(): SagaChapterAbility {
-        requireNotNull(effect) { "Saga chapter $chapter must have an effect" }
-        val allTargets = if (!declaredTargets.isEmpty()) {
-            declaredTargets.requirements
-        } else {
-            listOfNotNull(target)
-        }
-        val primaryTarget = allTargets.firstOrNull()
-        val additionalTargets = if (allTargets.size > 1) allTargets.drop(1) else emptyList()
+        val declared = requireEffect("Saga chapter $chapter")
+        val allTargets = targetRequirements
         return SagaChapterAbility(
             chapter = chapter,
-            effect = effect!!,
-            targetRequirement = primaryTarget,
-            additionalTargetRequirements = additionalTargets
+            effect = declared,
+            targetRequirement = allTargets.firstOrNull(),
+            additionalTargetRequirements = allTargets.drop(1)
         )
     }
 }

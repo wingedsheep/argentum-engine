@@ -23,6 +23,33 @@ import io.kotest.matchers.shouldBe
  */
 class TargetDeclarationsTest : DescribeSpec({
 
+    describe("implicit single targets and named handles") {
+        it("uses the implicit target only until a builder declares a handle") {
+            val builders = listOf(
+                SpellBuilder(), ModeBuilder("Choose"), TriggeredAbilityBuilder(),
+                ActivatedAbilityBuilder(), LoyaltyAbilityBuilder(1), SagaChapterBuilder(1)
+            )
+            for (builder in builders) {
+                builder.targetRequirements shouldBe emptyList()
+                builder.target = Targets.Opponent
+                val implicit = builder.targetRequirements
+                builder.target(TargetFilter.Creature)
+                builder.target(TargetFilter.Artifact)
+
+                implicit shouldBe listOf(Targets.Opponent)
+                builder.targetRequirements.map { it.id } shouldBe listOf("t0", "t1")
+            }
+        }
+
+        it("keeps injected target lists local to their block") {
+            val declared = TargetList()
+            val room = DungeonRoomBuilder(declared)
+            room.target(Targets.Player)
+            room.targetRequirements shouldBe declared.requirements
+            OpusBuilder().targetRequirements shouldBe emptyList()
+        }
+    }
+
     describe("binding ids are minted unique across the card") {
         it("each target gets the next positional id, and effects read it through the handle") {
             val bolt = card("Twin Bolt") {

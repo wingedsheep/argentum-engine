@@ -5092,7 +5092,7 @@ object Effects {
     ): Effect {
         val body = TargetedEffectBuilder().apply(whenYouDo)
         return com.wingedsheep.sdk.scripting.effects.ReflexiveTriggerEffect(
-            action, optional, body.requireEffect("A reflexive trigger"), body.declaredTargets, hint, descriptionOverride
+            action, optional, body.requireEffect("A reflexive trigger"), body.targetRequirements, hint, descriptionOverride
         )
     }
 
@@ -5142,7 +5142,7 @@ object Effects {
         body: TargetedEffectBuilder.() -> Unit
     ): Effect {
         val built = TargetedEffectBuilder().apply(body)
-        val requirements = built.declaredTargets
+        val requirements = built.targetRequirements
         return com.wingedsheep.sdk.scripting.effects.CreateDelayedTriggerEffect(
             step, built.requireEffect("A delayed trigger"), trigger, watchedTarget, watchedRecipient, expiry,
             fireOnce, repeatAtEachMatchingStep, timing, stepScope, requirements.firstOrNull(), requirements.drop(1),
