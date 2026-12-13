@@ -191,6 +191,9 @@ data class TriggeredAbility(
         require(allTargetRequirements.none { it.chooser == TargetChooser.Random } || allTargetRequirements.size == 1) {
             "A TargetChooser.Random target must be the triggered ability's only target requirement"
         }
+        require(allTargetRequirements.count { it.chooser == TargetChooser.ControllingOpponent } <= 1) {
+            "An ability takes at most one TargetChooser.ControllingOpponent target"
+        }
     }
 
     /** How many times this ability may trigger each turn — 1 for [oncePerTurn], [triggersPerTurn]

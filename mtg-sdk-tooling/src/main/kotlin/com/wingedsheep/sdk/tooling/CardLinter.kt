@@ -537,6 +537,7 @@ object CardLinter {
      * - `Opponent` ("… of an opponent's choice") — activated *or* triggered abilities. Both
      *   announcement paths pin the deciding opponent before raising the target decision (with more
      *   than one opponent, the controller picks which); nothing else does.
+     * - `ControllingOpponent` ("… of an opponent's choice they control") — the same two paths.
      * - `TriggeringPlayer` / `ControllerOfTriggeringEntity` — triggered abilities only, because
      *   both are read off a trigger context that nothing else has.
      * - `Random` ("… chosen at random") — activated or triggered abilities: both announcement
@@ -563,18 +564,19 @@ object CardLinter {
                 val chooser = (element["chooser"] as? JsonPrimitive)?.contentOrNull
                 if (type in CHOOSER_BEARING_TARGET_TYPES) {
                     val misplaced = when (chooser) {
-                        "Opponent", "Random" -> !withinActivatedAbility && !withinTriggeredAbility
+                        "Opponent", "ControllingOpponent", "Random" -> !withinActivatedAbility && !withinTriggeredAbility
                         "TriggeringPlayer", "ControllerOfTriggeringEntity" -> !withinTriggeredAbility
                         else -> false
                     }
                     if (misplaced) {
                         val expected =
-                            if (chooser == "Opponent" || chooser == "Random") "an activated or triggered ability"
+                            if (chooser in setOf("Opponent", "ControllingOpponent", "Random")) "an activated or triggered ability"
                             else "a triggered ability"
                         // Name the printed wording, not just the enum: that is what lets an author
                         // recognise the clause they were modelling.
                         val wording = when (chooser) {
                             "Opponent" -> "… of an opponent's choice"
+                            "ControllingOpponent" -> "… of an opponent's choice they control"
                             "TriggeringPlayer" -> "that player … of their choice"
                             "Random" -> "target … chosen at random"
                             else -> "its controller chooses target …"

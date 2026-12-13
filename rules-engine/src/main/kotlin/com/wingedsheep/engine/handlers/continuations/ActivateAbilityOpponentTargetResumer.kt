@@ -129,7 +129,8 @@ class ActivateAbilityOpponentTargetResumer(
 
         val replay = continuation.action.copy(
             targets = merged.toList(),
-            opponentTargetsChosen = true
+            opponentTargetsChosen = true,
+            opponentTargetChooserId = continuation.deciderId
         )
         return handler.execute(state, replay)
     }

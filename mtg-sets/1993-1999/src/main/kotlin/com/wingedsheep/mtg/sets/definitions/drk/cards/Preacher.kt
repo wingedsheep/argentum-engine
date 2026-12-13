@@ -24,14 +24,10 @@ import com.wingedsheep.sdk.scripting.targets.TargetChooser
  *   Staying tapped is what keeps the stolen creature, so the choice has to be the controller's.
  * - The theft is bounded by [Duration.WhileSourceTapped]: control reverts the moment the Preacher
  *   untaps (or leaves), which is exactly what makes the untap clause matter rather than being flavour.
- * - The *opponent* picks the creature, and picks from their own — `TargetChooser.Opponent` over a
- *   "creature an opponent controls" filter. Target legality is still measured relative to the
+ * - The *opponent* picks the creature, and picks from their own — `TargetChooser.ControllingOpponent`,
+ *   so in a multiplayer game one opponent can't offer up another's creature. Target legality is still measured relative to the
  *   ability's controller (CR 601.2c and the Cuombajj Witches rulings), so an opponent can't hand over
  *   something with hexproof to blank the ability.
- *
- * In a multiplayer game the chooser is one opponent and the filter is "not mine", so a chooser could
- * in principle offer up a *third* player's creature; the printed "they control" narrows it further
- * than the engine's controller-relative filter can express today.
  */
 val Preacher = card("Preacher") {
     manaCost = "{1}{W}{W}"
@@ -46,7 +42,7 @@ val Preacher = card("Preacher") {
     flags(AbilityFlag.MAY_NOT_UNTAP)
 
     activatedAbility {
-        val creature = target(TargetFilter.CreatureOpponentControls, chooser = TargetChooser.Opponent)
+        val creature = target(TargetFilter.CreatureOpponentControls, chooser = TargetChooser.ControllingOpponent)
         cost = Costs.Tap
         effect = Effects.GainControl(
             creature,

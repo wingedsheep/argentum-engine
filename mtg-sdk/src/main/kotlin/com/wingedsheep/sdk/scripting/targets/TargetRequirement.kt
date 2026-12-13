@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
 import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.values.CardNumericProperty
@@ -22,8 +23,8 @@ import kotlinx.serialization.Serializable
  * controller's spell/ability — announced at the same time, equally respondable, and its legality
  * (hexproof/protection/shroud) is evaluated relative to the *controller*, per CR 115 — but it is
  * an opponent who selects which legal object/player it is. In a multiplayer game the controller
- * first chooses which opponent makes the selection (CR 601.6a / 602.3a), and that selection happens
- * after the controller's own choices (CR 601.6b / 602.3b: the controller goes first, then the other
+ * first chooses which opponent makes the selection (CR 601.7a / 602.3a), and that selection happens
+ * after the controller's own choices (CR 601.7b / 602.3b: the controller goes first, then the other
  * player).
  *
  * [TriggeringPlayer] and [ControllerOfTriggeringEntity] are the triggered-ability cases: a trigger
@@ -71,6 +72,20 @@ data class TotalCap(val property: CardNumericProperty, val amount: DynamicAmount
 enum class TargetChooser {
     Controller,
     Opponent,
+
+    /**
+     * "Target creature **of an opponent's choice they control**" (Magus of the Arena, Preacher): the
+     * ability's controller picks an opponent, and that opponent picks among what *they* control.
+     * [Opponent] lets the chosen opponent pick anything the filter allows, so with three or more
+     * players it would let one opponent point at another's creature.
+     *
+     * The one case that also narrows legality: only an opponent controlling a legal target can be
+     * the one to choose, and the target has to stay under that opponent's control — at resolution,
+     * and for any new target an effect gives it. Only a [TargetObject] with a single mandatory
+     * target and an `opponentControls()` filter takes it, at most once per ability, and only the
+     * activated- and triggered-ability announcement paths honor it.
+     */
+    ControllingOpponent,
 
     /**
      * The player the trigger names decides — "that player … of their choice" (Quicksilver
@@ -302,6 +317,9 @@ data class AnyTarget(
         require(chooser != TargetChooser.Random ||
             (isSingleMandatoryTarget(count, minCount, optional, unlimited, dynamicMaxCount) && dynamicMinCount == null)) {
             RANDOM_CHOOSER_SHAPE
+        }
+        require(chooser != TargetChooser.ControllingOpponent) {
+            "TargetChooser.ControllingOpponent needs a TargetObject: a player is nobody's to control"
         }
     }
 }
@@ -678,8 +696,9 @@ data class TargetObject(
      * stays the *controller's* target either way (legality, respondability and CR 115 all still
      * run relative to the controller); only the selection decision is routed elsewhere.
      * [TargetChooser.TriggeringPlayer] and [TargetChooser.ControllerOfTriggeringEntity] are honored
-     * on triggered abilities, [TargetChooser.Opponent] on activated ones; `CardLinter` fails a card
-     * that puts one in a context the engine doesn't route.
+     * on triggered abilities, [TargetChooser.Opponent] and [TargetChooser.ControllingOpponent] on
+     * triggered and activated ones; `CardLinter` fails a card that puts one in a context the engine
+     * doesn't route.
      */
     override val chooser: TargetChooser = TargetChooser.Controller
 ) : TargetRequirement {
@@ -697,6 +716,12 @@ data class TargetObject(
             (isSingleMandatoryTarget(count, minCount, optional, unlimited, dynamicMaxCount) && dynamicMinCount == null &&
                 ownerDistribution == null && !onePerCardType && !onePerColor)) {
             RANDOM_CHOOSER_SHAPE
+        }
+        require(chooser != TargetChooser.ControllingOpponent ||
+            (isSingleMandatoryTarget(count, minCount, optional, unlimited, dynamicMaxCount) && dynamicMinCount == null &&
+                ownerDistribution == null && !filter.isUnion &&
+                filter.baseFilter.controllerPredicate == ControllerPredicate.ControlledByOpponent)) {
+            "TargetChooser.ControllingOpponent takes exactly one mandatory target with an opponentControls() filter"
         }
     }
 
