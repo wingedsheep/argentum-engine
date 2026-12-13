@@ -5894,10 +5894,10 @@ one-off pipeline belongs inline in the card file via `Effects.Pipeline { }` (§5
 
 **Creature-type choice**
 
-- `chooseCreatureTypeRevealTop()` — pick a type, reveal until matching.
-- `chooseCreatureTypeModifyStats(...)` — pick a type, buff matching.
-- `chooseCreatureTypeUntap()` — pick a type, untap your matching.
-- `chooseCreatureTypeGainControl(duration?)` — pick a type, control matching.
+- `chooseCreatureTypeRevealTop()` — choose a type and reveal one card. Put a creature card of that type into your hand and any other card into your graveyard.
+- `chooseCreatureTypeModifyStats(powerModifier, toughnessModifier, duration?, grantKeyword?)` — apply both modifiers and the optional keyword to the same group of matching creatures.
+- `chooseCreatureTypeUntap()` — untap all creatures of the chosen type, including opponents’ creatures.
+- `chooseCreatureTypeGainControl(duration?)` — gain control of the matching creatures if you control the most creatures of that type.
 - `becomeChosenTypeAllCreatures(...)` — all creatures become the chosen type.
 
 **Misc mechanic shapes**
@@ -6049,10 +6049,23 @@ one-off pipeline belongs inline in the card file via `Effects.Pipeline { }` (§5
 
 **Group bulk operations** (one effect applied to every permanent matching a `GroupFilter`)
 
+Use `Effects.ForEachInGroup` to name the current permanent in a custom effect. The lambda
+builds one effect when the card is defined. Combine multiple actions with `then` so they all
+belong to that effect. At resolution the engine gathers the group once and applies the body to
+each member. `EffectTarget.Self` still means the source. Inside a nested loop, the member
+reference resolves to the innermost iteration.
+
+```kotlin
+Effects.ForEachInGroup(GroupFilter.AllCreaturesYouControl) { creature ->
+    Effects.Untap(creature) then Effects.GrantKeyword(Keyword.TRAMPLE, creature)
+}
+```
+
 - `modifyStatsForAll(power, toughness, filter, duration?)` — give every match +X/+Y (`Int` or `DynamicAmount`).
 - `doublePowerAndToughnessForAll(filter, duration?)` — double each match's power and toughness. Resolves to a fixed +P/+T modification read per-entity from projected state via `DynamicAmount.EntityProperty(EffectTarget.IterationEntity, …)`, so the bonus locks in at resolution (no re-doubling) and negative power doubles correctly. Roar of Endless Song, Unnatural Growth.
 - `pumpAndGrantToAll(power, toughness, keyword, filter, duration?)` — "Creatures you control get
-  +3/+3 and gain trample until end of turn" (Overrun): **one** iteration carrying both effects. Do not
+  +3/+3 and gain trample until end of turn" (Overrun). Use two `Int` or two `DynamicAmount` modifiers.
+  Both effects share **one** iteration. Do not
   compose `modifyStatsForAll` with `grantKeywordToAll` for this sentence — two `ForEachInGroup`s
   gather the group twice, so a filter the first pass can change ("creatures with power 2 or less")
   matches a different set the second time.

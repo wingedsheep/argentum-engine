@@ -2,26 +2,21 @@ package com.wingedsheep.sdk.dsl
 
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.PipelineBuilder.Companion.namedPattern
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
-import com.wingedsheep.sdk.scripting.effects.Chooser
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.DealDamageEffect
 import com.wingedsheep.sdk.scripting.effects.ForEachEffect
-import com.wingedsheep.sdk.scripting.effects.ForEachInGroupEffect
 import com.wingedsheep.sdk.scripting.effects.ForEachPlayerEffect
 import com.wingedsheep.sdk.scripting.effects.GainControlEffect
-import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
 import com.wingedsheep.sdk.scripting.effects.GrantKeywordEffect
 import com.wingedsheep.sdk.scripting.effects.ModifyStatsEffect
-import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.MoveToZoneEffect
 import com.wingedsheep.sdk.scripting.effects.MoveType
 import com.wingedsheep.sdk.scripting.effects.RemoveKeywordEffect
-import com.wingedsheep.sdk.scripting.effects.SelectFromCollectionEffect
-import com.wingedsheep.sdk.scripting.effects.SelectionMode
 import com.wingedsheep.sdk.scripting.effects.TapUntapEffect
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
@@ -37,53 +32,30 @@ import com.wingedsheep.sdk.scripting.values.EntityNumericProperty
 object GroupPatterns {
 
     fun untapGroup(filter: GroupFilter = GroupFilter.AllCreatures): ForEachEffect =
-        ForEachInGroupEffect(
-            filter = filter,
-            effect = TapUntapEffect(EffectTarget.IterationEntity, tap = false)
-        )
+        Effects.ForEachInGroup(filter) { TapUntapEffect(it, tap = false) }
 
     fun tapAll(filter: GroupFilter): ForEachEffect =
-        ForEachInGroupEffect(
-            filter = filter,
-            effect = TapUntapEffect(EffectTarget.IterationEntity, tap = true)
-        )
+        Effects.ForEachInGroup(filter) { TapUntapEffect(it, tap = true) }
 
-    fun returnAllToHand(filter: GroupFilter): CompositeEffect = CompositeEffect(listOf(
-        GatherCardsEffect(
-            source = CardSource.BattlefieldMatching(filter),
-            storeAs = "returnAllToHand_gathered"
-        ),
-        MoveCollectionEffect(
-            from = "returnAllToHand_gathered",
-            destination = CardDestination.ToZone(Zone.HAND)
-        )
-    ))
+    fun returnAllToHand(filter: GroupFilter): CompositeEffect = namedPattern {
+        toHand(gather(filter, name = "returnAllToHand_gathered"))
+    }
 
     fun destroyAll(filter: GroupFilter, noRegenerate: Boolean = false): ForEachEffect =
-        ForEachInGroupEffect(
-            filter = filter,
-            effect = MoveToZoneEffect(EffectTarget.IterationEntity, Zone.GRAVEYARD, byDestruction = true),
-            noRegenerate = noRegenerate
-        )
+        Effects.ForEachInGroup(filter, noRegenerate) { MoveToZoneEffect(it, Zone.GRAVEYARD, byDestruction = true) }
 
     fun destroyAllPipeline(
         filter: GameObjectFilter,
         noRegenerate: Boolean = false,
         storeDestroyedAs: String? = null,
         excludeTriggering: Boolean = false
-    ): CompositeEffect = CompositeEffect(listOf(
-        GatherCardsEffect(
-            source = CardSource.BattlefieldMatching(filter = filter, excludeTriggering = excludeTriggering),
-            storeAs = "destroyAll_gathered"
-        ),
-        MoveCollectionEffect(
-            from = "destroyAll_gathered",
-            destination = CardDestination.ToZone(Zone.GRAVEYARD),
-            moveType = MoveType.Destroy,
-            noRegenerate = noRegenerate,
-            storeMovedAs = storeDestroyedAs
+    ): CompositeEffect = namedPattern {
+        val cards = gather(filter, excludeTriggering = excludeTriggering, name = "destroyAll_gathered")
+        move(
+            cards, CardDestination.ToZone(Zone.GRAVEYARD), moveType = MoveType.Destroy,
+            noRegenerate = noRegenerate, storeMovedAs = storeDestroyedAs?.let(::CollectionSlot)
         )
-    ))
+    }
 
     /**
      * "Each permanent matching [filter] is sacrificed by its controller." Gather → move via
@@ -94,21 +66,13 @@ object GroupPatterns {
     fun sacrificeAllPipeline(
         filter: GameObjectFilter,
         excludeTriggering: Boolean = false
-    ): CompositeEffect = CompositeEffect(listOf(
-        GatherCardsEffect(
-            source = CardSource.BattlefieldMatching(
-                filter = filter,
-                excludeSelf = excludeTriggering,
-                excludeTriggering = excludeTriggering
-            ),
-            storeAs = "sacrificeAll_gathered"
-        ),
-        MoveCollectionEffect(
-            from = "sacrificeAll_gathered",
-            destination = CardDestination.ToZone(Zone.GRAVEYARD),
-            moveType = MoveType.Sacrifice
+    ): CompositeEffect = namedPattern {
+        val cards = gather(
+            filter, excludeSelf = excludeTriggering, excludeTriggering = excludeTriggering,
+            name = "sacrificeAll_gathered"
         )
-    ))
+        sacrifice(cards)
+    }
 
     /**
      * "Destroy the creature with the least power" (Drop of Honey). Gathers every creature tied
@@ -118,28 +82,14 @@ object GroupPatterns {
      */
     fun destroyLeastPowerCreature(
         noRegenerate: Boolean = false
-    ): CompositeEffect = CompositeEffect(listOf(
-        GatherCardsEffect(
-            source = CardSource.BattlefieldMatching(
-                filter = GameObjectFilter.Creature.hasLeastPowerAmongAllCreatures()
-            ),
-            storeAs = "leastPower_gathered"
-        ),
-        SelectFromCollectionEffect(
-            from = "leastPower_gathered",
-            selection = SelectionMode.ChooseExactly(DynamicAmount.Fixed(1)),
-            chooser = Chooser.Controller,
-            storeSelected = "leastPower_chosen",
-            useTargetingUI = true,
+    ): CompositeEffect = namedPattern {
+        val least = gather(GameObjectFilter.Creature.hasLeastPowerAmongAllCreatures(), name = "leastPower_gathered")
+        val chosen = chooseExactly(
+            1, least, name = "leastPower_chosen", useTargetingUI = true,
             prompt = "Choose a creature with the least power to destroy"
-        ),
-        MoveCollectionEffect(
-            from = "leastPower_chosen",
-            destination = CardDestination.ToZone(Zone.GRAVEYARD),
-            moveType = MoveType.Destroy,
-            noRegenerate = noRegenerate
         )
-    ))
+        destroy(chosen, noRegenerate)
+    }
 
     /**
      * "Destroy all creatures blocking or blocked by it" (Abu Ja'far). Gathers the source's
@@ -149,44 +99,24 @@ object GroupPatterns {
      */
     fun destroyCombatPairedWithSourcePipeline(
         noRegenerate: Boolean = false
-    ): CompositeEffect = CompositeEffect(listOf(
-        GatherCardsEffect(
-            source = CardSource.LastKnownCombatPairedWithSource,
-            storeAs = "combatPaired_gathered"
-        ),
-        MoveCollectionEffect(
-            from = "combatPaired_gathered",
-            destination = CardDestination.ToZone(Zone.GRAVEYARD),
-            moveType = MoveType.Destroy,
-            noRegenerate = noRegenerate
-        )
-    ))
+    ): CompositeEffect = namedPattern {
+        destroy(gather(CardSource.LastKnownCombatPairedWithSource, name = "combatPaired_gathered"), noRegenerate)
+    }
 
     fun destroyAllAndAttachedPipeline(
         filter: GameObjectFilter,
         noRegenerate: Boolean = false
-    ): CompositeEffect = CompositeEffect(listOf(
-        GatherCardsEffect(
-            source = CardSource.BattlefieldMatching(filter = filter, includeAttachments = true),
-            storeAs = "destroyAllAttached_gathered"
-        ),
-        MoveCollectionEffect(
-            from = "destroyAllAttached_gathered",
-            destination = CardDestination.ToZone(Zone.GRAVEYARD),
-            moveType = MoveType.Destroy,
-            noRegenerate = noRegenerate
-        )
-    ))
+    ): CompositeEffect = namedPattern {
+        val cards = gather(filter, includeAttachments = true, name = "destroyAllAttached_gathered")
+        destroy(cards, noRegenerate)
+    }
 
     fun grantKeywordToAll(
         keyword: Keyword,
         filter: GroupFilter,
         duration: Duration = Duration.EndOfTurn
     ): ForEachEffect =
-        ForEachInGroupEffect(
-            filter = filter,
-            effect = GrantKeywordEffect(keyword.name, EffectTarget.IterationEntity, duration)
-        )
+        Effects.ForEachInGroup(filter) { GrantKeywordEffect(keyword.name, it, duration) }
 
     /**
      * "Creatures you control get +3/+3 and gain trample until end of turn." — Overrun's shape: one
@@ -207,26 +137,27 @@ object GroupPatterns {
         keyword: Keyword,
         filter: GroupFilter,
         duration: Duration = Duration.EndOfTurn
-    ): ForEachEffect =
-        ForEachInGroupEffect(
-            filter = filter,
-            effect = CompositeEffect(
-                listOf(
-                    ModifyStatsEffect(power, toughness, EffectTarget.IterationEntity, duration),
-                    GrantKeywordEffect(keyword.name, EffectTarget.IterationEntity, duration)
-                )
-            )
-        )
+    ): ForEachEffect = pumpAndGrantToAll(
+        DynamicAmount.Fixed(power), DynamicAmount.Fixed(toughness), keyword, filter, duration
+    )
+
+    fun pumpAndGrantToAll(
+        power: DynamicAmount,
+        toughness: DynamicAmount,
+        keyword: Keyword,
+        filter: GroupFilter,
+        duration: Duration = Duration.EndOfTurn
+    ): ForEachEffect = Effects.ForEachInGroup(filter) { permanent ->
+        ModifyStatsEffect(power, toughness, permanent, duration) then
+            GrantKeywordEffect(keyword.name, permanent, duration)
+    }
 
     fun removeKeywordFromAll(
         keyword: Keyword,
         filter: GroupFilter,
         duration: Duration = Duration.EndOfTurn
     ): ForEachEffect =
-        ForEachInGroupEffect(
-            filter = filter,
-            effect = RemoveKeywordEffect(keyword.name, EffectTarget.IterationEntity, duration)
-        )
+        Effects.ForEachInGroup(filter) { RemoveKeywordEffect(keyword.name, it, duration) }
 
     fun modifyStatsForAll(
         power: Int,
@@ -234,10 +165,7 @@ object GroupPatterns {
         filter: GroupFilter,
         duration: Duration = Duration.EndOfTurn
     ): ForEachEffect =
-        ForEachInGroupEffect(
-            filter = filter,
-            effect = ModifyStatsEffect(power, toughness, EffectTarget.IterationEntity, duration)
-        )
+        modifyStatsForAll(DynamicAmount.Fixed(power), DynamicAmount.Fixed(toughness), filter, duration)
 
     fun modifyStatsForAll(
         power: DynamicAmount,
@@ -245,10 +173,7 @@ object GroupPatterns {
         filter: GroupFilter,
         duration: Duration = Duration.EndOfTurn
     ): ForEachEffect =
-        ForEachInGroupEffect(
-            filter = filter,
-            effect = ModifyStatsEffect(power, toughness, EffectTarget.IterationEntity, duration)
-        )
+        Effects.ForEachInGroup(filter) { ModifyStatsEffect(power, toughness, it, duration) }
 
     /**
      * Double the power and toughness of every permanent matching [filter] until [duration].
@@ -276,22 +201,15 @@ object GroupPatterns {
         )
 
     fun dealDamageToAll(amount: Int, filter: GroupFilter): ForEachEffect =
-        ForEachInGroupEffect(
-            filter = filter,
-            effect = DealDamageEffect(amount, EffectTarget.IterationEntity)
-        )
+        dealDamageToAll(DynamicAmount.Fixed(amount), filter)
 
     fun dealDamageToAll(amount: DynamicAmount, filter: GroupFilter): ForEachEffect =
-        ForEachInGroupEffect(
-            filter = filter,
-            effect = DealDamageEffect(amount, EffectTarget.IterationEntity)
-        )
+        Effects.ForEachInGroup(filter) { DealDamageEffect(amount, it) }
 
-    fun gainControlOfGroup(filter: GroupFilter = GroupFilter.AllCreatures, duration: Duration = Duration.EndOfTurn): ForEachEffect =
-        ForEachInGroupEffect(
-            filter = filter,
-            effect = GainControlEffect(EffectTarget.IterationEntity, duration)
-        )
+    fun gainControlOfGroup(
+        filter: GroupFilter = GroupFilter.AllCreatures,
+        duration: Duration = Duration.EndOfTurn
+    ): ForEachEffect = Effects.ForEachInGroup(filter) { GainControlEffect(it, duration) }
 
     /**
      * "Each player returns a permanent they control to its owner's hand." Per-player
@@ -299,21 +217,12 @@ object GroupPatterns {
      */
     fun eachPlayerReturnsPermanentToHand(): ForEachEffect = ForEachPlayerEffect(
         players = Player.ActivePlayerFirst,
-        effects = listOf(
-            GatherCardsEffect(
-                source = CardSource.ControlledPermanents(Player.You),
-                storeAs = "permanents"
-            ),
-            SelectFromCollectionEffect(
-                from = "permanents",
-                selection = SelectionMode.ChooseExactly(DynamicAmount.Fixed(1)),
-                storeSelected = "chosen",
-                prompt = "Choose a permanent to return to its owner's hand"
-            ),
-            MoveCollectionEffect(
-                from = "chosen",
-                destination = CardDestination.ToZone(Zone.HAND, Player.You)
+        effects = namedPattern {
+            val permanents = gather(CardSource.ControlledPermanents(Player.You), name = "permanents")
+            val chosen = chooseExactly(
+                1, permanents, name = "chosen", prompt = "Choose a permanent to return to its owner's hand"
             )
-        )
+            toHand(chosen)
+        }.effects
     )
 }
