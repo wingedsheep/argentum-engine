@@ -4,6 +4,11 @@ import com.wingedsheep.ai.audit.AiReadingAudit
 import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.IntentTag
 import com.wingedsheep.ai.engine.evaluation.BoardPresence
+import com.wingedsheep.engine.core.DecisionContext
+import com.wingedsheep.engine.core.DecisionPhase
+import com.wingedsheep.engine.core.DistributeDecision
+import com.wingedsheep.engine.core.DistributionResponse
+import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
@@ -52,5 +57,30 @@ class AbsorbReadingAiTest : FunSpec({
         val alone = worth()
         driver.putCreatureOnBattlefield(driver.player2, "Lymph Sliver")
         worth() shouldBe (alone + BoardPresence.ABSORB_POINT_VALUE plusOrMinus 1e-9)
+    }
+
+    test("divided damage goes to what it kills through absorb, divided counters ignore absorb") {
+        val driver = GameTestDriver().apply {
+            registerCards(TestCards.all + LymphSliver)
+            initMirrorMatch(Deck.of("Plains" to 40), startingPlayer = 0)
+            passPriorityUntil(Step.PRECOMBAT_MAIN)
+        }
+        val giant = driver.putCreatureOnBattlefield(driver.player2, "Hill Giant")
+        val sliver = driver.putCreatureOnBattlefield(driver.player2, "Lymph Sliver")
+        val registry = CardRegistry().apply { register(TestCards.all + LymphSliver) }
+        val responder = DecisionResponder(GameSimulator(registry), AIPlayer.defaultEvaluator())
+
+        fun mostOf(damage: Boolean) = (responder.respond(
+            driver.state,
+            DistributeDecision(
+                id = "split", playerId = driver.player1, prompt = "",
+                context = DecisionContext(phase = DecisionPhase.RESOLUTION),
+                totalAmount = 3, targets = listOf(giant, sliver), dealsDamage = damage,
+            ),
+            driver.player1,
+        ) as DistributionResponse).distribution.maxByOrNull { it.value }?.key
+
+        mostOf(damage = true) shouldBe giant
+        mostOf(damage = false) shouldBe sliver
     }
 })

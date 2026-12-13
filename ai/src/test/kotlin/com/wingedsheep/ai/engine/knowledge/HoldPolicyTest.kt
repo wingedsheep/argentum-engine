@@ -83,6 +83,26 @@ class HoldPolicyTest : ScenarioTestBase() {
                 .shouldBeInstanceOf<TimingVerdict.NoWindow>()
         }
 
+        test("absorb saves a creature from damage, but not from -3/-3") {
+            // A 3/3 with absorb 1 survives a Bolt, so the trick is wasted there; -3/-3 kills it.
+            fun verdict(threat: String, land: String, lands: Int): TimingVerdict {
+                val game = scenario()
+                    .withPlayers()
+                    .withActivePlayer(2)
+                    .withLandsOnBattlefield(2, land, lands)
+                    .withCardInHand(2, threat)
+                    .withLandsOnBattlefield(1, "Forest", 1)
+                    .withCardInHand(1, "Giant Growth")
+                    .withCardOnBattlefield(1, "Lymph Sliver")
+                    .build()
+                game.castSpell(2, threat, game.findPermanent("Lymph Sliver")).error shouldBe null
+                return HoldPolicy(IntentCatalog.of(cardRegistry)).verdictFor(game.state, game.player1Id, "Giant Growth")
+            }
+
+            verdict("Lightning Bolt", "Mountain", 1).shouldBeInstanceOf<TimingVerdict.NoWindow>()
+            verdict("Scorpion's Sting", "Swamp", 2).shouldBeInstanceOf<TimingVerdict.Adjust>()
+        }
+
         test("no amount of toughness answers destruction") {
             val game = scenario()
                 .withPlayers()

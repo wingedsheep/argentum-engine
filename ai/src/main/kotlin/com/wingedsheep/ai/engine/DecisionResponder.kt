@@ -1377,8 +1377,10 @@ class DecisionResponder(
                 isOpponentCreature(state, target, playerId) -> {
                     val toughness = projected.getToughness(target) ?: 0
                     val damage = state.getEntity(target)?.get<com.wingedsheep.engine.state.components.battlefield.DamageComponent>()?.amount ?: 0
-                    // Absorb comes off the one hit this source deals, so killing it takes that much more.
-                    val remainingToughness = toughness - damage + AbsorbInstances.total(state, projected, target)
+                    // Absorb comes off the one hit this source deals, so killing it takes that much
+                    // more damage; it does nothing against -1/-1 counters.
+                    val absorbed = if (decision.dealsDamage) AbsorbInstances.total(state, projected, target) else 0
+                    val remainingToughness = toughness - damage + absorbed
                     val alreadyAssigned = distribution[target] ?: 0
                     val neededToKill = (remainingToughness - alreadyAssigned).coerceAtLeast(0)
 

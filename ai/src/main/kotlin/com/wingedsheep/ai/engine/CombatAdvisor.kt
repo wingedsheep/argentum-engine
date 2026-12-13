@@ -1800,7 +1800,7 @@ class CombatAdvisor(
             val blockers = plan.filterValues { attacker in it }.keys
                 .filter { CombatMath.blockerDealsDamage(state, projected, attacker, it) }
             blockers.any { CombatMath.wouldKillInCombat(state, projected, it, attacker) } ||
-                (blockers.isNotEmpty() && blockers.sumOf { projected.getPower(it) ?: 0 } >= (projected.getToughness(attacker) ?: 0) &&
+                (blockers.isNotEmpty() && blockers.sumOf { CombatMath.hitOn(state, projected, it, attacker) } >= (projected.getToughness(attacker) ?: 0) &&
                     Keyword.INDESTRUCTIBLE.name !in projected.getKeywords(attacker))
         }.toSet()
         return deadBlockers to deadAttackers

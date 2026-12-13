@@ -1087,12 +1087,12 @@ class HoldPolicy(
                 if (protects && victims.any { projected.isCreature(it) || it in castTargets }) protectable = true
                 continue
             }
-            if (victims.any { savedByPump(state, projected, it, reach, pump) }) {
+            if (victims.any { savedByPump(state, projected, it, reach, threat.removalReachIsDamage, pump) }) {
                 return TimingVerdict.Adjust(RESPONSE_WINDOW)
             }
             // Burn that kills a creature its pump can't lift out of range (or a pump-less
             // protection grant, Withstand Death against a Shock) may still be answered by the grant.
-            if (protects && victims.any { dyingTo(state, projected, it, reach) }) protectable = true
+            if (protects && victims.any { dyingTo(state, projected, it, reach, threat.removalReachIsDamage) }) protectable = true
         }
 
         return when {
@@ -1103,7 +1103,7 @@ class HoldPolicy(
     }
 
     /**
-     * Whether [creature] is dying to [reach] damage and [pump] is enough to change that.
+     * Whether [creature] is dying to [reach] damage (or -N/-N, when not [reachIsDamage]) and [pump] is enough to change that.
      *
      * Both halves are load-bearing: a creature already out of range buys nothing (there is nothing
      * to save), and neither does one the pump cannot lift out of range (a +1/+0 trick against three
@@ -1115,25 +1115,31 @@ class HoldPolicy(
         projected: ProjectedState,
         creature: EntityId,
         reach: Int,
+        reachIsDamage: Boolean,
         pump: CardIntent,
     ): Boolean {
-        val remaining = remainingToughness(state, projected, creature) ?: return false
+        val remaining = remainingToughness(state, projected, creature, reachIsDamage) ?: return false
         // A base P/T change replaces the creature's base toughness and keeps its counters and
         // modifiers (Perfected Theory's 4/5 on a 2/2 is three more toughness, on a 6/6 one less).
         val reset = pump.setToughness?.let { set -> projected.getBaseToughness(creature)?.let { remaining - it + set } }
         return remaining <= reach && maxOf(remaining + pump.pumpToughness, reset ?: Int.MIN_VALUE) > reach
     }
 
-    /** Whether [creature] dies to [reach] damage — damage already marked counts (CR 704.5g). */
-    private fun dyingTo(state: GameState, projected: ProjectedState, creature: EntityId, reach: Int): Boolean =
-        remainingToughness(state, projected, creature)?.let { it <= reach } == true
+    /** Whether [creature] dies to [reach] damage or -N/-N — damage already marked counts (CR 704.5g). */
+    private fun dyingTo(state: GameState, projected: ProjectedState, creature: EntityId, reach: Int, reachIsDamage: Boolean): Boolean =
+        remainingToughness(state, projected, creature, reachIsDamage)?.let { it <= reach } == true
 
-    private fun remainingToughness(state: GameState, projected: ProjectedState, creature: EntityId): Int? {
+    private fun remainingToughness(
+        state: GameState,
+        projected: ProjectedState,
+        creature: EntityId,
+        againstDamage: Boolean,
+    ): Int? {
         if (!projected.isCreature(creature)) return null
         val toughness = projected.getToughness(creature) ?: return null
-        // Absorb takes its points off the hit, so dying takes that much more damage.
-        return toughness - (state.getEntity(creature)?.get<DamageComponent>()?.amount ?: 0) +
-            AbsorbInstances.total(state, projected, creature)
+        // Absorb takes its points off the hit, so dying takes that much more damage; -N/-N ignores it.
+        val absorbed = if (againstDamage) AbsorbInstances.total(state, projected, creature) else 0
+        return toughness - (state.getEntity(creature)?.get<DamageComponent>()?.amount ?: 0) + absorbed
     }
 
     /**

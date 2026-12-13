@@ -387,6 +387,7 @@ class CastSpellHandler(
                 targets = targets,
                 minPerTarget = minPerTarget,
                 preventsDamage = com.wingedsheep.engine.handlers.effects.AnnouncedDivision.preventsDamage(division),
+                dealsDamage = com.wingedsheep.engine.handlers.effects.AnnouncedDivision.dealsDamage(division),
             ) },
             answer = com.wingedsheep.engine.core.CastDivideDamageContinuation(action),
         )

@@ -25,7 +25,11 @@ class AbsorbGangBlockAiTest : ScenarioTestBase() {
         val id = game.findPermanent(attacker)!!
         game.execute(DeclareAttackers(game.seatId(1), mapOf(id to game.seatId(2))))
         game.advanceToDeclaration(2, Step.DECLARE_BLOCKERS)
-        val blocks = AIPlayer.create(cardRegistry, game.seatId(2), AiProfile.LIVE).chooseAction(game.state) as DeclareBlockers
+        // Without simulation, so the combat sums decide and not the engine playing the block out.
+        val simulator = GameSimulator(cardRegistry)
+        val offer = simulator.getLegalActions(game.state, game.seatId(2)).single { it.actionType == "DeclareBlockers" }
+        val blocks = CombatAdvisor(simulator, AIPlayer.defaultEvaluator(), cardRegistry)
+            .chooseBlockers(game.state, offer, game.seatId(2), useSimulation = false) as DeclareBlockers
         return blocks.blockers.count { id in it.value }
     }
 

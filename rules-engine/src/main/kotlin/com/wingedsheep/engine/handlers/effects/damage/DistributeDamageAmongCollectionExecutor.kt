@@ -79,7 +79,8 @@ class DistributeDamageAmongCollectionExecutor(
             targets = recipients,
             // "Among any number of those": a recipient may be left out, but all of it is dealt.
             minPerTarget = 0,
-            allowPartial = false
+            allowPartial = false,
+            dealsDamage = true
         ) }
 
         val continuation = DistributeDamageContinuation(
