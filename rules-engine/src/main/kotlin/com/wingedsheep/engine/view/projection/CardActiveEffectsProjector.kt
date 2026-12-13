@@ -578,18 +578,18 @@ internal class CardActiveEffectsProjector(
             ClientCardEffect(
                 effectId = "redirect_next_damage",
                 name = "Redirect $amountText",
-                description = modification.chosenSource?.let {
-                    "The next damage from ${it.name} that would be dealt to this is redirected"
-                } ?: if (modification.sourceFilter != null || modification.damageType != DamageType.Any) {
-                    // "All combat damage from unblocked creatures …" (Kjeldoran Royal Guard)
-                    buildString {
-                        append(if (modification.scope == RedirectScope.CONTINUOUS) "All " else "The next ")
-                        if (modification.damageType != DamageType.Any) append("${modification.damageType.description} ")
-                        append("damage")
-                        modification.sourceFilter?.let { append(" from ${it.pluralPermanentDescription}") }
-                        append(" that would be dealt to this is redirected")
-                    }
-                } else "The next $amountText damage that would be dealt to this is redirected",
+                // "All combat damage from unblocked creatures …" (Kjeldoran Royal Guard), "The next 2
+                // damage from Lightning Bolt …" (Harm's Way)
+                description = buildString {
+                    val continuous = modification.amount == null && modification.scope == RedirectScope.CONTINUOUS
+                    append(if (continuous) "All " else "The next ")
+                    modification.amount?.let { append("$it ") }
+                    if (modification.damageType != DamageType.Any) append("${modification.damageType.description} ")
+                    append("damage")
+                    (modification.chosenSource?.name ?: modification.sourceFilter?.pluralPermanentDescription)
+                        ?.let { append(" from $it") }
+                    append(" that would be dealt to this is redirected")
+                },
                 icon = "redirect"
             )
         }

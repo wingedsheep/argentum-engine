@@ -3,9 +3,14 @@ package com.wingedsheep.ai.engine
 import com.wingedsheep.ai.audit.AiReadingAudit
 import com.wingedsheep.ai.engine.knowledge.TargetPolarity
 import com.wingedsheep.ai.engine.knowledge.TargetPolarityAnalyzer
+import com.wingedsheep.ai.puzzles.AiPuzzle
+import com.wingedsheep.ai.puzzles.PuzzleCategory
+import com.wingedsheep.ai.puzzles.PuzzleRunner
+import com.wingedsheep.ai.puzzles.advanceToPriority
 import com.wingedsheep.engine.core.CardsSelectedResponse
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.support.ScenarioTestBase
+import com.wingedsheep.sdk.core.Step
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -21,9 +26,12 @@ import io.kotest.matchers.types.shouldBeInstanceOf
  * was raised against — the opposing spell on the stack — not the card worth keeping most.
  */
 class ChosenSourceRedirectionAiTest : ScenarioTestBase() {
+
+    private val runner by lazy { PuzzleRunner(cardRegistry) { scenario() } }
+
     init {
         test("the chosen-source redirections read fully") {
-            for (card in listOf("Harm's Way", "Jade Monolith", "Beacon of Destiny")) {
+            for (card in listOf("Harm's Way", "Jade Monolith", "Beacon of Destiny", "Kor Dirge")) {
                 val reading = AiReadingAudit.read(cardRegistry.requireCard(card))
                 withClue("$card: $reading") { reading.readFully shouldBe true }
             }
@@ -34,6 +42,59 @@ class ChosenSourceRedirectionAiTest : ScenarioTestBase() {
             val inquisitor = cardRegistry.requireCard("Zealous Inquisitor")
             TargetPolarityAnalyzer.forAbility(inquisitor, inquisitor.script.activatedAbilities.single()) shouldBe
                 listOf(TargetPolarity.HARMFUL)
+            TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard("Kor Dirge")) shouldBe
+                listOf(TargetPolarity.BENEFICIAL, TargetPolarity.HARMFUL)
+        }
+
+        test("Kor Dirge turns their Lightning Bolt on our creature into one on theirs") {
+            val result = runner.run(
+                AiPuzzle(
+                    id = "kor-dirge-answers-bolt", category = PuzzleCategory.PRIORITY_TIMING,
+                    expectation = "Redirect the Bolt from our creature to theirs", aiSeat = 1,
+                    position = { s ->
+                        s.withPlayers()
+                            .withActivePlayer(2)
+                            .withCardOnBattlefield(1, "Hill Giant")
+                            .withLandsOnBattlefield(1, "Swamp", 3)
+                            .withCardInHand(1, "Kor Dirge")
+                            .withCardOnBattlefield(2, "Trained Armodon")
+                            .withLandsOnBattlefield(2, "Mountain", 1)
+                            .withCardInHand(2, "Lightning Bolt")
+                            .apply { repeat(4) { withCardInLibrary(1, "Swamp"); withCardInLibrary(2, "Mountain") } }
+                            .build()
+                            .also {
+                                it.castSpell(2, "Lightning Bolt", it.findPermanent("Hill Giant")!!).error shouldBe null
+                                it.passPriority().error shouldBe null
+                            }
+                    },
+                    check = { shouldCast("Kor Dirge"); shouldTarget("Trained Armodon") },
+                ),
+                AiProfile.LIVE,
+            )
+            withClue("chose ${result.move}: ${result.failure}") { result.passed shouldBe true }
+        }
+
+        test("Kor Dirge is held when no damage is coming") {
+            val result = runner.run(
+                AiPuzzle(
+                    id = "kor-dirge-held", category = PuzzleCategory.PRIORITY_TIMING,
+                    expectation = "A shield is spent only against damage", aiSeat = 1,
+                    position = { s ->
+                        s.withPlayers()
+                            .withActivePlayer(1)
+                            .withCardOnBattlefield(1, "Hill Giant")
+                            .withLandsOnBattlefield(1, "Swamp", 3)
+                            .withCardInHand(1, "Kor Dirge")
+                            .withCardOnBattlefield(2, "Trained Armodon")
+                            .apply { repeat(4) { withCardInLibrary(1, "Swamp"); withCardInLibrary(2, "Mountain") } }
+                            .build()
+                            .also { it.advanceToPriority(1, Step.PRECOMBAT_MAIN) }
+                    },
+                    check = { shouldNotCast("Kor Dirge") },
+                ),
+                AiProfile.LIVE,
+            )
+            withClue("chose ${result.move}: ${result.failure}") { result.passed shouldBe true }
         }
 
         test("Harm's Way names their Lightning Bolt on the stack as the source") {

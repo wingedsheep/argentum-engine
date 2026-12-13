@@ -16,6 +16,7 @@ import com.wingedsheep.sdk.dsl.*
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.effects.RedirectDamageFromChosenSourceEffect
+import com.wingedsheep.sdk.scripting.effects.RedirectScope
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -40,10 +41,12 @@ class ChosenSourceDamageRedirectionTest : ScenarioTestBase() {
             .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN).build()
 
         fun install(game: TestGame, chosen: EntityId = game.findPermanent("Hill Giant")!!,
-                    recipient: EntityId = game.player1Id, duration: Duration = Duration.EndOfTurn) {
+                    recipient: EntityId = game.player1Id, duration: Duration = Duration.EndOfTurn,
+                    scope: RedirectScope = RedirectScope.NEXT_INSTANCE) {
             val bear = game.findPermanent("Grizzly Bears")!!
             val effect = RedirectDamageFromChosenSourceEffect(EffectTarget.ContextTarget(0),
-                if (recipient == game.player1Id) EffectTarget.Controller else EffectTarget.ContextTarget(1), duration)
+                if (recipient == game.player1Id) EffectTarget.Controller else EffectTarget.ContextTarget(1), duration,
+                scope = scope)
             val result = RedirectDamageFromChosenSourceExecutor().execute(game.state, effect,
                 EffectContext(sourceId = null, controllerId = game.player1Id, targets = listOf(ChosenTarget.Permanent(bear), ChosenTarget.Permanent(recipient))))
             game.state = result.state
@@ -157,6 +160,50 @@ class ChosenSourceDamageRedirectionTest : ScenarioTestBase() {
             val result = redirect(game.state, giant, bear)
             result.redirectTo shouldBe game.player1Id; result.amount shouldBe 3
             redirect(result.state, giant, bear).redirectTo shouldBe null
+        }
+        test("a continuous shield takes every instance from the chosen source, and nothing else") {
+            val game = board(); val bear = game.findPermanent("Grizzly Bears")!!
+            val giant = game.findPermanent("Hill Giant")!!; val mountain = game.findPermanent("Mountain")!!
+            install(game, scope = RedirectScope.CONTINUOUS)
+            val first = redirect(game.state, giant, bear)
+            first.redirectTo shouldBe game.player1Id; first.amount shouldBe 3
+            val second = redirect(first.state, giant, bear, 5)
+            second.redirectTo shouldBe game.player1Id; second.amount shouldBe 5
+            second.state.floatingEffects shouldBe game.state.floatingEffects
+            redirect(second.state, mountain, bear).redirectTo shouldBe null
+            redirect(second.state, giant, game.player1Id).redirectTo shouldBe null
+        }
+        test("a continuous shield redirects combat damage and is still there for later damage") {
+            val game = combatBoard(); install(game, scope = RedirectScope.CONTINUOUS)
+            game.passUntilPhase(Phase.COMBAT, Step.END_COMBAT)
+            game.getLifeTotal(1) shouldBe 17
+            val bear = game.findPermanent("Grizzly Bears").shouldNotBeNull()
+            redirect(game.state, game.findPermanent("Hill Giant")!!, bear).redirectTo shouldBe game.player1Id
+        }
+        test("a continuous shield ends with its duration") {
+            val game = board(); install(game, scope = RedirectScope.CONTINUOUS)
+            game.passUntilPhase(Phase.BEGINNING, Step.UPKEEP)
+            game.state.floatingEffects.isEmpty() shouldBe true
+        }
+        test("the shield's badge says how much of the chosen source's damage it takes") {
+            fun badge(scope: RedirectScope, amount: Int? = null): String {
+                val game = board(); val giant = game.findPermanent("Hill Giant")!!
+                val result = RedirectDamageFromChosenSourceExecutor().execute(game.state,
+                    RedirectDamageFromChosenSourceEffect(EffectTarget.ContextTarget(0), EffectTarget.Controller,
+                        amount = amount, scope = scope),
+                    EffectContext(sourceId = null, controllerId = game.player1Id,
+                        targets = listOf(ChosenTarget.Permanent(game.findPermanent("Grizzly Bears")!!))))
+                game.state = result.state
+                game.selectCards(listOf(giant)).error shouldBe null
+                return game.getClientState(1).cards.values.single { it.name == "Grizzly Bears" }
+                    .activeEffects.single { it.effectId == "redirect_next_damage" }.description!!
+            }
+            badge(RedirectScope.NEXT_INSTANCE) shouldBe
+                "The next damage from Hill Giant that would be dealt to this is redirected (until end of turn)"
+            badge(RedirectScope.NEXT_INSTANCE, amount = 2) shouldBe
+                "The next 2 damage from Hill Giant that would be dealt to this is redirected (until end of turn)"
+            badge(RedirectScope.CONTINUOUS) shouldBe
+                "All damage from Hill Giant that would be dealt to this is redirected (until end of turn)"
         }
         test("zero damage does not consume a next-instance shield") {
             val game = board(); install(game)

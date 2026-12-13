@@ -19,7 +19,8 @@ class RedirectDamageFromChosenSourceExecutor : EffectExecutor<RedirectDamageFrom
         val continuation = RedirectDamageSourceContinuation(
             context.controllerId, context.sourceId, protected, state.objectRef(protected),
             recipient, state.objectRef(recipient), effect.duration, choices, context.objectReferences,
-            amount = effect.amount, protectedFilter = effect.protectedFilter
+            amount = effect.amount, protectedFilter = effect.protectedFilter,
+            scope = effect.scope
         )
         val decisionContext = DecisionContext(sourceId = context.sourceId,
             sourceName = context.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name })
