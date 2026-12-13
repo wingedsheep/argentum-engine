@@ -431,10 +431,13 @@ internal class AttackPhaseManager(
         val attackingMembers = state.sharedTurnTeam(attackingPlayer)
         // Creature-specific first attacks span the combined team declaration, even though each
         // player's Raid and opponent history records only their own creatures.
-        val previousAttackersThisTurn = attackingMembers.flatMapTo(mutableSetOf()) { member ->
-            state.getEntity(member)?.get<PlayerAttackersThisTurnComponent>()?.attackerIds.orEmpty()
+        // A creature that attacked, left and came back is a new object attacking for the first time.
+        val previousRecords = attackingMembers.mapNotNull { member ->
+            state.getEntity(member)?.get<PlayerAttackersThisTurnComponent>()
         }
-        val firstTimeAttackers = attackers.keys - previousAttackersThisTurn
+        val firstTimeAttackers = attackers.keys.filterTo(mutableSetOf()) { attacker ->
+            previousRecords.none { it.includes(state, attacker) }
+        }
 
         // Attackers whose declared defender is a *player* (CR 508.1), not a planeswalker or
         // battle. Backs AttackPredicate.DefenderIsPlayer ("attacks an opponent"); the defender

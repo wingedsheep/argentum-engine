@@ -18,18 +18,6 @@ import kotlinx.serialization.Serializable
 // =============================================================================
 
 /**
- * Condition: "If you control this permanent"
- * Checks whether the effect's controllerId matches the source's controller.
- * Used in contexts where controllerId is overridden (e.g., per-player iteration)
- * to gate effects that should only apply to the source's actual controller.
- */
-@SerialName("YouControlSource")
-@Serializable
-data object YouControlSource : Condition {
-    override val description: String = "if you control this permanent"
-}
-
-/**
  * Condition: the effect's source dealt damage of [damageType] to [player] this turn —
  * [DamageType.Any] (the default) for combat or noncombat alike, [DamageType.Combat] /
  * [DamageType.NonCombat] for one kind. Reads the source's per-recipient damage memory, so it

@@ -4,9 +4,11 @@ import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.PaymentStrategy
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.mtg.sets.definitions.avr.cards.Cloudshift
+import com.wingedsheep.mtg.sets.definitions.m10.cards.ActOfTreason
+import com.wingedsheep.mtg.sets.definitions.m13.cards.Murder
 import com.wingedsheep.mtg.sets.definitions.spm.cards.GwenStacy
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
@@ -36,7 +38,7 @@ class GwenStacyScenarioTest : FunSpec({
     fun newDriver(): GameTestDriver {
         val driver = GameTestDriver()
         driver.registerCards(TestCards.all)
-        driver.registerCard(GwenStacy)
+        driver.registerCards(listOf(GwenStacy, Cloudshift, Murder, ActOfTreason))
         driver.initMirrorMatch(deck = Deck.of("Mountain" to 40), startingLife = 20)
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
         return driver
@@ -91,17 +93,72 @@ class GwenStacyScenarioTest : FunSpec({
         driver.settle()
         (top in driver.getExile(me)) shouldBe true
 
-        // "for as long as you control this creature" — Gwen leaves the battlefield. The real
-        // zone transition strips a permanent's ControllerComponent; the blunt moveToGraveyard test
-        // helper only moves zones, so strip the controller too to mirror an actual leave (which is
-        // what YouControlSource reads).
-        driver.moveToGraveyard(gwen)
-        driver.replaceState(driver.state.updateEntity(gwen) { it.without<ControllerComponent>() })
+        // "for as long as you control this creature" — Gwen leaves the battlefield.
+        val murder = driver.putCardInHand(me, "Murder")
+        driver.giveMana(me, Color.BLACK, 3)
+        driver.castSpell(me, murder, listOf(gwen)).error shouldBe null
+        driver.settle()
 
         driver.giveMana(me, Color.GREEN, 2)
-        withClue("the YouControlSource gate fails once Gwen leaves, so the card can't be cast") {
+        withClue("the window closes once Gwen leaves, so the card can't be cast") {
             driver.castSpell(me, top).error.shouldNotBeNull()
         }
+    }
+
+    test("a Gwen that leaves and returns is a new object, so only her new exile is playable") {
+        val driver = newDriver()
+        val me = driver.activePlayer!!
+
+        val second = driver.putCardOnTopOfLibrary(me, "Grizzly Bears")
+        val first = driver.putCardOnTopOfLibrary(me, "Grizzly Bears")
+        val gwen = driver.putCardInHand(me, "Gwen Stacy")
+        driver.giveMana(me, Color.RED, 2)
+        driver.castSpell(me, gwen).error shouldBe null
+        driver.settle()
+        (first in driver.getExile(me)) shouldBe true
+
+        val cloudshift = driver.putCardInHand(me, "Cloudshift")
+        driver.giveMana(me, Color.WHITE, 1)
+        driver.castSpell(me, cloudshift, listOf(gwen)).error shouldBe null
+        driver.settle()
+        withClue("the returned Gwen exiled another card") { (second in driver.getExile(me)) shouldBe true }
+
+        driver.giveMana(me, Color.GREEN, 2)
+        withClue("the first Gwen is gone, so her card can't be cast") {
+            driver.castSpell(me, first).error.shouldNotBeNull()
+        }
+        withClue("the new Gwen's card can") {
+            driver.castSpell(me, second).error shouldBe null
+        }
+    }
+
+    test("losing control of Gwen ends the permission for good, even once she comes back") {
+        val driver = newDriver()
+        val me = driver.activePlayer!!
+        val opponent = driver.getOpponent(me)
+
+        val top = driver.putCardOnTopOfLibrary(me, "Grizzly Bears")
+        val gwen = driver.putCardInHand(me, "Gwen Stacy")
+        driver.giveMana(me, Color.RED, 2)
+        driver.castSpell(me, gwen).error shouldBe null
+        driver.settle()
+
+        driver.passPriorityUntil(Step.END)
+        driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
+        driver.activePlayer shouldBe opponent
+        val treason = driver.putCardInHand(opponent, "Act of Treason")
+        driver.giveMana(opponent, Color.RED, 3)
+        driver.castSpell(opponent, treason, listOf(gwen)).error shouldBe null
+        driver.settle()
+
+        driver.passPriorityUntil(Step.END)
+        driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
+        driver.activePlayer shouldBe me
+        withClue("Gwen is back under my control") {
+            driver.state.projectedState.getController(gwen) shouldBe me
+        }
+        driver.giveMana(me, Color.GREEN, 2)
+        driver.castSpell(me, top).error.shouldNotBeNull()
     }
 
     // ─────────────────────────────────────────────────────────────────────────

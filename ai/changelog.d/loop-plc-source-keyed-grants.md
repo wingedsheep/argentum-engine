@@ -1,0 +1,1 @@
+- #5251 The AI counts a card it exiled with a creature as held when its own turn or attack opens the play (Goblin Researcher, "during your turn" grants), so it casts that creature over a plain one of the same size, and it values Gwen Stacy's exiled card while it controls her

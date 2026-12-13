@@ -1815,13 +1815,16 @@
                             "from": "gathered0",
                             "expiry": "Permanent",
                             "condition": {
-                                "type": "EntityMatches",
-                                "entity": "Self",
+                                "type": "PlayerAttackedWithCreaturesThisTurn",
                                 "filter": {
+                                    "cardPredicates": [
+                                        "IsCreature"
+                                    ],
                                     "statePredicates": [
-                                        "AttackedThisTurn"
+                                        "IsSource"
                                     ]
-                                }
+                                },
+                                "atLeast": 1
                             }
                         }
                     ]

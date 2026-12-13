@@ -9,11 +9,10 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.conditions.AllConditions
 import com.wingedsheep.sdk.scripting.conditions.IsYourTurn
-import com.wingedsheep.sdk.scripting.conditions.YouControlSource
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
+import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
 
 /**
  * Hama, the Bloodbender
@@ -34,10 +33,9 @@ import com.wingedsheep.sdk.scripting.effects.CardSource
  * [Effects.WaterbendCastFromExile]. That grant stamps a
  * `PlayWithFixedAlternativeManaCostComponent(waterbend = true)` whose fixed cost is the exiled card's
  * mana value — the alternative cost is a waterbend {mana value} (CR 701.67): payable with mana and/or
- * by tapping untapped artifacts/creatures, each {1}. The permission persists while the card stays
- * exiled but is gated by `IsYourTurn AND YouControlSource` — re-checked on every legal-action query —
- * so the card is castable only on your turn and only while you still control Hama; once Hama leaves
- * the battlefield [YouControlSource] fails (its `ControllerComponent` is stripped) and the grant ends.
+ * by tapping untapped artifacts/creatures, each {1}. The permission is gated on [IsYourTurn],
+ * re-checked on every legal-action query, and lasts [MayPlayExpiry.WhileYouControlSource]: it ends
+ * for good once Hama leaves or is stolen, and a Hama that comes back is a new object (CR 400.7).
  */
 val HamaTheBloodbender: CardDefinition = card("Hama, the Bloodbender") {
     manaCost = "{2}{U/B}{U/B}{U/B}"
@@ -78,7 +76,8 @@ val HamaTheBloodbender: CardDefinition = card("Hama, the Bloodbender") {
             // waterbending {its mana value} rather than paying its mana cost.
             run(Effects.WaterbendCastFromExile(
                 from = hamaExiled,
-                condition = AllConditions(listOf(IsYourTurn, YouControlSource)),
+                condition = IsYourTurn,
+                expiry = MayPlayExpiry.WhileYouControlSource("Hama"),
             ))
         }
     }

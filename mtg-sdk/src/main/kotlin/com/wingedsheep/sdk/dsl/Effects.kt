@@ -1826,16 +1826,18 @@ object Effects {
      * whole generic may be paid by tapping untapped artifacts/creatures, each {1} — instead of mana.
      * Models Hama, the Bloodbender: "For as long as you control Hama, you may cast the exiled card
      * during your turn by waterbending {X} rather than paying its mana cost, where X is its mana
-     * value." The permission is granted to the effect's controller (not the card's owner), persists
-     * while the card stays exiled, and is gated by [condition] (e.g. `IsYourTurn AND YouControlSource`
-     * — "during your turn, for as long as you control Hama"), re-checked on every query.
+     * value." The permission is granted to the effect's controller (not the card's owner) and lasts
+     * until [expiry] — by default while the card stays exiled, [MayPlayExpiry.WhileYouControlSource]
+     * for "for as long as you control Hama". [condition] is a gate re-checked on every query
+     * (`IsYourTurn` for "during your turn").
      */
     fun WaterbendCastFromExile(
         from: String,
         condition: com.wingedsheep.sdk.scripting.conditions.Condition? = null,
+        expiry: MayPlayExpiry = MayPlayExpiry.Permanent,
     ): Effect = GrantMayPlayFromExileEffect(
         from = from,
-        expiry = com.wingedsheep.sdk.scripting.effects.MayPlayExpiry.Permanent,
+        expiry = expiry,
         condition = condition,
         fixedAlternativeCostIsManaValue = true,
         waterbend = true,
@@ -5342,7 +5344,8 @@ object Effects {
     fun WaterbendCastFromExile(
         from: CollectionSlot,
         condition: com.wingedsheep.sdk.scripting.conditions.Condition? = null,
-    ): Effect = WaterbendCastFromExile(from.key, condition)
+        expiry: MayPlayExpiry = MayPlayExpiry.Permanent,
+    ): Effect = WaterbendCastFromExile(from.key, condition, expiry)
 
     /** The cards in [from] become plotted. */
     fun MakePlotted(from: CollectionSlot, ownerControls: Boolean = false): Effect =

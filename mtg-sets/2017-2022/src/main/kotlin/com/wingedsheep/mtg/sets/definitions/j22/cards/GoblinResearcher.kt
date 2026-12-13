@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
 
@@ -18,10 +19,11 @@ import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
  * with this creature, you may play that card.
  *
  * The permission lasts for as long as the card stays exiled ([MayPlayExpiry.Permanent]) and is
- * gated on [Conditions.SourceAttackedThisTurn], re-evaluated on every play query against the
- * granting Researcher (the permission carries its source id). That predicate reads the per-turn
- * attacker record, so it stays true after the Researcher leaves combat or the battlefield — as the
- * rulings require — and a second Researcher's attack never opens this one's card.
+ * gated on you having attacked with the granting Researcher, re-evaluated on every play query. The
+ * attacker record keeps each creature as it was declared, so the gate stays open after the
+ * Researcher leaves combat or the battlefield, as the rulings require. Neither a second
+ * Researcher's attack nor one by this card back as a new object (CR 400.7) opens it, and nor does an
+ * opponent attacking with a stolen Researcher.
  */
 val GoblinResearcher = card("Goblin Researcher") {
     manaCost = "{3}{R}"
@@ -41,7 +43,10 @@ val GoblinResearcher = card("Goblin Researcher") {
                 Effects.GrantMayPlayFromExile(
                     from = exiled,
                     expiry = MayPlayExpiry.Permanent,
-                    condition = Conditions.SourceAttackedThisTurn,
+                    condition = Conditions.YouAttackedWithCreaturesThisTurn(
+                        GameObjectFilter.Creature.sourceItself(),
+                        atLeast = 1,
+                    ),
                 )
             )
         }

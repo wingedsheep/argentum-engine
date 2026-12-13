@@ -2,16 +2,14 @@ package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.ChooseTargetsDecision
+import com.wingedsheep.engine.core.PaymentStrategy
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.core.SelectManaSourcesDecision
-import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
-import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.EntityId
@@ -33,7 +31,7 @@ import io.kotest.matchers.shouldBe
  *  2. On your turn the exiled card can be cast by waterbending {its mana value}: the whole generic
  *     is paid by tapping artifacts/creatures (each {1}); the spell resolves and the taps are tapped.
  *  3. The grant is gated to your turn and to controlling Hama — the card is not castable on an
- *     opponent's turn, nor after Hama has left the battlefield.
+ *     opponent's turn, nor after Hama has left the battlefield, even if Hama comes back.
  */
 class HamaTheBloodbenderScenarioTest : ScenarioTestBase() {
 
@@ -154,7 +152,9 @@ class HamaTheBloodbenderScenarioTest : ScenarioTestBase() {
                 val game = scenario()
                     .withPlayers("Player1", "Player2")
                     .withCardInHand(1, "Hama, the Bloodbender")
+                    .withCardInHand(1, "Murder")
                     .withLandsOnBattlefield(1, "Island", 5)
+                    .withLandsOnBattlefield(1, "Swamp", 5)
                     .withCardInGraveyard(2, "Bloodbend Bait")
                     .withCardInLibrary(2, "Island")
                     .withCardInLibrary(2, "Island")
@@ -181,14 +181,55 @@ class HamaTheBloodbenderScenarioTest : ScenarioTestBase() {
                     canCastExiled(game, baitId) shouldBe false
                 }
 
-                // Back on your turn, but Hama has left the battlefield (YouControlSource fails).
+                // Back on your turn, but Hama has left the battlefield.
                 game.state = game.state.copy(activePlayerId = game.player1Id)
-                val hama = game.findPermanent("Hama, the Bloodbender")!!
-                game.state = game.state
-                    .removeFromZone(ZoneKey(game.player1Id, Zone.BATTLEFIELD), hama)
-                    .addToZone(ZoneKey(game.player1Id, Zone.GRAVEYARD), hama)
-                    .updateEntity(hama) { it.without<ControllerComponent>() }
+                withClue("control: the exiled card is offered again on your turn") {
+                    canCastExiled(game, baitId) shouldBe true
+                }
+                game.castSpell(1, "Murder", game.findPermanent("Hama, the Bloodbender")!!).error shouldBe null
+                game.resolveStack()
                 withClue("after Hama leaves the battlefield the exiled card is not castable") {
+                    canCastExiled(game, baitId) shouldBe false
+                }
+            }
+
+            test("a Hama that leaves and returns is a new object, so the old card stays uncastable") {
+                val game = scenario()
+                    .withPlayers("Player1", "Player2")
+                    .withCardInHand(1, "Hama, the Bloodbender")
+                    .withCardInHand(1, "Cloudshift")
+                    .withLandsOnBattlefield(1, "Island", 8)
+                    .withLandsOnBattlefield(1, "Plains", 1)
+                    .withCardInGraveyard(2, "Bloodbend Bait")
+                    .withActivePlayer(1)
+                    .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                    .apply { repeat(8) { withCardInLibrary(2, "Island") } }
+                    .build()
+
+                val islands = game.findPermanents("Island")
+                game.execute(
+                    CastSpell(game.player1Id, hamaId(game), paymentStrategy = PaymentStrategy.Explicit(islands.take(5)))
+                ).error shouldBe null
+                val decision = driveToExileChoice(game, game.player2Id)
+                val baitId = decision.options.first {
+                    game.state.getEntity(it)?.get<CardComponent>()?.name == "Bloodbend Bait"
+                }
+                game.selectCards(listOf(baitId))
+                game.resolveStack()
+                canCastExiled(game, baitId) shouldBe true
+
+                game.castSpell(1, "Cloudshift", game.findPermanent("Hama, the Bloodbender")!!).error shouldBe null
+                // Resolve the new Hama's trigger too: it mills only lands, so it exiles nothing.
+                var guard = 0
+                while ((game.state.stack.isNotEmpty() || game.hasPendingDecision()) && guard++ < 20) {
+                    when (game.getPendingDecision()) {
+                        is ChooseTargetsDecision -> game.selectTargets(listOf(game.player2Id))
+                        is SelectCardsDecision -> game.selectCards(emptyList())
+                        else -> game.resolveStack()
+                    }
+                }
+                game.isOnBattlefield("Hama, the Bloodbender") shouldBe true
+                withClue("the Hama that exiled it is gone") {
                     canCastExiled(game, baitId) shouldBe false
                 }
             }

@@ -423,7 +423,20 @@ data class PlayerAttackersThisTurnComponent(
     val attackerIds: Set<EntityId>,
     val battleAttackerIds: Set<EntityId> = emptySet(),
     val declaredAs: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot> = emptyList()
-) : Component
+) : Component {
+    /**
+     * Whether [entityId] attacked this turn **as the object it is now**. A permanent that attacked,
+     * left and came back is a new object that hasn't attacked (CR 400.7). One no longer on the
+     * battlefield is answered from the record of its departed self (CR 608.2h), and so is a record
+     * saved before declarations carried an identity.
+     */
+    fun includes(state: com.wingedsheep.engine.state.GameState, entityId: EntityId): Boolean {
+        if (entityId !in attackerIds) return false
+        if (entityId !in state.getBattlefield()) return true
+        val declared = declaredAs.filter { it.entityId == entityId }.mapNotNull { it.objectRef }
+        return declared.isEmpty() || state.objectRef(entityId) in declared
+    }
+}
 
 /**
  * The creatures this player declared as attackers in the **current combat** (CR 508.1) — the

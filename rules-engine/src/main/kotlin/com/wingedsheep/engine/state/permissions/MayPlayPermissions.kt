@@ -2,6 +2,7 @@ package com.wingedsheep.engine.state.permissions
 
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.ObjectReferenceEnvironment
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.sdk.scripting.GameObjectFilter
@@ -200,11 +201,15 @@ fun MayPlayPermission.gateOpen(
     conditionEvaluator: ConditionEvaluator
 ): Boolean {
     val condition = condition ?: return true
+    // A source that left and came back is a new object (CR 400.7), not the one that granted this,
+    // so the gate names its source by identity wherever the grant recorded one.
     val context = EffectContext(
         sourceId = sourceId ?: cardId,
         controllerId = controllerId,
-        // A source that left and came back is a new object (CR 400.7), not the one that granted this.
         sourceReferenceLost = sourceObject?.let(state::isCurrentObject) == false,
+        objectReferences = sourceObject?.let {
+            ObjectReferenceEnvironment(captured = true, origin = it, source = it)
+        } ?: ObjectReferenceEnvironment(),
     )
     return conditionEvaluator.evaluate(state, condition, context)
 }

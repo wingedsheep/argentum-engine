@@ -18,16 +18,26 @@ import io.kotest.matchers.shouldBe
  *
  * The permission is gated on the Researcher having attacked this turn, re-checked on every query:
  * closed before it attacks, open once it has (even after it has died in combat, per the ruling),
- * closed again on a later turn it doesn't attack, and never opened by another creature attacking.
+ * closed again on a later turn it doesn't attack, and never opened by another creature attacking,
+ * by this card attacking after it came back as a new object, or by an opponent attacking with it.
  */
 class GoblinResearcherScenarioTest : ScenarioTestBase() {
 
-    private fun setup(withBears: Boolean = false): TestGame {
+    private fun setup(
+        withBears: Boolean = false,
+        extraHand: List<String> = emptyList(),
+        opponentHand: List<String> = emptyList(),
+        plains: Int = 0,
+    ): TestGame {
         val builder = scenario()
             .withPlayers("Player1", "Player2")
             .withCardInHand(1, "Goblin Researcher")
             .withLandsOnBattlefield(1, "Mountain", 5)
             .withCardOnBattlefield(2, "Hill Giant", summoningSickness = false)
+        extraHand.forEach { builder.withCardInHand(1, it) }
+        opponentHand.forEach { builder.withCardInHand(2, it) }
+        if (plains > 0) builder.withLandsOnBattlefield(1, "Plains", plains)
+        if (opponentHand.isNotEmpty()) builder.withLandsOnBattlefield(2, "Mountain", 3)
         if (withBears) builder.withCardOnBattlefield(1, "Grizzly Bears", summoningSickness = false)
         repeat(4) { builder.withCardInLibrary(1, "Lightning Bolt") }
         repeat(4) { builder.withCardInLibrary(2, "Mountain") }
@@ -101,6 +111,54 @@ class GoblinResearcherScenarioTest : ScenarioTestBase() {
                 advanceTo(game, game.player1Id, Phase.COMBAT, Step.DECLARE_ATTACKERS)
                 game.declareAttackers(mapOf("Grizzly Bears" to 2)).error shouldBe null
                 withClue("only the Researcher attacking counts") {
+                    canCast(game, exiled) shouldBe false
+                }
+            }
+
+            test("a Researcher that left and came back opens only the card it exiled itself") {
+                val game = setup(extraHand = listOf("Cloudshift"), plains = 1)
+                val first = castResearcher(game)
+                game.castSpell(1, "Cloudshift", game.findPermanent("Goblin Researcher")!!).error shouldBe null
+                game.resolveStack()
+                val second = game.state.getExile(game.player1Id).single { it != first }
+
+                advanceTo(game, game.player1Id, Phase.COMBAT, Step.DECLARE_ATTACKERS)
+                game.declareAttackers(mapOf("Goblin Researcher" to 2)).error shouldBe null
+                withClue("the Researcher that attacked is a new object (CR 400.7)") {
+                    canCast(game, first) shouldBe false
+                    canCast(game, second) shouldBe true
+                }
+            }
+
+            test("a Researcher blinked after attacking keeps its own card open, not its new self's") {
+                val game = setup(extraHand = listOf("Cloudshift"), plains = 1)
+                val first = castResearcher(game)
+
+                advanceTo(game, game.player1Id, Phase.COMBAT, Step.DECLARE_ATTACKERS)
+                game.declareAttackers(mapOf("Goblin Researcher" to 2)).error shouldBe null
+                game.castSpell(1, "Cloudshift", game.findPermanent("Goblin Researcher")!!).error shouldBe null
+                game.resolveStack()
+                val second = game.state.getExile(game.player1Id).single { it != first }
+
+                withClue("you attacked with the old one this turn, and not with the new one") {
+                    canCast(game, first) shouldBe true
+                    canCast(game, second) shouldBe false
+                }
+            }
+
+            test("an opponent attacking with a stolen Researcher doesn't open the window") {
+                val game = setup(opponentHand = listOf("Act of Treason"))
+                val exiled = castResearcher(game)
+
+                advanceTo(game, game.player2Id, Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                game.castSpell(2, "Act of Treason", game.findPermanent("Goblin Researcher")!!).error shouldBe null
+                game.resolveStack()
+                game.passUntilPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
+                game.declareAttackers(mapOf("Goblin Researcher" to 1)).error shouldBe null
+                game.passPriority()
+
+                withClue("you didn't attack with it") {
+                    game.state.priorityPlayerId shouldBe game.player1Id
                     canCast(game, exiled) shouldBe false
                 }
             }
