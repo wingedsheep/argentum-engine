@@ -2447,7 +2447,9 @@ class TriggerDetector(
         // Handle damage-received triggers for creatures no longer on the battlefield
         // (e.g., Broodhatch Nantuko dies from combat damage but trigger still fires)
         if (event is DamageDealtEvent && event.targetId !in state.getBattlefield()) {
-            damageDetector.detectDamageReceivedTriggers(state, index.statics, event, triggers)
+            damageDetector.detectDamageReceivedTriggers(
+                state, index.statics, event, triggers, battlefieldDepartures[event.targetId]
+            )
         }
 
         // Handle damage-source triggers
@@ -2459,7 +2461,9 @@ class TriggerDetector(
 
         // Handle "whenever a creature/spell deals damage to this" triggers (e.g., Tephraderm)
         if (event is DamageDealtEvent && event.sourceId != null) {
-            damageDetector.detectDamagedBySourceTriggers(state, index.statics, event, triggers)
+            damageDetector.detectDamagedBySourceTriggers(
+                state, index.statics, event, triggers, battlefieldDepartures[event.targetId]
+            )
         }
 
         // Handle "whenever a creature deals damage to you" triggers (e.g., Aurification)

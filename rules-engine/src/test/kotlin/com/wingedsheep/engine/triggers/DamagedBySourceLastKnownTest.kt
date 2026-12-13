@@ -15,6 +15,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.EntersAsCopy
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import io.kotest.core.spec.style.FunSpec
@@ -78,6 +79,23 @@ class DamagedBySourceLastKnownTest : FunSpec({
             effect = Effects.GainControl(t) then Effects.GrantKeyword(Keyword.HASTE, t)
         }
     }
+    val copyToken = card("Copy As Token") {
+        manaCost = "{0}"
+        typeLine = "Instant"
+        spell { effect = Effects.CreateTokenCopyOfTarget(target(TargetFilter.Creature)) }
+    }
+    val mimic = card("Plain Mimic") {
+        manaCost = "{0}"
+        typeLine = "Creature — Shapeshifter"
+        power = 0
+        toughness = 1
+        replacementEffect(EntersAsCopy(optional = false))
+    }
+    val silence = card("Strip Abilities") {
+        manaCost = "{0}"
+        typeLine = "Instant"
+        spell { effect = Effects.RemoveAllAbilities(target(TargetFilter.Creature)) }
+    }
     val fanatic = card("Plain Fanatic") {
         manaCost = "{0}"
         typeLine = "Creature — Goblin"
@@ -103,7 +121,7 @@ class DamagedBySourceLastKnownTest : FunSpec({
 
     fun driver() = GameTestDriver().also { d ->
         d.registerCards(
-            TestCards.all + listOf(sturdy, brittle, bear, animate, makeToken, steal, fanatic, storyBear)
+            TestCards.all + listOf(sturdy, brittle, bear, animate, makeToken, steal, copyToken, mimic, silence, fanatic, storyBear)
         )
         d.initMirrorMatch(Deck.of("Plains" to 40), startingPlayer = 0)
         d.passPriorityUntil(Step.PRECOMBAT_MAIN)
@@ -186,6 +204,38 @@ class DamagedBySourceLastKnownTest : FunSpec({
         d.fight(attacker, ledger, dies = ledger)
         d.getLifeTotal(d.player2) shouldBe 20 + ANY + CREATURE + OPPONENT
         d.getLifeTotal(d.player1) shouldBe 20 + ANY + CREATURE + OPPONENT
+    }
+
+    test("a token copy killed by the damage still triggers, though it has ceased to exist") {
+        val d = driver()
+        val original = d.putCreatureOnBattlefield(d.player1, brittle.name)
+        d.cast(copyToken.name, original)
+        val token = d.getCreatures(d.player1).single { it != original }
+        d.removeSummoningSickness(token)
+        d.fight(token, d.putCreatureOnBattlefield(d.player2, "Centaur Courser"), dies = token)
+        d.getLifeTotal(d.player1) shouldBe 20 + ANY + CREATURE + OPPONENT
+    }
+
+    test("a card that was a copy as it died triggers with the copied abilities") {
+        val d = driver()
+        val original = d.putCreatureOnBattlefield(d.player1, brittle.name)
+        val copy = d.putCardInHand(d.player1, mimic.name)
+        d.castSpell(d.player1, copy).error shouldBe null
+        d.bothPass()
+        d.submitCardSelection(d.player1, listOf(original)).error shouldBe null
+        d.resolveAll()
+        d.removeSummoningSickness(copy)
+        d.fight(copy, d.putCreatureOnBattlefield(d.player2, "Centaur Courser"), dies = copy)
+        d.getLifeTotal(d.player1) shouldBe 20 + ANY + CREATURE + OPPONENT
+    }
+
+    test("a creature that had lost its abilities doesn't trigger as it dies") {
+        val d = driver()
+        val attacker = d.putCreatureOnBattlefield(d.player1, brittle.name)
+        d.removeSummoningSickness(attacker)
+        d.cast(silence.name, attacker)
+        d.fight(attacker, d.putCreatureOnBattlefield(d.player2, "Centaur Courser"), dies = attacker)
+        d.getLifeTotal(d.player1) shouldBe 20
     }
 
     for (stolenLedger in listOf(sturdy, brittle)) {
