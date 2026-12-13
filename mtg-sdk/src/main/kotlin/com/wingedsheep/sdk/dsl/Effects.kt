@@ -115,16 +115,13 @@ import com.wingedsheep.sdk.scripting.effects.EachPlayerReturnsPermanentToHandEff
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
-import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
 import com.wingedsheep.sdk.scripting.effects.GrantMayPlayFromExileEffect
 import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
-import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.MakePlottedEffect
 import com.wingedsheep.sdk.scripting.effects.GrantPlayWithoutPayingCostEffect
 import com.wingedsheep.sdk.scripting.effects.GrantPlayWithAdditionalCostEffect
 import com.wingedsheep.sdk.scripting.effects.GrantFreeCastTargetFromExileEffect
 import com.wingedsheep.sdk.scripting.effects.FightEffect
-import com.wingedsheep.sdk.scripting.effects.FilterCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.ForceSacrificeEffect
 import com.wingedsheep.sdk.scripting.effects.SacrificeTargetEffect
 import com.wingedsheep.sdk.scripting.effects.ExchangeControlEffect
@@ -1172,26 +1169,19 @@ object Effects {
      * exiled card's *owner* for as long as it stays exiled, paying the fixed [cost] instead of the
      * card's printed mana cost (see [GrantMayPlayFromExileEffect.fixedAlternativeManaCost]).
      */
-    fun Airbend(cost: ManaCost = AIRBEND_COST): Effect = CompositeEffect(listOf(
-        GatherCardsEffect(source = CardSource.ChosenTargets, storeAs = "airbendChosen"),
-        MoveCollectionEffect(
-            from = "airbendChosen",
-            destination = CardDestination.ToZone(Zone.EXILE),
-            storeMovedAs = "airbendExiled"
-        ),
-        GrantMayPlayFromExileEffect(
-            from = "airbendExiled",
-            expiry = MayPlayExpiry.Permanent,
-            ownerControls = true,
-            fixedAlternativeManaCost = cost
-        ),
-        // CR 701.65b: airbending fires "whenever you airbend" only if one or more objects were
-        // actually exiled (an "up to one" airbend that chose nothing exiles nothing → no bend).
-        Effects.If(
-            condition = CollectionContainsMatch("airbendExiled"),
-            then = EmitBendEventEffect(BendType.AIR)
-        )
-    ))
+    fun Airbend(cost: ManaCost = AIRBEND_COST): Effect = airbend(cost) {
+        gather(CardSource.ChosenTargets, name = "airbendChosen")
+    }
+
+    /** Permission and the bend event follow the cards actually exiled, even for an optional target. */
+    private fun airbend(cost: ManaCost, choose: PipelineBuilder.() -> CollectionSlot): Effect =
+        PipelineBuilder.namedPattern {
+            val exiled = moveTracked(choose(), CardDestination.ToZone(Zone.EXILE), name = "airbendExiled")
+            run(GrantMayPlayFromExile(
+                exiled, expiry = MayPlayExpiry.Permanent, ownerControls = true, fixedAlternativeManaCost = cost
+            ))
+            run(If(whenMatches(exiled), EmitBendEventEffect(BendType.AIR)))
+        }
 
     /**
      * Airbend the permanent that fired the trigger — "you may airbend **that creature**" (Monk
@@ -1205,29 +1195,10 @@ object Effects {
      * response is a new object (CR 400.7) the instruction no longer refers to — it airbends nothing,
      * and "whenever you airbend" does not fire.
      */
-    fun AirbendTriggeringPermanent(cost: ManaCost = AIRBEND_COST): Effect = CompositeEffect(listOf(
-        GatherCardsEffect(source = CardSource.Entity(EffectTarget.TriggeringEntity), storeAs = "airbendTriggering"),
-        FilterCollectionEffect(
-            from = "airbendTriggering",
-            filter = GameObjectFilter.Permanent.onBattlefield(),
-            storeMatching = "airbendChosen"
-        ),
-        MoveCollectionEffect(
-            from = "airbendChosen",
-            destination = CardDestination.ToZone(Zone.EXILE),
-            storeMovedAs = "airbendExiled"
-        ),
-        GrantMayPlayFromExileEffect(
-            from = "airbendExiled",
-            expiry = MayPlayExpiry.Permanent,
-            ownerControls = true,
-            fixedAlternativeManaCost = cost
-        ),
-        Effects.If(
-            condition = CollectionContainsMatch("airbendExiled"),
-            then = EmitBendEventEffect(BendType.AIR)
-        )
-    ))
+    fun AirbendTriggeringPermanent(cost: ManaCost = AIRBEND_COST): Effect = airbend(cost) {
+        val triggering = gather(CardSource.Entity(EffectTarget.TriggeringEntity), name = "airbendTriggering")
+        filter(triggering, GameObjectFilter.Permanent.onBattlefield(), name = "airbendChosen")
+    }
 
     /**
      * Airbend every permanent matching [filter] (a group, not a target) — "Airbend all other
@@ -1243,33 +1214,15 @@ object Effects {
         excludeSelf: Boolean = true,
         excludeChosenTargets: Boolean = false,
         cost: ManaCost = AIRBEND_COST
-    ): Effect = CompositeEffect(listOf(
-        GatherCardsEffect(
-            source = CardSource.BattlefieldMatching(
-                filter = filter,
-                player = Player.Each,
-                excludeSelf = excludeSelf,
+    ): Effect = airbend(cost) {
+        gather(
+            CardSource.BattlefieldMatching(
+                filter = filter, player = Player.Each, excludeSelf = excludeSelf,
                 excludeChosenTargets = excludeChosenTargets
             ),
-            storeAs = "airbendChosen"
-        ),
-        MoveCollectionEffect(
-            from = "airbendChosen",
-            destination = CardDestination.ToZone(Zone.EXILE),
-            storeMovedAs = "airbendExiled"
-        ),
-        GrantMayPlayFromExileEffect(
-            from = "airbendExiled",
-            expiry = MayPlayExpiry.Permanent,
-            ownerControls = true,
-            fixedAlternativeManaCost = cost
-        ),
-        // CR 701.65b: fire "whenever you airbend" only if one or more objects were exiled.
-        Effects.If(
-            condition = CollectionContainsMatch("airbendExiled"),
-            then = EmitBendEventEffect(BendType.AIR)
+            name = "airbendChosen"
         )
-    ))
+    }
 
     /**
      * Airbend a *spell on the stack* — the stack-zone sibling of [Airbend] ("airbend … target …
@@ -1814,6 +1767,7 @@ object Effects {
      * across the whole group: `1` for "you may cast **a** spell from among them" (Chandra, Hope's
      * Beacon), `2` for "you may play up to two of those cards" (March of Reckless Joy).
      *
+     * Set [fixedAlternativeManaCost] for a specific recast cost, as in [Airbend].
      * Set [entersTapped] for "each land played this way enters tapped" clauses
      * ([GameObjectFilter.Land], Lightstall Inquisitor) or "if you do, it enters tapped"
      * ([GameObjectFilter.Any], Kaldring, the Rimestaff). Pair with [GrantPlayWithCostIncrease] to also tax
@@ -1846,9 +1800,10 @@ object Effects {
         castSpellTypes: Set<com.wingedsheep.sdk.core.CardType>? = null,
         maxPlays: Int? = null,
         spendAsAnyColor: com.wingedsheep.sdk.scripting.effects.ManaSpentAsAnyColor? = null,
-        withAnyManaColor: Boolean = false
-    ): Effect = GrantMayPlayFromExileEffect(
-        from = from,
+        withAnyManaColor: Boolean = false,
+        fixedAlternativeManaCost: ManaCost? = null
+    ): Effect = GrantMayPlayFromExile(
+        from = CollectionSlot(from),
         expiry = expiry,
         withAnyManaType = withAnyManaType,
         withAnyManaColor = withAnyManaColor,
@@ -1863,7 +1818,8 @@ object Effects {
         castColorRestriction = castColorRestriction,
         castColorCount = castColorCount,
         castSpellTypes = castSpellTypes,
-        maxPlays = maxPlays
+        maxPlays = maxPlays,
+        fixedAlternativeManaCost = fixedAlternativeManaCost
     )
 
     /**
@@ -5350,7 +5306,8 @@ object Effects {
         asThoughFlash: Boolean = false,
         maxPlays: Int? = null,
         spendAsAnyColor: com.wingedsheep.sdk.scripting.effects.ManaSpentAsAnyColor? = null,
-        withAnyManaColor: Boolean = false
+        withAnyManaColor: Boolean = false,
+        fixedAlternativeManaCost: ManaCost? = null
     ): Effect = GrantMayPlayFromExileEffect(
         from = from.key,
         expiry = expiry,
@@ -5369,7 +5326,8 @@ object Effects {
         castColorRestriction = castColorRestriction,
         castColorCount = castColorCount,
         castSpellTypes = castSpellTypes,
-        maxPlays = maxPlays
+        maxPlays = maxPlays,
+        fixedAlternativeManaCost = fixedAlternativeManaCost
     )
 
     /** Waterbend-cast the cards in [from] from exile (see the String overload). */

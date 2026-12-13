@@ -21,7 +21,6 @@ import com.wingedsheep.sdk.scripting.effects.FeasibilityCheck
 import com.wingedsheep.sdk.scripting.effects.ForEachEffect
 import com.wingedsheep.sdk.scripting.effects.ForEachPlayerEffect
 import com.wingedsheep.sdk.scripting.effects.GainLifeEffect
-import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.MoveType
 import com.wingedsheep.sdk.scripting.effects.RepeatDynamicTimesEffect
 import com.wingedsheep.sdk.scripting.effects.RevealHandEffect
@@ -576,11 +575,10 @@ object HandPatterns {
         val cards = chooseExactly(
             1, hand(player, filter, "${storeChosenAs}Candidates"), name = storeChosenAs, prompt = prompt
         )
-        // A caller can store the actual move back into the chosen slot.
-        run(MoveCollectionEffect(
-            from = cards.key, destination = CardDestination.ToZone(Zone.EXILE, player),
-            storeMovedAs = storeExiledAs, linkToSource = linkToSource
-        ))
+        move(
+            cards, CardDestination.ToZone(Zone.EXILE, player),
+            storeMovedAs = storeExiledAs?.let(::CollectionSlot), linkToSource = linkToSource
+        )
     }
 
     /**
