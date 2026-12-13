@@ -159,6 +159,26 @@ sealed interface ReplacementEffect : TextReplaceable<ReplacementEffect> {
     val restrictions: List<Condition> get() = emptyList()
 }
 
+private fun ReplacementEffect.restrictionText(): String =
+    restrictions.joinToString(" and ") { it.description.removePrefix("if ") }
+
+private fun ReplacementEffect.restrictedLead(subject: String = "if "): String {
+    val clause = restrictionText()
+    return (if (clause.isEmpty()) subject else "$clause, $subject").replaceFirstChar { it.uppercase() }
+}
+
+// Text changes preserve the event kind. Keep its concrete type for effects that narrow appliesTo.
+private inline fun <reified P : EventPattern> ReplacementEffect.rewriteMatch(
+    pattern: P,
+    replacer: TextReplacer,
+    payloadChanged: Boolean = false,
+    rebuild: (P, List<Condition>) -> ReplacementEffect
+): ReplacementEffect {
+    val event = pattern.applyTextReplacement(replacer) as P
+    val conditions = restrictions.applyTextReplacement(replacer)
+    return if (payloadChanged || event !== pattern || conditions !== restrictions) rebuild(event, conditions) else this
+}
+
 // =============================================================================
 // Token Replacement Effects
 // =============================================================================
@@ -379,13 +399,10 @@ data class CreateAdditionalToken(
         )
     }
 
-    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
-        val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        val newRestrictions = restrictions.applyTextReplacement(replacer)
-        return if (newAppliesTo !== appliesTo || newRestrictions != restrictions) {
-            copy(appliesTo = newAppliesTo, restrictions = newRestrictions)
-        } else this
-    }
+    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect =
+        rewriteMatch(appliesTo, replacer) { event, conditions ->
+            copy(appliesTo = event, restrictions = conditions)
+        }
 }
 
 /** How many tokens a [CreateAdditionalToken] adds: once per creation event, or once per matching token. */
@@ -1364,13 +1381,7 @@ data class PreventDamage(
     }
 
     override val description: String = buildString {
-        val restrictionDesc = restrictions.joinToString(" and ") { it.description.removePrefix("if ") }
-        if (restrictionDesc.isNotEmpty()) {
-            append(restrictionDesc.replaceFirstChar { it.uppercase() })
-            append(", if ")
-        } else {
-            append("If ")
-        }
+        append(restrictedLead())
         append(appliesTo.description)
         append(if (optional) ", you may prevent " else ", prevent ")
         if (half) {
@@ -1388,15 +1399,12 @@ data class PreventDamage(
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
-        val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        val newRestrictions = restrictions.applyTextReplacement(replacer)
-        val newOnPrevented = onPrevented?.applyTextReplacement(replacer)
         val newAmount = amount?.applyTextReplacement(replacer)
-        val anyChanged = newAppliesTo !== appliesTo || newOnPrevented !== onPrevented || newAmount !== amount ||
-            newRestrictions !== restrictions
-        return if (anyChanged) {
-            copy(appliesTo = newAppliesTo, restrictions = newRestrictions, onPrevented = newOnPrevented, amount = newAmount)
-        } else this
+        val newOnPrevented = onPrevented?.applyTextReplacement(replacer)
+        val changed = newAmount !== amount || newOnPrevented !== onPrevented
+        return rewriteMatch(appliesTo, replacer, payloadChanged = changed) { event, conditions ->
+            copy(appliesTo = event, restrictions = conditions, amount = newAmount, onPrevented = newOnPrevented)
+        }
     }
 }
 
@@ -1559,13 +1567,7 @@ data class DoubleDamage(
     }
 
     override val description: String = buildString {
-        val restrictionDesc = restrictions.joinToString(" and ") { it.description.removePrefix("if ") }
-        if (restrictionDesc.isNotEmpty()) {
-            append(restrictionDesc.replaceFirstChar { it.uppercase() })
-            append(", if ")
-        } else {
-            append("If ")
-        }
+        append(restrictedLead())
         append(appliesTo.description)
         append(", it deals ${multiplierWord(multiplier)} that damage instead")
     }
@@ -1576,13 +1578,10 @@ data class DoubleDamage(
         else -> "$factor times"
     }
 
-    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
-        val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        val newRestrictions = restrictions.applyTextReplacement(replacer)
-        val anyChanged = newAppliesTo !== appliesTo ||
-            newRestrictions !== restrictions
-        return if (anyChanged) copy(appliesTo = newAppliesTo, restrictions = newRestrictions) else this
-    }
+    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect =
+        rewriteMatch(appliesTo, replacer) { event, conditions ->
+            copy(appliesTo = event, restrictions = conditions)
+        }
 }
 
 /**
@@ -1613,24 +1612,15 @@ data class HalveDamage(
     override val appliesTo: EventPattern
 ) : ReplacementEffect {
     override val description: String = buildString {
-        val restrictionDesc = restrictions.joinToString(" and ") { it.description.removePrefix("if ") }
-        if (restrictionDesc.isNotEmpty()) {
-            append(restrictionDesc.replaceFirstChar { it.uppercase() })
-            append(", if ")
-        } else {
-            append("If ")
-        }
+        append(restrictedLead())
         append(appliesTo.description)
         append(", it deals half that damage, rounded down, instead")
     }
 
-    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
-        val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        val newRestrictions = restrictions.applyTextReplacement(replacer)
-        val anyChanged = newAppliesTo !== appliesTo ||
-            newRestrictions !== restrictions
-        return if (anyChanged) copy(appliesTo = newAppliesTo, restrictions = newRestrictions) else this
-    }
+    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect =
+        rewriteMatch(appliesTo, replacer) { event, conditions ->
+            copy(appliesTo = event, restrictions = conditions)
+        }
 }
 
 /**
@@ -1670,26 +1660,16 @@ data class ModifyDamageAmount(
 ) : ReplacementEffect {
     override val description: String = buildString {
         val bonus = dynamicModifier?.description ?: "$modifier"
-        val restrictionDesc = restrictions.joinToString(" and ") { it.description.removePrefix("if ") }
-        if (restrictionDesc.isNotEmpty()) {
-            append(restrictionDesc.replaceFirstChar { it.uppercase() })
-            append(", if ")
-        } else {
-            append("If ")
-        }
+        append(restrictedLead())
         append(appliesTo.description)
         append(", it deals that much damage plus $bonus instead")
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
-        val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        val newDynamic = dynamicModifier?.applyTextReplacement(replacer)
-        val newRestrictions = restrictions.applyTextReplacement(replacer)
-        val anyChanged = newAppliesTo !== appliesTo || newDynamic !== dynamicModifier ||
-            newRestrictions !== restrictions
-        return if (anyChanged)
-            copy(appliesTo = newAppliesTo, dynamicModifier = newDynamic, restrictions = newRestrictions)
-        else this
+        val newModifier = dynamicModifier?.applyTextReplacement(replacer)
+        return rewriteMatch(appliesTo, replacer, payloadChanged = newModifier !== dynamicModifier) { event, conditions ->
+            copy(appliesTo = event, restrictions = conditions, dynamicModifier = newModifier)
+        }
     }
 }
 
@@ -1865,13 +1845,7 @@ data class ModifyDrawAmount(
     override val appliesTo: EventPattern.DrawCardsEvent = EventPattern.DrawCardsEvent()
 ) : ReplacementEffect {
     override val description: String = buildString {
-        val restrictionDesc = restrictions.joinToString(" and ") { it.description.removePrefix("if ") }
-        if (restrictionDesc.isNotEmpty()) {
-            append(restrictionDesc.replaceFirstChar { it.uppercase() })
-            append(", if ")
-        } else {
-            append("If ")
-        }
+        append(restrictedLead())
         append(appliesTo.description)
         // Pick the natural English for each shape rather than spelling out the formula.
         append(
@@ -1885,13 +1859,10 @@ data class ModifyDrawAmount(
         )
     }
 
-    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
-        val newAppliesTo = appliesTo.applyTextReplacement(replacer) as? EventPattern.DrawCardsEvent ?: appliesTo
-        val newRestrictions = restrictions.applyTextReplacement(replacer)
-        val anyChanged = newAppliesTo !== appliesTo ||
-            newRestrictions !== restrictions
-        return if (anyChanged) copy(appliesTo = newAppliesTo, restrictions = newRestrictions) else this
-    }
+    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect =
+        rewriteMatch(appliesTo, replacer) { event, conditions ->
+            copy(appliesTo = event, restrictions = conditions)
+        }
 }
 
 /**
@@ -1958,13 +1929,7 @@ data class ModifyKeywordActionAmount(
     }
 
     override val description: String = buildString {
-        val restrictionDesc = restrictions.joinToString(" and ") { it.description.removePrefix("if ") }
-        if (restrictionDesc.isNotEmpty()) {
-            append(restrictionDesc.replaceFirstChar { it.uppercase() })
-            append(", if ")
-        } else {
-            append("If ")
-        }
+        append(restrictedLead())
         if (appliesTo is EventPattern.SpellCopiedEvent) {
             val filterDesc = appliesTo.spellFilter.description
             val spell = if (filterDesc == "card" || filterDesc.isBlank()) "a spell" else "a $filterDesc spell"
@@ -2000,14 +1965,10 @@ data class ModifyKeywordActionAmount(
         )
     }
 
-    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
-        // Only the spell-copy pattern's filter carries replaceable text; the others are a Player.
-        val newAppliesTo = appliesTo.applyTextReplacement(replacer) as? EventPattern.KeywordActionCountEvent ?: appliesTo
-        val newRestrictions = restrictions.applyTextReplacement(replacer)
-        val anyChanged = newAppliesTo !== appliesTo ||
-            newRestrictions !== restrictions
-        return if (anyChanged) copy(appliesTo = newAppliesTo, restrictions = newRestrictions) else this
-    }
+    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect =
+        rewriteMatch(appliesTo, replacer) { event, conditions ->
+            copy(appliesTo = event, restrictions = conditions)
+        }
 }
 
 /**
@@ -2025,8 +1986,7 @@ data class ReplaceDrawWith(
     override val description: String = buildString {
         append("If ${appliesTo.description}")
         if (restrictions.isNotEmpty()) {
-            val restrictionDesc = restrictions.joinToString(" and ") { it.description.removePrefix("if ") }
-            append(" while $restrictionDesc")
+            append(" while ${restrictionText()}")
         }
         append(", ")
         if (optional) append("you may ")
@@ -2034,11 +1994,10 @@ data class ReplaceDrawWith(
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
-        val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        val newReplacementEffect = replacementEffect.applyTextReplacement(replacer)
-        return if (newAppliesTo !== appliesTo || newReplacementEffect !== replacementEffect)
-            copy(appliesTo = newAppliesTo, replacementEffect = newReplacementEffect)
-        else this
+        val newEffect = replacementEffect.applyTextReplacement(replacer)
+        return rewriteMatch(appliesTo, replacer, payloadChanged = newEffect !== replacementEffect) { event, conditions ->
+            copy(appliesTo = event, restrictions = conditions, replacementEffect = newEffect)
+        }
     }
 }
 
@@ -2145,10 +2104,10 @@ data class LimitLibrarySearch(
         append("If $who would search a library, $subject $verb the top ${numberWord(topCount)} cards of that library instead")
     }
 
-    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
-        val newRestrictions = restrictions.applyTextReplacement(replacer)
-        return if (newRestrictions !== restrictions) copy(restrictions = newRestrictions) else this
-    }
+    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect =
+        rewriteMatch(appliesTo, replacer) { event, conditions ->
+            copy(appliesTo = event, restrictions = conditions)
+        }
 
     private fun numberWord(n: Int): String = when (n) {
         1 -> "one"; 2 -> "two"; 3 -> "three"; 4 -> "four"; 5 -> "five"; 6 -> "six"; 7 -> "seven"
@@ -2288,12 +2247,10 @@ data class ReplaceLifeGainWith(
     override val description: String = "If ${appliesTo.description}, instead ${replacementEffect.description}"
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
-        val pattern = appliesTo.applyTextReplacement(replacer) as EventPattern.LifeGainEvent
-        val effect = replacementEffect.applyTextReplacement(replacer)
-        val conditions = restrictions.applyTextReplacement(replacer)
-        return if (pattern !== appliesTo || effect !== replacementEffect || conditions != restrictions)
-            copy(replacementEffect = effect, appliesTo = pattern, restrictions = conditions)
-        else this
+        val newEffect = replacementEffect.applyTextReplacement(replacer)
+        return rewriteMatch(appliesTo, replacer, payloadChanged = newEffect !== replacementEffect) { event, conditions ->
+            copy(appliesTo = event, restrictions = conditions, replacementEffect = newEffect)
+        }
     }
 
     companion object {
@@ -2375,13 +2332,7 @@ data class ModifyLifeGain(
     override val restrictions: List<Condition> = emptyList()
 ) : ReplacementEffect {
     override val description: String = buildString {
-        val restrictionDesc = restrictions.joinToString(" and ") { it.description.removePrefix("if ") }
-        if (restrictionDesc.isNotEmpty()) {
-            append(restrictionDesc.replaceFirstChar { it.uppercase() })
-            append(", if ")
-        } else {
-            append("If ")
-        }
+        append(restrictedLead())
         append(appliesTo.description)
         append(", gain ")
         when {
@@ -2403,13 +2354,10 @@ data class ModifyLifeGain(
         append(" instead")
     }
 
-    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
-        val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        val newRestrictions = restrictions.applyTextReplacement(replacer)
-        val anyChanged = newAppliesTo !== appliesTo ||
-            newRestrictions !== restrictions
-        return if (anyChanged) copy(appliesTo = newAppliesTo, restrictions = newRestrictions) else this
-    }
+    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect =
+        rewriteMatch(appliesTo, replacer) { event, conditions ->
+            copy(appliesTo = event, restrictions = conditions)
+        }
 }
 
 /**
@@ -2449,13 +2397,7 @@ data class ModifyLifeLoss(
     override val appliesTo: EventPattern = EventPattern.LifeLossEvent()
 ) : ReplacementEffect {
     override val description: String = buildString {
-        val restrictionDesc = restrictions.joinToString(" and ") { it.description.removePrefix("if ") }
-        if (restrictionDesc.isNotEmpty()) {
-            append(restrictionDesc.replaceFirstChar { it.uppercase() })
-            append(", if ")
-        } else {
-            append("If ")
-        }
+        append(restrictedLead())
         append(appliesTo.description)
         append(", they lose ")
         when {
@@ -2477,13 +2419,10 @@ data class ModifyLifeLoss(
         append(" instead")
     }
 
-    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
-        val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        val newRestrictions = restrictions.applyTextReplacement(replacer)
-        val anyChanged = newAppliesTo !== appliesTo ||
-            newRestrictions !== restrictions
-        return if (anyChanged) copy(appliesTo = newAppliesTo, restrictions = newRestrictions) else this
-    }
+    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect =
+        rewriteMatch(appliesTo, replacer) { event, conditions ->
+            copy(appliesTo = event, restrictions = conditions)
+        }
 }
 
 /**
@@ -2528,13 +2467,7 @@ data class LifeLossFloor(
     override val appliesTo: EventPattern = EventPattern.LifeLossEvent()
 ) : ReplacementEffect {
     override val description: String = buildString {
-        val restrictionDesc = restrictions.joinToString(" and ") { it.description.removePrefix("if ") }
-        if (restrictionDesc.isNotEmpty()) {
-            append(restrictionDesc.replaceFirstChar { it.uppercase() })
-            append(", damage")
-        } else {
-            append("Damage")
-        }
+        append(restrictedLead("damage"))
         append(" that would reduce ")
         when ((appliesTo as? EventPattern.LifeLossEvent)?.player) {
             Player.You -> append("your")
@@ -2544,13 +2477,10 @@ data class LifeLossFloor(
         append(" life total to less than $floor reduces it to $floor instead")
     }
 
-    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
-        val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        val newRestrictions = restrictions.applyTextReplacement(replacer)
-        val anyChanged = newAppliesTo !== appliesTo ||
-            newRestrictions !== restrictions
-        return if (anyChanged) copy(appliesTo = newAppliesTo, restrictions = newRestrictions) else this
-    }
+    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect =
+        rewriteMatch(appliesTo, replacer) { event, conditions ->
+            copy(appliesTo = event, restrictions = conditions)
+        }
 }
 
 /**
@@ -2598,11 +2528,9 @@ data class ReplaceLifeReductionToZero(
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newInstead = instead.applyTextReplacement(replacer)
-        val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        val newRestrictions = restrictions.applyTextReplacement(replacer)
-        val anyChanged = newInstead !== instead || newAppliesTo !== appliesTo ||
-            newRestrictions !== restrictions
-        return if (anyChanged) copy(instead = newInstead, appliesTo = newAppliesTo, restrictions = newRestrictions) else this
+        return rewriteMatch(appliesTo, replacer, payloadChanged = newInstead !== instead) { event, conditions ->
+            copy(appliesTo = event, restrictions = conditions, instead = newInstead)
+        }
     }
 }
 
@@ -2638,20 +2566,17 @@ data class LoyaltyDamageFloor(
     override val appliesTo: EventPattern.DamageEvent
 ) : ReplacementEffect {
     override val description: String = buildString {
-        val restrictionDesc = restrictions.joinToString(" and ") { it.description.removePrefix("if ") }
+        val restrictionDesc = restrictionText()
         if (restrictionDesc.isNotEmpty()) append("As long as $restrictionDesc, if ") else append("If ")
         val counters = if (floor == 1) "loyalty counter" else "loyalty counters"
         append("damage dealt to ${appliesTo.recipient.description} would leave it with fewer than $floor $counters, ")
         append("instead only enough counters are removed to leave $floor")
     }
 
-    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
-        val newAppliesTo = appliesTo.applyTextReplacement(replacer) as EventPattern.DamageEvent
-        val newRestrictions = restrictions.applyTextReplacement(replacer)
-        val anyChanged = newAppliesTo !== appliesTo ||
-            newRestrictions !== restrictions
-        return if (anyChanged) copy(appliesTo = newAppliesTo, restrictions = newRestrictions) else this
-    }
+    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect =
+        rewriteMatch(appliesTo, replacer) { event, conditions ->
+            copy(appliesTo = event, restrictions = conditions)
+        }
 }
 
 /**
@@ -2677,25 +2602,20 @@ data class GainLifeInsteadOfLosingLife(
     override val appliesTo: EventPattern = EventPattern.LifeLossEvent(Player.You)
 ) : ReplacementEffect {
     override val description: String = buildString {
-        val restrictionDesc = restrictions.joinToString(" and ") { it.description.removePrefix("if ") }
-        if (restrictionDesc.isNotEmpty()) append(restrictionDesc.replaceFirstChar { it.uppercase() }).append(", ")
         val who = when ((appliesTo as? EventPattern.LifeLossEvent)?.player) {
             Player.You -> "you gain"
             Player.EachOpponent -> "each opponent gains"
             else -> "each player gains"
         }
-        append(if (restrictionDesc.isEmpty()) who.replaceFirstChar { it.uppercase() } else who)
+        append(restrictedLead(who))
         append(" life rather than lose life")
         if (origin == com.wingedsheep.sdk.scripting.effects.LifeLossOrigin.RADIATION) append(" from radiation")
     }
 
-    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
-        val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        val newRestrictions = restrictions.applyTextReplacement(replacer)
-        val anyChanged = newAppliesTo !== appliesTo ||
-            newRestrictions !== restrictions
-        return if (anyChanged) copy(appliesTo = newAppliesTo, restrictions = newRestrictions) else this
-    }
+    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect =
+        rewriteMatch(appliesTo, replacer) { event, conditions ->
+            copy(appliesTo = event, restrictions = conditions)
+        }
 }
 
 /**

@@ -2,10 +2,15 @@ package com.wingedsheep.sdk.scripting.text
 
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.giftEffect
 import com.wingedsheep.sdk.scripting.ChoiceSlot
+import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GiftKind
+import com.wingedsheep.sdk.scripting.ModifyDrawAmount
+import com.wingedsheep.sdk.scripting.ReplaceDrawWith
+import com.wingedsheep.sdk.scripting.conditions.Exists
 import com.wingedsheep.sdk.scripting.effects.CopyExceptions
 import com.wingedsheep.sdk.scripting.effects.CreateTokenBatchEffect
 import com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfTargetEffect
@@ -14,6 +19,7 @@ import com.wingedsheep.sdk.scripting.effects.ModalEffect
 import com.wingedsheep.sdk.scripting.effects.Mode
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 import io.kotest.core.spec.style.FunSpec
@@ -51,6 +57,43 @@ class TextReplacementListTest : FunSpec({
     }
 
     val goblin = CreateTokenEffect(power = 1, toughness = 1, colors = setOf(Color.RED), creatureTypes = setOf("Goblin"))
+
+    val hasRed = Exists(Player.You, Zone.BATTLEFIELD, red)
+    val hasBlue = hasRed.copy(filter = blue)
+    val hasGreen = hasRed.copy(filter = green)
+
+    test("a draw restriction alone can change while the event and action stay shared") {
+        val token = goblin.copy(colors = setOf(Color.GREEN))
+        val draw = ReplaceDrawWith(token, restrictions = listOf(hasRed, hasGreen))
+        val changed = draw.applyTextReplacement(redToBlue) as ReplaceDrawWith
+
+        changed.restrictions shouldBe listOf(hasBlue, hasGreen)
+        changed.appliesTo shouldBeSameInstanceAs draw.appliesTo
+        changed.replacementEffect shouldBeSameInstanceAs token
+        changed.description shouldBe "If you would draw a card while ${hasBlue.description.removePrefix("if ")}" +
+            " and ${hasGreen.description.removePrefix("if ")}, instead ${token.description}"
+        changed.applyTextReplacement(redToBlue) shouldBeSameInstanceAs changed
+    }
+
+    test("draw event, restriction and action are rewritten together or independently") {
+        val cycling = EventPattern.DrawEvent(cyclingOf = red)
+        val draw = ReplaceDrawWith(goblin, appliesTo = cycling, restrictions = listOf(hasRed))
+        val blueToken = goblin.copy(colors = setOf(Color.BLUE))
+        draw.applyTextReplacement(redToBlue) shouldBe
+            ReplaceDrawWith(blueToken, appliesTo = cycling.copy(cyclingOf = blue), restrictions = listOf(hasBlue))
+        ReplaceDrawWith(goblin).applyTextReplacement(redToBlue) shouldBe ReplaceDrawWith(blueToken)
+        val eventOnly = ReplaceDrawWith(blueToken, appliesTo = cycling)
+        eventOnly.applyTextReplacement(redToBlue) shouldBe eventOnly.copy(appliesTo = cycling.copy(cyclingOf = blue))
+    }
+
+    test("a counted draw keeps its conditional prefix and concrete event type") {
+        val draw = ModifyDrawAmount(multiplier = 2)
+        val restricted = draw.copy(restrictions = listOf(hasRed))
+        val changed = restricted.applyTextReplacement(redToBlue) as ModifyDrawAmount
+        changed.appliesTo shouldBeSameInstanceAs draw.appliesTo
+        val clause = hasBlue.description.removePrefix("if ").replaceFirstChar { it.uppercase() }
+        changed.description shouldBe "$clause, if ${draw.description.removePrefix("If ")}"
+    }
 
     test("a modal target can change independently of its effect and sibling modes") {
         val token = goblin.copy(colors = setOf(Color.GREEN))
