@@ -2238,52 +2238,79 @@
             "type": "Composite",
             "effects": [
                 {
-                    "type": "ForEach",
-                    "space": {
-                        "type": "IterationSpace.Players",
-                        "players": "Each"
-                    },
-                    "body": {
-                        "type": "Composite",
-                        "effects": [
-                            {
-                                "type": "GatherCards",
-                                "source": {
-                                    "type": "FromZone",
-                                    "zone": "Hand"
-                                },
-                                "storeAs": "hand"
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "ActivePlayerFirst"
                             },
-                            {
-                                "type": "SelectFromCollection",
-                                "from": "hand",
-                                "selection": {
-                                    "type": "ChooseUpTo",
-                                    "count": {
-                                        "type": "Fixed",
-                                        "amount": 100
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromZone",
+                                            "zone": "Hand"
+                                        },
+                                        "storeAs": "hand"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "hand",
+                                        "selection": "ChooseAnyNumber",
+                                        "storeSelected": "toDiscard",
+                                        "prompt": "Choose any number of cards to discard"
                                     }
-                                },
-                                "storeSelected": "toDiscard"
+                                ]
                             },
-                            {
-                                "type": "MoveCollection",
-                                "from": "toDiscard",
-                                "destination": {
-                                    "type": "ToZone",
-                                    "zone": "Graveyard"
-                                },
-                                "moveType": "Discard"
-                            },
-                            {
-                                "type": "DrawCards",
-                                "count": {
-                                    "type": "VariableReference",
-                                    "variableName": "toDiscard_count"
-                                }
+                            "collectCollections": {
+                                "toDiscard": "discarded_by_each_player"
                             }
-                        ]
-                    }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "discarded_by_each_player",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Discard"
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "ActivePlayerFirst",
+                                "readsCollections": [
+                                    "hand",
+                                    "toDiscard",
+                                    "discarded_by_each_player"
+                                ]
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "FilterCollection",
+                                        "from": "discarded_by_each_player",
+                                        "filter": "own:you",
+                                        "storeMatching": "ownDiscards"
+                                    },
+                                    {
+                                        "type": "DrawCards",
+                                        "count": {
+                                            "type": "VariableReference",
+                                            "variableName": "ownDiscards_count"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    ],
+                    "descriptionOverride": "Each player discards any number of cards, then draws that many cards"
                 },
                 {
                     "type": "DrawCards",

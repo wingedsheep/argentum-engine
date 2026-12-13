@@ -102,10 +102,14 @@ object HandPatterns {
      * @param count how many cards each player discards.
      */
     fun eachPlayerDiscards(count: Int): Effect = namedPattern {
-        val cards = collectFrom(Player.ActivePlayerFirst, name = "discarded_by_each_player") {
-            chooseDiscard(count, name = "chosenToDiscard")
-        }
+        discardTogether { chooseDiscard(count, name = "chosenToDiscard") }
+    }
+
+    /** Finish all private selections before a single discard. The result remains available to later steps. */
+    private fun PipelineBuilder.discardTogether(choose: PipelineBuilder.() -> CollectionSlot): CollectionSlot {
+        val cards = collectFrom(Player.ActivePlayerFirst, name = "discarded_by_each_player", block = choose)
         discard(cards)
+        return cards
     }
 
     /**
@@ -280,15 +284,18 @@ object HandPatterns {
             run(DrawCardsEffect(cards.count))
         }.effects)
 
-    fun eachPlayerDiscardsDraws(
-        controllerBonusDraw: Int = 0
-    ): CompositeEffect = namedPattern {
-        forEachPlayer(Player.Each) {
-            val cards = chooseUpTo(100, hand(), name = "toDiscard")
-            discard(cards)
-            run(DrawCardsEffect(cards.count))
+    /** Flux. Count each player's own discards after the simultaneous move, including zero. */
+    fun eachPlayerDiscardsDraws(controllerBonusDraw: Int = 0): CompositeEffect {
+        val redraw = namedPattern("Each player discards any number of cards, then draws that many cards") {
+            val discarded = discardTogether {
+                chooseAnyNumber(hand(), name = "toDiscard", prompt = "Choose any number of cards to discard")
+            }
+            forEachPlayer(Player.ActivePlayerFirst) {
+                val own = filter(discarded, GameObjectFilter.Any.ownedByYou(), name = "ownDiscards")
+                run(DrawCardsEffect(own.count))
+            }
         }
-        if (controllerBonusDraw > 0) run(DrawCardsEffect(controllerBonusDraw))
+        return if (controllerBonusDraw > 0) redraw then DrawCardsEffect(controllerBonusDraw) else redraw
     }
 
     fun discardHand(target: EffectTarget = EffectTarget.Controller): CompositeEffect = namedPattern {
