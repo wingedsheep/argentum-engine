@@ -254,10 +254,13 @@ data class RedirectDamageSourceContinuation(
     val duration: com.wingedsheep.sdk.scripting.Duration,
     val choices: List<com.wingedsheep.engine.handlers.effects.combat.ChosenDamageSource>,
     val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
-    /** "The next N damage": the shield's capacity; null redirects the source's next instance. */
+    /** "The next N damage": the shield's capacity; null leaves it to [scope] when the shield is used up. */
     val amount: Int? = null,
     /** Permanents covered alongside [protectedId] ("you and/or permanents you control"). */
     val protectedFilter: com.wingedsheep.sdk.scripting.GameObjectFilter? = null,
+    /** The source's next instance only, or all its damage for the [duration]. */
+    val scope: com.wingedsheep.sdk.scripting.effects.RedirectScope =
+        com.wingedsheep.sdk.scripting.effects.RedirectScope.NEXT_INSTANCE,
 ) : AnswerContinuation
 
 @Serializable

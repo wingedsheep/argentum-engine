@@ -578,18 +578,7 @@ internal class CardActiveEffectsProjector(
             ClientCardEffect(
                 effectId = "redirect_next_damage",
                 name = "Redirect $amountText",
-                description = modification.chosenSource?.let {
-                    "The next damage from ${it.name} that would be dealt to this is redirected"
-                } ?: if (modification.sourceFilter != null || modification.damageType != DamageType.Any) {
-                    // "All combat damage from unblocked creatures …" (Kjeldoran Royal Guard)
-                    buildString {
-                        append(if (modification.scope == RedirectScope.CONTINUOUS) "All " else "The next ")
-                        if (modification.damageType != DamageType.Any) append("${modification.damageType.description} ")
-                        append("damage")
-                        modification.sourceFilter?.let { append(" from ${it.pluralPermanentDescription}") }
-                        append(" that would be dealt to this is redirected")
-                    }
-                } else "The next $amountText damage that would be dealt to this is redirected",
+                description = "${redirectedDamage(modification)} that would be dealt to this is redirected",
                 icon = "redirect"
             )
         }
@@ -714,6 +703,18 @@ internal class CardActiveEffectsProjector(
         }
 
     /**
+     * The damage a redirection shield takes: "All combat damage from unblocked creatures" (Kjeldoran
+     * Royal Guard), "The next 2 damage from Lightning Bolt" (Harm's Way).
+     */
+    private fun redirectedDamage(shield: SerializableModification.RedirectNextDamage): String = buildString {
+        append(if (shield.amount == null && shield.scope == RedirectScope.CONTINUOUS) "All " else "The next ")
+        shield.amount?.let { append("$it ") }
+        if (shield.damageType != DamageType.Any) append("${shield.damageType.description} ")
+        append("damage")
+        (shield.chosenSource?.name ?: shield.sourceFilter?.pluralPermanentDescription)?.let { append(" from $it") }
+    }
+
+    /**
      * A class-wide redirection shield ("all damage that would be dealt to creatures you control is
      * dealt to that creature instead", Ascent of the Worthy) protects no listed permanent, so nothing
      * would show it. Badge the permanent that soaks the damage instead, worded as the card words it.
@@ -731,7 +732,7 @@ internal class CardActiveEffectsProjector(
             ClientCardEffect(
                 effectId = "redirect_recipient_${floating.id}",
                 name = "Takes damage",
-                description = "${source}All damage that would be dealt to " +
+                description = "$source${redirectedDamage(mod)} that would be dealt to " +
                     "$you${filter.pluralPermanentDescription} $verb to this instead",
                 icon = "redirect"
             ).lasting(durationPhrase(state, floating))

@@ -1876,6 +1876,71 @@
     ]
 }
 
+// Kor Dirge
+{
+    "name": "Kor Dirge",
+    "manaCost": "{2}{B}",
+    "typeLine": "Instant",
+    "oracleText": "All damage that would be dealt this turn to target creature you control by a source of your choice is dealt to another target creature instead.",
+    "script": {
+        "spellEffect": {
+            "type": "RedirectDamageFromChosenSource",
+            "protectedTarget": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "redirectTo": {
+                "type": "BoundVariable",
+                "name": "t1"
+            },
+            "scope": "CONTINUOUS"
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature ctrl:you"
+                },
+                "id": "t0"
+            },
+            {
+                "type": "TargetOther",
+                "baseRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    }
+                },
+                "id": "t1"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "87",
+        "rarity": "UNCOMMON",
+        "artist": "Alex Horley-Orlandelli",
+        "flavorText": "Rath's new evincar eliminated the brutish moggs and took a new slave race, one more reminiscent of her own feline grace.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/6/b6e1ec29-508f-4e5e-b601-79e27743bcea.jpg?1783943151",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "You choose the two target creatures as you cast Kor Dirge, but you choose the source as it resolves."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "The damage dealt to the second target creature is dealt by the original source of damage, not by Kor Dirge."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If the second target creature is no longer on the battlefield as the damage is dealt, the damage isn't redirected away from its original recipient. The same is true if the second target creature isn't a creature (or a planeswalker) at that time."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Lavacore Elemental
 {
     "name": "Lavacore Elemental",

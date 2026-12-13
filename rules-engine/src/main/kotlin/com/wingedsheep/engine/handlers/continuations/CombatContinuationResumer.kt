@@ -426,7 +426,7 @@ class CombatContinuationResumer(
         val next = state.addFloatingEffect(
             layer = Layer.ABILITY,
             modification = SerializableModification.RedirectNextDamage(
-                redirectToId = continuation.redirectToId, amount = continuation.amount,
+                redirectToId = continuation.redirectToId, amount = continuation.amount, scope = continuation.scope,
                 protectedFilter = continuation.protectedFilter, chosenSource = chosen,
                 protectedRef = continuation.protectedRef, redirectToRef = continuation.redirectToRef
             ),
