@@ -356,8 +356,11 @@ class ForEachExecutor(
             Player.EachStartingWithYou -> state.turnOrderStartingWith(context.controllerId)
             Player.EachStartingWithNextOpponent -> state.turnOrderStartingWithNextOpponent(context.controllerId)
             Player.You -> listOf(context.controllerId)
-            Player.EachOpponent -> state.getOpponents(context.controllerId)
-            Player.EachOtherPlayer -> state.getOtherPlayers(context.controllerId)
+            Player.EachOpponent -> {
+                val opponents = state.getOpponents(context.controllerId)
+                state.apnapOrder.filter { it in opponents }
+            }
+            Player.EachOtherPlayer -> state.apnapOrder.filterNot { it == context.controllerId }
             Player.EachTeammate -> state.getTeammates(context.controllerId)
             // Distinct owners of the cards still in the source's linked-exile pile. Resolve to
             // exactly those owners (empty when the pile is empty) — never the activePlayers

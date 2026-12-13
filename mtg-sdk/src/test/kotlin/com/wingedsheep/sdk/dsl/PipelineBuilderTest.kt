@@ -184,6 +184,28 @@ class PipelineBuilderTest : DescribeSpec({
             jsonOf(concise) shouldBe jsonOf(explicit)
         }
 
+        it("discardTogether exposes each batch independently for later payoffs") {
+            val concise = Effects.Pipeline {
+                val all = discardTogether(Player.Each)
+                val others = discardTogether(Player.EachOtherPlayer, 2)
+                run(Effects.DrawCards(all.count))
+                run(Effects.DrawCards(others.count))
+            }
+            val explicit = Effects.Pipeline {
+                val all = collectFrom(Player.ActivePlayerFirst) {
+                    chooseExactly(1, gather(Zone.HAND), prompt = "Choose a card to discard")
+                }
+                discard(all)
+                val others = collectFrom(Player.EachOtherPlayer) {
+                    chooseExactly(2, gather(Zone.HAND), prompt = "Choose 2 cards to discard")
+                }
+                discard(others)
+                run(Effects.DrawCards(all.count))
+                run(Effects.DrawCards(others.count))
+            }
+            jsonOf(concise) shouldBe jsonOf(explicit)
+        }
+
         it("preserves the published names for simultaneous discards") {
             val effect = Patterns.Hand.eachPlayerDiscards(2).shouldBeInstanceOf<CompositeEffect>()
             val loop = effect.effects.first().shouldBeInstanceOf<ForEachEffect>()

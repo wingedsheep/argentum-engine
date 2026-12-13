@@ -5920,11 +5920,8 @@ one-off pipeline belongs inline in the card file via `Effects.Pipeline { }` (§5
   to decouple the payoff from the discard ("discard up to two cards, then draw three").
 - `discardRandom(count, target)` — random discards.
 - `discardHand(target)` — discard entire hand.
-- `eachOpponentDiscards(count, controllerDrawsPerDiscard?)` — each opponent independently chooses
-  and discards `count` cards. When `controllerDrawsPerDiscard > 0`, the per-player pipelines collect
-  the cards that actually reached graveyards and the controller draws that many times the multiplier
-  in one draw instruction (Syphon Mind); this covers every opponent and naturally counts fewer cards
-  when an opponent's hand is short.
+- `eachOpponentDiscards(count, controllerDrawsPerDiscard?)` — each opponent discards up to their available hand size. A positive multiplier draws that many cards per actual discard for the controller.
+- `discardTogether(players, count = 1)` inside a pipeline collects private choices before discarding them together. Read the resulting slot with `.count` (Syphon Mind uses `Player.EachOtherPlayer`, including teammates) or `DynamicAmounts.distinctCardTypesIn(slot)` (Kefka uses `Player.ActivePlayerFirst`).
 - `eachPlayerPutsCardsOnTopOfLibrary(count = 1)` — each player *including you* puts N cards from their own hand on top of their own library (facade `Effects.EachPlayerPutsCardsOnTopOfLibrary(count)`). Sadistic Augermage's dies trigger. Identical `ForEachPlayer(Player.ActivePlayerFirst)` → Gather → Select → Move shape as `eachPlayerDiscards`, with `CardDestination.ToZone(Zone.LIBRARY, Player.You, ZonePlacement.Top)` and the default `MoveType` — a tuck is not a discard, so nothing here feeds a discard trigger or a madness cast. Same sequential-iteration deviation from CR 101.4a.
 - `eachPlayerDiscards(count)` — each player *including you* discards N, each from their own hand (facade `Effects.EachPlayerDiscards(count)`). Rankle's Prank's first mode, Lore Broker's second half. Each player chooses in APNAP order inside a `ForEachPlayerCollecting(Player.ActivePlayerFirst)` that only gathers and selects; one `MoveCollection(MoveType.Discard)` then discards every chosen card simultaneously into its owner's graveyard (CR 101.4, 101.4a).
 - `eachPlayerDiscardsDraws(controllerBonusDraw?)` — each player privately chooses any number of cards, everyone discards together, then each player draws their own discard count in turn order starting with the active player. The controller draws the bonus last (Flux).

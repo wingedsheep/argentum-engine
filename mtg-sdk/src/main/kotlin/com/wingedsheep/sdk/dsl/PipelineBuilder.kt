@@ -1459,7 +1459,7 @@ class PipelineBuilder private constructor(private val shared: Shared) {
     /** Standalone patterns can retain a published name for the combined result. */
     internal fun collectFrom(
         players: Player,
-        name: String,
+        name: String?,
         block: PipelineBuilder.() -> CollectionSlot
     ): CollectionSlot = collectPlayers(players, name) { listOf(block()) }.single()
 
@@ -1489,6 +1489,26 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         block: PipelineBuilder.() -> List<CollectionSlot>
     ): List<CollectionSlot> = collecting("forEachPlayerCollecting", block, outputName) { body, outputs, _ ->
         ForEachEffect(IterationSpace.Players(players), body, outputs)
+    }
+
+    /**
+     * Each player in [players] privately chooses [count] cards from their own hand, then
+     * all choices are discarded together. Use the returned slot for "discarded this way".
+     */
+    fun discardTogether(players: Player, count: Int = 1): CollectionSlot =
+        discardTogether(if (players == Player.Each) Player.ActivePlayerFirst else players, null) {
+            chooseExactly(count, gather(Zone.HAND), prompt = HandPatterns.choosePrompt(count, "discard"))
+        }
+
+    /** Standalone patterns can preserve published slot names or choose any number. */
+    internal fun discardTogether(
+        players: Player,
+        name: String?,
+        choose: PipelineBuilder.() -> CollectionSlot
+    ): CollectionSlot {
+        val cards = collectFrom(players, name, choose)
+        discard(cards)
+        return cards
     }
 
     /**

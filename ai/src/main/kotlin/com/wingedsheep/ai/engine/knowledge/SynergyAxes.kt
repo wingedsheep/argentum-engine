@@ -864,13 +864,13 @@ object SynergyAxes {
                 TargetPolarityAnalyzer.objectFilter(requirements[slot])?.baseFilter?.let(::namesSpells) == true
             }
         ) add(SynergyAxis.SPELLS)
-        val opponentsCards = opponentOwnedCollections(leaves)
+        val othersCards = otherPlayersCards(leaves)
         val creatureCards = creatureCardCollections(leaves)
         for (leaf in leaves) {
             // "You may put a creature card from among them onto the battlefield" (Summoning Trap,
             // Web of Life and Destiny): a creature card picked and put onto our battlefield is a
             // creature of ours entering, as a token is.
-            if (leaf is MoveCollectionEffect && leaf.from in creatureCards && leaf.from !in opponentsCards &&
+            if (leaf is MoveCollectionEffect && leaf.from in creatureCards && leaf.from !in othersCards &&
                 leaf.faceDown == null &&
                 (leaf.destination as? com.wingedsheep.sdk.scripting.effects.CardDestination.ToZone)
                     ?.let { it.zone == Zone.BATTLEFIELD && it.player == Player.You } == true
@@ -884,7 +884,7 @@ object SynergyAxes {
                 // 1/1 Human" under `ControllerOfSource` (Adeline, Resplendent Cathar).
                 // A teammate's gains aren't ours either (Imperial Mask).
                 val visited = (leaf.space as? IterationSpace.Players)?.players
-                if (visited == Player.EachTeammate || visited in CardIntentAnalyzer.OPPONENT_PLAYERS) {
+                if (visited != null && !CardIntentAnalyzer.runsForYou(visited)) {
                     for (gift in EffectWalker.leaves(leaf.body).filter(CardIntentAnalyzer::giftsTheSourceController)) {
                         addAll(effectFeeds(gift, creatureSource, requirements))
                     }
@@ -938,7 +938,7 @@ object SynergyAxes {
             // A processor's "put a card an opponent owns from exile into that player's graveyard" is
             // written as a move to our graveyard, but a card always goes to its owner's: it stocks
             // theirs, not ours.
-            if (!(leaf is MoveCollectionEffect && leaf.from in opponentsCards)) addAll(leafFeeds(leaf))
+            if (!(leaf is MoveCollectionEffect && leaf.from in othersCards)) addAll(leafFeeds(leaf))
             val tags = CardIntentAnalyzer.analyzeEffect(leaf).tags
             if (IntentTag.LIFEGAIN in tags) add(SynergyAxis.LIFEGAIN)
             if (IntentTag.TOKEN_MAKER in tags) add(SynergyAxis.TOKENS)
@@ -1126,15 +1126,20 @@ object SynergyAxes {
         else -> false
     }
 
-    /**
-     * The pipeline collections among [leaves] that hold cards an opponent owns: gathered from an
-     * opponent's zone, and every selection or filter taken from one.
-     */
-    private fun opponentOwnedCollections(leaves: List<Effect>): Set<String> {
+    /** Follow cards from another player's zone through selections and explicit loop exports. */
+    private fun otherPlayersCards(leaves: List<Effect>, visitingOthers: Boolean = false): Set<String> {
         val names = HashSet<String>()
         for (leaf in leaves) when (leaf) {
-            is GatherCardsEffect ->
-                if ((leaf.source as? CardSource.FromZone)?.player in CardIntentAnalyzer.OPPONENT_PLAYERS) names += leaf.storeAs
+            is GatherCardsEffect -> {
+                val player = (leaf.source as? CardSource.FromZone)?.player ?: continue
+                if (!CardIntentAnalyzer.runsForYou(player) || (visitingOthers && player == Player.You)) names += leaf.storeAs
+            }
+            is ForEachEffect -> {
+                if (leaf.collectCollections.isEmpty()) continue
+                val players = (leaf.space as? IterationSpace.Players)?.players ?: continue
+                val inner = otherPlayersCards(EffectWalker.leaves(leaf.body), !CardIntentAnalyzer.runsForYou(players))
+                for ((local, exported) in leaf.collectCollections) if (local in inner) names += exported
+            }
             is SelectFromCollectionEffect ->
                 if (leaf.from in names) names += listOfNotNull(leaf.storeSelected, leaf.storeRemainder)
             is FilterCollectionEffect ->

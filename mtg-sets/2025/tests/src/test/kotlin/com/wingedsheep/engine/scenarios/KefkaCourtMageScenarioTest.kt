@@ -26,9 +26,6 @@ import com.wingedsheep.engine.core.Outcome
  *  - Two different card types discarded (an instant + a creature) → the controller draws 2.
  *  - Two cards of the same type discarded (two creatures) → distinct types collapse to 1 → draws 1.
  *  - The {8} sorcery-speed ability edicts each opponent and transforms Kefka to its back face.
- *
- * The discard/draw pipeline discards the controller's card plus one opponent's card (two-player
- * exact; single-opponent in multiplayer, matching Syphon Mind's precedent).
  */
 class KefkaCourtMageScenarioTest : FunSpec({
 
@@ -71,6 +68,29 @@ class KefkaCourtMageScenarioTest : FunSpec({
         driver.giveMana(player, Color.BLUE, 1)
         driver.giveMana(player, Color.BLACK, 1)
         driver.giveMana(player, Color.RED, 3) // {R} + two generic
+    }
+
+    test("front counts types from every hand without revealing early choices") {
+        val driver = GameTestDriver()
+        driver.registerCards(TestCards.all)
+        val players = driver.initMultiplayer(decks = List(3) { Deck.of("Swamp" to 40) })
+        val caster = players.first()
+        driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
+        val cards = players.zip(listOf("Lightning Bolt", "Savannah Lions", "Forest")).associate { (player, name) ->
+            player to driver.putCardInHand(player, name)
+        }
+        giveKefkaMana(driver, caster)
+        val before = driver.getHandSize(caster)
+        val kefka = driver.putCardInHand(caster, "Kefka, Court Mage")
+        driver.castSpell(caster, kefka).outcome shouldBe Outcome.Done
+        repeat(2 * players.size) { driver.passPriority(driver.state.priorityPlayerId!!) }
+        for ((player, card) in cards) {
+            driver.pendingDecision?.playerId shouldBe player
+            cards.forEach { (owner, chosen) -> (chosen in driver.getHand(owner)) shouldBe true }
+            driver.submitCardSelection(player, listOf(card))
+        }
+        cards.forEach { (owner, chosen) -> (chosen in driver.getGraveyard(owner)) shouldBe true }
+        driver.getHandSize(caster) shouldBe before - 1 + 3
     }
 
     test("front: draws one card per distinct card type discarded (instant + creature → draw 2)") {
