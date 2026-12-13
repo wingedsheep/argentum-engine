@@ -1880,6 +1880,62 @@
     ]
 }
 
+// Homing Sliver
+{
+    "name": "Homing Sliver",
+    "manaCost": "{2}{R}",
+    "typeLine": "Creature — Sliver",
+    "oracleText": "Each Sliver card in each player's hand has slivercycling {3}.\nSlivercycling {3} ({3}, Discard this card: Search your library for a Sliver card, reveal it, put it into your hand, then shuffle.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywordAbilities": [
+        {
+            "type": "Cycling",
+            "cost": "{3}",
+            "searchFilter": {
+                "cardPredicates": [
+                    {
+                        "type": "HasSubtype",
+                        "subtype": "Sliver"
+                    }
+                ]
+            },
+            "displayPrefix": "Slivercycling"
+        }
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantCyclingToCardsInHand",
+                "filter": "Sliver",
+                "cycling": {
+                    "cost": "{3}",
+                    "searchFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "HasSubtype",
+                                "subtype": "Sliver"
+                            }
+                        ]
+                    },
+                    "displayPrefix": "Slivercycling"
+                },
+                "players": "Each"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "118",
+        "artist": "Trevor Hairsine",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/c/0c876479-5040-4d36-b43a-54d7fc9160c1.jpg?1783943101"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Horizon Canopy
 {
     "name": "Horizon Canopy",

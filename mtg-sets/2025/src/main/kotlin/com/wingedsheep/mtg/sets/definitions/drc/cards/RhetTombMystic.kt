@@ -1,11 +1,11 @@
 package com.wingedsheep.mtg.sets.definitions.drc.cards
 
 import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantCyclingToCardsInHand
+import com.wingedsheep.sdk.scripting.KeywordAbility
 
 /**
  * Rhet-Tomb Mystic — Aetherdrift Commander #10 (canonical printing)
@@ -30,7 +30,7 @@ val RhetTombMystic = card("Rhet-Tomb Mystic") {
     staticAbility {
         ability = GrantCyclingToCardsInHand(
             filter = GameObjectFilter.Creature,
-            cost = ManaCost.parse("{1}{U}")
+            cycling = KeywordAbility.cycling("{1}{U}")
         )
     }
 

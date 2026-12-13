@@ -39,6 +39,7 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.scripting.AbilityCost
 import com.wingedsheep.sdk.scripting.PreventCycling
+import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import kotlin.reflect.KClass
 import com.wingedsheep.engine.core.Outcome
@@ -371,9 +372,11 @@ class CycleCardHandler(
         state: GameState,
         action: CycleCard,
         cardDef: CardDefinition
-    ): CyclingGrants.CyclingOption? = CyclingGrants.chosenOption(
-        state, action.cardId, cardDef, action.playerId, action.grantedBy, cardRegistry, zones.predicateEvaluator
-    )
+    ): KeywordAbility.Cycling? = CyclingGrants.plainCyclingOptions(
+        state, action.cardId, cardDef,
+        CyclingGrants.handGrants(state, action.playerId, cardRegistry, zones.predicateEvaluator),
+        zones.predicateEvaluator
+    ).firstOrNull { it.grantedBy == action.grantedBy }?.ability
 
     /**
      * The printed cycling cost with X bound, or {0} under a free-cycling grant (New Perspectives) —
@@ -393,7 +396,7 @@ class CycleCardHandler(
             ?: cost
 
     /** The life or sacrifice this cycle owes besides mana; null when none, or under a free-cycling grant. */
-    private fun nonManaCost(state: GameState, action: CycleCard, option: CyclingGrants.CyclingOption): CostAtom? =
+    private fun nonManaCost(state: GameState, action: CycleCard, option: KeywordAbility.Cycling): CostAtom? =
         if (castPermissionUtils == null) option.nonManaCost
         else castPermissionUtils.cyclingNonManaCost(option.nonManaCost, state, action.playerId)
 

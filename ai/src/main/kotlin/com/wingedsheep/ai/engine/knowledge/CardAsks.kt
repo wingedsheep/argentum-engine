@@ -22,6 +22,7 @@ import com.wingedsheep.sdk.scripting.CascadeMayPutOntoBattlefield
 import com.wingedsheep.sdk.scripting.FreeCyclingCosts
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantActivatedAbility
+import com.wingedsheep.sdk.scripting.GrantCyclingToCardsInHand
 import com.wingedsheep.sdk.scripting.GrantDynamicStats
 import com.wingedsheep.sdk.scripting.GrantFlashToSpellType
 import com.wingedsheep.sdk.scripting.GrantKeyword
@@ -144,6 +145,11 @@ internal object CardAsks {
                 // "You may pay {0} rather than pay cycling costs" (New Perspectives) is fuelled
                 // only by the deck's own cycling cards.
                 if (static is FreeCyclingCosts) asks.merge(CYCLING, DeckSynergy.FEEDERS_WANTED, ::minOf)
+                // "Each [filter] card in your hand has cycling {1}{U}" (Rhet-Tomb Mystic) is fuelled by
+                // the deck's own cards of that kind; a creature type is [CreatureTypeSynergy]'s to read.
+                if (static is GrantCyclingToCardsInHand && static.players != Player.EachOpponent) {
+                    add(static.filter, DeckSynergy.FEEDERS_WANTED, spells = false)
+                }
                 // "As you cascade, you may put a land card from among the exiled cards onto the
                 // battlefield tapped" (Averna, the Chaos Bloom) does something only when the deck's
                 // own cascade cards cascade.

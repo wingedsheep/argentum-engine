@@ -88,6 +88,7 @@ import com.wingedsheep.sdk.scripting.UntapFilteredDuringOtherUntapSteps
 import com.wingedsheep.sdk.scripting.GrantStaticAbility
 import com.wingedsheep.sdk.scripting.UntapSelfDuringOtherUntapSteps
 import com.wingedsheep.sdk.scripting.GrantChosenSubtype
+import com.wingedsheep.sdk.scripting.GrantCyclingToCardsInHand
 import com.wingedsheep.sdk.scripting.SuppressZoneChangeTriggers
 import com.wingedsheep.sdk.scripting.LookAtFaceDownCreatures
 import com.wingedsheep.sdk.scripting.MayLookAtLinkedExile
@@ -5516,6 +5517,18 @@ object CardIntentAnalyzer {
             TargetPolarityAnalyzer.grantedActivatedPolarity(static.ability) == TargetPolarity.BENEFICIAL ->
                 analyzeEffect(static.ability.effect, static.ability.targetRequirements).tags
                     .let { if (isRummage(static.ability)) asRummage(it) else it }
+            else -> emptySet()
+        }
+        // "Each creature card in your hand has cycling {1}{U}" (Rhet-Tomb Mystic), "each Sliver card in
+        // each player's hand has slivercycling {3}" (Homing Sliver): a dead draw becomes another card.
+        // It costs the card it is on, so the drawing form is selection as a rummage is, never [DRAW];
+        // the searching form finds the card we need. A grant to every player is ours when it names a
+        // creature type (played in a deck of that type), else a rule both sides use alike.
+        is GrantCyclingToCardsInHand -> when {
+            static.players == Player.You ||
+                (static.players == Player.Each && static.filter.cardPredicates.any { it is CardPredicate.HasSubtype }) ->
+                setOf(if (static.cycling.searchFilter == null) IntentTag.CARD_SELECTION else IntentTag.TUTOR)
+            static.players == Player.Each -> setOf(IntentTag.SYMMETRIC_RULE)
             else -> emptySet()
         }
         is CantAttack -> attackLockTags(static.filter)

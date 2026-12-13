@@ -290,6 +290,8 @@ export interface TypecycleCardAction {
    * (swampcycling and mountaincycling). Echoed back from the server's legal action.
    */
   readonly variantIndex?: number
+  /** The permanent granting the typecycling ability (Homing Sliver); omitted for a printed one. */
+  readonly grantedBy?: EntityId
 }
 
 /**

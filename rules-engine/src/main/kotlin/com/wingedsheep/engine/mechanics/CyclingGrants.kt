@@ -7,58 +7,64 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.state.components.battlefield.controlledActiveStaticAbilities
-import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GrantCyclingToCardsInHand
 import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.scripting.costs.CostAtom
 
 /**
- * Single source of truth for "which plain cycling abilities does this card in hand have?" — read by
- * the cycling enumerator and by `CycleCardHandler`'s validate and execute.
+ * Single source of truth for "which cycling abilities does this card in hand have?" — read by the
+ * cycling enumerator and by `CycleCardHandler`'s and `TypecycleCardHandler`'s validate and execute.
  *
- * Cycling (CR 702.29) is either printed ([KeywordAbility.Cycling] without a search filter) or granted
- * to a card in its controller's hand by a battlefield static ([GrantCyclingToCardsInHand], Rhet-Tomb
- * Mystic: "Each creature card in your hand has cycling {1}{U}"). A card with both has two cycling
- * abilities and its owner may activate either, so this returns every distinct cost, printed first.
- * Two grants with the same cost are the same choice and collapse into one option.
+ * Cycling (CR 702.29) is either printed ([KeywordAbility.Cycling]) or granted to a card in hand by a
+ * battlefield static ([GrantCyclingToCardsInHand]: Rhet-Tomb Mystic's "Each creature card in your hand
+ * has cycling {1}{U}", Homing Sliver's "Each Sliver card in each player's hand has slivercycling {3}").
+ * A card with both has two cycling abilities and its owner may activate either, so this returns every
+ * distinct one, printed first. Identical grants are the same choice and collapse into one option.
  */
 object CyclingGrants {
 
     /**
-     * One activatable plain cycling ability. [grantedBy] is null for the card's printed cycling,
-     * otherwise the permanent whose [GrantCyclingToCardsInHand] grants it — the identity
-     * `CycleCard.grantedBy` names. [nonManaCost] is the life or sacrifice a printed "Cycling—Pay 2 life"
-     * asks for on top of [cost].
+     * One activatable cycling ability. [grantedBy] is null for a printed one, otherwise the permanent
+     * whose [GrantCyclingToCardsInHand] grants it — the identity `CycleCard.grantedBy` and
+     * `TypecycleCard.grantedBy` name. [variantIndex] tells apart several typecycling abilities from
+     * the same origin (`TypecycleCard.variantIndex`). `CycleCard` carries no index, so one
+     * permanent can offer a card only one plain cycling ability.
      */
-    data class CyclingOption(val cost: ManaCost, val grantedBy: EntityId?, val nonManaCost: CostAtom? = null)
+    data class CyclingOption(val ability: KeywordAbility.Cycling, val grantedBy: EntityId?, val variantIndex: Int = 0)
 
-    fun plainCyclingOptions(
+    /** A live [GrantCyclingToCardsInHand] and the permanent it comes from. */
+    data class HandGrant(val sourceId: EntityId, val controllerId: EntityId, val grant: GrantCyclingToCardsInHand)
+
+    /**
+     * Every grant reaching [playerId]'s hand, whoever controls the granter. Independent of the card, so
+     * a caller walking a whole hand reads it once and passes it to the option lookups.
+     */
+    fun handGrants(
         state: GameState,
-        cardId: EntityId,
-        cardDef: CardDefinition,
         playerId: EntityId,
         cardRegistry: CardRegistry,
-        predicateEvaluator: PredicateEvaluator
-    ): List<CyclingOption> {
-        val options = mutableListOf<CyclingOption>()
-        cardDef.keywordAbilities
-            .filterIsInstance<KeywordAbility.Cycling>()
-            .firstOrNull { it.searchFilter == null }
-            ?.let { options += CyclingOption(it.cost, grantedBy = null, nonManaCost = it.nonManaCost) }
-
-        for ((sourceId, grant) in grants(state, cardId, playerId, cardRegistry, predicateEvaluator)) {
-            if (options.none { it.nonManaCost == null && it.cost == grant.cost }) options += CyclingOption(grant.cost, grantedBy = sourceId)
-        }
-        return options
+        predicateEvaluator: PredicateEvaluator,
+        projected: ProjectedState = state.projectedState
+    ): List<HandGrant> = state.turnOrder.flatMap { controllerId ->
+        // Live statics only: a granter that lost its abilities or is face down grants nothing, a Class
+        // level's grant counts once reached, and a `staticAbility { condition = … }` grant only while
+        // its condition holds.
+        state.controlledActiveStaticAbilities(controllerId, cardRegistry, predicateEvaluator.conditions)
+            .mapNotNull { (sourceId, ability) ->
+                (ability as? GrantCyclingToCardsInHand)?.let { HandGrant(sourceId, controllerId, it) }
+            }
+            .filter {
+                val context = PredicateContext(controllerId = controllerId, sourceId = it.sourceId)
+                predicateEvaluator.matchesPlayer(state, projected, it.grant.players, playerId, context)
+            }
+            .toList()
     }
 
     /**
-     * Every [GrantCyclingToCardsInHand] reaching [cardId] in [playerId]'s hand, paired with its
-     * source — one cycling ability each, duplicates included (`ActivatedAbilityPresence` counts them;
-     * [plainCyclingOptions] collapses equal costs).
+     * Every grant reaching [cardId] in [playerId]'s hand — one cycling ability each, duplicates
+     * included (`ActivatedAbilityPresence` counts them; the option lookups collapse identical ones).
      */
     fun grants(
         state: GameState,
@@ -67,29 +73,71 @@ object CyclingGrants {
         cardRegistry: CardRegistry,
         predicateEvaluator: PredicateEvaluator,
         projected: ProjectedState = state.projectedState
-    ): List<Pair<EntityId, GrantCyclingToCardsInHand>> {
-        // Granted cycling reaches only the granter's controller's hand.
+    ): List<HandGrant> {
         if (cardId !in state.getZone(ZoneKey(playerId, Zone.HAND))) return emptyList()
-        val context = PredicateContext(controllerId = playerId)
-        // Live statics only: a granter that lost its abilities or is face down grants nothing, a Class
-        // level's grant counts once reached, and a `staticAbility { condition = … }` grant only while
-        // its condition holds.
-        return state.controlledActiveStaticAbilities(playerId, cardRegistry, predicateEvaluator.conditions)
-            .mapNotNull { (sourceId, ability) -> (ability as? GrantCyclingToCardsInHand)?.let { sourceId to it } }
-            .filter { (_, grant) -> predicateEvaluator.matches(state, projected, cardId, grant.filter, context) }
-            .toList()
+        return handGrants(state, playerId, cardRegistry, predicateEvaluator, projected)
+            .filter { it.reaches(state, projected, cardId, predicateEvaluator) }
     }
 
-    /** The option a submitted `CycleCard` names: its printed cycling when [grantedBy] is null. */
-    fun chosenOption(
+    /** The card's plain cycling abilities (discard, then draw). [handGrants] is the hand's grants. */
+    fun plainCyclingOptions(
         state: GameState,
         cardId: EntityId,
         cardDef: CardDefinition,
-        playerId: EntityId,
-        grantedBy: EntityId?,
-        cardRegistry: CardRegistry,
+        handGrants: List<HandGrant>,
         predicateEvaluator: PredicateEvaluator
-    ): CyclingOption? =
-        plainCyclingOptions(state, cardId, cardDef, playerId, cardRegistry, predicateEvaluator)
-            .firstOrNull { it.grantedBy == grantedBy }
+    ): List<CyclingOption> {
+        val printed = printed(cardDef).firstOrNull { it.searchFilter == null }
+        return withGrants(
+            listOfNotNull(printed?.let { CyclingOption(it, grantedBy = null) }),
+            handGrants.filter { it.grant.cycling.searchFilter == null },
+            state, cardId, predicateEvaluator
+        )
+    }
+
+    /** The card's typecycling abilities (discard, then search). [handGrants] is the hand's grants. */
+    fun typecyclingOptions(
+        state: GameState,
+        cardId: EntityId,
+        cardDef: CardDefinition,
+        handGrants: List<HandGrant>,
+        predicateEvaluator: PredicateEvaluator
+    ): List<CyclingOption> = withGrants(
+        printed(cardDef).filter { it.searchFilter != null }
+            .mapIndexed { index, ability -> CyclingOption(ability, grantedBy = null, variantIndex = index) },
+        handGrants.filter { it.grant.cycling.searchFilter != null },
+        state, cardId, predicateEvaluator
+    )
+
+    private fun printed(cardDef: CardDefinition): List<KeywordAbility.Cycling> =
+        cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Cycling>()
+
+    private fun withGrants(
+        printed: List<CyclingOption>,
+        grants: List<HandGrant>,
+        state: GameState,
+        cardId: EntityId,
+        predicateEvaluator: PredicateEvaluator
+    ): List<CyclingOption> {
+        if (grants.isEmpty()) return printed
+        val options = printed.toMutableList()
+        for ((sourceId, fromSource) in grants.groupBy { it.sourceId }) {
+            fromSource.forEachIndexed { index, handGrant ->
+                val ability = handGrant.grant.cycling
+                if (options.none { it.ability == ability } &&
+                    handGrant.reaches(state, state.projectedState, cardId, predicateEvaluator)
+                ) options += CyclingOption(ability, grantedBy = sourceId, variantIndex = index)
+            }
+        }
+        return options
+    }
+
+    private fun HandGrant.reaches(
+        state: GameState,
+        projected: ProjectedState,
+        cardId: EntityId,
+        predicateEvaluator: PredicateEvaluator
+    ): Boolean = predicateEvaluator.matches(
+        state, projected, cardId, grant.filter, PredicateContext(controllerId = controllerId, sourceId = sourceId)
+    )
 }

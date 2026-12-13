@@ -2,7 +2,6 @@ package com.wingedsheep.engine.legalactions.enumerators
 
 import com.wingedsheep.engine.core.CycleCard
 import com.wingedsheep.engine.core.TypecycleCard
-import com.wingedsheep.engine.handlers.actions.ability.TypecycleCardHandler
 import com.wingedsheep.engine.handlers.costs.CostAtomAmounts
 import com.wingedsheep.engine.legalactions.ActionEnumerator
 import com.wingedsheep.engine.legalactions.AdditionalCostData
@@ -30,6 +29,8 @@ class CyclingEnumerator : ActionEnumerator {
         if (context.cyclingPrevented) return result
 
         val hand = state.getHand(playerId)
+        if (hand.isEmpty()) return result
+        val handGrants = CyclingGrants.handGrants(state, playerId, context.cardRegistry, context.predicateEvaluator)
         for (cardId in hand) {
             val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: continue
             val cardDef = context.cardRegistry.getCard(cardComponent.name) ?: continue
@@ -40,15 +41,18 @@ class CyclingEnumerator : ActionEnumerator {
             if (context.castPermissionUtils.isActivationForbidden(state, cardId, playerId)) continue
 
             // Every typecycling ability is its own activated ability (Igneous Pouncer prints
-            // swampcycling and mountaincycling), so each gets its own action.
-            val typedCyclings = TypecycleCardHandler.typecyclingAbilities(cardDef)
+            // swampcycling and mountaincycling; Homing Sliver grants slivercycling), so each gets its
+            // own action.
+            val typedCyclings = CyclingGrants.typecyclingOptions(
+                state, cardId, cardDef, handGrants, context.predicateEvaluator
+            )
 
             // Printed cycling plus any granted to this card in hand (Rhet-Tomb Mystic): one action
             // per distinct cost, since each is its own activated ability the player may choose.
             val plainOptions = CyclingGrants.plainCyclingOptions(
-                state, cardId, cardDef, playerId, context.cardRegistry, context.predicateEvaluator
+                state, cardId, cardDef, handGrants, context.predicateEvaluator
             )
-            for (plainCycling in plainOptions) {
+            for ((plainCycling, grantedBy) in plainOptions) {
                 // An `{X}` cycling cost (Webstrike Elite's "Cycling {X}{G}{G}") is affordable as
                 // soon as its fixed part is payable — X = 0 is always a legal announcement (CR
                 // 107.3a). Substituting X = 0 gives that baseline for both the check and the
@@ -88,7 +92,7 @@ class CyclingEnumerator : ActionEnumerator {
                     LegalAction(
                         actionType = "CycleCard",
                         description = "Cycle ${cardComponent.name}",
-                        action = CycleCard(playerId, cardId, grantedBy = plainCycling.grantedBy),
+                        action = CycleCard(playerId, cardId, grantedBy = grantedBy),
                         affordable = canAfford,
                         hasXCost = hasXCost,
                         maxAffordableX = maxAffordableX,
@@ -105,7 +109,7 @@ class CyclingEnumerator : ActionEnumerator {
                 )
             }
 
-            typedCyclings.forEachIndexed { variantIndex, typedCycling ->
+            for ((typedCycling, grantedBy, variantIndex) in typedCyclings) {
                 val cost = context.castPermissionUtils.applyActivatedAbilityCostReduction(
                     context.castPermissionUtils.cyclingBaseCost(typedCycling.cost, null, state, playerId),
                     state, cardId, playerId
@@ -120,7 +124,7 @@ class CyclingEnumerator : ActionEnumerator {
                     LegalAction(
                         actionType = "TypecycleCard",
                         description = description,
-                        action = TypecycleCard(playerId, cardId, variantIndex = variantIndex),
+                        action = TypecycleCard(playerId, cardId, variantIndex = variantIndex, grantedBy = grantedBy),
                         affordable = canAfford,
                         manaCostString = cost.toString().ifEmpty { "{0}" },
                         autoTapPreview = autoTapPreview

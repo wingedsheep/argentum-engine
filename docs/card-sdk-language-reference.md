@@ -17230,14 +17230,17 @@ MacCready, Lamplight Mayor (granted).
   (`keywordAbility(KeywordAbility.typecycling("Swamp", "{2}"))` plus `…("Mountain", "{2}")`, Igneous Pouncer):
   each is its own activated ability, enumerated as its own `TypecycleCard` action whose `variantIndex` names it
   (0-based, printed order), so the player picks which land type to fetch.
-- `GrantCyclingToCardsInHand(filter, cost)` — static: "Each creature card in your hand has cycling {1}{U}"
-  (Rhet-Tomb Mystic, `filter = GameObjectFilter.Creature`). Reaches only the granter's controller's hand.
-  `CyclingGrants.plainCyclingOptions` is the single read site for plain cycling — the enumerator and
-  `CycleCardHandler` both go through it — so granted cycling pays, discards, draws, counts toward
+- `GrantCyclingToCardsInHand(filter, cycling, players = Player.You)` — static: "Each creature card in your hand
+  has cycling {1}{U}" (Rhet-Tomb Mystic, `filter = GameObjectFilter.Creature`,
+  `cycling = KeywordAbility.cycling("{1}{U}")`). `cycling` is the ability as a card would print it, so
+  `KeywordAbility.typecycling("Sliver", "{3}")` grants slivercycling, and `players = Player.Each` reaches every
+  player's hand ("Each Sliver card in each player's hand has slivercycling {3}", Homing Sliver); the player holding
+  the card activates it. `CyclingGrants` is the single read site — the enumerator, `CycleCardHandler` and
+  `TypecycleCardHandler` all go through it — so granted cycling pays, discards, draws or searches, counts toward
   "cycled this game" and fires cycle triggers exactly like printed cycling; Stabilizer-style locks and
   Zirda-style activated-ability reductions apply to it too. A card that already has cycling holds both
-  abilities: the legal actions offer one `CycleCard` per distinct cost, and `CycleCard.grantedBy` names
-  the granting permanent (null = printed). Grants are read through `controlledActiveStaticAbilities`:
+  abilities: the legal actions offer one `CycleCard` / `TypecycleCard` per distinct ability, and its `grantedBy`
+  names the granting permanent (null = printed). Grants are read through `controlledActiveStaticAbilities`:
   a granter that has lost all abilities or is face down grants nothing, and a
   `staticAbility { condition = … }` grant applies only while its condition holds. Each grant also
   counts as an activated ability of the card in hand for `HasActivatedAbilities`.
@@ -23129,7 +23132,7 @@ Card authors rarely reference these directly; they are created/updated by the ma
   `GrantReplacementEffect` → *aimed at a permanent spell on the stack*).
 - **Cycling / Typecycling / Basic landcycling** — `KeywordAbility.Cycling(cost)`, `Typecycling(type, cost)`,
   `BasicLandcycling(cost)`; unified via `TypecyclingVariant(cost, searchFilter, description)` in `TypecycleCardHandler`;
-  `TypecycleCard.variantIndex` picks among a card's several typecycling abilities (`TypecycleCardHandler.typecyclingAbilities`).
+  `TypecycleCard.variantIndex` picks among a card's several typecycling abilities (`CyclingGrants.typecyclingOptions`).
   A plain cycling cost may contain `{X}`; `CycleCardHandler` announces it (CR 107.3a), resolves the cost via
   `ManaCost.withXAs(x)` so the ordinary payment path sees no X, and stamps it on `CardCycledEvent.xValue` for the
   cycling trigger. `Cycling.nonManaCost` holds a life or sacrifice cost. See the `Cycling(cost)` entry in §Keyword abilities for the full flow.

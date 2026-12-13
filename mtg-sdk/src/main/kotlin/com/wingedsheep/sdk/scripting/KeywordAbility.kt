@@ -435,6 +435,7 @@ sealed interface KeywordAbility {
             require(nonManaCost == null || searchFilter == null) {
                 "Typecycling with a non-mana cost isn't supported"
             }
+            require(searchFilter == null || !cost.hasX) { "Typecycling with an {X} cost isn't supported" }
         }
 
         override val description: String = when {
@@ -1807,13 +1808,13 @@ sealed interface KeywordAbility {
         /**
          * Create plain Cycling with mana cost from string.
          */
-        fun cycling(cost: String): KeywordAbility = Cycling(ManaCost.parse(cost))
+        fun cycling(cost: String): Cycling = Cycling(ManaCost.parse(cost))
 
         /**
          * Create plain Cycling with a non-mana cost — `cycling(Costs.PayLife(2))` (Street Wraith),
          * `cycling(Costs.Sacrifice(GameObjectFilter.Land))` (Edge of Autumn).
          */
-        fun cycling(cost: AbilityCost): KeywordAbility {
+        fun cycling(cost: AbilityCost): Cycling {
             val atom = (cost as? AbilityCost.Atom)?.atom
             requireNotNull(atom) { "A non-mana cycling cost is a single cost atom; got ${cost.description}" }
             return Cycling(nonManaCost = atom)
@@ -1823,25 +1824,25 @@ sealed interface KeywordAbility {
          * Create Typecycling for a subtype (e.g., "Forest", "Sliver"). Display text is
          * "${subtype}cycling $cost"; the search filter is "any card with that subtype".
          */
-        fun typecycling(subtype: String, cost: ManaCost): KeywordAbility = Cycling(
+        fun typecycling(subtype: String, cost: ManaCost): Cycling = Cycling(
             cost = cost,
             searchFilter = GameObjectFilter.Any.withSubtype(subtype),
             displayPrefix = "${subtype}cycling"
         )
 
-        fun typecycling(subtype: String, cost: String): KeywordAbility =
+        fun typecycling(subtype: String, cost: String): Cycling =
             typecycling(subtype, ManaCost.parse(cost))
 
         /**
          * Create Basic landcycling — search the library for any basic land card.
          */
-        fun basicLandcycling(cost: ManaCost): KeywordAbility = Cycling(
+        fun basicLandcycling(cost: ManaCost): Cycling = Cycling(
             cost = cost,
             searchFilter = GameObjectFilter.BasicLand,
             displayPrefix = "Basic landcycling"
         )
 
-        fun basicLandcycling(cost: String): KeywordAbility = basicLandcycling(ManaCost.parse(cost))
+        fun basicLandcycling(cost: String): Cycling = basicLandcycling(ManaCost.parse(cost))
 
         /**
          * Create Plot with mana cost from a string.
