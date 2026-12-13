@@ -44,6 +44,7 @@ val LegionLoyalist = card("Legion Loyalist") {
                 Effects.GrantStaticAbility(
                     ability = CantBeBlockedBy(GameObjectFilter.Creature.token()),
                     target = EffectTarget.IterationEntity,
+                    gainsAbility = false,
                 )
         )
     }

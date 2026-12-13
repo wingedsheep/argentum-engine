@@ -47,6 +47,7 @@ val XathridGorgon = card("Xathrid Gorgon") {
                 ability = PreventActivatedAbilities(GameObjectFilter.Permanent.sourceItself()),
                 target = creature,
                 duration = Duration.Permanent,
+                gainsAbility = false,
             )
     }
 

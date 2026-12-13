@@ -88,7 +88,8 @@ class GrantStaticAbilityExecutor : EffectExecutor<GrantStaticAbilityEffect> {
             // A permanent that gains a static ability has it like a printed one: its layer-system
             // half is projected (see GrantedStaticAbility.layerTimestamp). Point-of-use readers
             // keep consulting the record for the halves that never lower to a continuous effect.
-            layerTimestamp = if (onBattlefield) state.timestamp else null
+            layerTimestamp = if (onBattlefield) state.timestamp else null,
+            isAbility = effect.gainsAbility
         )
 
         val newState = state.copy(

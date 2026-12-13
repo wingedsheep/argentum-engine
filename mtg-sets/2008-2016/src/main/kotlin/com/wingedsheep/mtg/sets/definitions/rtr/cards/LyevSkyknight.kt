@@ -42,6 +42,7 @@ val LyevSkyknight = card("Lyev Skyknight") {
                 ability = PreventActivatedAbilities(GameObjectFilter.Permanent.sourceItself()),
                 target = permanent,
                 duration = Duration.UntilYourNextTurn,
+                gainsAbility = false,
             )
     }
 

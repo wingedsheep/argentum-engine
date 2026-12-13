@@ -38,7 +38,8 @@ val EdificeOfAuthority = card("Edifice of Authority") {
             Effects.GrantStaticAbility(
                 ability = PreventActivatedAbilities(GameObjectFilter.Permanent.sourceItself()),
                 target = creature,
-                duration = Duration.UntilYourNextTurn
+                duration = Duration.UntilYourNextTurn,
+                gainsAbility = false,
             )
         description = "Until your next turn, target creature can't attack or block and its activated abilities can't be activated."
     }

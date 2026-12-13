@@ -39,6 +39,7 @@ val CoastlineChimera = card("Coastline Chimera") {
             CanBlockAdditionalForCreatureGroup(count = 1, filter = GroupFilter.source()),
             EffectTarget.Self,
             Duration.EndOfTurn,
+            gainsAbility = false,
         )
         description = "This creature can block an additional creature this turn."
     }

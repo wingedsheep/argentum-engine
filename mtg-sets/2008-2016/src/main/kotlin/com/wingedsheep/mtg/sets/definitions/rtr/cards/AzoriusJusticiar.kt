@@ -42,6 +42,7 @@ val AzoriusJusticiar = card("Azorius Justiciar") {
                     ability = PreventActivatedAbilities(GameObjectFilter.Permanent.sourceItself()),
                     target = EffectTarget.ContextTarget(0),
                     duration = Duration.UntilYourNextTurn,
+                    gainsAbility = false,
                 )
         )
     }

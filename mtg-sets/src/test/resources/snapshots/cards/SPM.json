@@ -3191,12 +3191,14 @@
                                 "withoutPayingManaCost": true,
                                 "additionalCost": "PayLifeEqualToManaValueOfSpell"
                             },
-                            "target": "Self"
+                            "target": "Self",
+                            "gainsAbility": false
                         },
                         {
                             "type": "GrantStaticAbility",
                             "ability": "LookAtTopOfLibrary",
-                            "target": "Self"
+                            "target": "Self",
+                            "gainsAbility": false
                         }
                     ]
                 },

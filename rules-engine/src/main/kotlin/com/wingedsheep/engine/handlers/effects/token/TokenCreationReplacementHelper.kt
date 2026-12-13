@@ -335,6 +335,7 @@ object TokenCreationReplacementHelper {
                         name = effect.additionalTokenType,
                         manaCost = cardDef.manaCost,
                         typeLine = cardDef.typeLine,
+                        oracleText = cardDef.oracleText,
                         baseStats = cardDef.creatureStats,
                         baseKeywords = cardDef.keywords,
                         // The definition's mana cost is the token's (CR 202.1b — none unless defined);

@@ -2446,7 +2446,8 @@
                             "scope": "Self"
                         }
                     },
-                    "target": "Self"
+                    "target": "Self",
+                    "gainsAbility": false
                 },
                 "descriptionOverride": "This creature can block an additional creature this turn."
             }

@@ -67,7 +67,8 @@ val KomaCosmosSerpent = card("Koma, Cosmos Serpent") {
                     Effects.GrantStaticAbility(
                         ability = PreventActivatedAbilities(GameObjectFilter.Permanent.sourceItself()),
                         target = permanent,
-                        duration = Duration.EndOfTurn
+                        duration = Duration.EndOfTurn,
+                        gainsAbility = false,
                     )
             },
             Mode.noTarget(

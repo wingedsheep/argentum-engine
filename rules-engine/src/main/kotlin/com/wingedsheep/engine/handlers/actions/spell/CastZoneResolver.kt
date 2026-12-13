@@ -1375,7 +1375,8 @@ class CastZoneResolver(
                 is CardPredicate.IsBasicLand -> card.typeLine.isBasicLand
                 is CardPredicate.HasAdventure -> card.hasAdventure
                 is CardPredicate.IsDoubleFaced -> card.isDoubleFaced
-                is CardPredicate.HasNoAbilities -> card.oracleText.isBlank()
+                is CardPredicate.HasNoAbilities ->
+                    !com.wingedsheep.engine.mechanics.AbilityPresence.printsAbility(card.oracleText)
                 // --- Supertypes ---
                 is CardPredicate.IsLegendary -> card.typeLine.isLegendary
                 is CardPredicate.IsSnow -> card.typeLine.isSnow

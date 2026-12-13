@@ -9510,7 +9510,8 @@
                                         "type": "ContextTarget",
                                         "index": 0
                                     },
-                                    "duration": "UntilYourNextTurn"
+                                    "duration": "UntilYourNextTurn",
+                                    "gainsAbility": false
                                 }
                             ]
                         }

@@ -35,6 +35,7 @@ val TowerOfCoireall = card("Tower of Coireall") {
             ability = CantBeBlockedBy(GameObjectFilter.Creature.withSubtype(Subtype.WALL)),
             target = creature,
             duration = Duration.EndOfTurn,
+            gainsAbility = false,
         )
         description = "{T}: Target creature can't be blocked by Walls this turn."
     }

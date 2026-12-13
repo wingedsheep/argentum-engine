@@ -379,7 +379,7 @@ class StateProjector {
         // A locked CR 613.6 group keeps its frozen set.
         fun withKeywordSetResolved(effect: ContinuousEffect): ContinuousEffect {
             val filter = effect.affectsFilter
-            if (filter == null || !filterResolver.isKeywordDependentFilter(filter)) return effect
+            if (filter == null || !filterResolver.isAbilityDependentFilter(filter)) return effect
             return effect.copy(affectedEntities = lockAffected(effect,
                 filterResolver.resolveAffectedEntities(state, effect.sourceId, filter, projectedValues, effect.controllerId)))
         }
@@ -388,7 +388,8 @@ class StateProjector {
         for (sortedEffect in postTypeEffects) {
             val effect = withKeywordSetResolved(sortedEffect)
             if (effect.modification is Modification.CanAttackAsThoughHasty) continue
-            if (effect.modification is Modification.GrantStaticAbility && effect.fromStaticAbility &&
+            if ((effect.modification is Modification.GrantStaticAbility ||
+                    effect.modification is Modification.GrantUnprojectedAbility) && effect.fromStaticAbility &&
                 projectedValues[effect.sourceId]?.isFaceDown == true) continue
             // CR 613.6: a prohibition belonging to an effect begun in an earlier layer
             // keeps applying even when the source loses the ability during Layer 6.
@@ -400,8 +401,7 @@ class StateProjector {
             // that predates it. EffectSorter orders such a grant after the removal that strips its
             // source (CR 613.8a), so the source's lostAllAbilities is settled by the time we get here.
             // The same holds for a "can't have or gain [keyword]" prohibition.
-            if ((effect.modification is Modification.GrantKeyword ||
-                    effect.modification is Modification.GrantStaticAbility ||
+            if ((effect.modification.isAbilityGrant() ||
                     effect.modification.isKeywordProhibition()) && effect.fromStaticAbility &&
                 !startedBeforeAbility && effect.sourceId !in staticRemoveAllAbilitiesSources &&
                 !gainedAfterRemoval(effect) &&
@@ -498,7 +498,7 @@ class StateProjector {
             val resolved = if (effect.affectsFilter != null &&
                 (filterResolver.isSubtypeDependentFilter(effect.affectsFilter) ||
                     filterResolver.isControllerDependentFilter(effect.affectsFilter) ||
-                    filterResolver.isKeywordDependentFilter(effect.affectsFilter) ||
+                    filterResolver.isAbilityDependentFilter(effect.affectsFilter) ||
                     filterResolver.isCreatureDependentFilter(effect.affectsFilter))) {
                 filterResolver.resolveAffectedEntities(state, effect.sourceId, effect.affectsFilter, projectedValues, effect.controllerId)
             } else {
@@ -541,7 +541,7 @@ class StateProjector {
         // belonging to an effect that started applying before Layer 6 (CR 613.6).
         fun withFinalSetResolved(effect: ContinuousEffect): ContinuousEffect {
             val filter = effect.affectsFilter ?: return effect
-            if (!filterResolver.isKeywordDependentFilter(filter) &&
+            if (!filterResolver.isAbilityDependentFilter(filter) &&
                 !filterResolver.isPowerToughnessDependentFilter(filter)) return effect
             return effect.copy(affectedEntities = lockAffected(effect,
                 filterResolver.resolveAffectedEntities(state, effect.sourceId, filter, projectedValues, effect.controllerId)))
@@ -664,6 +664,7 @@ class StateProjector {
                 lostAllAbilitiesTimestamp = v.lostAllAbilitiesTimestamp,
                 keepsManaAbilities = v.keepsManaAbilities,
                 hasExileOnDeathAbility = v.hasExileOnDeathAbility,
+                hasUnprojectedAbility = v.hasUnprojectedAbility,
                 basicLandTypesSetByEffect = v.basicLandTypesSetByEffect
             )
         }

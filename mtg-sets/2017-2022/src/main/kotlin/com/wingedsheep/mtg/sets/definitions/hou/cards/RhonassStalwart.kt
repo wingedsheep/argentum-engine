@@ -38,7 +38,8 @@ val RhonassStalwart = card("Rhonas's Stalwart") {
         effect = Effects.ModifyStats(1, 1, EffectTarget.Self) then
             Effects.GrantStaticAbility(
                 CantBeBlockedBy(GameObjectFilter.Creature.powerAtMost(2)),
-                EffectTarget.Self
+                EffectTarget.Self,
+                gainsAbility = false,
             )
     }
 

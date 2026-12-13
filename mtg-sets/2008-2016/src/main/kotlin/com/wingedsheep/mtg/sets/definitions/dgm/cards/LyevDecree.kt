@@ -34,6 +34,7 @@ val LyevDecree = card("Lyev Decree") {
                     ability = PreventActivatedAbilities(GameObjectFilter.Permanent.sourceItself()),
                     target = EffectTarget.ContextTarget(0),
                     duration = Duration.UntilYourNextTurn,
+                    gainsAbility = false,
                 )
         )
     }

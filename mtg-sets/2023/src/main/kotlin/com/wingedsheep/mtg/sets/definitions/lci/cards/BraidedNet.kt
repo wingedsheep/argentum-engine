@@ -94,7 +94,8 @@ private val BraidedNetFront = card("Braided Net") {
             Effects.GrantStaticAbility(
                 ability = PreventActivatedAbilities(GameObjectFilter.Permanent.sourceItself()),
                 target = netted,
-                duration = Duration.WhileAffectedTapped
+                duration = Duration.WhileAffectedTapped,
+                gainsAbility = false,
             )
         description = "{T}, Remove a net counter from this artifact: Tap another target " +
             "nonland permanent. Its activated abilities can't be activated for as long " +

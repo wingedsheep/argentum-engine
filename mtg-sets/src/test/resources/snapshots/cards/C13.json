@@ -340,7 +340,8 @@
                                     "type": "CantAttackYou",
                                     "coversPlaneswalkers": true
                                 },
-                                "target": "IterationEntity"
+                                "target": "IterationEntity",
+                                "gainsAbility": false
                             }
                         ]
                     }

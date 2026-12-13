@@ -396,13 +396,17 @@ data class GrantEmbalmEffect(
  * @property ability The static ability to grant
  * @property target The permanent to grant the ability to
  * @property duration How long the grant lasts
+ * @property gainsAbility True for "[target] gains '…'". False when the card only states a quality of
+ *   the target ("target creature can't be blocked by Walls this turn", detain): that isn't an ability
+ *   of the object (CR 113.12), so "creatures with no abilities" still counts it
  */
 @SerialName("GrantStaticAbility")
 @Serializable
 data class GrantStaticAbilityEffect(
     val ability: com.wingedsheep.sdk.scripting.StaticAbility,
     val target: EffectTarget,
-    val duration: Duration = Duration.EndOfTurn
+    val duration: Duration = Duration.EndOfTurn,
+    val gainsAbility: Boolean = true
 ) : Effect, SelfReferentialDescription {
     override val descriptionTemplate: String = buildString {
         if (target == EffectTarget.Controller) {

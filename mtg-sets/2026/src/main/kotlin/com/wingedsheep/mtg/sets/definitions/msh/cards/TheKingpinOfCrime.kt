@@ -104,6 +104,7 @@ val TheKingpinOfCrime = card("The Kingpin of Crime") {
                 ),
                 EffectTarget.Self,
                 Duration.EndOfTurn,
+                gainsAbility = false,
             ),
             descriptionOverride = "You may pay 2 life. If you do, until end of turn, creatures " +
                 "you control with toughness greater than their power assign combat damage equal " +

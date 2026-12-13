@@ -21,7 +21,7 @@ val GiveNoGround = card("Give No Ground") {
     spell {
         val creature = target(TargetFilter.Creature)
         effect = Effects.ModifyStats(2, 6, creature) then
-            Effects.GrantStaticAbility(CanBlockAnyNumber(), creature, Duration.EndOfTurn)
+            Effects.GrantStaticAbility(CanBlockAnyNumber(), creature, Duration.EndOfTurn, gainsAbility = false)
     }
     metadata {
         rarity = Rarity.UNCOMMON

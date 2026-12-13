@@ -96,6 +96,7 @@ private val TheTombOfAclazotz = card("The Tomb of Aclazotz") {
             ),
             EffectTarget.Self,
             Duration.EndOfTurn,
+            gainsAbility = false,
         )
     }
 

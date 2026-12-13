@@ -44,6 +44,7 @@ val DeepWater = card("Deep Water") {
                 produces = ManaSymbol.Colored(Color.BLUE),
             ),
             target = EffectTarget.Self,
+            gainsAbility = false,
         )
         description = "{U}: Until end of turn, if you tap a land you control for mana, it " +
             "produces {U} instead of any other type."

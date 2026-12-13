@@ -1995,7 +1995,8 @@
                                 "type": "BoundVariable",
                                 "name": "t0"
                             },
-                            "duration": "WhileAffectedTapped"
+                            "duration": "WhileAffectedTapped",
+                            "gainsAbility": false
                         }
                     ]
                 },
@@ -3253,7 +3254,8 @@
                             ]
                         }
                     },
-                    "target": "Self"
+                    "target": "Self",
+                    "gainsAbility": false
                 }
             }
         ]
@@ -18184,7 +18186,8 @@
                             "entersWithCounter": "FINALITY",
                             "addedSubtypeOnEntry": "Vampire"
                         },
-                        "target": "Self"
+                        "target": "Self",
+                        "gainsAbility": false
                     }
                 }
             ]

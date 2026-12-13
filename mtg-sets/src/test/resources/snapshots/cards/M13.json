@@ -6157,7 +6157,8 @@
                                 "type": "BoundVariable",
                                 "name": "t0"
                             },
-                            "duration": "Permanent"
+                            "duration": "Permanent",
+                            "gainsAbility": false
                         }
                     ]
                 },

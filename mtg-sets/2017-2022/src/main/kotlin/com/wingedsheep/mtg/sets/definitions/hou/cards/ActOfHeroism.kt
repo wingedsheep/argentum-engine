@@ -32,7 +32,8 @@ val ActOfHeroism = card("Act of Heroism") {
             Effects.GrantStaticAbility(
                 CanBlockAdditionalForCreatureGroup(count = 1, filter = GroupFilter.source()),
                 creature,
-                Duration.EndOfTurn
+                Duration.EndOfTurn,
+                gainsAbility = false,
             )
     }
 

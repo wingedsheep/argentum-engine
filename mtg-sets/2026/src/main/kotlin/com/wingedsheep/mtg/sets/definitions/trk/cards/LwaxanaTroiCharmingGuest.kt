@@ -48,6 +48,7 @@ val LwaxanaTroiCharmingGuest = card("Lwaxana Troi, Charming Guest") {
             ),
             creature,
             Duration.WhileSourceTapped("Lwaxana Troi"),
+            gainsAbility = false,
         )
         description = "{2}, {T}: Choose another target creature you control. For as long as Lwaxana Troi " +
             "remains tapped, if a triggered ability of that creature triggers, that ability triggers an additional time."

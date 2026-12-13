@@ -1309,7 +1309,8 @@
                             "color": "BLUE"
                         }
                     },
-                    "target": "Self"
+                    "target": "Self",
+                    "gainsAbility": false
                 },
                 "descriptionOverride": "{U}: Until end of turn, if you tap a land you control for mana, it produces {U} instead of any other type."
             }
@@ -4930,7 +4931,8 @@
                             "target": {
                                 "type": "BoundVariable",
                                 "name": "t0"
-                            }
+                            },
+                            "gainsAbility": false
                         },
                         {
                             "type": "CreateDelayedTrigger",
@@ -6154,7 +6156,8 @@
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "gainsAbility": false
                 },
                 "targetRequirements": [
                     {

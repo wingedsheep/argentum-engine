@@ -57,7 +57,8 @@ val AcademicProbation = card("Academic Probation") {
                     Effects.GrantStaticAbility(
                         ability = PreventActivatedAbilities(GameObjectFilter.Permanent.sourceItself()),
                         target = permanent,
-                        duration = Duration.UntilYourNextTurn
+                        duration = Duration.UntilYourNextTurn,
+                        gainsAbility = false,
                     )
             }
         }

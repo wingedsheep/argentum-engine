@@ -35,7 +35,8 @@ val GhirapurGuide = card("Ghirapur Guide") {
         effect = Effects.GrantStaticAbility(
             ability = CantBeBlockedBy(GameObjectFilter.Creature.powerAtMost(2)),
             target = creature,
-            duration = Duration.EndOfTurn
+            duration = Duration.EndOfTurn,
+            gainsAbility = false,
         )
         description = "{2}{G}: Target creature you control can't be blocked by creatures with power 2 or less this turn."
     }

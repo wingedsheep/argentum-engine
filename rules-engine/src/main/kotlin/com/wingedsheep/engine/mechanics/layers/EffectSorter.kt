@@ -115,8 +115,7 @@ internal class EffectSorter {
         // A static grant also depends on a removal that strips its *source* (CR 613.8a: applying
         // the removal changes the grant's existence) — StateProjector then drops the grant.
         if (effectA.fromStaticAbility && effectB.modification is Modification.RemoveAllAbilities &&
-            (effectA.modification is Modification.GrantKeyword || effectA.modification is Modification.GrantStaticAbility ||
-                effectA.modification.isKeywordProhibition())) {
+            (effectA.modification.isAbilityGrant() || effectA.modification.isKeywordProhibition())) {
             if (effectA.sourceId in effectB.affectedEntities ||
                 effectA.affectedEntities.any { it in effectB.affectedEntities }) return true
             // A holder's effect from a granted static also exists only while its *granter* keeps
@@ -130,6 +129,9 @@ internal class EffectSorter {
         // applies. StateProjector re-resolves the keyword-reading set when it applies, and
         // EffectApplicator evaluates the conditions against the projection built so far.
         if (readKeywords.isNotEmpty() && changesKeywords(effectB.modification, readKeywords)) return true
+        // "Creatures with no abilities" likewise depends on anything that gives or takes an ability.
+        // Two such effects would depend on each other, a loop that timestamps settle (CR 613.8b).
+        if (effectB.layer == Layer.ABILITY && readsAbilityPresence(effectA) && !readsAbilityPresence(effectB)) return true
         return false
     }
 
@@ -147,6 +149,11 @@ internal class EffectSorter {
         val fromGrant = effect.grantCondition?.let { keywordsReadBy(it) }.orEmpty()
         return if (fromSource.isEmpty() && fromGrant.isEmpty()) fromFilter else fromFilter + fromSource + fromGrant
     }
+
+    private fun readsAbilityPresence(effect: ContinuousEffect): Boolean =
+        effect.affectsFilter?.let(::readsAbilityPresence) == true ||
+            effect.sourceCondition?.let(::readsAbilityPresence) == true ||
+            effect.grantCondition?.let(::readsAbilityPresence) == true
 
     private fun changesKeywords(modification: Modification, keywords: Set<Keyword>): Boolean = when (modification) {
         is Modification.GrantKeyword -> keywords.any { modification.keyword.isKeyword(it) }

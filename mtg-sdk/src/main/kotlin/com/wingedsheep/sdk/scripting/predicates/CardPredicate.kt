@@ -138,7 +138,12 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
         override val description: String = "double-faced card"
     }
 
-    /** Matches a card whose Oracle rules-text box is empty. */
+    /**
+     * Matches an object with no abilities. On the battlefield that is the object as it is now:
+     * abilities it gained count against it, and losing all of them (or being face down) qualifies it.
+     * A quality an effect merely states ("can't be blocked this turn") is no ability (CR 113.12).
+     * Reminder text is not an ability, and a land's basic land type gives it one (CR 305.6).
+     */
     @SerialName("HasNoAbilities")
     @Serializable
     data object HasNoAbilities : CardPredicate {

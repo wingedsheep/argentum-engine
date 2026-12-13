@@ -2078,7 +2078,7 @@ class CostCalculator(
             CardPredicate.IsSorcery -> typeLine.isSorcery
             CardPredicate.HasAdventure -> cardDef.isAdventure
             CardPredicate.IsDoubleFaced -> cardDef.isDoubleFaced
-            CardPredicate.HasNoAbilities -> cardDef.oracleText.isBlank()
+            CardPredicate.HasNoAbilities -> !com.wingedsheep.engine.mechanics.AbilityPresence.printsAbility(cardDef.oracleText)
             CardPredicate.IsBasicLand -> typeLine.isBasicLand
             CardPredicate.IsPermanent -> typeLine.isPermanent
             CardPredicate.IsNonland -> !typeLine.isLand

@@ -2302,6 +2302,35 @@ fun donorCardsActivatedAbilities(
     oncePerTurnEach: Boolean = false,
     projected: ProjectedState = state.projectedState,
 ): List<com.wingedsheep.sdk.scripting.ActivatedAbility> {
+    return donorCards(state, sourceId, predicateEvaluator, donors, cardFilter, projected).flatMap { (donorId, card) ->
+        val cardDef = cardRegistry.getCard(card.cardDefinitionId)
+        val printed = cardDef?.script?.activatedAbilities ?: emptyList()
+        // Same precedence as ManaAbilityEnumerator: basic land types' intrinsic mana abilities
+        // replace the definition's own mana abilities.
+        val intrinsic = com.wingedsheep.engine.mechanics.mana.IntrinsicManaAbilities.forCard(card)
+        val abilities = if (intrinsic.isEmpty()) printed else printed.filterNot { it.isManaAbility } + intrinsic
+        if (!oncePerTurnEach) abilities
+        else abilities.map { ability ->
+            ability.copy(
+                id = com.wingedsheep.sdk.scripting.AbilityId("donor_${donorId.value}_${ability.id.value}"),
+                restrictions = ability.restrictions + com.wingedsheep.sdk.scripting.ActivationRestriction.OncePerTurn
+            )
+        }
+    }
+}
+
+/**
+ * The face-up cards in [sourceId]'s donor pool that match [cardFilter] — which cards
+ * [donorCardsActivatedAbilities] reads, without needing their definitions.
+ */
+internal fun donorCards(
+    state: GameState,
+    sourceId: EntityId,
+    predicateEvaluator: com.wingedsheep.engine.handlers.PredicateEvaluator,
+    donors: com.wingedsheep.sdk.scripting.DonorCards,
+    cardFilter: com.wingedsheep.sdk.scripting.GameObjectFilter,
+    projected: ProjectedState,
+): List<Pair<EntityId, CardComponent>> {
     // Projected controller (with the base component as fallback) — "your graveyard" follows the
     // granting permanent's *current* controller, so a stolen Thranduil reads its new controller's
     // graveyard, and it is also the context a non-trivial cardFilter is evaluated against.
@@ -2321,30 +2350,18 @@ fun donorCardsActivatedAbilities(
     // A filtered pool with no resolvable controller can't be evaluated — fail closed (grant nothing)
     // rather than handing out every donor card's abilities unfiltered.
     if (!unfiltered && controllerId == null) return emptyList()
-    return donorIds.flatMap { donorId ->
-        val container = state.getEntity(donorId) ?: return@flatMap emptyList()
+    return donorIds.mapNotNull { donorId ->
+        val container = state.getEntity(donorId) ?: return@mapNotNull null
         // A face-down card in exile has no characteristics (CR 406.3a), so it donates nothing —
         // matters for the pools that see exile cards this source didn't put there (ALL_EXILE).
-        if (container.has<FaceDownComponent>()) return@flatMap emptyList()
-        val card = container.get<CardComponent>() ?: return@flatMap emptyList()
+        if (container.has<FaceDownComponent>()) return@mapNotNull null
+        val card = container.get<CardComponent>() ?: return@mapNotNull null
         if (!unfiltered && !predicateEvaluator.matches(
                 state, projected, donorId, cardFilter,
                 PredicateContext(controllerId = controllerId!!, sourceId = sourceId)
             )
-        ) return@flatMap emptyList()
-        val cardDef = cardRegistry.getCard(card.cardDefinitionId)
-        val printed = cardDef?.script?.activatedAbilities ?: emptyList()
-        // Same precedence as ManaAbilityEnumerator: basic land types' intrinsic mana abilities
-        // replace the definition's own mana abilities.
-        val intrinsic = com.wingedsheep.engine.mechanics.mana.IntrinsicManaAbilities.forCard(card)
-        val abilities = if (intrinsic.isEmpty()) printed else printed.filterNot { it.isManaAbility } + intrinsic
-        if (!oncePerTurnEach) abilities
-        else abilities.map { ability ->
-            ability.copy(
-                id = com.wingedsheep.sdk.scripting.AbilityId("donor_${donorId.value}_${ability.id.value}"),
-                restrictions = ability.restrictions + com.wingedsheep.sdk.scripting.ActivationRestriction.OncePerTurn
-            )
-        }
+        ) return@mapNotNull null
+        donorId to card
     }
 }
 

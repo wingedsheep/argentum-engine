@@ -11610,7 +11610,8 @@
                         "type": "BoundVariable",
                         "name": "t0"
                     },
-                    "duration": "UntilYourNextTurn"
+                    "duration": "UntilYourNextTurn",
+                    "gainsAbility": false
                 },
                 "targetRequirements": [
                     {

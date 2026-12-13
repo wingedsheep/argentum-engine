@@ -256,7 +256,8 @@ class StaticAbilityHandler(
                     }
                 }
                 layered.forEach { ability ->
-                    check(lowering.lowerToContinuousEffectData(listOf(ability)).isNotEmpty()) {
+                    check(lowering.lowerToContinuousEffectData(listOf(ability))
+                        .any { it.modification !is Modification.GrantUnprojectedAbility }) {
                         "ZoneScopedStaticAbility wraps '${ability.description}', which is neither a " +
                             "spell-cost modifier nor lowers to a continuous effect; nothing reads it from $zone"
                     }
@@ -884,7 +885,7 @@ class StaticAbilityHandler(
                         emptyList()
                     } else {
                         lowerToContinuousEffectData(listOf(ability.ability)).also {
-                            check(it.isNotEmpty()) {
+                            check(it.any { data -> data.modification !is Modification.GrantUnprojectedAbility }) {
                                 "GrantStaticAbility grants '${ability.ability.description}', which is neither a " +
                                     "ProjectedStaticAbility nor lowers to a continuous effect, so it would do nothing"
                             }
@@ -1309,6 +1310,13 @@ class StaticAbilityHandler(
                 )
             }
             is ConditionalStaticAbility -> convertConditionalStaticAbility(ability)
+            // The granted ability itself is read off the granting static by its own subsystem
+            // (TriggerAbilityResolver; CastPermissionUtils.getStaticGrantedAbilitiesWithGranter).
+            // Projection only records that the object has one (Modification.GrantUnprojectedAbility).
+            is GrantTriggeredAbility -> unprojectedGrant(ability.filter)
+            is GrantActivatedAbility ->
+                if (ability.recipientZone == com.wingedsheep.sdk.core.Zone.BATTLEFIELD) unprojectedGrant(ability.filter) else null
+            is HasAllActivatedAbilitiesOfCards -> unprojectedGrant(ability.receivedBy, ability)
             // Off on the battlefield; see convertStaticAbilities.
             is ZoneScopedStaticAbility -> null
 
@@ -1339,7 +1347,6 @@ class StaticAbilityHandler(
             is AdditionalETBOrLTBTriggers,
             is AdditionalLifeGainTriggers,
             is AdditionalSourceTriggers,
-            is GrantTriggeredAbility,
 
             // Mana production (ManaSolver / ActivateAbilityHandler / ManaAbilityEnumerator):
             is AdditionalManaOnSourceTap,
@@ -1471,8 +1478,6 @@ class StaticAbilityHandler(
             // Activated abilities (ActivateAbilityHandler / ActivatedAbilityEnumerator):
             is LoyaltyActivationPermission,
             is com.wingedsheep.sdk.scripting.LoyaltyAbilitiesCostAdditional,
-            is GrantActivatedAbility,
-            is HasAllActivatedAbilitiesOfCards,
             is com.wingedsheep.sdk.scripting.HasAbilitiesOfChosenLinkedExiledCard,
             is GainActivatedAbilitiesOfPermanents,
             is SpendAnyManaTypeForActivatedAbilities,
@@ -1717,6 +1722,14 @@ class StaticAbilityHandler(
     /**
      * Convert a GroupFilter to an AffectsFilter.
      */
+    private fun unprojectedGrant(
+        filter: GroupFilter,
+        donated: HasAllActivatedAbilitiesOfCards? = null
+    ): ContinuousEffectData? =
+        // A permanent granting itself an ability prints that ability already.
+        if (filter.scope is com.wingedsheep.sdk.scripting.filters.unified.Scope.Self) null
+        else ContinuousEffectData(Modification.GrantUnprojectedAbility(donated), convertGroupFilter(filter))
+
     private fun convertGroupFilter(filter: GroupFilter): AffectsFilter {
         // Scope short-circuits — non-Battlefield filters refer to specific entities
         // relative to the source rather than scanning the battlefield.

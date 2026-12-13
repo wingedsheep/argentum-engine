@@ -11633,7 +11633,8 @@
                     "duration": {
                         "type": "WhileSourceTapped",
                         "sourceDescription": "Lwaxana Troi"
-                    }
+                    },
+                    "gainsAbility": false
                 },
                 "targetRequirements": [
                     {

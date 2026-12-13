@@ -44,6 +44,7 @@ val SoulswornSpirit = card("Soulsworn Spirit") {
                 ability = PreventActivatedAbilities(GameObjectFilter.Permanent.sourceItself()),
                 target = creature,
                 duration = Duration.UntilYourNextTurn,
+                gainsAbility = false,
             )
     }
 

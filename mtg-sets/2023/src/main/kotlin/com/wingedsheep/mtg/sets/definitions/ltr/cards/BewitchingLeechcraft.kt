@@ -2,11 +2,14 @@ package com.wingedsheep.mtg.sets.definitions.ltr.cards
 
 import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Filters
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GrantKeyword
+import com.wingedsheep.sdk.scripting.GrantStaticAbility
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 
@@ -25,7 +28,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetObject
  * replacement (CR 614, applied during the untap step CR 502): during the
  * enchanted creature's controller's untap step the engine tries to remove a
  * +1/+1 counter; the creature untaps only if a counter was removed, otherwise it
- * stays tapped. Granted via projection (a [GrantKeyword] static on the Aura) so
+ * stays tapped. Granted via projection (a [GrantStaticAbility] on the Aura) so
  * it disappears when the Aura leaves play.
  */
 val BewitchingLeechcraft = card("Bewitching Leechcraft") {
@@ -42,7 +45,11 @@ val BewitchingLeechcraft = card("Bewitching Leechcraft") {
     }
 
     staticAbility {
-        ability = GrantKeyword(AbilityFlag.REMOVE_COUNTER_TO_UNTAP.name)
+        // Quoted on the card ("has …"), so the creature has this ability: not just a stated quality.
+        ability = GrantStaticAbility(
+            GrantKeyword(AbilityFlag.REMOVE_COUNTER_TO_UNTAP.name, GroupFilter.source()),
+            filter = Filters.EnchantedCreature,
+        )
     }
 
     metadata {

@@ -89,6 +89,7 @@ val BilboThiefInTheNight = card("Bilbo, Thief in the Night") {
                 exileCastThisWay = CastThisWayExile.INSTEAD_OF_GRAVEYARD,
             ),
             target = EffectTarget.Self,
+            gainsAbility = false,
         )
         description = "Whenever Bilbo attacks, you may cast an artifact, instant, or sorcery spell " +
             "from your graveyard. If an instant or sorcery spell cast this way would be put into " +
