@@ -2461,12 +2461,20 @@ class TriggerMatcher(
         // the battlefield by the time detection runs — a token has ceased to exist outright. It
         // still dealt the damage, so read it as it last existed (CR 603.10): a stolen creature is
         // still "you control", an animated land still a creature. The combat-damage batch triggers
-        // do the same. A noncombat source off the battlefield (a resolving spell) is read live.
+        // do the same. So does any other source that has since changed zones and become a new
+        // object (CR 400.7): a recolored creature sacrificed for its own damage ability, or one half
+        // of a split card, whose graveyard card has both halves' colors. A source that is still the
+        // object that dealt the damage is read live.
         val lastKnown = event.sourceLastKnown
         val departed = state.getEntity(event.sourceId) == null ||
-            (event.isCombatDamage && event.sourceId !in state.getBattlefield())
+            (event.isCombatDamage && event.sourceId !in state.getBattlefield()) ||
+            lastKnown?.objectRef?.let { !state.isCurrentObject(it) } == true
         if (departed && lastKnown != null) {
-            return predicateEvaluator.matchesSnapshot(state, lastKnown, sourceFilter, predicateContext)
+            return predicateEvaluator.matchesSnapshot(
+                state, lastKnown, sourceFilter, predicateContext,
+                // Only a permanent carries an entry timestamp; any other zone isn't recorded.
+                zone = com.wingedsheep.sdk.core.Zone.BATTLEFIELD.takeIf { lastKnown.battlefieldEntryTimestamp != null }
+            )
         }
         return predicateEvaluator.matches(
             state, state.projectedState, event.sourceId, sourceFilter, predicateContext

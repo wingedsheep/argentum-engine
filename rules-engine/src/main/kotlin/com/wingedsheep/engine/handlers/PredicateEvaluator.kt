@@ -468,6 +468,16 @@ class PredicateEvaluator(
                     colors.any { it in recipientColors }
                 }
             }
+            // "Of the chosen color": the context source's recorded choice against the frozen colors —
+            // a source that died in the combat where it damaged you (Circle of Affliction).
+            CardPredicate.SharesChosenColorWithSource -> {
+                val sourceId = context.sourceId ?: return false
+                snapshot.colors?.let { colors ->
+                    com.wingedsheep.engine.state.components.stack.sourceChosenColors(
+                        state, sourceId, context.lastKnownSourceSnapshot
+                    ).any { it.name in colors }
+                }
+            }
             CardPredicate.ManaValueIsEven -> if (snapshot.wasFaceDown) true else snapshot.manaValue?.let { it % 2 == 0 }
             CardPredicate.ManaValueIsOdd -> if (snapshot.wasFaceDown) false else snapshot.manaValue?.let { it % 2 != 0 }
             CardPredicate.HasChosenSubtype -> {
@@ -589,7 +599,6 @@ class PredicateEvaluator(
             is CardPredicate.PowerOrToughnessAtMost,
             is CardPredicate.SharesCardTypeWith,
             CardPredicate.SharesCardTypeWithLinkedExile,
-            CardPredicate.SharesChosenColorWithSource,
             is CardPredicate.SharesColorWith,
             is CardPredicate.SharesColorWithPermanentYouControl,
             CardPredicate.SharesColorWithTriggeringMana,
