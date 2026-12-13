@@ -564,7 +564,7 @@ sealed interface Duration {
      * first graveyard cast it authorizes ("you may cast a creature spell from your graveyard this
      * turn", Chainer, Nightmare Adept) — or, on a `GrantFlashToSpellsEffect`, the next matching
      * spell its holder casts this turn ("the next sorcery spell you cast this turn can be cast as
-     * though it had flash", Quicken).
+     * though it had flash", Quicken) or card they play (Scout's Warning).
      */
     @SerialName("NextUse")
     @Serializable

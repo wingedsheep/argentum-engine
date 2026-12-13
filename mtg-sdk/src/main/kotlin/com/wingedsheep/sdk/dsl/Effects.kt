@@ -8458,13 +8458,28 @@ object Effects {
      */
     fun GrantFlashToNextSpell(
         spellFilter: com.wingedsheep.sdk.scripting.GameObjectFilter = com.wingedsheep.sdk.scripting.GameObjectFilter.Any
+    ): Effect = flashForNext(spellFilter, com.wingedsheep.sdk.scripting.effects.FlashGrantScope.SPELLS_CAST)
+
+    /**
+     * "The next [cardFilter] card you play this turn can be played as though it had flash" (Scout's
+     * Warning) — [GrantFlashToNextSpell] for cards *played*: a matching land (Dryad Arbor) may also be
+     * played at instant speed on your own turn, and playing or casting a matching card spends it.
+     */
+    fun GrantFlashToNextCardPlayed(
+        cardFilter: com.wingedsheep.sdk.scripting.GameObjectFilter = com.wingedsheep.sdk.scripting.GameObjectFilter.Any
+    ): Effect = flashForNext(cardFilter, com.wingedsheep.sdk.scripting.effects.FlashGrantScope.CARDS_PLAYED)
+
+    private fun flashForNext(
+        filter: com.wingedsheep.sdk.scripting.GameObjectFilter,
+        scope: com.wingedsheep.sdk.scripting.effects.FlashGrantScope
     ): Effect = GrantFlashToSpellsEffect(
-        spellFilter = spellFilter,
+        spellFilter = filter,
         duration = com.wingedsheep.sdk.scripting.Duration.NextUse(
-            if (spellFilter == com.wingedsheep.sdk.scripting.GameObjectFilter.Any) "you cast a spell"
-            else spellFilter.description.let { d ->
-                "you cast ${if (d.first().lowercaseChar() in "aeiou") "an" else "a"} $d spell"
+            if (filter == com.wingedsheep.sdk.scripting.GameObjectFilter.Any) "you ${scope.verb} a ${scope.noun}"
+            else filter.description.let { d ->
+                "you ${scope.verb} ${if (d.first().lowercaseChar() in "aeiou") "an" else "a"} $d ${scope.noun}"
             }
-        )
+        ),
+        scope = scope
     )
 }

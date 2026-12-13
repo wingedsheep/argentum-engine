@@ -14,8 +14,6 @@ import com.wingedsheep.engine.handlers.effects.permanent.types.buildCardComponen
 import com.wingedsheep.engine.handlers.effects.permanent.types.dfcBackFaceManaValue
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.engine.state.ZoneKey
-import com.wingedsheep.sdk.core.TypeLine
-import com.wingedsheep.sdk.model.CreatureStats
 
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
@@ -279,11 +277,7 @@ class CastPermissionUtils(
             castZones.modalBackCastFace(state, action.playerId, action.cardId)
         } else null) ?: castZones.permissionTransformedCastFace(state, action.playerId, action.cardId)
         val castCard = when {
-            action.castFaceDown -> current.copy(
-                name = "", manaCost = ManaCost.ZERO, typeLine = TypeLine.parse("Creature"),
-                colors = emptySet(), baseStats = CreatureStats(2, 2), baseKeywords = emptySet(),
-                baseFlags = emptySet(), manaValueOverride = null
-            )
+            action.castFaceDown -> com.wingedsheep.engine.mechanics.FaceDownSpell.characteristics(current)
             face != null -> current.copy(
                 name = face.name, manaCost = face.manaCost, typeLine = face.typeLine,
                 colors = face.manaCost.colors, baseStats = null, baseKeywords = face.keywords,
@@ -626,9 +620,13 @@ class CastPermissionUtils(
      * Whether [spellCardId] may be cast at instant speed by something other than a printed flash
      * keyword. Delegates to [FlashTypeGrants] — the shared decision `CastZoneResolver.hasGrantedFlash`
      * also uses, so enumeration and the authoritative cast-time re-check can never disagree.
+     * [castFaceDown] asks about casting it face down (CR 708.4).
      */
-    fun hasGrantedFlash(state: GameState, spellCardId: EntityId, casterId: EntityId): Boolean =
+    fun hasGrantedFlash(
+        state: GameState, spellCardId: EntityId, casterId: EntityId, castFaceDown: Boolean = false,
+    ): Boolean =
         FlashTypeGrants.hasGrantedFlash(
+            castFaceDown = castFaceDown,
             state = state,
             spellCardId = spellCardId,
             casterId = casterId,

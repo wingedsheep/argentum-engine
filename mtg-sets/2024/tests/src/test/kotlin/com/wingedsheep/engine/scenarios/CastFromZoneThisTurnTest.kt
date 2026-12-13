@@ -172,20 +172,26 @@ class CastFromZoneThisTurnTest : FunSpec({
         val evaluator = PredicateEvaluator(cardRegistry = null).conditions
         val ctx = EffectContext(sourceId = null, controllerId = you)
 
-        // A face-down spell has no known characteristics (CR 708.2), but it was still cast from hand.
+        // A face-down spell is a nameless, colorless 2/2 creature spell (CR 708.2, 708.4), whatever the card is.
         val state = driver.state.copy(
             spellsCastThisTurnByPlayer = mapOf(
                 you to listOf(
-                    CastSpellRecord(TypeLine.parse("Creature"), 0, emptySet(), isFaceDown = true, castFromZone = Zone.HAND),
+                    CastSpellRecord(TypeLine.parse("Artifact"), 5, emptySet(), isFaceDown = true, castFromZone = Zone.HAND),
                 )
             )
         )
         // Any-filter zone gate counts it...
         evaluator.evaluate(state, PlayerCastSpellsThisTurn(Player.You, atLeast = 1, fromZone = Zone.HAND), ctx) shouldBe true
-        // ...but a typed filter still can't match a face-down spell's hidden characteristics.
+        // ...and so does a creature filter...
         evaluator.evaluate(
             state,
             PlayerCastSpellsThisTurn(Player.You, GameObjectFilter.Creature, atLeast = 1, fromZone = Zone.HAND),
+            ctx
+        ) shouldBe true
+        // ...but a filter for the hidden card's own type can't see it.
+        evaluator.evaluate(
+            state,
+            PlayerCastSpellsThisTurn(Player.You, GameObjectFilter.Artifact, atLeast = 1, fromZone = Zone.HAND),
             ctx
         ) shouldBe false
     }

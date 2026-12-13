@@ -166,6 +166,9 @@ object MeaningfulActionFilter {
         // Paying to stop a waiting delayed trigger (CR 116.2c, Quenchable Fire's {U}) is a special
         // action taken any time you have priority, and its window closes when the trigger fires.
         "StopDelayedTrigger",
+        // A land is offered outside a main phase with an empty stack only while it may be played as
+        // though it had flash (Scout's Warning over Dryad Arbor), so it is a response there.
+        "PlayLand",
     )
 
     /** Combat steps the engine auto-skips when no creatures are attacking (CR 508.8). */
@@ -215,8 +218,9 @@ object MeaningfulActionFilter {
         if (action.actionType == "DeclareAttackers") return !action.validAttackers.isNullOrEmpty()
         if (action.actionType == "DeclareBlockers") return !action.validBlockers.isNullOrEmpty()
 
-        // A land drop is always meaningful when it's offered.
-        if (action.actionType == "PlayLand") return true
+        // A land drop is meaningful whenever it can be made. A land playable from exile is offered
+        // greyed out outside its window, and that is no reason to stop.
+        if (action.actionType == "PlayLand") return action.isAffordableAction
 
         // Paying to ignore a static effect (CR 116.2d, Leonin Arbiter's {2}) only prepares another
         // play — the search it lets through is its own action — so on its own it is never a reason

@@ -10,6 +10,7 @@ import com.wingedsheep.engine.core.EngineServices
 import com.wingedsheep.engine.handlers.actions.ActionHandler
 import com.wingedsheep.engine.handlers.effects.permanent.types.setDfcFace
 import com.wingedsheep.engine.handlers.effects.permanent.types.stampDoubleFacedFrontFace
+import com.wingedsheep.engine.mechanics.FlashTypeGrants
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
@@ -76,10 +77,17 @@ class PlayLandHandler(
             // CR 805.4c — each player on the active team may play a land on the team's turn.
             return "You can only play lands on your turn"
         }
-        if (!duringResolution && !state.step.isMainPhase) {
+        // A land card that may be played as though it had flash (Scout's Warning over Dryad Arbor)
+        // needs only priority (CR 702.8a, 117.1a); everything below still applies.
+        val asThoughFlash = !duringResolution && (!state.step.isMainPhase || state.stack.isNotEmpty()) &&
+            state.hasPriority(action.playerId) &&
+            FlashTypeGrants.hasLandPlayFlash(
+                state, action.cardId, action.playerId, action.asBackFace, cardRegistry, predicateEvaluator
+            )
+        if (!duringResolution && !asThoughFlash && !state.step.isMainPhase) {
             return "You can only play lands during a main phase"
         }
-        if (!duringResolution && state.stack.isNotEmpty()) {
+        if (!duringResolution && !asThoughFlash && state.stack.isNotEmpty()) {
             return "You can only play lands when the stack is empty"
         }
 
@@ -202,7 +210,10 @@ class PlayLandHandler(
         val printedCardComponent = container.get<CardComponent>()
             ?: return ExecutionResult.error(state, "Not a card")
 
-        var newState = state
+        // "The next creature card you play this turn" (Scout's Warning) is this land when it matches.
+        var newState = FlashTypeGrants.spendOnLandPlay(
+            state, action.cardId, action.playerId, action.asBackFace, cardRegistry, predicateEvaluator
+        )
 
         // Remove from hand, library, exile, or graveyard (whichever zone the card is in)
         val handZone = ZoneKey(action.playerId, Zone.HAND)

@@ -12,6 +12,7 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.TurnPart
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.scripting.effects.FlashGrantScope
 import com.wingedsheep.sdk.scripting.effects.CombatDeclaration
 import com.wingedsheep.sdk.scripting.effects.HijackScope
 import com.wingedsheep.sdk.scripting.effects.ManaExpiry
@@ -1326,14 +1327,18 @@ data class FlashGrantsComponent(
  *   the grant. Null → the grant's holder (the normal case: "you may cast …").
  * @property nextSpellOnly A one-shot "the next [filter] spell you cast this turn" grant (Quicken):
  *   [com.wingedsheep.engine.handlers.actions.spell.CastTriggers] removes it once the holder casts a
- *   matching spell, whether or not that spell needed flash.
+ *   matching spell, whether or not that spell needed flash. With
+ *   [FlashGrantScope.CARDS_PLAYED] a matching land play spends it too (`PlayLandHandler`).
+ * @property scope Whether the grant covers spells cast or every card played, lands included
+ *   (Scout's Warning).
  */
 @Serializable
 data class FlashGrant(
     val filter: GameObjectFilter,
     val removeOn: PlayerEffectRemoval = PlayerEffectRemoval.EndOfTurn,
     val expiresForPlayerId: EntityId? = null,
-    val nextSpellOnly: Boolean = false
+    val nextSpellOnly: Boolean = false,
+    val scope: FlashGrantScope = FlashGrantScope.SPELLS_CAST
 )
 
 /** Independent casting bans; cleanup removes only entries whose duration has ended. */

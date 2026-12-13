@@ -18,7 +18,8 @@ import kotlin.reflect.KClass
  * additively (a second Borne Upon a Wind the same turn), and each expires on its own duration:
  * `EndOfTurn` at cleanup, `UntilYourNextTurn` after the granting player's next untap step
  * (Teferi, Time Raveler's +1), `Permanent` never. A `NextUse` grant (Quicken) is one-shot: it also
- * lapses at end of turn, and the holder's next matching cast spends it (`CastTriggers`).
+ * lapses at end of turn, and the holder's next matching cast spends it (`CastTriggers`) — or, when the
+ * grant covers cards played (Scout's Warning), their next matching land play (`PlayLandHandler`).
  *
  * Sibling of [GrantSpellsCantBeCounteredExecutor].
  */
@@ -50,7 +51,8 @@ class GrantFlashToSpellsExecutor : EffectExecutor<GrantFlashToSpellsEffect> {
             grantingPlayer else null
         val grant = FlashGrant(
             effect.spellFilter, removeOn, expiresFor,
-            nextSpellOnly = effect.duration is Duration.NextUse
+            nextSpellOnly = effect.duration is Duration.NextUse,
+            scope = effect.scope
         )
 
         val newState = state.updateEntity(targetId) { container ->
