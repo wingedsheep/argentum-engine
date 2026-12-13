@@ -100,12 +100,15 @@ internal class EffectApplicator(
         keywords.forEach(values.protectionSpares::remove)
     }
 
-    fun applyEffect(
+    /**
+     * Whether [effect]'s own condition holds and the permanent that granted its ability, if any,
+     * still does so, judged over the projection built so far.
+     */
+    fun conditionsHold(
         effect: ContinuousEffect,
         state: GameState,
-        projectedValues: MutableMap<EntityId, MutableProjectedValues>,
-        restrictionSurvivesSourceAbilityRemoval: Boolean = false
-    ) {
+        projectedValues: Map<EntityId, MutableProjectedValues>
+    ): Boolean {
         val sourceCondition = effect.sourceCondition
         if (sourceCondition != null) {
             val sourceValues = projectedValues[effect.sourceId]
@@ -115,16 +118,26 @@ internal class EffectApplicator(
                 projectedValues = projectedValues,
                 fallbackControllerId = effect.controllerId
             )
-            if (!conditionEvaluator.evaluate(state, sourceCondition, ctx)) return
+            if (!conditionEvaluator.evaluate(state, sourceCondition, ctx)) return false
         }
         val grantedBy = effect.grantedBy
         if (grantedBy != null) {
             val granterValues = projectedValues[grantedBy]
-            if (granterValues?.lostAllAbilities == true) return
+            if (granterValues?.lostAllAbilities == true) return false
             val grantCondition = effect.grantCondition
             if (grantCondition != null && !conditionEvaluator.evaluate(state, grantCondition,
-                    ConditionEvaluationContext.Projection(grantedBy, granterValues, projectedValues))) return
+                    ConditionEvaluationContext.Projection(grantedBy, granterValues, projectedValues))) return false
         }
+        return true
+    }
+
+    fun applyEffect(
+        effect: ContinuousEffect,
+        state: GameState,
+        projectedValues: MutableMap<EntityId, MutableProjectedValues>,
+        restrictionSurvivesSourceAbilityRemoval: Boolean = false
+    ) {
+        if (!conditionsHold(effect, state, projectedValues)) return
 
         // A donor pool is the same for every recipient, so it's read once.
         val grantsAbility by lazy(LazyThreadSafetyMode.NONE) {
@@ -344,6 +357,7 @@ internal class EffectApplicator(
                     // The new type's intrinsic mana ability survives a same-source lose-all-
                     // abilities effect (Blood Moon / Zhao). See ProjectedValues.basicLandTypesSetByEffect.
                     values.basicLandTypesSetByEffect = true
+                    if (mod.subtypes.isNotEmpty()) values.lostRulesTextToLandType = true
                 }
                 is Modification.SetBasicLandTypesFromChosen -> {
                     val chosenLandType = state.getEntity(effect.sourceId)
@@ -355,6 +369,7 @@ internal class EffectApplicator(
                         values.subtypes.add(chosenLandType)
                         values.types.add(chosenLandType)
                         values.basicLandTypesSetByEffect = true
+                        values.lostRulesTextToLandType = true
                     }
                 }
                 is Modification.SetCardTypes -> {

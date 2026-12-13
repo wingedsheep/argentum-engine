@@ -326,19 +326,19 @@ internal class AffectsFilterResolver(
     }
 
     /**
-     * The Layer-4 form of [isCreatureDependentFilter]: also true for a group that reads
-     * *non*creature status, at any depth. Inside Layer 4 a "noncreature artifact" group (Bludgeon
-     * Brawl, March of the Machines) depends on the type effects that make an artifact a creature
-     * (Ensoul Artifact) exactly as a "creature" group does (CR 613.8a), so it applies after them with
-     * its set re-resolved. Only the type layer asks this: a later-layer part of such an effect keeps
-     * the set its Layer-4 part saw (a CR 613.6 group lock, or March's own "noncreature" P/T static,
-     * which must still reach the artifacts it just animated).
+     * True when the filter's set must be re-resolved for a later layer because it reads types Layer 4
+     * may have changed: "creatures", "Forests", "lands you control". A group that reads *non*creature
+     * status keeps the set it had before Layer 4: March of the Machines' "noncreature artifact" P/T
+     * must still reach the artifacts it just animated.
      */
-    fun isCreatureStatusDependentFilter(filter: AffectsFilter): Boolean =
+    fun isTypeDependentFilter(filter: AffectsFilter): Boolean =
         isCreatureDependentFilter(filter) ||
-            (filter is AffectsFilter.Generic && nestedFilters(filter.groupFilter.baseFilter).any {
-                it.cardPredicates.any { p -> readsCreatureStatus(p, positiveOnly = false) }
-            })
+            ((readsCardTypes(filter) || readsSubtypes(filter)) && !readsNoncreatureStatus(filter))
+
+    private fun readsNoncreatureStatus(filter: AffectsFilter): Boolean =
+        filter is AffectsFilter.Generic && nestedFilters(filter.groupFilter.baseFilter).any {
+            it.cardPredicates.any { p -> readsCreatureStatus(p, positiveOnly = false) }
+        }
 
     /** Whether [predicate] reads creature status — "creature" or "noncreature", at any depth. */
     private fun readsCreatureStatus(predicate: CardPredicate, positiveOnly: Boolean): Boolean = when (predicate) {
@@ -1287,6 +1287,38 @@ private fun readsSubtypes(predicate: CardPredicate): Boolean = when (predicate) 
     is CardPredicate.Not -> readsSubtypes(predicate.predicate)
     is CardPredicate.And -> predicate.predicates.any(::readsSubtypes)
     is CardPredicate.Or -> predicate.predicates.any(::readsSubtypes)
+    else -> false
+}
+
+/** True when [filter] picks its objects by card type or supertype ("creatures", "nonbasic lands"), at any depth. */
+internal fun readsCardTypes(filter: AffectsFilter): Boolean = when (filter) {
+    AffectsFilter.AllCreatures, AffectsFilter.AllCreaturesYouControl, AffectsFilter.AllCreaturesOpponentsControl,
+    AffectsFilter.OtherCreaturesYouControl, AffectsFilter.AllOtherCreatures,
+    AffectsFilter.OtherTappedCreaturesYouControl, is AffectsFilter.OtherCreaturesWithSubtype -> true
+    is AffectsFilter.Generic -> nestedFilters(filter.groupFilter.baseFilter).any { f ->
+        f.cardPredicates.any(::readsCardTypes) || f.statePredicates.any(::readsCardTypes)
+    }
+    else -> false
+}
+
+private fun readsCardTypes(predicate: CardPredicate): Boolean = when (predicate) {
+    CardPredicate.IsCreature, CardPredicate.IsNoncreature, CardPredicate.IsLand, CardPredicate.IsNonland,
+    CardPredicate.IsBasicLand, CardPredicate.IsArtifact, CardPredicate.IsNonartifact,
+    CardPredicate.IsEnchantment, CardPredicate.IsNonenchantment, CardPredicate.IsPlaneswalker,
+    CardPredicate.IsBattle, CardPredicate.IsKindred, CardPredicate.IsLegendary, CardPredicate.IsNonlegendary,
+    CardPredicate.IsSnow -> true
+    is CardPredicate.Not -> readsCardTypes(predicate.predicate)
+    is CardPredicate.And -> predicate.predicates.any(::readsCardTypes)
+    is CardPredicate.Or -> predicate.predicates.any(::readsCardTypes)
+    else -> false
+}
+
+private fun readsCardTypes(predicate: StatePredicate): Boolean = when (predicate) {
+    is StatePredicate.AttachedToCardType, StatePredicate.HasGreatestPower, StatePredicate.HasLeastPower,
+    StatePredicate.HasLeastPowerAmongAllCreatures, StatePredicate.HasGreatestManaValueAmongAllCreatures -> true
+    is StatePredicate.Not -> readsCardTypes(predicate.predicate)
+    is StatePredicate.And -> predicate.predicates.any(::readsCardTypes)
+    is StatePredicate.Or -> predicate.predicates.any(::readsCardTypes)
     else -> false
 }
 

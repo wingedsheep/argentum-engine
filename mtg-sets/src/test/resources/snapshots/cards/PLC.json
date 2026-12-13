@@ -2094,6 +2094,82 @@
     ]
 }
 
+// Life and Limb
+{
+    "name": "Life and Limb",
+    "manaCost": "{3}{G}",
+    "typeLine": "Enchantment",
+    "oracleText": "All Forests and all Saprolings are 1/1 green Saproling creatures and Forest lands in addition to their other types. (They're affected by summoning sickness.)",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "CompositeStaticAbility",
+                "abilities": [
+                    {
+                        "type": "GrantAdditionalTypesToGroup",
+                        "filter": {
+                            "baseFilter": "permanent Forest|Saproling"
+                        },
+                        "addCardTypes": [
+                            "CREATURE",
+                            "LAND"
+                        ],
+                        "addSubtypes": [
+                            "Saproling",
+                            "Forest"
+                        ]
+                    },
+                    {
+                        "type": "SetColors",
+                        "colors": [
+                            "GREEN"
+                        ],
+                        "filter": {
+                            "baseFilter": "permanent Forest|Saproling"
+                        }
+                    },
+                    {
+                        "type": "SetBasePowerToughnessStatic",
+                        "power": 1,
+                        "toughness": 1,
+                        "filter": {
+                            "baseFilter": "permanent Forest|Saproling"
+                        }
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "133",
+        "rarity": "RARE",
+        "artist": "Jim Nelson",
+        "flavorText": "\"It was a sight of pain and awe—a twisted forest, migrating across the salt plain in search of richer soil.\"\n—Edahlis, greenseeker",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/e/0efe9e8e-7fb3-4a6d-be3d-7965d2ffb0a3.jpg?1783943139",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Each Forest and Saproling will have the card types creature and land, and the subtypes Forest and Saproling. Each subtype maintains its correlation to the proper type: Forest isn't a creature type and Saproling isn't a land type."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Each Forest has the ability \"{T}: Add {G}.\""
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Forests enter the battlefield as land creatures, and abilities that trigger whenever a creature enters the battlefield will trigger. Because you haven't controlled these creatures since your turn began, you can't pay the {T} cost of their mana ability."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Saprolings enter the battlefield as land creatures, and abilities that trigger whenever a land enters the battlefield will trigger."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Magus of the Arena
 {
     "name": "Magus of the Arena",

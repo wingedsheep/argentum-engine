@@ -37,6 +37,17 @@ class BoardWideTypeGrantReadingAiTest : ScenarioTestBase() {
             AiCardRating.of(card("March of the Machines"), listOf("MRD")).intent.unrecognised shouldBe false
         }
 
+        test("turning a group of lands into creatures is a type rewrite, not a sweeper") {
+            listOf("Life and Limb", "Living Lands", "Kormus Bell").forEach { name ->
+                withClue(name) {
+                    val tags = CardIntentAnalyzer.analyze(card(name)).tags
+                    tags shouldContain IntentTag.RECOLOR
+                    tags shouldNotContain IntentTag.SWEEPER
+                    tags shouldNotContain IntentTag.NEUTRALIZE
+                }
+            }
+        }
+
         test("a land grant is not a type rewrite") {
             CardIntentAnalyzer.analyze(card("Ashaya, Soul of the Wild")).tags shouldNotContain IntentTag.RECOLOR
         }

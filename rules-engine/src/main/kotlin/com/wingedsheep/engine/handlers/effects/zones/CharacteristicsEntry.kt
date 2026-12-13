@@ -38,8 +38,8 @@ object CharacteristicsEntry {
                 add(Triple(Layer.TYPE, null, SerializableModification.AddType(it.name)))
             }
             // Replace the creature types before any addedSubtypes, so those still land on top. The
-            // layer-4 effects here share one timestamp and depend on each other, so EffectSorter's
-            // stable timestamp fallback keeps this creation order.
+            // layer-4 effects here share one timestamp and don't depend on each other, so the stable
+            // timestamp sort keeps this creation order.
             characteristics.creatureSubtypes?.let { types ->
                 add(Triple(Layer.TYPE, null, SerializableModification.SetCreatureSubtypes(
                     types.mapTo(linkedSetOf()) { it.value })))

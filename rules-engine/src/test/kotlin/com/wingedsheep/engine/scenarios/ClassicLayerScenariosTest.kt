@@ -410,14 +410,9 @@ class ClassicLayerScenariosTest : FunSpec({
             projected.hasSubtype(tropIsland, "Forest") shouldBe false
         }
 
-        test("Urborg first, then Blood Moon — Blood Moon is later, nonbasics become Mountains then gain Swamp") {
-            // Both are Layer 4. They form a dependency cycle (shared entities) which is
-            // broken by timestamp: Urborg (ts1) → Blood Moon (ts2).
-            // Urborg adds Swamp first, then Blood Moon replaces all land subtypes with Mountain.
-            // Net result: nonbasic lands are Mountains (Blood Moon overwrites Urborg's Swamp).
-            // Urborg itself is also nonbasic, so it becomes a Mountain too.
-            // Note: In real MTG, Blood Moon would remove Urborg's ability entirely (Rule 305.7),
-            // but the engine doesn't yet model ability removal from land-type replacement.
+        test("Urborg first, then Blood Moon — Urborg loses its ability before it applies") {
+            // Blood Moon makes Urborg a Mountain, which takes its ability away (CR 305.7), so
+            // Urborg's effect depends on Blood Moon's and never applies, whatever the timestamps.
             val driver = createDriver(BlankUrborg, BlankBloodMoon, TestNonbasicLand)
             driver.init()
             val p = driver.activePlayer!!
@@ -429,14 +424,14 @@ class ClassicLayerScenariosTest : FunSpec({
             driver.addContinuousEffects(bloodMoon, BloodMoonEffects)
 
             val tropIsland = driver.putPermanentOnBattlefield(p, "Tropical Island")
+            val plains = driver.putPermanentOnBattlefield(p, "Plains")
 
             val projected = projector.project(driver.state)
 
-            // Urborg (ts1) adds Swamp to everything first, then Blood Moon (ts2) replaces
-            // nonbasic land subtypes with Mountain. SetBasicLandTypes overwrites the Swamp.
             projected.hasSubtype(urborg, "Mountain") shouldBe true
+            projected.hasSubtype(urborg, "Swamp") shouldBe false
+            projected.hasSubtype(plains, "Swamp") shouldBe false
 
-            // Tropical Island: Urborg adds Swamp, then Blood Moon replaces with Mountain
             projected.hasSubtype(tropIsland, "Mountain") shouldBe true
             projected.hasSubtype(tropIsland, "Island") shouldBe false
         }
