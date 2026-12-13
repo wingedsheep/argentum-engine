@@ -1,0 +1,1 @@
+- #5231 The AI values Master Biomancer’s bonus for future creatures and pairs it with decks that keep playing them.

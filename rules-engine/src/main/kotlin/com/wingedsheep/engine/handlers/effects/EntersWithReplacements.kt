@@ -22,6 +22,7 @@ import com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSour
 import com.wingedsheep.engine.state.components.battlefield.withCastChoice
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
+import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
@@ -231,7 +232,7 @@ object EntersWithReplacements {
         val replacementEffects = cardDef.script.replacementEffects + listOfNotNull(vanishingEntry) +
             grantedReplacements
 
-        for (effect in replacementEffects) {
+        for ((index, effect) in replacementEffects.withIndex()) {
             // A replacement effect that functions only from another zone (Dearly Departed's
             // graveyard-scoped grant, CR 113.6) is not live as its own card enters the battlefield —
             // entering *is* leaving the zone it works from. Guarded here as well as in the
@@ -320,13 +321,8 @@ object EntersWithReplacements {
                     events.addAll(grantEvents)
                 }
                 is EntersAs -> {
-                    // "Each other creature you control enters as …" must not change its own source.
-                    if (effect.otherOnly) continue
-                    val context = EffectContext(sourceId = entityId, controllerId = controllerId)
-                    if (effect.condition != null &&
-                        !predicateEvaluator.conditions.evaluate(newState, effect.condition!!, context)
-                    ) continue
-                    newState = CharacteristicsEntry.apply(newState, entityId, controllerId, effect.characteristics)
+                    val entry = if (index < cardDef.script.replacementEffects.size) effect.printedOn(state, entityId) else effect
+                    newState = entry.applyToSelf(newState, entityId, controllerId, predicateEvaluator)
                 }
                 else -> { /* Other replacement effects handled elsewhere */ }
             }
@@ -537,40 +533,8 @@ object EntersWithReplacements {
             return view
         }
 
-        val sources = mutableListOf<GlobalReplacementSource>()
         val sourceState = replacementSourceState ?: newState
-        for (sourceId in sourceState.getBattlefield()) {
-            if (sourceId == enteringEntityId) continue
-            val container = sourceState.getEntity(sourceId) ?: continue
-            val replacementComponent = sourceState.activeReplacementSource(sourceId) ?: continue
-            val sourceControllerId = container.get<ControllerComponent>()?.playerId ?: continue
-            val effects = replacementComponent.replacementEffects
-                .filter { Zone.BATTLEFIELD in it.activeZones }
-            if (effects.isEmpty()) continue
-            sources.add(GlobalReplacementSource(sourceId, sourceControllerId, effects))
-        }
-        if (cardRegistry != null) {
-            for (playerId in sourceState.turnOrder) {
-                for (sourceId in sourceState.getGraveyard(playerId)) {
-                    if (sourceId == enteringEntityId) continue
-                    val cardComponent = sourceState.getEntity(sourceId)?.get<CardComponent>() ?: continue
-                    val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId) ?: continue
-                    val effects = cardDef.script.replacementEffects
-                        .filter { Zone.GRAVEYARD in it.activeZones }
-                    if (effects.isEmpty()) continue
-                    // A card outside the battlefield has no controller — "you control" on a
-                    // graveyard-scoped effect means the graveyard's owner (CR 108.3).
-                    sources.add(GlobalReplacementSource(sourceId, playerId, effects))
-                }
-            }
-        }
-        // Durational grants ("the next time one or more enchantment creatures you control enter
-        // this turn, each enters with two additional +1/+1 counters" — Storyweave) stand on their
-        // own once granted: "you" is the granting player and the anchor may be long gone.
-        for ((index, grant) in sourceState.grantedReplacementEffects.withIndex()) {
-            sources.add(GlobalReplacementSource(grant.entityId, grant.controllerId, listOf(grant.replacement), grantIndex = index))
-        }
-
+        val sources = globalSources(sourceState, enteringEntityId, cardRegistry)
         for (source in sources) {
             val (sourceId, sourceControllerId, effects) = source
             for (effect in effects) {
@@ -666,19 +630,9 @@ object EntersWithReplacements {
                         true
                     }
                     is EntersAs -> {
-                        if (effect.selfOnly) continue
-                        if (!matchesEnterFilter(effect.appliesTo, enteringEntityId, sourceId, sourceControllerId, entrant(), predicateEvaluator = predicateEvaluator)) continue
-                        // The condition describes the ENTERING permanent, as on the branches above.
-                        if (effect.condition != null) {
-                            val condContext = EffectContext(
-                                sourceId = enteringEntityId,
-                                controllerId = sourceControllerId,
-                                affectedEntityId = enteringEntityId,
-                            )
-                            if (!predicateEvaluator.conditions.evaluate(newState, effect.condition!!, condContext)) continue
-                        }
-                        // The entering permanent's controller owns the change, like the rider path.
-                        newState = CharacteristicsEntry.apply(newState, enteringEntityId, enteringControllerId, effect.characteristics)
+                        newState = effect.applyFromSource(
+                            newState, entrant(), enteringEntityId, enteringControllerId, source, predicateEvaluator
+                        ) ?: continue
                         true
                     }
                     else -> false /* Other replacement effects handled elsewhere */
@@ -708,29 +662,96 @@ object EntersWithReplacements {
         val cardDef = scratch.getEntity(entityId)?.get<CardComponent>()
             ?.let { cardRegistry.getCard(it.cardDefinitionId) }
         cardDef?.script?.replacementEffects?.filterIsInstance<EntersAs>()?.forEach { effect ->
-            if (effect.otherOnly || Zone.BATTLEFIELD !in effect.activeZones) return@forEach
-            val context = EffectContext(sourceId = entityId, controllerId = controllerId)
-            if (effect.condition != null && !predicateEvaluator.conditions.evaluate(newState, effect.condition!!, context)) return@forEach
-            newState = CharacteristicsEntry.apply(newState, entityId, controllerId, effect.characteristics)
+            newState = effect.printedOn(scratch, entityId).applyToSelf(newState, entityId, controllerId, predicateEvaluator)
         }
-        val sources = scratch.getBattlefield().filter { it != entityId }.flatMap { sourceId ->
-            val sourceController = scratch.getEntity(sourceId)?.get<ControllerComponent>()?.playerId
-                ?: return@flatMap emptyList()
-            scratch.activeReplacementSource(sourceId)?.replacementEffects.orEmpty()
-                .filterIsInstance<EntersAs>().map { Triple(sourceId, sourceController, it) }
-        } + scratch.grantedReplacementEffects.mapNotNull { grant ->
-            (grant.replacement as? EntersAs)?.let { Triple(grant.entityId, grant.controllerId, it) }
-        }
-        for ((sourceId, sourceController, effect) in sources) {
-            if (effect.selfOnly || Zone.BATTLEFIELD !in effect.activeZones) continue
-            if (!matchesEnterFilter(effect.appliesTo, entityId, sourceId, sourceController, newState, predicateEvaluator)) continue
-            if (effect.condition != null) {
-                val context = EffectContext(sourceId = entityId, controllerId = sourceController, affectedEntityId = entityId)
-                if (!predicateEvaluator.conditions.evaluate(newState, effect.condition!!, context)) continue
+        for (source in globalSources(scratch, entityId, cardRegistry = null)) {
+            for (effect in source.effects) {
+                if (effect !is EntersAs || Zone.BATTLEFIELD !in effect.activeZones) continue
+                newState = effect.applyFromSource(
+                    newState, newState, entityId, controllerId, source, predicateEvaluator
+                ) ?: continue
             }
-            newState = CharacteristicsEntry.apply(newState, entityId, controllerId, effect.characteristics)
         }
         return newState
+    }
+
+    private fun EntersAs.printedOn(state: GameState, source: EntityId): EntersAs =
+        TextChanges.of(state, source)?.let { applyTextReplacement(it) } ?: this
+
+    private fun EntersAs.applyToSelf(
+        state: GameState,
+        entrant: EntityId,
+        controller: EntityId,
+        evaluator: PredicateEvaluator,
+    ): GameState {
+        if (otherOnly || Zone.BATTLEFIELD !in activeZones) return state
+        val context = EffectContext(sourceId = entrant, controllerId = controller)
+        condition?.let { if (!evaluator.conditions.evaluate(state, it, context)) return state }
+        return CharacteristicsEntry.apply(state, entrant, controller, characteristics)
+    }
+
+    /** Preview and actual entry must agree. A null result leaves a one-use grant unspent. */
+    private fun EntersAs.applyFromSource(
+        state: GameState,
+        entrantView: GameState,
+        entrant: EntityId,
+        controller: EntityId,
+        source: GlobalReplacementSource,
+        evaluator: PredicateEvaluator,
+    ): GameState? {
+        if (selfOnly) return null
+        if (!matchesEnterFilter(appliesTo, entrant, source.sourceId, source.sourceControllerId, entrantView, evaluator)) return null
+        condition?.let {
+            val context = EffectContext(sourceId = entrant, controllerId = source.sourceControllerId, affectedEntityId = entrant)
+            if (!evaluator.conditions.evaluate(state, it, context)) return null
+        }
+        return CharacteristicsEntry.apply(state, entrant, controller, characteristics)
+    }
+
+    private fun globalSources(
+        sourceState: GameState,
+        enteringEntityId: EntityId,
+        cardRegistry: CardRegistry?,
+    ): List<GlobalReplacementSource> {
+        val sources = mutableListOf<GlobalReplacementSource>()
+        for (sourceId in sourceState.getBattlefield()) {
+            if (sourceId == enteringEntityId) continue
+            val container = sourceState.getEntity(sourceId) ?: continue
+            val replacementComponent = sourceState.activeReplacementSource(sourceId) ?: continue
+            val sourceControllerId = container.get<ControllerComponent>()?.playerId ?: continue
+            val effects = replacementComponent.replacementEffects.mapNotNull { effect ->
+                when {
+                    Zone.BATTLEFIELD !in effect.activeZones -> null
+                    effect is EntersAs -> effect.printedOn(sourceState, sourceId)
+                    else -> effect
+                }
+            }
+            if (effects.isEmpty()) continue
+            sources.add(GlobalReplacementSource(sourceId, sourceControllerId, effects))
+        }
+        if (cardRegistry != null) {
+            for (playerId in sourceState.turnOrder) {
+                for (sourceId in sourceState.getGraveyard(playerId)) {
+                    if (sourceId == enteringEntityId) continue
+                    val cardComponent = sourceState.getEntity(sourceId)?.get<CardComponent>() ?: continue
+                    val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId) ?: continue
+                    val effects = cardDef.script.replacementEffects
+                        .filter { Zone.GRAVEYARD in it.activeZones }
+                    if (effects.isEmpty()) continue
+                    // A card outside the battlefield has no controller — "you control" on a
+                    // graveyard-scoped effect means the graveyard's owner (CR 108.3).
+                    sources.add(GlobalReplacementSource(sourceId, playerId, effects))
+                }
+            }
+        }
+        // Durational grants ("the next time one or more enchantment creatures you control enter
+        // this turn, each enters with two additional +1/+1 counters" — Storyweave) stand on their
+        // own once granted: "you" is the granting player and the anchor may be long gone.
+        for ((index, grant) in sourceState.grantedReplacementEffects.withIndex()) {
+            sources.add(GlobalReplacementSource(grant.entityId, grant.controllerId, listOf(grant.replacement), grantIndex = index))
+        }
+
+        return sources
     }
 
     /**

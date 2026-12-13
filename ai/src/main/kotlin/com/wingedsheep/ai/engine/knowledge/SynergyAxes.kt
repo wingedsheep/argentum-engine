@@ -284,6 +284,9 @@ object SynergyAxes {
                     script.activatedAbilities.any { ability -> ability.restrictions.any(::creaturesEnteredGate) }
                 }
             ) add(SynergyAxis.CREATURES_ENTER)
+            if (scripts.any { it.replacementEffects.any(CardIntentAnalyzer::growsAllEntrants) }) {
+                add(SynergyAxis.CREATURES_ENTER)
+            }
             if (Keyword.PROWESS in card.keywords) add(SynergyAxis.SPELLS)
             // "Instant and sorcery spells cost {2} less to cast" (Arcane Melee), "instant and
             // sorcery spells you cast cost {1} less" (Goblin Electromancer): a discount that reaches

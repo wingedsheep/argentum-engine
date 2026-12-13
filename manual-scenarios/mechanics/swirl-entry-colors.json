@@ -1,0 +1,22 @@
+{
+  "mode": "SELF",
+  "player1Name": "Alice",
+  "player2Name": "Bob",
+  "player1": {
+    "hand": ["Ever After", "Doom Blade"],
+    "graveyard": ["Savannah Lions"],
+    "battlefield": [
+      {"name": "Swirl the Mists", "chosenColor": "BLUE"},
+      {"name": "Swamp"}, {"name": "Swamp"}, {"name": "Swamp"}, {"name": "Swamp"},
+      {"name": "Swamp"}, {"name": "Swamp"}, {"name": "Swamp"}, {"name": "Swamp"}
+    ],
+    "library": ["Swamp", "Swamp"]
+  },
+  "player2": {
+    "battlefield": [{"name": "Hill Giant"}],
+    "library": ["Mountain", "Mountain"]
+  },
+  "phase": "PRECOMBAT_MAIN",
+  "activePlayer": 1,
+  "priorityPlayer": 1
+}

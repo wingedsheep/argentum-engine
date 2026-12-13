@@ -14,6 +14,7 @@ import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Step
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 
@@ -55,6 +56,18 @@ class EntryCounterGrantReadingAiTest : ScenarioTestBase() {
     }
 
     init {
+        test("a standing counter bonus values future entrants without pricing the counters twice") {
+            val biomancer = cardRegistry.requireCard("Master Biomancer")
+            val intent = CardIntentAnalyzer.analyze(biomancer)
+            intent.tags shouldContain IntentTag.ANTHEM
+            intent.staticPriorValue shouldBe 1.5
+            SynergyAxes.of(biomancer).rewards shouldContain SynergyAxis.CREATURES_ENTER
+            SynergyAxes.of(biomancer).feeds shouldContain SynergyAxis.PLUS_COUNTERS
+            for (name in listOf("Walking Ballista", "Dearly Departed", "Dragonstorm Globe", "Kalain, Reclusive Painter")) {
+                CardIntentAnalyzer.analyze(cardRegistry.requireCard(name)).tags shouldNotContain IntentTag.ANTHEM
+            }
+        }
+
         test("the entry-counter grant reads as growth for what follows, with a timing") {
             val ability = guildmage.script.activatedAbilities[0]
             CardIntentAnalyzer.analyzeEffect(ability.effect, ability.targetRequirements, source = guildmage).tags shouldContain

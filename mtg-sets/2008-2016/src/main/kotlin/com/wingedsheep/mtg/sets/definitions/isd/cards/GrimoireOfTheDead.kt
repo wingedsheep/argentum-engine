@@ -64,10 +64,7 @@ val GrimoireOfTheDead = card("Grimoire of the Dead") {
             move(
                 creatureCards,
                 CardDestination.ToZone(Zone.BATTLEFIELD),
-                entersWith = EntersWithCharacteristics(
-                    addedSubtypes = setOf(Subtype.ZOMBIE),
-                    addedColors = setOf(Color.BLACK),
-                ),
+                entersWith = EntersWithCharacteristics.adding(Subtype.ZOMBIE, Color.BLACK),
             )
         }
         description = "{T}, Remove three study counters from Grimoire of the Dead and sacrifice it: Put all " +

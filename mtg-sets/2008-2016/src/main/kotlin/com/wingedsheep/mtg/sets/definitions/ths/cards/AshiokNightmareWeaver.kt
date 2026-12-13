@@ -60,7 +60,7 @@ val AshiokNightmareWeaver = card("Ashiok, Nightmare Weaver") {
             move(
                 chosen,
                 CardDestination.ToZone(Zone.BATTLEFIELD, Player.You),
-                entersWith = EntersWithCharacteristics(addedSubtypes = setOf(Subtype.NIGHTMARE))
+                entersWith = EntersWithCharacteristics.adding(Subtype.NIGHTMARE)
             )
         }
         description = "Put a creature card with mana value X exiled with Ashiok onto the battlefield " +

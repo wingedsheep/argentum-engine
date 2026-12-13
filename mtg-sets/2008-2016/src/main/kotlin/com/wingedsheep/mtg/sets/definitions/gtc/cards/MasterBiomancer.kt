@@ -37,7 +37,7 @@ val MasterBiomancer = card("Master Biomancer") {
     )
     replacementEffect(
         EntersAs(
-            characteristics = EntersWithCharacteristics(addedSubtypes = setOf(Subtype("Mutant"))),
+            characteristics = EntersWithCharacteristics.adding(Subtype("Mutant")),
             otherOnly = true,
         )
     )

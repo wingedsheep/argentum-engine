@@ -2354,6 +2354,11 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   counters and "whenever a creature enters" triggers all see it. The change is a permanent floating effect on that
   object, gone when it leaves (CR 400.7); a later effect that sets P/T wins by timestamp, counters apply on top.
   Ignored for non-battlefield destinations; an Aura entering through the attach prompt doesn't take it.
+  **Adding a subtype and optional color.** `EntersWithCharacteristics.adding(Subtype.ZOMBIE, Color.BLACK)`
+  gives **Ever After**, **Grimoire of the Dead** and **Grave Betrayal** the same black Zombie entry.
+  Omit the color to add only a type, as on **Ashiok, Nightmare Weaver**. Text changes on the source
+  rewrite the printed subtype and color before entry, including on `EntersAs` replacements and delayed
+  moves. The creature keeps its own colors and types. Assimilate supplies Borg through its keyword.
   **Face down** (`faceDown = …` on the same move) it is instead the face-down characteristics the effect specifies
   (CR 708.2a): the types/subtypes/colors join the face-down creature's and `power`/`toughness` replace its 2/2, as
   copiable values that end when the permanent is turned face up — **Tezzeret, Cruel Machinist**'s −7 (`move(chosen,

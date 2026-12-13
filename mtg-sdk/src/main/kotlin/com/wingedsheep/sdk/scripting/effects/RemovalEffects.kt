@@ -10,8 +10,10 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.selfNounToken
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.text.applyTextReplacement
+import com.wingedsheep.sdk.scripting.text.replaceColorWords
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -404,7 +406,13 @@ data class EntryCounter(
     val counterType: CounterType,
     val onlyIf: GameObjectFilter? = null,
     val count: DynamicAmount = DynamicAmount.Fixed(1)
-)
+) : TextReplaceable<EntryCounter> {
+    override fun applyTextReplacement(replacer: TextReplacer): EntryCounter {
+        val filter = onlyIf?.applyTextReplacement(replacer)
+        val amount = count.applyTextReplacement(replacer)
+        return if (filter === onlyIf && amount === count) this else copy(onlyIf = filter, count = amount)
+    }
+}
 
 /**
  * Characteristics a card put onto the battlefield by an effect has **as it enters** — "they enter
@@ -452,7 +460,21 @@ data class EntersWithCharacteristics(
         require((power == null) == (toughness == null)) { "power and toughness are set together" }
     }
 
+    /** Only explicit words change. Assimilate supplies its replacement creature types by keyword. */
+    fun applyTextReplacement(replacer: TextReplacer): EntersWithCharacteristics {
+        val colors = addedColors.replaceColorWords(replacer)
+        val types = if (addedSubtypes.isEmpty()) addedSubtypes else addedSubtypes.mapTo(linkedSetOf(), replacer::replaceSubtype)
+        return if (colors == addedColors && types == addedSubtypes) this
+        else copy(addedColors = colors, addedSubtypes = types)
+    }
+
     companion object {
+        /** Add a subtype and optionally a color, keeping the card's existing types and colors. */
+        fun adding(subtype: Subtype, color: Color? = null) = EntersWithCharacteristics(
+            addedSubtypes = setOf(subtype),
+            addedColors = setOfNotNull(color),
+        )
+
         /**
          * Assimilate's rider (Star Trek): "It's a Borg artifact creature and loses all other creature
          * types." Pair it with a +1/+1 entry counter and your control — `Effects.Assimilate(target)`
@@ -562,6 +584,14 @@ data class MoveToZoneEffect(
                 append("Put ${target.description} onto the battlefield")
             else -> append("Put ${target.description} into ${destination.displayName}")
         }
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val position = positionFromTop?.applyTextReplacement(replacer)
+        val counters = entryCounters.applyTextReplacement(replacer)
+        val entry = entersWith?.applyTextReplacement(replacer)
+        return if (position === positionFromTop && counters === entryCounters && entry === entersWith) this
+        else copy(positionFromTop = position, entryCounters = counters, entersWith = entry)
     }
 }
 

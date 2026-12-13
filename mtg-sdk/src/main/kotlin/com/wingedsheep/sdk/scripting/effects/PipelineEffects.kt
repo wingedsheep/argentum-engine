@@ -1639,8 +1639,9 @@ data class MoveCollectionEffect(
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val cards = filter?.applyTextReplacement(replacer)
         val hosts = auraHostFilter?.applyTextReplacement(replacer)
-        return if (cards === filter && hosts === auraHostFilter) this
-        else copy(filter = cards, auraHostFilter = hosts)
+        val entry = entersWith?.applyTextReplacement(replacer)
+        return if (cards === filter && hosts === auraHostFilter && entry === entersWith) this
+        else copy(filter = cards, auraHostFilter = hosts, entersWith = entry)
     }
 }
 

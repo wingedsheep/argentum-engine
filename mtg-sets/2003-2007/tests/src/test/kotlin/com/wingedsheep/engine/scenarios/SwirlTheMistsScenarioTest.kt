@@ -45,12 +45,32 @@ class SwirlTheMistsScenarioTest : ScenarioTestBase() {
 
     private fun TestGame.keywords(id: EntityId): Set<String> = state.projectedState.getKeywords(id)
 
-    private fun TestGame.doomBladeTargets(): List<EntityId> =
+    private fun TestGame.doomBladeAction() =
         getLegalActions(1)
             .filter { (it.action as? CastSpell)?.let { a -> state.getEntity(a.cardId)?.get<CardComponent>()?.name } == "Doom Blade" }
-            .flatMap { it.validTargets.orEmpty() }
+            .single()
 
     init {
+        test("Ever After adds the changed color to the returning creature without replacing its own") {
+            val game = scenario()
+                .withPlayers("Alice", "Bob")
+                .withCardOnBattlefield(1, "Swirl the Mists")
+                .withCardInHand(1, "Ever After")
+                .withCardInGraveyard(1, "Savannah Lions")
+                .withLandsOnBattlefield(1, "Swamp", 6)
+                .withActivePlayer(1)
+                .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                .build()
+            game.chooseSwirlColor(Color.BLUE)
+            val lions = game.state.getGraveyard(game.player1Id).single()
+            val spell = game.findCardsInHand(1, "Ever After").single()
+            val target = ChosenTarget.Card(lions, game.player1Id, Zone.GRAVEYARD)
+            game.execute(CastSpell(game.player1Id, spell, listOf(target))).error shouldBe null
+            game.resolveStack()
+            game.state.projectedState.getColors(lions) shouldBe setOf("WHITE", "BLUE")
+            game.state.projectedState.hasSubtype(lions, "Zombie") shouldBe true
+        }
+
         test("Swirl changes both color filters of Culmination of Studies after exile") {
             for (color in listOf(Color.BLUE, Color.GREEN)) {
                 val game = scenario()
@@ -221,8 +241,10 @@ class SwirlTheMistsScenarioTest : ScenarioTestBase() {
                 val elemental = game.findPermanent("Air Elemental")!!
                 val giant = game.findPermanent("Hill Giant")!!
                 withClue("\"nonblack\" reads \"nonblue\": the blue creature is off-limits, the red one isn't") {
-                    game.doomBladeTargets() shouldContain giant
-                    game.doomBladeTargets() shouldNotContain elemental
+                    val action = game.doomBladeAction()
+                    action.targetDescription shouldBe "target nonblue creature"
+                    action.validTargets.orEmpty() shouldContain giant
+                    action.validTargets.orEmpty() shouldNotContain elemental
                 }
                 withClue("the engine rejects a cast the enumerator didn't offer") {
                     game.castSpell(1, "Doom Blade", elemental).error shouldNotBe null
