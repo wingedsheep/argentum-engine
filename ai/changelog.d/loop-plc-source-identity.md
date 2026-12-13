@@ -1,0 +1,1 @@
+- #5220 It understands an ability granted to a whole creature type ("All Slivers have …": Necrotic, Gemhide, Frenetic Sliver) as one its own creatures carry, so drafting, deckbuilding and play credit the removal, mana or protection it gives

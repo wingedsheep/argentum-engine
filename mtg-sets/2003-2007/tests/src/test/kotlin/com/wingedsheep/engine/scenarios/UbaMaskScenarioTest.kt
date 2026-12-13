@@ -6,8 +6,12 @@ import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.chk.cards.UbaMask
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -20,9 +24,18 @@ import io.kotest.matchers.shouldNotBe
  */
 class UbaMaskScenarioTest : FunSpec({
 
+    val blink = card("Test Artifact Blink") {
+        manaCost = "{0}"
+        typeLine = "Instant"
+        spell {
+            val artifact = target(TargetFilter.Artifact)
+            effect = Effects.Exile(artifact) then Effects.Move(artifact, Zone.BATTLEFIELD)
+        }
+    }
+
     fun driver(): GameTestDriver {
         val d = GameTestDriver()
-        d.registerCards(TestCards.all + UbaMask)
+        d.registerCards(TestCards.all + listOf(UbaMask, blink))
         d.initMirrorMatch(deck = Deck.of("Swamp" to 40), skipMulligans = true, startingPlayer = 0)
         d.passPriorityUntil(Step.PRECOMBAT_MAIN)
         return d
@@ -90,6 +103,21 @@ class UbaMaskScenarioTest : FunSpec({
         withClue("the second sentence is a static ability of the artifact") {
             d.castSpell(d.player2, bolt, listOf(d.player1)).error shouldNotBe null
         }
+        d.getExileCardNames(d.player2) shouldBe listOf("Lightning Bolt")
+    }
+
+    test("an Uba Mask that leaves and returns is a new object, so its earlier exiles can't be cast") {
+        val d = driver()
+        val mask = d.putPermanentOnBattlefield(d.player1, "Uba Mask")
+        val bolt = d.putCardOnTopOfLibrary(d.player2, "Lightning Bolt")
+        d.passPriorityUntil(Step.DRAW)
+
+        d.castSpell(d.player2, d.putCardInHand(d.player2, "Test Artifact Blink"), listOf(mask)).error shouldBe null
+        d.bothPass()
+        d.state.getBattlefield().contains(mask) shouldBe true
+
+        d.giveMana(d.player2, Color.RED, 1)
+        d.castSpell(d.player2, bolt, listOf(d.player1)).error shouldNotBe null
         d.getExileCardNames(d.player2) shouldBe listOf("Lightning Bolt")
     }
 })

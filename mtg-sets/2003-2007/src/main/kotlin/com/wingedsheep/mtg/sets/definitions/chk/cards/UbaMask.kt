@@ -26,9 +26,8 @@ import com.wingedsheep.sdk.scripting.references.Player
  * - "this turn" is [MayPlayExpiry.EndOfTurn]: cards not played stay exiled forever (rulings).
  * - The second sentence is a static ability of this artifact, so the permission is also gated on
  *   Uba Mask still being on the battlefield (`SourceInZone(BATTLEFIELD)`, re-checked at every
- *   query). Known limitation: the gate is not a one-way latch, so if this same Uba Mask leaves and
- *   returns within the same turn, that turn's earlier exiles become playable again, although
- *   CR 400.7 makes the returned artifact a new object.
+ *   query). An Uba Mask that leaves and returns is a new object (CR 400.7), so that turn's earlier
+ *   exiles stay unplayable.
  */
 val UbaMask = card("Uba Mask") {
     manaCost = "{4}"

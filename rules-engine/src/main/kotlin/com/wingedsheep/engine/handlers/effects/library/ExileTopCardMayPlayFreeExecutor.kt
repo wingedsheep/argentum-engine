@@ -71,7 +71,9 @@ class GrantMayPlayFromExileExecutor : EffectExecutor<GrantMayPlayFromExileEffect
         // is observably different: the card would be castable during that window.
         if (endsWhenSourceUncontrolled || endsWhenSourceLeavesBattlefield) {
             val sourceId = context.sourceId
-            val sourceGone = sourceId == null || !state.getBattlefield().contains(sourceId)
+            // A source that left and returned is a new object, as gone as one that stayed away.
+            val sourceGone = sourceId == null || context.sourceReferenceLost ||
+                !state.getBattlefield().contains(sourceId)
             // The controller half applies only to "for as long as you control it"; the
             // battlefield-only window is deliberately blind to who holds the source, because the
             // grantee often isn't its controller at all (Shared Fate grants to opponents).
@@ -188,6 +190,15 @@ class GrantMayPlayFromExileExecutor : EffectExecutor<GrantMayPlayFromExileEffect
                     supersededBySameSource = supersedesSameSource,
                     endsWhenSourceUncontrolled = endsWhenSourceUncontrolled,
                     endsWhenSourceLeavesBattlefield = endsWhenSourceLeavesBattlefield,
+                    sourceObject = context.sourceId
+                        ?.takeIf {
+                            endsWhenSourceUncontrolled || endsWhenSourceLeavesBattlefield ||
+                                effect.condition != null
+                        }
+                        ?.let {
+                            if (context.sourceReferenceLost) context.objectReferences.source
+                            else newState.objectRef(it)
+                        },
                     nonLandOnly = effect.nonLandOnly,
                     castFaceIndex = effect.castFaceIndex,
                     castColorRestriction = effect.castColorRestriction,

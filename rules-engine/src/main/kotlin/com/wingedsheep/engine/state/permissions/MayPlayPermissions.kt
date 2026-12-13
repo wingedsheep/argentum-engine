@@ -203,6 +203,8 @@ fun MayPlayPermission.gateOpen(
     val context = EffectContext(
         sourceId = sourceId ?: cardId,
         controllerId = controllerId,
+        // A source that left and came back is a new object (CR 400.7), not the one that granted this.
+        sourceReferenceLost = sourceObject?.let(state::isCurrentObject) == false,
     )
     return conditionEvaluator.evaluate(state, condition, context)
 }

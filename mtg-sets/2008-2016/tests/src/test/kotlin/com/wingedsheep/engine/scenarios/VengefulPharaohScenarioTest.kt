@@ -113,6 +113,31 @@ class VengefulPharaohScenarioTest : FunSpec({
         d.state.getLibrary(d.player2).first() shouldBe pharaoh
     }
 
+    test("the second trigger does nothing even if Pharaoh is back in the graveyard: it is a new object") {
+        val d = createDriver()
+        val pharaoh = d.putCardInGraveyard(d.player2, "Vengeful Pharaoh")
+        val pw = d.putPermanentOnBattlefield(d.player2, "Test Pharaoh Walker")
+        d.replaceState(d.state.updateEntity(pw) { it.with(CountersComponent().withAdded(CounterType.LOYALTY, 5)) })
+        val a = d.bear()
+        val b = d.bear()
+
+        d.attack(mapOf(a to d.player2, b to pw))
+        for (attacker in listOf(a, b)) {
+            val decision = d.state.pendingDecision as ChooseTargetsDecision
+            d.submitTargetSelection(decision.playerId, listOf(attacker)).error shouldBe null
+        }
+        d.state.stack.size shouldBe 2
+
+        d.bothPass()
+        d.state.getLibrary(d.player2).first() shouldBe pharaoh
+        d.moveToGraveyard(pharaoh)
+        d.bothPass()
+
+        d.state.stack.size shouldBe 0
+        listOf(a, b).count { it in d.state.getBattlefield() } shouldBe 1
+        d.getGraveyard(d.player2) shouldContain pharaoh
+    }
+
     test("a Pharaoh killed by the same combat damage doesn't trigger") {
         val d = createDriver()
         val blocker = d.putCreatureOnBattlefield(d.player2, "Vengeful Pharaoh")

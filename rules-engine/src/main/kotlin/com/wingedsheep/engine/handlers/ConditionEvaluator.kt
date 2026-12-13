@@ -1901,6 +1901,12 @@ class ConditionEvaluator(
      * Scans the zone map by zone *type* rather than reaching for per-zone accessors, because the
      * shared zones (battlefield, stack, exile) and the per-player ones (command zone, graveyard,
      * hand) are keyed differently and the condition is parameterized over both.
+     *
+     * Identity counts, not just the card: a source that changed zones since its ability was put on
+     * the stack is a new object (CR 400.7), so finding its card in one of the zones again — blinked
+     * back onto the battlefield, or an Edgar Markov that went from the battlefield to the command
+     * zone — answers no. Moves this same resolution made are followed ([EffectContext]'s object
+     * references), so an ability that returns its own source still finds it.
      */
     private fun evaluateSourceInZone(
         state: GameState,
@@ -1908,6 +1914,7 @@ class ConditionEvaluator(
         ctx: ConditionEvaluationContext
     ): Boolean {
         val sourceId = ctx.sourceId ?: return false
+        if ((ctx as? Resolution)?.effectContext?.sourceReferenceLost == true) return false
         return state.zones.any { (key, ids) -> key.zoneType in condition.zones && sourceId in ids }
     }
 

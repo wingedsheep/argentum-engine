@@ -18245,7 +18245,10 @@ answer it and would silently return `false`.
   and the copy never copies itself.
 - `SourceInZone(vararg zones)` — where the source object is **right now**. A live zone-membership
   lookup, so unlike `WasCastFromZone` (frozen at cast time) it answers differently once the source
-  moves; it reads identically at resolution and under projection. Its job is CR 603.4's
+  moves; it works both at resolution and under projection. At resolution, and as the `condition` of
+  a play grant (Uba Mask), the source must still be the **same object** (CR 400.7): one that left
+  and came back, or that went from one listed zone to another, answers no, unless this same
+  resolution moved it. Its job is CR 603.4's
   resolution-time re-check for an ability whose printed intervening-"if" is a zone test — *eminence*
   is `SourceInZone(Zone.BATTLEFIELD, Zone.COMMAND)` gating the effect, so an Edgar Markov killed
   after the trigger fires makes no token. See §8's `triggerZones`.
