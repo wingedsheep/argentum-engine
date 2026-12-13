@@ -7245,7 +7245,7 @@ Festering Mummy
 Festering Newt
 Festering Thicket
 Festerleech
-Festival	intent: CantAttackGroupEffect; timing: CantAttackGroupEffect
+Festival	timing: CantAttackGroupEffect
 Festival Crasher
 Festival of Embers
 Festival of Trokin
@@ -10386,6 +10386,7 @@ Imperial Ceratops
 Imperial Edict
 Imperial Hellkite
 Imperial Lancer
+Imperial Mask
 Imperial Oath
 Imperial Outrider
 Imperial Recovery Unit
@@ -22868,7 +22869,7 @@ Unstable Amulet
 Unstable Experiment
 Unstable Footing
 Unstable Frontier
-Unstable Glyphbridge	intent: CantAttackGroupEffect
+Unstable Glyphbridge
 Unstable Hulk
 Unstable Mutation
 Unstable Obelisk
