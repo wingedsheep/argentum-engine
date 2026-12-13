@@ -3,6 +3,7 @@ package com.wingedsheep.mtg.sets.definitions.grn.cards
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.BlockerQuota
 import com.wingedsheep.sdk.scripting.MustBeBlocked
 
 /**
@@ -24,7 +25,7 @@ val OchranAssassin = card("Ochran Assassin") {
     keywords(Keyword.DEATHTOUCH)
 
     staticAbility {
-        ability = MustBeBlocked(allCreatures = true)
+        ability = MustBeBlocked(quota = BlockerQuota.EVERY)
     }
 
     metadata {

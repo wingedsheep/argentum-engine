@@ -12913,9 +12913,10 @@ in the declare-blockers step, even before the turn-based block action has comple
   additional creature each combat for each Equipment attached to this creature" is
   `CanBlockAdditionalForCreatureGroup(filter = GroupFilter.source(), dynamicCount = DynamicAmounts.equipmentAttachedToSelf())`.
 - `MustBlock(filter = source())` — matching creatures must block each combat if able (Grand Melee).
-- `MustBeBlocked(allCreatures = false, filter = null, blockers = null)` — static: a creature must be blocked while
-  active — "if able" (≥1 blocker, default) or by **all** able blockers (`allCreatures = true`,
-  Lure-style). Static counterpart of `MustBeBlockedEffect`; `BlockPhaseManager` honors it alongside
+- `MustBeBlocked(quota = BlockerQuota.AT_LEAST_ONE, filter = null, blockers = null)` — static: a creature must be blocked
+  while active — "if able" (`AT_LEAST_ONE`, default), "by exactly one creature if able" (`EXACTLY_ONE`, Nacatl
+  War-Pride: a second blocker breaks the requirement, but nothing is forced when one blocker can't be enough, as with
+  menace, or when obeying it would break more requirements) or by **all** able blockers (`EVERY`, Lure-style). Static counterpart of `MustBeBlockedEffect`; `BlockPhaseManager` honors it alongside
   the floating must-be-blocked modifications. With `filter = null` (default) the requirement applies
   to the ability's own **source**; wrap in `ConditionalStaticAbility(_, condition)` for the gated
   form (Frodo Baggins: `ConditionalStaticAbility(MustBeBlocked(), Conditions.SourceIsRingBearer)`).
@@ -12925,9 +12926,9 @@ in the declare-blockers step, even before the turn-based block action has comple
   (`attachedCreature()`, `source()`) resolve correctly; a `Battlefield`-scope filter matches every
   attacker. No separate "while attacking" gate is needed — must-be-blocked only bites while the
   creature attacks. `blockers` (a `GameObjectFilter`, read with the static's holder as source)
-  narrows which potential blockers can obey the requirement. With `allCreatures = true` it is the
+  narrows which potential blockers can obey the requirement. With `BlockerQuota.EVERY` it is the
   set the Lure binds: "All Walls able to block this creature do so" (Marble Priest) is
-  `MustBeBlocked(allCreatures = true, blockers = GameObjectFilter.Creature.withSubtype("Wall"))` —
+  `MustBeBlocked(quota = BlockerQuota.EVERY, blockers = GameObjectFilter.Creature.withSubtype("Wall"))` —
   every other creature stays free. Without it, only a matching blocker satisfies the "if able"
   requirement and one is enough: "equipped creature … must be blocked by an Eldrazi if able"
   (Slayer's Cleaver) is

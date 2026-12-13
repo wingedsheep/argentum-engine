@@ -18,7 +18,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * This creature must be blocked if able.
  * {R}: This creature gets +1/+0 until end of turn.
  *
- * "Must be blocked if able" is the *at least one* form of [MustBeBlocked] (`allCreatures = false`),
+ * "Must be blocked if able" is the *at least one* form of [MustBeBlocked] (`BlockerQuota.AT_LEAST_ONE`),
  * not the Lure-style "blocked by all creatures able to block it": per the printed ruling the
  * defending player must assign **a** blocker, and is free to keep the rest back. `BlockPhaseManager`
  * enforces it during the declare-blockers legality check.

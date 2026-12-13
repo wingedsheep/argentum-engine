@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.BlockerQuota
 import com.wingedsheep.sdk.scripting.MustBeBlocked
 import com.wingedsheep.sdk.scripting.PreventDamage
 import com.wingedsheep.sdk.scripting.events.DamageType
@@ -29,7 +30,7 @@ val MarblePriest = card("Marble Priest") {
         "Prevent all combat damage that would be dealt to this creature by Walls."
 
     staticAbility {
-        ability = MustBeBlocked(allCreatures = true, blockers = GameObjectFilter.Creature.withSubtype("Wall"))
+        ability = MustBeBlocked(quota = BlockerQuota.EVERY, blockers = GameObjectFilter.Creature.withSubtype("Wall"))
     }
 
     replacementEffect(

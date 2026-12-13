@@ -201,45 +201,63 @@ data class MustBlock(
     }
 }
 
+/** How many of the creatures able to block an attacker a [MustBeBlocked] requirement asks for. */
+@Serializable
+enum class BlockerQuota {
+    /** "Must be blocked if able": obeyed by one blocker or more. */
+    AT_LEAST_ONE,
+
+    /**
+     * "Must be blocked by exactly one creature if able" (Nacatl War-Pride): a second blocker breaks
+     * the requirement. It is a requirement, not a restriction: where one blocker can't be obeyed
+     * (menace) or a stronger requirement pulls more creatures in (Lure), the creature may be blocked
+     * by several or by none.
+     */
+    EXACTLY_ONE,
+
+    /** "All creatures able to block this creature do so" (Lure): one requirement per able blocker. */
+    EVERY,
+}
+
 /**
  * Static counterpart of [com.wingedsheep.sdk.scripting.effects.MustBeBlockedEffect]: the source
- * creature must be blocked while this ability is active. With [allCreatures] = false (default), at
- * least one creature able to block it must do so ("must be blocked if able" — Frodo Baggins); with
- * true, every creature able to block it must (Lure-style). Typically wrapped in a
- * [com.wingedsheep.sdk.scripting.ConditionalStaticAbility] (e.g. gated on `SourceIsRingBearer`).
+ * creature must be blocked, by as many creatures as [quota] says, while this ability is active.
+ * Typically wrapped in a [com.wingedsheep.sdk.scripting.ConditionalStaticAbility] when gated (e.g. on
+ * `SourceIsRingBearer`, Frodo Baggins).
  *
  * [blockers] narrows which potential blockers can obey the requirement, evaluated with the
- * static's holder as the predicate source. With [allCreatures] it is the set the Lure binds: "All
- * Walls able to block this creature do so" (Marble Priest) is
- * `MustBeBlocked(allCreatures = true, blockers = GameObjectFilter.Creature.withSubtype("Wall"))`, and a
- * blocker outside it stays free to block anything. Without it, only a matching blocker satisfies the
- * "if able" requirement: "must be blocked by an Eldrazi if able" (Slayer's Cleaver) is
+ * static's holder as the predicate source. With [BlockerQuota.EVERY] it is the set the Lure binds:
+ * "All Walls able to block this creature do so" (Marble Priest) is
+ * `MustBeBlocked(quota = BlockerQuota.EVERY, blockers = GameObjectFilter.Creature.withSubtype("Wall"))`,
+ * and a blocker outside it stays free to block anything. With the other quotas, only a matching
+ * blocker satisfies the "if able" requirement: "must be blocked by an Eldrazi if able" (Slayer's
+ * Cleaver) is
  * `MustBeBlocked(filter = GroupFilter.attachedCreature(), blockers = GameObjectFilter.Creature.withSubtype("Eldrazi"))`
  * — one matching blocker is enough, and every other creature may block or not as it likes.
  */
 @SerialName("MustBeBlockedStatic")
 @Serializable
 data class MustBeBlocked(
-    val allCreatures: Boolean = false,
+    val quota: BlockerQuota = BlockerQuota.AT_LEAST_ONE,
     val filter: GroupFilter? = null,
     val blockers: GameObjectFilter? = null,
 ) : StaticAbility {
     override val description: String = buildString {
-        if (blockers != null && !allCreatures) {
-            append(if (filter == null) "This creature" else filter.description)
-            append(" must be blocked by ${blockers.indefiniteArticle} ${blockers.singularPermanentDescription} if able")
-            return@buildString
-        }
-        if (blockers != null) {
-            append("All ${blockers.permanentNounPhrase(plural = true)} able to block ")
-            append(if (filter == null) "this creature" else filter.description)
-            append(" do so")
-            return@buildString
-        }
-        append(if (filter == null) "This creature" else filter.description)
+        val subject = filter?.description ?: "This creature"
         append(
-            if (allCreatures) " must be blocked by all creatures able to block it"
-            else " must be blocked each combat if able"
+            when (quota) {
+                BlockerQuota.AT_LEAST_ONE ->
+                    if (blockers == null) "$subject must be blocked each combat if able"
+                    else "$subject must be blocked by ${blockers.indefiniteArticle} " +
+                        "${blockers.singularPermanentDescription} if able"
+                BlockerQuota.EXACTLY_ONE ->
+                    "$subject must be blocked by exactly one " +
+                        "${blockers?.singularPermanentDescription ?: "creature"} if able"
+                BlockerQuota.EVERY ->
+                    if (blockers == null) "$subject must be blocked by all creatures able to block it"
+                    else "All ${blockers.permanentNounPhrase(plural = true)} able to block " +
+                        "${filter?.description ?: "this creature"} do so"
+            }
         )
     }
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {

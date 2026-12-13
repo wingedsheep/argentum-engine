@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.ModifyStats
+import com.wingedsheep.sdk.scripting.BlockerQuota
 import com.wingedsheep.sdk.scripting.MustBeBlocked
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
@@ -54,7 +55,7 @@ val GiftOfTheDeity = card("Gift of the Deity") {
     }
 
     staticAbility {
-        ability = MustBeBlocked(allCreatures = true, filter = GroupFilter.attachedCreature())
+        ability = MustBeBlocked(quota = BlockerQuota.EVERY, filter = GroupFilter.attachedCreature())
         condition = isGreen
     }
 

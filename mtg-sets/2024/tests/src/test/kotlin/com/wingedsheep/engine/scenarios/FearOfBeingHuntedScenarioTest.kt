@@ -13,7 +13,7 @@ import io.kotest.matchers.shouldNotBe
 /**
  * Fear of Being Hunted (DSK #134) — "Haste. This creature must be blocked if able."
  *
- * Exercises the unconditional `MustBeBlocked` static ability (allCreatures = false) honored by the
+ * Exercises the unconditional `MustBeBlocked` static ability (default quota) honored by the
  * block-phase validation: a defender that can block must do so.
  */
 class FearOfBeingHuntedScenarioTest : FunSpec({

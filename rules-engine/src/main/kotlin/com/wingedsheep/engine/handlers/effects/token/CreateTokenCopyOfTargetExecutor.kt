@@ -222,6 +222,7 @@ class CreateTokenCopyOfTargetExecutor(
             ?.let { com.wingedsheep.engine.handlers.effects.TargetResolutionUtils.resolveEntity(it, context, state) }
         capturedId?.let { departedCapturedEntity(state, context, it) }?.let { return it }
         departedSnapshotReference(state, effect, context)?.let { return it }
+        departedSource(state, effect, context)?.let { return it }
         context.resolveTarget(effect.target, state)?.let { id ->
             val entity = state.getEntity(id) ?: return null
             return departedPermanentTarget(state, effect, context, id, entity) ?: entity
@@ -281,6 +282,23 @@ class CreateTokenCopyOfTargetExecutor(
         val sameVisit = id in state.getBattlefield() && (snapshot.battlefieldEntryTimestamp == null ||
             state.getEntity(id)?.get<BattlefieldEntryTimestampComponent>()?.timestamp == snapshot.battlefieldEntryTimestamp)
         return if (sameVisit) null else snapshot.copiableContainer()
+    }
+
+    /**
+     * The ability's own source, gone from the battlefield before it resolved ("create X tokens that
+     * are copies of it" — Nacatl War-Pride killed in response), as it last existed there (CR 608.2h).
+     * Null while it is still there or when it never was a permanent (a card copying itself from a
+     * graveyard), as in [CreateTokenCopyOfSourceExecutor].
+     */
+    private fun departedSource(
+        state: GameState,
+        effect: CreateTokenCopyOfTargetEffect,
+        context: EffectContext,
+    ): ComponentContainer? {
+        if (effect.target != EffectTarget.Self) return null
+        return context.lastKnownSourceSnapshot
+            ?.takeIf { context.sourceReferenceLost || context.sourceId !in state.getBattlefield() }
+            ?.copiableContainer()
     }
 
     /**

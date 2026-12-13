@@ -2,6 +2,7 @@ package com.wingedsheep.mtg.sets.definitions.lea.cards
 
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.BlockerQuota
 import com.wingedsheep.sdk.scripting.MustBeBlocked
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
@@ -22,7 +23,7 @@ val Lure = card("Lure") {
     auraTarget = TargetObject(filter = TargetFilter.Creature)
 
     staticAbility {
-        ability = MustBeBlocked(allCreatures = true, filter = GroupFilter.attachedCreature())
+        ability = MustBeBlocked(quota = BlockerQuota.EVERY, filter = GroupFilter.attachedCreature())
     }
 
     metadata {

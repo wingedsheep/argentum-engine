@@ -14,7 +14,7 @@ import com.wingedsheep.sdk.scripting.MustBeBlocked
  * Wither (This deals damage to creatures in the form of -1/-1 counters.)
  * This creature must be blocked if able.
  *
- * - "Must be blocked if able" is the *at least one* form of [MustBeBlocked] (`allCreatures = false`):
+ * - "Must be blocked if able" is the *at least one* form of [MustBeBlocked] (`BlockerQuota.AT_LEAST_ONE`):
  *   the defending player must assign a blocker to it if able, and may keep the rest back.
  */
 val InescapableBrute = card("Inescapable Brute") {

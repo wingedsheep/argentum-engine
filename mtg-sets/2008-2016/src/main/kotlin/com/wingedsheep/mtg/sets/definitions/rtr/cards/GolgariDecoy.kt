@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.BlockerQuota
 import com.wingedsheep.sdk.scripting.MustBeBlocked
 import com.wingedsheep.sdk.scripting.TimingRule
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
@@ -35,7 +36,7 @@ val GolgariDecoy = card("Golgari Decoy") {
         "Scavenge {3}{G}{G} ({3}{G}{G}, Exile this card from your graveyard: Put a number of +1/+1 " +
         "counters equal to this card's power on target creature. Scavenge only as a sorcery.)"
 
-    staticAbility { ability = MustBeBlocked(allCreatures = true) }
+    staticAbility { ability = MustBeBlocked(quota = BlockerQuota.EVERY) }
 
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{3}{G}{G}"), Costs.ExileSelf)
