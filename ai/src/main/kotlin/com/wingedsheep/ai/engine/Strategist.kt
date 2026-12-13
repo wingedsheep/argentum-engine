@@ -36,6 +36,7 @@ import com.wingedsheep.ai.insight.CombatPlan
 import com.wingedsheep.ai.insight.CombatPlanTrace
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.CastSpell
+import com.wingedsheep.engine.core.CoinFlipEvent
 import com.wingedsheep.engine.core.CrewVehicle
 import com.wingedsheep.engine.core.CycleCard
 import com.wingedsheep.engine.core.DeclareAttackers
@@ -65,6 +66,7 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.player.LandDropsComponent
+import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
@@ -87,6 +89,7 @@ import com.wingedsheep.sdk.scripting.effects.ScryEffect
 import com.wingedsheep.sdk.scripting.effects.SurveilEffect
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
+import kotlin.math.abs
 
 /**
  * Chooses which [LegalAction] to take when the AI has priority.
@@ -316,6 +319,8 @@ class Strategist(
     private val convokeLandsFirst: Boolean = false,
     /** [AiProfile.suspendedCardsAreComing] — judge suspending a card by what it brings. See [suspendCredit]. */
     private val suspendedCardsAreComing: Boolean = false,
+    /** [AiProfile.coinFlipsWeighBothSides] — score a play that flips a coin over its outcomes. See [otherFlips]. */
+    private val coinFlipsWeighBothSides: Boolean = false,
     /**
      * The profile's `EvaluationWeights.boardPresence`. Only [HoldPolicy] reads it, to quote a
      * patience discount in the same units the leaf score prices board value in.
@@ -446,6 +451,8 @@ class Strategist(
         // the real option it is rather than as a separately-computed threshold.
         val leaves = mutableListOf<LegalAction>()
         val leafStates = mutableListOf<GameState>()
+        // Per leaf, where its coins landing the other way would have led instead — see [otherFlips].
+        val flipped = mutableListOf<List<GameState>>()
         // Local testing mode only: the candidates that never reached scoring. Reading the panel
         // without them makes the AI look like it never considered a play it in fact discarded.
         val dropped = if (insightSink != null) mutableListOf<AiActionOption>() else null
@@ -467,6 +474,8 @@ class Strategist(
             } else {
                 passSimulation.state
             }
+            // Passing lets a flip already on the stack happen, so it is weighed the same way.
+            flipped += otherFlips(evaluationState, pass.action, playerId, passSimulation)
         }
         for (action in affordable) {
             searched++
@@ -476,6 +485,8 @@ class Strategist(
                 sacrificeManaFirst(evaluationState, legalActions, action, materialized, materializedSimulation)
             } else null
             val simulation = rescue?.second ?: materializedSimulation
+            val flips = if (rescue == null) otherFlips(evaluationState, materialized, playerId, simulation) else emptyList()
+            fun progresses(state: GameState) = StateProgress.digest(state).let { it != here && it !in positionsActedFrom }
             val usable = when {
                 // LegalAction affordability is necessarily a preview for costs such as convoke and
                 // modal/additional payments. If materializing the concrete action cannot pass the
@@ -490,14 +501,14 @@ class Strategist(
                 // hands us back the very position that made it look good. Aphetto Alchemist untapping
                 // itself is the degenerate case (`here`); two of them untapping each other is the same
                 // thing one step longer. See [StateProgress].
-                else -> StateProgress.digest(simulation.state)
-                    .let { leaf -> leaf != here && leaf !in positionsActedFrom }
+                else -> progresses(simulation.state) || flips.any(::progresses)
             }
             if (usable) {
                 val leaf = action.copy(action = materialized)
                 if (rescue != null) manaFirst[leaf] = rescue.first
                 leaves += leaf
                 leafStates += simulation.state
+                flipped += flips
             } else {
                 val illegal = simulation is SimulationResult.Illegal
                 dropped?.add(
@@ -561,10 +572,15 @@ class Strategist(
 
         // ── Pass 2: score every leaf at once ──
         val allScores = candidateEvaluator.scoreAll(
-            evaluationState, leafStates + followUps.map { it.leaf }, playerId, budget,
+            evaluationState, leafStates + followUps.map { it.leaf } + flipped.flatten(), playerId, budget,
         )
-        val leafScores = allScores.subList(0, leafStates.size)
-        val followUpScores = allScores.subList(leafStates.size, allScores.size)
+        val followUpScores = allScores.subList(leafStates.size, leafStates.size + followUps.size)
+        // A leaf that flipped a coin is worth the mean of where the coin can take it.
+        var nextFlip = leafStates.size + followUps.size
+        val flipScores = flipped.map { states -> states.map { allScores[nextFlip++] } }
+        val leafScores = leafStates.indices.map { i ->
+            if (flipScores[i].isEmpty()) allScores[i] else (flipScores[i] + allScores[i]).average()
+        }
         val passScore = if (pass != null) {
             leafScores.first()
         } else {
@@ -574,12 +590,31 @@ class Strategist(
 
         // ── Pass 3: per-card timing and advisor adjustments, in raw evaluator units ──
         val firstCandidate = if (pass != null) 1 else 0
+        val rooted by lazy(LazyThreadSafetyMode.NONE) { evaluator.rootedAt(evaluationState, playerId) }
+        fun staticScore(i: Int) = (flipped[i] + leafStates[i]).map { rooted.evaluate(it, it.projectedState, playerId) }.average()
         val owns = (0 until leaves.size).map { i ->
             if (i < firstCandidate) null
             else if (forcedPlay) AdjustedScore(leafScores[i])
-            else adjustScore(evaluationState, leaves[i], playerId, leafScores[i], passScore, leafStates[i])
+            else if (coinFlipsWeighBothSides && pass != null && alreadyWaiting(evaluationState, leaves[i].action) &&
+                abs(staticScore(i) - staticScore(0)) <= SCORE_EPSILON
+            ) {
+                AdjustedScore(passScore, "the same ability is already on the stack, and a second adds nothing")
+            }
+            else if (flipped[i].isEmpty()) adjustScore(evaluationState, leaves[i], playerId, leafScores[i], passScore, leafStates[i])
+            else {
+                // What an adjustment credits (a permanent deployed, a creature tapped) depends on
+                // the side the coin landed, so each side is adjusted on its own.
+                val sides = (flipped[i] + leafStates[i]).zip(flipScores[i] + allScores[i]).map { (leaf, score) ->
+                    adjustScore(evaluationState, leaves[i], playerId, score, passScore, leaf)
+                }
+                AdjustedScore(
+                    score = sides.map { it.score }.average(),
+                    note = listOfNotNull("coin flip: mean of ${sides.size} outcomes", sides.firstNotNullOfOrNull { it.note }).joinToString("; "),
+                    idleBonus = sides.map { it.idleBonus }.average(),
+                    floored = sides.all { it.floored },
+                )
+            }
         }
-        val rooted by lazy(LazyThreadSafetyMode.NONE) { evaluator.rootedAt(evaluationState, playerId) }
         val adjusted = (firstCandidate until leaves.size).map { i ->
             val own = owns[i]!!
             // A land drop is worth at least the best spell it unlocks, judged as that spell's own
@@ -831,6 +866,55 @@ class Strategist(
     private fun simulateAnswered(state: GameState, action: GameAction, playerId: EntityId): SimulationResult {
         val resolved = simulator.simulate(state, action)
         return targetResponses?.answered(state, action, playerId, resolved) ?: resolved
+    }
+
+    /**
+     * Where [action] leads when the coins it flips land differently than they did in [resolved] —
+     * empty when it flips none, or they cannot land otherwise (a replacement wins every flip).
+     *
+     * One simulation flips with the state's own generator, so on its own it scores Frenetic Sliver's
+     * "win: exile it and return it, lose: sacrifice it" as a certain save or a certain loss. Here the
+     * line is replayed on reseeded generators. For a single coin that is until it lands the other
+     * way, giving the two sides equal weight; for several it is [FLIP_SAMPLES] independent replays.
+     * Reseeding is a fixed function of the state, so every candidate of a decision sees the same coins.
+     */
+    private fun otherFlips(
+        state: GameState,
+        action: GameAction,
+        playerId: EntityId,
+        resolved: SimulationResult,
+    ): List<GameState> {
+        if (!coinFlipsWeighBothSides || resolved !is SimulationResult.Terminal) return emptyList()
+        fun flips(result: SimulationResult) =
+            result.events.filterIsInstance<CoinFlipEvent>().filterNot { it.ignored }.map { it.won }
+        val first = flips(resolved)
+        if (first.isEmpty()) return emptyList()
+        var rng = state.rng
+        val replays = generateSequence {
+            val (reseeded, advanced) = rng.split()
+            rng = advanced
+            simulateAnswered(state.copy(rng = reseeded), action, playerId) as? SimulationResult.Terminal
+        }
+        return if (first.size == 1) {
+            listOfNotNull(replays.take(MAX_REFLIPS).firstOrNull { flips(it).firstOrNull() == !first.single() }?.state)
+        } else {
+            replays.take(FLIP_SAMPLES).map { it.state }.toList()
+        }
+    }
+
+    /**
+     * Whether [action] activates an ability that is already on the stack from the same source.
+     *
+     * Passing resolves the waiting one, so a second that leads to a board no better ("if this
+     * permanent is on the battlefield, flip a coin": the first flip moves it) buys nothing. The two
+     * lines' playouts still differ by noise, and a free ability would be piled on for that noise.
+     */
+    private fun alreadyWaiting(state: GameState, action: GameAction): Boolean {
+        val activation = action as? ActivateAbility ?: return false
+        return state.stack.any { id ->
+            state.getEntity(id)?.get<ActivatedAbilityOnStackComponent>()
+                ?.let { it.sourceId == activation.sourceId && (it.abilityIdentity?.abilityId ?: activation.abilityId) == activation.abilityId } == true
+        }
     }
 
     /**
@@ -3226,6 +3310,12 @@ class Strategist(
          * magnitude above this and floating-point summation-order noise orders of magnitude below.
          */
         const val SCORE_EPSILON = 1e-9
+
+        /** Replays [otherFlips] tries for a single coin's other side; each lands on it half the time. */
+        const val MAX_REFLIPS = 8
+
+        /** Replays [otherFlips] averages when several coins are flipped. */
+        const val FLIP_SAMPLES = 4
 
         /**
          * What looking at one card with a surveil or scry is worth to [fuelWalkerSpend], in evaluator
