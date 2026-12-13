@@ -2628,15 +2628,11 @@
                     }
                 },
                 {
-                    "type": "ForEach",
-                    "space": {
-                        "type": "IterationSpace.Players",
-                        "players": "Each"
-                    },
-                    "body": {
-                        "type": "DealDamage",
-                        "amount": "XValue",
-                        "target": "Controller"
+                    "type": "DealDamage",
+                    "amount": "XValue",
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": "Each"
                     }
                 }
             ]

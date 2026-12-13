@@ -21,7 +21,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * Molten Disaster deals X damage to each creature without flying and each player.
  *
  * The middle ability is a self-scoped [GrantKeyword] gated on the kick; the engine's split-second
- * lock reads it off the spell on the stack. The damage is Earthquake's.
+ * lock reads it off the spell on the stack.
  */
 val MoltenDisaster = card("Molten Disaster") {
     manaCost = "{X}{R}{R}"
@@ -43,10 +43,7 @@ val MoltenDisaster = card("Molten Disaster") {
         effect = Effects.ForEachInGroup(
             GroupFilter.AllCreatures.withoutKeyword(Keyword.FLYING),
             Effects.DealDamage(DynamicAmounts.xValue(), EffectTarget.IterationEntity)
-        ) then Effects.ForEachPlayer(
-            Player.Each,
-            listOf(Effects.DealDamage(DynamicAmounts.xValue(), EffectTarget.Controller))
-        )
+        ) then Effects.DealDamage(DynamicAmounts.xValue(), EffectTarget.PlayerRef(Player.Each))
     }
 
     metadata {
