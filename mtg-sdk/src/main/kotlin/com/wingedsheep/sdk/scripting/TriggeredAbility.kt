@@ -191,8 +191,13 @@ data class TriggeredAbility(
         require(allTargetRequirements.none { it.chooser == TargetChooser.Random } || allTargetRequirements.size == 1) {
             "A TargetChooser.Random target must be the triggered ability's only target requirement"
         }
-        require(allTargetRequirements.count { it.chooser == TargetChooser.ControllingOpponent } <= 1) {
-            "An ability takes at most one TargetChooser.ControllingOpponent target"
+        // One decision covers all of a trigger's targets, and a mode's targets are always asked of the
+        // controller: in either place the controller would silently make the opponent's choice.
+        val modeTargets = (effect as? com.wingedsheep.sdk.scripting.effects.ModalEffect)
+            ?.modes?.flatMap { it.targetRequirements }.orEmpty()
+        require(modeTargets.none { it.chooser == TargetChooser.ControllingOpponent } &&
+            (allTargetRequirements.none { it.chooser == TargetChooser.ControllingOpponent } || allTargetRequirements.size == 1)) {
+            "A TargetChooser.ControllingOpponent target must be a triggered ability's only target, and never on a mode"
         }
     }
 

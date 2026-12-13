@@ -1,8 +1,7 @@
 package com.wingedsheep.engine.handlers.actions.ability
 
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
-import com.wingedsheep.engine.state.FACE_DOWN_DISPLAY_NAME
+import com.wingedsheep.engine.state.nameVisibleToAll
 import com.wingedsheep.engine.mechanics.targeting.ControllingOpponentTargets
 import com.wingedsheep.engine.mechanics.targeting.withTargetConstraints
 
@@ -1051,7 +1050,7 @@ internal class ActivationChoicePauses(
                 is ChosenTarget.Card -> target.cardId
             }
             val entity = state.getEntity(id) ?: return@mapNotNull null
-            if (entity.has<FaceDownComponent>()) FACE_DOWN_DISPLAY_NAME.lowercase() else entity.get<CardComponent>()?.name
+            entity.get<CardComponent>()?.name?.let { nameVisibleToAll(state, id, it) }
         }
         if (names.isEmpty()) return null
         val controller = state.getEntity(action.playerId)?.get<PlayerComponent>()?.name ?: return null

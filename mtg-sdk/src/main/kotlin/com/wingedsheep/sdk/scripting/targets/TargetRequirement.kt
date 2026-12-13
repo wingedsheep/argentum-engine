@@ -15,31 +15,6 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Who chooses the target(s) for a [TargetRequirement].
- *
- * Defaults to [Controller] — the player casting the spell or activating the ability picks the
- * target, as in the overwhelming majority of cards. [Opponent] models the rare "… of an
- * opponent's choice" wording (Cuombajj Witches): the target is still a real target of the
- * controller's spell/ability — announced at the same time, equally respondable, and its legality
- * (hexproof/protection/shroud) is evaluated relative to the *controller*, per CR 115 — but it is
- * an opponent who selects which legal object/player it is. In a multiplayer game the controller
- * first chooses which opponent makes the selection (CR 601.7a / 602.3a), and that selection happens
- * after the controller's own choices (CR 601.7b / 602.3b: the controller goes first, then the other
- * player).
- *
- * [TriggeringPlayer] and [ControllerOfTriggeringEntity] are the triggered-ability cases: a trigger
- * whose printed text hands the choice to somebody other than the ability's controller. They are two
- * cases rather than one because a trigger names its player in two different ways, exactly as
- * [com.wingedsheep.sdk.scripting.targets.EffectTarget] already splits `TriggeringEntity` from
- * `ControllerOfTriggeringEntity`: a step trigger's "that player" *is* the triggering entity, while
- * an enters trigger's "its controller" has to be read off the permanent that entered. Collapsing
- * them would make the right answer depend on the trigger's event shape rather than on the card.
- *
- * The chooser is orthogonal to legality: target-finding and validation ignore it (they always run
- * relative to the controller). Only the announcement layer reads it, to route the selection
- * decision to the right player.
- */
-/**
  * An aggregate cap on a multi-target choice: the chosen targets' summed [property] may not exceed
  * [amount] — "… with total mana value 6 or less" (Kairi, the Swirling Sky), "… with total power 10
  * or less" (Nethroi, Apex of Death). Each target counts its *current* value (power projected on the
@@ -68,6 +43,32 @@ data class TotalCap(val property: CardNumericProperty, val amount: DynamicAmount
     }
 }
 
+/**
+ * Who chooses the target(s) for a [TargetRequirement].
+ *
+ * Defaults to [Controller] — the player casting the spell or activating the ability picks the
+ * target, as in the overwhelming majority of cards. [Opponent] models the rare "… of an
+ * opponent's choice" wording (Cuombajj Witches): the target is still a real target of the
+ * controller's spell/ability — announced at the same time, equally respondable, and its legality
+ * (hexproof/protection/shroud) is evaluated relative to the *controller*, per CR 115 — but it is
+ * an opponent who selects which legal object/player it is. In a multiplayer game the controller
+ * first chooses which opponent makes the selection (CR 601.7a / 602.3a), and that selection happens
+ * after the controller's own choices (CR 601.7b / 602.3b: the controller goes first, then the other
+ * player).
+ *
+ * [TriggeringPlayer] and [ControllerOfTriggeringEntity] are the triggered-ability cases: a trigger
+ * whose printed text hands the choice to somebody other than the ability's controller. They are two
+ * cases rather than one because a trigger names its player in two different ways, exactly as
+ * [com.wingedsheep.sdk.scripting.targets.EffectTarget] already splits `TriggeringEntity` from
+ * `ControllerOfTriggeringEntity`: a step trigger's "that player" *is* the triggering entity, while
+ * an enters trigger's "its controller" has to be read off the permanent that entered. Collapsing
+ * them would make the right answer depend on the trigger's event shape rather than on the card.
+ *
+ * The chooser is orthogonal to legality: target-finding and validation ignore it (they always run
+ * relative to the controller) — except [ControllingOpponent], which binds the filter to the chosen
+ * opponent. Only the announcement layer reads it, to route the selection
+ * decision to the right player.
+ */
 @Serializable
 enum class TargetChooser {
     Controller,
@@ -82,8 +83,9 @@ enum class TargetChooser {
      * The one case that also narrows legality: only an opponent controlling a legal target can be
      * the one to choose, and the target has to stay under that opponent's control — at resolution,
      * and for any new target an effect gives it. Only a [TargetObject] with a single mandatory
-     * target and an `opponentControls()` filter takes it, at most once per ability, and only the
-     * activated- and triggered-ability announcement paths honor it.
+     * target and an `opponentControls()` filter takes it, and only the activated- and
+     * triggered-ability announcement paths honor it: at most one on an activated ability, the only
+     * target of a triggered one, never on a mode.
      */
     ControllingOpponent,
 
@@ -694,7 +696,8 @@ data class TargetObject(
     /**
      * Who picks which legal object this requirement lands on. See [TargetChooser] — the target
      * stays the *controller's* target either way (legality, respondability and CR 115 all still
-     * run relative to the controller); only the selection decision is routed elsewhere.
+     * run relative to the controller); only the selection decision is routed elsewhere
+     * (and [TargetChooser.ControllingOpponent] also binds [filter] to the chosen opponent).
      * [TargetChooser.TriggeringPlayer] and [TargetChooser.ControllerOfTriggeringEntity] are honored
      * on triggered abilities, [TargetChooser.Opponent] and [TargetChooser.ControllingOpponent] on
      * triggered and activated ones; `CardLinter` fails a card that puts one in a context the engine

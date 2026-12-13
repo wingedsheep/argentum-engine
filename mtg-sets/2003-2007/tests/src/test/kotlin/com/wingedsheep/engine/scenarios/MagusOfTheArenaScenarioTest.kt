@@ -48,14 +48,14 @@ class MagusOfTheArenaScenarioTest : ScenarioTestBase() {
                 setOf(game.findPermanent("Grizzly Bears")!!, game.findPermanent("Craw Wurm")!!)
             question.context.effectHint shouldBe "Alice targets Hill Giant"
 
-            val wurm = game.findPermanent("Craw Wurm")!!
-            game.selectTargets(listOf(wurm))
+            val giant = game.findPermanent("Hill Giant")!!
+            game.selectTargets(listOf(game.findPermanent("Grizzly Bears")!!))
             game.resolveStack()
 
-            game.isOnBattlefield("Hill Giant") shouldBe false
-            game.isOnBattlefield("Craw Wurm") shouldBe true
-            game.state.isTapped(wurm) shouldBe true
-            game.state.damageOn(wurm) shouldBe 3
+            game.isOnBattlefield("Grizzly Bears") shouldBe false
+            game.isOnBattlefield("Hill Giant") shouldBe true
+            game.state.isTapped(giant) shouldBe true
+            game.state.damageOn(giant) shouldBe 2
         }
 
         test("with one target gone the other is still tapped, but nothing fights") {

@@ -17,6 +17,8 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.effects.ModalEffect
+import com.wingedsheep.sdk.scripting.effects.Mode
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.AnyTarget
 import com.wingedsheep.sdk.scripting.targets.TargetChooser
@@ -220,6 +222,27 @@ class ControllingOpponentTargetTest : FunSpec({
         t.targetQuestion(t.right).legalTargets[0]!! shouldContainExactly listOf(rightBear)
     }
 
+    test("a teammate's creature leaves no opponent to choose") {
+        val driver = GameTestDriver()
+        driver.registerCards(TestCards.all + listOf(assassin, herald))
+        val players = driver.initMultiplayer(
+            decks = List(4) { Deck.of("Forest" to 40) }, teams = listOf(listOf(0, 1), listOf(2, 3))
+        )
+        driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
+        val t = Table(driver, players)
+        val teammates = t.creature(players[1])
+        val source = t.creature(t.me, "Their Choice Assassin")
+        driver.removeSummoningSickness(source)
+        driver.legalActions(t.me).none { (it.action as? ActivateAbility)?.sourceId == source } shouldBe true
+
+        val spell = driver.putCardInHand(t.me, "Their Choice Herald")
+        driver.giveMana(t.me, Color.BLACK)
+        driver.castSpell(t.me, spell).error shouldBe null
+        t.resolve()
+        driver.pendingDecision shouldBe null
+        t.onBattlefield(teammates) shouldBe true
+    }
+
     test("a client can't name the choosing opponent itself") {
         val t = table()
         t.creature(t.right)
@@ -238,6 +261,24 @@ class ControllingOpponentTargetTest : FunSpec({
             TargetObject(
                 filter = TargetFilter.CreatureOpponentControls, optional = true, chooser = TargetChooser.ControllingOpponent
             )
+        }
+        val theirs = TargetObject(
+            filter = TargetFilter.CreatureOpponentControls, chooser = TargetChooser.ControllingOpponent
+        )
+        withClue("A trigger asks one player for all its targets, so it can't split them") {
+            shouldThrow<IllegalArgumentException> {
+                herald.triggeredAbilities.single().copy(
+                    additionalTargetRequirements = listOf(TargetObject(filter = TargetFilter.CreatureYouControl))
+                )
+            }
+        }
+        withClue("A mode's targets are always asked of the controller") {
+            shouldThrow<IllegalArgumentException> {
+                herald.triggeredAbilities.single().copy(
+                    targetRequirement = null,
+                    effect = ModalEffect(listOf(Mode(Effects.DrawCards(1), listOf(theirs), "Draw")))
+                )
+            }
         }
         shouldThrow<IllegalArgumentException> { AnyTarget(chooser = TargetChooser.ControllingOpponent) }
     }

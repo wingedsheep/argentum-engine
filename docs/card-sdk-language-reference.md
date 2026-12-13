@@ -7619,8 +7619,8 @@ Every `TargetRequirement` carries count semantics (defaults shown):
   target is still a real target of *your* spell/ability — announced together with your own targets,
   equally respondable, legality measured relative to **you** — but an opponent picks which legal
   object/player it is (the controller chooses *which* opponent in multiplayer per CR 601.7a/602.3a, and
-  that pick follows the controller's own choices per CR 601.7b/602.3b). Orthogonal to legality: target-finding and
-  validation ignore `chooser` (always relative to the controller); only the announcement layer reads it
+  that pick follows the controller's own choices per CR 601.7b/602.3b). Orthogonal to legality, except for
+  `ControllingOpponent` below: target-finding and validation ignore `chooser` (always relative to the controller); only the announcement layer reads it
   to route the selection decision. `TargetChooser.Opponent` is honored for **activated and triggered
   abilities** (Mausoleum Turnkey: "When this creature enters, return target creature card of an
   opponent's choice from your graveyard to your hand") — both announcement paths pin the deciding
@@ -7638,7 +7638,8 @@ Every `TargetRequirement` carries count semantics (defaults shown):
   opponent on the stack, so the target is illegal once somebody else controls it and an effect that
   changes the target can only name another of that opponent's permanents. Same paths as `Opponent`
   (activated and triggered abilities). It takes one mandatory target with an `opponentControls()`
-  filter, at most one per ability, and not on an activated ability's mode.
+  filter: on an activated ability at most one, beside fixed-count controller-chosen targets; on a
+  triggered ability it must be the only target; never on a mode.
 
   Two further cases are honored for **triggered abilities**, for a trigger whose printed text hands the
   choice to somebody other than the ability's controller. They are two cases rather than one because a

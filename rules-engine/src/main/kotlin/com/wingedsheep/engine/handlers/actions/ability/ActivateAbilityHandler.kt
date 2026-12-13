@@ -621,7 +621,7 @@ class ActivateAbilityHandler(
         // each narrowed to the targets the activation bound to it (CR 601.2c via 602.2b).
         val effectiveTargetReqs = if (modal != null) {
             val outerCount = action.targets.size - action.modeTargetsOrdered.sumOf { it.size }
-            val outer = activation.ability.targetRequirements.applyTextReplacement(activation.textReplacement)
+            val outer = activation.targetRequirements.take(activation.ability.targetRequirements.size)
             val binding = targetValidator.bindTargetGroups(stateBeforeActivation, action.targets.take(outerCount), outer,
                 action.playerId, sourceColors = modalChoices.sourceColors(stateBeforeActivation, action), sourceId = action.sourceId,
                 sourceSubtypes = modalChoices.sourceSubtypes(stateBeforeActivation, action),

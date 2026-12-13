@@ -41,6 +41,18 @@ internal object ControllingOpponentTargets {
         return opponents.filter { it in controllers }
     }
 
+    /**
+     * Whether [legalTargets] leave nobody to choose for [requirement]: "an opponent controls" also
+     * matches a teammate's permanents, and a teammate is no opponent (CR 102.3).
+     */
+    fun nobodyCanChoose(
+        state: GameState,
+        requirement: TargetRequirement,
+        controllerId: EntityId,
+        legalTargets: List<EntityId>,
+    ): Boolean = requirement.chooser == TargetChooser.ControllingOpponent &&
+        deciders(state, requirement, state.getOpponents(controllerId), legalTargets).isEmpty()
+
     /** [requirement] with "they" pinned to [deciderId]; any other requirement is returned as is. */
     fun bind(requirement: TargetRequirement, deciderId: EntityId): TargetRequirement =
         if (requirement.chooser != TargetChooser.ControllingOpponent) requirement

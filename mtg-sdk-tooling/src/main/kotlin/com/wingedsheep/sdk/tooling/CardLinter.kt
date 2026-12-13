@@ -29,7 +29,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
  *   binding, a [com.wingedsheep.sdk.scripting.ChoiceSlot] that misses because of a typo, a missing
  *   writer, or a reference into the wrong ability's scope.
  * - **Shape-based** — a reference that can't resolve given what the card *is*: a
- *   `TargetChooser.Opponent` outside an activated ability ([checkOpponentChoosers]), an
+ *   `TargetChooser` outside the kinds of ability that honor it ([checkOpponentChoosers]), an
  *   `EntityMatches` role the evaluator doesn't dispatch, or an attach-scope filter on a card that
  *   can never be attached ([checkAttachedScope]).
  *
