@@ -154,7 +154,8 @@ data class MayPlayPermission(
      * ([endsWhenSourceUncontrolled] / [endsWhenSourceLeavesBattlefield]) opened. A source that left
      * and came back is a new object (CR 400.7), so the window closes even when both moves happened
      * within one resolution and no state-based check ever saw the battlefield without it. Recorded
-     * for a [condition] gate too, whose source-zone test asks about this object (Uba Mask). Null for
+     * for a [condition] gate too, whose source-keyed tests ask about this object (Uba Mask, Goblin
+     * Researcher). Null for
      * permissions that read neither, and for those saved before this was recorded, which fall back
      * to [sourceId].
      */

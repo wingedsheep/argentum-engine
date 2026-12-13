@@ -6,15 +6,22 @@ import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.dsl.DynamicAmounts
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.CardScript
 import com.wingedsheep.sdk.model.Deck
+import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AbilityId
 import com.wingedsheep.sdk.scripting.EventPattern
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.TriggerBinding
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.effects.DrawCardsEffect
 import com.wingedsheep.sdk.scripting.events.AttackPredicate
+import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.references.Player
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
@@ -50,6 +57,27 @@ class AttacksFirstTimeEachTurnScenarioTest : FunSpec({
             )
         )
     )
+
+    val blink = card("Test Blink") {
+        manaCost = "{0}"
+        typeLine = "Instant"
+        spell {
+            val t = target(TargetFilter.Creature)
+            effect = Effects.Exile(t) then Effects.PutOntoBattlefieldUnderYourControl(t)
+        }
+    }
+
+    // "You gain 1 life for each creature that attacked this turn. There is an additional combat
+    // phase after this phase, followed by an additional main phase."
+    val attackMark = card("Test Attack Mark") {
+        manaCost = "{0}"
+        typeLine = "Instant"
+        spell {
+            effect = Effects.GainLife(
+                DynamicAmounts.battlefield(Player.You, GameObjectFilter.Creature.attackedThisTurn()).count()
+            ) then Effects.AddCombatPhase then Effects.AddMainPhase
+        }
+    }
 
     fun driver(): GameTestDriver {
         val d = GameTestDriver()
@@ -118,5 +146,46 @@ class AttacksFirstTimeEachTurnScenarioTest : FunSpec({
 
         // Not the first attack this turn -> no draw.
         d.getHandSize(active) shouldBe handBefore
+    }
+
+    test("a creature that attacked, left and came back is a new object that hasn't attacked") {
+        val d = driver()
+        d.registerCards(listOf(blink, attackMark))
+        d.initMirrorMatch(deck = Deck.of("Plains" to 40), skipMulligans = true)
+        val active = d.activePlayer!!
+        val opp = d.getOpponent(active)
+        d.passPriorityUntil(Step.PRECOMBAT_MAIN)
+
+        val scout = d.putCreatureOnBattlefield(active, "First-Strike Scout")
+        val other = d.putCreatureOnBattlefield(active, "Grizzly Bears")
+        listOf(scout, other).forEach(d::removeSummoningSickness)
+        d.passPriorityUntil(Step.DECLARE_ATTACKERS)
+        d.declareAttackers(active, listOf(scout, other), opp)
+        while (d.stackSize > 0) d.bothPass()
+
+        fun attacked(id: EntityId) =
+            d.state.getEntity(active)!!.get<PlayerAttackersThisTurnComponent>()!!.includes(d.state, id)
+        attacked(scout) shouldBe true
+
+        d.castSpell(active, d.putCardInHand(active, "Test Blink"), listOf(scout)).error shouldBe null
+        while (d.stackSize > 0) d.bothPass()
+        attacked(scout) shouldBe false
+        attacked(other) shouldBe true
+
+        // The same answer through the filter, read on resolution ...
+        val lifeBefore = d.getLifeTotal(active)
+        d.castSpell(active, d.putCardInHand(active, "Test Attack Mark")).error shouldBe null
+        while (d.stackSize > 0) d.bothPass()
+        d.getLifeTotal(active) shouldBe lifeBefore + 1
+
+        // ... and as the creature attacks again in an extra combat: its first time this turn.
+        d.removeSummoningSickness(scout)
+        val handBefore = d.getHandSize(active)
+        d.passPriorityUntil(Step.END_COMBAT)
+        d.passPriorityUntil(Step.DECLARE_ATTACKERS)
+        d.activePlayer shouldBe active
+        d.declareAttackers(active, listOf(scout), opp)
+        while (d.stackSize > 0) d.bothPass()
+        d.getHandSize(active) shouldBe handBefore + 1
     }
 })

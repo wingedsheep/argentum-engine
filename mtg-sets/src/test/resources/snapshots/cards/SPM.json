@@ -3005,8 +3005,10 @@
                         {
                             "type": "GrantMayPlayFromExile",
                             "from": "gathered0",
-                            "expiry": "Permanent",
-                            "condition": "YouControlSource"
+                            "expiry": {
+                                "type": "WhileYouControlSource",
+                                "sourceDescription": "this creature"
+                            }
                         }
                     ]
                 },

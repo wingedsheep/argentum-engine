@@ -44,6 +44,8 @@ import com.wingedsheep.sdk.scripting.effects.LoseLifeEffect
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
+import com.wingedsheep.sdk.scripting.conditions.IsYourTurn
+import com.wingedsheep.sdk.scripting.conditions.PlayerAttackedWithCreaturesThisTurn
 
 // ═════════════════════════════════════════════════════════════════════════════
 // Life Differential
@@ -1533,18 +1535,35 @@ object CardAdvantage : BoardFeature {
      * you may play those cards") or a theft ("you may cast it for as long as you control this
      * creature") hands them. Counted as held, beside the hand: a card you can play next turn is a
      * card, wherever it waits. Without this every such spell read as a card spent for nothing.
-     * A permission behind a [MayPlayPermission.condition] is not counted: whether it will be
-     * honored is a question about a later board.
+     * A permission behind a [MayPlayPermission.condition] is not counted unless our own turn opens
+     * it ([opensOnOwnTurn]): whether another gate will be honored is a question about a later board.
      */
     private fun playableFromExile(state: GameState, playerId: EntityId): List<EntityId> {
         if (state.mayPlayPermissions.isEmpty()) return emptyList()
         return state.mayPlayPermissions.asSequence()
-            .filter { it.controllerId == playerId && it.condition == null && outlastsThisTurn(state, it) }
+            .filter { it.controllerId == playerId && opensOnOwnTurn(state, it) && outlastsThisTurn(state, it) }
             .flatMap { it.cardIds }
             .filter { state.logicalZone(it)?.zoneType == Zone.EXILE }
             .distinct()
             .toList()
     }
+
+    /**
+     * Whether nothing but the holder's own turn stands between them and [permission]'s cards: no gate,
+     * "during your turn", or "during any turn you attacked with this creature" (Goblin Researcher)
+     * while that creature is still the object on the battlefield — once it is gone no later turn can
+     * open the window, so losing it costs the card too.
+     */
+    private fun opensOnOwnTurn(state: GameState, permission: MayPlayPermission): Boolean =
+        when (val gate = permission.condition) {
+            null, IsYourTurn -> true
+            is PlayerAttackedWithCreaturesThisTurn ->
+                gate.player == Player.You && gate.atLeast == 1 &&
+                    StatePredicate.IsSource in gate.filter.statePredicates &&
+                    permission.sourceId in state.getBattlefield() &&
+                    permission.sourceObject?.let(state::isCurrentObject) != false
+            else -> false
+        }
 
     /**
      * Whether a play permission is still open after this turn's cleanup — "until the end of your

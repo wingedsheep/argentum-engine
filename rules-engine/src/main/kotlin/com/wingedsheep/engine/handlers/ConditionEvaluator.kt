@@ -149,7 +149,6 @@ import com.wingedsheep.sdk.scripting.conditions.Escaped
 import com.wingedsheep.sdk.scripting.conditions.WaterbendWasPaid
 import com.wingedsheep.sdk.scripting.conditions.SourceIsRingBearer
 import com.wingedsheep.sdk.scripting.conditions.YouChoseOtherCreatureAsRingBearer
-import com.wingedsheep.sdk.scripting.conditions.YouControlSource
 import com.wingedsheep.sdk.scripting.conditions.PlayerAttackedWithCreaturesThisTurn
 import com.wingedsheep.sdk.scripting.conditions.PermanentLeftBattlefieldThisTurn
 import com.wingedsheep.sdk.scripting.conditions.PermanentTypeEnteredBattlefieldThisTurn
@@ -403,7 +402,6 @@ class ConditionEvaluator(
             WebSlungCostWasPaid,
             YouChoseOtherCreatureAsRingBearer,
             is YouControlMostOfChosenType,
-            YouControlSource,
             YouDiscardedThisCardThisTurn,
             YouSacrificedPermanentThisWay,
             YouWereAttackedThisStep,
@@ -872,7 +870,6 @@ class ConditionEvaluator(
             // ============================================================
             is APlayerControlsMostOfSubtype -> ifResolution { evaluateAPlayerControlsMostOfSubtype(state, condition) }
             is YouControlMostOfChosenType -> ifResolution { evaluateYouControlMostOfChosenType(state, condition, it) }
-            is YouControlSource -> ifResolution { evaluateYouControlSource(state, it) }
             is WasKicked -> ifResolution { evaluateWasKicked(state, it) }
             is SneakCostWasPaid -> ifResolution { evaluateSneakCostWasPaid(state, it) }
             is WebSlungCostWasPaid -> ifResolution { evaluateWebSlungCostWasPaid(state, it) }
@@ -1861,12 +1858,6 @@ class ConditionEvaluator(
             ?.get<com.wingedsheep.engine.state.components.player.PermanentLeftBattlefieldThisTurnComponent>()
             ?.count ?: 0
         return count > 0
-    }
-
-    private fun evaluateYouControlSource(state: GameState, context: EffectContext): Boolean {
-        val sourceId = context.sourceId ?: return false
-        val sourceController = state.getEntity(sourceId)?.get<ControllerComponent>()?.playerId ?: return false
-        return context.controllerId == sourceController
     }
 
     /** The zone a resolving spell was cast from; null under projection, which only sees permanents. */

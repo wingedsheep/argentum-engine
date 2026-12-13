@@ -468,7 +468,6 @@ Families:
 - `WebSlungCostWasPaid` — Condition: "If this spell was cast using web-slinging" (CR 702.188).
 - `YouChoseOtherCreatureAsRingBearer` — Condition: "if you chose a creature other than this as your Ring-bearer" (CR 701.54a).
 - `YouControlMostOfChosenType(chosenValueKey: String)` — Condition: "If you control more creatures of the chosen type than each other player" Used by Peer Pressure-style effects where a creature type is chosen via ChooseOptionEffect and stored in EffectC…
-- `YouControlSource` — Condition: "If you control this permanent" Checks whether the effect's controllerId matches the source's controller.
 - `YouDiscardedThisCardThisTurn` — Gate condition for the Mayhem keyword's cast-from-graveyard permission (CR 702.187b).
 - `YouSacrificedPermanentThisWay` — Condition: "If you sacrificed a permanent this way." Reads `EffectContext.sacrificedPermanents` and matches when at least one snapshot was controlled by the source's controller at the moment of sac…
 - `YouWereAttackedThisStep` — Condition: "If you've been attacked this step" Used for cards like Defiant Stand and Harsh Justice that can only be cast during the declare attackers step if you've been attacked.

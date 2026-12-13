@@ -1,5 +1,7 @@
 package com.wingedsheep.ai.engine.knowledge
 
+import com.wingedsheep.sdk.scripting.conditions.IsYourTurn
+import com.wingedsheep.sdk.scripting.conditions.PlayerAttackedWithCreaturesThisTurn
 import com.wingedsheep.sdk.scripting.effects.ManaSpellRider
 import com.wingedsheep.sdk.scripting.effects.GrantNextSpellRiderEffect
 import com.wingedsheep.sdk.scripting.effects.GrantFlashToSpellsEffect
@@ -3342,9 +3344,18 @@ object CardIntentAnalyzer {
                 else -> true
             }
 
-    /** Whether [grant] lets its controller play the cards, unconditionally — an impulse of ours, whatever its window. */
+    /**
+     * Whether [grant] lets its controller play the cards — an impulse of ours, whatever its window.
+     * A gate counts as open when our own turn opens it: "during your turn", or "during any turn you
+     * attacked with this creature" (Goblin Researcher), where attacking is our own call to make. Any
+     * other condition may never hold, so the grant stays unread.
+     */
     private fun grantsToUs(grant: GrantMayPlayFromExileEffect): Boolean =
-        grant.recipient == EffectTarget.Controller && !grant.ownerControls && grant.condition == null
+        grant.recipient == EffectTarget.Controller && !grant.ownerControls &&
+            grant.condition.let { gate ->
+                gate == null || gate == IsYourTurn ||
+                    (gate is PlayerAttackedWithCreaturesThisTurn && gate.player == Player.You && gate.atLeast == 1)
+            }
 
     /** The collections [leaf] stores from one of [sources] — the pipeline steps that split or narrow a collection. */
     internal fun derivedCollections(leaf: Effect, sources: Set<String>): List<String> = when (leaf) {

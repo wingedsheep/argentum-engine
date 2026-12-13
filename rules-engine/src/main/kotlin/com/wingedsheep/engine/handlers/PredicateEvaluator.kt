@@ -396,7 +396,9 @@ class PredicateEvaluator(
                 snapshot.damageSources.any { it.matches(predicate.sourceFilter, context.controllerId) }
             // A departed object is the effect's source only if it is that very object; with no
             // source context the question has no answer.
-            StatePredicate.IsSource -> context.sourceId?.let { it == snapshot.entityId }
+            StatePredicate.IsSource -> context.sourceId?.let {
+                it == snapshot.entityId && isSourceObject(state, snapshot, context)
+            }
             // A reference pinned at resolution names its object outright; any other has no answer here.
             is StatePredicate.IsEntity ->
                 (predicate.reference as? EffectTarget.SpecificEntity)?.let { it.entityId == snapshot.entityId }
@@ -415,6 +417,20 @@ class PredicateEvaluator(
             }
             else -> null
         }
+
+    /**
+     * Whether [snapshot], which shares the source's entity id, is of the source *object*: the same
+     * card on an earlier or later visit is a different one (CR 400.7). A leaves-the-battlefield
+     * ability's source is the object the permanent became, so the permanent it was counts too.
+     * Contexts and snapshots that recorded no identity are matched by id alone.
+     */
+    private fun isSourceObject(state: GameState, snapshot: EntitySnapshot, context: PredicateContext): Boolean {
+        val references = context.objectReferences
+        val source = references.source ?: return true
+        val seen = snapshot.objectRef ?: return true
+        return seen == source || seen == references.origin || references.followed(source) == seen ||
+            (state.isCurrentObject(source) && state.successorZone(seen) != null)
+    }
 
     /**
      * Tri-state evaluation of one [CardPredicate] against frozen last-known information:
@@ -2263,7 +2279,7 @@ class PredicateEvaluator(
 
             StatePredicate.AttackedThisTurn -> state.turnOrder.any { playerId ->
                 state.getEntity(playerId)?.get<PlayerAttackersThisTurnComponent>()
-                    ?.attackerIds?.contains(entityId) == true
+                    ?.includes(state, entityId) == true
             }
             // The battle-scoped sibling, read from the same controller-side record.
             StatePredicate.AttackedABattleThisTurn -> {

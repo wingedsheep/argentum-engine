@@ -10082,14 +10082,11 @@
                         {
                             "type": "GrantMayPlayFromExile",
                             "from": "moved3",
-                            "expiry": "Permanent",
-                            "condition": {
-                                "type": "All",
-                                "conditions": [
-                                    "IsYourTurn",
-                                    "YouControlSource"
-                                ]
+                            "expiry": {
+                                "type": "WhileYouControlSource",
+                                "sourceDescription": "Hama"
                             },
+                            "condition": "IsYourTurn",
                             "fixedAlternativeCostIsManaValue": true,
                             "waterbend": true
                         }

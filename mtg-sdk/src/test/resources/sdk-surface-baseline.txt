@@ -324,7 +324,6 @@ WaterbendWasPaid — Condition
 WebSlungCostWasPaid — Condition
 YouChoseOtherCreatureAsRingBearer — Condition
 YouControlMostOfChosenType — Condition
-YouControlSource — Condition
 YouDiscardedThisCardThisTurn — Condition
 YouSacrificedPermanentThisWay — Condition
 YouWereAttackedThisStep — Condition

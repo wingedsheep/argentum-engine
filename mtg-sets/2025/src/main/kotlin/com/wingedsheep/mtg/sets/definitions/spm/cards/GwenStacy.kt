@@ -13,7 +13,6 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.EventPattern.ZoneChangeEvent
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.TimingRule
-import com.wingedsheep.sdk.scripting.conditions.YouControlSource
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
 import com.wingedsheep.sdk.scripting.events.SpellCastPredicate
@@ -41,12 +40,9 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *
  *  - ETB (front): the impulse pipeline — gather the top card ([CardSource.TopOfLibrary] one),
  *    [MoveCollectionEffect] to exile, then [Effects.GrantMayPlayFromExile] with
- *    [MayPlayExpiry.Permanent] gated by [YouControlSource]. The permission persists while the card
- *    stays exiled but is re-checked on every legal-action query, so the card is playable only while
- *    you still control the source permanent — "for as long as you control this creature." (Once the
- *    permanent leaves, its `ControllerComponent` is stripped and [YouControlSource] fails; the flip
- *    to Ghost-Spider keeps the same object, so control — and the grant — survive.) Same idiom as
- *    Hama, the Bloodbender's "for as long as you control Hama".
+ *    [MayPlayExpiry.WhileYouControlSource]: the permission ends for good once Gwen leaves or is
+ *    stolen, and a Gwen that comes back is a new object it doesn't follow (CR 611.2b, 400.7). The
+ *    flip to Ghost-Spider keeps the same object, so the grant survives it.
  *  - Cast-from-exile trigger (back): `Triggers.you.casts(spell, requires)` gated by
  *    `SpellCastPredicate.CastFromZone(Zone.EXILE)` — the proven Quintorius Kand / Fire Lord Zuko
  *    idiom for "cast a spell from exile."
@@ -82,8 +78,7 @@ private val GwenStacyFront = card("Gwen Stacy") {
             exile(gwenExiled)
             run(Effects.GrantMayPlayFromExile(
                 from = gwenExiled,
-                expiry = MayPlayExpiry.Permanent,
-                condition = YouControlSource,
+                expiry = MayPlayExpiry.WhileYouControlSource("this creature"),
             ))
         }
         description = "When Gwen Stacy enters, exile the top card of your library. You may play " +

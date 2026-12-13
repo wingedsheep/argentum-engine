@@ -716,7 +716,7 @@ internal class AffectsFilterResolver(
             )
         StatePredicate.AttackedThisTurn -> state.turnOrder.any { playerId ->
             state.getEntity(playerId)?.get<PlayerAttackersThisTurnComponent>()
-                ?.attackerIds?.contains(entityId) == true
+                ?.includes(state, entityId) == true
         }
         StatePredicate.AttackedABattleThisTurn -> {
             val controllerId = projectedController(state, entityId, projectedValues)
