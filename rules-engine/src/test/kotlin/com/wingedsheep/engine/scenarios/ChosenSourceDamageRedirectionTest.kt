@@ -205,6 +205,18 @@ class ChosenSourceDamageRedirectionTest : ScenarioTestBase() {
             badge(RedirectScope.CONTINUOUS) shouldBe
                 "All damage from Hill Giant that would be dealt to this is redirected (until end of turn)"
         }
+        test("the recipient of a class-wide shield says the same amount and source") {
+            val game = board(); val giant = game.findPermanent("Hill Giant")!!
+            val result = RedirectDamageFromChosenSourceExecutor().execute(game.state,
+                RedirectDamageFromChosenSourceEffect(EffectTarget.Controller, EffectTarget.ContextTarget(0), amount = 2,
+                    protectedFilter = com.wingedsheep.sdk.scripting.GameObjectFilter.Permanent.youControl()),
+                EffectContext(sourceId = null, controllerId = game.player1Id, targets = listOf(ChosenTarget.Permanent(giant))))
+            game.state = result.state
+            game.selectCards(listOf(giant)).error shouldBe null
+            game.getClientState(1).cards.getValue(giant).activeEffects.single { it.name == "Takes damage" }.description shouldBe
+                "The next 2 damage from Hill Giant that would be dealt to you and permanents you control " +
+                "is dealt to this instead (until end of turn)"
+        }
         test("zero damage does not consume a next-instance shield") {
             val game = board(); install(game)
             val source = game.findPermanent("Hill Giant")!!; val bear = game.findPermanent("Grizzly Bears")!!
