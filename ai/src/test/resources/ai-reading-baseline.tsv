@@ -8739,7 +8739,7 @@ Goblin Rally
 Goblin Razerunners
 Goblin Recruiter
 Goblin Replica
-Goblin Researcher	intent: GrantMayPlayFromExileEffect; intent: Pipeline(TopOfLibrary→exile)
+Goblin Researcher
 Goblin Ringleader
 Goblin Rock Sled
 Goblin Roughrider
@@ -9325,7 +9325,7 @@ Guul Draz Vampire
 Guy in the Chair
 Gwafa Hazid, Profiteer
 Gwaihir the Windlord
-Gwen Stacy	intent: GrantMayPlayFromExileEffect; intent: Pipeline(TopOfLibrary→exile)
+Gwen Stacy
 Gwendlyn Di Corci
 Gwenna, Eyes of Gaea
 Gwenom, Remorseless	intent: GrantStaticAbilityEffect
@@ -14199,7 +14199,7 @@ Nephalia Moondrakes
 Nephalia Seakite
 Nephalia Smuggler	polarity: MoveToZoneEffect
 Nerd Rage
-Neriv, Crackling Vanguard	intent: GrantMayPlayFromExileEffect; intent: Pipeline(TopOfLibrary→exile)
+Neriv, Crackling Vanguard
 Neriv, Heart of the Storm
 Nervous Gardener
 Nessian Asp
@@ -17328,7 +17328,7 @@ Roaring Primadox
 Roaring Slagwurm
 Roast
 Rob the Archives
-Robber of the Rich	intent: GrantMayPlayFromExileEffect; intent: Pipeline(TopOfLibrary→exile)
+Robber of the Rich
 Robe of Mirrors
 Robobrain War Mind
 Robot Domination
