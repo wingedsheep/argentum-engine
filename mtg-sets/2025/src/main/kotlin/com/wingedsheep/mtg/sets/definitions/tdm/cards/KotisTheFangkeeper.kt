@@ -74,7 +74,7 @@ val KotisTheFangkeeper = card("Kotis, the Fangkeeper") {
                 )
             )
             // Cast any number of them for free, during this ability's resolution.
-            run(Effects.CastAnyNumberFromCollectionWithoutPayingCost(castable))
+            castSpellsForFree(castable)
         }
     }
 

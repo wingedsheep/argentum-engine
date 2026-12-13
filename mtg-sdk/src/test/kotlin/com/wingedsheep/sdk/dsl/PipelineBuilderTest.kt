@@ -3,6 +3,7 @@ package com.wingedsheep.sdk.dsl
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.conditions.CollectionContainsMatch
+import com.wingedsheep.sdk.scripting.effects.AfterResolveDestination
 import com.wingedsheep.sdk.scripting.effects.CaptureControllersEffect
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
@@ -44,6 +45,33 @@ class PipelineBuilderTest : DescribeSpec({
 
     fun jsonOf(effect: Effect): String =
         CardSerialization.compactJson.encodeToString(Effect.serializer(), effect)
+
+    describe("casting spells for free") {
+        it("preserves the existing effect and output keys") {
+            val concise = Effects.Pipeline {
+                val pool = gather(Zone.HAND)
+                castSpellsForFree(pool, maxCasts = 2, maxTotalManaValue = 6, insteadOfGraveyard = AfterResolveDestination.EXILE)
+                castSpellsForFree(pool, maxTotalManaValue = 0)
+                reveal(castSpellsForFreeTracked(pool))
+            }
+            val explicit = Effects.Pipeline {
+                val pool = gather(Zone.HAND)
+                run(Effects.CastUpToNFromCollectionWithoutPayingCost(pool, 2, 6, AfterResolveDestination.EXILE))
+                run(Effects.CastWithTotalManaValueFromCollectionWithoutPayingCost(pool, 0))
+                reveal(runStoringCollection { Effects.CastAnyNumberFromCollectionWithoutPayingCost(pool, it) })
+            }
+            jsonOf(concise) shouldBe jsonOf(explicit)
+        }
+
+        it("rejects invalid limits with or without a tracked result") {
+            shouldThrow<IllegalArgumentException> {
+                Effects.Pipeline { castSpellsForFree(gather(Zone.HAND), maxCasts = 0) }
+            }
+            shouldThrow<IllegalArgumentException> {
+                Effects.Pipeline { castSpellsForFreeTracked(gather(Zone.HAND), maxTotalManaValue = -1) }
+            }
+        }
+    }
 
     describe("gathering from a zone") {
         it("keeps the source, chooser and result name independent") {

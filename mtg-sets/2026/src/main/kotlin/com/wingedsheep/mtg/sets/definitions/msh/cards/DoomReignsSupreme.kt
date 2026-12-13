@@ -52,10 +52,6 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *    [GameObjectFilter.Nonland] is what makes "spells" literal: a land among the five is exiled
  *    but can never be cast. The casts happen during this reflexive ability's resolution, so the
  *    controller cannot wait until later in the turn, and anything left uncast stays in exile.
- *  - The cap itself is the one thing that did not exist:
- *    `CastAnyNumberFromCollectionWithoutPayingCostEffect` had no bound, so "up to two" is a new
- *    `maxCasts` parameter on that same primitive (facade
- *    [Effects.CastUpToNFromCollectionWithoutPayingCost]) rather than a new effect type.
  */
 val DoomReignsSupreme = card("Doom Reigns Supreme") {
     manaCost = "{1}{B}"
@@ -87,7 +83,7 @@ val DoomReignsSupreme = card("Doom Reigns Supreme") {
                 val exiled = gather(CardSource.TopOfLibrary(5, Player.TargetOpponent))
                 exile(exiled, Player.TargetOpponent)
                 val castable = filter(exiled, GameObjectFilter.Nonland)
-                run(Effects.CastUpToNFromCollectionWithoutPayingCost(castable, maxCasts = 2))
+                castSpellsForFree(castable, maxCasts = 2)
             },
             reflexiveTargetRequirements = listOf(Targets.Opponent),
             descriptionOverride = "Sacrifice this enchantment. When you do, target opponent " +

@@ -37,7 +37,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *    is `nontoken()`: a bounced token sits in hand until state-based actions remove it, and the
  *    ruling says the player can't exile it — they must exile a real card if able. The returned
  *    card itself may be the one exiled (ruling).
- *  - −7: Invoke Calamity's capped free-cast loop ([Effects.CastUpToNFromCollectionWithoutPayingCost]
+ *  - −7: Invoke Calamity's capped free-cast loop (`castSpellsForFree`
  *    with `maxCasts = 3`) over every face-up nonland card your opponents own in exile — not only
  *    those Ashiok exiled (ruling). The casts happen during resolution, ignoring timing (rulings).
  */
@@ -105,7 +105,7 @@ val AshiokNightmareMuse = card("Ashiok, Nightmare Muse") {
             val pool = gather(
                 CardSource.FromZone(Zone.EXILE, Player.EachOpponent, GameObjectFilter.Nonland.faceUp())
             )
-            run(Effects.CastUpToNFromCollectionWithoutPayingCost(pool, maxCasts = 3))
+            castSpellsForFree(pool, maxCasts = 3)
         }
         description = "You may cast up to three spells from among face-up cards your opponents own from " +
             "exile without paying their mana costs."

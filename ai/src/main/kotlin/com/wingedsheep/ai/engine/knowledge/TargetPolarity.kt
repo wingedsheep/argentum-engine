@@ -512,17 +512,17 @@ object TargetPolarityAnalyzer {
      * Like [CardIntentAnalyzer.reanimatesChosenGraveyardTargets], a cast of only a selected or
      * filtered part of the chosen cards still reads every graveyard slot: each is a card we may cast.
      */
-    internal fun castGraveyardSlots(effect: Effect, requirements: List<TargetRequirement>): List<Int> {
+    internal fun castGraveyardSlots(
+        effect: Effect,
+        requirements: List<TargetRequirement>,
+        includeCopies: Boolean = false,
+    ): List<Int> {
         val slots = objectSlots(requirements)
         if (slots.isEmpty() || slots.any { objectFilter(requirements[it])?.zone != Zone.GRAVEYARD }) return emptyList()
         // The cast is often the action of its own "if you do" (Ogre Battlecaster), which the plain walk stops at.
         val leaves = CardIntentAnalyzer.gateInteriorLeaves(effect)
-        val chosen = allChosenTargets(effect).toMutableSet()
+        val chosen = CardIntentAnalyzer.expandDerivedCollections(leaves, allChosenTargets(effect).toMutableSet(), includeCopies)
         if (chosen.isEmpty()) return emptyList()
-        do {
-            val before = chosen.size
-            for (leaf in leaves) chosen += CardIntentAnalyzer.derivedCollections(leaf, chosen)
-        } while (chosen.size != before)
         val casts = leaves.any { leaf ->
             (leaf is CastFromCollectionWithoutPayingCostEffect && leaf.from in chosen) ||
                 (leaf is CastAnyNumberFromCollectionWithoutPayingCostEffect && leaf.from in chosen) ||
@@ -2035,10 +2035,7 @@ object TargetPolarityAnalyzer {
     ): TargetPolarity? {
         val leaves = EffectWalker.payoffLeaves(effect)
         val names = HashSet(collections)
-        do {
-            val before = names.size
-            for (leaf in leaves) names += CardIntentAnalyzer.derivedCollections(leaf, names)
-        } while (names.size != before)
+        CardIntentAnalyzer.expandDerivedCollections(leaves, names)
         var taken = false
         var handedBack = false
         val moves = leaves.filterIsInstance<MoveCollectionEffect>().filter { it.from in names }
@@ -2214,10 +2211,7 @@ object TargetPolarityAnalyzer {
             leaves.filterIsInstance<GatherCardsEffect>()
                 .filter { it.source is CardSource.FromLinkedExile }.mapTo(moved) { it.storeAs }
         }
-        do {
-            val before = moved.size
-            for (leaf in leaves) moved += CardIntentAnalyzer.derivedCollections(leaf, moved)
-        } while (moved.size != before)
+        CardIntentAnalyzer.expandDerivedCollections(leaves, moved)
         // "Destroy up to three target creatures … Return each card put into a graveyard this way to
         // the battlefield under your control" (Sorin, Lord of Innistrad): a destruction whose cards
         // come back under the caster's control is not a blink but a steal — still removal for the
@@ -2312,10 +2306,7 @@ object TargetPolarityAnalyzer {
                 else -> null
             } ?: continue
             val collections = hashSetOf(gather.storeAs)
-            do {
-                val before = collections.size
-                for (leaf in leaves) collections += CardIntentAnalyzer.derivedCollections(leaf, collections)
-            } while (collections.size != before)
+            CardIntentAnalyzer.expandDerivedCollections(leaves, collections)
             val comesBack = leaves.any { leaf ->
                 val move = leaf as? MoveCollectionEffect ?: return@any false
                 val to = move.destination as? CardDestination.ToZone ?: return@any false
@@ -2411,10 +2402,7 @@ object TargetPolarityAnalyzer {
                 source.filter.cardPredicates.any { it is CardPredicate.NameEqualsChosen && it.variableName in names }
         }.mapTo(HashSet()) { it.storeAs }
         if (found.isEmpty()) return emptyList()
-        do {
-            val before = found.size
-            for (leaf in leaves) found += CardIntentAnalyzer.derivedCollections(leaf, found)
-        } while (found.size != before)
+        CardIntentAnalyzer.expandDerivedCollections(leaves, found)
         val toHand = leaves.any { leaf ->
             val to = (leaf as? MoveCollectionEffect)?.destination as? CardDestination.ToZone
             leaf is MoveCollectionEffect && leaf.from in found && to?.zone == Zone.HAND && to.player == Player.You

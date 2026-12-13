@@ -62,7 +62,7 @@ val ChandraAblaze = card("Chandra Ablaze") {
         effect = Effects.Pipeline {
             val graveyard = gather(CardSource.FromZone(Zone.GRAVEYARD, Player.You))
             val castable = filter(graveyard, GameObjectFilter.InstantOrSorcery.withColor(Color.RED))
-            run(Effects.CastAnyNumberFromCollectionWithoutPayingCost(castable))
+            castSpellsForFree(castable)
         }
         description = "Cast any number of red instant and/or sorcery cards from your graveyard without paying their mana costs."
     }

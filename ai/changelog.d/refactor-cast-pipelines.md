@@ -1,0 +1,1 @@
+- #5221 The AI counts casting targeted instants and sorceries from graveyards, including copies, toward spell payoffs when building decks.

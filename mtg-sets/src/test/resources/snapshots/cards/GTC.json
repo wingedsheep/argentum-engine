@@ -3268,7 +3268,6 @@
                         {
                             "type": "CastAnyNumberFromCollectionWithoutPayingCost",
                             "from": "gathered0",
-                            "maxCasts": 2147483647,
                             "insteadOfGraveyard": "EXILE"
                         }
                     ]

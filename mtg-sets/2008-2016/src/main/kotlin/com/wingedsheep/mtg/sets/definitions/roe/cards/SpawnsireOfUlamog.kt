@@ -65,7 +65,7 @@ val SpawnsireOfUlamog = card("Spawnsire of Ulamog") {
             val outside = gather(
                 CardSource.FromZone(Zone.SIDEBOARD, Player.You, GameObjectFilter.Any.withSubtype("Eldrazi"))
             )
-            run(Effects.CastAnyNumberFromCollectionWithoutPayingCost(outside))
+            castSpellsForFree(outside)
         }
         description = "Cast any number of Eldrazi spells from among cards you own outside the game " +
             "without paying their mana costs."

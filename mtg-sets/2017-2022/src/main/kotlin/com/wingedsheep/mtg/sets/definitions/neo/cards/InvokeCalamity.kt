@@ -39,13 +39,11 @@ val InvokeCalamity = card("Invoke Calamity") {
                     filter = GameObjectFilter.InstantOrSorcery,
                 )
             )
-            run(
-                Effects.CastUpToNFromCollectionWithoutPayingCost(
-                    candidates,
-                    maxCasts = 2,
-                    maxTotalManaValue = 6,
-                    insteadOfGraveyard = AfterResolveDestination.EXILE,
-                )
+            castSpellsForFree(
+                candidates,
+                maxCasts = 2,
+                maxTotalManaValue = 6,
+                insteadOfGraveyard = AfterResolveDestination.EXILE,
             )
         }
         selfExile()

@@ -58,7 +58,7 @@ private val InvasionOfAlaraFront = card("Invasion of Alara") {
                 count = DynamicAmounts.fixed(2),
             )
             exile(seen)
-            run(Effects.CastUpToNFromCollectionWithoutPayingCost(hits, 1))
+            castSpellsForFree(hits, maxCasts = 1)
             val uncast = filter(hits, GameObjectFilter.Any.currentlyIn(Zone.EXILE))
             val handed = chooseExactly(1, uncast, prompt = "Put one of them into your hand")
             toHand(handed)

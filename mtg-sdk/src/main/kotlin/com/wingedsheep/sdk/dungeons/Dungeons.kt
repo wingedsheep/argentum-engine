@@ -106,7 +106,7 @@ object Dungeons {
                 run(Effects.DrawCards(3))
                 val drawn = filter(toDraw, GameObjectFilter.Any.currentlyIn(Zone.HAND))
                 reveal(drawn)
-                run(Effects.CastUpToNFromCollectionWithoutPayingCost(drawn, 1))
+                castSpellsForFree(drawn, maxCasts = 1)
             }
         }
     }

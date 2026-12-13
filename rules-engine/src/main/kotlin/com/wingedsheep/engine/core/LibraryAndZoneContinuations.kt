@@ -555,16 +555,8 @@ data class CastAnyNumberFromCollectionContinuation(
     val effectContext: com.wingedsheep.engine.handlers.EffectContext,
     /** When true, each chosen card is cast paying its normal mana cost rather than for free. */
     val payManaCost: Boolean = false,
-    /**
-     * Remaining cast budget for a "cast up to N of them" loop, or `null` when uncapped. This is
-     * the budget *as offered by this iteration*; the resumer re-enters the loop with one fewer
-     * after a card is actually cast.
-     */
+    /** Offered allowances. The next iteration deducts the single spell's reported cast. */
     val maxCasts: Int? = null,
-    /**
-     * Remaining total-mana-value budget for a "spells with total mana value N or less" loop, or
-     * `null` when uncapped. The resumer re-enters the loop with the cast card's mana value spent.
-     */
     val maxTotalManaValue: Int? = null,
     /** "Play lands and cast spells from among them": a chosen land is played, not cast. */
     val playLands: Boolean = false,

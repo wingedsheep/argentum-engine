@@ -34,7 +34,7 @@ val VillainousWealth = card("Villainous Wealth") {
             val castable = filter(nonland, GameObjectFilter.Any.manaValueAtMostDynamic(DynamicAmounts.xValue()))
             // Cast any number of them for free, during this spell's resolution (the
             // controller can't wait until later in the turn — see the 2014-09-20 ruling).
-            run(Effects.CastAnyNumberFromCollectionWithoutPayingCost(castable))
+            castSpellsForFree(castable)
         }
     }
 

@@ -37,7 +37,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  * exiles nothing and the cast step finds an empty collection. Nothing special-cases that; every
  * step in the pipeline is already a no-op on an empty list.
  *
- * The cast step is [Effects.CastAnyNumberFromCollectionWithoutPayingCost], which casts during this
+ * The cast step is `castSpellsForFree`, which casts during this
  * ability's own resolution — the controller can't bank the exiled cards for later, and timing
  * restrictions on the sorceries are ignored, both per the same ruling. Cards left uncast stay in
  * exile.
@@ -67,7 +67,7 @@ val KyloxVisionaryInventor = card("Kylox, Visionary Inventor") {
             )
             exile(exiled)
             val castable = filter(exiled, GameObjectFilter.InstantOrSorcery)
-            run(Effects.CastAnyNumberFromCollectionWithoutPayingCost(castable))
+            castSpellsForFree(castable)
         }
         description = "Whenever Kylox attacks, sacrifice any number of other creatures, then " +
             "exile the top X cards of your library, where X is their total power. You may cast " +

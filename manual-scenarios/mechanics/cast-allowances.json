@@ -1,0 +1,18 @@
+{
+  "mode": "SELF",
+  "player1Name": "Alice",
+  "player2Name": "Bob",
+  "player1": {
+    "hand": ["Invoke Calamity"],
+    "battlefield": [
+      {"name": "Mountain"}, {"name": "Mountain"}, {"name": "Mountain"},
+      {"name": "Mountain"}, {"name": "Mountain"}
+    ],
+    "graveyard": ["Village Rites", "Divination", "Sign in Blood"],
+    "library": ["Mountain", "Island", "Forest", "Swamp", "Plains"]
+  },
+  "player2": {"library": ["Island", "Island"]},
+  "phase": "PRECOMBAT_MAIN",
+  "activePlayer": 1,
+  "priorityPlayer": 1
+}

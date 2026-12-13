@@ -46,12 +46,9 @@ val DiluvianPrimordial = card("Diluvian Primordial") {
         )
         effect = Effects.Pipeline {
             val chosen = gather(CardSource.ChosenTargets)
-            run(
-                Effects.CastUpToNFromCollectionWithoutPayingCost(
-                    chosen,
-                    maxCasts = Int.MAX_VALUE,
-                    insteadOfGraveyard = AfterResolveDestination.EXILE,
-                )
+            castSpellsForFree(
+                chosen,
+                insteadOfGraveyard = AfterResolveDestination.EXILE,
             )
         }
     }

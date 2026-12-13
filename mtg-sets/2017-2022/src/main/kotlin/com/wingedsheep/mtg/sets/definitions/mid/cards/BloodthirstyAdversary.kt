@@ -56,7 +56,7 @@ val BloodthirstyAdversary = card("Bloodthirsty Adversary") {
                 val targeted = gather(CardSource.ChosenTargets)
                 exile(targeted)
                 val copies = copyCards(targeted)
-                run(Effects.CastAnyNumberFromCollectionWithoutPayingCost(from = copies))
+                castSpellsForFree(copies)
             },
             reflexiveTargetRequirements = listOf(
                 TargetObject(

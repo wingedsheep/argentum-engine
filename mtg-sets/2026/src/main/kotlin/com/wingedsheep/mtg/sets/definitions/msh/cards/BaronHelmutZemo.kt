@@ -53,7 +53,7 @@ import com.wingedsheep.sdk.scripting.events.SpellCastPredicate
  * [CardSource.ExiledAsCost] names the cards the *cost* just exiled (they are in exile by resolution,
  * and each activation sees only its own payment — unlike a linked-exile pile, which would hand a
  * second boast the first one's cards), and
- * [Effects.CastUpToNFromCollectionWithoutPayingCost] bounds the free casts at three. The copies are
+ * `castSpellsForFree` bounds the free casts at three. The copies are
  * created in exile (CR 707.12); any that go uncast cease to exist as a state-based action
  * (CR 707.10a), while the exiled *originals* stay exiled.
  */
@@ -81,7 +81,7 @@ val BaronHelmutZemo = card("Baron Helmut Zemo") {
         effect = Effects.Pipeline {
             val zemoExiled = gather(CardSource.ExiledAsCost)
             val zemoCopies = copyCards(zemoExiled)
-            run(Effects.CastUpToNFromCollectionWithoutPayingCost(from = zemoCopies, maxCasts = 3))
+            castSpellsForFree(zemoCopies, maxCasts = 3)
         }
     }
 

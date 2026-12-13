@@ -71,7 +71,7 @@ val WizardsSpellbook = card("Wizard's Spellbook") {
             ifThen(Conditions.CompareAmounts(result.amount, ComparisonOperator.GTE, 20)) {
                 val pile = gather(CardSource.FromLinkedExile())
                 val copies = copyCards(pile)
-                run(Effects.CastAnyNumberFromCollectionWithoutPayingCost(from = copies))
+                castSpellsForFree(copies)
             }
         }
     }
