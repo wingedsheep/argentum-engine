@@ -92,7 +92,7 @@ class SiegeSmashScenarioTest : FunSpec({
         driver.giveMana(opponent, Color.RED, 1)
 
         driver.castSmash(me, 1, bears).error shouldBe null
-        SplitSecond.isLocked(driver.state, driver.cardRegistry) shouldBe true
+        SplitSecond.isLocked(driver.state, driver.cardRegistry, driver.services.conditionEvaluator) shouldBe true
         driver.passPriority(me)
         driver.assertPriority(opponent)
 

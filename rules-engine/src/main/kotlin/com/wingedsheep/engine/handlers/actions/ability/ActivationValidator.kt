@@ -181,7 +181,7 @@ internal class ActivationValidator(
      * activated.
      */
     private fun checkSplitSecond(state: GameState, ability: ActivatedAbility): String? =
-        if (!ability.isManaAbility && SplitSecond.isLocked(state, cardRegistry)) SplitSecond.REJECTION else null
+        if (!ability.isManaAbility && SplitSecond.isLocked(state, cardRegistry, predicateEvaluator.conditions)) SplitSecond.REJECTION else null
 
     /**
      * The mana-payment window (CR 605.3a) opens the door for mana abilities only — everything

@@ -171,7 +171,7 @@ class ActionProcessor(
         // Split second (CR 702.61): no spells, no non-mana activated abilities. An ActivateAbility
         // is decided by ActivationValidator, the only place that knows whether it's a mana ability.
         if (action !is ActivateAbility && SplitSecond.forbids(action) &&
-            SplitSecond.isLocked(state, services.cardRegistry)
+            SplitSecond.isLocked(state, services.cardRegistry, services.conditionEvaluator)
         ) {
             return SplitSecond.REJECTION
         }

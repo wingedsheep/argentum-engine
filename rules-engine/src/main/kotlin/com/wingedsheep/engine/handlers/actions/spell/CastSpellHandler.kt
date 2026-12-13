@@ -205,7 +205,7 @@ class CastSpellHandler(
     override fun validate(state: GameState, action: CastSpell): String? = castValidator.validate(state, action)
 
     fun executeDuringResolution(state: GameState, action: CastSpell): ExecutionResult {
-        if (com.wingedsheep.engine.mechanics.SplitSecond.isLocked(state, cardRegistry)) {
+        if (com.wingedsheep.engine.mechanics.SplitSecond.isLocked(state, cardRegistry, conditionEvaluator)) {
             return ExecutionResult.error(state, com.wingedsheep.engine.mechanics.SplitSecond.REJECTION)
         }
         val error = castValidator.validate(state, action, duringResolution = true)

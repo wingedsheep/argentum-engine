@@ -109,7 +109,7 @@ class SplitSecondKeywordScenarioTest : FunSpec({
         driver.giveMana(opponent, Color.RED, 1)
 
         driver.castJoltAndPass(me, opponent)
-        SplitSecond.isLocked(driver.state, driver.cardRegistry) shouldBe true
+        SplitSecond.isLocked(driver.state, driver.cardRegistry, driver.services.conditionEvaluator) shouldBe true
 
         driver.legalActions(opponent).filter { it.action is CastSpell }.shouldBeEmpty()
         driver.submitExpectFailure(
@@ -221,7 +221,7 @@ class SplitSecondKeywordScenarioTest : FunSpec({
         driver.bothPass()
         driver.assertStackSize(0)
         driver.assertLifeTotal(opponent, 18)
-        SplitSecond.isLocked(driver.state, driver.cardRegistry) shouldBe false
+        SplitSecond.isLocked(driver.state, driver.cardRegistry, driver.services.conditionEvaluator) shouldBe false
         driver.assertPriority(me)
         driver.legalActions(me).filter { it.action is CastSpell }.shouldNotBeEmpty()
     }

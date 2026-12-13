@@ -15760,9 +15760,13 @@ copy of it (CR 707.10e). The activated-ability analogue of the spell-level `cant
 
 > **Split second** (`Keyword.SPLIT_SECOND`, CR 702.61). "As long as this spell is on the stack,
 > players can't cast other spells or activate abilities that aren't mana abilities." A plain
-> `keywords(Keyword.SPLIT_SECOND)` on the card; nothing else to wire. The engine's `SplitSecond` object
+> `keywords(Keyword.SPLIT_SECOND)` on the card; nothing else to wire. "If this spell was kicked, it has
+> split second" (**Molten Disaster**) = `staticAbility { condition = Conditions.WasKicked; ability =
+> GrantKeyword(Keyword.SPLIT_SECOND, GroupFilter.source()) }`, read off the spell as it was cast, so a
+> copy of a kicked spell has it too. Split second is the only keyword a spell reads from such a gated
+> self-grant; any other is inert on the stack. The engine's `SplitSecond` object
 > is the single read point: while any spell on the stack has the keyword — printed, stamped on by a
-> one-shot `GrantKeywordToSpellEffect` (`SpellGrantedKeywordsComponent`), or granted continuously by
+> one-shot `GrantKeywordToSpellEffect` (`SpellGrantedKeywordsComponent`), given by its own condition, or granted continuously by
 > `GrantKeywordToOwnSpells(SPLIT_SECOND, filter)` on a permanent the spell's controller controls — the
 > legal-action enumerator withholds every `CastSpell`, non-mana `ActivateAbility`, cycling, typecycling,
 > crew and saddle offer, and `ActionProcessor.validate` / `ActivationValidator` reject the same actions
