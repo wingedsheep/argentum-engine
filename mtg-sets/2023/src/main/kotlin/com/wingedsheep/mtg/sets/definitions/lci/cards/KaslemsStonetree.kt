@@ -69,7 +69,7 @@ private val KaslemsStonetreeFront = card("Kaslem's Stonetree") {
         }
     }
 
-    craft(filter = CaveFilter, cost = "{5}{G}", materialDescription = "Cave", minCount = 1, maxCount = 1)
+    craft(CaveFilter, "{5}{G}", count = 1)
 
     metadata {
         rarity = Rarity.COMMON

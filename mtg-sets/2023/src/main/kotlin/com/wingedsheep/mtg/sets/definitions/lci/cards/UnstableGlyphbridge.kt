@@ -105,13 +105,7 @@ private val UnstableGlyphbridgeFront = card("Unstable Glyphbridge") {
         )
     }
 
-    craft(
-        filter = GameObjectFilter.Artifact,
-        cost = "{3}{W}{W}",
-        materialDescription = "artifact",
-        minCount = 1,
-        maxCount = 1
-    )
+    craft(GameObjectFilter.Artifact, "{3}{W}{W}", count = 1)
 
     metadata {
         rarity = Rarity.RARE

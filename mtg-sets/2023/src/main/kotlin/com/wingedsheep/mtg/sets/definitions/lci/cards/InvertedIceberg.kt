@@ -54,13 +54,7 @@ private val InvertedIcebergFront = card("Inverted Iceberg") {
     }
 
     // Craft with artifact {4}{U}{U} — exactly one artifact material.
-    craft(
-        filter = GameObjectFilter.Artifact,
-        cost = "{4}{U}{U}",
-        materialDescription = "artifact",
-        minCount = 1,
-        maxCount = 1
-    )
+    craft(GameObjectFilter.Artifact, "{4}{U}{U}", count = 1)
 
     metadata {
         rarity = Rarity.COMMON

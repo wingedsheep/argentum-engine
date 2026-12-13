@@ -75,13 +75,7 @@ private val DireFlailFront = card("Dire Flail") {
     equipAbility("{1}")
 
     // Craft with artifact {3}{R}{R} — exactly one artifact material.
-    craft(
-        filter = GameObjectFilter.Artifact,
-        cost = "{3}{R}{R}",
-        materialDescription = "artifact",
-        minCount = 1,
-        maxCount = 1
-    )
+    craft(GameObjectFilter.Artifact, "{3}{R}{R}", count = 1)
 
     metadata {
         rarity = Rarity.RARE

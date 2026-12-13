@@ -1,12 +1,11 @@
 package com.wingedsheep.sdk.dsl
 
 import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.scripting.AbilityCost
 import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.TimingRule
-import com.wingedsheep.sdk.scripting.costs.CostAtom
+import com.wingedsheep.sdk.scripting.effects.ReturnSelfFromExileTransformedEffect
 
 /**
  * Craft with [filter] — [cost] (CR 702.167, The Lost Caverns of Ixalan).
@@ -16,23 +15,23 @@ import com.wingedsheep.sdk.scripting.costs.CostAtom
  * its owner's control. Activate only as a sorcery."
  *
  * Composed from existing primitives — no special handling at the DSL layer:
- *  - cost = [AbilityCost.Mana] ⊕ [AbilityCost.Craft] (the latter handles both the self-exile
+ *  - cost = [Costs.Mana] ⊕ [AbilityCost.Craft] (the latter handles both the self-exile
  *    and the materials-exile in one atomic cost shape, recording the exiled materials on
  *    the source so the back face's CDA can read them).
- *  - effect = [com.wingedsheep.sdk.scripting.effects.ReturnSelfFromExileTransformedEffect].
+ *  - effect = [ReturnSelfFromExileTransformedEffect].
  *  - `timing = TimingRule.SorcerySpeed` enforces "Activate only as a sorcery".
  *
  * Marks the front face with the [Keyword.CRAFT] tag for client display.
  *
  * ```kotlin
- * craft(filter = Filters.Dinosaur, cost = "{4}{R}")                             // one or more
- * craft(filter = Filters.Artifact, cost = "{2}{W}", minCount = 1, maxCount = 1) // exactly one
+ * craft(filter = GameObjectFilter.Any.withSubtype(Subtype.DINOSAUR), cost = "{4}{R}") // one or more
+ * craft(filter = GameObjectFilter.Artifact, cost = "{2}{W}", count = 1) // exactly one
  * ```
  *
  * @param filter The material filter (the [filter] in "Craft with [filter]").
  * @param cost The mana portion of the craft cost.
  * @param materialDescription Optional override for the filter's name in the rendered cost
- *   description — e.g. "one or more Dinosaurs". Defaults to the filter's own description.
+ *   description — e.g. "one or more Dinosaurs". Defaults to the quantity and filter.
  * @param minCount Minimum number of materials (CR 702.167a).
  * @param maxCount Maximum number of materials, or `null` for "... or more" wordings. Exact-count
  *   crafts ("Craft with artifact", "Craft with two creatures") set `maxCount == minCount`.
@@ -44,23 +43,19 @@ fun CardBuilder.craft(
     minCount: Int = 1,
     maxCount: Int? = null
 ) {
-    val materials = materialDescription ?: "one or more ${filter.description}s"
-    activatedAbilities.add(
-        ActivatedAbility(
-            cost = AbilityCost.Composite(
-                listOf(
-                    AbilityCost.Atom(CostAtom.Mana(ManaCost.parse(cost))),
-                    AbilityCost.Craft(filter, minCount = minCount, maxCount = maxCount)
-                )
-            ),
-            effect = com.wingedsheep.sdk.scripting.effects.ReturnSelfFromExileTransformedEffect,
-            targetRequirements = emptyList(),
-            timing = TimingRule.SorcerySpeed,
-            descriptionOverride = "Craft with $materials — $cost"
-        )
-    )
-    keywordSet.add(Keyword.CRAFT)
+    require(minCount > 0 && (maxCount == null || maxCount >= minCount)) {
+        "Craft requires a positive minimum and a maximum at least as large as the minimum."
+    }
+    addCraft(cost, AbilityCost.Craft(filter, minCount, maxCount), materialDescription)
 }
+
+/** Craft with exactly [count] matching materials. Omit the count for the one-or-more form. */
+fun CardBuilder.craft(
+    filter: GameObjectFilter,
+    cost: String,
+    count: Int,
+    materialDescription: String? = null,
+) = craft(filter, cost, materialDescription, minCount = count, maxCount = count)
 
 /**
  * Craft with a heterogeneous set of materials — one distinct material per entry in [slots]
@@ -101,29 +96,22 @@ fun CardBuilder.craft(
     materialDescription: String? = null
 ) {
     require(slots.isNotEmpty()) { "craft(slots = ...) needs at least one slot" }
-    val materials = materialDescription ?: slots.mapIndexed { i, slot ->
-        val prefix = if (i == slots.size - 1 && slots.size > 1) "and " else ""
-        val d = slot.description
-        val article = if (d.firstOrNull()?.lowercaseChar() in listOf('a', 'e', 'i', 'o', 'u')) "an" else "a"
-        "$prefix$article $d"
-    }.joinToString(", ")
+    val materials = AbilityCost.Craft(
+        filter = GameObjectFilter(anyOf = slots),
+        minCount = slots.size,
+        maxCount = slots.size,
+        slots = slots,
+    )
+    addCraft(cost, materials, materialDescription)
+}
+
+private fun CardBuilder.addCraft(cost: String, materials: AbilityCost.Craft, description: String?) {
     activatedAbilities.add(
         ActivatedAbility(
-            cost = AbilityCost.Composite(
-                listOf(
-                    AbilityCost.Atom(CostAtom.Mana(ManaCost.parse(cost))),
-                    AbilityCost.Craft(
-                        filter = GameObjectFilter(anyOf = slots),
-                        minCount = slots.size,
-                        maxCount = slots.size,
-                        slots = slots
-                    )
-                )
-            ),
-            effect = com.wingedsheep.sdk.scripting.effects.ReturnSelfFromExileTransformedEffect,
-            targetRequirements = emptyList(),
+            cost = Costs.Composite(Costs.Mana(cost), materials),
+            effect = ReturnSelfFromExileTransformedEffect,
             timing = TimingRule.SorcerySpeed,
-            descriptionOverride = "Craft with $materials — $cost"
+            descriptionOverride = "Craft with ${description ?: materials.materialDescription} — $cost"
         )
     )
     keywordSet.add(Keyword.CRAFT)

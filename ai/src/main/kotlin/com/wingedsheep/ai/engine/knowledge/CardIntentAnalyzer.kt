@@ -3901,6 +3901,7 @@ object CardIntentAnalyzer {
         // taken out of the opponent's defence — the single-creature form of the team-wide evasion
         // above. "This creature can't block" on its own source is a drawback, not a payoff.
         is CantBlockEffect -> if (hitsAnotherPermanent(effect.target)) setOf(IntentTag.EVASION_GRANT) else emptySet()
+        is CantAttackGroupEffect -> attackLockTags(effect.filter)
         // "Target creature can't attack" — detain's first half (Azorius Arrester, Martial Law),
         // Inaction Injunction: one attacker kept out of combat until it matters, the payoff a tapper
         // buys by tapping it. "This creature can't attack" on its own source is a drawback.
@@ -5489,14 +5490,7 @@ object CardIntentAnalyzer {
                     .let { if (isRummage(static.ability)) asRummage(it) else it }
             else -> emptySet()
         }
-        // "Creatures without flying can't attack" (Moat, Stormtide Leviathan): a battlefield-wide
-        // attack lock that reaches the opponent's creatures shields its controller from every
-        // ground attack, as a can't-lose static shields them from the game.
-        is CantAttack ->
-            if (static.filter.scope == Scope.Battlefield &&
-                static.filter.baseFilter.controllerPredicate != ControllerPredicate.ControlledByYou
-            ) setOf(IntentTag.PROTECTION)
-            else neutralizeTags(static.filter)
+        is CantAttack -> attackLockTags(static.filter)
         // "Your opponents can't block with creatures with even mana values" (Void Winnower), "creatures
         // your opponents control can't block": a lasting [CantBlockGroupEffect] on their side of the
         // table — evasion for every attacker you have, as the one-shot form reads.
@@ -5855,6 +5849,13 @@ object CardIntentAnalyzer {
         is CostModification.ReduceColored, is CostModification.ReduceColoredPerUnit,
         is CostModification.ReduceColoredIfAnyTargetMatches -> false
     }
+
+    /** A group lock can shield us for a turn (Sandswirl Wanderglyph) or indefinitely (Moat). */
+    private fun attackLockTags(filter: GroupFilter): Set<IntentTag> =
+        if (filter.scope == Scope.Battlefield &&
+            filter.baseFilter.controllerPredicate != ControllerPredicate.ControlledByYou
+        ) setOf(IntentTag.PROTECTION)
+        else neutralizeTags(filter)
 
     /**
      * [IntentTag.NEUTRALIZE] for a "can't attack / can't block" that lands on the **attached**

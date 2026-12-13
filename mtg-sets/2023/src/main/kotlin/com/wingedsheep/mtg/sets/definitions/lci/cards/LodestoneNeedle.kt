@@ -66,13 +66,7 @@ private val LodestoneNeedleFront = card("Lodestone Needle") {
     }
 
     // Craft with artifact {2}{U} — exactly one artifact material.
-    craft(
-        filter = GameObjectFilter.Artifact,
-        cost = "{2}{U}",
-        materialDescription = "artifact",
-        minCount = 1,
-        maxCount = 1
-    )
+    craft(GameObjectFilter.Artifact, "{2}{U}", count = 1)
 
     metadata {
         rarity = Rarity.UNCOMMON

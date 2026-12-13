@@ -102,13 +102,7 @@ private val BraidedNetFront = card("Braided Net") {
     }
 
     // Craft with artifact {1}{U} — exactly one artifact material.
-    craft(
-        filter = GameObjectFilter.Artifact,
-        cost = "{1}{U}",
-        materialDescription = "artifact",
-        minCount = 1,
-        maxCount = 1
-    )
+    craft(GameObjectFilter.Artifact, "{1}{U}", count = 1)
 
     metadata {
         rarity = Rarity.RARE

@@ -88,11 +88,7 @@ private val ThroneOfTheGrimCaptainFront = card("Throne of the Grim Captain") {
     }
 
     // Craft with a Dinosaur, a Merfolk, a Pirate, and a Vampire {4}
-    craft(
-        slots = CraftSlots,
-        cost = "{4}",
-        materialDescription = "a Dinosaur, a Merfolk, a Pirate, and a Vampire"
-    )
+    craft(CraftSlots, "{4}")
 
     metadata {
         rarity = Rarity.RARE

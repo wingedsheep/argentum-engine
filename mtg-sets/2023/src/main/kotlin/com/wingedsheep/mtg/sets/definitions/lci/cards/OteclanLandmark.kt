@@ -53,13 +53,7 @@ private val OteclanLandmarkFront = card("Oteclan Landmark") {
     }
 
     // "Craft with artifact" = exactly one artifact material.
-    craft(
-        filter = GameObjectFilter.Artifact,
-        cost = "{2}{W}",
-        materialDescription = "artifact",
-        minCount = 1,
-        maxCount = 1
-    )
+    craft(GameObjectFilter.Artifact, "{2}{W}", count = 1)
 
     metadata {
         rarity = Rarity.COMMON

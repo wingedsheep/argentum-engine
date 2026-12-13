@@ -71,13 +71,7 @@ private val VisageOfDreadFront = card("Visage of Dread") {
         }
     }
 
-    craft(
-        filter = GameObjectFilter.Creature,
-        cost = "{5}{B}",
-        materialDescription = "two creatures",
-        minCount = 2,
-        maxCount = 2
-    )
+    craft(GameObjectFilter.Creature, "{5}{B}", count = 2)
 
     metadata {
         rarity = Rarity.UNCOMMON

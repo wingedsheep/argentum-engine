@@ -63,7 +63,7 @@ private val WaterloggedHulkFront = card("Waterlogged Hulk") {
         effect = Patterns.Library.mill(1)
     }
 
-    craft(filter = IslandFilter, cost = "{3}{U}", materialDescription = "Island", minCount = 1, maxCount = 1)
+    craft(IslandFilter, "{3}{U}", count = 1)
 
     metadata {
         rarity = Rarity.UNCOMMON

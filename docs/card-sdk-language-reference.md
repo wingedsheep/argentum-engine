@@ -17602,8 +17602,13 @@ MacCready, Lamplight Mayor (granted).
   Ixalan). On the front face of a transforming DFC: "Craft with [filter] [cost] ([cost], Exile this permanent,
   Exile [filter] you control and/or [filter] cards from your graveyard: Return this card to the battlefield
   transformed under its owner's control. Activate only as a sorcery.)" `minCount`/`maxCount` bound the material
-  count: exact-count wordings ("Craft with artifact" = exactly one, "Craft with two creatures" = exactly two)
-  pass `maxCount = minCount`; "one or more [filter]s" leaves `maxCount = null`. Composes entirely from existing primitives
+  count. For an exact quantity use `craft(GameObjectFilter.Artifact, "{2}{W}", count = 1)`
+  or `craft(GameObjectFilter.Creature, "{5}{B}", count = 2)`. The first displays “Craft with artifact”
+  and the second “Craft with two creatures”. Omitting the count means one or more. The existing
+  `minCount` and `maxCount` parameters support ranges. The minimum must be positive and the
+  maximum, if supplied, must be at least the minimum. The material label follows these bounds
+  unless `materialDescription` overrides it. For distinct slots, the same material list supplies the
+  keyword label and the payment text. All forms use the same sorcery-speed ability
   — `AbilityCost.Composite(Mana(cost), AbilityCost.Craft(filter, minCount, maxCount))` (the atomic `Craft` sub-cost handles both the
   self-exile and the materials-exile because CR 702.167a defines them as one paired clause), plus
   `Effects.ReturnSelfFromExileTransformed` as the resolution effect, and `timing = TimingRule.SorcerySpeed`.

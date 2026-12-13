@@ -1,6 +1,7 @@
 package com.wingedsheep.sdk.dsl
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.scripting.AdditionalCost
 import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.sdk.scripting.KeywordAbility
@@ -33,26 +34,20 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount
  *
  * @param cost The entwine cost, as a mana string (`"{3}"`).
  */
-fun CardBuilder.entwine(cost: String) {
-    keywordAbilityList.add(
-        KeywordAbility.OptionalAdditionalCost(
-            manaCost = com.wingedsheep.sdk.core.ManaCost.parse(cost),
-            displayPrefix = "Entwine",
-            keyword = Keyword.ENTWINE,
-            declaredSlot = ChoiceSlot.ENTWINED,
-        )
-    )
-}
+fun CardBuilder.entwine(cost: String) = addEntwine(manaCost = ManaCost.parse(cost))
 
 /**
  * Entwine with a non-mana cost — "Entwine—Sacrifice three lands" (Betrayal of Flesh, Solar Tide):
  * `entwine(Costs.additional.SacrificePermanent(GameObjectFilter.Land, count = 3))`. Otherwise
  * identical to the mana form above, and paired with [entwineModal] the same way.
  */
-fun CardBuilder.entwine(cost: AdditionalCost) {
+fun CardBuilder.entwine(cost: AdditionalCost) = addEntwine(additionalCost = cost)
+
+private fun CardBuilder.addEntwine(manaCost: ManaCost? = null, additionalCost: AdditionalCost? = null) {
     keywordAbilityList.add(
         KeywordAbility.OptionalAdditionalCost(
-            additionalCost = cost,
+            manaCost = manaCost,
+            additionalCost = additionalCost,
             displayPrefix = "Entwine",
             keyword = Keyword.ENTWINE,
             declaredSlot = ChoiceSlot.ENTWINED,
