@@ -6268,6 +6268,7 @@ with cards):
 | `rollDice(count, sides, player, resultSets)` → one `NumberSlot` per result set / `rollDiceResult(count, sides, player, modifier)` → the summed (modified) result | `RollDiceEffect` (see "Numerical dice") |
 | `whenMatches(slot, filter)` (returns a `Condition`, adds no step) | `CollectionContainsMatch` |
 | `run(effect)` | any other `Effect`, verbatim |
+| `castOneForFree(from, filter?, caster?, required?, showAllCards?, prompt?, selectedLabel?, remainderLabel?)` | Choose one castable face and cast it without paying its mana cost. The caster makes the choice. Optional by default. Set `required = true` to cast if able. |
 | `castSpellsForFree(from, maxCasts?, maxTotalManaValue?, insteadOfGraveyard?)` | Offer eligible spells one at a time. Combine a positive count, a nonnegative total mana value and a graveyard replacement independently. |
 | `castSpellsForFreeTracked(…)` | Same options, returning a fresh collection of spells cast in order, empty if none. |
 | `runStoringCollection { key -> effect }` / `runStoringNumber { … }` / `runStoringChoice { … }` | a non-step effect that *writes* a slot under the key it is handed (`Effects.DestroyAll(filter, storeDestroyedAs = it)`, `Patterns.Exile.impulse(…, storeAs = it)`, `Effects.FlipCoins(…, storeHeadsAs = it)`), returning the typed handle |
@@ -9361,8 +9362,15 @@ prohibition stops it, and every required target slot has a legal target); the ch
 a lone card with a lone castable face is selected without asking, a lone card with several skips
 straight to "Choose which spell to cast", and a card with no castable face selects nothing, so it
 stays where it is. **Omen Machine**: `gather(TopOfLibrary(1)) → exile → move(Land → battlefield) →
-filter(Nonland) → chooseSpell(required = true) → Effects.CastFromCollectionWithoutPayingCost(spell)`;
+filter(Nonland) → castOneForFree(nonland, required = true)`;
 **Spelltwine** runs one per copy, in the chosen order.
+For a single free cast, `castOneForFree` pairs `chooseSpell` with `Effects.CastFromCollectionWithoutPayingCost`
+and passes the same player to both. The helper rejects `Chooser.Opponent` (a temporary pick) and
+`Chooser.ControllerOfSelection` (the first card can change). **Allure of the Unknown** runs
+`Effects.ChooseOpponent` first and uses `caster = Chooser.ChosenOpponent`.
+Keep `chooseSpell` separate for a different payment (**The Infamous Cruelclaw**) or when another step
+has to happen first. **Counterlash** selects a face while the target spell is still on the stack, counters
+the target, then casts the selection.
 Spell eligibility uses the face filter; card-selection budget restrictions and the legacy
 `matchChosenCreatureType` flag are rejected in this mode. Declining creates no cast permission. The normal cast handler still enforces targets and additional
 costs, and records the chosen face's name in turn history.

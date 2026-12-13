@@ -6,8 +6,6 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.CardSource
-import com.wingedsheep.sdk.scripting.references.Player
 
 /**
  * Omnispell Adept — Guilds of Ravnica #49 (canonical / earliest real printing, 2018)
@@ -15,9 +13,8 @@ import com.wingedsheep.sdk.scripting.references.Player
  *
  * {2}{U}, {T}: You may cast an instant or sorcery spell from your hand without paying its mana cost.
  *
- * Twinning Glass's free-cast pipeline: gather the hand, `chooseSpell` (filter tested against the face
- * that would be cast, so an Adventure's instant/sorcery half qualifies) up to one, and cast it during
- * the ability's resolution — so a sorcery can be cast on an opponent's turn, per the ruling.
+ * `castOneForFree` tests the face being cast, so an Adventure's instant or sorcery half qualifies.
+ * The cast happens during resolution, even for a sorcery on an opponent's turn.
  */
 val OmnispellAdept = card("Omnispell Adept") {
     manaCost = "{4}{U}"
@@ -30,15 +27,12 @@ val OmnispellAdept = card("Omnispell Adept") {
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{2}{U}"), Costs.Tap)
         effect = Effects.Pipeline {
-            val hand = gather(CardSource.FromZone(Zone.HAND, Player.You))
-            val spellToCast = chooseSpell(
-                from = hand,
+            castOneForFree(
+                from = gather(Zone.HAND),
                 filter = GameObjectFilter.InstantOrSorcery,
                 showAllCards = true,
                 prompt = "You may cast an instant or sorcery spell from your hand without paying its mana cost",
-                selectedLabel = "Cast for free"
             )
-            run(Effects.CastFromCollectionWithoutPayingCost(spellToCast))
         }
         description = "{2}{U}, {T}: Cast an instant or sorcery spell from your hand for free"
     }

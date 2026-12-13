@@ -685,7 +685,10 @@ object TargetPolarityAnalyzer {
                 // (Combustible Gearhulk, Risk Factor, Palantír of Orthanc) — has one branch about
                 // that player and one about us. The branch that says nothing of the slot is the
                 // price they let us have, so the slot reads as the branch that does.
-                val decider = leaf.decisionMaker?.let { slotOf(it, requirements) }
+                // The controller of a targeted spell can make the same bargain (Brazen Bluff).
+                val decider = if (leaf.decisionMaker == EffectTarget.TargetController) {
+                    requirements.indices.singleOrNull { objectFilter(requirements[it])?.zone == Zone.STACK }
+                } else leaf.decisionMaker?.let { slotOf(it, requirements) }
                 for (slot in requirements.indices) {
                     val reading = taken[slot]
                     if (reading != TargetPolarity.UNKNOWN && reading == declined[slot]) perSlot[slot] += reading

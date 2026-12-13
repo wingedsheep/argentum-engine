@@ -3683,6 +3683,12 @@ object CardIntentAnalyzer {
             if (effect.targetSource == CounterTargetSource.TargetingSource) setOf(IntentTag.PROTECTION)
             else setOf(IntentTag.COUNTERSPELL)
         is CounterAllOnStackEffect -> setOf(IntentTag.COUNTERSPELL)
+        // Outright exile answers the spell (Mindbreak Trap, Brazen Bluff). Temporary exile on
+        // a flash body must leave it available as a blocker even with an empty stack.
+        is ExileTargetSpellEffect -> if (
+            effect.spell == CounterTargetSource.Chosen && !effect.linkToSource &&
+            !effect.makePlotted && effect.fixedAlternativeManaCost == null
+        ) setOf(IntentTag.COUNTERSPELL) else emptySet()
         // "Return target spell to its owner's hand" (Failure, Reprieve) answers a spell on the stack
         // the way a counter does — its caster gets the card back, not the tempo or the mana.
         ReturnSpellToOwnersHandEffect -> setOf(IntentTag.COUNTERSPELL)
@@ -6029,7 +6035,16 @@ object CardIntentAnalyzer {
             }.flatMap { effectTags(it.effect, it.targetRequirements, ownPile, pileCast) }
             val triggered = script.triggeredAbilities.filter {
                 if (spent) sacrificesOwnSource(EffectWalker.readableEffect(it)) else triggersRepeatedly(it, isAura)
-            }.flatMap { effectTags(EffectWalker.readableEffect(it), it.allTargetRequirements, ownPile, pileCast) }
+            }.flatMap { trigger ->
+                val body = EffectWalker.readableEffect(trigger)
+                val tags = effectTags(body, trigger.allTargetRequirements, ownPile, pileCast)
+                // Wild Evocation gives every upkeep player the cast. It is still a free cast,
+                // but keeping the enchantment around gives us no recurring advantage.
+                val players = ((body as? ForEachEffect)?.space as? IterationSpace.Players)?.players
+                val shared = players in SYMMETRIC_PLAYERS || (players == Player.TriggeringPlayer &&
+                    (trigger.trigger as? EventPattern.StepEvent)?.player == Player.Each)
+                if (!spent && shared) tags - IntentTag.FREE_SPELL else tags
+            }
             val granted = script.staticAbilities.filter {
                 when (it) {
                     is GrantActivatedAbility -> !it.ability.isManaAbility && spendsGranter(it.ability.cost) == spent
@@ -6221,7 +6236,7 @@ object CardIntentAnalyzer {
                     ability.activateFromZone == Zone.BATTLEFIELD && !ability.isManaAbility &&
                         !consumesSource(ability.cost) && !isRummage(ability) &&
                         (analyzeEffect(ability.effect, ability.targetRequirements).tags
-                            .let { IntentTag.DRAW in it || IntentTag.IMPULSE in it } ||
+                            .let { IntentTag.DRAW in it || IntentTag.IMPULSE in it || IntentTag.FREE_SPELL in it } ||
                             // The spell card back each activation (Soulfire Grand Master returning
                             // the next instant or sorcery to hand) is a card gained for no card
                             // spent — unlike a graveyard return paid for by a discard (Undertaker).
@@ -6286,7 +6301,9 @@ object CardIntentAnalyzer {
             // A standing "cast spells without paying their mana costs" (Omniscience, Omnipresence)
             // is a free spell every turn it stays: an engine as strong as an amplifier, and the
             // permanent the opponent most wants gone. A one-shot free cast is priced by its cast.
-            if (IntentTag.FREE_SPELL in tags && intent.speed == Speed.STATIC) add(PriorRung("casts our spells for free", 2.0))
+            if (IntentTag.FREE_SPELL in intent.repeatableTags ||
+                (IntentTag.FREE_SPELL in tags && intent.speed == Speed.STATIC)
+            ) add(PriorRung("casts our spells for free", 2.0))
             if (IntentTag.SACRIFICE_OUTLET in tags) add(PriorRung("sacrifice outlet", 1.5))
             if (IntentTag.EVASION_GRANT in tags || IntentTag.PROTECTION in tags) add(PriorRung("grants evasion or protection", 1.5))
             // A mana rock is worth about a land, and an untapped land is 0.6.

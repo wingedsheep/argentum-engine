@@ -43,14 +43,12 @@ val AetherworksMarvel = card("Aetherworks Marvel") {
         cost = Costs.Composite(Costs.Tap, Costs.PayPlayerCounters(CounterType.ENERGY, 6))
         effect = Effects.Pipeline {
             val looked = gather(CardSource.TopOfLibrary(6, Player.You))
-            val chosen = chooseSpell(
+            castOneForFree(
                 from = looked,
                 showAllCards = true,
                 prompt = "You may cast a spell from among them without paying its mana cost.",
-                selectedLabel = "Cast for free",
                 remainderLabel = "Put on bottom",
             )
-            run(Effects.CastFromCollectionWithoutPayingCost(from = chosen))
             val notCast = filter(looked, GameObjectFilter.Any.currentlyIn(Zone.LIBRARY))
             toLibraryBottom(notCast, order = CardOrder.Random)
         }

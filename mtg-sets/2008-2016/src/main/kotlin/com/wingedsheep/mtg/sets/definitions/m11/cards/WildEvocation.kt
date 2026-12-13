@@ -8,7 +8,6 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardDestination
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.references.Player
 
 /**
@@ -23,8 +22,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  * whole body runs under `ForEachPlayer(Player.TriggeringPlayer)`, so the upkeep player (not Wild
  * Evocation's controller) reveals, gets the land and casts the spell. `chooseRandom(1)` over their
  * hand picks the card; a land is put onto the battlefield (not a land play), a nonland card is cast
- * during resolution via `chooseSpell(required = true)` → `CastFromCollectionWithoutPayingCost` —
- * mandatory, timing ignored. A card that can't be cast (no legal target) stays in hand.
+ * during resolution with `castOneForFree(required = true)`. If no face can be cast, it stays in hand.
  */
 val WildEvocation = card("Wild Evocation") {
     manaCost = "{5}{R}"
@@ -39,13 +37,12 @@ val WildEvocation = card("Wild Evocation") {
         effect = Effects.ForEachPlayer(
             Player.TriggeringPlayer,
             Effects.Pipeline {
-                val hand = gather(CardSource.FromZone(Zone.HAND, Player.You))
+                val hand = gather(Zone.HAND)
                 val revealed = chooseRandom(1, from = hand)
                 reveal(revealed)
                 move(revealed, CardDestination.ToZone(Zone.BATTLEFIELD, Player.You), filter = GameObjectFilter.Land)
                 val nonland = filter(revealed, GameObjectFilter.Nonland)
-                val spell = chooseSpell(nonland, required = true)
-                run(Effects.CastFromCollectionWithoutPayingCost(spell))
+                castOneForFree(nonland, required = true)
             }
         )
         description = "At the beginning of each player's upkeep, that player reveals a card at random from " +

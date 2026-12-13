@@ -705,6 +705,33 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         matchChosenCreatureType, name, remainderName, withRemainder = true
     ).splitSlots()
 
+    /**
+     * Choose a castable face and cast it without paying its mana cost during resolution.
+     * [caster] makes both the card and face choices. Set [required] for “cast it if able”.
+     * Both steps resolve [caster] independently. For “an opponent”, run [Effects.ChooseOpponent]
+     * first and pass [Chooser.ChosenOpponent]. Use [chooseSpell] directly for a different payment.
+     */
+    fun castOneForFree(
+        from: CollectionSlot,
+        filter: GameObjectFilter = GameObjectFilter.Any,
+        caster: Chooser = Chooser.Controller,
+        required: Boolean = false,
+        showAllCards: Boolean = false,
+        prompt: String? = null,
+        selectedLabel: String? = if (required) null else "Cast for free",
+        remainderLabel: String? = null,
+    ) {
+        require(caster != Chooser.Opponent && caster != Chooser.ControllerOfSelection) {
+            "castOneForFree needs a caster who stays the same across selection and casting. " +
+                "For an opponent, run Effects.ChooseOpponent first and use Chooser.ChosenOpponent."
+        }
+        val spell = chooseSpell(
+            from, chooser = caster, filter = filter, required = required, showAllCards = showAllCards,
+            prompt = prompt, selectedLabel = selectedLabel, remainderLabel = remainderLabel,
+        )
+        run(Effects.CastFromCollectionWithoutPayingCost(spell, caster = caster))
+    }
+
     /** Offer spells from [from] one at a time for free. Either or both limits may be omitted. */
     fun castSpellsForFree(
         from: CollectionSlot,

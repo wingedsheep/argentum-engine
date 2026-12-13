@@ -9,10 +9,8 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.Chooser
 import com.wingedsheep.sdk.scripting.events.Recipient
-import com.wingedsheep.sdk.scripting.references.Player
 
 /**
  * Master of Predicaments — Magic 2015 #67
@@ -31,10 +29,8 @@ import com.wingedsheep.sdk.scripting.references.Player
  *   trigger. [Effects.PlayerGuessesCondition] scores the guess against the chosen card's real mana
  *   value only after the answer is in, and reveals nothing — per the ruling, a card you don't cast
  *   (a right guess, or a declined cast) stays hidden.
- * - The cast is the `chooseSpell` → `CastFromCollectionWithoutPayingCost` tail: choosing nothing is
- *   the "may" decline, a land is never offered (it can't be cast, per the ruling), a split card offers
- *   either half (or the fused whole) after having been guessed at by its combined mana value, and the
- *   cast happens during the trigger's resolution with type-based timing ignored.
+ * - The player may decline `castOneForFree`. A land is never offered. A split card offers either
+ *   half (or the fused whole) after the guess used its combined mana value.
  */
 val MasterOfPredicaments = card("Master of Predicaments") {
     manaCost = "{3}{U}{U}"
@@ -51,7 +47,7 @@ val MasterOfPredicaments = card("Master of Predicaments") {
     triggeredAbility {
         trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer)
         effect = Effects.Pipeline {
-            val hand = gather(CardSource.FromZone(Zone.HAND, Player.You))
+            val hand = gather(Zone.HAND)
             val predicament = chooseExactly(
                 1,
                 from = hand,
@@ -79,13 +75,12 @@ val MasterOfPredicaments = card("Master of Predicaments") {
                         0,
                     )
                 ) {
-                    val toCast = chooseSpell(
+                    castOneForFree(
                         from = predicament,
                         prompt = "Your opponent guessed wrong. You may cast the chosen card without " +
                             "paying its mana cost.",
                         selectedLabel = "Cast without paying its mana cost",
                     )
-                    run(Effects.CastFromCollectionWithoutPayingCost(toCast))
                 }
             }
         }

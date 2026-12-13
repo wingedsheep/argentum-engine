@@ -49,15 +49,14 @@ val AllureOfTheUnknown = card("Allure of the Unknown") {
             exile(exiled)
             val rest = filter(revealed, GameObjectFilter.Any.currentlyIn(Zone.LIBRARY))
             toHand(rest)
-            val toCast = chooseSpell(
+            castOneForFree(
                 from = exiled,
-                chooser = Chooser.ChosenOpponent,
+                caster = Chooser.ChosenOpponent,
                 prompt = "You may cast the exiled card without paying its mana cost",
                 selectedLabel = "Cast without paying its mana cost",
                 remainderLabel = "Leave in exile",
                 showAllCards = true
             )
-            run(Effects.CastFromCollectionWithoutPayingCost(toCast, caster = Chooser.ChosenOpponent))
         }
     }
 
