@@ -1,0 +1,1 @@
+- #PRNUM Takes "remove a time counter" costs (Rift Elemental) off its own suspended cards first, bringing their free casts closer, before touching a permanent.

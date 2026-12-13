@@ -3,6 +3,7 @@ package com.wingedsheep.ai.engine
 import com.wingedsheep.ai.engine.evaluation.BoardPresence
 import com.wingedsheep.ai.engine.knowledge.CounterThresholds
 import com.wingedsheep.ai.engine.knowledge.IntentCatalog
+import com.wingedsheep.engine.state.components.battlefield.SuspendedComponent
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.CycleCard
@@ -129,8 +130,9 @@ internal object SelectionCostPayment {
 
     /**
      * "Remove three counters from among creatures you control" (Lieutenant Commander Data): the
-     * fixed total, riding on whichever payload carries it. -1/-1 counters go first — shedding one
-     * is a gain — then the rest come off the least valuable permanents first, so the counters
+     * fixed total, riding on whichever payload carries it. Counters whose loss is a gain go first:
+     * -1/-1 counters, and time counters on a suspended card, which bring its free cast closer
+     * (Rift Elemental). The rest come off the least valuable permanents first, so the counters
      * that are given up are the cheapest ones. An X total is left to the caller that chose X.
      */
     private fun withFixedCounterRemovals(
@@ -144,7 +146,12 @@ internal object SelectionCostPayment {
         val order = cheapestFirst.permanents(byId.keys.toList())
         val pool = order.flatMap { id ->
             byId.getValue(id).availableCountersByType.entries.map { (type, count) -> Triple(id, type, count) }
-        }.sortedBy { (_, type, _) -> if (type == CounterType.MINUS_ONE_MINUS_ONE.printed) 0 else 1 }
+        }.sortedBy { (id, type, _) ->
+            val gains = type == CounterType.MINUS_ONE_MINUS_ONE.printed ||
+                (type == CounterType.TIME.printed &&
+                    cheapestFirst.state.getEntity(id)?.has<SuspendedComponent>() == true)
+            if (gains) 0 else 1
+        }
         var remaining = total
         val removals = mutableListOf<DistributedCounterRemoval>()
         for ((id, type, available) in pool) {

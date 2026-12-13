@@ -3309,6 +3309,70 @@
     ]
 }
 
+// Rift Elemental
+{
+    "name": "Rift Elemental",
+    "manaCost": "{R}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "{1}{R}, Remove a time counter from a permanent you control or suspended card you own: This creature gets +2/+0 until end of turn.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Rift Elemental:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}{R}"
+                            }
+                        },
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomRemoveCounters",
+                                "counterType": "TIME",
+                                "exileFilter": {
+                                    "statePredicates": [
+                                        "IsSuspended"
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "106",
+        "artist": "Ron Spears",
+        "flavorText": "\"It's difficult to heal a rift after it begins wandering about on its own.\"\n—Teferi",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/7/670c1a05-0dd2-4535-aa7f-ed33bbe92681.jpg?1783943105"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Rites of Flourishing
 {
     "name": "Rites of Flourishing",

@@ -53,6 +53,8 @@ export interface CardInteractionState {
   // references into the store that stay put while other creatures' allocations change.
   readonly counterCreature: CounterRemovalCreatureInfo | undefined
   readonly counterDistInner: Readonly<Record<string, number>> | undefined
+  /** This card is in a fixed-total counter removal whose total is already allocated. */
+  readonly counterDistFull: boolean
   // Selection-based payments
   readonly isInManaSelectionMode: boolean
   readonly isManaValidSource: boolean
@@ -228,6 +230,12 @@ export function selectCardInteraction(state: GameStore, input: CardInteractionIn
   const counterDist = state.counterDistributionState
   const counterCreature = counterDist?.creatures.find((c) => c.entityId === cardId)
   const counterDistInner = counterCreature != null ? counterDist?.distribution[cardId] : undefined
+  let counterDistFull = false
+  if (counterCreature != null && counterDist?.requiredTotal != null) {
+    let total = 0
+    for (const byType of Object.values(counterDist.distribution)) for (const n of Object.values(byType)) total += n
+    counterDistFull = total >= counterDist.requiredTotal
+  }
 
   // Selection-based payments
   const mana = state.manaSelectionState
@@ -315,6 +323,7 @@ export function selectCardInteraction(state: GameStore, input: CardInteractionIn
     distributeMaxForCard,
     counterCreature,
     counterDistInner,
+    counterDistFull,
     isInManaSelectionMode: mana !== null,
     isManaValidSource: listHas(mana?.validSources, cardId),
     isManaSelected: listHas(mana?.selectedSources, cardId),

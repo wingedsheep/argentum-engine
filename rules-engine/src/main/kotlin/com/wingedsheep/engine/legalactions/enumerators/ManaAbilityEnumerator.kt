@@ -635,7 +635,7 @@ class ManaAbilityEnumerator(
             val type = atom.counterType?.let { it }
             if (type != null) counters?.getCount(type) ?: 0 else counters?.counters?.values?.sum() ?: 0
         } else {
-            context.costUtils.buildRemoveCountersPermanents(state, playerId, atom.filter, atom.counterType, sourceId)
+            context.costUtils.buildRemoveCountersPermanents(state, playerId, atom, sourceId)
                 .sumOf { it.availableCounters }
         }
         return available >= needed

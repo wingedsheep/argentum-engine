@@ -1113,11 +1113,16 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
   Resolution-only amounts are rejected rather than priced as zero. Energy is `CounterType.ENERGY`;
   the vocabulary also works for other player counters. Mana abilities with this non-mana cost use
   manual activation (the auto-tapper does not spend player counters).
-- `Costs.RemoveCounters(count = 1, counterType = null, filter = Any)` — remove `count` counters
+- `Costs.RemoveCounters(count = 1, counterType = null, filter = Permanent, exileFilter = null)` — remove `count` counters
   from among permanents matching `filter` you control. When `counterType` is set (e.g. `"+1/+1"`),
   only counters of that type are removed; when `null`, counters of any type may be removed in any
   combination (Tayam, Luminous Enigma). The ability's source is in the filter context, so
   "from among **other** …" is `filter.notSourceItself()` (Tekuthal, Inquiry Dominus).
+  **`exileFilter`** adds cards you *own in exile* that match it to the pool: "Remove a time counter
+  from a permanent you control or suspended card you own" (Rift Elemental) is
+  `RemoveCounters(counterType = CounterType.TIME, exileFilter = GameObjectFilter.Any.suspended())`.
+  Taking a suspended card's last time counter this way triggers its free cast, above the ability
+  being activated.
 - `Costs.RemoveXCounters(counterType = CounterType.PLUS_ONE_PLUS_ONE, filter = Permanent, self = false)` — remove X
   counters, where X is the activated ability's chosen variable-cost value. Use
   `Costs.RemoveXCounters()` (the default) to remove X counters of any type. By default the removal

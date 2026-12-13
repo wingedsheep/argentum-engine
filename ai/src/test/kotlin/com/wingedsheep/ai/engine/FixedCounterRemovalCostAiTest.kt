@@ -3,10 +3,13 @@ package com.wingedsheep.ai.engine
 import com.wingedsheep.ai.engine.knowledge.IntentCatalog
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.Outcome
+import com.wingedsheep.engine.core.SuspendCardFromHand
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.mtg.sets.definitions.fut.cards.RiftElemental
 import com.wingedsheep.mtg.sets.definitions.trk.cards.LieutenantCommanderData
+import com.wingedsheep.mtg.sets.definitions.tsp.cards.AncestralVision
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Step
@@ -22,7 +25,7 @@ import io.kotest.matchers.shouldBe
  * "Remove three counters from among creatures you control" (Lieutenant Commander Data) is a
  * selection cost the AI must fill itself — the engine refuses an activation that names no
  * counters. -1/-1 counters go first (shedding them is a gain); the rest come off the least
- * valuable creature.
+ * valuable creature. A time counter on a suspended card is a gain too: its free cast comes sooner.
  */
 class FixedCounterRemovalCostAiTest : FunSpec({
 
@@ -55,6 +58,32 @@ class FixedCounterRemovalCostAiTest : FunSpec({
             DistributedCounterRemoval(bears, CounterType.MINUS_ONE_MINUS_ONE.printed, 1),
             DistributedCounterRemoval(data, CounterType.PLUS_ONE_PLUS_ONE.printed, 2),
         )
+        val result = d.submit(paid)
+        withClue("activation failed: ${result.error}") { result.outcome shouldBe Outcome.Done }
+    }
+
+    test("the AI takes Rift Elemental's time counter off its suspended card, not off a permanent") {
+        val d = GameTestDriver().apply {
+            registerCards(TestCards.all + listOf(RiftElemental, AncestralVision))
+            initMirrorMatch(Deck.of("Mountain" to 40), skipMulligans = true, startingPlayer = 0)
+            passPriorityUntil(Step.PRECOMBAT_MAIN)
+        }
+        d.putCreatureOnBattlefield(d.player1, "Rift Elemental")
+        val bears = d.putCreatureOnBattlefield(d.player1, "Grizzly Bears")
+        d.addCounters(bears, CounterType.TIME, 3)
+        val vision = d.putCardInHand(d.player1, "Ancestral Vision")
+        d.giveMana(d.player1, Color.BLUE, 1)
+        d.submitSuccess(SuspendCardFromHand(d.player1, vision))
+        d.giveMana(d.player1, Color.RED, 2)
+
+        val offer = d.legalActions(d.player1)
+            .first { it.actionType == "ActivateAbility" && it.additionalCostInfo?.costType == "RemoveCounters" }
+        val paid = SelectionCostPayment.withPlainCosts(
+            d.state, offer, offer.action, IntentCatalog.of(d.cardRegistry),
+        ) as ActivateAbility
+
+        paid.costPayment!!.distributedCounterRemovals shouldBe
+            listOf(DistributedCounterRemoval(vision, CounterType.TIME.printed, 1))
         val result = d.submit(paid)
         withClue("activation failed: ${result.error}") { result.outcome shouldBe Outcome.Done }
     }

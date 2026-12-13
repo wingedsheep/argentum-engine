@@ -88,6 +88,12 @@ class RemoveCountersAtomCostTest : FunSpec({
         // multi self specific type
         Costs.RemoveCounterFromSelf(count = 2, counterType = CounterType.PLUS_ONE_PLUS_ONE).description shouldBe
             "Remove two +1/+1 counters from this permanent"
+        // permanents you control, or matching cards you own in exile
+        val suspended = GameObjectFilter.Any.suspended()
+        Costs.RemoveCounters(counterType = CounterType.TIME, exileFilter = suspended).description shouldBe
+            "Remove a time counter from a permanent you control or suspended card you own"
+        Costs.RemoveCounters(count = 2, counterType = CounterType.TIME, exileFilter = suspended).description shouldBe
+            "Remove two time counters from among permanents you control and suspended cards you own"
     }
 
     test("pay cost by removing two +1/+1 counters distributed across two creatures") {

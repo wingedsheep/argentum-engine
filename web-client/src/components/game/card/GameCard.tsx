@@ -275,7 +275,7 @@ function GameCardImpl({
     isTriggerYesNo, isDecisionSubject, previouslyChosen,
     hasDecisionSelection, isValidDecisionSelection, isSelectedDecisionOption,
     isDistributeTarget, distributeAllocated, distributeRemaining, distributeMinPerTarget, distributeMaxForCard,
-    counterCreature, counterDistInner,
+    counterCreature, counterDistInner, counterDistFull,
     isInManaSelectionMode, isManaValidSource, isManaSelected,
     isInTapForPowerMode, isValidTapForPowerCreature, isSelectedTapForPowerCreature,
     isInConvokeMode, isValidConvokeCreature, isSelectedConvokeCreature,
@@ -2903,7 +2903,7 @@ function GameCardImpl({
           }}
         >
           {counterRows.map((row) => {
-            const atMax = row.allocated >= row.available
+            const atMax = row.allocated >= row.available || counterDistFull
             const showLabel = counterRows.length > 1
             return (
               <div
