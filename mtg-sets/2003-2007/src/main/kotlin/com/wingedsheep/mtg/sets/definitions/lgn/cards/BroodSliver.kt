@@ -1,15 +1,12 @@
 package com.wingedsheep.mtg.sets.definitions.lgn.cards
 
-import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
-import com.wingedsheep.sdk.scripting.TriggeredAbility
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.events.Recipient
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Brood Sliver
@@ -26,22 +23,17 @@ val BroodSliver = card("Brood Sliver") {
     toughness = 3
     oracleText = "Whenever a Sliver deals combat damage to a player, its controller may create a 1/1 colorless Sliver creature token."
 
-    val sliverFilter = GroupFilter(GameObjectFilter.Permanent.withSubtype("Sliver"))
-
-    staticAbility {
-        ability = GrantTriggeredAbility(
-            ability = TriggeredAbility.create(
-                trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer),
-                effect = Effects.May(
-                    Effects.CreateToken(
-                        power = 1,
-                        toughness = 1,
-                        colors = emptySet(),
-                        creatureTypes = setOf("Sliver")
-                    )
-                )
+    triggeredAbility {
+        trigger = Triggers.a(GameObjectFilter.Permanent.withSubtype("Sliver")).dealsCombatDamage(Recipient.AnyPlayer)
+        effect = Effects.May(
+            Effects.CreateToken(
+                power = 1,
+                toughness = 1,
+                colors = emptySet(),
+                creatureTypes = setOf("Sliver"),
+                controller = EffectTarget.ControllerOfTriggeringEntity
             ),
-            filter = sliverFilter
+            decisionMaker = EffectTarget.ControllerOfTriggeringEntity
         )
     }
 

@@ -2081,6 +2081,28 @@
         }
     ],
     "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ingenious Infiltrator:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    },
+                    "sourceFilter": "permanent Ninja ctrl:you"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ],
         "activatedAbilities": [
             {
                 "id": "ninjutsu_{U}{B}",
@@ -2122,32 +2144,6 @@
                 "activateFromZone": "Hand",
                 "descriptionOverride": "Ninjutsu {U}{B} ({U}{B}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)",
                 "keyword": "NINJUTSU"
-            }
-        ],
-        "staticAbilities": [
-            {
-                "type": "GrantTriggeredAbility",
-                "ability": {
-                    "id": "Ingenious Infiltrator:1",
-                    "trigger": {
-                        "type": "DealsDamageEvent",
-                        "damageType": "DamageCombat",
-                        "recipient": {
-                            "type": "RecipientPlayer",
-                            "player": "Any"
-                        }
-                    },
-                    "effect": {
-                        "type": "DrawCards",
-                        "count": {
-                            "type": "Fixed",
-                            "amount": 1
-                        }
-                    }
-                },
-                "filter": {
-                    "baseFilter": "permanent Ninja ctrl:you"
-                }
             }
         ]
     },

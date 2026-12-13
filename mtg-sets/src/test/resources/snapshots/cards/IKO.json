@@ -11343,33 +11343,29 @@
         }
     ],
     "script": {
-        "staticAbilities": [
+        "triggeredAbilities": [
             {
-                "type": "GrantTriggeredAbility",
-                "ability": {
-                    "id": "Reconnaissance Mission:1",
-                    "trigger": {
-                        "type": "DealsDamageEvent",
-                        "damageType": "DamageCombat",
-                        "recipient": {
-                            "type": "RecipientPlayer",
-                            "player": "Any"
-                        }
+                "id": "Reconnaissance Mission:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
                     },
-                    "effect": {
-                        "type": "Gated",
-                        "gate": "Gate.MayDecide",
-                        "then": {
-                            "type": "DrawCards",
-                            "count": {
-                                "type": "Fixed",
-                                "amount": 1
-                            }
+                    "sourceFilter": "creature ctrl:you"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
                         }
                     }
-                },
-                "filter": {
-                    "baseFilter": "creature ctrl:you"
                 }
             }
         ]

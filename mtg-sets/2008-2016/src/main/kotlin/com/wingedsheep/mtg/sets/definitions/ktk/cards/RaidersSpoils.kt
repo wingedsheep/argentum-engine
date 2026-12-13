@@ -5,12 +5,10 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
 import com.wingedsheep.sdk.scripting.ModifyStats
-import com.wingedsheep.sdk.scripting.TriggeredAbility
+import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
-import com.wingedsheep.sdk.scripting.events.Recipient
 
 /**
  * Raiders' Spoils
@@ -34,15 +32,10 @@ val RaidersSpoils = card("Raiders' Spoils") {
         )
     }
 
-    staticAbility {
-        ability = GrantTriggeredAbility(
-            ability = TriggeredAbility.create(
-                trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer),
-                effect = Effects.May(
-                    effect = Effects.LoseLife(1, EffectTarget.Controller) then Effects.DrawCards(1)
-                )
-            ),
-            filter = GroupFilter(GameObjectFilter.Creature.withSubtype("Warrior").youControl())
+    triggeredAbility {
+        trigger = Triggers.a(GameObjectFilter.Creature.withSubtype("Warrior").youControl()).dealsCombatDamage(Recipient.AnyPlayer)
+        effect = Effects.May(
+            effect = Effects.LoseLife(1, EffectTarget.Controller) then Effects.DrawCards(1)
         )
     }
 

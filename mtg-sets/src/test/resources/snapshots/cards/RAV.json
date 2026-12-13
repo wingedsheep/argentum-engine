@@ -9028,7 +9028,8 @@
             "type": "Composite",
             "effects": [
                 {
-                    "type": "CantBlockTargetCreatures",
+                    "type": "GrantStaticAbility",
+                    "ability": "CantBlock",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
@@ -9055,7 +9056,8 @@
                         }
                     },
                     "body": {
-                        "type": "CantBlockTargetCreatures",
+                        "type": "GrantStaticAbility",
+                        "ability": "CantBlock",
                         "target": "IterationEntity"
                     }
                 }

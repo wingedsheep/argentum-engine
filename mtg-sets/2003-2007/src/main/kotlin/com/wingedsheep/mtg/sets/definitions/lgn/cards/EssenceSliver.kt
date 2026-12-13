@@ -6,9 +6,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
-import com.wingedsheep.sdk.scripting.TriggeredAbility
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Essence Sliver
@@ -25,16 +23,9 @@ val EssenceSliver = card("Essence Sliver") {
     toughness = 3
     oracleText = "Whenever a Sliver deals damage, its controller gains that much life."
 
-    val sliverFilter = GroupFilter(GameObjectFilter.Permanent.withSubtype("Sliver"))
-
-    staticAbility {
-        ability = GrantTriggeredAbility(
-            ability = TriggeredAbility.create(
-                trigger = Triggers.self.dealsDamage(),
-                effect = Effects.GainLife(DynamicAmounts.triggerDamageAmount())
-            ),
-            filter = sliverFilter
-        )
+    triggeredAbility {
+        trigger = Triggers.a(GameObjectFilter.Permanent.withSubtype("Sliver")).dealsDamage()
+        effect = Effects.GainLife(DynamicAmounts.triggerDamageAmount(), EffectTarget.ControllerOfTriggeringEntity)
     }
 
     metadata {

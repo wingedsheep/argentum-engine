@@ -7,12 +7,10 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
 import com.wingedsheep.sdk.scripting.ModifyStats
-import com.wingedsheep.sdk.scripting.TriggeredAbility
+import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
-import com.wingedsheep.sdk.scripting.events.Recipient
 
 /**
  * Sosuke, Son of Seshiro
@@ -28,9 +26,9 @@ import com.wingedsheep.sdk.scripting.events.Recipient
  * `excludeSelf` for the printed "Other"; the trigger's bare "a Warrior you control" is any permanent
  * with the subtype, hence [GameObjectFilter.Permanent] there.
  *
- * The granted ability is the Serpentine Basilisk shape: the deathtouch-at-a-delay is a
- * [CreateDelayedTriggerEffect] at [Step.END_COMBAT] destroying [EffectTarget.TriggeringEntity] — the
- * creature that was dealt the damage — rather than an immediate destroy, so a creature that leaves
+ * The trigger is Sosuke's own, watching each Warrior you control. The deathtouch-at-a-delay is a
+ * delayed trigger at [Step.END_COMBAT] destroying [EffectTarget.DamageRecipient], the creature that
+ * was dealt the damage, rather than an immediate destroy, so a creature that leaves
  * combat or gains indestructible in the meantime behaves correctly.
  */
 val SosukeSonOfSeshiro = card("Sosuke, Son of Seshiro") {
@@ -54,16 +52,12 @@ val SosukeSonOfSeshiro = card("Sosuke, Son of Seshiro") {
         )
     }
 
-    staticAbility {
-        ability = GrantTriggeredAbility(
-            ability = TriggeredAbility.create(
-                trigger = Triggers.self.dealsCombatDamage(Recipient.AnyCreature),
-                effect = Effects.CreateDelayedTrigger(
-                    step = Step.END_COMBAT,
-                    effect = Effects.Destroy(EffectTarget.TriggeringEntity)
-                )
-            ),
-            filter = GroupFilter(GameObjectFilter.Permanent.withSubtype(Subtype.WARRIOR).youControl())
+    triggeredAbility {
+        trigger = Triggers.a(GameObjectFilter.Permanent.withSubtype(Subtype.WARRIOR).youControl())
+            .dealsCombatDamage(Recipient.AnyCreature)
+        effect = Effects.CreateDelayedTrigger(
+            step = Step.END_COMBAT,
+            effect = Effects.Destroy(EffectTarget.DamageRecipient)
         )
     }
 

@@ -126,6 +126,14 @@ internal class EffectApplicator(
                     ConditionEvaluationContext.Projection(grantedBy, granterValues, projectedValues))) return
         }
 
+        // A donor pool is the same for every recipient, so it's read once.
+        val grantsAbility by lazy(LazyThreadSafetyMode.NONE) {
+            val donated = (effect.modification as? Modification.GrantUnprojectedAbility)?.donated
+            donated == null || donorCards(
+                state, effect.sourceId, conditionEvaluator.predicates, donated.donors, donated.cardFilter,
+                buildIntermediateProjectedState(state, projectedValues)
+            ).any { AbilityPresence.hasActivatedAbilityToDonate(it.second) }
+        }
         for (entityId in effect.affectedEntities) {
             val values = projectedValues.getOrPut(entityId) { MutableProjectedValues() }
 
@@ -596,12 +604,7 @@ internal class EffectApplicator(
                     values.hasExileOnDeathAbility = true
                 }
                 is Modification.GrantUnprojectedAbility -> {
-                    val donated = mod.donated
-                    if (donated == null || donorCards(
-                            state, effect.sourceId, conditionEvaluator.predicates, donated.donors, donated.cardFilter,
-                            buildIntermediateProjectedState(state, projectedValues)
-                        ).any { AbilityPresence.hasActivatedAbilityToDonate(it.second) }
-                    ) values.hasUnprojectedAbility = true
+                    if (grantsAbility) values.hasUnprojectedAbility = true
                 }
                 is Modification.NoOp -> {
                     // No-op: effect doesn't modify projected state

@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.CantBeSacrificed
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.GrantStaticAbility
 import com.wingedsheep.sdk.scripting.conditions.IsInStep
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
@@ -22,7 +23,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
  * The mobilize tokens carry a delayed "sacrifice at the next end step" trigger. Zurgo's static
  * gives Warrior tokens you control "can't be sacrificed" during your end step, so that delayed
  * sacrifice no-ops and the tokens stick around. Modeled with the time-restricted
- * [ConditionalStaticAbility] gating a [CantBeSacrificed] static via [IsInStep] (your end step).
+ * [ConditionalStaticAbility] gating a granted [CantBeSacrificed] via [IsInStep] (your end step).
  */
 val ZurgoThundersDecree = card("Zurgo, Thunder's Decree") {
     manaCost = "{R}{W}{B}"
@@ -38,7 +39,8 @@ val ZurgoThundersDecree = card("Zurgo, Thunder's Decree") {
 
     staticAbility {
         ability = ConditionalStaticAbility(
-            ability = CantBeSacrificed(
+            ability = GrantStaticAbility(
+                CantBeSacrificed(GroupFilter.source()),
                 filter = GroupFilter(GameObjectFilter.Token.youControl().withSubtype("Warrior"))
             ),
             condition = IsInStep(listOf(Step.END))

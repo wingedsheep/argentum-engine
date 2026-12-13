@@ -2096,38 +2096,26 @@
     "typeLine": "Enchantment — Aura",
     "oracleText": "Enchant creature\nWhenever enchanted creature attacks or blocks, its controller loses 3 life.",
     "script": {
-        "staticAbilities": [
+        "triggeredAbilities": [
             {
-                "type": "GrantTriggeredAbility",
-                "ability": {
-                    "id": "Contaminated Bond:1",
-                    "trigger": "AttackEvent",
-                    "effect": {
-                        "type": "LoseLife",
-                        "amount": {
-                            "type": "Fixed",
-                            "amount": 3
-                        },
-                        "target": "Controller"
+                "id": "Contaminated Bond:1",
+                "trigger": {
+                    "type": "AnyOfEvents",
+                    "events": [
+                        "AttackEvent",
+                        "BlockEvent"
+                    ]
+                },
+                "binding": "ATTACHED",
+                "effect": {
+                    "type": "LoseLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 3
                     },
-                    "descriptionOverride": "Whenever this creature attacks, its controller loses 3 life."
-                }
-            },
-            {
-                "type": "GrantTriggeredAbility",
-                "ability": {
-                    "id": "Contaminated Bond:2",
-                    "trigger": "BlockEvent",
-                    "effect": {
-                        "type": "LoseLife",
-                        "amount": {
-                            "type": "Fixed",
-                            "amount": 3
-                        },
-                        "target": "Controller"
-                    },
-                    "descriptionOverride": "Whenever this creature blocks, its controller loses 3 life."
-                }
+                    "target": "ControllerOfTriggeringEntity"
+                },
+                "descriptionOverride": "Whenever enchanted creature attacks or blocks, its controller loses 3 life."
             }
         ],
         "auraTarget": {

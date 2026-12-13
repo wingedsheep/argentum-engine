@@ -3,6 +3,7 @@ package com.wingedsheep.engine.scenarios
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.mtg.sets.definitions.fut.cards.MuragandaPetroglyphs
 import com.wingedsheep.mtg.sets.definitions.rav.cards.InciteHysteria
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Step
@@ -67,6 +68,17 @@ class InciteHysteriaScenarioTest : FunSpec({
         withClue("white shares no color with a red target, so it can still block") {
             d.declareBlockers(opp, mapOf(lions to listOf(attacker))).error shouldBe null
         }
+    }
+
+    test("the creatures gain the ability, so they no longer have \"no abilities\"") {
+        val d = driver()
+        d.registerCard(MuragandaPetroglyphs)
+        d.putPermanentOnBattlefield(d.player1, "Muraganda Petroglyphs")
+        val giant = d.putCreatureOnBattlefield(d.player2, "Hill Giant")
+        val bears = d.putCreatureOnBattlefield(d.player2, "Grizzly Bears")
+        d.incite(giant)
+        d.state.projectedState.getPower(giant) shouldBe 3
+        d.state.projectedState.getPower(bears) shouldBe 4
     }
 
     test("a colorless target is restricted alone — colorless shares a color with nothing") {

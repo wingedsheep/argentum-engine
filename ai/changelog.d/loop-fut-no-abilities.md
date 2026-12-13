@@ -1,0 +1,1 @@
+- #5245 aims and times a gained "can't attack or block unless its controller pays" (Whipgrass Entangler) as the block denial it is, instead of not reading it

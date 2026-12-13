@@ -1317,6 +1317,9 @@ class StaticAbilityHandler(
             is GrantActivatedAbility ->
                 if (ability.recipientZone == com.wingedsheep.sdk.core.Zone.BATTLEFIELD) unprojectedGrant(ability.filter) else null
             is HasAllActivatedAbilitiesOfCards -> unprojectedGrant(ability.receivedBy, ability)
+            // "Equipped creature has 'If a creature dying causes …'" (The Masamune). TriggerDetector reads it.
+            is AdditionalDeathTriggers ->
+                if (ability.attachedCreature) unprojectedGrant(GroupFilter.attachedCreature()) else null
             // Off on the battlefield; see convertStaticAbilities.
             is ZoneScopedStaticAbility -> null
 
@@ -1342,7 +1345,6 @@ class StaticAbilityHandler(
             // Trigger system (TriggerDetector / TriggerAbilityResolver / TriggerIndex):
             is AdditionalAttackTriggers,
             is AdditionalCastOrCopyTriggers,
-            is AdditionalDeathTriggers,
             is AdditionalDungeonRoomTriggers,
             is AdditionalETBOrLTBTriggers,
             is AdditionalLifeGainTriggers,
@@ -1719,9 +1721,7 @@ class StaticAbilityHandler(
             is com.wingedsheep.sdk.scripting.BecomesCopyAsTransforms -> false
         }
 
-    /**
-     * Convert a GroupFilter to an AffectsFilter.
-     */
+    /** Records in layer 6 that the objects [filter] names have an ability another subsystem reads. */
     private fun unprojectedGrant(
         filter: GroupFilter,
         donated: HasAllActivatedAbilitiesOfCards? = null
@@ -1730,6 +1730,9 @@ class StaticAbilityHandler(
         if (filter.scope is com.wingedsheep.sdk.scripting.filters.unified.Scope.Self) null
         else ContinuousEffectData(Modification.GrantUnprojectedAbility(donated), convertGroupFilter(filter))
 
+    /**
+     * Convert a GroupFilter to an AffectsFilter.
+     */
     private fun convertGroupFilter(filter: GroupFilter): AffectsFilter {
         // Scope short-circuits — non-Battlefield filters refer to specific entities
         // relative to the source rather than scanning the battlefield.

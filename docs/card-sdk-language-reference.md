@@ -7728,8 +7728,10 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
   abilities count against it, losing them all or being face down qualifies it, and so does a vanilla creature
   whose only keyword was removed. Reminder text isn't an ability; a basic land type is one (CR 305.6). A quality an
   effect merely states ("can't be blocked this turn", detain) isn't (CR 113.12): author those with an
-  `AbilityFlag` grant or `GrantStaticAbility(…, gainsAbility = false)`
-  (`CardPredicate.HasNoAbilities`), for printed-characteristic searches and graveyard targets.
+  `AbilityFlag` grant or `GrantStaticAbility(…, gainsAbility = false)`.
+  In other zones it reads the card (Fang-Druid Summoner, Rise from the Wreck).
+  A trigger that only *watches* creatures ("whenever a creature you control …") belongs to its source: author it with
+  `Triggers.a(…)`, not `GrantTriggeredAbility`, which says the creatures have it.
 - `Filters.Land` — any land card.
 - `Filters.BasicLand` — any basic land.
 - `Filters.PlainsCard` / `IslandCard` / `SwampCard` / `MountainCard` / `ForestCard` — specific basics.

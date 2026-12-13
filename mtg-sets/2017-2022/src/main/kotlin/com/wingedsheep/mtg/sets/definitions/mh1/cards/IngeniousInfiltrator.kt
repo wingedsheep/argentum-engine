@@ -6,9 +6,6 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.ninjutsu
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
-import com.wingedsheep.sdk.scripting.TriggeredAbility
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.events.Recipient
 
 /**
@@ -19,10 +16,8 @@ import com.wingedsheep.sdk.scripting.events.Recipient
  * Ninjutsu {U}{B} ({U}{B}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)
  * Whenever a Ninja you control deals combat damage to a player, draw a card.
  *
- * The second line is a *lord-shaped* grant, not a trigger of this creature's own: every Ninja you
- * control — this one included — has "whenever this deals combat damage to a player, draw a card",
- * so it fires once per Ninja that connects. [GrantTriggeredAbility] over a battlefield-scoped
- * [GroupFilter] is how `TriggerDetector` sees that.
+ * The second line is this creature's own trigger watching every Ninja you control, itself included,
+ * so it fires once per Ninja that connects. The other Ninjas gain nothing.
  */
 val IngeniousInfiltrator = card("Ingenious Infiltrator") {
     manaCost = "{2}{U}{B}"
@@ -35,14 +30,9 @@ val IngeniousInfiltrator = card("Ingenious Infiltrator") {
 
     ninjutsu("{U}{B}")
 
-    staticAbility {
-        ability = GrantTriggeredAbility(
-            ability = TriggeredAbility.create(
-                trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer),
-                effect = Effects.DrawCards(1),
-            ),
-            filter = GroupFilter(GameObjectFilter.Permanent.withSubtype("Ninja").youControl()),
-        )
+    triggeredAbility {
+        trigger = Triggers.a(GameObjectFilter.Permanent.withSubtype("Ninja").youControl()).dealsCombatDamage(Recipient.AnyPlayer)
+        effect = Effects.DrawCards(1)
     }
 
     metadata {

@@ -5,10 +5,8 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
-import com.wingedsheep.sdk.scripting.TriggeredAbility
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.events.Recipient
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Synapse Sliver
@@ -25,16 +23,9 @@ val SynapseSliver = card("Synapse Sliver") {
     toughness = 3
     oracleText = "Whenever a Sliver deals combat damage to a player, its controller may draw a card."
 
-    val sliverFilter = GroupFilter(GameObjectFilter.Permanent.withSubtype("Sliver"))
-
-    staticAbility {
-        ability = GrantTriggeredAbility(
-            ability = TriggeredAbility.create(
-                trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer),
-                effect = Effects.May(Effects.DrawCards(1))
-            ),
-            filter = sliverFilter
-        )
+    triggeredAbility {
+        trigger = Triggers.a(GameObjectFilter.Permanent.withSubtype("Sliver")).dealsCombatDamage(Recipient.AnyPlayer)
+        effect = Effects.May(Effects.DrawCards(1, EffectTarget.ControllerOfTriggeringEntity), decisionMaker = EffectTarget.ControllerOfTriggeringEntity)
     }
 
     metadata {

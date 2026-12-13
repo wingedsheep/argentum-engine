@@ -6,11 +6,9 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
 import com.wingedsheep.sdk.scripting.ModifyStats
-import com.wingedsheep.sdk.scripting.TriggeredAbility
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.events.Recipient
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
 /**
  * Seshiro the Anointed
@@ -26,10 +24,8 @@ import com.wingedsheep.sdk.scripting.events.Recipient
  * `excludeSelf` for the printed "Other"; the trigger says a bare "a Snake you control", which is any
  * *permanent* with the subtype, so that one is [GameObjectFilter.Permanent].
  *
- * The trigger is a [GrantTriggeredAbility]: each of your Snakes carries its own copy of "whenever
- * *this* deals combat damage to a player", so the granted ability keeps the default SELF binding and
- * the source of the damage is the Snake that bears it. The printed "you may" is an explicit
- * [Gate.MayDecide] around the draw.
+ * The trigger is Seshiro's own, watching each Snake you control; the Snakes gain nothing. The printed
+ * "you may" is an explicit [Effects.May] around the draw.
  */
 val SeshiroTheAnointed = card("Seshiro the Anointed") {
     manaCost = "{4}{G}{G}"
@@ -51,16 +47,9 @@ val SeshiroTheAnointed = card("Seshiro the Anointed") {
         )
     }
 
-    staticAbility {
-        ability = GrantTriggeredAbility(
-            ability = TriggeredAbility.create(
-                trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer),
-                effect = Effects.May(
-                    effect = Effects.DrawCards(1)
-                )
-            ),
-            filter = GroupFilter(GameObjectFilter.Permanent.withSubtype(Subtype.SNAKE).youControl())
-        )
+    triggeredAbility {
+        trigger = Triggers.a(GameObjectFilter.Permanent.withSubtype(Subtype.SNAKE).youControl()).dealsCombatDamage(Recipient.AnyPlayer)
+        effect = Effects.May(Effects.DrawCards(1))
     }
 
     metadata {

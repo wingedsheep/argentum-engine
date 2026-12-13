@@ -3,10 +3,11 @@ package com.wingedsheep.mtg.sets.definitions.rav.cards
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.CantBlock
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Incite Hysteria
@@ -31,13 +32,15 @@ val InciteHysteria = card("Incite Hysteria") {
         "shares a color with it gain \"This creature can't block.\""
 
     spell {
+        // Quoted on the card ("gain …"), so the creatures have this ability: not just a stated quality.
+        val cantBlock = CantBlock(GroupFilter.source())
         val radiant = target(TargetFilter.Creature)
-        effect = Effects.CantBlock(radiant) then
+        effect = Effects.GrantStaticAbility(cantBlock, radiant) then
             Effects.ForEachInGroup(
                 GroupFilter(
                     GameObjectFilter.Creature.sharingColorWith(radiant)
                 ).otherThanTarget(),
-                Effects.CantBlock(EffectTarget.IterationEntity)
+                Effects.GrantStaticAbility(cantBlock, EffectTarget.IterationEntity)
             )
     }
 
