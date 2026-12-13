@@ -720,8 +720,10 @@ class GatedEffectExecutor(
         phase = DecisionPhase.RESOLUTION,
         triggeringEntityId = context.triggeringEntityId,
         inlineOnTrigger = inlineOnTrigger,
-        subjectEntityId = effect.subject?.let { TargetResolutionUtils.resolveEntity(it, context, state) }
-            ?: context.iterationEntityId,
+        subjectEntityId = when (val subject = effect.subject) {
+            null -> context.iterationEntityId
+            else -> TargetResolutionUtils.resolveEntity(subject, context, state)
+        },
         targetIds = context.targets.map { it.toEntityId() },
         abilityIdentity = context.abilityIdentity
     )

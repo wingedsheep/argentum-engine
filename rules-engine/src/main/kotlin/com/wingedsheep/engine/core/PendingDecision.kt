@@ -61,7 +61,8 @@ data class DecisionContext(
      *
      * Set from the enclosing per-entity iteration (`EffectContext.iterationEntityId` — the object
      * `EffectTarget.IterationEntity` names inside a `ForEachInGroup` body), so any gate raised
-     * inside such a loop names its subject for free.
+     * inside such a loop names its subject for free. A gate that names its own `GatedEffect.subject`
+     * (the card an opponent just chose, for Shrouded Lore) uses that instead.
      *
      * Only the id travels: the client resolves the card through its already-masked state map, so a
      * face-down subject can never leak its name through the prompt.

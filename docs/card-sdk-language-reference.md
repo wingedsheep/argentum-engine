@@ -4622,7 +4622,7 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   the pipeline's stored numbers, trigger amounts and sacrificed permanents exactly as the effect
   would), and then — when given — the collection-relative `collectionFilter` among those:
   `CollectionFilter.GreatestPower`, `LeastToughness`, `GreatestManaValue` (ties all kept),
-  `ExcludeOtherCollection(name)` (set difference), `ExcludeEntity(ref)` ("another"), and
+  `ExcludeOtherCollection(name)` (set difference), `ExcludeEntity(ref)` ("another"),
   `SharesSubtypeWithSacrificed`, and `LastAdded` (the entry recorded last, empty for an empty
   collection: "the last chosen card" over a loop's running union — Shrouded Lore). Anything one card can answer about itself belongs in `filter`,
   including `currentlyIn(zone)` and `withoutSubtypeInStoredList(key)` (Harsh Mercy's "aren't of a type

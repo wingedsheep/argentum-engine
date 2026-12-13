@@ -1645,6 +1645,7 @@ class PipelineBuilder private constructor(private val shared: Shared) {
      * {B}. If you do, repeat this process except that opponent can't choose a card already chosen"
      * (Shrouded Lore): `chooseExactly(1, exclude(graveyard, soFar), …)`, then
      * `filter(chosen, CollectionFilter.LastAdded)` on the returned union for "the last chosen card".
+     * The condition reads this pass's slots only, never `soFar`.
      */
     fun repeatAccumulating(
         block: PipelineBuilder.(soFar: CollectionSlot) -> Pair<CollectionSlot, RepeatCondition>
