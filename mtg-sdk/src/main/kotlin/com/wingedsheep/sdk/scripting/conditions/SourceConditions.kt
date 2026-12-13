@@ -295,7 +295,9 @@ internal fun provenanceZoneText(zone: Zone): String = when (zone) {
  * [com.wingedsheep.sdk.scripting.TriggeredAbility.activeZones]; gating the effect on this condition
  * is what supplies the resolution-time half.
  *
- * Evaluates identically at resolution and during projection — it reads only zone membership.
+ * During projection it reads zone membership alone. At resolution the source must also still be the
+ * **same object** (CR 400.7): one that left and came back, or went from one listed zone to another,
+ * answers no, unless this same resolution moved it.
  */
 @SerialName("SourceInZone")
 @Serializable

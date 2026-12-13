@@ -191,8 +191,14 @@ class GrantMayPlayFromExileExecutor : EffectExecutor<GrantMayPlayFromExileEffect
                     endsWhenSourceUncontrolled = endsWhenSourceUncontrolled,
                     endsWhenSourceLeavesBattlefield = endsWhenSourceLeavesBattlefield,
                     sourceObject = context.sourceId
-                        ?.takeIf { endsWhenSourceUncontrolled || endsWhenSourceLeavesBattlefield }
-                        ?.let(newState::objectRef),
+                        ?.takeIf {
+                            endsWhenSourceUncontrolled || endsWhenSourceLeavesBattlefield ||
+                                effect.condition != null
+                        }
+                        ?.let {
+                            if (context.sourceReferenceLost) context.objectReferences.source
+                            else newState.objectRef(it)
+                        },
                     nonLandOnly = effect.nonLandOnly,
                     castFaceIndex = effect.castFaceIndex,
                     castColorRestriction = effect.castColorRestriction,

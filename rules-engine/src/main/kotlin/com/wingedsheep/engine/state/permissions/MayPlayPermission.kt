@@ -153,9 +153,10 @@ data class MayPlayPermission(
      * The granting permanent as the object it was when a source-keyed window
      * ([endsWhenSourceUncontrolled] / [endsWhenSourceLeavesBattlefield]) opened. A source that left
      * and came back is a new object (CR 400.7), so the window closes even when both moves happened
-     * within one resolution and no state-based check ever saw the battlefield without it. Null for
-     * windows that don't read the source, and for permissions saved before this was recorded, which
-     * fall back to [sourceId].
+     * within one resolution and no state-based check ever saw the battlefield without it. Recorded
+     * for a [condition] gate too, whose source-zone test asks about this object (Uba Mask). Null for
+     * permissions that read neither, and for those saved before this was recorded, which fall back
+     * to [sourceId].
      */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val sourceObject: com.wingedsheep.engine.state.ObjectRef? = null,
