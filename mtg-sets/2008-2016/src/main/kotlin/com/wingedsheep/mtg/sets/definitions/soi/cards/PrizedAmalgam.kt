@@ -8,7 +8,6 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 private const val PRIZED_AMALGAM_TEXT =
@@ -27,11 +26,9 @@ private const val PRIZED_AMALGAM_TEXT =
  *    graveyard) put onto the battlefield straight from a graveyard, whoever controls it now (an
  *    opponent's reanimation spell on your creature card counts). `Not(TriggeringEntityWasCast)`
  *    keeps this half off the cast branch, so one creature never fires both.
- *  - **"you cast it from your graveyard"** — a creature you own *and control* that resolved from a
- *    spell cast from a graveyard. A resolving permanent spell enters under its caster's control, so
- *    the trigger-time control check is "you cast it"; an opponent casting your card from your
- *    graveyard doesn't count, and stealing the creature afterwards doesn't undo the trigger (the
- *    filter is only read as the event happens).
+ *  - **"you cast it from your graveyard"** — [Conditions.YouCastTriggeringEntity]: an opponent
+ *    casting your card from your graveyard doesn't count, and neither who controls the spell as it
+ *    resolves nor who controls the creature afterwards matters.
  *
  * Both are intervening-if triggers (CR 603.4) that schedule a delayed "next end step" return of
  * the Amalgam itself. The delayed trigger carries the Amalgam's identity, and the return is
@@ -65,15 +62,9 @@ val PrizedAmalgam = card("Prized Amalgam") {
 
     // "…or you cast it from your graveyard…"
     triggeredAbility {
-        // `withControllerPredicate` replaces rather than combines, so owner and controller are
-        // joined explicitly (as on Grist, Voracious Larva).
-        trigger = Triggers.a(
-            GameObjectFilter.Creature.withControllerPredicate(
-                ControllerPredicate.And(listOf(ControllerPredicate.ControlledByYou, ControllerPredicate.OwnedByYou))
-            )
-        ).enters()
+        trigger = Triggers.a(GameObjectFilter.Creature).enters()
         triggerZone = Zone.GRAVEYARD
-        interveningIf = Conditions.TriggeringEntityWasCastFrom(Zone.GRAVEYARD)
+        interveningIf = Conditions.YouCastTriggeringEntity(Zone.GRAVEYARD)
         effect = returnAtNextEndStep
         description = PRIZED_AMALGAM_TEXT
     }

@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.scripting.references.Player
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -53,28 +54,42 @@ data object TriggeringEntityWasHistoric : Condition {
 }
 
 /**
- * Condition: "if you cast it" referring to the *triggering* entity (not the ability's source).
- * True when the entering permanent that triggered the ability was cast — i.e. it carries a
- * cast-origin marker — and false when it was put onto the battlefield by another effect (token,
- * reanimation, "put onto the battlefield"). This is the sibling of
- * [com.wingedsheep.sdk.scripting.conditions.WasCast] for "whenever a creature you control enters,
- * if you cast it" triggers, where the source is a separate permanent and the cast subject is the
- * entering creature (e.g. The Sibsig Ceremony).
+ * Condition: "if it was cast" / "if you cast it" about the *triggering* entity (not the ability's
+ * source). True when the entering permanent that triggered the ability resolved from a cast spell,
+ * and false when it was put onto the battlefield by another effect (token, reanimation, "put onto
+ * the battlefield", a copy of a permanent spell). The sibling of
+ * [com.wingedsheep.sdk.scripting.conditions.WasCast] for "whenever a creature enters, if …"
+ * triggers, where the source is a separate permanent.
  *
- * [zone] narrows it to a cast from one zone — `Zone.HAND` reads "if you cast it from your hand",
- * the triggering-entity sibling of [com.wingedsheep.sdk.scripting.conditions.WasCastFromHand].
- * Negated, that is Chainer, Nightmare Adept's "if you didn't cast it from your hand", which holds
- * for a creature cast from another zone *and* for one that wasn't cast at all. Null (the default)
- * accepts a cast from any zone. The engine records a cast origin for hand, graveyard, library and
- * exile; any other zone never matches.
+ * [caster] narrows it to a cast by one player: [Player.You] is the printed "if **you** cast it"
+ * (The Sibsig Ceremony, Wild Pair). It names who cast the spell, which a control change on the
+ * stack doesn't alter. Null (the default) accepts anyone's cast, so negated it is "if it wasn't
+ * cast" (Preston, the Vanisher).
+ *
+ * [zone] narrows it to a cast from one zone. Together with [caster] the zone is that player's own:
+ * `Zone.HAND` and [Player.You] read "if you cast it from your hand", which a card cast from an
+ * opponent's hand (Sen Triplets) doesn't satisfy. Negated, that is Chainer, Nightmare Adept's "if
+ * you didn't cast it from your hand", which holds for a creature cast from another zone, cast by
+ * someone else, *and* not cast at all. Null accepts a cast from any zone. The engine records a cast
+ * origin for hand, graveyard, library and exile; any other zone never matches.
+ *
+ * Rechecked on resolution it reads last-known information if the permanent has left.
  */
 @SerialName("TriggeringEntityWasCast")
 @Serializable
-data class TriggeringEntityWasCast(val zone: Zone? = null) : Condition {
-    override val description: String = when (zone) {
-        null -> "if you cast it"
-        Zone.HAND -> "if you cast it from your hand"
-        else -> "if you cast it from ${zone.displayName}"
+data class TriggeringEntityWasCast(val zone: Zone? = null, val caster: Player? = null) : Condition {
+    override val description: String = buildString {
+        append(if (caster == null) "if it was cast" else "if ${caster.description} cast it")
+        if (zone != null) {
+            append(" from ")
+            append(
+                when {
+                    caster == null || zone == Zone.EXILE -> zone.displayName
+                    caster == Player.You -> "your ${zone.noun}"
+                    else -> "their ${zone.noun}"
+                }
+            )
+        }
     }
 }
 

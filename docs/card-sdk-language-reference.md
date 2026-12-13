@@ -8240,8 +8240,10 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
   Éowyn, Fearless Knight ("exile target creature an opponent controls with greater power") — combine
   with `EffectTarget.Self` to express "greater power than the ability's source".
 - `.compareNumericProperty(property, operator, amount)` — compares a candidate's `CardNumericProperty`
-  (`POWER`, `TOUGHNESS`, `MANA_VALUE`, total `COUNTERS`, or `COLOR_COUNT`) with any `DynamicAmount`, using any
-  `ComparisonOperator`. Reads the supplied projection on both sides; a noncreature permanent has
+  (`POWER`, `TOUGHNESS`, `TOTAL_POWER_AND_TOUGHNESS`, `MANA_VALUE`, total `COUNTERS`, or `COLOR_COUNT`) with any
+  `DynamicAmount`, using any `ComparisonOperator`. "A creature card with the same total power and toughness"
+  (Wild Pair) is `TOTAL_POWER_AND_TOUGHNESS`, `EQ`, `triggeringPower() + triggeringToughness()`; a fixed cap is
+  `.totalPowerAndToughnessAtMost(n)`. Reads the supplied projection on both sides; a noncreature permanent has
   no P/T and cannot match a P/T comparison. A referenced noncreature permanent's undefined P/T
   evaluates to zero, including its departure snapshot; a noncreature card outside the battlefield
   retains printed P/T (for example, a Vehicle). For Stone Giant use `TOUGHNESS`, `LT`, and
@@ -18345,16 +18347,20 @@ answer it and would silently return `false`.
   projection (the permanent's cast marker), so it also gates a static: "has haste and ward {10} as long
   as it was cast" is `staticAbility { condition = Conditions.WasCast; ability = … }` (**The Tarrasque**).
   `WasCastFromHand` / `WasCastFromZone` are dual-mode the same way.
-- `TriggeringEntityWasCast` — the *triggering* entity (not the ability's source) was cast — i.e. it
-  carries a cast-origin marker (`CastFromHandComponent` / `CastFromGraveyardComponent`). The
-  cast-subject sibling of `WasCast`, for "whenever a creature you control enters, **if you cast it**,
-  …" intervening-if triggers where the source is a separate permanent and the cast subject is the
-  entering creature. Tokens, reanimated permanents, and "put onto the battlefield" permanents lack
-  the markers and are correctly excluded. Used by **The Sibsig Ceremony** (a plain `WasCast` there
-  would test the enchantment, not the entering creature). Resolution-only. Its `zone: Zone?` axis
-  (default null = any zone) narrows it to one cast zone: `Conditions.TriggeringEntityWasCastFrom(Zone.HAND)`
-  is "if you cast it from your hand", and negated it is **Chainer, Nightmare Adept**'s "if you didn't
-  cast it from your hand" — true for a creature cast from another zone *and* for one not cast at all.
+- `TriggeringEntityWasCast(zone: Zone? = null, caster: Player? = null)` — the *triggering* entity (not the
+  ability's source) was cast. The cast-subject sibling of `WasCast`, for "whenever a creature enters,
+  **if …**" intervening-if triggers where the source is a separate permanent (a plain `WasCast` there
+  would test the source). Tokens, reanimated permanents, copies of permanent spells and "put onto the
+  battlefield" permanents were never cast. Resolution-only; once the permanent has left it reads
+  last-known information. Facades:
+  - `Conditions.TriggeringEntityWasCast` — cast by anyone; negated it is "if it wasn't cast" (**Preston, the
+    Vanisher**, **Rapid Augmenter**).
+  - `Conditions.YouCastTriggeringEntity(zone = null)` — `caster = Player.You`: "if **you** cast it" (**The
+    Sibsig Ceremony**), and with a zone "if you cast it from **your** hand" (`Zone.HAND`, **Wild Pair**).
+    The caster is whoever cast the spell, even if another player controlled it as it resolved, and a card
+    cast from an opponent's hand isn't from yours. Negated with `Zone.HAND` it is **Chainer, Nightmare
+    Adept**'s "if you didn't cast it from your hand" — true for a creature cast from another zone or by
+    someone else, *and* for one not cast at all.
 - `WasCastFromHand` — cast specifically from hand.
 - `WasCastFromZone(zone)` — cast from a specific zone. For resolving spells it reads the spell's
   cast-origin; for a permanent already on the battlefield it falls back to the cast-origin marker

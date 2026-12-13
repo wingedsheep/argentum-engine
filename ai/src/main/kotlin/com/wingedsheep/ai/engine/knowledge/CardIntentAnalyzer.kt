@@ -3853,6 +3853,12 @@ object CardIntentAnalyzer {
             } else if (ability is com.wingedsheep.sdk.scripting.PlayFromHandOf && bansAnOpponent(ability.handOwner)) {
                 setOf(IntentTag.DRAW)
             }
+            // "You may cast a creature spell from your graveyard this turn" (Chainer, Nightmare Adept;
+            // Liliana, Untouched by Death; Bilbo, Thief in the Night, who holds it himself): the
+            // printed permission for a while, the same recursion.
+            else if (ability is MayCastFromGraveyard &&
+                (effect.target == EffectTarget.Controller || effect.target == EffectTarget.Self)
+            ) tagsOf(ability)
             // An evasion static handed out — "gains \"This creature can't be blocked.\"" (Surge
             // Engine), "can't be blocked by creatures with power 2 or less this turn" (Chomping
             // Kavu) — is the evasion the printed static is.

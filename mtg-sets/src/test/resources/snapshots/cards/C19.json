@@ -287,7 +287,8 @@
                     "type": "Not",
                     "condition": {
                         "type": "TriggeringEntityWasCast",
-                        "zone": "Hand"
+                        "zone": "Hand",
+                        "caster": "You"
                     }
                 }
             }

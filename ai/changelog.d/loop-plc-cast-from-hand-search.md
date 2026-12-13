@@ -1,0 +1,1 @@
+- #5246 The AI now reads a temporary "you may cast spells from your graveyard" permission (Chainer, Nightmare Adept; Liliana, Untouched by Death) as recursion, so it values the ability instead of seeing no purpose in it.

@@ -107,9 +107,12 @@ data object CastFromHandComponent : Component
  * Marks a permanent that entered the battlefield by resolving as a cast spell, from whatever zone
  * it was cast — including the command zone, which has no zone-specific marker. "If you cast it" /
  * "if it wasn't cast" (Preston, the Vanisher) read this rather than OR-ing the per-zone markers.
+ *
+ * [castBy] is the player who cast it, who needn't be the player it entered under: the spell may
+ * have changed control on the stack (Commandeer). Null only in states saved before it was recorded.
  */
 @Serializable
-data object WasCastComponent : Component
+data class WasCastComponent(val castBy: EntityId? = null) : Component
 
 /**
  * Marks a permanent as having been cast from a graveyard (e.g., flashback, encore,

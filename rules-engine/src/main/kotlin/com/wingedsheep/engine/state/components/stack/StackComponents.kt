@@ -26,6 +26,12 @@ data class SpellOnStackComponent(
      * after a "gain control of target spell" effect (Invert Polarity) — the player who took it.
      */
     val casterId: EntityId,
+    /**
+     * The player who cast this spell, recorded once another player gains control of it (null while
+     * [casterId] is still the caster). "If you cast it" names the caster, not whoever took the
+     * spell: read it through [castBy].
+     */
+    val originalCasterId: EntityId? = null,
     val xValue: Int? = null,  // For X spells
     /**
      * Which optional-additional-cost mechanic this spell was cast with (kicker/multikicker/
@@ -299,7 +305,10 @@ data class SpellOnStackComponent(
      * captures an announced division's pool reads (`AnnouncedDivision.poolCaptures`).
      */
     val castTimeValues: Map<String, Int> = emptyMap()
-) : Component
+) : Component {
+    /** The player who cast this spell, whoever controls it now. Meaningless for a copy, which nobody cast. */
+    val castBy: EntityId get() = originalCasterId ?: casterId
+}
 
 /**
  * [count] counters of [counterType] a resolving permanent spell enters with — bought as an additional

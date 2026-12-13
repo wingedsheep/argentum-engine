@@ -2915,21 +2915,22 @@ object Conditions {
         com.wingedsheep.sdk.scripting.conditions.TriggeringEntityWasHistoric
 
     /**
-     * If you cast the triggering entity (the entering permanent), as opposed to it being put
-     * onto the battlefield by another effect. Sibling of [WasCast] for triggers whose source is
-     * a separate permanent (e.g. "whenever a creature you control enters, if you cast it" on
-     * The Sibsig Ceremony).
+     * If the triggering entity (the entering permanent) was cast, by anyone, as opposed to being put
+     * onto the battlefield by another effect. Negate it for "if it wasn't cast" (Preston, the
+     * Vanisher). "If **you** cast it" is [YouCastTriggeringEntity].
      */
     val TriggeringEntityWasCast: ConditionInterface =
         com.wingedsheep.sdk.scripting.conditions.TriggeringEntityWasCast()
 
     /**
-     * If you cast the triggering entity from [zone] — `TriggeringEntityWasCastFrom(Zone.HAND)` is
-     * "if you cast it from your hand". Negate it for "if you didn't cast it from your hand"
-     * (Chainer, Nightmare Adept), which also holds when the permanent wasn't cast at all.
+     * "If you cast it" about the triggering entity (The Sibsig Ceremony), or "if you cast it from
+     * your [zone]" when one is given — `YouCastTriggeringEntity(Zone.HAND)` is "if you cast it from
+     * your hand" (Wild Pair). Negate it for "if you didn't cast it from your hand" (Chainer,
+     * Nightmare Adept), which also holds when the permanent wasn't cast at all. Sibling of [WasCast]
+     * for triggers whose source is a separate permanent.
      */
-    fun TriggeringEntityWasCastFrom(zone: Zone): ConditionInterface =
-        com.wingedsheep.sdk.scripting.conditions.TriggeringEntityWasCast(zone = zone)
+    fun YouCastTriggeringEntity(zone: Zone? = null): ConditionInterface =
+        com.wingedsheep.sdk.scripting.conditions.TriggeringEntityWasCast(zone = zone, caster = Player.You)
 
     /**
      * Intervening-if: "if no mana was spent to cast it" about the triggering spell (Boromir, Warden

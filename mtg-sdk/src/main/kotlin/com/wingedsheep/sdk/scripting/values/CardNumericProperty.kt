@@ -23,7 +23,14 @@ enum class CardNumericProperty(val description: String, val pluralDescription: S
      * [com.wingedsheep.sdk.scripting.predicates.CardPredicate.CompareNumericProperty]; a fixed
      * count stays [com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasExactlyColors].
      */
-    COLOR_COUNT("number of colors", "numbers of colors")
+    COLOR_COUNT("number of colors", "numbers of colors"),
+    /**
+     * The object's power plus its toughness — "a creature card with the same total power and
+     * toughness" (Wild Pair) via
+     * [com.wingedsheep.sdk.scripting.predicates.CardPredicate.CompareNumericProperty]; a fixed cap
+     * stays [com.wingedsheep.sdk.scripting.predicates.CardPredicate.TotalPowerAndToughnessAtMost].
+     */
+    TOTAL_POWER_AND_TOUGHNESS("total power and toughness", "totals of power and toughness")
 }
 
 /**

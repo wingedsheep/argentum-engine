@@ -17183,7 +17183,10 @@
                         }
                     ]
                 },
-                "interveningIf": "TriggeringEntityWasCast",
+                "interveningIf": {
+                    "type": "TriggeringEntityWasCast",
+                    "caster": "You"
+                },
                 "descriptionOverride": "Whenever a creature you control enters, if you cast it, destroy that creature, then create a 2/2 black Zombie Druid creature token."
             }
         ],

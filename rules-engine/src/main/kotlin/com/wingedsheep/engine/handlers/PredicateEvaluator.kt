@@ -1173,6 +1173,14 @@ class PredicateEvaluator(
                     CardNumericProperty.COUNTERS ->
                         container.get<CountersComponent>()?.counters?.values?.sum() ?: 0
                     CardNumericProperty.COLOR_COUNT -> colors.size
+                    CardNumericProperty.TOTAL_POWER_AND_TOUGHNESS -> {
+                        if (entityId in state.getBattlefield() && "CREATURE" !in types) return false
+                        val power = projectedValues?.power
+                            ?: amounts.offBattlefieldStat(state, entityId, isPower = true, projected) ?: return false
+                        val toughness = projectedValues?.toughness
+                            ?: amounts.offBattlefieldStat(state, entityId, isPower = false, projected) ?: return false
+                        power + toughness
+                    }
                 }
                 if (predicate.amount == DynamicAmount.XValue) {
                     // X still unbound outside a resolution is legal-action enumeration, which runs

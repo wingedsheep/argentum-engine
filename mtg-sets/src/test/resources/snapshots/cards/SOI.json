@@ -13054,18 +13054,7 @@
                 "id": "Prized Amalgam:2",
                 "trigger": {
                     "type": "ZoneChangeEvent",
-                    "filter": {
-                        "cardPredicates": [
-                            "IsCreature"
-                        ],
-                        "controllerPredicate": {
-                            "type": "ControllerAnd",
-                            "predicates": [
-                                "ControlledByYou",
-                                "OwnedByYou"
-                            ]
-                        }
-                    },
+                    "filter": "creature",
                     "to": "Battlefield"
                 },
                 "binding": "ANY",
@@ -13085,7 +13074,8 @@
                 ],
                 "interveningIf": {
                     "type": "TriggeringEntityWasCast",
-                    "zone": "Graveyard"
+                    "zone": "Graveyard",
+                    "caster": "You"
                 },
                 "descriptionOverride": "Whenever a creature enters, if it entered from your graveyard or you cast it from your graveyard, return this card from your graveyard to the battlefield tapped at the beginning of the next end step."
             }
