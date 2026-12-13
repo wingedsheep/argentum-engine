@@ -5,7 +5,6 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
 
 /**
@@ -32,11 +31,7 @@ val ClockworkPercussionist = card("Clockwork Percussionist") {
     // end of your next turn (GatherCards(top 1) -> MoveCollection(EXILE) -> GrantMayPlayFromExile).
     triggeredAbility {
         trigger = Triggers.self.dies()
-        effect = Effects.Pipeline {
-            val impulseExiled = gather(CardSource.TopOfLibrary(1))
-            exile(impulseExiled)
-            run(Effects.GrantMayPlayFromExile(impulseExiled, MayPlayExpiry.UntilEndOfNextTurn))
-        }
+        effect = Effects.Pipeline { impulse(expiry = MayPlayExpiry.UntilEndOfNextTurn) }
     }
 
     metadata {

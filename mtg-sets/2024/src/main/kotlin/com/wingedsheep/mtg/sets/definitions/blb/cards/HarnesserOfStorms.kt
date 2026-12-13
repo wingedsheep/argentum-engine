@@ -5,7 +5,6 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.dsl.Effects
 
 /**
@@ -29,11 +28,7 @@ val HarnesserOfStorms = card("Harnesser of Storms") {
         trigger = Triggers.you.casts(GameObjectFilter.Noncreature or GameObjectFilter.Any.withSubtype(Subtype("Otter")))
         oncePerTurn = true
         effect = Effects.May(
-            Effects.Pipeline {
-                val exiledCard = gather(CardSource.TopOfLibrary(1))
-                exile(exiledCard)
-                run(Effects.GrantMayPlayFromExile(exiledCard))
-            }
+            Effects.Pipeline { impulse() }
         )
     }
 

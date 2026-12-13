@@ -6,8 +6,6 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.effects.CardDestination
-import com.wingedsheep.sdk.scripting.effects.CardSource
-import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
 
 /**
  * Glimpse the Impossible
@@ -40,9 +38,7 @@ val GlimpseTheImpossible = card("Glimpse the Impossible") {
 
     spell {
         effect = Effects.Pipeline {
-            val exiled = gather(CardSource.TopOfLibrary(3))
-            exile(exiled)
-            run(Effects.GrantMayPlayFromExile(from = exiled, expiry = MayPlayExpiry.EndOfTurn))
+            val exiled = impulse(3)
             run(Effects.CreateDelayedTrigger(
                 step = Step.END,
                 effect = Effects.Pipeline {

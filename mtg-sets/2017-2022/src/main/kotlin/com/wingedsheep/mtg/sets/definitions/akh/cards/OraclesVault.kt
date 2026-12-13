@@ -6,8 +6,6 @@ import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.card
-import com.wingedsheep.sdk.scripting.effects.CardSource
-import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.ActivationRestriction
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -41,9 +39,7 @@ val OraclesVault = card("Oracle's Vault") {
             ActivationRestriction.OnlyIfCondition(Conditions.SourceCounterCountAtLeast(CounterType.BRICK, 3))
         )
         effect = Effects.Pipeline {
-            val vaultTop = gather(CardSource.TopOfLibrary(count = 1, player = Player.You))
-            exile(vaultTop)
-            run(Effects.GrantMayPlayFromExile(vaultTop))
+            val vaultTop = impulse()
             run(Effects.GrantPlayWithoutPayingCost(vaultTop))
         }
         description = "Exile the top card of your library. Until end of turn, you may play that card " +

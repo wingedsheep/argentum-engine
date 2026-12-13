@@ -6,7 +6,6 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.DelayedTriggerExpiry
 import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
@@ -32,11 +31,7 @@ val ShowdownOfTheSkalds = card("Showdown of the Skalds") {
         "II, III — Whenever you cast a spell this turn, put a +1/+1 counter on target creature you control."
 
     sagaChapter(1) {
-        effect = Effects.Pipeline {
-            val exiled = gather(CardSource.TopOfLibrary(4))
-            exile(exiled)
-            run(Effects.GrantMayPlayFromExile(from = exiled, expiry = MayPlayExpiry.UntilEndOfNextTurn))
-        }
+        effect = Effects.Pipeline { impulse(4, MayPlayExpiry.UntilEndOfNextTurn) }
     }
 
     for (chapter in 2..3) {

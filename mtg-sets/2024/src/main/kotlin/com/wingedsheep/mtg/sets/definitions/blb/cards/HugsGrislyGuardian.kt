@@ -5,7 +5,6 @@ import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
 import com.wingedsheep.sdk.scripting.GrantAdditionalLandDrop
 import com.wingedsheep.sdk.dsl.Effects
@@ -42,11 +41,7 @@ val HugsGrislyGuardian = card("Hugs, Grisly Guardian") {
     // Until the end of your next turn, you may play those cards.
     triggeredAbility {
         trigger = Triggers.self.enters()
-        effect = Effects.Pipeline {
-            val exiledCards = gather(CardSource.TopOfLibrary(DynamicAmounts.xValue()))
-            exile(exiledCards)
-            run(Effects.GrantMayPlayFromExile(from = exiledCards, expiry = MayPlayExpiry.UntilEndOfNextTurn))
-        }
+        effect = Effects.Pipeline { impulse(DynamicAmounts.xValue(), MayPlayExpiry.UntilEndOfNextTurn) }
     }
 
     // You may play an additional land on each of your turns.

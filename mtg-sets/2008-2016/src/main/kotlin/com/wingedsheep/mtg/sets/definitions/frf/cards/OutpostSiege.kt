@@ -9,8 +9,6 @@ import com.wingedsheep.sdk.scripting.EntersWithChoice
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.ModeOption
 import com.wingedsheep.sdk.scripting.conditions.SourceChosenModeIs
-import com.wingedsheep.sdk.scripting.effects.CardSource
-import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.core.Step
 
@@ -64,11 +62,7 @@ val OutpostSiege = card("Outpost Siege") {
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.UPKEEP)
         triggerRestriction = SourceChosenModeIs("khans")
-        effect = Effects.Pipeline {
-            val exiledCard = gather(CardSource.TopOfLibrary(1))
-            exile(exiledCard)
-            run(Effects.GrantMayPlayFromExile(exiledCard, MayPlayExpiry.EndOfTurn))
-        }
+        effect = Effects.Pipeline { impulse() }
     }
 
     // Dragons — Whenever a creature you control leaves the battlefield, deal 1 damage.

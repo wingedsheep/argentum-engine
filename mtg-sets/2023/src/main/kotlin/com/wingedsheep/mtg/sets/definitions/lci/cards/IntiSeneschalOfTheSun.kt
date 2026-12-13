@@ -7,7 +7,6 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.Duration
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
@@ -60,11 +59,7 @@ val IntiSeneschalOfTheSun = card("Inti, Seneschal of the Sun") {
     // play that card until your next end step."
     triggeredAbility {
         trigger = Triggers.you.discards(batch = true)
-        effect = Effects.Pipeline {
-            val intiExiled = gather(CardSource.TopOfLibrary(1))
-            exile(intiExiled)
-            run(Effects.GrantMayPlayFromExile(intiExiled, MayPlayExpiry.UntilNextEndStep))
-        }
+        effect = Effects.Pipeline { impulse(expiry = MayPlayExpiry.UntilNextEndStep) }
     }
 
     metadata {

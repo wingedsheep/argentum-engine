@@ -46,11 +46,7 @@ val ArdentDustspeaker = card("Ardent Dustspeaker") {
                 )
                 toLibraryBottom(chosen)
             },
-            then = Effects.Pipeline {
-                val exiledCards = gather(CardSource.TopOfLibrary(2))
-                exile(exiledCards)
-                run(Effects.GrantMayPlayFromExile(exiledCards))
-            }
+            then = Effects.Pipeline { impulse(2) }
         )
     }
 

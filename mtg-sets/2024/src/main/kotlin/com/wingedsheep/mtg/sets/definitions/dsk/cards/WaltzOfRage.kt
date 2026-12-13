@@ -6,7 +6,6 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.DelayedTriggerExpiry
 import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
@@ -59,11 +58,7 @@ val WaltzOfRage = card("Waltz of Rage") {
                 trigger = Triggers.a(GameObjectFilter.Creature.youControl()).dies(),
                 expiry = DelayedTriggerExpiry.EndOfTurn,
                 fireOnce = false,
-                effect = Effects.Pipeline {
-                    val waltzExiled = gather(CardSource.TopOfLibrary(1))
-                    exile(waltzExiled)
-                    run(Effects.GrantMayPlayFromExile(waltzExiled, MayPlayExpiry.UntilEndOfNextTurn))
-                }
+                effect = Effects.Pipeline { impulse(expiry = MayPlayExpiry.UntilEndOfNextTurn) }
             )
     }
 

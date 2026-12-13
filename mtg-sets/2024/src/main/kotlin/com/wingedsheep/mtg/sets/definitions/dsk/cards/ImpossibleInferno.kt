@@ -4,7 +4,6 @@ import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
@@ -29,11 +28,7 @@ val ImpossibleInferno = card("Impossible Inferno") {
             // Delirium: only exile/grant-play if there are four or more card types in your graveyard.
             Effects.If(
                 condition = Conditions.Delirium(),
-                then = Effects.Pipeline {
-                    val impulseExiled = gather(CardSource.TopOfLibrary(1))
-                    exile(impulseExiled)
-                    run(Effects.GrantMayPlayFromExile(impulseExiled, MayPlayExpiry.UntilEndOfNextTurn))
-                }
+                then = Effects.Pipeline { impulse(expiry = MayPlayExpiry.UntilEndOfNextTurn) }
             )
     }
 

@@ -3,7 +3,6 @@ package com.wingedsheep.mtg.sets.definitions.ecl.cards
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
 import com.wingedsheep.sdk.dsl.Effects
@@ -52,11 +51,4 @@ val BurningCuriosity = card("Burning Curiosity") {
     }
 }
 
-private fun exileTopAndMayPlay(count: Int): Effect = Effects.Pipeline {
-    val exiled = gather(CardSource.TopOfLibrary(count))
-    exile(exiled)
-    run(Effects.GrantMayPlayFromExile(
-        from = exiled,
-        expiry = MayPlayExpiry.UntilEndOfNextTurn
-    ))
-}
+private fun exileTopAndMayPlay(count: Int): Effect = Effects.Pipeline { impulse(count, MayPlayExpiry.UntilEndOfNextTurn) }

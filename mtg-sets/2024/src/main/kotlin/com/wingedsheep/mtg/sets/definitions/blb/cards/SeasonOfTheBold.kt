@@ -6,7 +6,6 @@ import com.wingedsheep.sdk.dsl.grantedTriggeredAbility
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.effects.BudgetMode
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
@@ -44,11 +43,7 @@ val SeasonOfTheBold = card("Season of the Bold") {
                 // {P}{P} — Exile top 2 and play until end of next turn
                 BudgetMode(
                     cost = 2,
-                    effect = Effects.Pipeline {
-                        val exiledCards = gather(CardSource.TopOfLibrary(2))
-                        exile(exiledCards)
-                        run(Effects.GrantMayPlayFromExile(exiledCards, MayPlayExpiry.UntilEndOfNextTurn))
-                    },
+                    effect = Effects.Pipeline { impulse(2, MayPlayExpiry.UntilEndOfNextTurn) },
                     description = "Exile the top two cards of your library. Until the end of your next turn, you may play them"
                 ),
                 // {P}{P}{P} — Until end of your next turn, whenever you cast a spell,

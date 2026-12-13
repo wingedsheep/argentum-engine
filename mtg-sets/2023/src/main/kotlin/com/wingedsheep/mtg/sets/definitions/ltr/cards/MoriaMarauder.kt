@@ -5,7 +5,6 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.dsl.Effects
 
@@ -32,11 +31,7 @@ val MoriaMarauder = card("Moria Marauder") {
 
     triggeredAbility {
         trigger = Triggers.a(GameObjectFilter.Creature.withAnySubtype("Goblin", "Orc").youControl()).dealsCombatDamage(Recipient.AnyPlayer)
-        effect = Effects.Pipeline {
-            val exiledCard = gather(CardSource.TopOfLibrary(1))
-            exile(exiledCard)
-            run(Effects.GrantMayPlayFromExile(exiledCard))
-        }
+        effect = Effects.Pipeline { impulse() }
     }
 
     metadata {

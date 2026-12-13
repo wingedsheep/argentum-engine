@@ -9,7 +9,6 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
 
@@ -42,11 +41,7 @@ val KirkCommandingOfficer = card("Kirk, Commanding Officer") {
             ComparisonOperator.GTE,
             8
         )
-        effect = Effects.Pipeline {
-            val exiledCard = gather(CardSource.TopOfLibrary(1))
-            exile(exiledCard)
-            run(Effects.GrantMayPlayFromExile(exiledCard))
-        }
+        effect = Effects.Pipeline { impulse() }
     }
 
     activatedAbility {

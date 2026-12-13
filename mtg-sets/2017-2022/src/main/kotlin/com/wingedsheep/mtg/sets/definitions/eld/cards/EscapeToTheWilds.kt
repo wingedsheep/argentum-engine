@@ -3,7 +3,6 @@ package com.wingedsheep.mtg.sets.definitions.eld.cards
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
 
 /**
@@ -27,9 +26,7 @@ val EscapeToTheWilds = card("Escape to the Wilds") {
 
     spell {
         effect = Effects.Pipeline {
-            val exiled = gather(CardSource.TopOfLibrary(5))
-            exile(exiled)
-            run(Effects.GrantMayPlayFromExile(from = exiled, expiry = MayPlayExpiry.UntilEndOfNextTurn))
+            impulse(5, MayPlayExpiry.UntilEndOfNextTurn)
             run(Effects.PlayAdditionalLands(1))
         }
     }

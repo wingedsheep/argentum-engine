@@ -768,6 +768,11 @@ object TargetPolarityAnalyzer {
             if (space is IterationSpace.Group) {
                 val groupOwner = groupOwnerSlot(space, requirements)
                 for (inner in EffectWalker.payoffLeaves(leaf.body)) {
+                    // "Target creature you control deals damage to each other creature" (Waltz
+                    // of Rage). Only the first target is excluded, so only it lends power safely.
+                    if (space.filter.excludeTarget && inner is DealDamageEffect &&
+                        inner.target == EffectTarget.IterationEntity && biteSourceSlot(inner, requirements) == 0
+                    ) biteSources += 0
                     for ((target, polarity) in classify(inner, definitions, source)) {
                         val slot = if (target == EffectTarget.IterationEntity) groupOwner else slotOf(target, requirements)
                         slot?.let { perSlot[it] += polarity }

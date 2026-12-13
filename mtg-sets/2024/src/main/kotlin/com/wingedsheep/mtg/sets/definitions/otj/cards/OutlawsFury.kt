@@ -6,7 +6,6 @@ import com.wingedsheep.sdk.dsl.Filters
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
 
 /**
@@ -37,11 +36,7 @@ val OutlawsFury = card("Outlaws' Fury") {
             // If you control an outlaw, exile the top card and let it be played until your next turn ends.
             Effects.If(
                 Conditions.YouControl(Filters.OutlawCreature),
-                Effects.Pipeline {
-                    val exiledCard = gather(CardSource.TopOfLibrary(1))
-                    exile(exiledCard)
-                    run(Effects.GrantMayPlayFromExile(exiledCard, MayPlayExpiry.UntilEndOfNextTurn))
-                },
+                Effects.Pipeline { impulse(expiry = MayPlayExpiry.UntilEndOfNextTurn) },
             )
     }
 

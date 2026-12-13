@@ -8,7 +8,6 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.core.Step
@@ -60,11 +59,7 @@ val MuerraTrashTactician = card("Muerra, Trash Tactician") {
     // Until the end of your next turn, you may play those cards.
     triggeredAbility {
         trigger = Triggers.you.expends(8)
-        effect = Effects.Pipeline {
-            val exiledCards = gather(CardSource.TopOfLibrary(2))
-            exile(exiledCards)
-            run(Effects.GrantMayPlayFromExile(from = exiledCards, expiry = MayPlayExpiry.UntilEndOfNextTurn))
-        }
+        effect = Effects.Pipeline { impulse(2, MayPlayExpiry.UntilEndOfNextTurn) }
     }
 
     metadata {
