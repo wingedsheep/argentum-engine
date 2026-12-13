@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useGameStore } from '@/store/gameStore.ts'
 import { useStackCards } from '@/store/selectors.ts'
+import { divisionKind } from '@/utils/divisionUnit.ts'
 import type { EntityId, ClientChosenTarget, ClientGameState } from '@/types'
 
 interface Point {
@@ -68,12 +69,17 @@ function Arrow({ start, end, color, damageLabel, distributionUnit }: ArrowProps)
     const mt = 1 - t
     const badgeX = mt * mt * start.x + 2 * mt * t * controlX + t * t * end.x
     const badgeY = mt * mt * start.y + 2 * mt * t * controlY + t * t * end.y
-    // Damage reads "3 dmg"; a counter share reads "2 × +1/+1" in green, so it never looks like damage.
-    const counterName = distributionUnit?.replace(/ counters?$/, '')
-    const label = counterName ? `${damageLabel} × ${counterName}` : `${damageLabel} dmg`
+    // Damage reads "3 dmg"; a counter share reads "2 × +1/+1" in green and a prevention share
+    // "prevent 3" in blue, so neither looks like damage.
+    const kind = divisionKind(distributionUnit)
+    const label = {
+      damage: `${damageLabel} dmg`,
+      counters: `${damageLabel} × ${distributionUnit?.replace(/ counters?$/, '')}`,
+      prevention: `prevent ${damageLabel}`,
+    }[kind]
     const textWidth = label.length * 7 + 12
-    const badgeStroke = counterName ? '#16a34a' : '#dc2626'
-    const badgeText = counterName ? '#4ade80' : '#f87171'
+    const badgeStroke = { damage: '#dc2626', counters: '#16a34a', prevention: '#2563eb' }[kind]
+    const badgeText = { damage: '#f87171', counters: '#4ade80', prevention: '#93c5fd' }[kind]
 
     badgeElement = (
       <g>

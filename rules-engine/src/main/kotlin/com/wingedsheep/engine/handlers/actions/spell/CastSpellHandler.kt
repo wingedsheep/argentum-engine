@@ -121,7 +121,6 @@ import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.EventPattern as SdkGameEvent
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.effects.DividedDamageEffect
 import com.wingedsheep.sdk.scripting.effects.ModalEffect
 import com.wingedsheep.sdk.scripting.effects.StormCopyEffect
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
@@ -347,7 +346,7 @@ class CastSpellHandler(
     }
 
     /**
-     * Ask for the division of damage (CR 601.2d) a spell cast while an effect resolves reaches the
+     * Ask for the division of damage, or of damage prevention, (CR 601.2d) a spell cast while an effect resolves reaches the
      * handler without — Avacyn's Judgment cast for its madness cost, a cascaded Arc Lightning. A
      * cast a player submits can't get here undivided (the validator demands the split), but a
      * synthesized one has no client to announce it; left alone, the damage would only be divided
@@ -362,7 +361,8 @@ class CastSpellHandler(
         transformedFace: com.wingedsheep.sdk.model.CardDefinition?,
     ): ExecutionResult? {
         if (action.damageDistribution != null || cardDef == null) return null
-        val division = castValidator.castDivision(action, cardDef) as? DividedDamageEffect ?: return null
+        val division = castValidator.castDivision(action, cardDef)
+            ?.takeIf(com.wingedsheep.engine.handlers.effects.AnnouncedDivision::mustBeAnnouncedAtCast) ?: return null
         val targets = castValidator.dividedTargets(state, action, cardDef, division, transformedFace)
             .map { it.toEntityId() }.distinct()
         if (targets.size < 2) return null
@@ -381,11 +381,12 @@ class CastSpellHandler(
             question = { id -> com.wingedsheep.engine.core.DistributeDecision(
                 id = id,
                 playerId = action.playerId,
-                prompt = "Divide $total damage among ${targets.size} targets",
+                prompt = com.wingedsheep.engine.handlers.effects.AnnouncedDivision.prompt(division, total, targets.size),
                 context = DecisionContext(sourceId = action.cardId, sourceName = cardName, phase = DecisionPhase.CASTING),
                 totalAmount = total,
                 targets = targets,
                 minPerTarget = minPerTarget,
+                preventsDamage = com.wingedsheep.engine.handlers.effects.AnnouncedDivision.preventsDamage(division),
             ) },
             answer = com.wingedsheep.engine.core.CastDivideDamageContinuation(action),
         )

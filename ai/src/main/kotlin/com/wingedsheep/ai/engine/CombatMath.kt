@@ -604,16 +604,16 @@ object CombatMath {
             for (blocker in idle) {
                 val target = trampleBlocks.entries
                     .filter { (attacker, blockers) ->
-                        trampleOverflow(projected, attacker, blockers) > 0 &&
+                        trampleSpill(projected, attacker, blockers) > 0 &&
                             blocker in getValidBlockersFor(state, projected, attacker, listOf(blocker), cardRegistry) &&
                             (chumpBlocks || isWorthwhileBlock(state, projected, attacker, blocker))
                     }
-                    .maxByOrNull { (attacker, blockers) -> trampleOverflow(projected, attacker, blockers) }
+                    .maxByOrNull { (attacker, blockers) -> trampleSpill(projected, attacker, blockers) }
                     ?: continue
                 target.value += blocker
             }
         }
-        totalDamage += trampleBlocks.entries.sumOf { (attacker, blockers) -> trampleOverflow(projected, attacker, blockers) }
+        totalDamage += trampleBlocks.entries.sumOf { (attacker, blockers) -> trampleSpill(projected, attacker, blockers) }
 
         return totalDamage
     }
@@ -629,13 +629,21 @@ object CombatMath {
             (survivesFirstStrike(state, projected, attacker, blocker) &&
                 wouldKillInCombat(state, projected, blocker, attacker))
 
-    /** What a trampler still deals to the player through [blockers], each soaking its lethal share. */
-    private fun trampleOverflow(projected: ProjectedState, attacker: EntityId, blockers: List<EntityId>): Int {
-        val power = projected.getPower(attacker) ?: 0
-        val deathtouch = Keyword.DEATHTOUCH.name in projected.getKeywords(attacker)
-        val soaked = blockers.sumOf { if (deathtouch) 1 else (projected.getToughness(it) ?: 0) }
-        return (power - soaked).coerceAtLeast(0)
-    }
+    /** How many times [creature] deals combat damage in one combat: twice with double strike. */
+    fun combatHits(projected: ProjectedState, creature: EntityId): Int =
+        if (projected.hasKeyword(creature, Keyword.DOUBLE_STRIKE)) 2 else 1
+
+    /** All the combat damage [creature] deals in one combat. */
+    fun damageOverCombat(projected: ProjectedState, creature: EntityId): Int =
+        combatHits(projected, creature) * (projected.getPower(creature) ?: 0).coerceAtLeast(0)
+
+    /** What [attacker] must assign to [blocker] before its trample damage moves on. */
+    fun lethalShare(projected: ProjectedState, attacker: EntityId, blocker: EntityId): Int =
+        if (projected.hasKeyword(attacker, Keyword.DEATHTOUCH)) 1 else projected.getToughness(blocker) ?: 0
+
+    /** What a trampler still deals to the player through [blockers] in [hits] hits, each soaking its lethal share once. */
+    fun trampleSpill(projected: ProjectedState, attacker: EntityId, blockers: Collection<EntityId>, hits: Int = 1): Int =
+        (hits * (projected.getPower(attacker) ?: 0) - blockers.sumOf { lethalShare(projected, attacker, it) }).coerceAtLeast(0)
 
     /**
      * The least creature value [blockers] must throw away to survive [attackers] at [life] — the
@@ -714,7 +722,7 @@ object CombatMath {
     }
 
     private fun trampleOverflowIfAny(projected: ProjectedState, attacker: EntityId, blockers: List<EntityId>): Int =
-        if (Keyword.TRAMPLE.name in projected.getKeywords(attacker)) trampleOverflow(projected, attacker, blockers) else 0
+        if (Keyword.TRAMPLE.name in projected.getKeywords(attacker)) trampleSpill(projected, attacker, blockers) else 0
 
     /**
      * Get creatures controlled by [playerId] that can actually attack

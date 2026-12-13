@@ -1882,7 +1882,11 @@ internal object ExpiringGrantWindow {
                     payoffs += Payoff(PayoffKind.ACTIVATION, null, group = (leaf as GrantActivatedAbilityToGroupEffect).filter)
                 grantsTapActivationToTarget(leaf) ->
                     payoffs += Payoff(PayoffKind.ACTIVATION, (leaf as GrantActivatedAbilityEffect).target)
-                isShield(leaf) -> payoffs += Payoff(PayoffKind.SHIELD, (leaf as PreventDamageEffect).target)
+                // A shield divided among the chosen targets lands on them, not on the `target` it ignores.
+                isShield(leaf) -> payoffs += Payoff(
+                    PayoffKind.SHIELD,
+                    (leaf as PreventDamageEffect).let { if (it.dividedAmongTargets) EffectTarget.ContextTarget(0) else it.target },
+                )
                 // "The next time a source of your choice would deal damage to you this turn, that
                 // damage is dealt to this creature instead" (Beacon of Destiny, Jade Monolith): a
                 // shield over the one recipient it protects, spent only if damage comes at it.

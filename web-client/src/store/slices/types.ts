@@ -391,7 +391,7 @@ export interface DamageDistributionState {
   totalDamage: number
   /** Minimum damage per target (usually 1 per MTG rules) */
   minPerTarget: number
-  /** What is divided when it isn't damage — "+1/+1 counter". Absent means damage. */
+  /** What is divided when it isn't damage — "+1/+1 counter", "damage prevention". Absent means damage. */
   unit?: string
   /** Current distribution (targetId -> damage amount) */
   distribution: Record<EntityId, number>
@@ -409,6 +409,8 @@ export interface DistributeState {
   minPerTarget: number
   maxPerTarget?: Record<EntityId, number>
   allowPartial?: boolean
+  /** The shares are prevention shields on the targets, not something dealt to them. */
+  preventsDamage?: boolean
   distribution: Record<EntityId, number>
 }
 

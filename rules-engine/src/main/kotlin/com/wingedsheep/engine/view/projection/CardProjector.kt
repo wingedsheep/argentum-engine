@@ -22,8 +22,6 @@ import com.wingedsheep.engine.state.components.combat.*
 import com.wingedsheep.engine.state.components.identity.*
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.state.components.stack.TargetsComponent
-import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
-import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
 import com.wingedsheep.engine.state.permissions.hasMayPlayFor
 import com.wingedsheep.engine.view.ClientCard
 import com.wingedsheep.engine.view.ClientBestow
@@ -695,10 +693,8 @@ internal class CardProjector(
             } else frame.projectedState.crossZoneGrantedCardTypes(frame.entityId)
                 .filterNot { name -> cardComponent.typeLine.cardTypes.any { it.name == name } }
                 .toSet(),
-            damageDistribution = (spellOnStack?.damageDistribution
-                ?: container.get<TriggeredAbilityOnStackComponent>()?.damageDistribution
-                ?: container.get<ActivatedAbilityOnStackComponent>()?.damageDistribution)?.takeIf { it.isNotEmpty() },
-            damageDistributionUnit = distributionUnit(container, spellOnStack, cardDef),
+            damageDistribution = spellOnStack?.damageDistribution?.takeIf { it.isNotEmpty() },
+            damageDistributionUnit = distributionUnit(spellOnStack, cardDef),
             sagaTotalChapters = cardDef?.finalChapter,
             classLevel = container.get<ClassLevelComponent>()?.currentLevel,
             classMaxLevel = cardDef?.maxClassLevel,
@@ -1035,24 +1031,14 @@ internal class CardProjector(
     }
 
     /**
-     * The unit of the division a stack object announced, when it divides counters rather than damage
-     * ("+1/+1 counter" — Undercity Upheaval, Ajani, Sleeper Agent's −3), so the target arrows don't
-     * label counters as damage. Null for damage, and when nothing was announced.
+     * The unit of the division a spell announced, when it divides something other than damage
+     * ("+1/+1 counter" — Undercity Upheaval), so the target arrows don't label it as damage. Null for
+     * damage, and when nothing was announced. Abilities are projected by [StackItemProjector].
      */
-    private fun distributionUnit(
-        container: ComponentContainer,
-        spellOnStack: SpellOnStackComponent?,
-        cardDef: CardDefinition?
-    ): String? {
-        val announced = spellOnStack?.damageDistribution
-            ?: container.get<TriggeredAbilityOnStackComponent>()?.damageDistribution
-            ?: container.get<ActivatedAbilityOnStackComponent>()?.damageDistribution
-        if (announced.isNullOrEmpty()) return null
-        val division = when {
-            spellOnStack != null -> AnnouncedDivision.ofSpell(cardDef?.script?.spellEffect)
-            else -> (container.get<TriggeredAbilityOnStackComponent>()?.effect
-                ?: container.get<ActivatedAbilityOnStackComponent>()?.effect)?.let(AnnouncedDivision::of)
-        }
-        return division?.let(AnnouncedDivision::counterUnit)
+    private fun distributionUnit(spellOnStack: SpellOnStackComponent?, cardDef: CardDefinition?): String? {
+        if (spellOnStack?.damageDistribution.isNullOrEmpty()) return null
+        val script = cardDef?.script
+        val effect = script?.kickerSpellEffect?.takeIf { spellOnStack?.declaredCostSlot != null } ?: script?.spellEffect
+        return AnnouncedDivision.ofSpell(effect)?.let(AnnouncedDivision::unit)
     }
 }

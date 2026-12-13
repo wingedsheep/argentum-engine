@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.legalactions.enumerators
 
+import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.mechanics.cost.spell.AnyNumberForCostReductionCostKind
 import com.wingedsheep.engine.legalactions.surfacedRequirements
 import com.wingedsheep.engine.handlers.PredicateEvaluator
@@ -776,8 +777,8 @@ class CastSpellEnumerator(
                     ?.sources?.map { it.entityId }
             }
 
-            // The division the spell announces as it is cast (CR 601.2d) — divided damage, or a
-            // counter division. A board-derived total is known now (a cast-time capture reads its own
+            // The division the spell announces as it is cast (CR 601.2d) — divided damage, a
+            // divided prevention shield, or a counter division. A board-derived total is known now (a cast-time capture reads its own
             // amount); one that reads X is re-priced per offer once X is fixed
             // ([expandSacrificeDefinedX]). A counter pool that reads a mana-paid X can't be priced
             // before X is chosen, so it isn't offered here and divides at resolution instead.
@@ -791,10 +792,10 @@ class CastSpellEnumerator(
                     cardDef.script.castTimeCaptures
                 )
             }
-            val requiresDamageDistribution = division is DividedDamageEffect ||
-                (division != null && !cardDef.manaCost.hasX && (totalDamageToDistribute ?: 0) > 0)
+            val requiresDamageDistribution = division != null && (AnnouncedDivision.mustBeAnnouncedAtCast(division) ||
+                (!cardDef.manaCost.hasX && (totalDamageToDistribute ?: 0) > 0))
             val minDamagePerTarget = division?.takeIf { requiresDamageDistribution }?.let(AnnouncedDivision::minPerTarget)
-            val distributionUnit = division?.takeIf { requiresDamageDistribution }?.let(AnnouncedDivision::counterUnit)
+            val distributionUnit = division?.takeIf { requiresDamageDistribution }?.let(AnnouncedDivision::unit)
             val distributionTargetGroup = division?.takeIf { requiresDamageDistribution }
                 ?.let { AnnouncedDivision.groupIndex(it, cardDef.script.targetRequirements) }
 
@@ -2528,12 +2529,24 @@ class CastSpellEnumerator(
                     // "Replicate ×2" — the count is the whole choice for a repeatable cost.
                     val castLabel = if (repeatable) "$kickLabel ×$times" else kickLabel
 
-                    // Check for DividedDamageEffect in the kicked spell effect
+                    // The damage or damage prevention the kicked spell effect divides as it is cast
                     val kickerSpellEffect = cardDef.script.kickerSpellEffect ?: cardDef.script.spellEffect
-                    val kickerDividedDamage = kickerSpellEffect as? DividedDamageEffect
-                    val kickerRequiresDamageDistribution = kickerDividedDamage != null
-                    val kickerTotalDamage = kickerDividedDamage?.totalDamage
-                    val kickerMinDamagePerTarget = if (kickerDividedDamage != null) 1 else null
+                    val kickerDivision = AnnouncedDivision.ofSpell(kickerSpellEffect)
+                        ?.takeIf(AnnouncedDivision::mustBeAnnouncedAtCast)
+                    val kickerRequiresDamageDistribution = kickerDivision != null
+                    val kickerTotalDamage = kickerDivision?.let {
+                        AnnouncedDivision.total(
+                            state, it, EffectContext(sourceId = cardId, controllerId = playerId),
+                            context.predicateEvaluator.amounts, cardDef.script.castTimeCaptures
+                        )
+                    }
+                    val kickerMinDamagePerTarget = kickerDivision?.let(AnnouncedDivision::minPerTarget)
+                    val kickerDistributionUnit = kickerDivision?.let(AnnouncedDivision::unit)
+                    val kickerDistributionTargetGroup = kickerDivision?.let {
+                        AnnouncedDivision.groupIndex(
+                            it, cardDef.script.kickerTargetRequirements.ifEmpty { cardDef.script.targetRequirements }
+                        )
+                    }
 
                     // A *modal* spell cast with an optional additional cost declared — the "Choose one.
                     // If this spell was cast using teamwork, choose both instead" shape (CR 702.194b).
@@ -2645,7 +2658,9 @@ class CastSpellEnumerator(
                                     minX = kickedMinX,
                                     requiresDamageDistribution = kickerRequiresDamageDistribution,
                                     totalDamageToDistribute = kickerTotalDamage,
-                                    minDamagePerTarget = kickerMinDamagePerTarget
+                                    minDamagePerTarget = kickerMinDamagePerTarget,
+                                    distributionUnit = kickerDistributionUnit,
+                                    distributionTargetGroup = kickerDistributionTargetGroup
                                 ))
                             } else {
                                 result.add(LegalAction(
@@ -2668,7 +2683,9 @@ class CastSpellEnumerator(
                                     minX = kickedMinX,
                                     requiresDamageDistribution = kickerRequiresDamageDistribution,
                                     totalDamageToDistribute = kickerTotalDamage,
-                                    minDamagePerTarget = kickerMinDamagePerTarget
+                                    minDamagePerTarget = kickerMinDamagePerTarget,
+                                    distributionUnit = kickerDistributionUnit,
+                                    distributionTargetGroup = kickerDistributionTargetGroup
                                 ))
                             }
                         }

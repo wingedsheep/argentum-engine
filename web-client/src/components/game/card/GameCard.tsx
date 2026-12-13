@@ -1,3 +1,4 @@
+import { distributeAccent } from '@/utils/divisionUnit.ts'
 import { CounterAllocationControls } from './CounterAllocationControls'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useGameStore } from '@/store/gameStore.ts'
@@ -274,7 +275,7 @@ function GameCardImpl({
     hasPendingDecision, isChooseTargetsDecision, isValidDecisionTarget, isManaPaymentWindow,
     isTriggerYesNo, isDecisionSubject, previouslyChosen,
     hasDecisionSelection, isValidDecisionSelection, isSelectedDecisionOption,
-    isDistributeTarget, distributeAllocated, distributeRemaining, distributeMinPerTarget, distributeMaxForCard,
+    isDistributeTarget, distributeAllocated, distributePreventsDamage, distributeRemaining, distributeMinPerTarget, distributeMaxForCard,
     counterCreature, counterDistInner, counterDistFull,
     isInManaSelectionMode, isManaValidSource, isManaSelected,
     isInTapForPowerMode, isValidTapForPowerCreature, isSelectedTapForPowerCreature,
@@ -473,6 +474,7 @@ function GameCardImpl({
       : []
 
   // Inline damage distribution checks
+  const distributeColors = distributeAccent(distributePreventsDamage)
   const distributeAtMax = distributeMaxForCard !== undefined && distributeAllocated >= distributeMaxForCard
 
   // The permanent the pending prompt is currently *about* (`isDecisionSubject`) — Killing Wave asks
@@ -1078,13 +1080,13 @@ function GameCardImpl({
     borderStyle = '3px solid var(--color-decision-subject)'
     boxShadow = '0 0 16px var(--color-decision-subject-glow), 0 0 32px var(--color-decision-subject-shadow)'
   } else if (isDistributeTarget && distributeAllocated > 0) {
-    // Orange for distribute targets with damage allocated
-    borderStyle = '3px solid #ff6b35'
-    boxShadow = '0 0 16px rgba(255, 107, 53, 0.7), 0 0 32px rgba(255, 107, 53, 0.4)'
+    // Orange for distribute targets with damage allocated, blue when the shares prevent damage
+    borderStyle = `3px solid ${distributeColors.border}`
+    boxShadow = distributeColors.glow
   } else if (isDistributeTarget) {
-    // Dim orange for unallocated distribute targets
-    borderStyle = '2px solid #ff8c42'
-    boxShadow = '0 0 12px rgba(255, 140, 66, 0.5), 0 0 24px rgba(255, 140, 66, 0.3)'
+    // Dimmer for unallocated distribute targets
+    borderStyle = `2px solid ${distributeColors.idleBorder}`
+    boxShadow = distributeColors.idleGlow
   } else if (isManaSelected) {
     // Green highlight for selected mana sources
     borderStyle = `3px solid ${SELECTED_COLOR}`
@@ -2703,7 +2705,7 @@ function GameCardImpl({
           position: 'absolute',
           top: responsive.badges.badgeInset,
           right: responsive.badges.badgeInset,
-          backgroundColor: '#dc2626',
+          backgroundColor: distributeColors.badge,
           color: 'white',
           width: responsive.badges.distributeBadgeSize,
           height: responsive.badges.distributeBadgeSize,
@@ -2713,7 +2715,7 @@ function GameCardImpl({
           justifyContent: 'center',
           fontWeight: 'bold',
           fontSize: responsive.badges.distributeBadgeFontSize,
-          boxShadow: '0 2px 8px rgba(220, 38, 38, 0.6)',
+          boxShadow: distributeColors.badgeShadow,
           zIndex: 15,
         }}>
           {distributeAllocated}
@@ -2791,7 +2793,7 @@ function GameCardImpl({
             gap: 2,
             padding: responsive.isMobile ? '2px 1px' : '3px 2px',
             backgroundColor: 'rgba(0, 0, 0, 0.85)',
-            borderTop: '1px solid rgba(255, 140, 66, 0.5)',
+            borderTop: `1px solid ${distributeColors.idleBorder}80`,
             zIndex: 15,
           }}
         >

@@ -578,7 +578,7 @@ export interface ClientCard {
   /** The division a spell or ability on the stack announced (target entity ID -> share of damage or counters) */
   readonly damageDistribution?: Record<EntityId, number> | null
 
-  /** What {@link damageDistribution} divides when it isn't damage — "+1/+1 counter". Absent means damage. */
+  /** What {@link damageDistribution} divides when it isn't damage — "+1/+1 counter", "damage prevention". Absent means damage. */
   readonly damageDistributionUnit?: string | null
 
   /** For Sagas: the total number of chapters (e.g., 3). Null for non-Sagas. */

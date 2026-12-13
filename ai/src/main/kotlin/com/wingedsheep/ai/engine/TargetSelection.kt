@@ -1,5 +1,7 @@
 package com.wingedsheep.ai.engine
 
+import com.wingedsheep.sdk.scripting.effects.PreventDamageEffect
+import com.wingedsheep.engine.handlers.effects.AnnouncedDivision
 import com.wingedsheep.ai.engine.evaluation.BoardPresence
 import com.wingedsheep.ai.engine.knowledge.IntentCatalog
 import com.wingedsheep.ai.engine.knowledge.IntentTag
@@ -449,6 +451,19 @@ object TargetSelection {
         return decision.targetRequirements.mapNotNull { req ->
             read.getOrNull(req.index)?.let { req.index to it }
         }.toMap()
+    }
+
+    /**
+     * The size of the prevention shield a triggered ability divides among the targets [decision]
+     * asks for (Angel of Salvation), or null when it divides none. A pool that isn't a printed number
+     * reads as one point per target it may have.
+     */
+    fun dividedPreventionPool(state: GameState, decision: ChooseTargetsDecision): Int? {
+        val suspension = state.peekContinuation() as? Suspension ?: return null
+        if (suspension.question.id != decision.id) return null
+        val trigger = suspension.answer as? TriggeredAbilityContinuation ?: return null
+        val shield = AnnouncedDivision.of(trigger.effect) as? PreventDamageEffect ?: return null
+        return (shield.amount as? DynamicAmount.Fixed)?.amount ?: decision.targetRequirements.sumOf { it.maxTargets }
     }
 
     private fun abilityCopySlots(

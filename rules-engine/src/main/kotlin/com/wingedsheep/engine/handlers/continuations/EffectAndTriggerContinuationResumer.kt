@@ -190,14 +190,11 @@ class EffectAndTriggerContinuationResumer(
             )
             val total = AnnouncedDivision.total(state, division, amountContext, amountEvaluator)
             val partial = AnnouncedDivision.isPartial(division)
-            val among = if (selectedTargets.size == 1) "1 target" else "${selectedTargets.size} targets"
-            val prompt = when (val unit = AnnouncedDivision.counterUnit(division)) {
-                null -> "Divide $total damage among $among"
-                else -> "Distribute ${if (partial) "up to " else ""}$total $unit${if (total != 1) "s" else ""} among $among"
-            }
+            val prompt = AnnouncedDivision.prompt(division, total, selectedTargets.size)
             val minPerTarget = AnnouncedDivision.minPerTarget(division)
             return createTriggerDistributionDecision(
-                state, continuation, selectedTargets, alignedRequirements, total, prompt, minPerTarget, partial
+                state, continuation, selectedTargets, alignedRequirements, total, prompt, minPerTarget, partial,
+                preventsDamage = AnnouncedDivision.preventsDamage(division)
             )
         }
 
@@ -234,8 +231,8 @@ class EffectAndTriggerContinuationResumer(
     }
 
     /**
-     * After targets are selected for a triggered ability with a divided effect (damage or
-     * counters), pause to ask how to divide it among the chosen targets.
+     * After targets are selected for a triggered ability with a divided effect (damage, counters
+     * or damage prevention), pause to ask how to divide it among the chosen targets.
      */
     private fun createTriggerDistributionDecision(
         state: GameState,
@@ -246,6 +243,7 @@ class EffectAndTriggerContinuationResumer(
         prompt: String,
         minPerTarget: Int,
         allowPartial: Boolean = false,
+        preventsDamage: Boolean = false,
     ): ExecutionResult {
         val sourceName = continuation.sourceId.let { sourceId ->
             state.getEntity(sourceId)?.get<CardComponent>()?.name
@@ -271,7 +269,8 @@ class EffectAndTriggerContinuationResumer(
             totalAmount = total,
             targets = targetEntityIds,
             minPerTarget = minPerTarget,
-            allowPartial = allowPartial
+            allowPartial = allowPartial,
+            preventsDamage = preventsDamage
         ) }
 
         val distributionContinuation = TriggerDamageDistributionContinuation(

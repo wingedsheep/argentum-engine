@@ -3,6 +3,7 @@ import { useGameStore } from '@/store/gameStore.ts'
 import type { EntityId } from '@/types'
 import { useResponsive } from '@/hooks/useResponsive.ts'
 import { getCardImageUrl } from '@/utils/cardImages.ts'
+import { divisionKind } from '@/utils/divisionUnit.ts'
 import { getPTColor } from '../game/board/shared'
 
 interface TargetCardInfo {
@@ -22,7 +23,7 @@ interface TargetCardInfo {
  * Modal for distributing damage at cast time for DividedDamageEffect spells (e.g., Forked Lightning).
  * Shows selected target cards with +/- buttons to allocate damage amounts. The same modal divides
  * counters announced at activation (Ajani, Sleeper Agent's −3) when the state carries a `unit`; the
- * lethal-damage hints are then hidden.
+ * lethal-damage hints are then hidden. A divided prevention shield (Remedy) reads the same way.
  *
  * This is shown AFTER target selection, BEFORE the spell is cast.
  */
@@ -39,9 +40,11 @@ export function DamageDistributionModal() {
 
   if (!damageDistributionState) return null
 
-  // A counter division names its unit ("+1/+1 counter"); damage is the default.
-  const counterUnit = damageDistributionState.unit
-  const unitLabel = (n: number) => (counterUnit ? `${counterUnit}${n === 1 ? '' : 's'}` : 'damage')
+  // A counter division names its unit ("+1/+1 counter"), as does damage prevention; damage is the default.
+  const unit = damageDistributionState.unit
+  const kind = divisionKind(unit)
+  const unitLabel = (n: number) => (kind === 'counters' ? `${unit}${n === 1 ? '' : 's'}` : (unit ?? 'damage'))
+  const badgeColor = { damage: '#dc2626', counters: '#16a34a', prevention: '#2563eb' }[kind]
 
   if (minimized) {
     return (
@@ -65,7 +68,7 @@ export function DamageDistributionModal() {
           pointerEvents: 'auto',
         }}
       >
-        {counterUnit ? 'Return to Counter Distribution' : 'Return to Damage Distribution'}
+        {`Return to ${{ damage: 'Damage', counters: 'Counter', prevention: 'Prevention' }[kind]} Distribution`}
       </button>
     )
   }
@@ -169,9 +172,7 @@ export function DamageDistributionModal() {
             fontSize: responsive.fontSize.normal,
           }}
         >
-          {counterUnit
-            ? `Distribute ${totalDamage} ${unitLabel(totalDamage)} among ${targetIds.length} targets`
-            : `Divide ${totalDamage} damage among ${targetIds.length} targets`}
+          {`${kind === 'counters' ? 'Distribute' : 'Divide'} ${totalDamage} ${unitLabel(totalDamage)} among ${targetIds.length} targets`}
         </p>
       </div>
 
@@ -192,7 +193,7 @@ export function DamageDistributionModal() {
           }}
         >
           {remaining === 0 ? (
-            counterUnit ? 'All counters allocated' : 'All damage allocated'
+            `All ${kind} allocated`
           ) : (
             <>
               Remaining: <span style={{ color: '#f87171' }}>{remaining}</span> {unitLabel(remaining)}
@@ -217,7 +218,7 @@ export function DamageDistributionModal() {
           const toughness = card.toughness ?? 0
           const existingDamage = card.damage ?? 0
           const remainingToughness = Math.max(0, toughness - existingDamage)
-          const isLethal = !counterUnit && allocated >= remainingToughness && remainingToughness > 0
+          const isLethal = kind === 'damage' && allocated >= remainingToughness && remainingToughness > 0
 
           return (
             <div
@@ -284,7 +285,7 @@ export function DamageDistributionModal() {
                       position: 'absolute',
                       top: 8,
                       right: 8,
-                      backgroundColor: counterUnit ? '#16a34a' : '#dc2626',
+                      backgroundColor: badgeColor,
                       color: 'white',
                       width: 36,
                       height: 36,
@@ -372,7 +373,7 @@ export function DamageDistributionModal() {
                   {card.name}
                 </span>
                 {/* Damage vs Toughness indicator */}
-                {!counterUnit && toughness > 0 && (
+                {kind === 'damage' && toughness > 0 && (
                   <span
                     style={{
                       color: isLethal ? '#f87171' : '#888',

@@ -234,7 +234,17 @@ data class PreventDamageEffect(
      * reaction), which also honours [scope] and [duration]; any other lowering rejects it rather
      * than prevent damage to the wrong recipients.
      */
-    val toPlayersOnly: Boolean = false
+    val toPlayersOnly: Boolean = false,
+    /**
+     * [amount] is one pool split among **all** of the spell or ability's targets, instead of a
+     * shield on [target] — "prevent the next 5 damage that would be dealt this turn to any number of
+     * targets, divided as you choose" (Angel of Salvation, Remedy, Embolden). The split is announced
+     * with the targets, at least 1 each (CR 601.2d), like [DividedDamageEffect]'s; each target then
+     * carries its own shield for its share, so a target that became illegal takes its share with it.
+     * [target] is ignored. Only a [PreventionDirection.ToTarget] amount shield over
+     * [PreventionSourceFilter.AnySource] divides; [scope] and [gainLifeFromPrevented] ride every share.
+     */
+    val dividedAmongTargets: Boolean = false
 ) : Effect {
     override val description: String = buildString {
         append("Prevent ")
@@ -248,6 +258,7 @@ data class PreventDamageEffect(
             PreventionScope.AllDamage -> append("damage ")
         }
         when {
+            dividedAmongTargets -> append("that would be dealt to any number of targets, divided as you choose,")
             recipientGroup != null -> {
                 append("that would be dealt to ")
                 if (recipientGroupIncludesController) append("you and ")

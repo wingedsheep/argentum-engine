@@ -1,0 +1,1 @@
+- #5243 Aims a divided prevention shield (Angel of Salvation) at itself and the creatures that combat or burn on the stack would kill, giving each what it needs to survive, instead of declining it.
