@@ -128,10 +128,11 @@ class SyphonMindTest : FunSpec({
         val driver = createDriver()
         val players = driver.initMultiplayer(
             decks = List(4) { Deck.of("Swamp" to 20, "Forest" to 20) },
-            startingLife = 20
+            startingLife = 20,
+            startingPlayer = 2
         )
-        val controller = players.first()
-        val opponents = players.drop(1)
+        val controller = players[2]
+        val opponents = listOf(players[3], players[0], players[1])
 
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
 
@@ -146,9 +147,10 @@ class SyphonMindTest : FunSpec({
             driver.passPriority(driver.state.priorityPlayerId!!)
         }
 
-        // Each opponent gets their own discard choice, in turn order.
+        // No one sees another discard while still deciding.
         opponents.forEach { opponent ->
             driver.pendingDecision?.playerId shouldBe opponent
+            opponents.associateWith(driver::getHandSize) shouldBe opponentHandsBefore
             driver.submitCardSelection(opponent, listOf(driver.getHand(opponent).first()))
         }
 
@@ -159,5 +161,27 @@ class SyphonMindTest : FunSpec({
         driver.getHandSize(controller) shouldBe controllerHandBefore + 3
         driver.events.filterIsInstance<CardsDrawnEvent>()
             .any { it.playerId == controller && it.count == 3 } shouldBe true
+    }
+
+    test("each other player includes the controller's teammate") {
+        val driver = createDriver()
+        val players = driver.initMultiplayer(
+            decks = List(4) { Deck.of("Swamp" to 40) },
+            format = com.wingedsheep.sdk.core.Format.TeamVsTeam(),
+            teams = listOf(listOf(0, 1), listOf(2, 3))
+        )
+        val caster = players.first()
+        driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
+        val before = driver.getHandSize(caster)
+        val spell = driver.putCardInHand(caster, "Syphon Mind")
+        driver.giveMana(caster, Color.BLACK, 4)
+        driver.castSpell(caster, spell).outcome shouldBe Outcome.Done
+        repeat(players.size) { driver.passPriority(driver.state.priorityPlayerId!!) }
+        for (player in players.drop(1)) {
+            driver.pendingDecision?.playerId shouldBe player
+            driver.submitCardSelection(player, driver.getHand(player).take(1))
+        }
+        driver.getHandSize(caster) shouldBe before + 3
+        driver.getGraveyard(players[1]).size shouldBe 1
     }
 })

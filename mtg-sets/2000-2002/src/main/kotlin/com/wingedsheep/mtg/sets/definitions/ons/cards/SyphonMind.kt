@@ -1,8 +1,9 @@
 package com.wingedsheep.mtg.sets.definitions.ons.cards
 
 import com.wingedsheep.sdk.dsl.card
-import com.wingedsheep.sdk.dsl.Patterns
+import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.references.Player
 
 /**
  * Syphon Mind
@@ -14,10 +15,14 @@ val SyphonMind = card("Syphon Mind") {
     manaCost = "{3}{B}"
     colorIdentity = "B"
     typeLine = "Sorcery"
-    oracleText = "Each other player discards a card. You draw a card for each card discarded this way."
+    val text = "Each other player discards a card. You draw a card for each card discarded this way."
 
+    oracleText = text
     spell {
-        effect = Patterns.Hand.eachOpponentDiscards(1, controllerDrawsPerDiscard = 1)
+        effect = Effects.Pipeline(descriptionOverride = text) {
+            val discarded = discardTogether(Player.EachOtherPlayer)
+            run(Effects.DrawCards(discarded.count))
+        }
     }
 
     metadata {

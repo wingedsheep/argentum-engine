@@ -10604,65 +10604,47 @@
                     "type": "Composite",
                     "effects": [
                         {
-                            "type": "GatherCards",
-                            "source": {
-                                "type": "FromZone",
-                                "zone": "Hand"
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "ActivePlayerFirst"
                             },
-                            "storeAs": "gathered0"
-                        },
-                        {
-                            "type": "SelectFromCollection",
-                            "from": "gathered0",
-                            "selection": {
-                                "type": "ChooseExactly",
-                                "count": {
-                                    "type": "Fixed",
-                                    "amount": 1
-                                }
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromZone",
+                                            "zone": "Hand"
+                                        },
+                                        "storeAs": "gathered1"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered1",
+                                        "selection": {
+                                            "type": "ChooseExactly",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "storeSelected": "selected2",
+                                        "prompt": "Choose a card to discard"
+                                    }
+                                ]
                             },
-                            "storeSelected": "selected1",
-                            "prompt": "Choose a card to discard"
+                            "collectCollections": {
+                                "selected2": "collected3"
+                            }
                         },
                         {
                             "type": "MoveCollection",
-                            "from": "selected1",
+                            "from": "collected3",
                             "destination": {
                                 "type": "ToZone",
                                 "zone": "Graveyard"
-                            },
-                            "moveType": "Discard"
-                        },
-                        {
-                            "type": "GatherCards",
-                            "source": {
-                                "type": "FromZone",
-                                "zone": "Hand",
-                                "player": "AnOpponent"
-                            },
-                            "storeAs": "gathered3"
-                        },
-                        {
-                            "type": "SelectFromCollection",
-                            "from": "gathered3",
-                            "selection": {
-                                "type": "ChooseExactly",
-                                "count": {
-                                    "type": "Fixed",
-                                    "amount": 1
-                                }
-                            },
-                            "chooser": "Opponent",
-                            "storeSelected": "selected4",
-                            "prompt": "Choose a card to discard"
-                        },
-                        {
-                            "type": "MoveCollection",
-                            "from": "selected4",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Graveyard",
-                                "player": "AnOpponent"
                             },
                             "moveType": "Discard"
                         },
@@ -10671,8 +10653,7 @@
                             "count": {
                                 "type": "DistinctCardTypesInCollections",
                                 "collections": [
-                                    "selected1",
-                                    "selected4"
+                                    "collected3"
                                 ]
                             }
                         }
@@ -10687,65 +10668,47 @@
                     "type": "Composite",
                     "effects": [
                         {
-                            "type": "GatherCards",
-                            "source": {
-                                "type": "FromZone",
-                                "zone": "Hand"
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "ActivePlayerFirst"
                             },
-                            "storeAs": "gathered0"
-                        },
-                        {
-                            "type": "SelectFromCollection",
-                            "from": "gathered0",
-                            "selection": {
-                                "type": "ChooseExactly",
-                                "count": {
-                                    "type": "Fixed",
-                                    "amount": 1
-                                }
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromZone",
+                                            "zone": "Hand"
+                                        },
+                                        "storeAs": "gathered1"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered1",
+                                        "selection": {
+                                            "type": "ChooseExactly",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "storeSelected": "selected2",
+                                        "prompt": "Choose a card to discard"
+                                    }
+                                ]
                             },
-                            "storeSelected": "selected1",
-                            "prompt": "Choose a card to discard"
+                            "collectCollections": {
+                                "selected2": "collected3"
+                            }
                         },
                         {
                             "type": "MoveCollection",
-                            "from": "selected1",
+                            "from": "collected3",
                             "destination": {
                                 "type": "ToZone",
                                 "zone": "Graveyard"
-                            },
-                            "moveType": "Discard"
-                        },
-                        {
-                            "type": "GatherCards",
-                            "source": {
-                                "type": "FromZone",
-                                "zone": "Hand",
-                                "player": "AnOpponent"
-                            },
-                            "storeAs": "gathered3"
-                        },
-                        {
-                            "type": "SelectFromCollection",
-                            "from": "gathered3",
-                            "selection": {
-                                "type": "ChooseExactly",
-                                "count": {
-                                    "type": "Fixed",
-                                    "amount": 1
-                                }
-                            },
-                            "chooser": "Opponent",
-                            "storeSelected": "selected4",
-                            "prompt": "Choose a card to discard"
-                        },
-                        {
-                            "type": "MoveCollection",
-                            "from": "selected4",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Graveyard",
-                                "player": "AnOpponent"
                             },
                             "moveType": "Discard"
                         },
@@ -10754,8 +10717,7 @@
                             "count": {
                                 "type": "DistinctCardTypesInCollections",
                                 "collections": [
-                                    "selected1",
-                                    "selected4"
+                                    "collected3"
                                 ]
                             }
                         }

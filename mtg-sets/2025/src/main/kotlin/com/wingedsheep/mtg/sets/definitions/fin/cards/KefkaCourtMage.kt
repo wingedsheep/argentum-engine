@@ -1,7 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.fin.cards
 
 import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.DynamicAmounts
@@ -12,8 +11,6 @@ import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.TimingRule
-import com.wingedsheep.sdk.scripting.effects.CardSource
-import com.wingedsheep.sdk.scripting.effects.Chooser
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -35,16 +32,6 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * Modeling notes:
  *  - "enters or attacks" has no combined trigger in the engine — it is two sibling triggered
  *    abilities sharing one body (the Sephiroth / Gilgamesh shape).
- *  - "each player discards a card. Then you draw a card for each card type among cards discarded
- *    this way." — the discards are collected into per-player pipeline collections and the payoff
- *    counts distinct card types across them via [DynamicAmount.DistinctCardTypesInCollections].
- *    ForEach iterations get *fresh* stored collections, so "each player" can't accumulate into one
- *    collection inside a loop; like the existing `Patterns.Hand.eachOpponentDiscards(count,
- *    controllerDrawsPerDiscard)` (Syphon Mind), this discards the controller's card plus one
- *    opponent's card — exact in a two-player game (the engine's supported mode) and reaching a
- *    single opponent in multiplayer. The card types are read by entity id so counting still works
- *    after the cards land in graveyards. A discarded artifact creature counts for two types; a
- *    player with an empty hand contributes none (matching "each player discards a card").
  *  - The {8} ability is a mana-only, sorcery-speed activated ability. Each opponent sacrifices a
  *    permanent of *their* choice (edict — the sacrificing player chooses). Transform targets Self,
  *    so a dead Kefka simply doesn't transform.
@@ -91,30 +78,9 @@ private val KefkaCourtMageFrontFace = card("Kefka, Court Mage") {
     power = 4
     toughness = 5
 
-    // Each player discards a card; then you draw a card for each card type among those discards.
     val discardAndDraw = Effects.Pipeline {
-        // You discard a card.
-        val kefkaSelfHand = gather(CardSource.FromZone(Zone.HAND, Player.You))
-        val kefkaSelfDiscard = chooseExactly(
-            1,
-            from = kefkaSelfHand,
-            chooser = Chooser.Controller,
-            prompt = "Choose a card to discard"
-        )
-        discard(kefkaSelfDiscard)
-        // Each opponent discards a card (a single opponent in a two-player game).
-        val kefkaOppHand = gather(CardSource.FromZone(Zone.HAND, Player.AnOpponent))
-        val kefkaOppDiscard = chooseExactly(
-            1,
-            from = kefkaOppHand,
-            chooser = Chooser.Opponent,
-            prompt = "Choose a card to discard"
-        )
-        discard(kefkaOppDiscard, Player.AnOpponent)
-        // Then you draw a card for each card type among cards discarded this way.
-        run(Effects.DrawCards(
-            DynamicAmounts.distinctCardTypesIn(listOf(kefkaSelfDiscard, kefkaOppDiscard))
-        ))
+        val discarded = discardTogether(Player.ActivePlayerFirst)
+        run(Effects.DrawCards(DynamicAmounts.distinctCardTypesIn(discarded)))
     }
 
     triggeredAbility {

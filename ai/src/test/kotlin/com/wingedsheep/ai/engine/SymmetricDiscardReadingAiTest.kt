@@ -2,6 +2,8 @@ package com.wingedsheep.ai.engine
 
 import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.IntentTag
+import com.wingedsheep.ai.engine.knowledge.SynergyAxes
+import com.wingedsheep.ai.engine.knowledge.SynergyAxis
 import com.wingedsheep.engine.support.ScenarioTestBase
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
@@ -19,6 +21,21 @@ class SymmetricDiscardReadingAiTest : ScenarioTestBase() {
     private fun card(name: String) = cardRegistry.getCard(name) ?: error("$name is not registered")
 
     init {
+        test("other players' discards fuel our draw without filling our graveyard") {
+            val syphon = card("Syphon Mind")
+            val tags = CardIntentAnalyzer.analyze(syphon).tags
+            tags shouldContain IntentTag.DISCARD
+            tags shouldContain IntentTag.DRAW
+            SynergyAxes.of(syphon).feeds shouldNotContain SynergyAxis.GRAVEYARD
+        }
+
+        test("a controller-only payoff leaves the opponents down a card") {
+            val kefka = card("Kefka, Court Mage")
+            CardIntentAnalyzer.analyze(kefka).tags shouldContain IntentTag.DISCARD
+            SynergyAxes.of(kefka).feeds shouldContain SynergyAxis.GRAVEYARD
+        }
+
+
         test("a symmetric each-player discard reads as hand disruption") {
             val mummy = card("Miasmic Mummy")
             CardIntentAnalyzer.analyze(mummy).tags shouldContain IntentTag.DISCARD
@@ -37,6 +54,7 @@ class SymmetricDiscardReadingAiTest : ScenarioTestBase() {
         }
 
         test("a wheel's discard is the price of its draw, not an attack") {
+            CardIntentAnalyzer.analyze(card("Flux")).tags shouldNotContain IntentTag.DISCARD
             CardIntentAnalyzer.analyze(card("Windfall")).tags shouldNotContain IntentTag.DISCARD
         }
     }

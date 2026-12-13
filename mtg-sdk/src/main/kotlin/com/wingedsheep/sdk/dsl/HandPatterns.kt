@@ -58,23 +58,14 @@ object HandPatterns {
         name: String = "hand"
     ) = gather(Zone.HAND, player, filter, name)
 
-    private fun choosePrompt(count: Int, action: String) =
+    internal fun choosePrompt(count: Int, action: String) =
         "Choose ${if (count == 1) "a card" else "$count cards"} to $action"
-
-    private fun PipelineBuilder.chooseDiscard(count: Int, name: String = discarded.key) =
-        chooseExactly(count, hand(), prompt = choosePrompt(count, "discard"), name = name)
 
     fun eachOpponentDiscards(count: Int, controllerDrawsPerDiscard: Int = 0): Effect {
         if (controllerDrawsPerDiscard <= 0) return eachOpponentDiscards(DynamicAmount.Fixed(count))
 
         return namedPattern {
-            val moved = collectFrom(Player.EachOpponent, name = "discarded_by_opponents") {
-                moveTracked(
-                    chooseDiscard(count), CardDestination.ToZone(Zone.GRAVEYARD),
-                    moveType = MoveType.Discard, name = "discarded_this_opponent"
-                )
-            }
-            val cards = DynamicAmount.DistinctEntitiesInCollections(listOf(moved.key))
+            val cards = discardTogether(Player.EachOpponent, count).count
             val draws = if (controllerDrawsPerDiscard == 1) cards else DynamicAmount.Multiply(cards, controllerDrawsPerDiscard)
             run(DrawCardsEffect(draws))
         }
@@ -102,14 +93,9 @@ object HandPatterns {
      * @param count how many cards each player discards.
      */
     fun eachPlayerDiscards(count: Int): Effect = namedPattern {
-        discardTogether { chooseDiscard(count, name = "chosenToDiscard") }
-    }
-
-    /** Finish all private selections before a single discard. The result remains available to later steps. */
-    private fun PipelineBuilder.discardTogether(choose: PipelineBuilder.() -> CollectionSlot): CollectionSlot {
-        val cards = collectFrom(Player.ActivePlayerFirst, name = "discarded_by_each_player", block = choose)
-        discard(cards)
-        return cards
+        discardTogether(Player.ActivePlayerFirst, "discarded_by_each_player") {
+            chooseExactly(count, hand(), prompt = choosePrompt(count, "discard"), name = "chosenToDiscard")
+        }
     }
 
     /**
@@ -287,7 +273,7 @@ object HandPatterns {
     /** Flux. Count each player's own discards after the simultaneous move, including zero. */
     fun eachPlayerDiscardsDraws(controllerBonusDraw: Int = 0): CompositeEffect {
         val redraw = namedPattern("Each player discards any number of cards, then draws that many cards") {
-            val discarded = discardTogether {
+            val discarded = discardTogether(Player.ActivePlayerFirst, "discarded_by_each_player") {
                 chooseAnyNumber(hand(), name = "toDiscard", prompt = "Choose any number of cards to discard")
             }
             forEachPlayer(Player.ActivePlayerFirst) {

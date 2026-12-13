@@ -2760,21 +2760,17 @@ object CardIntentAnalyzer {
     }
 
     /**
-     * "Each player discards a card" with no draw anywhere in the effect (Miasmic Mummy, Liliana of the
-     * Veil's +1, Enemy of Enlightenment) reads as [IntentTag.DISCARD]: `you` is every player in
-     * turn, opponents among them, and the card trades one of ours for one of theirs — the discard
-     * deck's parity attack. A draw anywhere beside it — in the same iteration or a later pass —
-     * makes it a wheel (Windfall, Wheel of Fortune) whose discard is the price of the refill, so it
-     * stays unread.
+     * Each player discarding a card disrupts opposing hands, even when the controller draws
+     * afterward (Kefka). A refill for the discarding players makes it a wheel instead (Flux).
      */
     private fun symmetricDiscardTags(root: Effect): Set<IntentTag> {
         val leaves = readingLeaves(root)
         val iterations = leaves.filterIsInstance<ForEachEffect>()
         val symmetric = iterations.filter { (it.space as? IterationSpace.Players)?.players in SYMMETRIC_PLAYERS }
         if (symmetric.isEmpty()) return emptySet()
-        val draws = (leaves + iterations.flatMap { readingLeaves(it.body) })
-            .any { it is DrawCardsEffect || it is DrawUpToEffect }
-        if (draws) return emptySet()
+        val refills = leaves.any { it is DrawUpToEffect || (it is DrawCardsEffect && it.target != EffectTarget.Controller) } ||
+            iterations.any { loop -> readingLeaves(loop.body).any { it is DrawCardsEffect || it is DrawUpToEffect } }
+        if (refills) return emptySet()
         val discards = symmetric.any {
             IntentTag.DISCARD in handDisruptionTags(it.body, (it.space as IterationSpace.Players).players, symmetric = true)
         } ||
@@ -3011,7 +3007,7 @@ object CardIntentAnalyzer {
     }
 
     /** Whether an iteration over [players] visits our side: ours, or a teammate's (see [runsForYou]). */
-    private fun includesYou(players: Player): Boolean = players !in OPPONENT_PLAYERS
+    private fun includesYou(players: Player): Boolean = players != Player.EachOtherPlayer && players !in OPPONENT_PLAYERS
 
     /** The players that are always an opponent of the ability's controller; shared with [SynergyAxes]. */
     internal val OPPONENT_PLAYERS: Set<Player> = setOf(
@@ -4526,7 +4522,7 @@ object CardIntentAnalyzer {
     }
 
     /** Whether a loop over [players] hands what its body's `you` gains to the ability's controller. */
-    private fun runsForYou(players: Player): Boolean = includesYou(players) && players != Player.EachTeammate
+    internal fun runsForYou(players: Player): Boolean = includesYou(players) && players != Player.EachTeammate
 
     /**
      * The tags of a body that never visits us: the visited player's gains dropped, ours by name kept.

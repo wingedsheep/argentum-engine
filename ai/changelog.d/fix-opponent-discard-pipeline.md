@@ -1,0 +1,1 @@
+- #5237 The AI recognizes hand disruption when only the caster draws afterward and stops counting other players’ discards toward its own graveyard synergies.
