@@ -7,6 +7,8 @@ import com.wingedsheep.engine.core.CycleCard
 import com.wingedsheep.engine.core.GameAction
 import com.wingedsheep.engine.core.SaddleMount
 import com.wingedsheep.engine.core.TypecycleCard
+import com.wingedsheep.engine.handlers.ConditionEvaluator
+import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
@@ -16,6 +18,11 @@ import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.stack.SpellGrantedKeywordsComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.model.CardDefinition
+import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
+import com.wingedsheep.sdk.scripting.GrantKeyword
+import com.wingedsheep.sdk.scripting.filters.unified.Scope
 
 /**
  * Split second (CR 702.61) — the single read point for [Keyword.SPLIT_SECOND].
@@ -32,7 +39,9 @@ import com.wingedsheep.sdk.core.Keyword
  *
  * A spell has split second when it prints the keyword, when a one-shot grant stamped it onto that
  * spell ([SpellGrantedKeywordsComponent]), or when a permanent its controller controls grants it
- * through `GrantKeywordToOwnSpells` (Samut, Tyrant of Naktamun). A face-down spell has no
+ * through `GrantKeywordToOwnSpells` (Samut, Tyrant of Naktamun), or while the condition on its own
+ * "if this spell was kicked, it has split second" holds (Molten Disaster — a
+ * [ConditionalStaticAbility] over a self-scoped [GrantKeyword]). A face-down spell has no
  * abilities (CR 708.2), so it never locks. Only spells count — an ability on the stack can't have
  * split second.
  */
@@ -42,9 +51,9 @@ object SplitSecond {
         "A spell with split second is on the stack — only mana abilities and special actions are allowed"
 
     /** True while at least one spell with split second is on the stack. */
-    fun isLocked(state: GameState, cardRegistry: CardRegistry): Boolean {
+    fun isLocked(state: GameState, cardRegistry: CardRegistry, conditions: ConditionEvaluator): Boolean {
         if (state.stack.isEmpty()) return false
-        return state.stack.any { hasSplitSecond(state, cardRegistry, it) }
+        return state.stack.any { hasSplitSecond(state, cardRegistry, conditions, it) }
     }
 
     /**
@@ -62,7 +71,8 @@ object SplitSecond {
     private fun hasSplitSecond(
         state: GameState,
         cardRegistry: CardRegistry,
-        stackObjectId: com.wingedsheep.sdk.model.EntityId
+        conditions: ConditionEvaluator,
+        stackObjectId: EntityId
     ): Boolean {
         val container = state.getEntity(stackObjectId) ?: return false
         val spell = container.get<SpellOnStackComponent>() ?: return false
@@ -72,7 +82,25 @@ object SplitSecond {
         }
         val cardDef = container.get<CardComponent>()
             ?.let { cardRegistry.getCard(it.cardDefinitionId) } ?: return false
+        if (ownConditionGivesSplitSecond(state, cardDef, conditions, stackObjectId, spell)) return true
         val controllerId = container.get<ControllerComponent>()?.playerId ?: spell.casterId
         return GrantedKeywordResolver(cardRegistry).hasKeyword(state, controllerId, cardDef, Keyword.SPLIT_SECOND, stackObjectId)
+    }
+
+    /**
+     * The spell's own "if …, it has split second", judged against the spell as it sits on the stack
+     * with its cast-time choices locked in — so a copy of a kicked spell, which copies that choice
+     * (CR 707.10), has it too.
+     */
+    private fun ownConditionGivesSplitSecond(
+        state: GameState,
+        cardDef: CardDefinition,
+        conditions: ConditionEvaluator,
+        spellId: EntityId,
+        spell: SpellOnStackComponent,
+    ): Boolean = cardDef.script.staticAbilities.any { ability ->
+        val grant = (ability as? ConditionalStaticAbility)?.ability as? GrantKeyword
+        grant != null && grant.keyword == Keyword.SPLIT_SECOND.name && grant.filter.scope == Scope.Self &&
+            conditions.evaluate(state, ability.condition, EffectContext.forSpellOnStack(spellId, spell))
     }
 }

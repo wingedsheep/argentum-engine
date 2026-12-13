@@ -1128,8 +1128,8 @@ class CostCalculator(
      * enumeration. For target-conditional reductions, this assumes the reduction WILL apply
      * iff at least one of the spell's legal targets currently matches the filter — wherever
      * the spell targets, so a graveyard-targeting spell (No One Left Behind) finds its
-     * discounted target in the graveyard. A spell whose targets aren't declared on the script
-     * (modal modes) falls back to any matching battlefield permanent.
+     * discounted target in the graveyard. A modal spell is priced at its cheapest mode selection,
+     * and a spell with no targets earns no such reduction.
      *
      * A modifier counted per target ([CostReductionSource.ChosenTargets] — Hinata, Dawn-Crowned,
      * Fireball) is priced at whichever end of the spell's reachable target counts is cheaper: the
@@ -1202,21 +1202,26 @@ class CostCalculator(
         ).isNotEmpty()
         val declared = requirements ?: castRequirements(cardDef)
         val modal = cardDef.script.spellEffect as? ModalEffect
-        if (countsTargets && requirements == null && declared.isEmpty() && modal != null && modal.modes.isNotEmpty()) {
-            val cheapest = modeSelections(modal).map { selection ->
+        val pricedByMode = requirements == null && declared.isEmpty() && modal != null && modal.modes.isNotEmpty()
+        fun cheapestModeSelection() = TargetPricedCost(
+            modeSelections(modal!!).map { selection ->
                 priceByTargets(
                     state, cardDef, casterId, spellId, baseCost, selection.flatMap { modal.modes[it].targetRequirements },
                     withTable = false, fromZone = fromZone, card = card, declaredCostSlot = declaredCostSlot,
                     announcedX = announcedX, castUsing = castUsing, zonePermissionModification = zonePermissionModification,
                 ).min
-            }.minBy { it.cmc }
-            return TargetPricedCost(cheapest, null)
-        }
+            }.minBy { it.cmc },
+            null,
+        )
+        if (countsTargets && pricedByMode) return cheapestModeSelection()
         val pricing = TargetPricing(
             state, cardDef, casterId, spellId, baseCost, declared, modifiers, fromZone, card, declaredCostSlot, announcedX,
             castUsing, zonePermissionModification,
         )
-        if (!countsTargets) return TargetPricedCost(pricing.priced(pricing.optimisticTargets), null)
+        if (!countsTargets) {
+            if (pricedByMode && pricing.targetDiscounts.isNotEmpty()) return cheapestModeSelection()
+            return TargetPricedCost(pricing.pricedAtBestDiscounts(), null)
+        }
         val key = perTargetCountKey(state, cardDef, modifiers)
         if (key != null) {
             val table = pricing.pricedByDistinctAndMatching(key)
@@ -1330,20 +1335,14 @@ class CostCalculator(
             requirements.map { targetFinder.findLegalTargets(state, it, casterId, sourceId = spellId).distinct() }
         }
         private val legalTargets: List<EntityId> by lazy { legalByRequirement.flatten().distinct() }
-        val optimisticTargets: List<EntityId> = buildList {
-            fun addOptimisticMatch(src: CostReductionSource.FixedIfAnyTargetMatches, modifierSourceId: EntityId?) {
-                val match = if (requirements.isEmpty()) {
-                    findAnyBattlefieldMatch(state, casterId, src.filter, modifierSourceId)
-                } else {
-                    findAnyMatch(state, casterId, legalTargets, src.filter, modifierSourceId)
-                }
-                if (match != null) add(match)
-            }
+
+        /** Each "costs less if it targets …" reduction that applies to this cast, with the permanent it is on. */
+        val targetDiscounts: List<Pair<CostReductionSource.FixedIfAnyTargetMatches, EntityId?>> = buildList {
             for (ability in cardDef.script.staticAbilities) {
                 if (ability !is ModifySpellCost) continue
                 if (ability.target != SpellCostTarget.SelfCast) continue
                 val src = sourceFromModification(ability.modification)
-                if (src is CostReductionSource.FixedIfAnyTargetMatches) addOptimisticMatch(src, null)
+                if (src is CostReductionSource.FixedIfAnyTargetMatches) add(src to null)
             }
             // A permanent's target-conditional discount (Strong Back: "Aura spells you cast that target
             // enchanted creature cost {3} less") is just as unknowable before targets are chosen.
@@ -1351,7 +1350,41 @@ class CostCalculator(
                 val src = sourceFromModification(ability.modification) as? CostReductionSource.FixedIfAnyTargetMatches
                     ?: continue
                 if (!targetMatchesSpell(ability.target, cardDef, casterId, sourceId, state, manaValue = spellManaValue(cardDef, announcedX), spellColors = spellColorsFor(state, cardDef, casterId))) continue
-                addOptimisticMatch(src, sourceId)
+                add(src to sourceId)
+            }
+        }
+
+        /** A legal target earning each of [targetDiscounts]. A spell with no targets earns none. */
+        val optimisticTargets: List<EntityId> = targetDiscounts
+            .mapNotNull { (src, sourceId) -> findAnyMatch(state, casterId, legalTargets, src.filter, sourceId) }
+            .distinct()
+
+        /**
+         * The cheapest price the discount-earning targets can reach together. Two Spellwild Ouphes
+         * discount a spell by {2} each only if it targets both, so a spell with a single target
+         * earns one discount: targets are added while they lower the price and the spell still has
+         * room for them.
+         */
+        fun pricedAtBestDiscounts(): ManaCost {
+            if (optimisticTargets.size <= 1) return priced(optimisticTargets)
+            var chosen = emptyList<EntityId>()
+            var best = priced(chosen)
+            while (true) {
+                val (next, price) = (optimisticTargets - chosen.toSet()).map { chosen + it }.filter { canTargetTogether(it) }
+                    .map { it to priced(it) }.minByOrNull { it.second.cmc } ?: return best
+                if (price.cmc >= best.cmc) return best
+                chosen = next
+                best = price
+            }
+        }
+
+        /** Whether the requirements have a slot for each of [targets] at once. */
+        private fun canTargetTogether(targets: List<EntityId>, used: Map<Int, Int> = emptyMap()): Boolean {
+            val target = targets.firstOrNull() ?: return true
+            return requirements.indices.any { index ->
+                val taken = used[index] ?: 0
+                (requirements[index].unlimited || taken < requirements[index].count) && target in legalByRequirement[index] &&
+                    canTargetTogether(targets.drop(1), used + (index to taken + 1))
             }
         }
 
@@ -1646,26 +1679,6 @@ class CostCalculator(
         val projected = state.projectedState
         val context = PredicateContext(controllerId = playerId, sourceId = sourceId)
         return candidates.firstOrNull { predicateEvaluator.matches(state, projected, it, filter, context) }
-    }
-
-    /**
-     * Find any battlefield permanent matching the filter (both players' battlefields).
-     * Used by calculateMinPossibleCost to check if a legal discounted target exists.
-     */
-    private fun findAnyBattlefieldMatch(
-        state: GameState,
-        playerId: EntityId,
-        filter: GameObjectFilter,
-        sourceId: EntityId? = null,
-    ): EntityId? {
-        val projected = state.projectedState
-        val context = PredicateContext(controllerId = playerId, sourceId = sourceId)
-        for (entityId in state.getBattlefield()) {
-            if (predicateEvaluator.matches(state, projected, entityId, filter, context)) {
-                return entityId
-            }
-        }
-        return null
     }
 
     /**
