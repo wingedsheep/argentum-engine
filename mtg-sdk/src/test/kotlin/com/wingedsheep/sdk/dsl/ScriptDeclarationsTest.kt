@@ -1,5 +1,7 @@
 package com.wingedsheep.sdk.dsl
 
+import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.ManaCost
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -24,6 +26,27 @@ class ScriptDeclarationsTest : FunSpec({
         face.script shouldBe whole.script
         face.script.spellEffect shouldBe Effects.If(Conditions.IsYourTurn, Effects.DrawCards(1))
         face.script.selfExileOnResolve shouldBe true
+    }
+
+    test("cards and faces share printed fields and snapshot their own keywords") {
+        fun ScriptDeclarations.printed() {
+            typeLine = "Artifact"
+            oracleText = "Flash"
+            keywords(Keyword.FLASH)
+        }
+
+        val whole = card("Whole") { printed() }
+        val builder = CardFaceBuilder("Half").apply { printed() }
+        val face = builder.build()
+        builder.keywords(Keyword.INDESTRUCTIBLE)
+
+        face.typeLine shouldBe whole.typeLine
+        face.oracleText shouldBe whole.oracleText
+        face.manaCost shouldBe ManaCost.ZERO
+        whole.manaCost shouldBe ManaCost.ZERO
+        face.keywords shouldBe setOf(Keyword.FLASH)
+        whole.keywords shouldBe face.keywords
+        builder.build().keywords shouldBe setOf(Keyword.FLASH, Keyword.INDESTRUCTIBLE)
     }
 
     test("a face still rejects suspend counters") {

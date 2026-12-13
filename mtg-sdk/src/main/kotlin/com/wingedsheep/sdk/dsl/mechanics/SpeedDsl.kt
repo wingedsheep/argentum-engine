@@ -119,8 +119,7 @@ fun CardBuilder.startYourEngines() {
  * ```
  */
 fun CardBuilder.maxSpeed(init: MaxSpeedBuilder.() -> Unit) {
-    val builder = MaxSpeedBuilder()
-    builder.init()
+    val builder = MaxSpeedBuilder().apply(init)
     keywords(Keyword.MAX_SPEED)
     staticAbilities.addAll(builder.gatedStaticAbilities())
     activatedAbilities.addAll(builder.gatedActivatedAbilities())
@@ -131,59 +130,20 @@ fun CardBuilder.maxSpeed(init: MaxSpeedBuilder.() -> Unit) {
 /**
  * Collects the abilities inside a [maxSpeed] block and hands them back gated on "your speed is 4".
  *
- * Declaration mirrors [CardBuilder] exactly — the same `staticAbility { }` / `activatedAbility { }` /
- * `triggeredAbility { }` builders — so authoring a max-speed ability is authoring an ordinary
- * ability; only the gate and the "Max speed — " prefix are added.
+ * [AbilityDeclarations] builds ordinary abilities first. Only the gate and prefix are specific to speed.
  */
 @CardDsl
-class MaxSpeedBuilder {
-
-    private val statics: MutableList<StaticAbility> = mutableListOf()
-    private val activated: MutableList<ActivatedAbility> = mutableListOf()
-    private val triggered: MutableList<TriggeredAbility> = mutableListOf()
-    private val replacements: MutableList<ReplacementEffect> = mutableListOf()
-
+class MaxSpeedBuilder : AbilityDeclarations() {
     /**
      * "Max speed — This creature has [keywords]." Sugar for a [GrantKeyword] on the source per
      * keyword — the single most common max-speed shape (double strike, deathtouch, lifelink,
      * vigilance, menace, haste).
      */
     fun keywords(vararg keywords: Keyword) {
-        keywords.forEach { statics.add(GrantKeyword(it, GroupFilter.source())) }
+        keywords.forEach { staticAbilities.add(GrantKeyword(it, GroupFilter.source())) }
     }
 
-    /** A max-speed static ability, e.g. "Max speed — This creature gets +1/+2." */
-    fun staticAbility(init: StaticAbilityBuilder.() -> Unit) {
-        val builder = StaticAbilityBuilder()
-        builder.init()
-        statics.addAll(builder.build())
-    }
-
-    /** A max-speed activated ability, e.g. "Max speed — {T}: Add {R}{R}." */
-    fun activatedAbility(init: ActivatedAbilityBuilder.() -> Unit) {
-        val builder = ActivatedAbilityBuilder()
-        builder.init()
-        activated.add(builder.build())
-    }
-
-    /** A max-speed triggered ability, e.g. "Max speed — At the beginning of your end step, …" */
-    fun triggeredAbility(init: TriggeredAbilityBuilder.() -> Unit) {
-        val builder = TriggeredAbilityBuilder()
-        builder.init()
-        triggered.add(builder.build())
-    }
-
-    /**
-     * A max-speed replacement effect, e.g. Far Fortune, End Boss's "Max speed — If a source you
-     * control would deal damage to an opponent …, it deals that much damage plus 1 instead."
-     * Declare it exactly as you would through [CardBuilder.replacementEffect]; the gate is folded
-     * into the effect's own `restrictions` slot by [gatedReplacementEffects].
-     */
-    fun replacementEffect(effect: ReplacementEffect) {
-        replacements.add(effect)
-    }
-
-    internal fun gatedStaticAbilities(): List<StaticAbility> = statics.map { ability ->
+    internal fun gatedStaticAbilities(): List<StaticAbility> = staticAbilities.map { ability ->
         when (ability) {
             // A cost modifier never reaches the layer system: `CostCalculator` scans the raw
             // static-ability list for `is ModifySpellCost`, so a ConditionalStaticAbility wrapper
@@ -219,7 +179,7 @@ class MaxSpeedBuilder {
         }
     }
 
-    internal fun gatedActivatedAbilities(): List<ActivatedAbility> = activated.map { ability ->
+    internal fun gatedActivatedAbilities(): List<ActivatedAbility> = activatedAbilities.map { ability ->
         ability.copy(
             restrictions = ability.restrictions + ActivationRestriction.OnlyIfCondition(MAX_SPEED_GATE),
             descriptionOverride = MAX_SPEED_PREFIX + (ability.descriptionOverride ?: ability.description)
@@ -232,7 +192,7 @@ class MaxSpeedBuilder {
      * interception sites, which read `ReplacementEffectSourceComponent` directly — so anything else
      * is refused rather than silently emitted ungated.
      */
-    internal fun gatedReplacementEffects(): List<ReplacementEffect> = replacements.map { effect ->
+    internal fun gatedReplacementEffects(): List<ReplacementEffect> = replacementEffects.map { effect ->
         when (effect) {
             is PreventDamage -> effect.copy(restrictions = effect.restrictions + MAX_SPEED_GATE)
             is DoubleDamage -> effect.copy(restrictions = effect.restrictions + MAX_SPEED_GATE)
@@ -252,7 +212,7 @@ class MaxSpeedBuilder {
         }
     }
 
-    internal fun gatedTriggeredAbilities(): List<TriggeredAbility> = triggered.map { ability ->
+    internal fun gatedTriggeredAbilities(): List<TriggeredAbility> = triggeredAbilities.map { ability ->
         // The gate lands on `triggerRestriction`, never on `interveningIf`. "Max speed — [Ability]"
         // is "as long as your speed is 4, this object has '[Ability]'" (CR 702.178a) — a condition
         // on whether the ability exists to trigger, checked once when it would. An ability declared
