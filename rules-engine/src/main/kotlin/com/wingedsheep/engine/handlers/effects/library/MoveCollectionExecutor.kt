@@ -61,6 +61,13 @@ class MoveCollectionExecutor(
 
     override val effectType: KClass<MoveCollectionEffect> = MoveCollectionEffect::class
 
+    /** A completed move replaces its tracked result even when none of the candidates moved. */
+    private fun MoveCollectionEffect.nothingMoved(state: GameState, events: List<GameEvent> = emptyList()): EffectResult {
+        val result = EffectResult.success(state, events)
+        val output = storeMovedAs ?: return result
+        return result.copy(updatedCollections = mapOf(output to emptyList()))
+    }
+
     override fun execute(
         state: GameState,
         effect: MoveCollectionEffect,
@@ -160,10 +167,10 @@ class MoveCollectionExecutor(
                     val cleared = LibraryRevealUtils.clearLibraryReveals(state, destPlayerId)
                     val (shuffledLibrary, shuffledState) = cleared.nextRandom { shuffle(cleared.getZone(destZoneKey)) }
                     val newState = shuffledState.reorderZone(destZoneKey, shuffledLibrary)
-                    return EffectResult.success(newState, listOf(LibraryShuffledEvent(destPlayerId)))
+                    return effect.nothingMoved(newState, listOf(LibraryShuffledEvent(destPlayerId)))
                 }
             }
-            return EffectResult.success(state)
+            return effect.nothingMoved(state)
         }
 
         if (effect.moveType == MoveType.Discard && (!context.discardIsCost || context.discardCostCausedBy != null) &&
@@ -585,6 +592,7 @@ class MoveCollectionExecutor(
             // exile → exile transition, which would emit a spurious ZoneChangeEvent and strip the
             // face-down / suspend / madness / paradigm markers off a card that went nowhere.
             .filterKeys { it != Zone.EXILE }
+        if (byZone.isEmpty()) return effect.nothingMoved(state)
         // Zones that cannot pause first; library then battlefield last (see the doc comment).
         val orderedZones = byZone.keys.sortedBy { zone ->
             when (zone) {
@@ -668,7 +676,7 @@ class MoveCollectionExecutor(
                 c.with(com.wingedsheep.engine.state.components.battlefield.EnteredViaAbilityComponent(sourceId))
             }
         }
-        return EffectResult.success(newState, result.events).copy(updatedCollections = result.updatedCollections)
+        return result.copy(state = newState)
     }
 
     /**
@@ -702,7 +710,7 @@ class MoveCollectionExecutor(
         newState = newState.updateEntity(sourceId) { c ->
             c.with(com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent(remaining))
         }
-        return EffectResult.success(newState, result.events)
+        return result.copy(state = newState)
     }
 
     private fun moveToZone(

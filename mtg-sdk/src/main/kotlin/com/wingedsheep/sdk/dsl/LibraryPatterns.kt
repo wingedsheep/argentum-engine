@@ -465,9 +465,7 @@ object LibraryPatterns {
                 prompt = surveilPrompt(count),
                 selectedLabel = "Put in graveyard", remainderLabel = "Put on top"
             )
-            // The caller supplies an existing key and may write back to the selection itself.
-            // moveTracked allocates a fresh slot, which would reject that valid alias.
-            run(MoveCollectionEffect(graveyard.key, CardDestination.ToZone(Zone.GRAVEYARD), storeMovedAs = storeGraveyardAs))
+            move(graveyard, CardDestination.ToZone(Zone.GRAVEYARD), storeMovedAs = storeGraveyardAs?.let(::CollectionSlot))
             toLibraryTop(top)
             if (tail != null) run(tail)
         }

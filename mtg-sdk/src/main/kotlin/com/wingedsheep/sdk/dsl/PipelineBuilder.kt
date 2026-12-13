@@ -1140,6 +1140,8 @@ class PipelineBuilder private constructor(private val shared: Shared) {
      * @param lookableInExile the controller may keep looking at face-down exiled cards.
      * @param attachTo the permanent an Aura/Equipment entering the battlefield attaches to.
      * @param auraHostFilter narrows the host each entering Aura's controller chooses.
+     * @param storeMovedAs write the actual moves into an existing slot, replacing its contents.
+     *   Prefer [moveTracked] for a fresh result that leaves the input intact.
      * @param attackDefender what each card put onto the battlefield tapped and attacking attacks.
      */
     fun move(
@@ -1161,11 +1163,13 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         attachTo: EffectTarget? = null,
         auraHostFilter: GameObjectFilter? = null,
         attackDefender: EnteringAttackDefender = EnteringAttackDefender.JOIN_SOURCE,
-        entersWith: EntersWithCharacteristics? = null
+        entersWith: EntersWithCharacteristics? = null,
+        storeMovedAs: CollectionSlot? = null
     ) {
         nextIndex()
         steps += MoveCollectionEffect(
             from = from.key,
+            storeMovedAs = storeMovedAs?.key,
             destination = destination,
             order = order,
             revealed = revealed,
@@ -1211,29 +1215,19 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         attachTo: EffectTarget? = null,
         auraHostFilter: GameObjectFilter? = null,
         entersWith: EntersWithCharacteristics? = null,
-        name: String? = null
+        name: String? = null,
+        attackDefender: EnteringAttackDefender = EnteringAttackDefender.JOIN_SOURCE
     ): CollectionSlot {
-        val slot = CollectionSlot(slotKey("moved", nextIndex(), name))
-        steps += MoveCollectionEffect(
-            from = from.key,
-            destination = destination,
-            order = order,
-            revealed = revealed,
-            revealToSelf = revealToSelf,
-            moveType = moveType,
-            linkToSource = linkToSource,
-            unlinkFromSource = unlinkFromSource,
-            faceDown = faceDown,
-            lookableInExile = lookableInExile,
-            noRegenerate = noRegenerate,
-            storeMovedAs = slot.key,
-            underOwnersControl = underOwnersControl,
-            addCounterType = addCounterType,
-            markEnteredViaSourceAbility = markEnteredViaSourceAbility,
-            filter = filter,
-            attachTo = attachTo,
-            auraHostFilter = auraHostFilter,
-            entersWith = entersWith
+        // Reserve this step's output. The move itself advances the index once.
+        val slot = CollectionSlot(slotKey("moved", shared.stepIndex, name))
+        move(
+            from, destination, order = order, revealed = revealed, revealToSelf = revealToSelf,
+            moveType = moveType, linkToSource = linkToSource, unlinkFromSource = unlinkFromSource,
+            faceDown = faceDown, lookableInExile = lookableInExile, noRegenerate = noRegenerate,
+            underOwnersControl = underOwnersControl, addCounterType = addCounterType,
+            markEnteredViaSourceAbility = markEnteredViaSourceAbility, filter = filter,
+            attachTo = attachTo, auraHostFilter = auraHostFilter, attackDefender = attackDefender,
+            entersWith = entersWith, storeMovedAs = slot
         )
         return slot
     }
