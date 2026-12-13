@@ -156,8 +156,90 @@ class BasicLandBuilder(private val landType: String) {
 annotation class CardDsl
 
 
+/** Cards, individual faces and Class levels all declare these four kinds of abilities. */
 @CardDsl
-class CardBuilder(private val name: String) {
+abstract class AbilityDeclarations internal constructor() {
+    internal val triggeredAbilities = mutableListOf<TriggeredAbility>()
+    internal val activatedAbilities = mutableListOf<ActivatedAbility>()
+    internal val staticAbilities = mutableListOf<StaticAbility>()
+    protected val replacementEffects = mutableListOf<ReplacementEffect>()
+
+    fun triggeredAbility(init: TriggeredAbilityBuilder.() -> Unit) {
+        triggeredAbilities += grantedTriggeredAbility(init)
+    }
+
+    fun activatedAbility(init: ActivatedAbilityBuilder.() -> Unit) {
+        activatedAbilities += grantedActivatedAbility(init)
+    }
+
+    fun staticAbility(init: StaticAbilityBuilder.() -> Unit) {
+        staticAbilities += StaticAbilityBuilder().apply(init).build()
+    }
+
+    /** On a Room face, the replacement applies while that door is unlocked. */
+    fun replacementEffect(effect: ReplacementEffect) {
+        replacementEffects += effect
+    }
+}
+
+/** A castable face and a whole card share the same script declarations. */
+@CardDsl
+abstract class ScriptDeclarations internal constructor() : AbilityDeclarations() {
+    private val stateTriggeredAbilities = mutableListOf<StateTriggeredAbility>()
+    private val additionalCosts = mutableListOf<AdditionalCost>()
+    protected var spellBuilder: SpellBuilder? = null
+        private set
+
+    fun spell(init: SpellBuilder.() -> Unit) {
+        spellBuilder = SpellBuilder().apply(init)
+    }
+
+    fun additionalCost(cost: AdditionalCost) {
+        additionalCosts += cost
+    }
+
+    /**
+     * Add a state-triggered ability (CR 603.8). The [condition] is polled at priority
+     * boundaries; when it is true the [effect] is enqueued on the stack. The original
+     * pending/stack trigger suppresses another firing until it leaves the stack.
+     * A still-true condition then triggers again.
+     *
+     * Example — Dandân ("When you control no Islands, sacrifice this creature"):
+     * ```
+     * stateTriggeredAbility {
+     *     condition = Conditions.YouControl(GameObjectFilter.Land.withSubtype("Island"), negate = true)
+     *     effect = Effects.SacrificeTarget(EffectTarget.Self)
+     * }
+     * ```
+     */
+    fun stateTriggeredAbility(init: StateTriggeredAbilityBuilder.() -> Unit) {
+        stateTriggeredAbilities += StateTriggeredAbilityBuilder().apply(init).build()
+    }
+
+    /** Snapshot only fields common to both layouts. Whole-card clauses are added by [CardBuilder]. */
+    protected fun buildScript(name: String): CardScript {
+        val spell = spellBuilder
+        spell?.validateResolutionDestination(name)
+        val effect = spell?.effect
+        val condition = spell?.condition
+        return CardScript(
+            spellEffect = if (condition != null && effect != null) Effects.If(condition, effect) else effect,
+            targetRequirements = spell?.targetRequirements ?: emptyList(),
+            triggeredAbilities = triggeredAbilities.toList(),
+            stateTriggeredAbilities = stateTriggeredAbilities.toList(),
+            activatedAbilities = activatedAbilities.toList(),
+            staticAbilities = staticAbilities.toList(),
+            replacementEffects = replacementEffects.toList(),
+            additionalCosts = additionalCosts.toList(),
+            selfExileOnResolve = spell?.exilesOnResolve ?: false,
+            selfLibraryPlacementOnResolve = spell?.libraryPlacementOnResolve,
+            paradigm = spell?.isParadigm ?: false,
+        )
+    }
+}
+
+@CardDsl
+class CardBuilder(private val name: String) : ScriptDeclarations() {
 
     // =========================================================================
     // Basic Properties
@@ -445,14 +527,7 @@ class CardBuilder(private val name: String) {
     internal var keywordSet: MutableSet<Keyword> = mutableSetOf()
     private var flagSet: MutableSet<AbilityFlag> = mutableSetOf()
     internal var keywordAbilityList: MutableList<KeywordAbility> = mutableListOf()
-    private var spellBuilder: SpellBuilder? = null
-    internal val triggeredAbilities: MutableList<TriggeredAbility> = mutableListOf()
-    private val stateTriggeredAbilities: MutableList<StateTriggeredAbility> = mutableListOf()
-    internal val activatedAbilities: MutableList<ActivatedAbility> = mutableListOf()
-    internal val staticAbilities: MutableList<StaticAbility> = mutableListOf()
-    private val additionalCosts: MutableList<AdditionalCost> = mutableListOf()
     private var spellWaterbend: SpellWaterbendCost? = null
-    private val replacementEffects: MutableList<ReplacementEffect> = mutableListOf()
     private val classLevelsList: MutableList<ClassLevelAbility> = mutableListOf()
     private val sagaChaptersList: MutableList<SagaChapterAbility> = mutableListOf()
     private val cardFaceList: MutableList<CardFace> = mutableListOf()
@@ -531,80 +606,6 @@ class CardBuilder(private val name: String) {
      */
     fun keywordAbilities(vararg abilities: KeywordAbility) {
         keywordAbilityList.addAll(abilities)
-    }
-
-    // =========================================================================
-    // Spell Effect (for Instants/Sorceries)
-    // =========================================================================
-
-    /**
-     * Define the spell effect for instants and sorceries.
-     */
-    fun spell(init: SpellBuilder.() -> Unit) {
-        val builder = SpellBuilder()
-        builder.init()
-        spellBuilder = builder
-    }
-
-    // =========================================================================
-    // Triggered Abilities
-    // =========================================================================
-
-    /**
-     * Add a triggered ability.
-     */
-    fun triggeredAbility(init: TriggeredAbilityBuilder.() -> Unit) {
-        val builder = TriggeredAbilityBuilder()
-        builder.init()
-        triggeredAbilities.add(builder.build())
-    }
-
-    /**
-     * Add a state-triggered ability (CR 603.8). The [condition] is polled at priority
-     * boundaries; when it is true the [effect] is enqueued on the stack. The original
-     * pending/stack trigger suppresses another firing until it leaves the stack.
-     * A still-true condition then triggers again.
-     *
-     * Example — Dandân ("When you control no Islands, sacrifice this creature"):
-     * ```
-     * stateTriggeredAbility {
-     *     condition = Conditions.YouControl(GameObjectFilter.Land.withSubtype("Island"), negate = true)
-     *     effect = Effects.SacrificeTarget(EffectTarget.Self)
-     * }
-     * ```
-     */
-    fun stateTriggeredAbility(init: StateTriggeredAbilityBuilder.() -> Unit) {
-        val builder = StateTriggeredAbilityBuilder()
-        builder.init()
-        stateTriggeredAbilities.add(builder.build())
-    }
-
-    // =========================================================================
-    // Activated Abilities
-    // =========================================================================
-
-    /**
-     * Add an activated ability.
-     */
-    fun activatedAbility(init: ActivatedAbilityBuilder.() -> Unit) {
-        val builder = ActivatedAbilityBuilder()
-        builder.init()
-        activatedAbilities.add(builder.build())
-    }
-
-    // The `station()` helper now lives in `dsl/mechanics/StationDsl.kt`.
-
-    // =========================================================================
-    // Static Abilities
-    // =========================================================================
-
-    /**
-     * Add a static ability.
-     */
-    fun staticAbility(init: StaticAbilityBuilder.() -> Unit) {
-        val builder = StaticAbilityBuilder()
-        builder.init()
-        staticAbilities.addAll(builder.build())
     }
 
     // =========================================================================
@@ -732,14 +733,6 @@ class CardBuilder(private val name: String) {
     // =========================================================================
 
     /**
-     * Add an additional cost to cast this spell.
-     * Used for cards like Final Strike: "As an additional cost to cast this spell, sacrifice a creature."
-     */
-    fun additionalCost(cost: AdditionalCost) {
-        additionalCosts.add(cost)
-    }
-
-    /**
      * Declare a spell-level **waterbend** additional cost (Avatar: The Last Airbender) —
      * *"As an additional cost to cast this spell, [you may] waterbend {N}."* See
      * [SpellWaterbendCost].
@@ -751,18 +744,6 @@ class CardBuilder(private val name: String) {
      */
     fun waterbendCost(amount: Int = 0, optional: Boolean = false, isX: Boolean = false) {
         spellWaterbend = SpellWaterbendCost(amount = amount, optional = optional, isX = isX)
-    }
-
-    // =========================================================================
-    // Replacement Effects
-    // =========================================================================
-
-    /**
-     * Add a replacement effect to this card.
-     * Used for cards like cycling lands that enter the battlefield tapped.
-     */
-    fun replacementEffect(effect: ReplacementEffect) {
-        replacementEffects.add(effect)
     }
 
     // =========================================================================
@@ -977,23 +958,7 @@ class CardBuilder(private val name: String) {
             else -> null
         }
 
-        // Build the script — wrap spell effect in Effects.If if condition is set
-        val rawSpellEffect = spellBuilder?.effect
-        val spellEffect = if (spellBuilder?.condition != null && rawSpellEffect != null) {
-            Effects.If(spellBuilder!!.condition!!, rawSpellEffect)
-        } else {
-            rawSpellEffect
-        }
-        spellBuilder?.validateResolutionDestination(name)
-        val script = CardScript(
-            spellEffect = spellEffect,
-            targetRequirements = spellBuilder?.targetRequirements ?: emptyList(),
-            triggeredAbilities = triggeredAbilities.toList(),
-            stateTriggeredAbilities = stateTriggeredAbilities.toList(),
-            activatedAbilities = activatedAbilities.toList(),
-            staticAbilities = staticAbilities.toList(),
-            replacementEffects = replacementEffects.toList(),
-            additionalCosts = additionalCosts.toList(),
+        val script = buildScript(name).copy(
             spellWaterbend = spellWaterbend,
             auraTarget = auraTarget,
             auraCastTarget = auraCastTarget,
@@ -1010,10 +975,7 @@ class CardBuilder(private val name: String) {
             overloadSpellEffect = spellBuilder?.overloadEffect,
             classLevels = classLevelsList.toList(),
             sagaChapters = sagaChaptersList.toList(),
-            selfExileOnResolve = spellBuilder?.exilesOnResolve ?: false,
             selfExileTimeCounters = spellBuilder?.exileTimeCounters ?: 0,
-            selfLibraryPlacementOnResolve = spellBuilder?.libraryPlacementOnResolve,
-            paradigm = spellBuilder?.isParadigm ?: false,
             returnTransformedFromGraveyardOnResolve = spellBuilder?.returnTransformedFromGraveyardMarker,
             selfAlternativeCost = selfAlternativeCost,
             castManaSources = castManaSources,
@@ -2132,46 +2094,7 @@ fun grantedTriggeredAbility(init: TriggeredAbilityBuilder.() -> Unit): Triggered
  * Supports adding triggered, static, and activated abilities gained at this level.
  */
 @CardDsl
-class ClassLevelBuilder(private val level: Int, private val costString: String) {
-    private val triggeredAbilities: MutableList<TriggeredAbility> = mutableListOf()
-    private val staticAbilities: MutableList<StaticAbility> = mutableListOf()
-    private val activatedAbilities: MutableList<ActivatedAbility> = mutableListOf()
-    private val replacementEffects: MutableList<ReplacementEffect> = mutableListOf()
-
-    /**
-     * Add a triggered ability gained at this class level.
-     */
-    fun triggeredAbility(init: TriggeredAbilityBuilder.() -> Unit) {
-        val builder = TriggeredAbilityBuilder()
-        builder.init()
-        triggeredAbilities.add(builder.build())
-    }
-
-    /**
-     * Add a static ability gained at this class level.
-     */
-    fun staticAbility(init: StaticAbilityBuilder.() -> Unit) {
-        val builder = StaticAbilityBuilder()
-        builder.init()
-        staticAbilities.addAll(builder.build())
-    }
-
-    /**
-     * Add an activated ability gained at this class level.
-     */
-    fun activatedAbility(init: ActivatedAbilityBuilder.() -> Unit) {
-        val builder = ActivatedAbilityBuilder()
-        builder.init()
-        activatedAbilities.add(builder.build())
-    }
-
-    /**
-     * Add a replacement effect gained at this class level.
-     */
-    fun replacementEffect(effect: ReplacementEffect) {
-        replacementEffects.add(effect)
-    }
-
+class ClassLevelBuilder(private val level: Int, private val costString: String) : AbilityDeclarations() {
     fun build(): ClassLevelAbility {
         return ClassLevelAbility(
             level = level,
@@ -2271,11 +2194,11 @@ class MetadataBuilder {
  * A face owns its name, mana cost, type line, oracle text, keywords, and a per-face
  * [CardScript]. Permanent halves (Rooms) hold triggered / activated / static abilities;
  * instant/sorcery halves (the Invasion split cards, Adventure faces) declare a `spell { }`
- * block carrying the face's effect and target requirements. Aura targets and replacement
- * effects on a face are not modeled yet.
+ * block carrying the face's effect and target requirements. Room faces also support replacement effects and state triggers while unlocked.
+ * Aura targets on a face are not modeled yet.
  */
 @CardDsl
-class CardFaceBuilder(private val name: String) {
+class CardFaceBuilder(private val name: String) : ScriptDeclarations() {
     var manaCost: String = ""
     var typeLine: String = ""
     var oracleText: String = ""
@@ -2284,98 +2207,18 @@ class CardFaceBuilder(private val name: String) {
     var imageUri: String? = null
 
     private val keywordSet: MutableSet<Keyword> = mutableSetOf()
-    private val triggeredAbilities: MutableList<TriggeredAbility> = mutableListOf()
-    private val stateTriggeredAbilities: MutableList<StateTriggeredAbility> = mutableListOf()
-    private val activatedAbilities: MutableList<ActivatedAbility> = mutableListOf()
-    private val staticAbilities: MutableList<StaticAbility> = mutableListOf()
-    private val replacementEffects: MutableList<ReplacementEffect> = mutableListOf()
-    private val additionalCostsList: MutableList<AdditionalCost> = mutableListOf()
-    private var spellBuilder: SpellBuilder? = null
 
     fun keywords(vararg keywords: Keyword) {
         keywordSet.addAll(keywords)
     }
 
-    fun triggeredAbility(init: TriggeredAbilityBuilder.() -> Unit) {
-        val builder = TriggeredAbilityBuilder()
-        builder.init()
-        triggeredAbilities.add(builder.build())
-    }
-
-    /**
-     * A state-triggered ability (CR 603.8) on this face. For a Room face it functions only while
-     * the door is unlocked (the engine folds unlocked-face state triggers via `RoomFaceStatics`).
-     * Promising Stairs: "You win the game if there are eight or more different names among unlocked
-     * doors of Rooms you control."
-     */
-    fun stateTriggeredAbility(init: StateTriggeredAbilityBuilder.() -> Unit) {
-        val builder = StateTriggeredAbilityBuilder()
-        builder.init()
-        stateTriggeredAbilities.add(builder.build())
-    }
-
-    fun activatedAbility(init: ActivatedAbilityBuilder.() -> Unit) {
-        val builder = ActivatedAbilityBuilder()
-        builder.init()
-        activatedAbilities.add(builder.build())
-    }
-
-    fun staticAbility(init: StaticAbilityBuilder.() -> Unit) {
-        val builder = StaticAbilityBuilder()
-        builder.init()
-        staticAbilities.addAll(builder.build())
-    }
-
-    /**
-     * A replacement effect on this face. For a Room face it applies only while the door is unlocked
-     * (CR 709.5; the engine folds unlocked-face replacement effects via `RoomFaceStatics`) —
-     * Torture Pit: "If a source you control would deal noncombat damage to an opponent, it deals
-     * that much damage plus 2 instead."
-     */
-    fun replacementEffect(effect: ReplacementEffect) {
-        replacementEffects.add(effect)
-    }
-
-    /**
-     * Define the spell effect for this face. Used by Adventure faces (instant/sorcery — Adventure)
-     * and any future split layout that casts a face as a non-permanent spell.
-     */
-    fun spell(init: SpellBuilder.() -> Unit) {
-        val builder = SpellBuilder()
-        builder.init()
-        spellBuilder = builder
-    }
-
-    fun additionalCost(cost: AdditionalCost) {
-        additionalCostsList.add(cost)
-    }
-
     fun build(): CardFace {
         val parsedManaCost = if (manaCost.isNotEmpty()) ManaCost.parse(manaCost) else ManaCost.ZERO
         val parsedTypeLine = TypeLine.parse(typeLine)
-        val rawSpellEffect = spellBuilder?.effect
-        val spellEffect = if (spellBuilder?.condition != null && rawSpellEffect != null) {
-            Effects.If(spellBuilder!!.condition!!, rawSpellEffect)
-        } else {
-            rawSpellEffect
-        }
-        spellBuilder?.validateResolutionDestination(name)
+        val script = buildScript(name)
         require((spellBuilder?.exileTimeCounters ?: 0) == 0) {
             "$name: selfExile(timeCounters) is a whole-card clause (suspend), not supported on a face"
         }
-        val script = CardScript(
-            spellEffect = spellEffect,
-            targetRequirements = spellBuilder?.targetRequirements ?: emptyList(),
-            triggeredAbilities = triggeredAbilities.toList(),
-            stateTriggeredAbilities = stateTriggeredAbilities.toList(),
-            activatedAbilities = activatedAbilities.toList(),
-            staticAbilities = staticAbilities.toList(),
-            replacementEffects = replacementEffects.toList(),
-            additionalCosts = additionalCostsList.toList(),
-            selfExileOnResolve = spellBuilder?.exilesOnResolve ?: false,
-            selfLibraryPlacementOnResolve = spellBuilder?.libraryPlacementOnResolve,
-            paradigm = spellBuilder?.isParadigm ?: false,
-        )
         return CardFace(
             name = name,
             manaCost = parsedManaCost,
