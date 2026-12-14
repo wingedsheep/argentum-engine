@@ -159,7 +159,7 @@ object FlashTypeGrants {
     }
 
     /** [state] with the card carrying the characteristics of the face it is cast as — for matching only. */
-    private fun proposedFace(state: GameState, cardId: EntityId, printed: CardDefinition?, castAs: CardDefinition): GameState {
+    internal fun proposedFace(state: GameState, cardId: EntityId, printed: CardDefinition?, castAs: CardDefinition): GameState {
         val card = state.getEntity(cardId)?.get<CardComponent>() ?: return state
         // A transformed back keeps the front's mana value (CR 202.3b); every other face has its own.
         val manaValue = if (castAs === printed?.backFace) dfcBackFaceManaValue(printed, card.manaValue) else null

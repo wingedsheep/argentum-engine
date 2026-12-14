@@ -210,21 +210,17 @@ class CastFromZoneEnumerator(
         val commandZone = state.getZone(ZoneKey(playerId, Zone.COMMAND))
         if (commandZone.isEmpty()) return
 
-        for (cardId in commandZone) {
-            val container = state.getEntity(cardId) ?: continue
-            val commanderComponent = container.get<CommanderComponent>() ?: continue
-            if (commanderComponent.ownerId != playerId) continue
-
-            val cardComponent = container.get<CardComponent>() ?: continue
+        // A commander is cast as any of its spells, its Adventure or Omen included.
+        val commanders = commandZone.filter { state.getEntity(it)?.get<CommanderComponent>()?.ownerId == playerId }
+        for (form in castForms(context, commanders, fromGraveyard = false)) {
+            val cardId = form.cardId
+            val cardComponent = form.card
             // Lands don't normally exist in the command zone, but skip defensively.
             if (cardComponent.typeLine.isLand) continue
 
-            val cardDef = context.cardRegistry.getCard(cardComponent.name) ?: continue
+            val cardDef = form.spell ?: continue
 
-            val isInstant = cardComponent.typeLine.isInstant
-            val hasFlash = FlashTypeGrants.hasPrintedFlash(state, cardId, cardDef) ||
-                context.castPermissionUtils.hasGrantedFlash(state, cardId, context.playerId)
-            if (!isInstant && !hasFlash && !context.canPlaySorcerySpeed) continue
+            if (!context.castTimingAllows(cardId, form.castAs)) continue
             if (context.cantCastSpell(cardId)) continue
 
             val castRestrictions = cardDef.script.castRestrictions
@@ -232,6 +228,7 @@ class CastFromZoneEnumerator(
 
             val pricing = context.costCalculator.priceByTargets(
                 state, cardDef, playerId, cardId, withTable = !context.skipAutoTapPreview, fromZone = Zone.COMMAND,
+                card = form.printed ?: cardDef,
             )
             val effectiveCost = pricing.min
             val costByTargetCount = pricing.byCountStrings()
@@ -271,7 +268,7 @@ class CastFromZoneEnumerator(
                         LegalAction(
                             actionType = "CastSpell",
                             description = "Cast ${cardComponent.name}",
-                            action = CastSpell(playerId, cardId),
+                            action = CastSpell(playerId, cardId, faceIndex = form.faceIndex),
                             validTargets = firstInfo.validTargets,
                             requiresTargets = true,
                             targetCount = firstInfo.maxTargets,
@@ -297,7 +294,7 @@ class CastFromZoneEnumerator(
                     LegalAction(
                         actionType = "CastSpell",
                         description = "Cast ${cardComponent.name}",
-                        action = CastSpell(playerId, cardId),
+                        action = CastSpell(playerId, cardId, faceIndex = form.faceIndex),
                         hasXCost = hasXCost,
                         maxAffordableX = maxAffordableX,
                         manaCostString = manaCostString,
@@ -360,7 +357,7 @@ class CastFromZoneEnumerator(
         if (!ownLibrary && canPlayAllFromTop &&
             context.castPermissionUtils.playFromTopAlternativeCost(state, playerId, libraryOwnerId)?.filter?.let { filter ->
                 !context.predicateEvaluator.matches(
-                    state, state.projectedState, topCardId, filter, PredicateContext(controllerId = playerId)
+                    form.announced, form.announced.projectedState, topCardId, filter, PredicateContext(controllerId = playerId)
                 )
             } == true
         ) return
@@ -416,7 +413,7 @@ class CastFromZoneEnumerator(
                         ?.takeIf { grant ->
                             val grantFilter = grant.filter
                             grantFilter == null || context.predicateEvaluator.matches(
-                                state, state.projectedState, topCardId, grantFilter,
+                                form.announced, form.announced.projectedState, topCardId, grantFilter,
                                 PredicateContext(controllerId = playerId)
                             )
                         }
@@ -1999,7 +1996,7 @@ class CastFromZoneEnumerator(
         val state = context.state
         val playerId = context.playerId
 
-        for (form in castForms(context, state.getZone(ZoneKey(playerId, Zone.GRAVEYARD)), fromGraveyard = true, adventures = true)) {
+        for (form in castForms(context, state.getZone(ZoneKey(playerId, Zone.GRAVEYARD)), fromGraveyard = true)) {
             val cardId = form.cardId
             val spell = form.spell ?: continue
             if (form.card.typeLine.isLand) continue
@@ -3280,10 +3277,11 @@ class CastFromZoneEnumerator(
         val playerId = context.playerId
         if (context.cantCastSpells) return
 
-        // Collect affordable zone-cast actions (not flashback/warp)
+        // Collect affordable zone-cast actions (not flashback/warp). The optional costs read below are
+        // the card's own, so they go with casting the card itself, never its Adventure or other face.
         val zoneCastActions = result
             .filter { it.actionType == "CastSpell" && it.affordable && it.sourceZone != null }
-            .mapNotNull { la -> (la.action as? CastSpell)?.let { it.cardId to la } }
+            .mapNotNull { la -> (la.action as? CastSpell)?.takeIf { it.faceIndex == null }?.let { it.cardId to la } }
             .toMap()
 
         val kickerActions = mutableListOf<LegalAction>()

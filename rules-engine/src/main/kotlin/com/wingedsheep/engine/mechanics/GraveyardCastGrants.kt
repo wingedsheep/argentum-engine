@@ -24,10 +24,14 @@ import com.wingedsheep.sdk.scripting.StaticAbility
  * `staticAbility { condition = … }` against the granter, applies `duringYourTurnOnly`, and matches
  * the grant's filter with the granter as the source. A grant older than a "Cards in graveyards lose
  * all abilities" (Yixlid Jailer) is gone from the card (CR 613.7).
+ *
+ * With `castAs`, the question is asked for casting the card as that face, and the filter judges the
+ * face (CR 601.3e): "each instant and sorcery card in your graveyard has flashback" (Lier) reaches a
+ * creature card's Adventure, but not the creature.
  */
 object GraveyardCastGrants {
 
-    inline fun <reified T : StaticAbility> reaching(
+    internal inline fun <reified T : StaticAbility> reaching(
         state: GameState,
         cardId: EntityId,
         controllerId: EntityId,
@@ -35,31 +39,37 @@ object GraveyardCastGrants {
         predicateEvaluator: PredicateEvaluator,
         crossinline filterOf: (T) -> GameObjectFilter,
         crossinline yourTurnOnly: (T) -> Boolean,
+        castAs: CardDefinition? = null,
     ): Sequence<Pair<EntityId, T>> {
         val yourTurn = state.isActiveTurnFor(controllerId)
+        // Built on first use: most calls find no grant, and this runs per card per enumeration.
+        val judged by lazy(LazyThreadSafetyMode.NONE) {
+            if (castAs == null) state else FlashTypeGrants.proposedFace(state, cardId, printed = null, castAs)
+        }
         return state.controlledActiveStaticAbilities(controllerId, cardRegistry, predicateEvaluator.conditions)
             .mapNotNull { (sourceId, ability) -> (ability as? T)?.let { sourceId to it } }
             .filter { (_, grant) -> yourTurn || !yourTurnOnly(grant) }
             .filterNot { (sourceId, _) -> state.projectedState.graveyardGrantFromLost(cardId, sourceId) }
             .filter { (sourceId, grant) ->
                 predicateEvaluator.matches(
-                    state, state.projectedState, cardId, filterOf(grant),
+                    judged, state.projectedState, cardId, filterOf(grant),
                     PredicateContext(sourceId = sourceId, controllerId = controllerId),
                 )
             }
     }
 
     /** [GraveyardCardsHaveCastKeyword] grants of keyword [K] reaching [cardId]. */
-    inline fun <reified K> castKeyword(
+    internal inline fun <reified K> castKeyword(
         state: GameState,
         cardId: EntityId,
         controllerId: EntityId,
         cardRegistry: CardRegistry,
         predicateEvaluator: PredicateEvaluator,
+        castAs: CardDefinition? = null,
     ): Sequence<Pair<EntityId, GraveyardCardsHaveCastKeyword>> =
         reaching<GraveyardCardsHaveCastKeyword>(
             state, cardId, controllerId, cardRegistry, predicateEvaluator,
-            filterOf = { it.filter }, yourTurnOnly = { it.duringYourTurnOnly },
+            filterOf = { it.filter }, yourTurnOnly = { it.duringYourTurnOnly }, castAs = castAs,
         ).filter { (_, grant) -> grant.keyword is K }
 }
 
