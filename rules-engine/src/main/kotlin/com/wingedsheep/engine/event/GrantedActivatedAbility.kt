@@ -32,6 +32,9 @@ import kotlinx.serialization.Serializable
  *   Quicksmith Spy"). `EndedDurationExpiryCheck` removes the grant once [sourceId] leaves the
  *   battlefield or its *projected* controller stops being this player (CR 611.2b). A
  *   [Duration.WhileYouControlSource] grant without it has no "you" to compare and fails closed.
+ * @property timestamp When the grant was made, recorded for grants to graveyard cards (embalm) so a
+ *   later "Cards in graveyards lose all abilities" takes it (CR 613.7). Null for a permanent's grant,
+ *   which outlives an ability removal.
  */
 @Serializable
 data class GrantedActivatedAbility(
@@ -40,5 +43,6 @@ data class GrantedActivatedAbility(
     val duration: Duration,
     val sourceId: EntityId? = null,
     val sourceObject: ObjectRef? = null,
-    val controllerId: EntityId? = null
+    val controllerId: EntityId? = null,
+    val timestamp: Long? = null
 )

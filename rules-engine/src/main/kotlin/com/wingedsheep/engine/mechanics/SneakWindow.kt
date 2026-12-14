@@ -67,14 +67,17 @@ object SneakWindow {
      * The granted sneak cost from any active `GraveyardCreaturesHaveSneak` static the player
      * controls (Ninja Teen level 3: "Creature cards in your graveyard have sneak {3}{B}"), or null.
      * Read from each permanent's active class-level static abilities so an inactive class level
-     * doesn't grant it.
+     * doesn't grant it. A [cardId] in a graveyard whose cards lost all abilities after the granter's
+     * effect began (Yixlid Jailer, CR 613.7) isn't reached by it; null asks about the grant alone.
      */
     fun graveyardSneakGrantCost(
         state: GameState,
         playerId: EntityId,
-        cardRegistry: com.wingedsheep.engine.registry.CardRegistry
+        cardRegistry: com.wingedsheep.engine.registry.CardRegistry,
+        cardId: EntityId? = null
     ): com.wingedsheep.sdk.core.ManaCost? {
         for (permId in state.getBattlefield()) {
+            if (cardId != null && state.projectedState.graveyardGrantFromLost(cardId, permId)) continue
             val container = state.getEntity(permId) ?: continue
             // Projected controller — a control-changing effect on the granting permanent must move
             // the grant with it (CR 613), consistent with unblockedAttackers above.
@@ -102,12 +105,12 @@ object SneakWindow {
         cardRegistry: com.wingedsheep.engine.registry.CardRegistry
     ): com.wingedsheep.sdk.core.ManaCost? {
         // Printed Sneak. Ninjutsu is not a cast (CR 702.49a) — it is a hand-activated ability.
-        cardDef.keywordAbilities
+        cardDef.takeUnless { state.projectedState.hasLostAbilitiesInGraveyard(cardId) }?.keywordAbilities.orEmpty()
             .filterIsInstance<com.wingedsheep.sdk.scripting.KeywordAbility.Sneak>()
             .firstOrNull()
             ?.let { return it.cost }
         if (cardDef.typeLine.isCreature && cardId in state.getGraveyard(playerId)) {
-            return graveyardSneakGrantCost(state, playerId, cardRegistry)
+            return graveyardSneakGrantCost(state, playerId, cardRegistry, cardId)
         }
         return null
     }

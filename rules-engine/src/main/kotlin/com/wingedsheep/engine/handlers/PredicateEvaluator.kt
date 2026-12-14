@@ -943,7 +943,10 @@ class PredicateEvaluator(
         ).toSet()
         val colors = projectedValues?.colors ?: projected.offBattlefieldColors(entityId)
             ?: card.colors.map { it.name }.toSet()
-        val keywords = projectedValues?.keywords ?: (card.baseKeywords.map { it.name } + card.baseFlags.map { it.name }).toSet()
+        // A graveyard card under "Cards in graveyards lose all abilities" (Yixlid Jailer) has none.
+        val lostInGraveyard = projectedValues == null && projected.hasLostAbilitiesInGraveyard(entityId)
+        val keywords = projectedValues?.keywords
+            ?: if (lostInGraveyard) emptySet() else (card.baseKeywords.map { it.name } + card.baseFlags.map { it.name }).toSet()
 
         return when (predicate) {
             // Type predicates - use projected types
@@ -975,12 +978,12 @@ class PredicateEvaluator(
             CardPredicate.IsLegendary -> "LEGENDARY" in types
             CardPredicate.IsSnow -> "SNOW" in types
             CardPredicate.IsNonlegendary -> "LEGENDARY" !in types
-            CardPredicate.HasNonManaActivatedAbility -> card.hasNonManaActivatedAbility
-            CardPredicate.HasActivatedAbility -> card.hasActivatedAbility
-            CardPredicate.HasCycling -> card.hasCycling
-            CardPredicate.HasKicker -> card.hasKicker
+            CardPredicate.HasNonManaActivatedAbility -> card.hasNonManaActivatedAbility && !lostInGraveyard
+            CardPredicate.HasActivatedAbility -> card.hasActivatedAbility && !lostInGraveyard
+            CardPredicate.HasCycling -> card.hasCycling && !lostInGraveyard
+            CardPredicate.HasKicker -> card.hasKicker && !lostInGraveyard
             // Reads the land's mana abilities off its definition (Naga Vitalist); fails closed with no registry.
-            CardPredicate.CouldProduceColorlessMana -> cardRegistry?.let {
+            CardPredicate.CouldProduceColorlessMana -> cardRegistry?.takeUnless { lostInGraveyard }?.let {
                 com.wingedsheep.engine.mechanics.mana.LandManaColorInspector
                     .landCouldProduceColorless(state, projected, entityId, it, this)
             } ?: false

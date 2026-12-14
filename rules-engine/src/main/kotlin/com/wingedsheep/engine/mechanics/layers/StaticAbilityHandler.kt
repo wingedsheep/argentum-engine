@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.mechanics.layers
 
 import com.wingedsheep.engine.state.components.battlefield.GrantsDamageAsThoughSourceHadComponent
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.DamageAsThoughSourceHad
 import com.wingedsheep.sdk.scripting.SpendManaAsColor
 import com.wingedsheep.sdk.scripting.SetColors
@@ -1290,7 +1291,11 @@ class StaticAbilityHandler(
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
             }
-            is LoseAllAbilities -> {
+            is LoseAllAbilities -> if (ability.affectedZone == Zone.GRAVEYARD) {
+                // No affectsFilter: the effect marks its own source, and the graveyard readers ask
+                // [ProjectedState.graveyardAbilitiesLostAt] whether any marked source still works.
+                ContinuousEffectData(modification = Modification.RemoveGraveyardAbilities)
+            } else {
                 ContinuousEffectData(
                     modification = Modification.RemoveAllAbilities(ability.exceptManaAbilities),
                     affectsFilter = convertGroupFilter(ability.filter)

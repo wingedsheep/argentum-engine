@@ -54,7 +54,9 @@ internal object AbilityPresence {
         val values = projected.getProjectedValues(entityId)
         val ownAbilities = if (values == null) {
             // Off the battlefield there is no projection; a face-down card has no characteristics.
+            // A graveyard card may have lost its abilities too (Yixlid Jailer).
             state.getEntity(entityId)?.has<FaceDownComponent>() != true &&
+                !projected.hasLostAbilitiesInGraveyard(entityId) &&
                 (hasOwn(card) || IntrinsicManaAbilities.forCard(card).isNotEmpty())
         } else {
             hasOwnOnBattlefield(state, projected, entityId, values, card) || values.keywords.any { it !in FLAG_NAMES } ||
@@ -101,18 +103,23 @@ internal object AbilityPresence {
     private fun hasResolvedGrant(state: GameState, projected: ProjectedState, entityId: EntityId): Boolean =
         state.grantedTriggeredAbilities.any {
             it.entityId == entityId && GrantDurationGate.holds(state, entityId, it.sourceId, it.duration) &&
-                (it.timestamp == null || !projected.lostAllAbilitiesAfter(entityId, it.timestamp))
+                (it.timestamp == null || !projected.lostAllAbilitiesAfter(entityId, it.timestamp)) &&
+                !projected.graveyardGrantLost(entityId, it.timestamp)
         } ||
             state.grantedStateTriggeredAbilities.any { it.entityId == entityId } ||
             state.grantedActivatedAbilities.any {
-                it.entityId == entityId && GrantDurationGate.holds(state, entityId, it.sourceId, it.duration)
+                it.entityId == entityId && GrantDurationGate.holds(state, entityId, it.sourceId, it.duration) &&
+                    !projected.graveyardGrantLost(entityId, it.timestamp)
             } ||
-            state.grantedKeywordAbilities.any { it.entityId == entityId } ||
+            state.grantedKeywordAbilities.any {
+                it.entityId == entityId && !projected.graveyardGrantLost(entityId, it.timestamp)
+            } ||
             state.grantedStaticAbilities.any {
                 it.entityId == entityId && it.isAbility &&
                     GrantDurationGate.holds(state, entityId, it.sourceId, it.duration) &&
                     // Without a timestamp it mirrors a token's own static, gone with its other abilities.
-                    !projected.lostAllAbilitiesAfter(entityId, it.layerTimestamp ?: Long.MIN_VALUE)
+                    !projected.lostAllAbilitiesAfter(entityId, it.layerTimestamp ?: Long.MIN_VALUE) &&
+                    !projected.graveyardGrantLost(entityId, it.layerTimestamp)
             } ||
             state.grantedReplacementEffects.any { it.entityId == entityId && it.replacement.isOwnAbilityOfHolder() }
 

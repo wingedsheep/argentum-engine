@@ -289,6 +289,9 @@ internal class CardProjector(
             else projectedValues?.power ?: if (frame.isFaceDown) 2 else cardComponent.baseStats?.basePower
         val toughness = if (!showsPowerToughness) null
             else projectedValues?.toughness ?: if (frame.isFaceDown) 2 else cardComponent.baseStats?.baseToughness
+        // Yixlid Jailer: a graveyard card shows none of its printed keywords once it has lost them.
+        val lostInGraveyard = projectedValues == null &&
+            frame.projectedState.hasLostAbilitiesInGraveyard(frame.entityId)
         val rawKeywords = projectedValues?.keywords?.mapNotNull {
             when {
                 // Granted toxic / bushido / rampage / crew / renown / absorb float as TOXIC_<N> /
@@ -302,12 +305,13 @@ internal class CardProjector(
                 it.startsWith("ABSORB_") -> Keyword.ABSORB
                 else -> try { Keyword.valueOf(it) } catch (_: Exception) { null }
             }
-        }?.toSet() ?: cardComponent.baseKeywords
-        val abilityFlags = projectedValues?.keywords?.let(::abilityFlagsOf) ?: cardComponent.baseFlags.toSet()
+        }?.toSet() ?: if (lostInGraveyard) emptySet() else cardComponent.baseKeywords
+        val abilityFlags = projectedValues?.keywords?.let(::abilityFlagsOf)
+            ?: if (lostInGraveyard) emptySet() else cardComponent.baseFlags.toSet()
 
         // Extract protection colors from projected keywords (PROTECTION_FROM_*) and card definition
         val projectedProtections = colorsWithPrefix(projectedValues?.keywords, PROTECTION_PREFIX)
-        val staticProtections = frame.cardDef?.keywordAbilities
+        val staticProtections = frame.cardDef?.takeUnless { lostInGraveyard }?.keywordAbilities
             ?.filterIsInstance<KeywordAbility.Protection>()
             ?.mapNotNull { (it.scope as? ProtectionScope.Color)?.color }
             ?: emptyList()

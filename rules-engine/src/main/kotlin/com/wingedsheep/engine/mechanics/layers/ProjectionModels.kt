@@ -627,6 +627,19 @@ sealed interface Modification {
     }
 
     /**
+     * "Cards in graveyards lose all abilities" (Yixlid Jailer). A card in a graveyard has no
+     * projection entry to clear, so this marks the effect's own source instead
+     * ([com.wingedsheep.engine.mechanics.layers.ProjectedValues.removesGraveyardAbilitiesAt]), and
+     * [com.wingedsheep.engine.mechanics.layers.ProjectedState.hasLostAbilitiesInGraveyard] answers
+     * for the cards. Kept apart from [RemoveAllAbilities], whose sources are exempt from losing
+     * their own abilities: this one never takes an ability from its source, so Humility ends it.
+     */
+    @Serializable
+    data object RemoveGraveyardAbilities : Modification {
+        override val layer get() = Layer.ABILITY
+    }
+
+    /**
      * The affected creature has the granted ability "If this creature would die, exile it
      * instead" — the layer-6 face of a granted-ability ExileOnDeath mark, so a later
      * [RemoveAllAbilities] clears it (ProjectedValues.hasExileOnDeathAbility).
@@ -1044,6 +1057,8 @@ internal data class MutableProjectedValues(
     var keepsManaAbilities: Boolean = false,
     /** See [com.wingedsheep.engine.mechanics.layers.ProjectedValues.lostAllAbilitiesTimestamp]. */
     var lostAllAbilitiesTimestamp: Long? = null,
+    /** See [com.wingedsheep.engine.mechanics.layers.ProjectedValues.removesGraveyardAbilitiesAt]. */
+    var removesGraveyardAbilitiesAt: Long? = null,
     var hasExileOnDeathAbility: Boolean = false,
     /** See [Modification.GrantUnprojectedAbility]. */
     var hasUnprojectedAbility: Boolean = false,

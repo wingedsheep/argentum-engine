@@ -145,7 +145,9 @@ class EnumerationContext(
         if (canPlaySorcerySpeed) return true
         val card = state.getEntity(cardId)?.get<CardComponent>() ?: return false
         return (castAs?.typeLine ?: card.typeLine).isInstant ||
-            Keyword.FLASH in (castAs ?: cardRegistry.getCard(card.cardDefinitionId))?.keywords.orEmpty() ||
+            com.wingedsheep.engine.mechanics.FlashTypeGrants.hasPrintedFlash(
+                state, cardId, castAs ?: cardRegistry.getCard(card.cardDefinitionId)
+            ) ||
             castPermissionUtils.hasGrantedFlash(state, cardId, playerId, castAs = castAs)
     }
 

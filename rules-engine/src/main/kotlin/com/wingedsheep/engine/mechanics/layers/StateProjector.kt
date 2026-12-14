@@ -329,6 +329,33 @@ class StateProjector {
             effect.abilityGainedAt != null &&
                 effect.abilityGainedAt > (latestAbilityRemoval[effect.sourceId] ?: Long.MIN_VALUE)
 
+        // "Cards in graveyards lose all abilities" (Yixlid Jailer) marks its source while that source
+        // still has the ability, so a Humility ends it whatever the timestamps (CR 613.8a: the effect
+        // depends on the removal that would take it away). Settled before Layer 6 applies because the
+        // effects below that come from, or read, a graveyard card's abilities all depend on it.
+        val graveyardRemovals = postTypeEffects.filter { it.modification is Modification.RemoveGraveyardAbilities }
+        for (effect in graveyardRemovals) {
+            val source = projectedValues[effect.sourceId] ?: continue
+            if (!effectApplicator.conditionsHold(effect, state, projectedValues)) continue
+            val sourceLostIt = postTypeEffects.any { removal ->
+                removal.modification is Modification.RemoveAllAbilities &&
+                    effect.sourceId in removal.affectedEntities &&
+                    (effect.abilityGainedAt ?: Long.MIN_VALUE) <= removal.timestamp &&
+                    effectApplicator.conditionsHold(removal, state, projectedValues)
+            }
+            if (!sourceLostIt) {
+                source.removesGraveyardAbilitiesAt =
+                    maxOf(source.removesGraveyardAbilitiesAt ?: effect.timestamp, effect.timestamp)
+            }
+        }
+        val graveyardAbilitiesLost = graveyardRemovals.any {
+            projectedValues[it.sourceId]?.removesGraveyardAbilitiesAt != null
+        }
+        // A static of a graveyard card (Anger) that no longer exists from Layer 6 on (CR 604.2).
+        fun fromStrippedGraveyardCard(effect: ContinuousEffect): Boolean =
+            graveyardAbilitiesLost && effect.fromStaticAbility &&
+                state.logicalZone(effect.sourceId)?.zoneType == Zone.GRAVEYARD
+
         // === Layers 5-6 (Color + Ability) ===
         // A keyword-reading set ("creatures with flying have vigilance") is re-resolved where it
         // applies: EffectSorter orders a Layer-6 one after the keyword grants and removals it
@@ -353,6 +380,7 @@ class StateProjector {
             val startedBeforeAbility = effect.groupId?.let { groupId ->
                 (groupFirstLayer[effect.sourceId to groupId]?.ordinal ?: Int.MAX_VALUE) < Layer.ABILITY.ordinal
             } ?: false
+            if (effect.layer == Layer.ABILITY && !startedBeforeAbility && fromStrippedGraveyardCard(effect)) continue
             // A static keyword grant whose source has already lost all abilities this pass no
             // longer exists (CR 604.2) — e.g. a creature's own "can't be blocked" under a Humility
             // that predates it. EffectSorter orders such a grant after the removal that strips its
@@ -446,6 +474,7 @@ class StateProjector {
             // independent of the source's abilities: a Timid Shieldbearer that pumped your team
             // and then lost all its abilities to Curious Colossus keeps the +1/+1 it already gave,
             // exactly as Humility never undoes a Giant Growth that already resolved.
+            if (!startedBeforeAbility && fromStrippedGraveyardCard(effect)) return@mapNotNull null
             val sourceProjected = projectedValues[effect.sourceId]
             if (effect.fromStaticAbility && sourceProjected != null && sourceProjected.lostAllAbilities &&
                 effect.sourceId !in removeAllAbilitiesSources && !startedBeforeAbility && !gainedAfterRemoval(effect)) {
@@ -537,6 +566,7 @@ class StateProjector {
             if (rawEffect.fromStaticAbility && projectedValues[rawEffect.sourceId]?.let {
                     it.lostAllAbilities || it.isFaceDown
                 } == true) continue
+            if (fromStrippedGraveyardCard(rawEffect)) continue
             val effect = applyControllerGate(rawEffect, projectedValues)
             val affected = effect.affectsFilter?.let {
                 filterResolver.resolveAffectedEntities(state, effect.sourceId, it, projectedValues, effect.controllerId)
@@ -619,6 +649,7 @@ class StateProjector {
                 manaAbilityLifeTax = v.manaAbilityLifeTax,
                 lostAllAbilities = v.lostAllAbilities,
                 lostAllAbilitiesTimestamp = v.lostAllAbilitiesTimestamp,
+                removesGraveyardAbilitiesAt = v.removesGraveyardAbilitiesAt,
                 keepsManaAbilities = v.keepsManaAbilities,
                 hasExileOnDeathAbility = v.hasExileOnDeathAbility,
                 hasUnprojectedAbility = v.hasUnprojectedAbility,

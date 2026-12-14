@@ -738,6 +738,7 @@ object EntersWithReplacements {
                     val effects = cardDef.script.replacementEffects
                         .filter { Zone.GRAVEYARD in it.activeZones }
                     if (effects.isEmpty()) continue
+                    if (sourceState.projectedState.hasLostAbilitiesInGraveyard(sourceId)) continue
                     // A card outside the battlefield has no controller — "you control" on a
                     // graveyard-scoped effect means the graveyard's owner (CR 108.3).
                     sources.add(GlobalReplacementSource(sourceId, playerId, effects))

@@ -227,11 +227,15 @@ class TriggerDetector(
                     val cardComponent = container.get<CardComponent>() ?: continue
                     // Only the abilities that function from this zone: a battlefield-only trigger
                     // must not fire from the graveyard beside a graveyard one.
+                    val lostInGraveyard = zone == Zone.GRAVEYARD &&
+                        state.projectedState.hasLostAbilitiesInGraveyard(entityId)
                     val abilities = abilityResolver.getTriggeredAbilities(
                         entityId, cardComponent.cardDefinitionId, state, statics,
-                        // A card exiled face down has no printed abilities (CR 406.3a).
-                        printed = zone != Zone.EXILE || !container.has<FaceDownComponent>(),
-                    ).filter { zone in it.activeZones }
+                        // A card exiled face down has no printed abilities (CR 406.3a), and under
+                        // "Cards in graveyards lose all abilities" (Yixlid Jailer) neither does a
+                        // graveyard card — "put into a graveyard from anywhere" doesn't look back.
+                        printed = !lostInGraveyard && (zone != Zone.EXILE || !container.has<FaceDownComponent>()),
+                    ).filter { zone in it.activeZones && !(lostInGraveyard && grantLostInGraveyard(state, entityId, it)) }
                     if (abilities.isEmpty()) continue
                     // The controller of a card outside the battlefield is its owner.
                     val ownerId = cardComponent.ownerId
@@ -2821,6 +2825,16 @@ class TriggerDetector(
         }
     }
 
+    /** Whether [ability], granted to the graveyard card [entityId], went with its other abilities (CR 613.7). */
+    private fun grantLostInGraveyard(
+        state: GameState,
+        entityId: EntityId,
+        ability: com.wingedsheep.sdk.scripting.TriggeredAbility,
+    ): Boolean = state.grantedTriggeredAbilities.any {
+        it.entityId == entityId && it.ability.id == ability.id &&
+            state.projectedState.graveyardGrantLost(entityId, it.timestamp)
+    }
+
     /**
      * Detect cycling triggers on the card that was cycled.
      * Cards like Renewed Faith have "When you cycle this card, you may gain 2 life."
@@ -2841,6 +2855,8 @@ class TriggerDetector(
         val container = state.getEntity(entityId) ?: return
         val cardComponent = container.get<CardComponent>() ?: return
 
+        // It triggers from the graveyard, so a card that lost its abilities there doesn't.
+        if (state.projectedState.hasLostAbilitiesInGraveyard(entityId)) return
         val abilities = abilityResolver.getTriggeredAbilities(entityId, cardComponent.cardDefinitionId, state, statics)
 
         for (ability in abilities) {
@@ -2887,6 +2903,8 @@ class TriggerDetector(
             val container = state.getEntity(entityId) ?: continue
             val cardComponent = container.get<CardComponent>() ?: continue
 
+            // As for a cycled card, it triggers from the graveyard the discard put it in.
+            if (state.projectedState.hasLostAbilitiesInGraveyard(entityId)) continue
             val abilities =
                 abilityResolver.getTriggeredAbilities(entityId, cardComponent.cardDefinitionId, state, statics)
 
@@ -2928,6 +2946,8 @@ class TriggerDetector(
         event: ZoneChangeEvent,
         triggers: MutableList<PendingTrigger>
     ) {
+        // Looks back (CR 603.10a) to a card that had already lost the ability there (Yixlid Jailer).
+        if (event.hadLostGraveyardAbilities) return
         val card = state.getEntity(event.entityId)?.get<CardComponent>() ?: return
         val abilities = abilityResolver.getTriggeredAbilities(event.entityId, card.cardDefinitionId, state, statics)
         for (ability in abilities) {

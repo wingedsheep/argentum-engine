@@ -41,7 +41,9 @@ internal object DredgeReplacements {
         val projected = state.projectedState
         val grants = state.controlledBattlefield(player)
             .filterNot { projected.hasLostAllAbilities(it) }
-            .mapNotNull { state.getEntity(it)?.get<GrantsDredgeToGraveyardCardsComponent>() }
+            .mapNotNull { granter ->
+                state.getEntity(granter)?.get<GrantsDredgeToGraveyardCardsComponent>()?.let { granter to it }
+            }
         val predicateContext = PredicateContext(controllerId = player)
 
         val result = mutableListOf<GatheredReplacement>()
@@ -53,10 +55,12 @@ internal object DredgeReplacements {
                 if (librarySize < amount) return
                 result.add(dredgeOption(id, card.get<CardComponent>()?.name, abilityIndex, amount, replacement, player))
             }
-            card.get<DredgeComponent>()?.let { dredge ->
+            // Yixlid Jailer: the printed dredge is gone, as is a grant the removal postdates (CR 613.7).
+            card.get<DredgeComponent>()?.takeUnless { projected.hasLostAbilitiesInGraveyard(id) }?.let { dredge ->
                 dredge.amounts.forEachIndexed { i, amount -> offer(amount, dredge.replacements[i]) }
             }
-            for (grant in grants) {
+            for ((granterId, grant) in grants) {
+                if (projected.graveyardGrantFromLost(id, granterId)) continue
                 grant.grants.forEachIndexed { i, ability ->
                     if (predicateEvaluator.matches(state, projected, id, ability.filter, predicateContext)) {
                         offer(ability.amount, grant.replacements[i])

@@ -419,8 +419,7 @@ class AlternativePaymentHandler(
      * unavailable.
      */
     private fun hasHarmonize(state: GameState?, cardId: EntityId?, cardDef: CardDefinition): Boolean {
-        if (cardDef.keywordAbilities.any { it is KeywordAbility.Harmonize }) return true
-        if (state == null || cardId == null) return false
+        if (state == null || cardId == null) return cardDef.keywordAbilities.any { it is KeywordAbility.Harmonize }
         return HarmonizeGrants.effectiveHarmonize(state, cardId, cardDef) != null
     }
 

@@ -189,6 +189,8 @@ class CastZoneResolver(
         // A card exiled face down has no characteristics (CR 406.3a): its own cast permission is
         // gone with them, whatever the hidden card says — mirrors the enumerator gate.
         if (container.has<FaceDownComponent>()) return null
+        // So is a graveyard card's, under "Cards in graveyards lose all abilities" (Yixlid Jailer).
+        if (state.projectedState.hasLostAbilitiesInGraveyard(cardId)) return null
         val cardComponent = container.get<CardComponent>() ?: return null
         val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId) ?: return null
 
@@ -312,7 +314,7 @@ class CastZoneResolver(
             if (announced(AlternativeCostType.WARP) && hasWarpPermission(state, playerId, cardId)) return true
             if (announced(AlternativeCostType.DISTURB) && disturbCastFace(state, playerId, cardId) != null) return true
             if (announced(AlternativeCostType.SNEAK) && cardComponent.typeLine.isCreature &&
-                SneakWindow.graveyardSneakGrantCost(state, playerId, cardRegistry) != null
+                SneakWindow.graveyardSneakGrantCost(state, playerId, cardRegistry, cardId) != null
             ) return true
         }
         if (hasMayCastSelfFromZonePermission(state, playerId, cardId, action)) return true
@@ -463,6 +465,9 @@ class CastZoneResolver(
             // creature card in the yard. Kept in step with `enumerateGraveyardCast`.
             val playerWide = grant.entityId == playerId || (grant.entityId in battlefield && controller == playerId)
             if (!playerWide && grant.entityId != cardId) continue
+            // The card's own gained permission goes with its abilities (Yixlid Jailer, CR 613.7).
+            if (!playerWide && grant.isAbility &&
+                state.projectedState.graveyardGrantLost(cardId, grant.layerTimestamp)) continue
             if (mayCastFromGraveyardGrantApplies(state, playerId, cardId, sa, grant.entityId)) {
                 matches.add(GraveyardCastGrant(grant.entityId, sa, oneShot = grant.takeIf { it.duration is Duration.NextUse }))
             }
@@ -645,6 +650,7 @@ class CastZoneResolver(
         val graveyardZone = ZoneKey(playerId, Zone.GRAVEYARD)
         if (cardId !in state.getZone(graveyardZone)) return null
         val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: return null
+        if (state.projectedState.hasLostAbilitiesInGraveyard(cardId)) return null
         return DisturbCasts.castFace(cardRegistry.getCard(cardComponent.cardDefinitionId))
     }
 
@@ -805,7 +811,8 @@ class CastZoneResolver(
         val warp = cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Warp>().firstOrNull()
         if (warp != null) {
             if (cardId in state.getZone(ZoneKey(playerId, Zone.HAND))) return true
-            if (warp.fromGraveyard && cardId in state.getZone(ZoneKey(playerId, Zone.GRAVEYARD))) return true
+            if (warp.fromGraveyard && cardId in state.getZone(ZoneKey(playerId, Zone.GRAVEYARD)) &&
+                !state.projectedState.hasLostAbilitiesInGraveyard(cardId)) return true
         }
         return WarpGrants.hasGrantedWarpInHand(state, cardId, playerId, cardRegistry, predicateEvaluator)
     }

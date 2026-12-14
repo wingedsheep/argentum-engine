@@ -441,6 +441,7 @@ class CostCalculator(
             for (entityId in state.getZone(playerId, zone)) {
                 if (entityId == castCardId) continue
                 val zoneStatics = state.getEntity(entityId)?.get<ZoneStaticEffectsComponent>() ?: continue
+                if (state.projectedState.hasLostAbilitiesInGraveyard(entityId)) continue
                 zoneStatics.costModifiersByZone[zone]?.forEach { results += entityId to it }
             }
         }

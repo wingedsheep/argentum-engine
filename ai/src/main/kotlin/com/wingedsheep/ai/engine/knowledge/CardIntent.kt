@@ -433,7 +433,8 @@ enum class IntentTag {
      * happen, but no permanent on the board: never [REMOVAL], and worth little in Limited on its own.
      * A granted "if a creature would enter and it wasn't cast, exile it instead" (Mistcaller,
      * Hallowed Moonlight) is the same answer given as the reanimation happens — and it catches
-     * flickers and creature tokens too.
+     * flickers and creature tokens too. "Cards in graveyards lose all abilities" (Yixlid Jailer)
+     * leaves the cards where they are but with nothing left to use.
      */
     GRAVEYARD_HATE,
 

@@ -1425,7 +1425,9 @@ class ZoneTransitionService(
                 oldObject = oldObject,
                 newObject = newObject,
                 requestedDestination = destinationZone,
-                meldedPermanent = options.meldedPermanent
+                meldedPermanent = options.meldedPermanent,
+                hadLostGraveyardAbilities = fromZone == Zone.GRAVEYARD &&
+                    state.projectedState.hasLostAbilitiesInGraveyard(entityId)
             )
         )
 

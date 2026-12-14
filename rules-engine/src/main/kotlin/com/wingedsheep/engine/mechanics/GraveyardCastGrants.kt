@@ -19,7 +19,8 @@ import com.wingedsheep.sdk.scripting.StaticAbility
  * Reads the controlled view (CR 109.5: "your graveyard" follows the granter's controller), the
  * live statics (Class levels), skips face-down granters and ones that lost all abilities, resolves
  * `staticAbility { condition = … }` against the granter, applies `duringYourTurnOnly`, and matches
- * the grant's filter with the granter as the source.
+ * the grant's filter with the granter as the source. A grant older than a "Cards in graveyards lose
+ * all abilities" (Yixlid Jailer) is gone from the card (CR 613.7).
  */
 object GraveyardCastGrants {
 
@@ -36,6 +37,7 @@ object GraveyardCastGrants {
         return state.controlledActiveStaticAbilities(controllerId, cardRegistry, predicateEvaluator.conditions)
             .mapNotNull { (sourceId, ability) -> (ability as? T)?.let { sourceId to it } }
             .filter { (_, grant) -> yourTurn || !yourTurnOnly(grant) }
+            .filterNot { (sourceId, _) -> state.projectedState.graveyardGrantFromLost(cardId, sourceId) }
             .filter { (sourceId, grant) ->
                 predicateEvaluator.matches(
                     state, state.projectedState, cardId, filterOf(grant),

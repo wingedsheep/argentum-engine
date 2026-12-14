@@ -64,6 +64,7 @@ internal class CardActiveEffectsProjector(
     ): List<ClientCardEffect> {
         val effects = mutableListOf<ClientCardEffect>()
         effects += graveyardAttachmentBadges(state, entityId)
+        effects += graveyardAbilityLossBadges(state, entityId)
         effects += textReplacementBadges(state, entityId)
         effects += outgoingDamageDoublerBadges(state, entityId)
         effects += floatingEffectBadges(state, entityId, projectedState)
@@ -120,6 +121,21 @@ internal class CardActiveEffectsProjector(
                 )
             }
         }
+    }
+
+    /** "Cards in graveyards lose all abilities" (Yixlid Jailer), shown on each card that had any to lose. */
+    private fun graveyardAbilityLossBadges(state: GameState, entityId: EntityId): List<ClientCardEffect> {
+        if (!state.projectedState.hasLostAbilitiesInGraveyard(entityId)) return emptyList()
+        val card = state.getEntity(entityId)?.get<CardComponent>() ?: return emptyList()
+        if (!com.wingedsheep.engine.mechanics.AbilityPresence.printsAbility(card.oracleText)) return emptyList()
+        return listOf(
+            ClientCardEffect(
+                effectId = "lost_all_abilities",
+                name = "No Abilities",
+                description = "This card has lost all abilities while it's in a graveyard",
+                icon = "lost-abilities"
+            )
+        )
     }
 
     /**
@@ -1143,10 +1159,12 @@ internal class CardActiveEffectsProjector(
         }
         for (granted in state.grantedActivatedAbilities) {
             if (granted.entityId != entityId) continue
+            if (state.projectedState.graveyardGrantLost(entityId, granted.timestamp)) continue
             grant("granted_act_${granted.ability.id.value}", granted.ability.description)
         }
         for (granted in state.grantedKeywordAbilities) {
             if (granted.entityId != entityId) continue
+            if (state.projectedState.graveyardGrantLost(entityId, granted.timestamp)) continue
             grant("granted_kw_${granted.ability.keyword?.name ?: "keyword"}", granted.ability.description)
         }
         // Granted *static* abilities (e.g. Cavern Stomper's "{3}{G}: can't be blocked by creatures
@@ -1155,6 +1173,7 @@ internal class CardActiveEffectsProjector(
         // feeds `abilityFlags`. Without this badge the grant is invisible after it resolves.
         for (granted in state.grantedStaticAbilities) {
             if (granted.entityId != entityId) continue
+            if (granted.isAbility && state.projectedState.graveyardGrantLost(entityId, granted.layerTimestamp)) continue
             // A quality the effect only states (detain) is no ability, so the badge doesn't claim one.
             grant(
                 "granted_static_${granted.ability.description.hashCode()}",

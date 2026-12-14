@@ -3520,6 +3520,7 @@ class ManaSolver private constructor(
         // auto-paid: the cost spends a card, so the player activates it themselves, at priority or
         // inside the payment window.
         for (zone in ManaPaymentWindow.OFF_BATTLEFIELD_MANA_ZONES) for (entityId in state.getZone(ZoneKey(playerId, zone))) {
+            if (state.projectedState.hasLostAbilitiesInGraveyard(entityId)) continue
             val card = state.getEntity(entityId)?.get<CardComponent>() ?: continue
             val abilities = cardRegistry.getCard(card.cardDefinitionId)?.script?.activatedAbilities ?: continue
             for (ability in abilities) {
@@ -3576,6 +3577,7 @@ class ManaSolver private constructor(
     private fun offBattlefieldColorFixers(state: GameState, playerId: EntityId): Int {
         var fixers = 0
         for (zone in ManaPaymentWindow.OFF_BATTLEFIELD_MANA_ZONES) for (entityId in state.getZone(ZoneKey(playerId, zone))) {
+            if (state.projectedState.hasLostAbilitiesInGraveyard(entityId)) continue
             val card = state.getEntity(entityId)?.get<CardComponent>() ?: continue
             val abilities = cardRegistry.getCard(card.cardDefinitionId)?.script?.activatedAbilities ?: continue
             for (ability in abilities) {

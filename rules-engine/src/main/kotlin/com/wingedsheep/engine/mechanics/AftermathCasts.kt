@@ -43,6 +43,8 @@ object AftermathCasts {
     fun graveyardCastFace(state: GameState, playerId: EntityId, cardDef: CardDefinition?, action: CastSpell): CardFace? {
         if (!isAftermathFace(cardDef, action.faceIndex)) return null
         if (action.cardId !in state.getGraveyard(playerId)) return null
+        // Yixlid Jailer: a card in a graveyard has lost this permission.
+        if (state.projectedState.hasLostAbilitiesInGraveyard(action.cardId)) return null
         return cardDef?.cardFaces?.getOrNull(action.faceIndex ?: return null)
     }
 

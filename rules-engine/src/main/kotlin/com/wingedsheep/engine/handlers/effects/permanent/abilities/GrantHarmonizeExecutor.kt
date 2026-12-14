@@ -59,7 +59,8 @@ class GrantHarmonizeExecutor : EffectExecutor<GrantHarmonizeEffect> {
         val grant = GrantedKeywordAbility(
             entityId = targetId,
             ability = KeywordAbility.Harmonize(harmonizeCost),
-            duration = effect.duration
+            duration = effect.duration,
+            timestamp = state.timestamp
         )
 
         val newState = state.copy(

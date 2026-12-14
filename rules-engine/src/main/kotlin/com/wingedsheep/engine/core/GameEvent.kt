@@ -115,6 +115,14 @@ data class ZoneChangeEvent(
     val meldedPermanent: com.wingedsheep.engine.state.ObjectRef? = null,
     /** Captured before movement clears the marker; exile-to-hidden-zone logs must stay private. */
     val fromFaceDownExile: Boolean = false,
+    /**
+     * True when this card left a graveyard where it had lost its abilities ("Cards in graveyards
+     * lose all abilities", Yixlid Jailer), so its "when this card is put into your hand from your
+     * graveyard" trigger, which looks back, finds nothing. Kept off [lastKnown], which is about
+     * permanents.
+     */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val hadLostGraveyardAbilities: Boolean = false,
 ) : GameEvent {
     /** A meld partner arrives as a card; it is not another permanent leaving (CR 712.21). */
     val isBattlefieldDeparture: Boolean get() = fromZone == Zone.BATTLEFIELD && meldedPermanent == null

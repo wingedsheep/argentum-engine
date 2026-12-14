@@ -12,6 +12,7 @@ import com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.player.FlashGrant
 import com.wingedsheep.engine.state.components.player.FlashGrantsComponent
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
@@ -75,6 +76,15 @@ import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 object FlashTypeGrants {
 
     /**
+     * Whether [definition] — the face of [cardId] being cast — has a printed flash the card still has
+     * where it is: a graveyard card under "Cards in graveyards lose all abilities" (Yixlid Jailer)
+     * doesn't, so a permission to cast it from there gives no instant timing.
+     */
+    fun hasPrintedFlash(state: GameState, cardId: EntityId, definition: CardDefinition?): Boolean =
+        definition != null && Keyword.FLASH in definition.keywords &&
+            !state.projectedState.hasLostAbilitiesInGraveyard(cardId)
+
+    /**
      * Whether [spellCardId] may currently be cast as though it had flash by something other than a
      * printed flash keyword. Callers `||` this with their own printed-keyword check.
      * [casterId] is explicit because the player casting a card may differ from its owner.
@@ -96,7 +106,7 @@ object FlashTypeGrants {
         val printed = state.getEntity(spellCardId)?.get<CardComponent>()
             ?.let { cardRegistry.getCard(it.cardDefinitionId) }
         val conditionalFlash = if (castFaceDown) null else (castAs ?: printed)?.script?.conditionalFlash
-        if (conditionalFlash != null) {
+        if (conditionalFlash != null && !state.projectedState.hasLostAbilitiesInGraveyard(spellCardId)) {
             val effectContext = EffectContext(sourceId = spellCardId, controllerId = casterId, xValue = xValue)
             if (conditionEvaluator.evaluate(state, conditionalFlash, effectContext)) return true
         }

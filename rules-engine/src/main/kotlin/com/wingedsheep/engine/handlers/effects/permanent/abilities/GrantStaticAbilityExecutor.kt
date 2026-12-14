@@ -88,7 +88,9 @@ class GrantStaticAbilityExecutor : EffectExecutor<GrantStaticAbilityEffect> {
             // A permanent that gains a static ability has it like a printed one: its layer-system
             // half is projected (see GrantedStaticAbility.layerTimestamp). Point-of-use readers
             // keep consulting the record for the halves that never lower to a continuous effect.
-            layerTimestamp = if (onBattlefield) state.timestamp else null,
+            // A graveyard card's grant is dated too, so a later "Cards in graveyards lose all
+            // abilities" takes it (CR 613.7).
+            layerTimestamp = state.timestamp,
             isAbility = effect.gainsAbility
         )
 

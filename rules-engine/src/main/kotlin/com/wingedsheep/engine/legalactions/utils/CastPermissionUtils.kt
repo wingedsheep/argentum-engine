@@ -1829,6 +1829,8 @@ class CastPermissionUtils(
         entityId: EntityId,
     ): Boolean {
         if (state.logicalZone(entityId)?.zoneType != ability.recipientZone) return false
+        // Yixlid Jailer takes the grant from a graveyard card it postdates (CR 613.7).
+        if (projected.graveyardGrantFromLost(entityId, permanentId)) return false
         return predicateEvaluator.matchesStaticGroup(state, projected, permanentId, entityId, ability.filter)
     }
 
@@ -2343,8 +2345,10 @@ internal fun donorCards(
             ?.get<com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent>()?.exiledIds
         com.wingedsheep.sdk.scripting.DonorCards.CRAFT_MATERIALS -> state.getEntity(sourceId)
             ?.get<com.wingedsheep.engine.state.components.battlefield.CraftedFromExiledComponent>()?.exiledIds
-        com.wingedsheep.sdk.scripting.DonorCards.YOUR_GRAVEYARD -> controllerId?.let { state.getGraveyard(it) }
-        com.wingedsheep.sdk.scripting.DonorCards.ALL_GRAVEYARDS -> state.activePlayers.flatMap { state.getGraveyard(it) }
+        // Cards in graveyards that lost all abilities have none to donate (Yixlid Jailer).
+        com.wingedsheep.sdk.scripting.DonorCards.YOUR_GRAVEYARD -> controllerId?.takeIf { projected.graveyardAbilitiesLostAt == null }
+            ?.let { state.getGraveyard(it) }
+        com.wingedsheep.sdk.scripting.DonorCards.ALL_GRAVEYARDS -> if (projected.graveyardAbilitiesLostAt != null) emptyList() else state.activePlayers.flatMap { state.getGraveyard(it) }
         com.wingedsheep.sdk.scripting.DonorCards.ALL_EXILE -> state.activePlayers.flatMap { state.getExile(it) }
         com.wingedsheep.sdk.scripting.DonorCards.TOP_OF_YOUR_LIBRARY -> controllerId?.let { state.getLibrary(it).take(1) }
     } ?: return emptyList()
