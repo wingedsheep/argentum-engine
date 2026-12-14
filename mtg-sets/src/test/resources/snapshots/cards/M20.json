@@ -7367,11 +7367,29 @@
                             "targetDescription": "target creature"
                         },
                         "filter": {
-                            "cardPredicates": [
-                                "IsCreature",
+                            "anyOf": [
                                 {
-                                    "type": "NameEqualsChosen",
-                                    "variableName": "cardName1"
+                                    "cardPredicates": [
+                                        "IsCreature",
+                                        {
+                                            "type": "NameEqualsChosen",
+                                            "variableName": "cardName1"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "cardPredicates": [
+                                        "IsCreature"
+                                    ],
+                                    "statePredicates": [
+                                        {
+                                            "type": "IsEntity",
+                                            "reference": {
+                                                "type": "BoundVariable",
+                                                "name": "t0"
+                                            }
+                                        }
+                                    ]
                                 }
                             ]
                         }

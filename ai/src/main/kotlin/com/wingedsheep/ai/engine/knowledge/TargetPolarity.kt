@@ -949,6 +949,11 @@ object TargetPolarityAnalyzer {
             if (leaf is MoveCollectionEffect && removesChosenTargets(leaf, effect)) {
                 for (slot in permanentSlots(requirements)) perSlot[slot] += TargetPolarity.HARMFUL
             }
+            // "Destroy target nonland permanent and all other permanents with the same name" (Maelstrom
+            // Pulse, Sever the Bloodline) gathers the target and its namesakes in one board sweep.
+            if (leaf is MoveCollectionEffect && removesForGood(leaf, effect)) {
+                for (slot in sweptTargetSlots(leaf.from, effect, requirements)) perSlot[slot] += TargetPolarity.HARMFUL
+            }
             // "Exile X target cards from target player's graveyard. For each card exiled this way …"
             // (Suffer the Past) gathers its chosen graveyard cards and exiles them, to count what
             // left: the single-card graveyard hate above ([CardIntentAnalyzer.graveyardMoveOf]) on
@@ -2169,6 +2174,20 @@ object TargetPolarityAnalyzer {
     internal fun removesChosenTargets(move: MoveCollectionEffect, effect: Effect): Boolean =
         (move.from in allChosenTargets(effect) || move.from in randomPicksOfChosenTargets(effect)) &&
             removesForGood(move, effect)
+
+    /**
+     * The slots whose target the board sweep gathered as [collection] names outright — one
+     * alternative of its filter is the target itself ([StatePredicate.IsEntity]), beside what else
+     * the sweep takes along ("… and all other creatures with the same name as that creature").
+     */
+    private fun sweptTargetSlots(collection: String, effect: Effect, requirements: List<TargetRequirement>): List<Int> =
+        EffectWalker.leaves(effect).filterIsInstance<GatherCardsEffect>()
+            .filter { it.storeAs == collection }
+            .mapNotNull { (it.source as? CardSource.BattlefieldMatching)?.filter }
+            .flatMap { filter -> filter.anyOf.ifEmpty { listOf(filter) } }
+            .flatMap { it.statePredicates }
+            .mapNotNull { predicate -> (predicate as? StatePredicate.IsEntity)?.let { slotOf(it.reference, requirements) } }
+            .distinct()
 
     /**
      * The collections [effect] picks **at random** out of its own chosen targets — "choose target

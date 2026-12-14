@@ -18,6 +18,7 @@ import com.wingedsheep.sdk.model.CardFace
 import com.wingedsheep.sdk.model.CardLayout
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 
@@ -44,6 +45,10 @@ class ObjectNamesTest : ScenarioTestBase() {
         manaCost = "{0}"; typeLine = "Instant"
         spell { effect = Effects.DrawCards(1) }
     }
+    private val bounce = card("Names Bounce") {
+        manaCost = "{0}"; typeLine = "Instant"
+        spell { effect = Effects.ReturnToHand(target(TargetFilter.Permanent)) }
+    }
     private val adventurer = card("Names Adventurer") {
         manaCost = "{0}"; typeLine = "Creature — Bear"; power = 2; toughness = 2
     }.copy(
@@ -51,8 +56,8 @@ class ObjectNamesTest : ScenarioTestBase() {
         cardFaces = listOf(CardFace("Names Adventure", ManaCost.ZERO, TypeLine.parse("Instant"), script = instant.script)),
     )
 
-    private fun board(name: String): TestGame = scenario().withPlayers("Caster", "Opponent")
-        .withCardInHand(1, name).withCardInLibrary(1, "Plains").withCardInLibrary(2, "Plains")
+    private fun board(vararg names: String): TestGame = names.fold(scenario().withPlayers("Caster", "Opponent")) { b, name -> b.withCardInHand(1, name) }
+        .withCardInLibrary(1, "Plains").withCardInLibrary(2, "Plains")
         .withActivePlayer(1).inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN).build()
 
     private fun TestGame.inHand(name: String): EntityId =
@@ -63,7 +68,7 @@ class ObjectNamesTest : ScenarioTestBase() {
     )
 
     init {
-        cardRegistry.register(listOf(split, room, instant, adventurer))
+        cardRegistry.register(listOf(split, room, instant, bounce, adventurer))
 
         test("sharing a name takes one name in common, whichever side is split") {
             ObjectNames.share("Wear // Tear", "Tear") shouldBe true
@@ -129,6 +134,19 @@ class ObjectNamesTest : ScenarioTestBase() {
             unlocked(doors.copy(unlocked = emptySet()))
             game.isNamed(id, "Names Hall") shouldBe false
             ObjectNames.of(game.state.getEntity(id)!!).shouldBeNull()
+        }
+
+        test("a Room returned to hand has both names again") {
+            val game = board(room.name, bounce.name)
+            val id = game.inHand(room.name)
+            game.execute(CastSpell(game.player1Id, id, faceIndex = 0)).error.shouldBeNull()
+            game.resolveStack()
+            game.isNamed(id, "Names Vault") shouldBe false
+            game.castSpell(1, bounce.name, id).error.shouldBeNull()
+            game.resolveStack()
+            game.isInHand(1, room.name) shouldBe true
+            game.isNamed(id, "Names Hall") shouldBe true
+            game.isNamed(id, "Names Vault") shouldBe true
         }
     }
 }

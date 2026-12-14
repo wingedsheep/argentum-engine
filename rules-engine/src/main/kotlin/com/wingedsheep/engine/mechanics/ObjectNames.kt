@@ -2,6 +2,7 @@ package com.wingedsheep.engine.mechanics
 
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.roomDoors
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
@@ -37,7 +38,8 @@ object ObjectNames {
      * - face down, as a permanent, a card or a spell — nameless (CR 708.2a);
      * - a spell cast as one half of a split card, an Adventure or the like — only that face's name
      *   (CR 709.3b, 716.3b); a fused spell has both halves' (CR 702.102b);
-     * - a Room permanent — its unlocked halves' names (CR 709.5);
+     * - a Room permanent — its unlocked halves' names (CR 709.5). Off the battlefield a Room card has
+     *   both (CR 709.4a); its doors outlast the move, the controller component doesn't;
      * - anything else — [projectedName] when a continuous effect renamed it, else the card's own.
      */
     fun of(container: ComponentContainer, projectedName: String? = null): String? {
@@ -46,7 +48,8 @@ object ObjectNames {
         if (container.has<FaceDownComponent>() || spell?.castFaceDown == true) return null
         spell?.faceName?.let { return it }
         projectedName?.takeIf { it.isNotBlank() && it != card.name }?.let { return it }
-        val doors = container.roomDoors ?: return card.name.takeIf { it.isNotBlank() }
+        val doors = container.roomDoors?.takeIf { container.has<ControllerComponent>() }
+            ?: return card.name.takeIf { it.isNotBlank() }
         return doors.unlockedFaces.joinToString(SEPARATOR) { it.name }.takeIf { it.isNotBlank() }
     }
 }
