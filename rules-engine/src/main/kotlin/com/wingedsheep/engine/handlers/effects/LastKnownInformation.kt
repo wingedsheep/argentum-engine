@@ -1,6 +1,9 @@
 package com.wingedsheep.engine.handlers.effects
 
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.state.ComponentContainer
+import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.identity.copiableContainer
 import com.wingedsheep.engine.state.components.stack.EntitySnapshot
 import com.wingedsheep.engine.state.components.stack.snapshotFor
 import com.wingedsheep.sdk.model.EntityId
@@ -133,3 +136,16 @@ fun EffectContext.lkiSnapshotFor(reference: EffectTarget.SingleEntity, entityId:
 fun EffectContext.departedSourceSnapshot(): EntitySnapshot? =
     lastKnownSourceSnapshot?.takeIf { it.entityId == sourceId }
         ?: triggerContext?.triggeringLastKnownSnapshot?.takeIf { it.entityId == sourceId }
+
+/**
+ * The copiable values of the ability's source as it last existed on the battlefield (CR 608.2h,
+ * CR 707.2), once it is no longer that permanent: what "a token that's a copy of it" names, for an
+ * ability the source's own departure triggered (Chronozoa) as for one it left behind on the stack.
+ * A source that died as a copy is copied as what it was copying, and a token that has ceased to
+ * exist (CR 704.5d) is still copied. Null while the source is still there, or when it never was a
+ * permanent (a card copying itself from a graveyard): those read the live object.
+ */
+fun EffectContext.departedSourceCopiableContainer(state: GameState): ComponentContainer? =
+    departedSourceSnapshot()
+        ?.takeIf { sourceReferenceLost || sourceId !in state.getBattlefield() }
+        ?.copiableContainer()
