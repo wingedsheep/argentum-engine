@@ -18,7 +18,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * {R/W}: This creature gains first strike until end of turn.
  *
  * Brash Taunter's dealt-damage shape aimed at any target. Simultaneous combat damage from
- * several sources folds into one trigger for the total (TriggerDetector.foldSimultaneousDamage),
+ * several sources folds into one trigger for the total (TriggerDetector.foldSimultaneousEvents),
  * matching the ruling.
  */
 val BorosReckoner = card("Boros Reckoner") {
