@@ -15,6 +15,10 @@ import com.wingedsheep.sdk.model.EntityId
  * so a floating effect created later in the same resolution still sorts after it.
  */
 object LayerTimestamps {
+    /** The timestamp of the continuous effects [entityId]'s static abilities generate. */
+    fun of(state: GameState, entityId: EntityId): Long =
+        state.getEntity(entityId)?.get<TimestampComponent>()?.timestamp ?: state.timestamp
+
     fun renew(state: GameState, entityId: EntityId): GameState {
         if (state.getEntity(entityId) == null) return state
         return state.updateEntity(entityId) { it.with(TimestampComponent(state.timestamp)) }.tick()

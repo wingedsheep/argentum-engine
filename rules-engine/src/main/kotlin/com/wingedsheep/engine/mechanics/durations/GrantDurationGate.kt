@@ -49,15 +49,25 @@ object GrantDurationGate {
         !affectedGateFails(state, entityId, duration)
 
     /**
-     * Whether a granted triggered ability is live right now: its duration gate [holds], and — when
-     * the grant recorded its layer-6 timestamp — no later "loses all abilities" effect has stripped
-     * it (CR 613.7). Unlike the duration, the second half is not latched: the ability comes back
+     * Whether a granted triggered ability is live right now: its duration gate [holds], and no
+     * "loses all abilities" effect has stripped it ([survivesAbilityLoss]). Unlike the duration, the second half is not latched: the ability comes back
      * when the removal ends, as an ability-adding effect does once a later removal stops applying.
      */
-    fun triggeredGrantLive(state: GameState, grant: GrantedTriggeredAbility): Boolean =
+    fun triggeredGrantLive(
+        state: GameState,
+        grant: GrantedTriggeredAbility,
+        strippedAt: Long? = state.projectedState.abilitiesStrippedAt(grant.entityId),
+    ): Boolean =
         holds(state, grant.entityId, grant.sourceId, grant.duration) &&
-            (grant.timestamp == null ||
-                !state.projectedState.lostAllAbilitiesAfter(grant.entityId, grant.timestamp))
+            survivesAbilityLoss(grant.timestamp, strippedAt)
+
+    /**
+     * Whether an ability gained at layer-6 timestamp [gainedAt] outlives the object's latest "loses
+     * all abilities" effect at [strippedAt] (null: it has its abilities) — only one gained no
+     * earlier does (CR 613.7). A null [gainedAt] is an ability of the object itself, always lost.
+     */
+    fun survivesAbilityLoss(gainedAt: Long?, strippedAt: Long?): Boolean =
+        strippedAt == null || (gainedAt != null && gainedAt >= strippedAt)
 
     /**
      * Whether a *source-keyed* "for as long as …" gate still holds for the grant/effect made by

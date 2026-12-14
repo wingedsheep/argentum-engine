@@ -2,17 +2,15 @@ package com.wingedsheep.mtg.sets.definitions.fra.cards
 
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.Duration
-import com.wingedsheep.sdk.scripting.TriggeredAbility
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.events.Recipient
-import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Lyra, Tolarian Archangel.
@@ -22,9 +20,9 @@ import com.wingedsheep.sdk.core.Step
  * *each* end step, so drawing three on an opponent's turn makes an Angel at their end step too.
  *
  * The activated ability's "until end of turn, whenever Lyra deals combat damage to a player" is
- * recorded as a turn-long triggered ability on Lyra herself. It ends with the turn, is lost if
- * Lyra leaves the battlefield (a returned Lyra is a new object), and a second activation stacks
- * a second instance — two activations draw four.
+ * a delayed triggered ability (CR 603.7) watching Lyra, not an ability she has: it still works if she
+ * loses all abilities. It ends with the turn, and a second activation stacks a second instance —
+ * two activations draw four.
  */
 val LyraTolarianArchangel = card("Lyra, Tolarian Archangel") {
     manaCost = "{1}{U}{U}"
@@ -54,13 +52,10 @@ val LyraTolarianArchangel = card("Lyra, Tolarian Archangel") {
 
     activatedAbility {
         cost = Costs.Mana("{3}{U}{U}")
-        effect = Effects.GrantTriggeredAbility(
-            ability = TriggeredAbility.create(
-                trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer),
-                effect = Effects.DrawCards(2)
-            ),
-            target = EffectTarget.Self,
-            duration = Duration.EndOfTurn
+        effect = Effects.CreateDelayedTrigger(
+            effect = Effects.DrawCards(2),
+            trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer),
+            watchedTarget = EffectTarget.Self,
         )
         description = "Until end of turn, whenever Lyra deals combat damage to a player, draw two cards."
     }

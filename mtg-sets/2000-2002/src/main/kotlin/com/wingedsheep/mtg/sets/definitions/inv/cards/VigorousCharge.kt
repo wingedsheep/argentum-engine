@@ -7,7 +7,6 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.conditions.WasKicked
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
@@ -18,6 +17,9 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Kicker {W}
  * Target creature gains trample until end of turn. Whenever that creature deals
  * combat damage this turn, if this spell was kicked, you gain life equal to that damage.
+ *
+ * The "whenever" clause is a delayed triggered ability (CR 603.7), not one the creature gains: the
+ * spell's controller gains the life, even if the creature changes hands or loses all abilities.
  */
 val VigorousCharge = card("Vigorous Charge") {
     manaCost = "{G}"
@@ -34,15 +36,10 @@ val VigorousCharge = card("Vigorous Charge") {
         effect = Effects.GrantKeyword(Keyword.TRAMPLE, t) then
             Effects.If(
                 condition = WasKicked,
-                then = Effects.GrantTriggeredAbility(
-                    ability = TriggeredAbility.create(
-                        trigger = Triggers.self.dealsCombatDamage(),
-                        effect = Effects.GainLife(
-                            DynamicAmounts.triggerDamageAmount()
-                        ),
-                        descriptionOverride = "Whenever this creature deals combat damage, you gain life equal to that damage."
-                    ),
-                    target = t
+                then = Effects.CreateDelayedTrigger(
+                    effect = Effects.GainLife(DynamicAmounts.triggerDamageAmount()),
+                    trigger = Triggers.self.dealsCombatDamage(),
+                    watchedTarget = t,
                 )
             )
     }

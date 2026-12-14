@@ -5,6 +5,8 @@ import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
 import com.wingedsheep.engine.mechanics.battle.Battles
 import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
+import com.wingedsheep.engine.mechanics.layers.LayerTimestamps
+import com.wingedsheep.engine.state.components.stack.EntitySnapshot
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
@@ -87,19 +89,14 @@ class TriggerAbilityResolver(
         // Mannequin's sacrifice rider lasts only while the mannequin counter is there, and the
         // counter can leave between two state-based-action passes. The one-way latch that stops a
         // re-added counter resurrecting the grant lives in EndedDurationExpiryCheck.
-        val grantedAbilities = buildList {
-            for (grant in state.grantedTriggeredAbilities) {
-                if (grant.entityId == entityId && GrantDurationGate.triggeredGrantLive(state, grant)) {
-                    add(grant.ability)
-                }
-            }
-        }
+        val strippedAt = state.projectedState.abilitiesStrippedAt(entityId)
+        val grantedAbilities = getResolvedGrants(entityId, state, strippedAt)
 
         // Merge in triggered abilities granted by static abilities on other permanents
         // (e.g., Hunter Sliver granting provoke to all Slivers)
         // The index includes every battlefield/soulbond provider this scan can use.
         val staticGrantedAbilities = if (statics.triggerGrantProviders.isEmpty()) emptyList()
-            else getStaticGrantedFromProviders(entityId, state, statics.triggerGrantProviders)
+            else getStaticGrantedFromProviders(entityId, state, statics.triggerGrantProviders, strippedAt)
         val attachedGrantedAbilities = attachmentGrants
             ?: getAttachedGrantedTriggeredAbilities(entityId, state, statics)
         // "This creature has '<triggered ability>' [as long as …]" — a Scope.Self GrantTriggeredAbility
@@ -306,16 +303,11 @@ class TriggerAbilityResolver(
         }
 
         // Same per-read "for as long as …" gate as the other lookup path above.
-        val grantedAbilities = buildList {
-            for (grant in state.grantedTriggeredAbilities) {
-                if (grant.entityId == entityId && GrantDurationGate.triggeredGrantLive(state, grant)) {
-                    add(grant.ability)
-                }
-            }
-        }
+        val strippedAt = state.projectedState.abilitiesStrippedAt(entityId)
+        val grantedAbilities = getResolvedGrants(entityId, state, strippedAt)
 
         val staticGrantedAbilities = if (grantProviders.isNotEmpty()) {
-            getStaticGrantedFromProviders(entityId, state, grantProviders)
+            getStaticGrantedFromProviders(entityId, state, grantProviders, strippedAt)
         } else {
             emptyList()
         }
@@ -432,6 +424,19 @@ class TriggerAbilityResolver(
     }
 
     /**
+     * The triggered abilities resolved effects gave [entityId] that are still live, less those lost
+     * to a "loses all abilities" effect at [strippedAt] ([GrantDurationGate.triggeredGrantLive]).
+     */
+    private fun getResolvedGrants(entityId: EntityId, state: GameState, strippedAt: Long?): List<TriggeredAbility> =
+        buildList {
+            for (grant in state.grantedTriggeredAbilities) {
+                if (grant.entityId == entityId && GrantDurationGate.triggeredGrantLive(state, grant, strippedAt)) {
+                    add(grant.ability)
+                }
+            }
+        }
+
+    /**
      * Static-granted triggered abilities ("other blue creatures you control have '…'") from the
      * pre-computed battlefield providers. Both lookup paths read the same provider list.
      *
@@ -440,17 +445,22 @@ class TriggerAbilityResolver(
      * other predicate constrains the grant exactly as it does the layer system's projection of the
      * same filter. (This used to hand-match only creature/subtype and let every other predicate
      * through, so Unctus's "other blue creatures" reached every creature its controller had.)
+     *
+     * [strippedAt] is when [entityId] last lost all abilities: a provider older than that grants it
+     * nothing (CR 613.7).
      */
     private fun getStaticGrantedFromProviders(
         entityId: EntityId,
         state: GameState,
-        grantProviders: List<TriggerIndex.GrantProviderEntry>
+        grantProviders: List<TriggerIndex.GrantProviderEntry>,
+        strippedAt: Long?,
     ): List<TriggeredAbility> {
         if (state.getEntity(entityId)?.has<CardComponent>() != true) return emptyList()
         val projected = state.projectedState
 
         return buildList {
             for (entry in grantProviders) {
+                if (!GrantDurationGate.survivesAbilityLoss(LayerTimestamps.of(state, entry.sourceEntityId), strippedAt)) continue
                 val reaches = predicateEvaluator.matchesStaticGroup(
                     state, projected, entry.sourceEntityId, entityId, entry.grant.filter, entry.sourceControllerId
                 )
@@ -526,7 +536,7 @@ class TriggerAbilityResolver(
         state: GameState,
         statics: BattlefieldStaticsIndex
     ): List<TriggeredAbility> =
-        AttachmentGrantedTriggers.of(state, statics.attachmentsOn(entityId), cardRegistry, conditionEvaluator)
+        AttachmentGrantedTriggers.of(state, entityId, statics.attachmentsOn(entityId), cardRegistry, conditionEvaluator)
 
     /**
      * Triggered abilities a permanent grants to *itself* through a [Scope.Self]
@@ -585,6 +595,9 @@ class TriggerAbilityResolver(
      * Equipment granted it — the ability set a dies / leaves-the-battlefield trigger looks back to
      * (CR 603.10a). The live read can't supply those: the permanent is gone and has no controller to
      * evaluate a condition against, and its attachments may have left or changed by now.
+     *
+     * A permanent that left with no abilities of its own ([EntitySnapshot.abilitiesStrippedAt]) still
+     * has the ones it gained after the effect that took them (CR 613.7).
      */
     fun getDepartedTriggeredAbilities(
         event: com.wingedsheep.engine.core.ZoneChangeEvent,
@@ -592,7 +605,13 @@ class TriggerAbilityResolver(
         state: GameState,
         statics: BattlefieldStaticsIndex,
     ): List<TriggeredAbility> {
-        if (event.lastKnown?.lostAllAbilities == true || event.lastKnown?.wasFaceDown == true) return emptyList()
+        if (event.lastKnown?.wasFaceDown == true) return emptyList()
+        event.lastKnown?.abilitiesStrippedAt?.let { strippedAt ->
+            return (getResolvedGrants(event.entityId, state, strippedAt) +
+                getStaticGrantedFromProviders(event.entityId, state, statics.triggerGrantProviders, strippedAt) +
+                event.lastKnown.lookBackGrants?.attachmentGrantedTriggers.orEmpty())
+                .applyTextReplacement(event.lastKnown.textChanges)
+        }
         val currentCopyAbilityIds = state.getEntity(event.entityId)?.get<CardComponent>()
             ?.copyTriggeredAbilities.orEmpty().mapTo(HashSet()) { it.id }
         val live = getTriggeredAbilities(

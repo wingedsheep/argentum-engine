@@ -8717,24 +8717,6 @@
                                 "type": "BoundVariable",
                                 "name": "t0"
                             },
-                            "triggeredAbilities": [
-                                {
-                                    "id": "Jaxis, the Troublemaker:1",
-                                    "trigger": {
-                                        "type": "ZoneChangeEvent",
-                                        "from": "Battlefield",
-                                        "to": "Graveyard"
-                                    },
-                                    "effect": {
-                                        "type": "DrawCards",
-                                        "count": {
-                                            "type": "Fixed",
-                                            "amount": 1
-                                        }
-                                    },
-                                    "descriptionOverride": "When this token dies, draw a card."
-                                }
-                            ],
                             "sacrificeAtStep": "END"
                         },
                         {
@@ -8744,10 +8726,36 @@
                                 "collection": "createdTokens"
                             },
                             "body": {
-                                "type": "GrantKeyword",
-                                "keyword": "HASTE",
-                                "target": "IterationEntity",
-                                "duration": "Permanent"
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GrantKeyword",
+                                        "keyword": "HASTE",
+                                        "target": "IterationEntity",
+                                        "duration": "Permanent"
+                                    },
+                                    {
+                                        "type": "GrantTriggeredAbility",
+                                        "ability": {
+                                            "id": "Jaxis, the Troublemaker:1",
+                                            "trigger": {
+                                                "type": "ZoneChangeEvent",
+                                                "from": "Battlefield",
+                                                "to": "Graveyard"
+                                            },
+                                            "effect": {
+                                                "type": "DrawCards",
+                                                "count": {
+                                                    "type": "Fixed",
+                                                    "amount": 1
+                                                }
+                                            },
+                                            "descriptionOverride": "When this token dies, draw a card."
+                                        },
+                                        "target": "IterationEntity",
+                                        "duration": "Permanent"
+                                    }
+                                ]
                             }
                         }
                     ]

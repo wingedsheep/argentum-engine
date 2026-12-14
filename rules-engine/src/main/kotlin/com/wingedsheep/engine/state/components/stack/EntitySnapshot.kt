@@ -108,6 +108,13 @@ data class EntitySnapshot(
     override val counters: Map<CounterType, Int> = emptyMap(),
     override val keywords: Set<String> = emptySet(),
     override val lostAllAbilities: Boolean = false,
+    /**
+     * The layer-6 timestamp of the latest effect behind [lostAllAbilities], so a look-back keeps the
+     * abilities the permanent gained after it (CR 603.10a, 613.7). Read [abilitiesStrippedAt].
+     */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val lostAllAbilitiesTimestamp: Long? = null,
     /** Identity of this battlefield visit, retained after the entity changes zones. */
     val battlefieldEntryTimestamp: Long? = null,
     // --- battlefield-exit-only fields (no meaning for a live permanent) ---
@@ -432,6 +439,10 @@ data class EntitySnapshot(
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val removedGraveyardAbilitiesAt: Long? = null,
 ) : EntityView {
+    /** The last-known counterpart of [ProjectedState.abilitiesStrippedAt]. */
+    val abilitiesStrippedAt: Long?
+        get() = if (lostAllAbilities) lostAllAbilitiesTimestamp ?: Long.MAX_VALUE else null
+
     companion object {
         /**
          * Capture the projection-derivable characteristics of [entityId] from [state], including
@@ -462,6 +473,7 @@ data class EntitySnapshot(
                 counters = countersOf(state, entityId),
                 keywords = projected.getKeywords(entityId),
                 lostAllAbilities = projected.hasLostAllAbilities(entityId),
+                lostAllAbilitiesTimestamp = projected.abilitiesStrippedAt(entityId),
                 wasSuspected = projected.isSuspected(entityId),
                 name = state.getEntity(entityId)?.get<CardComponent>()?.name,
                 numberChoices = numberChoicesOf(state, entityId),

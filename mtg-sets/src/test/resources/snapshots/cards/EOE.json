@@ -3344,29 +3344,29 @@
     "oracleText": "Create X tokens that are copies of target artifact or creature you control. Those tokens gain haste until end of turn. Sacrifice them at the beginning of the next end step.",
     "script": {
         "spellEffect": {
-            "type": "CreateTokenCopyOfTarget",
-            "target": {
-                "type": "BoundVariable",
-                "name": "t0"
-            },
-            "count": "XValue",
-            "triggeredAbilities": [
+            "type": "Composite",
+            "effects": [
                 {
-                    "id": "Devastating Onslaught:1",
-                    "trigger": {
-                        "type": "StepEvent",
-                        "step": "END",
-                        "player": "Each"
+                    "type": "CreateTokenCopyOfTarget",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
                     },
-                    "binding": "ANY",
-                    "effect": {
-                        "type": "SacrificeTarget",
-                        "target": "Self"
+                    "count": "XValue",
+                    "sacrificeAtStep": "END"
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Collection",
+                        "collection": "createdTokens"
+                    },
+                    "body": {
+                        "type": "GrantKeyword",
+                        "keyword": "HASTE",
+                        "target": "IterationEntity"
                     }
                 }
-            ],
-            "addedKeywords": [
-                "HASTE"
             ]
         },
         "targetRequirements": [

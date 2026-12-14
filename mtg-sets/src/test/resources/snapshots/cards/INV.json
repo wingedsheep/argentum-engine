@@ -17047,23 +17047,21 @@
                         "condition": "WasKicked"
                     },
                     "then": {
-                        "type": "GrantTriggeredAbility",
-                        "ability": {
-                            "id": "Vigorous Charge:1",
-                            "trigger": {
+                        "type": "CreateDelayedTrigger",
+                        "effect": {
+                            "type": "GainLife",
+                            "amount": {
+                                "type": "ContextProperty",
+                                "key": "TRIGGER_DAMAGE_AMOUNT"
+                            }
+                        },
+                        "trigger": {
+                            "event": {
                                 "type": "DealsDamageEvent",
                                 "damageType": "DamageCombat"
-                            },
-                            "effect": {
-                                "type": "GainLife",
-                                "amount": {
-                                    "type": "ContextProperty",
-                                    "key": "TRIGGER_DAMAGE_AMOUNT"
-                                }
-                            },
-                            "descriptionOverride": "Whenever this creature deals combat damage, you gain life equal to that damage."
+                            }
                         },
-                        "target": {
+                        "watchedTarget": {
                             "type": "BoundVariable",
                             "name": "t0"
                         }

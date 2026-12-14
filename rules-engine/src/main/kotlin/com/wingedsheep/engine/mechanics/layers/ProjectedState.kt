@@ -668,6 +668,13 @@ class ProjectedState(
                 ?.get<com.wingedsheep.engine.state.components.battlefield.TimestampComponent>()?.timestamp
         )
 
+    /**
+     * The timestamp of the latest "loses all abilities" effect on [entityId], or null when it has
+     * its abilities. See [ProjectedValues.lostAllAbilitiesTimestamp].
+     */
+    fun abilitiesStrippedAt(entityId: EntityId): Long? =
+        projectedValues[entityId]?.takeIf { it.lostAllAbilities }?.let { it.lostAllAbilitiesTimestamp ?: Long.MAX_VALUE }
+
     /** See [Modification.GrantExileOnDeathAbility]. */
     fun hasExileOnDeathAbility(entityId: EntityId): Boolean =
         projectedValues[entityId]?.hasExileOnDeathAbility == true

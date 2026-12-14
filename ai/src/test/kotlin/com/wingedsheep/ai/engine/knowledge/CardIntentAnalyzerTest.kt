@@ -54,6 +54,10 @@ class CardIntentAnalyzerTest : ScenarioTestBase() {
             }
         }
 
+        test("destroying both creatures of a combat pair removes the partner") {
+            intentOf("Dead-Iron Sledge").tags shouldContain IntentTag.REMOVAL
+        }
+
         test("a control Aura steals its host, and moving it steals the new one") {
             listOf("Control Magic", "Illusory Gains").forEach { name ->
                 withClue(name) { intentOf(name).tags shouldContain IntentTag.REMOVAL }

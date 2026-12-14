@@ -24,7 +24,8 @@ import io.kotest.matchers.shouldBe
  * one of those creatures" (Godsend): the once-per-combat form of `BlocksOrBecomesBlockedByEvent`
  * fires a single trigger however many creatures the creature is paired with (Godsend's ruling),
  * and captures every matching partner in the trigger's captured collection so the effect can
- * choose among them at resolution. The per-partner form fires once per partner and captures none.
+ * choose among them at resolution. The per-partner form fires once per partner and captures
+ * that pair, its own creature first ("destroy both creatures", Dead-Iron Sledge).
  */
 class BlockPartnersCapturedTest : FunSpec({
     val watcher = card("Partner Watcher") {
@@ -73,13 +74,15 @@ class BlockPartnersCapturedTest : FunSpec({
         mine.single().triggerContext.triggeringEntityId shouldBe blockers.first()
     }
 
-    test("per-partner wording fires once per partner and captures nothing") {
+    test("per-partner wording fires once per partner and captures each pair") {
         val d = driver()
         val attacker = d.attackWith(perPartner.name)
         val (blockers, triggers) = d.doubleBlock(attacker)
         val mine = triggers.filter { it.sourceId == attacker }
         mine.map { it.triggerContext.triggeringEntityId } shouldContainExactlyInAnyOrder blockers
-        mine.forEach { it.triggerContext.capturedEntityIds shouldBe null }
+        mine.forEach {
+            it.triggerContext.capturedEntityIds shouldBe listOf(attacker, it.triggerContext.triggeringEntityId)
+        }
     }
 
     test("an equipment's trigger captures its equipped creature's partners") {

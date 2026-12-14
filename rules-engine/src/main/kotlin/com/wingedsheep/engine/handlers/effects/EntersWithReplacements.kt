@@ -941,9 +941,10 @@ object EntersWithReplacements {
                         entityId = entityId,
                         ability = grantedAbility,
                         duration = Duration.Permanent,
-                        sourceId = entityId
+                        sourceId = entityId,
+                        timestamp = newState.timestamp
                     )
-            )
+            ).tick()
         }
         return newState to events
     }

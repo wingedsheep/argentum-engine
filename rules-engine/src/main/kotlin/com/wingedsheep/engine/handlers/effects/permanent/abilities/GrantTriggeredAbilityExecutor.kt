@@ -52,12 +52,14 @@ class GrantTriggeredAbilityExecutor : EffectExecutor<GrantTriggeredAbilityEffect
             // Carried so a source-keyed "for as long as …" duration can be ended by
             // EndedDurationExpiryCheck. Unused by the affected-object-keyed durations
             // (WhileAffectedHasCounter — Makeshift Mannequin) and by EndOfTurn/Permanent.
-            sourceId = context.sourceId
+            sourceId = context.sourceId,
+            // Stamp, then tick, so an effect created later sorts after this one (CR 613.7).
+            timestamp = state.timestamp
         )
 
         val newState = state.copy(
             grantedTriggeredAbilities = state.grantedTriggeredAbilities + grant
-        )
+        ).tick()
 
         return EffectResult.success(newState)
     }

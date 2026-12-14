@@ -32,6 +32,7 @@ class LyraTolarianArchangelScenarioTest : ScenarioTestBase() {
     }
 
     private fun lyraBoard(islands: Int) = scenario().withPlayers()
+        .withCardInHand(1, "Turn to Frog")
         .withCardOnBattlefield(1, "Lyra, Tolarian Archangel")
         .withLandsOnBattlefield(1, "Island", islands)
         .apply { repeat(8) { withCardInLibrary(1, "Island") } }
@@ -100,6 +101,17 @@ class LyraTolarianArchangelScenarioTest : ScenarioTestBase() {
             val handBefore = game.handSize(1)
             game.attackWithLyraToPostcombat()
             game.handSize(1) shouldBe handBefore + 4
+        }
+
+        test("the trigger isn't an ability Lyra has, so it outlives her losing all abilities") {
+            val game = lyraBoard(islands = 7)
+            game.activateLyra()
+            game.castSpell(1, "Turn to Frog", game.findPermanent("Lyra, Tolarian Archangel")!!).error shouldBe null
+            game.resolveStack()
+            val handBefore = game.handSize(1)
+            game.attackWithLyraToPostcombat()
+            game.getLifeTotal(2) shouldBe 19
+            game.handSize(1) shouldBe handBefore + 2
         }
     }
 }

@@ -26,9 +26,8 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * Blitz {1}{R}
  *
  * "It *gains*" is not an "except" clause: neither haste nor the dies-draw trigger is a copiable
- * value (ruling — a copy of the token has neither). So haste is a permanent granted keyword over
- * the created tokens rather than `addedKeywords`, and the draw trigger rides in
- * `triggeredAbilities`, which the copy executor installs as an object grant. Every token a
+ * value (ruling — a copy of the token has neither). So both are granted to the created tokens
+ * rather than passed as `addedKeywords` / `triggeredAbilities`. Every token a
  * replacement effect adds is covered by both and by the end-step sacrifice.
  */
 val JaxisTheTroublemaker = card("Jaxis, the Troublemaker") {
@@ -49,17 +48,19 @@ val JaxisTheTroublemaker = card("Jaxis, the Troublemaker") {
         val creature = target(TargetFilter(GameObjectFilter.Creature.youControl()).other())
         effect = Effects.CreateTokenCopyOfTarget(
             target = creature,
-            triggeredAbilities = listOf(
-                grantedTriggeredAbility {
-                    trigger = Triggers.self.dies()
-                    effect = Effects.DrawCards(1)
-                    description = "When this token dies, draw a card."
-                }
-            ),
             sacrificeAtStep = Step.END,
         ) then Effects.ForEachInCollection(
             CollectionSlot.CreatedTokens,
-            Effects.GrantKeyword(Keyword.HASTE, EffectTarget.IterationEntity, Duration.Permanent)
+            Effects.GrantKeyword(Keyword.HASTE, EffectTarget.IterationEntity, Duration.Permanent) then
+                Effects.GrantTriggeredAbility(
+                    grantedTriggeredAbility {
+                        trigger = Triggers.self.dies()
+                        effect = Effects.DrawCards(1)
+                        description = "When this token dies, draw a card."
+                    },
+                    EffectTarget.IterationEntity,
+                    Duration.Permanent,
+                )
         )
         description = "{R}, {T}, Discard a card: Create a token that's a copy of another target creature you " +
             "control. It gains haste and \"When this token dies, draw a card.\" Sacrifice it at the beginning " +

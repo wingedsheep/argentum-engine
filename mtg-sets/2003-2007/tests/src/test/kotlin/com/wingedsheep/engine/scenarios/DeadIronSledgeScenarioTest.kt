@@ -1,10 +1,17 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.ActivateAbility
+import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
+import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 
@@ -15,10 +22,9 @@ import io.kotest.matchers.shouldBe
  * "Whenever equipped creature blocks or becomes blocked by a creature, destroy both creatures.
  *  Equip {2}"
  *
- * The trigger is granted to the equipped creature, so it fires off *that* creature's combat and
- * "destroy both creatures" resolves from the creature's own perspective — the equipped creature
- * (Self) and the combat partner (TriggeringEntity). Both directions of the pairing are covered:
- * the equipped creature attacking and becoming blocked, and the equipped creature blocking.
+ * The trigger is the Equipment's, and "both creatures" are the pair it captured as it fired. Both
+ * directions of the pairing are covered: the equipped creature attacking and becoming blocked, and
+ * the equipped creature blocking.
  */
 class DeadIronSledgeScenarioTest : ScenarioTestBase() {
 
@@ -26,7 +32,22 @@ class DeadIronSledgeScenarioTest : ScenarioTestBase() {
         cardRegistry.requireCard("Dead-Iron Sledge").activatedAbilities[0].id
     }
 
+    /** Attaches the one Equipment in play to the target creature. */
+    private val moveSledge = card("Move The Sledge") {
+        manaCost = "{0}"
+        typeLine = "Instant"
+        spell {
+            val creature = target(TargetFilter.Creature)
+            effect = Effects.ForEachInGroup(
+                GroupFilter(GameObjectFilter.Artifact),
+                Effects.AttachTargetEquipmentToCreature(EffectTarget.IterationEntity, creature)
+            )
+        }
+    }
+
     init {
+        cardRegistry.register(moveSledge)
+
         context("Dead-Iron Sledge") {
 
             test("equipped attacker that becomes blocked destroys both creatures") {
@@ -60,7 +81,7 @@ class DeadIronSledgeScenarioTest : ScenarioTestBase() {
                 game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
                 game.declareBlockers(mapOf("Wind Drake" to listOf("Hill Giant"))).error shouldBe null
 
-                // Put the granted trigger on the stack and resolve it, still in declare-blockers —
+                // Put the trigger on the stack and resolve it, still in declare-blockers —
                 // before combat damage could account for either death.
                 game.passPriority()
                 game.resolveStack()
@@ -122,10 +143,57 @@ class DeadIronSledgeScenarioTest : ScenarioTestBase() {
                 game.passPriority()
                 game.resolveStack()
 
-                withClue("No creature carries the granted trigger, so both survive the block") {
+                withClue("No creature is equipped, so both survive the block") {
                     game.isOnBattlefield("Hill Giant") shouldBe true
                     game.isOnBattlefield("Wind Drake") shouldBe true
                 }
+            }
+
+            fun blockedWhileEquipped(handCard: String, islands: Int, beforeCombat: (TestGame) -> Unit = {}): TestGame {
+                val game = scenario()
+                    .withPlayers("Player", "Opponent")
+                    .withCardOnBattlefield(1, "Hill Giant")
+                    .withCardOnBattlefield(1, "Grizzly Bears")
+                    .withCardAttachedTo(1, "Dead-Iron Sledge", "Hill Giant")
+                    .withCardInHand(1, handCard)
+                    .withLandsOnBattlefield(1, "Island", islands)
+                    .withCardOnBattlefield(2, "Wind Drake")
+                    .withCardInLibrary(1, "Plains")
+                    .withCardInLibrary(2, "Island")
+                    .withActivePlayer(1)
+                    .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                    .build()
+                beforeCombat(game)
+                game.passUntilPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
+                game.declareAttackers(mapOf("Hill Giant" to 2)).error shouldBe null
+                game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
+                game.declareBlockers(mapOf("Wind Drake" to listOf("Hill Giant"))).error shouldBe null
+                return game
+            }
+
+            test("the ability is the Sledge's, so it works on a creature with no abilities") {
+                val game = blockedWhileEquipped("Turn to Frog", islands = 2) {
+                    it.castSpell(1, "Turn to Frog", it.findPermanent("Hill Giant")!!).error shouldBe null
+                    it.resolveStack()
+                }
+                game.passPriority()
+                game.resolveStack()
+                game.isOnBattlefield("Hill Giant") shouldBe false
+                game.isOnBattlefield("Wind Drake") shouldBe false
+            }
+
+            test("moving the Sledge in response doesn't change which creatures are destroyed") {
+                val game = blockedWhileEquipped(moveSledge.name, islands = 0)
+                game.passPriority()
+                game.state.stack.size shouldBe 1
+                val bears = game.findPermanent("Grizzly Bears")!!
+                game.castSpell(1, moveSledge.name, bears).error shouldBe null
+                game.resolveStack()
+                game.state.getEntity(game.findPermanent("Dead-Iron Sledge")!!)
+                    ?.get<AttachedToComponent>()?.targetId shouldBe bears
+                game.isOnBattlefield("Hill Giant") shouldBe false
+                game.isOnBattlefield("Wind Drake") shouldBe false
+                game.isOnBattlefield("Grizzly Bears") shouldBe true
             }
         }
     }

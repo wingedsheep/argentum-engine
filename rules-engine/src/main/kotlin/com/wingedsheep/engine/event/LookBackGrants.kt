@@ -2,6 +2,8 @@ package com.wingedsheep.engine.event
 
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
+import com.wingedsheep.engine.mechanics.layers.LayerTimestamps
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
@@ -60,6 +62,7 @@ data class LookBackGrants(
             conditionalSelfGrantIds = ConditionalSelfGrants.activeIds(state, entityId, cardRegistry, conditionEvaluator),
             attachmentGrantedTriggers = AttachmentGrantedTriggers.of(
                 state,
+                entityId,
                 state.getEntity(entityId)?.get<AttachmentsComponent>()?.attachedIds.orEmpty(),
                 cardRegistry,
                 conditionEvaluator,
@@ -91,21 +94,25 @@ data class LookBackGrants(
  * [Scope.AttachedTo] [GrantTriggeredAbility], or one wrapped in a [ConditionalStaticAbility] whose
  * condition holds with the attachment as its source ("as long as enchanted permanent is X, it has
  * '…'", Essence Leak). A face-down attachment grants nothing (CR 708.2). One entry per granting
- * attachment, so two copies of the same Aura give the ability twice.
+ * attachment, so two copies of the same Aura give the ability twice. A host that lost all abilities
+ * keeps only the grants of attachments that became attached since (CR 613.7).
  */
 internal object AttachmentGrantedTriggers {
 
     fun of(
         state: GameState,
+        hostId: EntityId,
         attachmentIds: List<EntityId>,
         cardRegistry: CardRegistry,
         conditionEvaluator: ConditionEvaluator,
     ): List<TriggeredAbility> {
         if (attachmentIds.isEmpty()) return emptyList()
+        val strippedAt = state.projectedState.abilitiesStrippedAt(hostId)
         val result = mutableListOf<TriggeredAbility>()
         for (attachmentId in attachmentIds) {
             val container = state.getEntity(attachmentId) ?: continue
             if (container.has<FaceDownComponent>()) continue
+            if (!GrantDurationGate.survivesAbilityLoss(LayerTimestamps.of(state, attachmentId), strippedAt)) continue
             val card = container.get<CardComponent>() ?: continue
             val sourceDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
             val classLevel = container.get<ClassLevelComponent>()?.currentLevel
