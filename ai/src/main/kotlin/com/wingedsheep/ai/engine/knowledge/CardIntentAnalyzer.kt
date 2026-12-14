@@ -5798,10 +5798,13 @@ object CardIntentAnalyzer {
         // "You may cast creature spells from the top of your library" (Garruk's Horde, Elven Chorus),
         // "…play lands and cast spells from the top of your library" (Future Sight, Courser of
         // Kruphix's lands): every card played off the top is one we never had to draw — a standing
-        // stream of extra cards, read as card draw.
-        is com.wingedsheep.sdk.scripting.CastSpellTypesFromTopOfLibrary,
-        com.wingedsheep.sdk.scripting.PlayFromTopOfLibrary,
-        is com.wingedsheep.sdk.scripting.PlayLandsAndCastFilteredFromTopOfLibrary -> setOf(IntentTag.DRAW)
+        // stream of extra cards, read as card draw. A permission's cast-this-way rider (Mikey & Don's
+        // counter, Thundermane Dragon's haste) adds what it does for the creatures cast through it.
+        is com.wingedsheep.sdk.scripting.CastSpellTypesFromTopOfLibrary ->
+            setOf(IntentTag.DRAW) + (static.castThisWayRider?.let(::nextSpellRiderTags) ?: emptySet())
+        is com.wingedsheep.sdk.scripting.PlayLandsAndCastFilteredFromTopOfLibrary ->
+            setOf(IntentTag.DRAW) + (static.castThisWayRider?.let(::nextSpellRiderTags) ?: emptySet())
+        com.wingedsheep.sdk.scripting.PlayFromTopOfLibrary -> setOf(IntentTag.DRAW)
         // "Players can't get counters" (Solemnity) and a battlefield-wide "can't have counters put
         // on them" lock counters out; an Aura's or the creature's own (Blossombind) is read by
         // whatever else the card does to what it enchants.

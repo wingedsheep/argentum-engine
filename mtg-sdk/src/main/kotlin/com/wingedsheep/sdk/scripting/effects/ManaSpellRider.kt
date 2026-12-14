@@ -16,10 +16,21 @@ import kotlinx.serialization.Serializable
  *
  * The set of riders consumed during payment is collected by the cast pipeline and
  * applied to the spell as it goes on the stack.
+ *
+ * Mana isn't the only thing that can attach one: [GrantNextSpellRiderEffect] hands it to the next
+ * matching spell, and a top-of-library cast permission to the spells cast through it
+ * ([com.wingedsheep.sdk.scripting.PlayLandsAndCastFilteredFromTopOfLibrary.castThisWayRider]).
  */
 @Serializable
 sealed interface ManaSpellRider {
     val description: String
+
+    /** The rider worded for a cast permission: "If you cast a creature spell this way, …". */
+    val castThisWayDescription: String
+        get() = description
+            .replace("If that mana is spent on", "If you cast")
+            .replace("When you spend this mana to cast", "When you cast")
+            .replace(Regex(" spell(?=, )"), " spell this way")
 
     /**
      * "That spell can't be countered." (Cavern of Souls, with the default [spellFilter].)

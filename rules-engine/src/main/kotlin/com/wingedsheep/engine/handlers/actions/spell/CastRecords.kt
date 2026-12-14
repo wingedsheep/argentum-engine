@@ -21,15 +21,15 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.player.CardsDiscardedThisTurnComponent
 import com.wingedsheep.engine.state.components.player.SpellsCastThisGameComponent
 import com.wingedsheep.engine.state.components.stack.CastThisWayEntryRiderComponent
-import com.wingedsheep.engine.state.components.stack.EntryKeywordGrant
-import com.wingedsheep.engine.state.components.stack.SpellGrantedKeywordsComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.KeywordAbility
+import com.wingedsheep.sdk.scripting.effects.ManaSpellRider
 
 /**
  * The cast permissions that authorized this cast, captured while the card is still in its origin
@@ -54,8 +54,18 @@ internal class CastAuthorization(
     val selfZoneExileRider: CastThisWayExile = CastThisWayExile.NONE,
     /** Kaldring, the Rimestaff: the `entersTapped` riders of the may-play permission this cast goes through. */
     val mayPlayEntersTapped: List<com.wingedsheep.sdk.scripting.GameObjectFilter> = emptyList(),
-    /** Thundermane Dragon: the keyword a top-of-library cast permission grants the spell cast this way. */
-    val topLibraryKeywordRider: EntryKeywordGrant? = null,
+    /** Thundermane Dragon, Mikey & Don: the riders of the top-of-library permissions covering this cast. */
+    val topLibraryRiders: List<TopLibraryCastRider> = emptyList(),
+)
+
+/**
+ * A top-of-library cast permission's "if you cast a … spell this way" [rider], with the
+ * [permissionFilter] the spell must match to have been cast through it and the permanent granting it.
+ */
+internal class TopLibraryCastRider(
+    val rider: ManaSpellRider,
+    val permissionFilter: GameObjectFilter,
+    val sourceId: EntityId,
 )
 
 /**
@@ -123,9 +133,7 @@ internal class CastRecords(
         selfZoneExileRider = zoneResolver.findMayCastSelfFromZoneAbility(state, action.playerId, action.cardId, action)
             ?.exileCastThisWay ?: CastThisWayExile.NONE,
         mayPlayEntersTapped = zoneResolver.castEntersTappedRiders(state, action, cardComponent),
-        topLibraryKeywordRider = if (action.cardId in state.getLibrary(action.playerId)) {
-            zoneResolver.findTopLibraryCastKeywordRider(state, action.playerId, action.cardId)
-        } else null,
+        topLibraryRiders = zoneResolver.findTopLibraryCastRiders(state, action.playerId, action.cardId),
     )
 
     /**
@@ -295,14 +303,6 @@ internal class CastRecords(
                     entersWithCounter = riderCounter, addedSubtype = riderSubtype, grantedAbility = riderAbility,
                     entersTapped = riderTapped,
                 ))
-            }
-        }
-        authorization.topLibraryKeywordRider?.let { rider ->
-            newState = newState.updateEntity(action.cardId) { c ->
-                val onStack = c.get<SpellOnStackComponent>() ?: return@updateEntity c
-                val granted = c.get<SpellGrantedKeywordsComponent>()?.keywords ?: emptySet()
-                c.with(SpellGrantedKeywordsComponent(granted + rider.keyword))
-                    .with(onStack.copy(entryKeywordGrants = onStack.entryKeywordGrants + rider))
             }
         }
         val exileRider = grant?.exileCastThisWay?.takeIf { it != CastThisWayExile.NONE }

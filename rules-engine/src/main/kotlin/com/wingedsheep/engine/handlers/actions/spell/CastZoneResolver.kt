@@ -1,6 +1,5 @@
 package com.wingedsheep.engine.handlers.actions.spell
 
-import com.wingedsheep.engine.state.components.stack.EntryKeywordGrant
 import com.wingedsheep.engine.state.permissions.oncePerTurnGranterToSpend
 import com.wingedsheep.engine.state.components.battlefield.controlledActiveStaticAbilities
 import com.wingedsheep.engine.state.components.battlefield.liveStaticAbilities
@@ -1088,25 +1087,27 @@ class CastZoneResolver(
     }
 
     /**
-     * The cast-this-way keyword rider of a live [CastSpellTypesFromTopOfLibrary] permission that
-     * covers a top-of-library cast of [cardId] — Thundermane Dragon's "If you cast a creature spell
-     * this way, it gains haste until end of turn" — or null. When several permissions cover the
-     * card the caster chooses which one the cast goes through, and the rider only ever helps, so a
-     * covering rider-bearing permission is the one chosen — unless the engine routes the cast
-     * elsewhere: a card-specific MayPlay, or a play-from-top grant that changes how the spell is paid
-     * (Bolas's Citadel, Gwenom), which the cost path always applies. Its source is recorded so the
-     * grant is attributed to the granting permanent.
+     * The cast-this-way riders of the live top-of-library permissions that cover a cast of [cardId] —
+     * Thundermane Dragon's "If you cast a creature spell this way, it gains haste until end of turn",
+     * Mikey & Don's "that creature enters with an additional +1/+1 counter on it". Read while the
+     * card is still in the library; which of them the spell gets is settled once it is on the stack
+     * (`CastTriggers.applyTopLibraryRider`). When several permissions cover the card the caster
+     * chooses which one the cast goes through, and a rider only ever helps, so a covering
+     * rider-bearing permission is the one chosen — unless the engine routes the cast elsewhere: a
+     * card-specific MayPlay, or a play-from-top grant that changes how the spell is paid (Bolas's
+     * Citadel, Gwenom), which the cost path always applies.
      */
-    fun findTopLibraryCastKeywordRider(
+    internal fun findTopLibraryCastRiders(
         state: GameState,
         playerId: EntityId,
         cardId: EntityId
-    ): EntryKeywordGrant? {
-        if (state.getLibrary(playerId).firstOrNull() != cardId) return null
-        val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: return null
-        if (state.hasMayPlayFor(cardId, playerId, conditionEvaluator, cardRegistry)) return null
+    ): List<TopLibraryCastRider> {
+        if (state.getLibrary(playerId).firstOrNull() != cardId) return emptyList()
+        val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: return emptyList()
+        if (state.hasMayPlayFor(cardId, playerId, conditionEvaluator, cardRegistry)) return emptyList()
         val alternative = topOfLibraryAlternativeGrant(state, playerId, cardId)
-        if (alternative != null && (alternative.withoutPayingManaCost || alternative.additionalCost != null)) return null
+        if (alternative != null && (alternative.withoutPayingManaCost || alternative.additionalCost != null)) return emptyList()
+        val riders = mutableListOf<TopLibraryCastRider>()
         for (entityId in state.getBattlefield(playerId)) {
             val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
             for (ability in cardDef.liveStaticAbilities(state, entityId)) {
@@ -1115,13 +1116,17 @@ class CastZoneResolver(
                     if (!conditionEvaluator.evaluate(state, ability.condition, ctx)) continue
                     ability.ability
                 } else ability
-                if (unwrapped !is CastSpellTypesFromTopOfLibrary) continue
-                val keyword = unwrapped.castThisWayKeyword ?: continue
-                if (!matchesCardFilter(cardComponent, unwrapped.filter, state, entityId, state.projectedState.colorSetOf(cardId), subtypes = effectiveSubtypes(state, cardId, cardComponent))) continue
-                return EntryKeywordGrant(keyword.name, unwrapped.castThisWayKeywordDuration, entityId)
+                val (filter, rider) = when (unwrapped) {
+                    is CastSpellTypesFromTopOfLibrary -> unwrapped.filter to unwrapped.castThisWayRider
+                    is PlayLandsAndCastFilteredFromTopOfLibrary -> unwrapped.spellFilter to unwrapped.castThisWayRider
+                    else -> continue
+                }
+                if (filter == null || rider == null) continue
+                if (!matchesCardFilter(cardComponent, filter, state, entityId, state.projectedState.colorSetOf(cardId), subtypes = effectiveSubtypes(state, cardId, cardComponent))) continue
+                riders.add(TopLibraryCastRider(rider, filter, entityId))
             }
         }
-        return null
+        return riders
     }
 
     /**

@@ -1,11 +1,15 @@
 package com.wingedsheep.ai.engine
 
+import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
+import com.wingedsheep.ai.engine.knowledge.IntentTag
 import com.wingedsheep.ai.engine.knowledge.SynergyAxes
 import com.wingedsheep.ai.engine.knowledge.SynergyAxis
 import com.wingedsheep.mtg.sets.definitions.bfz.cards.TajuruStalwart
 import com.wingedsheep.mtg.sets.definitions.bfz.cards.WoodlandWanderer
 import com.wingedsheep.mtg.sets.definitions.conflux.cards.GluttonousSlime
 import com.wingedsheep.mtg.sets.definitions.fem.cards.Homarid
+import com.wingedsheep.mtg.sets.definitions.tdc.cards.ThundermaneDragon
+import com.wingedsheep.mtg.sets.definitions.tmt.cards.MikeyAndDonPartyPlanners
 import com.wingedsheep.mtg.sets.definitions.znr.cards.SpringmantleCleric
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
@@ -29,5 +33,12 @@ class EntersWithCountersSynergyAxesTest : FunSpec({
 
     test("entering with another kind of counter feeds no +1/+1 counters") {
         SynergyAxes.of(Homarid).feeds shouldNotContain SynergyAxis.PLUS_COUNTERS
+    }
+
+    test("a top-of-library permission's cast-this-way counter feeds the axis and reads as growth; haste only grows") {
+        SynergyAxes.of(MikeyAndDonPartyPlanners).feeds shouldContain SynergyAxis.PLUS_COUNTERS
+        CardIntentAnalyzer.analyze(MikeyAndDonPartyPlanners).tags shouldContain IntentTag.PUMP
+        SynergyAxes.of(ThundermaneDragon).feeds shouldNotContain SynergyAxis.PLUS_COUNTERS
+        CardIntentAnalyzer.analyze(ThundermaneDragon).tags shouldContain IntentTag.PUMP
     }
 })

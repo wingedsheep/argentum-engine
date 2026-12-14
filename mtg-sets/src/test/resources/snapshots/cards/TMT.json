@@ -6479,18 +6479,14 @@
                             ]
                         }
                     ]
-                }
-            }
-        ],
-        "replacementEffects": [
-            {
-                "type": "EntersWithCounters",
-                "count": 1,
-                "condition": {
-                    "type": "WasCast",
-                    "zone": "Library",
-                    "caster": "You",
-                    "zoneOwner": "You"
+                },
+                "castThisWayRider": {
+                    "type": "EntersWithCountersWhenSpent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ]
+                    }
                 }
             }
         ]

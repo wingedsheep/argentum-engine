@@ -828,6 +828,17 @@ object SynergyAxes {
         // counters arrive through an as-enters replacement rather than an effect, so the effect
         // walk above never sees them — but they are +1/+1 counters put down all the same.
         if (script.replacementEffects.any(::entersWithPlusCounters)) add(SynergyAxis.PLUS_COUNTERS)
+        // "If you cast a creature spell this way, that creature enters with an additional +1/+1
+        // counter on it" (Mikey & Don): a top-of-library permission's rider puts down the same counters.
+        for (static in script.staticAbilities) {
+            val rider = when (static) {
+                is com.wingedsheep.sdk.scripting.CastSpellTypesFromTopOfLibrary -> static.castThisWayRider
+                is com.wingedsheep.sdk.scripting.PlayLandsAndCastFilteredFromTopOfLibrary -> static.castThisWayRider
+                else -> null
+            }
+            (rider as? com.wingedsheep.sdk.scripting.effects.ManaSpellRider.EntersWithCountersWhenSpent)
+                ?.let { addAll(plusCounters(it.counterType)) }
+        }
         // "Enchanted creature has infect" (Phyresis), "equipped creature has infect" (Grafted
         // Exoskeleton), "creatures you control have toxic 1": our creatures' hits become poison.
         if (!curse && script.staticAbilities.any { it is GrantKeyword && poisonKeyword(it.keyword) }) {
