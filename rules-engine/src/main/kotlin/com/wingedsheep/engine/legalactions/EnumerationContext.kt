@@ -57,6 +57,12 @@ class EnumerationContext(
     val turnManager: TurnManager,
     val mode: EnumerationMode = EnumerationMode.FULL
 ) {
+    /** This pass again, pricing every spell for one way of paying its either/or additional costs. */
+    fun withCostLeg(leg: Int): EnumerationContext = EnumerationContext(
+        state, playerId, cardRegistry, manaSolver, costCalculator.withCostLeg(leg), predicateEvaluator,
+        conditionEvaluator, turnManager, mode,
+    )
+
     val reservedLife: Int by lazy {
         costCalculator.optionalCostPayments.sumOf { costCalculator.optionalModifier(state, it)?.optionalLifePayment ?: 0 }
     }
@@ -211,19 +217,19 @@ class EnumerationContext(
     }
 
     /**
-     * Whether this player can't cast the specific card [cardId] right now — the blanket lock, the
-     * CR 205.4e legendary-instant/sorcery restriction, OR a per-spell static restriction (Mana
-     * Maze's color sharing, a blanket [PlayersCantCastSpells]). Every cast-enumeration site that
-     * has a candidate card consults this, so the prohibitions are honoured across every casting zone.
-     * A filtered [PlayersCantCastSpells] depends on the face being cast, so it is applied to the
-     * final offers instead (`CastPermissionUtils.blockedByResolvedCastRestriction`).
+     * Whether this player can't cast the specific card [cardId] right now, whichever of its faces it
+     * would be cast as — the blanket lock or a blanket [PlayersCantCastSpells]. Every
+     * cast-enumeration site that has a candidate card consults this, so the prohibitions are
+     * honoured across every casting zone. Whatever reads the spell itself (a filtered
+     * [PlayersCantCastSpells] or per-turn cap, Mana Maze's color sharing, CR 205.4e's legendary
+     * sorceries) depends on the face being cast, so it is applied to the final offers instead
+     * (`CastPermissionUtils.blockedByResolvedCastRestriction`).
      */
     fun cantCastSpell(cardId: EntityId): Boolean =
         cantCastSpells ||
             // "… and can't play it" on this very hand object (Firestorm Phoenix) — one component
             // lookup, so it stays cheap on the per-card enumeration path.
             com.wingedsheep.engine.mechanics.HandObjectRestrictions.isCantBePlayed(state, cardId) ||
-            castPermissionUtils.lacksLegendaryControlForLegendarySpell(state, playerId, cardId) ||
             (perSpellCastRestrictionPresent &&
                 castPermissionUtils.spellSpecificallyRestricted(state, playerId, cardId))
 

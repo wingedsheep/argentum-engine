@@ -13,6 +13,7 @@ import com.wingedsheep.engine.legality.LegalityKernel
 import com.wingedsheep.engine.mechanics.CastCharacteristics
 import com.wingedsheep.engine.handlers.effects.permanent.types.buildCardComponentForDfcFace
 import com.wingedsheep.engine.handlers.effects.permanent.types.dfcBackFaceManaValue
+import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.engine.state.ZoneKey
 
@@ -99,7 +100,7 @@ class CastPermissionUtils(
      * Whether [playerId] has already cast as many spells this turn as an *unfiltered*
      * [RestrictSpellsCastPerTurn] permanent allows — the blanket lock that blocks every spell.
      * Filtered caps (Phyrexian Censor's "non-Phyrexian") depend on which spell is being cast and
-     * live in [hasReachedFilteredSpellCastLimit]. Which caps bind [playerId] is the
+     * live in [reachedFilteredSpellCaps]. Which caps bind [playerId] is the
      * [RestrictSpellsCastPerTurn.affected] who-axis, read relative to each source's controller
      * (Yawgmoth's Agenda binds only its controller, High Noon every player, Curse of Exhaustion
      * the enchanted player).
@@ -117,20 +118,19 @@ class CastPermissionUtils(
     }
 
     /**
-     * The per-spell half of the [RestrictSpellsCastPerTurn] cap: true when some *filtered* cap
-     * binding [playerId] matches [spellCardId] and [playerId] has already cast
-     * [RestrictSpellsCastPerTurn.maxPerTurn] spells matching the same filter this turn (read off
-     * the turn's cast records). A spell the filter doesn't match is never blocked by it.
+     * The per-spell half of the [RestrictSpellsCastPerTurn] cap: the filters of the *filtered* caps
+     * binding [playerId] under which they have already cast [RestrictSpellsCastPerTurn.maxPerTurn]
+     * spells this turn (read off the turn's cast records). Another spell can't be cast if it matches
+     * one of them; a spell none of them matches is never blocked.
      */
-    fun hasReachedFilteredSpellCastLimit(state: GameState, playerId: EntityId, spellCardId: EntityId): Boolean {
+    private fun reachedFilteredSpellCaps(state: GameState, playerId: EntityId): List<GameObjectFilter> {
         val caps = spellCastCapsBinding(state, playerId).filter { it.spellFilter != GameObjectFilter.Any }
-        if (caps.isEmpty()) return false
+        if (caps.isEmpty()) return emptyList()
         val records = state.spellsCastThisTurnByPlayer[playerId] ?: emptyList()
         val context = PredicateContext(controllerId = playerId)
-        return caps.any { cap ->
-            predicateEvaluator.matches(state, state.projectedState, spellCardId, cap.spellFilter, context) &&
-                records.count { predicateEvaluator.matchesFilter(it, cap.spellFilter, context) } >= cap.maxPerTurn
-        }
+        return caps.filter { cap ->
+            records.count { predicateEvaluator.matchesFilter(it, cap.spellFilter, context) } >= cap.maxPerTurn
+        }.map { it.spellFilter }
     }
 
     /**
@@ -153,27 +153,19 @@ class CastPermissionUtils(
     }
 
     /**
-     * Mana Maze (CR via [CantCastSpellsSharingColorWithLastCast]): true when a spell can't be cast
-     * because its colors overlap those of the spell most recently cast this turn.
-     *
-     * Returns false unless (a) some permanent on the battlefield has the restriction static ability,
-     * (b) a colored spell was cast earlier this turn ([GameState.lastCastSpellColors] is non-null and
-     * non-empty), and (c) the candidate spell shares at least one of those colors. A colorless spell
-     * never shares a color, so it is always castable.
+     * Mana Maze ([CantCastSpellsSharingColorWithLastCast]): the colors no spell may share right now —
+     * those of the spell most recently cast this turn ([GameState.lastCastSpellColors]) while some
+     * permanent on the battlefield has that static ability. Empty when nothing is locked, so a
+     * colorless spell, which shares no color, is always castable.
      */
-    fun sharesColorWithMostRecentCast(state: GameState, spellCardId: EntityId): Boolean {
+    private fun colorsLockedByMostRecentCast(state: GameState): Set<Color> {
         val lastColors = state.lastCastSpellColors
-        if (lastColors.isNullOrEmpty()) return false
-
+        if (lastColors.isNullOrEmpty()) return emptySet()
         val restrictionActive = state.getBattlefield().any { permanentId ->
             val cardDef = state.faceUpCardDefinition(permanentId, cardRegistry)
             cardDef?.liveStaticAbilities(state, permanentId)?.any { it is CantCastSpellsSharingColorWithLastCast } == true
         }
-        if (!restrictionActive) return false
-
-        if (state.getEntity(spellCardId)?.get<CardComponent>() == null) return false
-        val spellColors = state.projectedState.colorSetOf(spellCardId)
-        return spellColors.any { it in lastColors }
+        return if (restrictionActive) lastColors else emptySet()
     }
 
     /**
@@ -217,15 +209,6 @@ class CastPermissionUtils(
         if (hasReachedSpellCastLimit(state, playerId)) {
             return "You can't cast another spell this turn"
         }
-        if (hasReachedFilteredSpellCastLimit(state, playerId, spellCardId)) {
-            return "You can't cast another spell of that kind this turn"
-        }
-        if (sharesColorWithMostRecentCast(state, spellCardId)) {
-            return "You can't cast a spell that shares a color with the spell most recently cast this turn"
-        }
-        if (lacksLegendaryControlForLegendarySpell(state, playerId, spellCardId)) {
-            return "You can cast a legendary instant or sorcery only if you control a legendary creature or planeswalker"
-        }
         return null
     }
 
@@ -246,11 +229,13 @@ class CastPermissionUtils(
 
     /**
      * Whether [action]'s proposed spell is prohibited by a restriction that reads the spell itself:
-     * a resolved ban on the player ([CantCastSpellsComponent]) or a [PlayersCantCastSpells] static.
-     * Both are checked after the cast's face/alternative cost has been chosen (CR 601.2e: legality
-     * is judged on the spell as proposed), so a prohibited front never hides a legal Adventure,
-     * Omen, split half, back face or face-down cast — Codie's "can't cast permanent spells" leaves
-     * an Adventure's instant half castable. In enumeration this runs on the final offers; pass
+     * a resolved ban on the player ([CantCastSpellsComponent]), a [PlayersCantCastSpells] static, a
+     * filtered [RestrictSpellsCastPerTurn] cap, Mana Maze's color lock, or the legendary sorcery
+     * rule (CR 205.4e). All are checked after the cast's face/alternative cost has been chosen
+     * (CR 601.2e: legality is judged on the spell as proposed), so a prohibited front never hides a
+     * legal Adventure, Omen, split half, back face or face-down cast — Codie's "can't cast permanent
+     * spells" leaves an Adventure's instant half castable, and Deafening Silence leaves the creature
+     * castable when the Adventure no longer is. In enumeration this runs on the final offers; pass
      * [staticRestrictionPresent] from the per-pass cache there so an empty board skips the scan.
      */
     fun blockedByResolvedCastRestriction(
@@ -267,7 +252,12 @@ class CastPermissionUtils(
         val statics = if (staticRestrictionPresent) {
             applicablePlayersCantCastSpells(state, action.playerId, action.cardId)
         } else emptyList()
-        if (bans.isEmpty() && statics.isEmpty()) return null
+        val reachedCaps = if (staticRestrictionPresent) reachedFilteredSpellCaps(state, action.playerId) else emptyList()
+        val lockedColors = if (staticRestrictionPresent) colorsLockedByMostRecentCast(state) else emptySet()
+        val mayBeLegendary = state.getEntity(action.cardId)?.get<CardComponent>()?.let { card ->
+            card.typeLine.isLegendary || cardRegistry.getCard(card.cardDefinitionId)?.cardFaces?.any { it.typeLine.isLegendary } == true
+        } == true
+        if (bans.isEmpty() && statics.isEmpty() && reachedCaps.isEmpty() && lockedColors.isEmpty() && !mayBeLegendary) return null
         statics.firstOrNull { it.second.spellFilter == GameObjectFilter.Any }?.let { return PROHIBITED }
         val announced = CastCharacteristics.announce(state, action, cardRegistry)
         val current = announced.getEntity(action.cardId)?.get<CardComponent>() ?: return null
@@ -288,6 +278,10 @@ class CastPermissionUtils(
             back != null && definition != null -> buildCardComponentForDfcFace(current, back, dfcBackFaceManaValue(definition, current.manaValue))
             else -> current
         }
+        if (lockedColors.isNotEmpty() &&
+            state.projectedState.spellColors(action.playerId, castCard.colors, action.cardId).any { it in lockedColors }
+        ) return SHARES_COLOR
+        if (mayBeLegendary && lacksLegendaryControlForLegendarySpell(state, action.playerId, castCard)) return NEEDS_LEGENDARY
         // CR 202.3e: the proposed spell's mana value counts the X chosen for it (CR 601.2b precedes
         // the 601.2e legality check), so a mana-value restriction reads it. An enumerated offer has
         // no X yet: it is withheld only when the restriction holds at X = 0 and at an arbitrarily
@@ -316,7 +310,13 @@ class CastPermissionUtils(
                     PredicateContext(controllerId = action.playerId, sourceId = permanentId)
                 )
             }
-            return if (prohibited) PROHIBITED else null
+            if (prohibited) return PROHIBITED
+            val capped = reachedCaps.any { filter ->
+                predicateEvaluator.matches(
+                    matchingState, state.projectedState, action.cardId, filter, PredicateContext(controllerId = action.playerId)
+                )
+            }
+            return if (capped) CAPPED else null
         }
         if (xCount == 0) return restrictionWith(castCard)
         fun withX(x: Int) = castCard.copy(manaValueOverride = castCard.manaValue + x * xCount)
@@ -328,19 +328,11 @@ class CastPermissionUtils(
 
     /**
      * CR 205.4e: an instant or sorcery spell with the "legendary" supertype can be cast only if its
-     * controller controls a legendary creature or a legendary planeswalker. Returns true when
-     * [spellCardId] is such a spell and [playerId] controls neither — i.e. the cast must be blocked.
-     *
-     * Cheap in the common case: the supertype/card-type gate short-circuits before the battlefield
-     * scan, so only a legendary instant/sorcery ever pays for [controlsLegendaryCreatureOrPlaneswalker].
-     * The spell's type line is read from base state (it's being cast from a non-battlefield zone).
+     * controller controls a legendary creature or a legendary planeswalker. Returns true when the
+     * proposed [spell] is one and [playerId] controls neither — i.e. the cast must be blocked.
      */
-    fun lacksLegendaryControlForLegendarySpell(
-        state: GameState,
-        playerId: EntityId,
-        spellCardId: EntityId
-    ): Boolean {
-        val typeLine = state.getEntity(spellCardId)?.get<CardComponent>()?.typeLine ?: return false
+    private fun lacksLegendaryControlForLegendarySpell(state: GameState, playerId: EntityId, spell: CardComponent): Boolean {
+        val typeLine = spell.typeLine
         if (!typeLine.isLegendary) return false
         if (!typeLine.isInstant && !typeLine.isSorcery) return false
         return !controlsLegendaryCreatureOrPlaneswalker(state, playerId)
@@ -359,19 +351,16 @@ class CastPermissionUtils(
     }
 
     /**
-     * The per-card slice of [reasonCannotCast] that the enumerators prune on before pricing a
-     * card — Mana Maze's color sharing, a filtered per-turn limit (both still read the card's
-     * front face), and a blanket [PlayersCantCastSpells] such as Grand Abolisher's, which no face
-     * escapes. A *filtered* [PlayersCantCastSpells] is face-dependent, so it is left to
+     * The slice of [reasonCannotCast] that the enumerators prune on before pricing a card: a blanket
+     * [PlayersCantCastSpells] such as Grand Abolisher's, which no face escapes. Everything that reads
+     * the spell itself depends on the face being cast, so it is left to
      * [blockedByResolvedCastRestriction] on the final offers. Separated from the blanket
      * per-player locks so enumeration can cache the latter once per pass and only pay the
      * per-card scan when [anyPerSpellCastRestrictionPresent] says a relevant static is in play.
      */
     fun spellSpecificallyRestricted(state: GameState, playerId: EntityId, spellCardId: EntityId): Boolean =
-        sharesColorWithMostRecentCast(state, spellCardId) ||
-            hasReachedFilteredSpellCastLimit(state, playerId, spellCardId) ||
-            applicablePlayersCantCastSpells(state, playerId, spellCardId)
-                .any { it.second.spellFilter == GameObjectFilter.Any }
+        applicablePlayersCantCastSpells(state, playerId, spellCardId)
+            .any { it.second.spellFilter == GameObjectFilter.Any }
 
     /**
      * Cheap guard: does any battlefield permanent (or emblem) carry a per-spell cast restriction
@@ -2417,6 +2406,10 @@ data class TopOfLibraryCastGrant(
 
 private const val BANNED = "You can't cast spells right now"
 private const val PROHIBITED = "An effect prevents you from casting that spell right now"
+private const val CAPPED = "You can't cast another spell of that kind this turn"
+private const val SHARES_COLOR = "You can't cast a spell that shares a color with the spell most recently cast this turn"
+private const val NEEDS_LEGENDARY =
+    "You can cast a legendary instant or sorcery only if you control a legendary creature or planeswalker"
 
 /** Stands in for "some large X" when an enumerated X spell's offer is checked against a mana-value ban. */
 private const val UNBOUNDED_X = 1_000
