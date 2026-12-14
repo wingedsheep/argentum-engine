@@ -86,6 +86,7 @@ object TargetResolutionUtils {
                 (state != null && references.iteration != null && !references.isIterationCurrent(state))
             is EffectTarget.SpecificEntity -> state != null && references.isBoundLost(target.entityId, state)
             EffectTarget.GrantingSource -> state != null && references.isGranterLost(state)
+            EffectTarget.DamageSource -> state != null && references.isDamageSourceLost(state)
             // The host of an Aura/Equipment that has itself left: the object it was last attached to.
             EffectTarget.EnchantedCreature,
             EffectTarget.EquippedCreature,

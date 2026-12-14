@@ -334,7 +334,8 @@ sealed interface HostTrait {
  *
  * An Aura's target is the creature it will enchant, and what it does to that creature lives in its
  * static abilities (scoped to [Scope.AttachedTo]) and in triggers aimed at
- * [EffectTarget.EnchantedCreature] — Blossombind's "tap enchanted creature". Those are read the
+ * [EffectTarget.EnchantedCreature] — Blossombind's "tap enchanted creature" — or at the "it" of a
+ * trigger about that creature. Those are read the
  * same way and combined the same way. Land Auras count too: Overgrowth's "whenever enchanted land
  * is tapped for mana, its controller adds an additional {G}{G}" is ramp for whoever's land it
  * enchants. "Enchant creature or Vehicle" Auras name their host as [EffectTarget.EnchantedPermanent]
@@ -3500,8 +3501,8 @@ object TargetPolarityAnalyzer {
         for (ability in card.script.triggeredAbilities) readings += hostAttackCopyReadings(ability)
         for (ability in card.script.triggeredAbilities) readings += hostCopySourceReadings(ability)
         for (ability in card.script.triggeredAbilities) readings += hostTypeReferenceReadings(ability)
-        for (ability in card.script.triggeredAbilities) readings += hostCombatTriggerReadings(ability, definitions)
         for (ability in card.script.triggeredAbilities) readings += hostBlockPayoffReadings(ability)
+        for (ability in card.script.triggeredAbilities) readings += hostWeaponReadings(ability)
         for (ability in card.script.triggeredAbilities) readings += enchantedPlayerSpellCopyReadings(ability)
         for (ability in card.script.triggeredAbilities) readings += enchantedPlayerDamageRewardReadings(ability)
         // "{1}{G}{U}, Return this Aura to its owner's hand: Put two +1/+1 counters on enchanted
@@ -3510,7 +3511,8 @@ object TargetPolarityAnalyzer {
         // it — a parting gift that lifts the curse, a consolation as a granted ability is. Beside
         // an Arrest lock it never makes the Aura a gift, so a harm outranks it.
         val (releases, keeps) = card.script.activatedAbilities.partition { removesAttachment(it.cost) }
-        val abilityEffects = card.script.triggeredAbilities.map { it.effect } + keeps.map { it.effect }
+        val abilityEffects = card.script.triggeredAbilities.map { it.effect to hostNames(it) } +
+            keeps.map { it.effect to HOST_TARGETS }
         for (effect in releases.map { it.effect }) {
             consolations += EffectWalker.payoffLeaves(effect).flatMap { leaf ->
                 classify(leaf, definitions).filter { (target, _) -> target in HOST_TARGETS }.map { it.second }
@@ -3523,13 +3525,17 @@ object TargetPolarityAnalyzer {
         // FLEXIBLE and the simulation picks the host.
         val eitherWay = opposedActivations(keeps.map { it.effect }, definitions)
         if (eitherWay.isNotEmpty()) readings += TargetPolarity.FLEXIBLE
-        for (effect in abilityEffects) {
+        for ((effect, names) in abilityEffects) {
             if (eitherWay.any { it === effect }) continue
             // "Enchanted creature" and "enchanted permanent" (Flood the Engine's "tap
-            // enchanted permanent") both name the object the Aura is cast on.
-            val hostReadings = EffectWalker.payoffLeaves(effect).flatMap { leaf ->
-                classify(leaf, definitions).filter { (target, _) -> target in HOST_TARGETS }.map { it.second }
-            }
+            // enchanted permanent") both name the object the Aura is cast on, and so does the "it"
+            // of a trigger about that object ([hostNames]). The token copy of an attacking host
+            // (Mirror Mockery) is [hostAttackCopyReadings]' reading, not this one's.
+            val hostReadings = EffectWalker.payoffLeaves(effect)
+                .filterNot { it is CreateTokenCopyOfTargetEffect && it.target !in HOST_TARGETS }
+                .flatMap { leaf ->
+                    classify(leaf, definitions).filter { (target, _) -> target in names }.map { it.second }
+                }
             // "+1/-1 or -1/+1", its controller's pick on resolution, serves whichever side the
             // host is on: branches that don't add up to one side are a choice, not a veto on the
             // other abilities.
@@ -4254,17 +4260,12 @@ object TargetPolarityAnalyzer {
      * draining or burning its controller is a tax on using it — Psychic Venom, Contaminated Ground.
      * Milling that player is the same tax (Chronic Flooding's "that land's controller mills three cards"),
      * and so is a poison counter on them (Relic Putrescence's "its controller gets a poison counter").
-     * What it does to the triggering entity itself is done to the host, read as any effect on an
-     * object is: "when enchanted permanent becomes tapped, destroy it" (Brink of Disaster) is removal.
+     * What it does to the triggering entity itself is done to the host ([hostNames]).
      */
     private fun hostTapTriggerReadings(ability: TriggeredAbility): List<TargetPolarity> {
         if (ability.binding != TriggerBinding.ATTACHED || ability.trigger !is EventPattern.TapEvent) return emptyList()
         val hostController = EffectTarget.ControllerOfTriggeringEntity
-        val leaves = EffectWalker.payoffLeaves(ability.effect)
-        val onHost = leaves.flatMap { leaf ->
-            classify(leaf).filter { (target, _) -> target == EffectTarget.TriggeringEntity }.map { it.second }
-        }
-        return onHost + leaves.mapNotNull { leaf ->
+        return EffectWalker.payoffLeaves(ability.effect).mapNotNull { leaf ->
             when (leaf) {
                 is LoseLifeEffect -> TargetPolarity.HARMFUL.takeIf { leaf.target == hostController }
                 is DealDamageEffect -> TargetPolarity.HARMFUL.takeIf { leaf.target == hostController }
@@ -4396,28 +4397,6 @@ object TargetPolarityAnalyzer {
     }
 
     /**
-     * What an attachment's own combat trigger does to its host — "whenever enchanted creature
-     * attacks, it gets +X/+0 until end of turn" (Thunderous Might). An attached attack, unblocked or
-     * unfiltered becomes-blocked trigger binds the host itself as the triggering entity, so a leaf aimed at
-     * "it" lands on the creature the Aura enchants and reads as the same leaf aimed at the enchanted
-     * creature would. The token copy of the attacker (Mirror Mockery) is [hostAttackCopyReadings]'
-     * reading, not this one's.
-     */
-    private fun hostCombatTriggerReadings(ability: TriggeredAbility, definitions: CardLookup): List<TargetPolarity> {
-        if (ability.binding != TriggerBinding.ATTACHED) return emptyList()
-        val trigger = ability.trigger
-        // A blocker-filtered becomes-blocked trigger ("blocked by a Wall") binds the blocker, not the host.
-        val hostBound = trigger is EventPattern.AttackEvent || trigger is EventPattern.BecomesUnblockedEvent ||
-            (trigger is EventPattern.BecomesBlockedEvent && trigger.filter == null)
-        if (!hostBound) return emptyList()
-        return EffectWalker.payoffLeaves(ability.effect)
-            .filterNot { it is CreateTokenCopyOfTargetEffect }
-            .flatMap { leaf ->
-                classify(leaf, definitions).filter { (target, _) -> target == EffectTarget.TriggeringEntity }.map { it.second }
-            }
-    }
-
-    /**
      * What an attachment's "whenever enchanted creature blocks, you gain 3 life" trigger (Favor of
      * the Woods) does: every payoff is a gift to the attachment's own controller, collected each
      * time the host blocks. Its controller chooses its blocks, so on our creature we cash it in at
@@ -4438,6 +4417,43 @@ object TargetPolarityAnalyzer {
             taxesHost -> listOf(TargetPolarity.HARMFUL)
             servesController(ability.effect) -> listOf(TargetPolarity.BENEFICIAL)
             else -> emptyList()
+        }
+    }
+
+    /**
+     * What an attachment's combat trigger that turns its host into a weapon does: "whenever enchanted
+     * creature attacks, it deals 2 damage to any target" (Extra Arms), aimed by the attachment's
+     * controller, or "whenever enchanted creature blocks or becomes blocked by a creature, destroy
+     * the other creature" (Venom, Infinite Authority), at once or at end of combat. Either makes the
+     * host a better fighter for its side, so it belongs on a creature of ours. Destroying both
+     * creatures (Dead-Iron Sledge) isn't this shape.
+     */
+    private fun hostWeaponReadings(ability: TriggeredAbility): List<TargetPolarity> {
+        if (ability.binding != TriggerBinding.ATTACHED) return emptyList()
+        val armed = when (ability.trigger) {
+            is EventPattern.AttackEvent -> EffectWalker.payoffLeaves(ability.effect).any {
+                it is DealDamageEffect && it.damageSource in hostNames(ability) && it.target.isSlot()
+            }
+            is EventPattern.BlocksOrBecomesBlockedByEvent -> destroysCombatPartner(ability.effect)
+            else -> false
+        }
+        return if (armed) listOf(TargetPolarity.BENEFICIAL) else emptyList()
+    }
+
+    /** Whether [effect], or a delayed trigger it sets up, destroys the triggering entity itself. */
+    private fun destroysCombatPartner(effect: Effect, gathered: Set<String> = emptySet()): Boolean {
+        val leaves = EffectWalker.leaves(effect)
+        val partner = gathered + leaves.filterIsInstance<GatherCardsEffect>()
+            .filter { (it.source as? CardSource.Entity)?.entity == EffectTarget.TriggeringEntity }
+            .map { it.storeAs }
+        return leaves.any { leaf ->
+            when (leaf) {
+                is MoveToZoneEffect -> leaf.target == EffectTarget.TriggeringEntity && leaf.destination == Zone.GRAVEYARD
+                is MoveCollectionEffect -> leaf.from in partner &&
+                    (leaf.destination as? CardDestination.ToZone)?.zone == Zone.GRAVEYARD
+                is CreateDelayedTriggerEffect -> destroysCombatPartner(leaf.effect, partner)
+                else -> false
+            }
         }
     }
 
@@ -4605,6 +4621,33 @@ object TargetPolarityAnalyzer {
     private val HOST_TARGETS = setOf(
         EffectTarget.EnchantedCreature, EffectTarget.EquippedCreature, EffectTarget.EnchantedPermanent,
     )
+
+    /**
+     * Every name the attachment's triggered [ability] can give its host: [HOST_TARGETS], plus the
+     * "it" of a trigger about the host itself — "whenever enchanted creature attacks, it gets
+     * +X/+0" (Thunderous Might), "when enchanted creature is dealt damage, destroy it" (Mire
+     * Blight). That is the triggering entity, or the damage's source when the host dealt it
+     * (Guilty Conscience).
+     */
+    internal fun hostNames(ability: TriggeredAbility): Set<EffectTarget> = when {
+        ability.binding != TriggerBinding.ATTACHED -> HOST_TARGETS
+        ability.trigger is EventPattern.DealsDamageEvent -> HOST_TARGETS + EffectTarget.DamageSource
+        bindsHostAsTriggering(ability.trigger) -> HOST_TARGETS + EffectTarget.TriggeringEntity
+        else -> HOST_TARGETS
+    }
+
+    /**
+     * Whether an attached trigger's triggering entity is the host. A block filtered by the other
+     * creature ("becomes blocked by a Wall") binds that creature, and a dead host is only a card.
+     */
+    private fun bindsHostAsTriggering(trigger: EventPattern): Boolean = when (trigger) {
+        is EventPattern.AttackEvent, is EventPattern.BecomesUnblockedEvent, is EventPattern.TapEvent,
+        is EventPattern.UntapEvent, is EventPattern.TurnFaceUpEvent, is EventPattern.DamageReceivedEvent -> true
+        is EventPattern.BlockEvent -> trigger.attackerFilter == null
+        is EventPattern.BecomesBlockedEvent -> trigger.filter == null || trigger.oncePerCombat
+        is EventPattern.AnyOf -> trigger.events.all(::bindsHostAsTriggering)
+        else -> false
+    }
 
     private val BENEFICIAL_KEYWORDS = setOf(
         Keyword.FLYING, Keyword.MENACE, Keyword.INTIMIDATE, Keyword.FEAR, Keyword.SHADOW,

@@ -39,16 +39,16 @@ val FarrelsMantle = card("Farrel's Mantle") {
 
     triggeredAbility {
         trigger = Triggers.attached.attacksAndIsntBlocked()
-        val t = target(TargetFilter(GameObjectFilter.Creature.notAttachedToBySource()))
+        val t = target(TargetFilter(GameObjectFilter.Creature.notTriggeringEntity()))
         effect = Effects.May(
             Effects.DealDamage(
-                DynamicAmounts.enchantedCreaturePower() + 2,
+                DynamicAmounts.powerOf(EffectTarget.TriggeringEntity) + 2,
                 t,
-                damageSource = EffectTarget.EnchantedPermanent,
+                damageSource = EffectTarget.TriggeringEntity,
             ) then
                 Effects.GrantKeyword(
                     AbilityFlag.ASSIGNS_NO_COMBAT_DAMAGE,
-                    EffectTarget.EnchantedPermanent,
+                    EffectTarget.TriggeringEntity,
                     Duration.EndOfTurn,
                 ),
             // "Its controller may" — the *enchanted creature's* controller, who need not be the

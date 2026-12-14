@@ -30,7 +30,7 @@ val ExtraArms = card("Extra Arms") {
         effect = Effects.DealDamage(
             amount = 2,
             target = any,
-            damageSource = EffectTarget.EnchantedCreature
+            damageSource = EffectTarget.TriggeringEntity
         )
     }
 

@@ -1781,7 +1781,7 @@
                                     "type": "Add",
                                     "left": {
                                         "type": "EntityProperty",
-                                        "entity": "EnchantedCreature",
+                                        "entity": "TriggeringEntity",
                                         "numericProperty": "Power"
                                     },
                                     "right": {
@@ -1793,12 +1793,12 @@
                                     "type": "BoundVariable",
                                     "name": "t0"
                                 },
-                                "damageSource": "EnchantedPermanent"
+                                "damageSource": "TriggeringEntity"
                             },
                             {
                                 "type": "GrantKeyword",
                                 "keyword": "ASSIGNS_NO_COMBAT_DAMAGE",
-                                "target": "EnchantedPermanent"
+                                "target": "TriggeringEntity"
                             }
                         ]
                     },
@@ -1815,7 +1815,7 @@
                             "statePredicates": [
                                 {
                                     "type": "StateNot",
-                                    "predicate": "IsAttachedToBySource"
+                                    "predicate": "IsTriggeringEntity"
                                 }
                             ]
                         }

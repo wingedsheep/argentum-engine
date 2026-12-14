@@ -2717,7 +2717,7 @@
                 "binding": "ATTACHED",
                 "effect": {
                     "type": "MoveToZone",
-                    "target": "EnchantedCreature",
+                    "target": "TriggeringEntity",
                     "destination": "Graveyard",
                     "byDestruction": true
                 }
@@ -15665,7 +15665,7 @@
                                 "statePredicates": [
                                     {
                                         "type": "StateNot",
-                                        "predicate": "IsAttachedToBySource"
+                                        "predicate": "IsTriggeringEntity"
                                     }
                                 ]
                             },
@@ -17193,7 +17193,7 @@
                 "binding": "ATTACHED",
                 "effect": {
                     "type": "MoveToZone",
-                    "target": "EnchantedCreature",
+                    "target": "TriggeringEntity",
                     "destination": "Graveyard",
                     "byDestruction": true
                 },

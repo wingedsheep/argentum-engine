@@ -18536,7 +18536,7 @@
                     "then": {
                         "type": "GrantKeyword",
                         "keyword": "TRAMPLE",
-                        "target": "EquippedCreature"
+                        "target": "TriggeringEntity"
                     }
                 }
             }

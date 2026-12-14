@@ -35,7 +35,7 @@ val UncontrolledInfestation = card("Uncontrolled Infestation") {
 
     triggeredAbility {
         trigger = Triggers.attached.becomesTapped()
-        effect = Effects.Move(EffectTarget.EnchantedCreature, Zone.GRAVEYARD, byDestruction = true)
+        effect = Effects.Move(EffectTarget.TriggeringEntity, Zone.GRAVEYARD, byDestruction = true)
     }
 
     metadata {

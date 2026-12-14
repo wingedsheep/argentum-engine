@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.rav.cards
 
+import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Triggers
@@ -29,6 +30,9 @@ import com.wingedsheep.sdk.scripting.targets.TargetObject
  * empty, `ifNotEmpty` skips the payoff, and the now-unattached Aura is put into its owner's
  * graveyard by the unattached-Auras state-based action (never mid-resolution, so the attach above
  * still lands while the Aura is host-less).
+ *
+ * "If you do" covers the sacrifice as well as the attach: if the creature that dealt the damage is
+ * gone by then, the Aura still moves as far as it can, but nothing untaps and no combat is added.
  */
 val BreathOfFury = card("Breath of Fury") {
     manaCost = "{2}{R}{R}"
@@ -44,7 +48,7 @@ val BreathOfFury = card("Breath of Fury") {
     triggeredAbility {
         trigger = Triggers.attached.dealsCombatDamage(Recipient.AnyPlayer)
         effect = Effects.Pipeline {
-            run(Effects.SacrificeTarget(EffectTarget.EnchantedCreature))
+            run(Effects.SacrificeTarget(EffectTarget.DamageSource))
             val hosts = gather(CardSource.ControlledPermanents(filter = GameObjectFilter.Creature))
             val newHost = chooseExactly(
                 1,
@@ -54,8 +58,13 @@ val BreathOfFury = card("Breath of Fury") {
             )
             ifNotEmpty(newHost) {
                 run(Effects.AttachEquipment(newHost.asTarget))
-                run(Patterns.Group.untapGroup(GroupFilter.AllCreaturesYouControl))
-                run(Effects.AddCombatPhase)
+                run(
+                    Effects.If(
+                        condition = Conditions.YouSacrificedThisWay,
+                        then = Patterns.Group.untapGroup(GroupFilter.AllCreaturesYouControl) then
+                            Effects.AddCombatPhase,
+                    )
+                )
             }
         }
     }

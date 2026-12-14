@@ -149,7 +149,8 @@ class AttachedBecomesBlockedTest : FunSpec({
         val triggers = detector(d).detectTriggers(d.state, listOf(BlockersDeclaredEvent(mapOf(first to listOf(host), second to listOf(host)))))
         triggers shouldHaveSize 1
         triggers.single().sourceId shouldBe equipment
-        triggers.single().triggerContext.triggeringEntityId shouldBe first
+        // "It" is the creature that became blocked; the blockers are the captured collection.
+        triggers.single().triggerContext.triggeringEntityId shouldBe host
         triggers.single().triggerContext.capturedEntityIds!! shouldContainExactlyInAnyOrder listOf(first, second)
     }
 
@@ -163,7 +164,7 @@ class AttachedBecomesBlockedTest : FunSpec({
         detector(d).detectTriggers(d.state, listOf(BlockersDeclaredEvent(mapOf(ground to listOf(host))))) shouldHaveSize 0
         val triggers = detector(d).detectTriggers(d.state, listOf(BlockersDeclaredEvent(mapOf(ground to listOf(host), flyer to listOf(host)))))
         triggers shouldHaveSize 1
-        triggers.single().triggerContext.triggeringEntityId shouldBe flyer
+        triggers.single().triggerContext.triggeringEntityId shouldBe host
         triggers.single().triggerContext.capturedEntityIds shouldBe listOf(flyer)
     }
 

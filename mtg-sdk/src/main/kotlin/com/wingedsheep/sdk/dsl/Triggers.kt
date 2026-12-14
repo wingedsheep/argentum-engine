@@ -276,7 +276,8 @@ class ObjectTriggerSubject internal constructor(
      * (Sylvan Basilisk, "destroy that creature"). `by` also supports [Triggers.attached]. A
      * filtered SELF/ATTACHED subject is rejected: the event's filter axis is the blocker.
      * [oncePerCombat] (with `by`) is the "becomes blocked by **one or more** [filter] creatures"
-     * wording: one trigger however many matching creatures block (Hedron Blade).
+     * wording: one trigger however many matching creatures block, with the blocked creature as the
+     * triggering entity (Hedron Blade).
      * Under [Triggers.a] the subject filter is the blocked creature ("whenever a Beast becomes blocked").
      */
     fun becomesBlocked(by: GameObjectFilter? = null, oncePerCombat: Boolean = false): TriggerSpec {

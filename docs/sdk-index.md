@@ -1150,9 +1150,9 @@ Families:
 - `EffectTarget.DamageSource` — DAMAGE SOURCE: the object that dealt the damage of a deals-damage trigger — "it" in "whenever equipped creature deals combat damage to a player, you may sacrifice it" (Ogre-Head Helm).
 - `EffectTarget.DiscardedAsCost(index: Int)` — DISCARDED AS COST: a card discarded to pay this spell's additional cost (`Costs.additional.DiscardCards(...)`) or this activated ability's cost (`Costs.Discard(...)`), by index.
 - `EffectTarget.EachDamagedBySourceThisGame` — MULTI-ENTITY REFERENCE: every **opponent and planeswalker the effect's source has dealt damage to this game** — The Fallen's "each opponent and planeswalker it has dealt damage to this game".
-- `EffectTarget.EnchantedCreature` — The creature enchanted by this aura
+- `EffectTarget.EnchantedCreature` — The creature enchanted by this aura, read when the effect resolves.
 - `EffectTarget.EnchantedPermanent` — The permanent this aura/equipment is attached to, regardless of its type.
-- `EffectTarget.EquippedCreature` — The creature this equipment is attached to
+- `EffectTarget.EquippedCreature` — The creature this equipment is attached to, read when the effect resolves; see EnchantedCreature.
 - `EffectTarget.ExiledAsCost(index: Int)` — EXILED AS COST: an object exiled to pay this activated ability's cost, by index — "the exiled creature" / "the exiled card".
 - `EffectTarget.FilteredTarget(filter: TargetFilter)` — FILTERED TARGET: Refers to a target matching a composable filter.
 - `EffectTarget.GrantingSource` — The permanent whose static ability granted the currently-resolving ability — the Equipment/Aura/permanent bearing the `GrantActivatedAbility` (or gained-abilities) static, as opposed to Self, which…

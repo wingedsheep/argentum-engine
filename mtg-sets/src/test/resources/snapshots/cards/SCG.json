@@ -3378,7 +3378,7 @@
                         "type": "BoundVariable",
                         "name": "t0"
                     },
-                    "damageSource": "EnchantedCreature"
+                    "damageSource": "TriggeringEntity"
                 },
                 "targetRequirement": {
                     "type": "AnyTarget",
@@ -3502,11 +3502,11 @@
                     "effects": [
                         {
                             "type": "CantBeRegenerated",
-                            "target": "EnchantedCreature"
+                            "target": "TriggeringEntity"
                         },
                         {
                             "type": "MoveToZone",
-                            "target": "EnchantedCreature",
+                            "target": "TriggeringEntity",
                             "destination": "Graveyard",
                             "byDestruction": true
                         }
@@ -3935,7 +3935,7 @@
                 "binding": "ATTACHED",
                 "effect": {
                     "type": "MoveToZone",
-                    "target": "EnchantedCreature",
+                    "target": "TriggeringEntity",
                     "destination": "Graveyard",
                     "byDestruction": true
                 }
@@ -4190,7 +4190,7 @@
                         "type": "ContextProperty",
                         "key": "TRIGGER_DAMAGE_AMOUNT"
                     },
-                    "target": "EnchantedCreature",
+                    "target": "DamageSource",
                     "damageSource": "Self"
                 }
             }
@@ -7496,7 +7496,7 @@
                 "binding": "ATTACHED",
                 "effect": {
                     "type": "MoveToZone",
-                    "target": "EnchantedCreature",
+                    "target": "TriggeringEntity",
                     "destination": "Graveyard",
                     "byDestruction": true
                 }

@@ -370,6 +370,16 @@ sealed interface CardValidationError {
     ) : CardValidationError
 
     /**
+     * A trigger about the enchanted/equipped permanent whose effect names that permanent as the
+     * attachment's *current* host. The Aura or Equipment can move before the trigger resolves, and
+     * the effect then lands on a permanent the trigger never saw.
+     */
+    data class AttachedTriggerRereadsHost(
+        override val cardName: String,
+        override val message: String
+    ) : CardValidationError
+
+    /**
      * A face that lists `Keyword.PROWESS` without the noncreature-cast trigger that makes it do
      * anything — the keyword alone is display-only; the `prowess()` builder adds both.
      */

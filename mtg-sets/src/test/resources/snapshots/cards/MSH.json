@@ -7241,7 +7241,7 @@
                         "type": "PlayerRef",
                         "player": "EachOpponent"
                     },
-                    "damageSource": "EquippedCreature"
+                    "damageSource": "TriggeringEntity"
                 }
             }
         ],
@@ -14445,7 +14445,7 @@
                     "effects": [
                         {
                             "type": "TapUntap",
-                            "target": "EquippedCreature",
+                            "target": "TriggeringEntity",
                             "tap": false
                         },
                         {
@@ -16944,7 +16944,7 @@
                     "space": "IterationSpace.Targets",
                     "body": {
                         "type": "AttachTargetEquipmentToCreature",
-                        "creatureTarget": "EnchantedCreature"
+                        "creatureTarget": "TriggeringEntity"
                     }
                 },
                 "targetRequirement": {

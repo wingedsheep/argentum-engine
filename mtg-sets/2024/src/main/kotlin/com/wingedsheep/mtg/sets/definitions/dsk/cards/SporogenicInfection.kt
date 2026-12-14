@@ -26,7 +26,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetObject
  * behaviour) restricted to a creature other than the one this Aura is attached to via the
  * source-relative [GameObjectFilter.notAttachedToBySource] exclusion. The damage trigger uses the
  * shared `Triggers.<subject>.isDealtDamage(by)` factory with [TriggerBinding.ATTACHED] ("enchanted creature is dealt
- * damage") and destroys it via [EffectTarget.EnchantedCreature].
+ * damage") and destroys it via [EffectTarget.TriggeringEntity].
  */
 val SporogenicInfection = card("Sporogenic Infection") {
     manaCost = "{1}{B}"
@@ -55,7 +55,7 @@ val SporogenicInfection = card("Sporogenic Infection") {
     // When enchanted creature is dealt damage, destroy it.
     triggeredAbility {
         trigger = Triggers.attached.isDealtDamage()
-        effect = Effects.Destroy(EffectTarget.EnchantedCreature)
+        effect = Effects.Destroy(EffectTarget.TriggeringEntity)
         description = "Destroy enchanted creature."
     }
 

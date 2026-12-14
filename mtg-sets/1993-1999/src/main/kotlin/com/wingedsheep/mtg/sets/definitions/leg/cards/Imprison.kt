@@ -51,8 +51,8 @@ val Imprison = card("Imprison") {
         trigger = Triggers.or(Triggers.attached.attacks(), Triggers.attached.blocks())
         effect = Effects.MayPay(
             cost = Effects.PayMana("{1}"),
-            then = Effects.Tap(EffectTarget.EnchantedCreature) then
-                Effects.RemoveFromCombat(EffectTarget.EnchantedCreature, unblockSoleBlockedAttackers = true),
+            then = Effects.Tap(EffectTarget.TriggeringEntity) then
+                Effects.RemoveFromCombat(EffectTarget.TriggeringEntity, unblockSoleBlockedAttackers = true),
             otherwise = Effects.Destroy(EffectTarget.Self),
             descriptionOverride = "Pay {1}? If you do, tap the creature and remove it from combat. " +
                 "If you don't, destroy Imprison."

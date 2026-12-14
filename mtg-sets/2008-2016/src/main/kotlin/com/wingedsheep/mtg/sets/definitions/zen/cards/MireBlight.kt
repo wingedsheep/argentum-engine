@@ -25,7 +25,7 @@ val MireBlight = card("Mire Blight") {
 
     triggeredAbility {
         trigger = Triggers.attached.isDealtDamage()
-        effect = Effects.Destroy(EffectTarget.EnchantedCreature)
+        effect = Effects.Destroy(EffectTarget.TriggeringEntity)
     }
 
     metadata {

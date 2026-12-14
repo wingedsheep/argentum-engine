@@ -28,7 +28,7 @@ val GuiltyConscience = card("Guilty Conscience") {
         trigger = Triggers.attached.dealsDamage()
         effect = Effects.DealDamage(
             amount = DynamicAmounts.triggerDamageAmount(),
-            target = EffectTarget.EnchantedCreature,
+            target = EffectTarget.DamageSource,
             damageSource = EffectTarget.Self
         )
     }

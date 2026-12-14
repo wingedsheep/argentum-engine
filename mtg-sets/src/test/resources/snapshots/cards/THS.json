@@ -7909,7 +7909,7 @@
                             "type": "AddCounters",
                             "counterType": "PLUS_ONE_PLUS_ONE",
                             "count": 1,
-                            "target": "EnchantedCreature"
+                            "target": "TriggeringEntity"
                         },
                         {
                             "type": "Gated",
@@ -8031,7 +8031,7 @@
                             "type": "AddCounters",
                             "counterType": "PLUS_ONE_PLUS_ONE",
                             "count": 1,
-                            "target": "EnchantedCreature"
+                            "target": "TriggeringEntity"
                         },
                         {
                             "type": "Gated",
@@ -8111,7 +8111,7 @@
                             "type": "AddCounters",
                             "counterType": "PLUS_ONE_PLUS_ONE",
                             "count": 1,
-                            "target": "EnchantedCreature"
+                            "target": "TriggeringEntity"
                         },
                         {
                             "type": "Gated",
@@ -8224,7 +8224,7 @@
                             "type": "AddCounters",
                             "counterType": "PLUS_ONE_PLUS_ONE",
                             "count": 1,
-                            "target": "EnchantedCreature"
+                            "target": "TriggeringEntity"
                         },
                         {
                             "type": "Gated",

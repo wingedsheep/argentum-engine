@@ -7343,11 +7343,11 @@
                         "effects": [
                             {
                                 "type": "TapUntap",
-                                "target": "EnchantedCreature"
+                                "target": "TriggeringEntity"
                             },
                             {
                                 "type": "RemoveFromCombat",
-                                "target": "EnchantedCreature",
+                                "target": "TriggeringEntity",
                                 "unblockSoleBlockedAttackers": true
                             }
                         ]
@@ -7571,7 +7571,10 @@
                             "type": "GatherCards",
                             "source": {
                                 "type": "Entity",
-                                "entity": "EnchantedCreature"
+                                "entity": {
+                                    "type": "PipelineTarget",
+                                    "collectionName": "trigger.captured"
+                                }
                             },
                             "storeAs": "firstCreature"
                         },

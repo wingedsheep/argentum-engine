@@ -4871,7 +4871,9 @@ object CardIntentAnalyzer {
      * [com.wingedsheep.ai.audit.AiReadingAudit] reads the same leaf as needing no intent.
      */
     fun sacrificesOwnAttachedHost(effect: SacrificeTargetEffect): Boolean =
-        !effect.sacrificedByItsController && effect.target in ATTACHED_HOSTS
+        !effect.sacrificedByItsController &&
+            // "Whenever equipped creature deals combat damage, … sacrifice it" names the damage's source.
+            (effect.target in ATTACHED_HOSTS || effect.target == EffectTarget.DamageSource)
 
     /**
      * The suffer of a tax on the permanent this card is attached to — "at the beginning of the

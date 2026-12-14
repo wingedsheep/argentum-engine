@@ -23,7 +23,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *
  * Standard Equipment shell: the +3/+3 is a [ModifyStats] static over [Filters.EquippedCreature].
  * The attack trigger lives on the Equipment itself (`Triggers.<subject>.attacks(requires)` =
- * "equipped creature attacks"), so "that creature" is [EffectTarget.EquippedCreature]. The body is
+ * "equipped creature attacks"), so "that creature" is [EffectTarget.TriggeringEntity]. The body is
  * the Midgar / Highway Robbery optional-sacrifice idiom: [Effects.IfYouDo] gathers the controller's
  * Forests, lets them choose up to one to sacrifice, and only on a successful sacrifice
  * ([com.wingedsheep.sdk.scripting.effects.SuccessCriterion.Auto] inferring the zone move) grants
@@ -56,7 +56,7 @@ val SpikedRipsaw = card("Spiked Ripsaw") {
                 )
                 sacrifice(chosen)
             },
-            then = Effects.GrantKeyword(Keyword.TRAMPLE, EffectTarget.EquippedCreature)
+            then = Effects.GrantKeyword(Keyword.TRAMPLE, EffectTarget.TriggeringEntity)
         )
     }
 

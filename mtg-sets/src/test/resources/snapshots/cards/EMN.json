@@ -11748,7 +11748,7 @@
                 "effect": {
                     "type": "GrantKeyword",
                     "keyword": "DOESNT_UNTAP",
-                    "target": "EquippedCreature",
+                    "target": "TriggeringEntity",
                     "duration": "UntilAfterAffectedControllersNextUntap"
                 },
                 "descriptionOverride": "Whenever equipped creature attacks, it doesn't untap during its controller's next untap step."

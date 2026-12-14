@@ -2,12 +2,14 @@ package com.wingedsheep.sdk.tooling
 
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.ManaCost
+import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.TypeLine
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Patterns
+import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.CardScript
@@ -17,6 +19,7 @@ import com.wingedsheep.sdk.scripting.AbilityId
 import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.AdditionalCost
 import com.wingedsheep.sdk.scripting.EventPattern
+import com.wingedsheep.sdk.scripting.TriggerSpec
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantWard
@@ -39,6 +42,7 @@ import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.AddManaEffect
 import com.wingedsheep.sdk.scripting.effects.DealDamageEffect
 import com.wingedsheep.sdk.scripting.effects.DrawCardsEffect
+import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.ScryEffect
 import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
 import com.wingedsheep.sdk.scripting.effects.GrantTriggeredAbilityEffect
@@ -965,6 +969,65 @@ class CardLinterTest : DescribeSpec({
 
         it("still asks a plain unflagged tap-for-mana ability to be flagged") {
             unflagged(rock(ability(addGreen, isManaAbility = false))).shouldHaveSize(1)
+        }
+    }
+
+    describe("a trigger about the attached creature that re-reads the attachment") {
+
+        fun findings(trigger: TriggerSpec, effect: Effect) = CardLinter.lint(
+            card("Host Reader") {
+                manaCost = "{1}"
+                typeLine = "Artifact — Equipment"
+                equipAbility("{1}")
+                triggeredAbility {
+                    this.trigger = trigger
+                    this.effect = effect
+                }
+            }
+        ).filterIsInstance<CardValidationError.AttachedTriggerRereadsHost>()
+
+        fun pump(target: EffectTarget) = Effects.ModifyStats(1, 1, target)
+
+        it("flags the host reference and accepts the creature the trigger saw") {
+            findings(Triggers.attached.attacks(), pump(EffectTarget.EquippedCreature)).shouldHaveSize(1)
+            findings(Triggers.attached.attacks(), pump(EffectTarget.TriggeringEntity)).shouldBeEmpty()
+        }
+
+        it("looks inside composed effects and either half of an or-trigger") {
+            findings(
+                Triggers.or(Triggers.attached.attacks(), Triggers.attached.blocks()),
+                Effects.DrawCards(1) then pump(EffectTarget.EnchantedCreature),
+            ).shouldHaveSize(1)
+        }
+
+        it("flags a filter on the host, in the effect and in the targets") {
+            fun sacrifice(filter: GameObjectFilter) = Effects.SacrificeOwn(filter, count = 1)
+            findings(Triggers.attached.attacks(), sacrifice(GameObjectFilter.Permanent.notAttachedToBySource()))
+                .shouldHaveSize(1)
+            findings(Triggers.attached.attacks(), sacrifice(GameObjectFilter.Permanent.notTriggeringEntity()))
+                .shouldBeEmpty()
+
+            fun targeting(filter: GameObjectFilter) = CardLinter.lint(
+                card("Host Filter") {
+                    manaCost = "{1}"
+                    typeLine = "Artifact — Equipment"
+                    equipAbility("{1}")
+                    triggeredAbility {
+                        trigger = Triggers.attached.attacks()
+                        val other = target(TargetFilter(filter))
+                        effect = pump(other)
+                    }
+                }
+            ).filterIsInstance<CardValidationError.AttachedTriggerRereadsHost>()
+            targeting(GameObjectFilter.Creature.notAttachedToBySource()).shouldHaveSize(1)
+            targeting(GameObjectFilter.Creature.notTriggeringEntity()).shouldBeEmpty()
+        }
+
+        it("accepts the host where the trigger is about something else") {
+            findings(Triggers.you.casts(), pump(EffectTarget.EquippedCreature)).shouldBeEmpty()
+            findings(Triggers.attached.beginningOf(Step.UPKEEP), pump(EffectTarget.EquippedCreature)).shouldBeEmpty()
+            findings(Triggers.attached.becomesBlocked(by = GameObjectFilter.Creature), pump(EffectTarget.EquippedCreature))
+                .shouldBeEmpty()
         }
     }
 

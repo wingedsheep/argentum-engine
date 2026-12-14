@@ -388,6 +388,10 @@ class TriggerDetector(
                         events.subList(eventIndex + 1, events.size).filterIsInstance<ZoneChangeEvent>()
                             .firstOrNull { it.entityId == id }?.oldObject ?: state.objectRef(id)
                     },
+                    damageSource = pending.triggerContext.damageSourceId?.let { id ->
+                        events.subList(eventIndex + 1, events.size).filterIsInstance<ZoneChangeEvent>()
+                            .firstOrNull { it.entityId == id }?.oldObject ?: state.objectRef(id)
+                    },
                 ))
             })
         }
@@ -620,6 +624,10 @@ class TriggerDetector(
                         com.wingedsheep.engine.handlers.meldArrivalMoves(events, triggerContext.triggeringObject)).distinct(),
                     triggering = triggerContext.triggeringObject ?: triggerContext.triggeringEntityId?.let { id ->
                         events.filterIsInstance<ZoneChangeEvent>().lastOrNull { it.entityId == id }?.newObject
+                            ?: state.objectRef(id)
+                    },
+                    damageSource = triggerContext.damageSourceId?.let { id ->
+                        events.filterIsInstance<ZoneChangeEvent>().firstOrNull { it.entityId == id }?.oldObject
                             ?: state.objectRef(id)
                     },
                 ))
@@ -1228,11 +1236,15 @@ class TriggerDetector(
         for ((eventIndex, event) in events.withIndex()) {
             for (delayed in eventBased) {
                 fun referencesFor(id: EntityId?): com.wingedsheep.engine.handlers.ObjectReferenceEnvironment {
+                    fun asOfEvent(entity: EntityId) = events.drop(eventIndex + 1).filterIsInstance<ZoneChangeEvent>()
+                        .firstOrNull { it.entityId == entity }?.oldObject ?: state.objectRef(entity)
                     val triggering = if (event is ZoneChangeEvent && event.entityId == id)
                         TriggerContext.fromEvent(event).triggeringObject
-                    else id?.let { entity -> events.drop(eventIndex + 1).filterIsInstance<ZoneChangeEvent>()
-                        .firstOrNull { it.entityId == entity }?.oldObject ?: state.objectRef(entity) }
-                    return delayed.objectReferences.copy(captured = true, triggering = triggering)
+                    else id?.let(::asOfEvent)
+                    return delayed.objectReferences.copy(
+                        captured = true, triggering = triggering,
+                        damageSource = (event as? com.wingedsheep.engine.core.DamageDealtEvent)?.sourceId?.let(::asOfEvent),
+                    )
                 }
                 if (delayed.fireOnce && delayed.id in firedOnceIds) continue
                 val spec = delayed.trigger ?: continue
@@ -1969,7 +1981,7 @@ class TriggerDetector(
                                 }
                                 .map { it.key }
                             // "by one or more [filter] creatures" (CR 509.3e): one trigger for the
-                            // whole event, capturing every matching blocker.
+                            // whole event, about the blocked creature, capturing every matching blocker.
                             val firingBlockers = if (trigger.oncePerCombat) matchingBlockers.take(1) else matchingBlockers
                             val capturedBlockers = matchingBlockers.takeIf { trigger.oncePerCombat }
                             for (blockerId in firingBlockers) {
@@ -1980,7 +1992,7 @@ class TriggerDetector(
                                         sourceName = cardComponent.name,
                                         controllerId = controllerId,
                                         triggerContext = TriggerContext(
-                                            triggeringEntityId = blockerId,
+                                            triggeringEntityId = if (trigger.oncePerCombat) combatCreatureId else blockerId,
                                             capturedEntityIds = capturedBlockers,
                                             capturedObjects = capturedBlockers?.mapNotNull { state.objectRef(it) }
                                         )
