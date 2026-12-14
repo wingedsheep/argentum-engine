@@ -27,6 +27,7 @@ import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.*
 import com.wingedsheep.engine.handlers.ObjectReferenceEnvironment
@@ -119,10 +120,10 @@ internal class ResolutionTargetValidator(
                         sourceId, targetingSourceType, predicateContext
                     )
 
-                    is ChosenTarget.Spell -> {
-                        // Spell is valid if still on stack
-                        target.spellEntityId in state.stack
-                    }
+                    is ChosenTarget.Spell -> target.spellEntityId in state.stack &&
+                        stillMatchesRequirementFilter(
+                            state, projected, index, target.spellEntityId, Zone.STACK, targetRequirements, predicateContext
+                        )
                 }
         }.toSet()
         val sharingController = targetsSharingAController(projected, state, targets, individuallyLegal, targetRequirements)
@@ -369,7 +370,9 @@ internal class ResolutionTargetValidator(
             getRequirementForTargetIndex(index, targetRequirements), sourceSubtypes
         ) &&
             passesProtection(state, projected, target, entityController, controllerId, sourceId, sourceColors, sourceSubtypes) &&
-            stillMatchesRequirementFilter(state, projected, index, target, targetRequirements, predicateContext)
+            stillMatchesRequirementFilter(
+                state, projected, index, target.entityId, Zone.BATTLEFIELD, targetRequirements, predicateContext
+            )
     }
 
     /** Shroud, hexproof and the "can't be the target of …" restrictions, re-checked as at targeting. */
@@ -546,41 +549,56 @@ internal class ResolutionTargetValidator(
         if (UntargetableByRules.zoneLockError(
                 state, target.cardId, controllerId, predicateEvaluator, sourceId, targetingSourceType
             ) != null) return false
-        val filter = extractTargetFilter(getRequirementForTargetIndex(index, targetRequirements)) ?: return true
         val cardContext = predicateContext.copy(
             ownerId = target.ownerId,
             targetPlayerId = predicateContext.targetPlayerId
                 ?: targets.firstNotNullOfOrNull { (it as? ChosenTarget.Player)?.playerId },
         )
-        return clausesForZone(filter, target.zone).any { clause ->
-            predicateEvaluator.matches(state, projected, target.cardId, clause.baseFilter, cardContext)
-        }
+        return stillMatchesRequirementFilter(
+            state, projected, index, target.cardId, target.zone, targetRequirements, cardContext
+        )
     }
 
     /**
-     * The filters a target in [zone] is re-checked against (CR 608.2b). A cross-zone union
-     * ("target permanent or suspended card", Clockspinning) re-checks only the clauses for the zone
-     * the target sits in, so an alternative clause's object isn't judged by the primary clause's
-     * predicate; a non-union filter is its own single clause, as before.
+     * Whether the object targeted in [zone] still fits its requirement's own filter (CR 608.2b) — a
+     * permanent, a card, or a spell or ability on the stack ("target spell that targets a permanent you
+     * control" is illegal once that permanent is gone).
      */
-    private fun clausesForZone(filter: TargetFilter, zone: Zone): List<TargetFilter> =
-        if (filter.isUnion) filter.clauses().filter { it.zone == zone } else listOf(filter)
-
     private fun stillMatchesRequirementFilter(
         state: GameState,
         projected: ProjectedState,
         index: Int,
-        target: ChosenTarget.Permanent,
+        entityId: EntityId,
+        zone: Zone,
         targetRequirements: List<TargetRequirement>,
         predicateContext: PredicateContext
     ): Boolean {
-        // Re-validate target filter (Rule 608.2b)
-        val requirement = getRequirementForTargetIndex(index, targetRequirements)
-        val filter = extractTargetFilter(requirement) ?: return true
-        return clausesForZone(filter, Zone.BATTLEFIELD).any { clause ->
-            predicateEvaluator.matches(state, projected, target.entityId, clause.baseFilter, predicateContext)
-        }
+        val filters = filtersForZone(getRequirementForTargetIndex(index, targetRequirements), zone) ?: return true
+        return filters.any { predicateEvaluator.matches(state, projected, entityId, it, predicateContext) }
     }
+
+    /**
+     * The filters [requirement] accepts for an object in [zone], any one of which is enough; null
+     * when it doesn't restrict that object. A cross-zone union ("target permanent or suspended card",
+     * Clockspinning) answers with only the clauses for [zone], so an alternative clause's object isn't
+     * judged by the primary clause's predicate; a non-union filter is its own single clause.
+     */
+    private fun filtersForZone(requirement: TargetRequirement?, zone: Zone): List<GameObjectFilter>? =
+        when (requirement) {
+            is TargetOther -> filtersForZone(requirement.baseRequirement, zone)
+            is TargetObject -> clausesForZone(requirement.filter, zone)
+            is TargetPermanentOrPlayer -> clausesForZone(requirement.permanentFilter, zone)
+            is TargetSpellOrPermanent ->
+                (if (zone == Zone.STACK) requirement.spellFilter else requirement.permanentFilter)?.let(::listOf)
+            is TargetCreatureOrPlayer -> listOf(GameObjectFilter.Creature)
+            is TargetCreatureOrPlaneswalker -> listOf(GameObjectFilter.CreatureOrPlaneswalker)
+            is TargetOpponentOrPlaneswalker, is TargetPlayerOrPlaneswalker -> listOf(GameObjectFilter.Planeswalker)
+            // AnyTarget is judged by [anyTargetStillMatches]; the rest name only players.
+            is AnyTarget, is TargetPlayer, is TargetOpponent, null -> null
+        }
+
+    private fun clausesForZone(filter: TargetFilter, zone: Zone): List<GameObjectFilter> =
+        (if (filter.isUnion) filter.clauses().filter { it.zone == zone } else listOf(filter)).map { it.baseFilter }
 
     /**
      * Project [validTargets] (the compacted output of [validateTargets]) back onto
@@ -620,15 +638,5 @@ internal class ResolutionTargetValidator(
             idx = end
         }
         return null
-    }
-
-    /**
-     * Extract the TargetFilter from a TargetRequirement, if it has one.
-     */
-    private fun extractTargetFilter(requirement: TargetRequirement?): TargetFilter? {
-        return when (requirement) {
-            is TargetObject -> requirement.filter
-            else -> null
-        }
     }
 }

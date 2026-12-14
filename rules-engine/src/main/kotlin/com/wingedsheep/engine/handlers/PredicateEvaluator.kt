@@ -642,12 +642,15 @@ class PredicateEvaluator(
 
     /**
      * The text durably chosen by the context's source permanent as it entered (a card name or card
-     * type in its [CastChoicesComponent] [slot]) — null without a source or a choice there.
+     * type in its [CastChoicesComponent] [slot]) — null without a source or a choice there. A source
+     * that has left answers with the choice it last had (CR 113.7a): Declaration of Naught destroyed
+     * in response still counters the spell with the name it chose.
      */
     private fun chosenComponentText(state: GameState, context: PredicateContext, slot: ChoiceSlot): String? {
         val sourceId = context.sourceId ?: return null
-        return (state.getEntity(sourceId)?.get<CastChoicesComponent>()?.chosen?.get(slot)
-            as? ChoiceValue.TextChoice)?.text
+        return context.lastKnownSourceSnapshot?.takeIf { it.entityId == sourceId }?.textChoices?.get(slot)
+            ?: (state.getEntity(sourceId)?.get<CastChoicesComponent>()?.chosen?.get(slot)
+                as? ChoiceValue.TextChoice)?.text
     }
 
     /**
@@ -883,37 +886,27 @@ class PredicateEvaluator(
         // CardComponent null-check for the same reason the ability predicates above are — the
         // ability entity has no CardComponent.
         //
-        // Last known information: the source is routinely gone by the time the ability is on the
-        // stack (a dies trigger's source is in the graveyard; a self-sacrifice ability's source is
-        // already sacrificed). Two arms, in order:
-        //  1. the source entity still exists — `matches` reads its projected characteristics while
-        //     it is on the battlefield and falls back to its printed ones once it has left, which
-        //     is equivalent resolution to what `SourceTypeTargeting.sourceCardTypes` does for
-        //     Artifact Ward, and what CR 113.7a / CR 608.2b call for;
-        //  2. the source entity is *gone* — a token swept by CR 704.5d — so fall back to the frozen
-        //     `lastKnownSourceSnapshot` the activation captured before the self-sacrifice cost took
-        //     it (a cracked Clue is still "an artifact source"). This is the same LKI value type the
-        //     rest of the engine uses (`EntitySnapshot`), read through the `EntityView` accessors,
-        //     not a parallel store.
+        // Last known information (CR 113.7a): the stack object's `lastKnownSourceSnapshot`, stamped as
+        // its source paid itself as a cost or first left the battlefield, answers once there is one —
+        // a cracked Clue is still "an artifact source" after CR 704.5d swept the token, and a crewed
+        // Vehicle that died in response is still "a creature source". Without one the source is still
+        // the object it was, or never was on the battlefield while this ability existed (a dies
+        // trigger's source is already in the graveyard), and the live entity answers.
         // A spell on the stack is deliberately not matched: it has no ability-on-stack component,
         // and the clause only ever speaks of abilities.
         if (predicate is CardPredicate.AbilitySourceMatches) {
             val activated = container.get<ActivatedAbilityOnStackComponent>()
-            val sourceId = activated?.sourceId
-                ?: container.get<TriggeredAbilityOnStackComponent>()?.sourceId
-                ?: return false
+            val triggered = container.get<TriggeredAbilityOnStackComponent>()
+            val sourceId = activated?.sourceId ?: triggered?.sourceId ?: return false
             // A missing context is a non-match rather than a context-free evaluation of the
             // subfilter, deliberately and in step with the `TargetsMatching` branch above: the
             // subfilter may carry a controller predicate ("from a creature source you control")
-            // that has no answer without one, and both live call sites (TargetFinder,
-            // TargetEnumerationUtils) always supply a context.
+            // that has no answer without one, and every live call site always supplies a context.
             val subContext = context ?: return false
-            if (state.getEntity(sourceId) != null) {
-                return matches(state, projected, sourceId, predicate.subfilter, subContext)
-            }
-            val snapshot = activated?.lastKnownSourceSnapshot?.takeIf { it.entityId == sourceId }
-                ?: return false
-            return matchesSnapshot(state, snapshot, predicate.subfilter, subContext)
+            val snapshot = (activated?.lastKnownSourceSnapshot ?: triggered?.lastKnownSourceSnapshot)
+                ?.takeIf { it.entityId == sourceId }
+            return if (snapshot != null) matchesSnapshot(state, snapshot, predicate.subfilter, subContext)
+            else matches(state, projected, sourceId, predicate.subfilter, subContext)
         }
 
         // A spell cast face down has only its face-down characteristics (CR 708.2), though the stack
@@ -1366,9 +1359,11 @@ class PredicateEvaluator(
             // so names compare half by half: an exiled "Spite // Malice" shares a name with a
             // "Spite" half being cast (Ashiok's Erasure's split-card ruling), and vice versa.
             CardPredicate.SharesNameWithLinkedExile -> {
-                val sourceId = context?.sourceId ?: return false
+                // Read through the resolution's source visit: Mindreaver sacrificed as a cost still
+                // names the pile it exiled, even if the card is back on the battlefield by then.
+                if (context?.sourceId == null) return false
                 val exiledNames = com.wingedsheep.engine.handlers.effects.linkedexile.LinkedExileLookup
-                    .exiledCards(state, sourceId)
+                    .exiledCards(state, context.toEffectContext())
                     .mapNotNull { state.getEntity(it)?.get<CardComponent>()?.name?.takeIf { n -> n.isNotBlank() } }
                     .flatMap { splitCardNames(it) }
                     .toSet()

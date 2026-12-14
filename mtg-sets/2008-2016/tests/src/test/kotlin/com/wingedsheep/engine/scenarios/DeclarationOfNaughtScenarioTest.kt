@@ -8,6 +8,7 @@ import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -23,7 +24,8 @@ import io.kotest.matchers.shouldNotBe
  *
  * Pins the source-relative spell target: the chosen name is read off the enchantment both when the
  * ability's targets are offered and when they are checked again on activation. A spell with another
- * name, or the named card cast face down (nameless, CR 708.2a), is never a legal target.
+ * name, or the named card cast face down (nameless, CR 708.2a), is never a legal target. The name
+ * still holds at resolution if the enchantment has left by then.
  */
 class DeclarationOfNaughtScenarioTest : ScenarioTestBase() {
 
@@ -90,6 +92,33 @@ class DeclarationOfNaughtScenarioTest : ScenarioTestBase() {
             withClue("Lightning Bolt was countered; Shock still resolved") {
                 game.isInGraveyard(2, "Lightning Bolt") shouldBe true
                 game.getLifeTotal(1) shouldBe 18
+            }
+        }
+
+        test("still counters the named spell if the enchantment leaves in response") {
+            val game = scenario()
+                .withPlayers("Player", "Opponent")
+                .withCardInHand(1, "Declaration of Naught")
+                .withLandsOnBattlefield(1, "Island", 3)
+                .withCardInHand(2, "Lightning Bolt")
+                .withLandsOnBattlefield(2, "Mountain", 1)
+                .withActivePlayer(1)
+                .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                .build()
+
+            game.castDeclarationNaming("Lightning Bolt")
+            game.passPriority()
+            game.castSpellTargetingPlayer(2, "Lightning Bolt", 1).error shouldBe null
+            val bolt = game.state.stack.last()
+            game.passPriority()
+            game.activateDeclaration(bolt).error shouldBe null
+            game.state = game.zones
+                .moveToZone(game.state, game.findPermanent("Declaration of Naught")!!, Zone.HAND).state
+            game.resolveStack()
+
+            withClue("the name it last had chosen is used (CR 608.2b, 113.7a)") {
+                game.isInGraveyard(2, "Lightning Bolt") shouldBe true
+                game.getLifeTotal(1) shouldBe 20
             }
         }
 

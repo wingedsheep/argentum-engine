@@ -1206,6 +1206,82 @@
     ]
 }
 
+// Dawn Charm
+{
+    "name": "Dawn Charm",
+    "manaCost": "{1}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Choose one —\n• Prevent all combat damage that would be dealt this turn.\n• Regenerate target creature.\n• Counter target spell that targets you.",
+    "script": {
+        "spellEffect": {
+            "type": "Modal",
+            "modes": [
+                {
+                    "effect": {
+                        "type": "PreventDamageShield",
+                        "scope": "CombatOnly"
+                    },
+                    "description": "Prevent all combat damage that would be dealt this turn"
+                },
+                {
+                    "effect": {
+                        "type": "Regenerate",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "targetRequirements": [
+                        {
+                            "type": "TargetObject",
+                            "filter": {
+                                "baseFilter": "creature"
+                            },
+                            "id": "t0"
+                        }
+                    ],
+                    "description": "Regenerate target creature"
+                },
+                {
+                    "effect": "Counter",
+                    "targetRequirements": [
+                        {
+                            "type": "TargetObject",
+                            "filter": {
+                                "baseFilter": {
+                                    "cardPredicates": [
+                                        {
+                                            "type": "TargetsPlayer",
+                                            "player": "You"
+                                        }
+                                    ]
+                                },
+                                "zone": "Stack"
+                            },
+                            "id": "t1"
+                        }
+                    ],
+                    "description": "Counter target spell that targets you"
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "4",
+        "artist": "John Avon",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/4/a4c9667b-1d94-42eb-ae8e-1ae4755e200a.jpg?1783943171",
+        "rulings": [
+            {
+                "date": "2018-12-07",
+                "text": "Dawn Charm's third mode can target a spell that has multiple targets, as long as at least one of those targets is you."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Dormant Sliver
 {
     "name": "Dormant Sliver",
@@ -4295,6 +4371,59 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Rebuff the Wicked
+{
+    "name": "Rebuff the Wicked",
+    "manaCost": "{W}",
+    "typeLine": "Instant",
+    "oracleText": "Counter target spell that targets a permanent you control.",
+    "script": {
+        "spellEffect": "Counter",
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "TargetsMatching",
+                                "subfilter": {
+                                    "cardPredicates": [
+                                        "IsPermanent"
+                                    ],
+                                    "controllerPredicate": "ControlledByYou"
+                                }
+                            }
+                        ]
+                    },
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "12",
+        "rarity": "UNCOMMON",
+        "artist": "Stephen Tappin",
+        "flavorText": "\"I cannot teach you their brand of magic, but I can teach you how to defend against it.\"\n—Tavalus, priest of Korlis",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/a/fa47fcce-d4c4-40a2-8853-6d7569d50926.jpg?1783943169",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Rebuff the Wicked can target a spell that has multiple targets, as long as at least one of those targets is a permanent you control."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If the permanent you control targeted by the target spell leaves the battlefield, that spell is no longer a legal target for Rebuff the Wicked. On the other hand, if that targeted permanent becomes an illegal target for the target spell but remains on the battlefield under your control, the target spell is still a legal target for Rebuff the Wicked."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
