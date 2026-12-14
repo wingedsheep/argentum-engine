@@ -19,9 +19,8 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount
  *
  * March of the Machines narrowed to the enchanted artifact: one multi-layer static (CR 613.6)
  * over `Artifact.notCreature().attachedToBySource()` — Layer 4 adds CREATURE, Layer 7b sets P/T
- * to the artifact's own mana value. The "isn't a creature" filter is not creature-keyed, so the
- * set resolved at collection stays locked through Layer 7b instead of dropping the artifact the
- * moment Layer 4 animates it. An artifact that is already a creature is left alone entirely.
+ * to the artifact's own mana value. The set is locked when the effect first applies, so Layer 7b
+ * still reaches the artifact that Layer 4 animated. An artifact that is already a creature is left alone entirely.
  */
 val AnimateArtifact = card("Animate Artifact") {
     manaCost = "{3}{U}"

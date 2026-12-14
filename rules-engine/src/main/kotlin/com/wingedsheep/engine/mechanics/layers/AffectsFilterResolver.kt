@@ -304,51 +304,12 @@ internal class AffectsFilterResolver(
     }
 
     /**
-     * Returns true if the filter depends on an entity's creature status.
-     * These filters must be re-resolved after Layer 4 (type-changing) effects apply,
-     * since a permanent may have become a creature (e.g., Opalescence) or stopped
-     * being a creature after Layer 4.
-     */
-    fun isCreatureDependentFilter(filter: AffectsFilter): Boolean {
-        return filter is AffectsFilter.AllCreatures ||
-            filter is AffectsFilter.AllCreaturesYouControl ||
-            filter is AffectsFilter.AllCreaturesOpponentsControl ||
-            filter is AffectsFilter.OtherCreaturesYouControl ||
-            filter is AffectsFilter.AllOtherCreatures ||
-            filter is AffectsFilter.OtherCreaturesWithSubtype ||
-            filter is AffectsFilter.OtherTappedCreaturesYouControl ||
-            filter is AffectsFilter.OwnCreaturesWithCounter ||
-            filter is AffectsFilter.CreaturesWithCounter ||
-            filter is AffectsFilter.FaceDownCreatures ||
-            (filter is AffectsFilter.Generic && nestedFilters(filter.groupFilter.baseFilter).any { f ->
-                f.cardPredicates.any { readsCreatureStatus(it, positiveOnly = true) }
-            })
-    }
-
-    /**
      * True when the filter's set must be re-resolved for a later layer because it reads types Layer 4
-     * may have changed: "creatures", "Forests", "lands you control". A group that reads *non*creature
-     * status keeps the set it had before Layer 4: March of the Machines' "noncreature artifact" P/T
-     * must still reach the artifacts it just animated.
+     * may have changed: "creatures", "noncreature artifacts", "Forests". A multi-layer effect that
+     * changes the very type it reads (March of the Machines) keeps its objects through its CR 613.6
+     * group lock, not through its filter.
      */
-    fun isTypeDependentFilter(filter: AffectsFilter): Boolean =
-        isCreatureDependentFilter(filter) ||
-            ((readsCardTypes(filter) || readsSubtypes(filter)) && !readsNoncreatureStatus(filter))
-
-    private fun readsNoncreatureStatus(filter: AffectsFilter): Boolean =
-        filter is AffectsFilter.Generic && nestedFilters(filter.groupFilter.baseFilter).any {
-            it.cardPredicates.any { p -> readsCreatureStatus(p, positiveOnly = false) }
-        }
-
-    /** Whether [predicate] reads creature status — "creature" or "noncreature", at any depth. */
-    private fun readsCreatureStatus(predicate: CardPredicate, positiveOnly: Boolean): Boolean = when (predicate) {
-        CardPredicate.IsCreature -> true
-        CardPredicate.IsNoncreature -> !positiveOnly
-        is CardPredicate.Not -> !positiveOnly && readsCreatureStatus(predicate.predicate, positiveOnly = false)
-        is CardPredicate.And -> predicate.predicates.any { readsCreatureStatus(it, positiveOnly) }
-        is CardPredicate.Or -> predicate.predicates.any { readsCreatureStatus(it, positiveOnly) }
-        else -> false
-    }
+    fun isTypeDependentFilter(filter: AffectsFilter): Boolean = readsCardTypes(filter) || readsSubtypes(filter)
 
     private fun resolveGenericFilter(
         state: GameState,
@@ -655,8 +616,7 @@ internal class AffectsFilterResolver(
         // Source-relative attachment, read off the projecting source: "enchanted artifact" narrowed
         // by a filter the bare Scope.AttachedTo can't carry (Animate Artifact's "as long as enchanted
         // artifact isn't a creature"), and its mirror "an Aura/Equipment attached to this". Resolved
-        // with the rest of the filter, so a non-creature-keyed filter stays locked across layers.
-        // Fails closed with no source in scope.
+        // with the rest of the filter. Fails closed with no source in scope.
         StatePredicate.IsAttachedToBySource -> sourceId != null && state.getEntity(sourceId)
             ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
             ?.targetId == entityId

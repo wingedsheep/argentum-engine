@@ -3,6 +3,7 @@ package com.wingedsheep.mtg.sets.definitions.mrd.cards
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.CompositeStaticAbility
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantCardType
 import com.wingedsheep.sdk.scripting.SetBasePowerToughnessDynamicStatic
@@ -17,17 +18,16 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * Each noncreature artifact is an artifact creature with power and toughness each equal to its
  * mana value. (Equipment that's a creature can't equip a creature.)
  *
- * Titania's Song (ATQ) minus the ability wipe and minus the leaves-the-battlefield linger, so it
- * is two continuous group statics over noncreature artifacts (CR 613):
+ * Titania's Song (ATQ) minus the ability wipe and minus the leaves-the-battlefield linger: one
+ * ability over noncreature artifacts whose effect spans two layers:
  *  - Layer 4 (TYPE): [GrantCardType] "CREATURE" — they are already artifacts, so this alone makes
  *    them artifact creatures, and any other card types (an artifact land, an artifact enchantment)
  *    are kept.
  *  - Layer 7b (POWER_TOUGHNESS, SET_VALUES): [SetBasePowerToughnessDynamicStatic] fed each
  *    permanent's own mana value ([EffectTarget.AffectedEntity] → [EntityNumericProperty.ManaValue]).
  *
- * The `Artifact.notCreature()` filter is locked in at effect-collection time — it is not an
- * IsCreature-keyed filter the projector re-resolves after Layer 4 — so the same set is animated in
- * Layer 4 and re-sized in Layer 7b (the Opalescence/Conspiracy locked-set rule).
+ * The [CompositeStaticAbility] is what keeps the artifacts it animated in the set it re-sizes
+ * (CR 613.6): by Layer 7b they no longer read "noncreature".
  *
  * Three printed consequences fall out of the layers rather than needing card-specific wiring:
  * artifact lands have mana value 0 and so die as 0/0s to state-based actions; a later animation
@@ -45,12 +45,16 @@ val MarchOfTheMachines = card("March of the Machines") {
     val noncreatureArtifacts = GroupFilter(GameObjectFilter.Artifact.notCreature())
     val manaValue: DynamicAmount = DynamicAmounts.manaValueOf(EffectTarget.AffectedEntity)
 
-    staticAbility { ability = GrantCardType(cardType = "CREATURE", filter = noncreatureArtifacts) }
     staticAbility {
-        ability = SetBasePowerToughnessDynamicStatic(
-            power = manaValue,
-            toughness = manaValue,
-            filter = noncreatureArtifacts
+        ability = CompositeStaticAbility(
+            listOf(
+                GrantCardType(cardType = "CREATURE", filter = noncreatureArtifacts),
+                SetBasePowerToughnessDynamicStatic(
+                    power = manaValue,
+                    toughness = manaValue,
+                    filter = noncreatureArtifacts
+                ),
+            )
         )
     }
 

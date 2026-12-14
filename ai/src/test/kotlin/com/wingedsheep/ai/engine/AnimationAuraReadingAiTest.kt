@@ -23,6 +23,9 @@ import io.kotest.matchers.shouldBe
  * controller a new creature: Puppet Crafting's 5/5 Construct, Zoetic Glyph's 5/4 Golem,
  * Mightstone's Animation's 4/4.
  *
+ * Animate Artifact is the same with its parts in one
+ * [com.wingedsheep.sdk.scripting.CompositeStaticAbility] and a body sized by the host's mana value.
+ *
  * Unread, the enchant slot fell back to the removal ranking, which puts the opponent's permanent
  * ahead of ours: the cheap target pick (the Strategist's unsimulated path, every playout) put
  * Puppet Crafting on the opponent's Icy Manipulator and handed them a 5/5.
@@ -36,7 +39,7 @@ class AnimationAuraReadingAiTest : ScenarioTestBase() {
 
     init {
         test("an animation Aura's enchant slot is a gift to the host's controller") {
-            for (name in listOf("Puppet Crafting", "Zoetic Glyph", "Mightstone's Animation")) {
+            for (name in listOf("Puppet Crafting", "Zoetic Glyph", "Mightstone's Animation", "Animate Artifact")) {
                 withClue("$name: becoming a creature with a large base body is a gift to its controller") {
                     TargetPolarityAnalyzer.forSpell(card(name)) shouldBe listOf(TargetPolarity.BENEFICIAL)
                 }
@@ -49,13 +52,13 @@ class AnimationAuraReadingAiTest : ScenarioTestBase() {
             }
         }
 
-        test("Puppet Crafting animates our own artifact, not the opponent's") {
+        for ((aura, land) in listOf("Puppet Crafting" to "Forest", "Animate Artifact" to "Island")) test("$aura animates our own artifact, not the opponent's") {
             val game = scenario()
                 .withPlayers()
                 .withTurnNumber(4)
                 .withActivePlayer(1)
-                .withLandsOnBattlefield(1, "Forest", 2)
-                .withCardInHand(1, "Puppet Crafting")
+                .withLandsOnBattlefield(1, land, 4)
+                .withCardInHand(1, aura)
                 .withCardOnBattlefield(1, "Mind Stone")
                 .withCardOnBattlefield(2, "Icy Manipulator")
                 .withCardInLibrary(1, "Forest")
@@ -63,10 +66,10 @@ class AnimationAuraReadingAiTest : ScenarioTestBase() {
                 .build()
                 .advanceToPriority(1, Step.PRECOMBAT_MAIN)
 
-            val crafting = game.state.getZone(game.player1Id, Zone.HAND)
-                .single { game.state.getEntity(it)?.get<CardComponent>()?.name == "Puppet Crafting" }
+            val auraId = game.state.getZone(game.player1Id, Zone.HAND)
+                .single { game.state.getEntity(it)?.get<CardComponent>()?.name == aura }
             val cast = GameSimulator(cardRegistry).getLegalActions(game.state, game.player1Id)
-                .first { (it.action as? CastSpell)?.cardId == crafting }
+                .first { (it.action as? CastSpell)?.cardId == auraId }
 
             // The cheap pick the Strategist and every playout make without simulating.
             val filled = TargetSelection.fillHeuristically(
@@ -75,7 +78,7 @@ class AnimationAuraReadingAiTest : ScenarioTestBase() {
             ) as CastSpell
 
             val host = (filled.targets.single() as ChosenTarget.Permanent).entityId
-            withClue("an animation Aura makes its host a 5/5 for the host's controller, so the host is ours") {
+            withClue("an animation Aura makes its host a creature for the host's controller, so the host is ours") {
                 game.state.projectedState.getController(host) shouldBe game.player1Id
             }
         }

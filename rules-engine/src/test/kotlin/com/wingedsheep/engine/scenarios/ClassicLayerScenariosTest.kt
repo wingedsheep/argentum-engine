@@ -584,20 +584,23 @@ class ClassicLayerScenariosTest : FunSpec({
             cardPredicates = listOf(CardPredicate.IsArtifact, CardPredicate.IsNoncreature)
         )
 
+        // One ability's effect, so its parts share a group and affect the same objects (CR 613.6).
         val MarchOfTheMachinesEffects = listOf(
             // Layer 4: Noncreature artifacts become creatures
             ContinuousEffectData(
                 modification = Modification.AddType("CREATURE"),
                 affectsFilter = AffectsFilter.Generic(
                     GroupFilter(baseFilter = noncreatureArtifactFilter)
-                )
+                ),
+                groupId = "march"
             ),
             // Layer 7b: Set P/T (simplified to 0/0 for test — real card uses CMC)
             ContinuousEffectData(
                 modification = Modification.SetPowerToughness(0, 0),
                 affectsFilter = AffectsFilter.Generic(
                     GroupFilter(baseFilter = noncreatureArtifactFilter)
-                )
+                ),
+                groupId = "march"
             )
         )
 

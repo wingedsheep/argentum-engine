@@ -45,6 +45,7 @@ import com.wingedsheep.sdk.scripting.GrantCardType
 import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.RemoveKeywordStatic
 import com.wingedsheep.sdk.scripting.GrantWard
+import com.wingedsheep.sdk.scripting.SetBasePowerToughnessDynamicStatic
 import com.wingedsheep.sdk.scripting.SetBasePowerToughnessStatic
 import com.wingedsheep.sdk.scripting.PlayersCantActivateAbilities
 import com.wingedsheep.sdk.scripting.PlayersCantCastSpells
@@ -3567,17 +3568,22 @@ object TargetPolarityAnalyzer {
 
     /**
      * Whether [statics] make the attached permanent a creature with a real body: a "CREATURE"
-     * [GrantCardType] on the host beside a [SetBasePowerToughnessStatic] of at least 2/2 on it, or
-     * an [AnimateLandGroup] over the host ("Enchanted land is a 2/2 blue Elemental creature with
-     * flying. It's still a land." — the Zendikons), which sets type and body together.
+     * [GrantCardType] on the host beside a [SetBasePowerToughnessStatic] of at least 2/2 on it or a
+     * [SetBasePowerToughnessDynamicStatic] sized by the board ("power and toughness each equal to its
+     * mana value", Animate Artifact), or an [AnimateLandGroup] over the host ("Enchanted land is a 2/2
+     * blue Elemental creature with flying. It's still a land." — the Zendikons), which sets type and
+     * body together. The parts may sit in one [CompositeStaticAbility].
      */
-    internal fun animatesHost(statics: List<StaticAbility>): Boolean =
-        statics.any { it is AnimateLandGroup && it.filter.scope == Scope.AttachedTo && it.power >= 1 && it.toughness >= 1 } ||
-        statics.any { it is GrantCardType && it.cardType == "CREATURE" && it.filter.scope == Scope.AttachedTo } &&
-            statics.any {
-                it is SetBasePowerToughnessStatic && it.filter.scope == Scope.AttachedTo &&
-                    (it.power ?: 0) >= 2 && (it.toughness ?: 0) >= 2
+    internal fun animatesHost(statics: List<StaticAbility>): Boolean {
+        val parts = statics.flatMap { if (it is CompositeStaticAbility) it.abilities else listOf(it) }
+        return parts.any { it is AnimateLandGroup && it.filter.scope == Scope.AttachedTo && it.power >= 1 && it.toughness >= 1 } ||
+            parts.any { it is GrantCardType && it.cardType == "CREATURE" && reachesHost(it.filter) } &&
+            parts.any {
+                (it is SetBasePowerToughnessStatic && reachesHost(it.filter) &&
+                    (it.power ?: 0) >= 2 && (it.toughness ?: 0) >= 2) ||
+                    (it is SetBasePowerToughnessDynamicStatic && reachesHost(it.filter))
             }
+    }
 
     /**
      * Whether every harm [card] does to its host is damage from one of its triggered or activated

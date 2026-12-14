@@ -9058,8 +9058,9 @@ work for abilities-on-stack (which carry no `CardComponent`).
   `Scope.AttachedTo` can't carry — Animate Artifact: "as long as enchanted artifact isn't a creature,
   it's an artifact creature with power and toughness each equal to its mana value" is a
   `CompositeStaticAbility` of `GrantCardType("CREATURE", …)` and `SetBasePowerToughnessDynamicStatic`
-  over `GroupFilter(GameObjectFilter.Artifact.notCreature().attachedToBySource())`. The filter isn't
-  creature-keyed, so the set resolved at collection stays locked into Layer 7b (CR 613.6).
+  over `GroupFilter(GameObjectFilter.Artifact.notCreature().attachedToBySource())`. The
+  composite is what keeps the animated artifact in the Layer 7b set (CR 613.6): on its own, a "noncreature"
+  group is re-read after Layer 4 and no longer contains it.
 - `IsSource` (filter builder `sourceItself()`) — source-relative: matches only the effect's source
   permanent itself. During ability resolution it also matches the captured battlefield visit, so a
   card that left and returned is not the old source. A last-known or turn-history snapshot (an attacker

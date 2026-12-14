@@ -1,0 +1,1 @@
+- #PRNUM The AI now puts an Aura that turns an artifact into a creature sized by its mana value (Animate Artifact) on its own artifact instead of the opponent's, and reads "each noncreature artifact becomes a creature" effects (Cyberdrive Awakener, Titania's Song)
