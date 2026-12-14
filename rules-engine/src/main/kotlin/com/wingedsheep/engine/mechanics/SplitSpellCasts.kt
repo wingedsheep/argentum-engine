@@ -107,8 +107,15 @@ object SplitSpellCasts {
 }
 
 /**
- * Whether "cast it for its mana cost" names no single payable cost for this card: it has none
- * (CR 118.6), or it is a split card, whose combined cost (CR 709.4b) is the price of neither half
- * (CR 709.3). A keyword granted at that cost offers no cast until it can be priced half by half.
+ * The price of a keyword granted to [cardId] "for its mana cost", or null when there is none to pay:
+ * the card has no mana cost (CR 118.6), or it is a split card and no half has been chosen — its
+ * combined cost (CR 709.4b) is the price of neither. The half, Adventure or Omen being cast sets the
+ * price: [castAs] for an offer, the announced characteristics for a cast.
  */
-internal val CardDefinition.hasNoWholeCardCost: Boolean get() = hasNoManaCost || isSplit
+internal fun GameState.grantedManaCost(cardId: EntityId, definition: CardDefinition?, castAs: CardDefinition? = null): ManaCost? {
+    if (castAs != null) return castAs.manaCost.takeUnless { castAs.hasNoManaCost }
+    val card = getEntity(cardId) ?: return null
+    if (definition?.hasNoManaCost == true) return null
+    if (definition?.isSplit == true && !card.has<SplitSpellCharacteristicsComponent>()) return null
+    return card.get<CardComponent>()?.manaCost
+}

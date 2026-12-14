@@ -94,7 +94,7 @@ class GrantEscapeTest : FunSpec({
         power = 3
         toughness = 3
         adventure("Escape Adventure Bolt") {
-            manaCost = "{R}"
+            manaCost = "{1}{R}"
             typeLine = "Instant — Adventure"
             additionalCost(Costs.additional.PayLife(1))
             spell {
@@ -315,7 +315,7 @@ class GrantEscapeTest : FunSpec({
         escapeOffers(driver, you, card).shouldBeEmpty()
     }
 
-    test("an instant Adventure escapes outside main phase with its own targets and the selected escape base") {
+    test("an instant Adventure escapes outside main phase with its own targets, for the Adventure's mana cost") {
         val driver = createDriver()
         val you = driver.activePlayer!!
         val opponent = driver.getOpponent(you)
@@ -329,10 +329,10 @@ class GrantEscapeTest : FunSpec({
         val mainOffers = escapeOffers(driver, you, card)
         mainOffers.size shouldBe 2
         mainOffers.single { (it.action as CastSpell).faceIndex == null }.manaCostString shouldBe "{2}{G}"
-        mainOffers.single { (it.action as CastSpell).faceIndex == 0 }.manaCostString shouldBe "{1}{G}"
+        mainOffers.single { (it.action as CastSpell).faceIndex == 0 }.manaCostString shouldBe "{R}"
 
         driver.passPriorityUntil(Step.BEGIN_COMBAT)
-        driver.giveMana(you, Color.GREEN, 2)
+        driver.giveMana(you, Color.RED, 1)
         val offer = escapeOffers(driver, you, card).single()
         (offer.action as CastSpell).faceIndex shouldBe 0
         offer.requiresTargets.shouldBeTrue()

@@ -8,6 +8,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.ManaCost
+import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GraveyardCastKeyword
 import com.wingedsheep.sdk.scripting.KeywordAbility
@@ -24,7 +25,11 @@ object BeamMeUp {
     fun selected(state: GameState, action: CastSpell, registry: CardRegistry, predicates: PredicateEvaluator): Offer? =
         options(state, action.cardId, action.playerId, registry, predicates).firstOrNull { it.sourceId == action.beamMeUpSource }
 
-    fun options(state: GameState, cardId: EntityId, playerId: EntityId, registry: CardRegistry, predicates: PredicateEvaluator): List<Offer> {
+    /** Every offer for [cardId]. [castAs] is the half being offered, which prices a grant costing the card's mana cost. */
+    fun options(
+        state: GameState, cardId: EntityId, playerId: EntityId, registry: CardRegistry, predicates: PredicateEvaluator,
+        castAs: CardDefinition? = null,
+    ): List<Offer> {
         if (cardId !in state.getGraveyard(playerId)) return emptyList()
         val card = state.getEntity(cardId)?.get<CardComponent>() ?: return emptyList()
         // "Only instant and sorcery spells can be cast this way" (Scotty's reminder text).
@@ -34,17 +39,19 @@ object BeamMeUp {
         val printed = if (projected.hasLostAbilitiesInGraveyard(cardId)) emptyList()
         else definition.keywordAbilities.filterIsInstance<KeywordAbility.BeamMeUp>()
         val grants = GraveyardCastGrants.castKeyword<GraveyardCastKeyword.BeamMeUp>(state, cardId, playerId, registry, predicates)
-            .filterNot { (_, grant) -> grant.cost == null && definition.hasNoWholeCardCost }
+            .mapNotNull { (sourceId, grant) ->
+                (grant.cost ?: state.grantedManaCost(cardId, definition, castAs))?.let { Triple(sourceId, grant, it) }
+            }
             .toList()
         if (printed.isEmpty() && grants.isEmpty()) return emptyList()
 
         val creatures = state.controlledBattlefield(playerId).filter {
             projected.isCreature(it) && !projected.hasKeyword(it, AbilityFlag.CANT_BE_BEAMED_UP)
         }
-        return printed.map { Offer(null, it.cost, creatures) } + grants.map { (sourceId, grant) ->
+        return printed.map { Offer(null, it.cost, creatures) } + grants.map { (sourceId, grant, cost) ->
             val returnFilter = (grant.keyword as GraveyardCastKeyword.BeamMeUp).returnFilter
             val context = PredicateContext(sourceId = sourceId, controllerId = playerId)
-            Offer(sourceId, grant.cost ?: card.manaCost, creatures.filter { predicates.matches(state, projected, it, returnFilter, context) })
+            Offer(sourceId, cost, creatures.filter { predicates.matches(state, projected, it, returnFilter, context) })
         }
     }
 }

@@ -2689,9 +2689,10 @@ class CostCalculator(
         announcedX: Int? = null,
         spellId: EntityId? = null,
         castUsing: Keyword? = null,
+        card: CardDefinition = cardDef,
     ): ManaCost = calculateEffectiveCost(
         state, cardDef, casterId, chosenTargets, fromZone, baseCost = alternativeCost, spellId = spellId,
-        announcedX = announcedX, castUsing = castUsing,
+        announcedX = announcedX, castUsing = castUsing, card = card,
     )
 
     /**

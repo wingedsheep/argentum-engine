@@ -25,11 +25,14 @@ import kotlinx.serialization.Serializable
  * @property duration How long the grant lasts (until end of turn for Songcrafter Mage)
  * @property timestamp When the grant was made — its layer-6 timestamp, so a "Cards in graveyards lose
  *   all abilities" that came later takes it and an earlier one doesn't (CR 613.7).
+ * @property costIsManaCost The ability costs the card's own mana cost, so each half of a split card is
+ *   priced at its own ([com.wingedsheep.engine.mechanics.abilityFor]); [ability] then holds the whole card's.
  */
 @Serializable
 data class GrantedKeywordAbility(
     val entityId: EntityId,
     val ability: KeywordAbility,
     val duration: Duration,
-    val timestamp: Long? = null
+    val timestamp: Long? = null,
+    val costIsManaCost: Boolean = false
 )

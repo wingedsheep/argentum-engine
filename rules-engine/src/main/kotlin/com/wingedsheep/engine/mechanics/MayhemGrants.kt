@@ -35,6 +35,7 @@ object MayhemGrants {
         controllerId: EntityId? = null,
         cardRegistry: CardRegistry? = null,
         predicateEvaluator: PredicateEvaluator? = null,
+        castAs: CardDefinition? = null,
     ): KeywordAbility.Mayhem? {
         // "Cards in graveyards lose all abilities" (Yixlid Jailer) takes the printed one, and any
         // grant it postdates; a later grant is kept (CR 613.7).
@@ -51,7 +52,7 @@ object MayhemGrants {
             ?.let { return it.ability as KeywordAbility.Mayhem }
 
         if (controllerId != null && cardRegistry != null && predicateEvaluator != null) {
-            groupGrantMayhem(state, cardId, controllerId, cardRegistry, predicateEvaluator)
+            groupGrantMayhem(state, cardId, cardDef, controllerId, cardRegistry, predicateEvaluator, castAs)
                 ?.let { return it }
         }
         return null
@@ -66,14 +67,15 @@ object MayhemGrants {
     private fun groupGrantMayhem(
         state: GameState,
         cardId: EntityId,
+        cardDef: CardDefinition?,
         controllerId: EntityId,
         cardRegistry: CardRegistry,
         predicateEvaluator: PredicateEvaluator,
+        castAs: CardDefinition?,
     ): KeywordAbility.Mayhem? {
-        val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: return null
         val (_, grant) = GraveyardCastGrants.castKeyword<GraveyardCastKeyword.Mayhem>(
             state, cardId, controllerId, cardRegistry, predicateEvaluator
         ).firstOrNull() ?: return null
-        return KeywordAbility.Mayhem(grant.cost ?: cardComponent.manaCost)
+        return (grant.cost ?: state.grantedManaCost(cardId, cardDef, castAs))?.let { KeywordAbility.Mayhem(it) }
     }
 }
