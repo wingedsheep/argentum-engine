@@ -27,6 +27,7 @@ import com.wingedsheep.engine.view.Visibility
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.CantBeBlockedByMoreThan
 import com.wingedsheep.sdk.scripting.Duration
@@ -62,6 +63,7 @@ internal class CardActiveEffectsProjector(
         projectedState: ProjectedState? = null
     ): List<ClientCardEffect> {
         val effects = mutableListOf<ClientCardEffect>()
+        effects += graveyardAttachmentBadges(state, entityId)
         effects += textReplacementBadges(state, entityId)
         effects += outgoingDamageDoublerBadges(state, entityId)
         effects += floatingEffectBadges(state, entityId, projectedState)
@@ -85,6 +87,39 @@ internal class CardActiveEffectsProjector(
         effects += defenderBypassBadges(state, entityId, seenDescriptions)
         effects += tappedBlockBypassBadges(state, entityId)
         return effects
+    }
+
+    /**
+     * An Aura on a card in a graveyard (Spellweaver Volute) has no host on the battlefield to be drawn
+     * on, so each side of the attachment names the other: the Aura says which card it enchants and
+     * whose graveyard that is in, and the card says what enchants it.
+     */
+    private fun graveyardAttachmentBadges(state: GameState, entityId: EntityId): List<ClientCardEffect> {
+        val container = state.getEntity(entityId) ?: return emptyList()
+        fun nameOf(id: EntityId) = state.getEntity(id)?.get<CardComponent>()?.name
+        if (entityId in state.getBattlefield()) {
+            val hostId = container.get<AttachedToComponent>()?.targetId ?: return emptyList()
+            val zone = state.logicalZone(hostId)?.takeIf { it.zoneType == Zone.GRAVEYARD } ?: return emptyList()
+            val host = nameOf(hostId) ?: return emptyList()
+            val owner = state.getEntity(zone.ownerId)?.get<PlayerComponent>()?.name
+            return listOf(
+                ClientCardEffect(
+                    effectId = "enchants_graveyard_card_${hostId.value}",
+                    name = "Enchants $host",
+                    description = "Attached to $host in ${owner?.let { "$it's" } ?: "a"} graveyard"
+                )
+            )
+        }
+        if (state.logicalZone(entityId)?.zoneType != Zone.GRAVEYARD) return emptyList()
+        return container.get<AttachmentsComponent>()?.attachedIds.orEmpty().mapNotNull { auraId ->
+            nameOf(auraId)?.let {
+                ClientCardEffect(
+                    effectId = "enchanted_by_${auraId.value}",
+                    name = "Enchanted",
+                    description = "Enchanted by $it"
+                )
+            }
+        }
     }
 
     /**

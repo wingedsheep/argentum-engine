@@ -12,6 +12,7 @@ import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.ActivationModalTargetContinuation
 import com.wingedsheep.engine.core.AlternativeCostType
 import com.wingedsheep.engine.core.CastSpell
+import com.wingedsheep.engine.core.AttachToChosenHostContinuation
 import com.wingedsheep.engine.core.ChooseTargetsDecision
 import com.wingedsheep.engine.core.StormCopyTargetContinuation
 import com.wingedsheep.engine.core.Suspension
@@ -99,8 +100,16 @@ object TargetSelection {
             // spell's target — has no board presence to read, and [BoardPresence.permanentValue]
             // priced a creature card there below a land. It is worth what it would be once it
             // lands: [BoardPresence.spellValue]'s printed-stats reading, a land a flat little. It is
-            // nobody's permanent, so it keeps the sign of one of ours.
-            -(BoardPresence.spellValue(state, projected, card, playerId, intents) ?: if (card.isLand) OFF_BATTLEFIELD_LAND else 0.0)
+            // nobody's permanent, so it keeps the sign of one of ours. An instant or sorcery never
+            // lands; in a graveyard it is worth a little more than a land, the dearest most — the
+            // best to cast again for free. On the stack it stays unranked.
+            -(BoardPresence.spellValue(state, projected, card, playerId, intents)
+                ?: when {
+                    card.isLand -> OFF_BATTLEFIELD_LAND
+                    inAGraveyard(state, entityId) ->
+                        OFF_BATTLEFIELD_SPELL + card.manaValue * OFF_BATTLEFIELD_SPELL_PER_MANA
+                    else -> 0.0
+                })
         } else if (card != null && intents.isEnabled) {
             // Phase 6. This branch used to be a flat `0.0`, which meant an opponent's Oblivion
             // Ring ranked exactly as high as an untapped Forest and *equally* as high as nothing —
@@ -443,6 +452,11 @@ object TargetSelection {
                 copySlots(intents.effectTargetPolarities(it, answer.spellTargetRequirements, answer.spellName),
                     answer.spellTargetRequirements, decision.targetRequirements.size)
             } ?: emptyList()
+            // "Attach this Aura to another instant card in a graveyard" (Spellweaver Volute): the new
+            // host is picked for what the Aura does with it, as the one it was cast on was. An Aura
+            // moved between permanents keeps the open reading its simulation settles.
+            is AttachToChosenHostContinuation -> graveyardAuraName(state, answer, intents)
+                ?.let(intents::spellTargetPolarities).orEmpty()
             is CopyAbilityTargetContinuation -> abilityCopySlots(state, answer.abilityEntityId, answer.targetRequirements, decision, intents)
             is CopyActivatedAbilityTargetContinuation -> abilityCopySlots(state, answer.abilityEntityId, answer.targetRequirements, decision, intents)
             is CopyTriggeredAbilityTargetContinuation -> abilityCopySlots(state, answer.abilityEntityId, answer.targetRequirements, decision, intents)
@@ -623,10 +637,18 @@ object TargetSelection {
             is TriggerModalTargetSelectionContinuation ->
                 answer.chosenModeIndices.getOrNull(answer.currentOrdinal)?.let(answer.modes::getOrNull)
                     ?.let { intents.effectTakenSlots(it.effect, it.targetRequirements) }.orEmpty()
+            is AttachToChosenHostContinuation -> graveyardAuraName(state, answer, intents)
+                ?.let(intents::spellTakenSlots).orEmpty()
             // A copy's slots are re-aligned by [copySlots]; a copied reanimation keeps the owner-sided reading.
             else -> emptySet()
         }
     }
+
+    /** The single Aura being attached anew, when its enchant slot takes a graveyard card; else null. */
+    private fun graveyardAuraName(state: GameState, move: AttachToChosenHostContinuation, intents: IntentCatalog): String? =
+        move.attachmentIds.singleOrNull()
+            ?.let { state.getEntity(it)?.get<CardComponent>()?.name }
+            ?.takeIf { intents.spellTakenSlots(it).isNotEmpty() }
 
     /**
      * For spells/abilities that require target selection, fill in heuristic
@@ -872,6 +894,12 @@ object TargetSelection {
 
     /** A land card off the battlefield, for [rank]: worth having back, less than any spell. */
     private const val OFF_BATTLEFIELD_LAND = 0.5
+
+    /** An instant or sorcery card in a graveyard: a spell to use again beats a land. */
+    private const val OFF_BATTLEFIELD_SPELL = 0.6
+
+    /** Added to [OFF_BATTLEFIELD_SPELL] per point of mana value: a tie-break, no more. */
+    private const val OFF_BATTLEFIELD_SPELL_PER_MANA = 0.01
 
     /**
      * Pay a non-mana escalate cost (CR 702.120a) for the modes just chosen — one cost per mode

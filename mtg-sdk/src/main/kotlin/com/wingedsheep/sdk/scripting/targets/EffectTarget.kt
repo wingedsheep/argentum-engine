@@ -82,7 +82,8 @@ sealed interface EffectTarget {
      * a land: "gain control of enchanted land"). Resolves via the source's
      * attachment relationship, exactly like [EnchantedCreature]/[EquippedCreature]. For an Aura
      * with enchant player (a Curse) the host is that player, so entity reads that make sense for
-     * a player — `AttachmentCount` ("the number of Curses attached to that player") — work too.
+     * a player — `AttachmentCount` ("the number of Curses attached to that player") — work too. For an
+     * Aura on a card in a graveyard (Spellweaver Volute) it is that card: "the enchanted card".
      */
     @SerialName("EnchantedPermanent")
     @Serializable

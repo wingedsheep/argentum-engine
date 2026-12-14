@@ -17,6 +17,8 @@ import com.wingedsheep.sdk.core.Format
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.TypeLine
+import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
+import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
 import com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent
 import com.wingedsheep.engine.state.components.battlefield.GraveyardEntryTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent
@@ -915,10 +917,27 @@ data class GameState(
                 objectIdentities = objectIdentities + (entityId to old.copy(logicalZone = key))
             )
         }
-        return copy(
+        val unenchanted = if (old == null || old.logicalZone.zoneType == Zone.BATTLEFIELD) this
+            else unattachFromDepartedCard(entityId)
+        return unenchanted.copy(
             objectIdentities = objectIdentities + (entityId to ObjectIdentity(nextObjectGeneration, key, old?.generation)),
             nextObjectGeneration = nextObjectGeneration + 1
         )
+    }
+
+    /**
+     * An enchanted card off the battlefield (Spellweaver Volute, Animate Dead) that changes zones is a
+     * new object (CR 400.7), so the Auras on it become unattached (CR 701.3d). `ZoneTransitionService`
+     * has already done that, with its event, for the moves it makes; this covers the paths that
+     * bypass it, such as casting the card from the graveyard or exiling it to pay a cost. A
+     * permanent's attachments are judged by the CR 704.5m/n state-based actions instead.
+     */
+    private fun unattachFromDepartedCard(cardId: EntityId): GameState {
+        val attachedIds = getEntity(cardId)?.get<AttachmentsComponent>()?.attachedIds ?: return this
+        return attachedIds.fold(updateEntity(cardId) { it.without<AttachmentsComponent>() }) { state, auraId ->
+            if (state.getEntity(auraId)?.get<AttachedToComponent>()?.targetId != cardId) state
+            else state.updateEntity(auraId) { it.without<AttachedToComponent>() }
+        }
     }
 
     /**

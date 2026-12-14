@@ -1,0 +1,1 @@
+- #5256 The AI aims Spellweaver Volute at the best instant in any graveyard, reads it as repeatable card advantage instead of removal, and ranks graveyard instants and sorceries by mana value and above lands

@@ -40,6 +40,8 @@ class AttachmentMoverTest : ScenarioTestBase() {
                 .withCardOnBattlefield(2, "Black Knight")
                 .withCardOnBattlefield(1, "Leonin Scimitar")
                 .withCardOnBattlefield(1, "Forest")
+                .withCardOnBattlefield(1, "Animate Dead")
+                .withCardInGraveyard(2, "Grizzly Bears")
                 .withActivePlayer(1)
                 .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                 .build()
@@ -65,6 +67,18 @@ class AttachmentMoverTest : ScenarioTestBase() {
                 legal(game, "Leonin Scimitar", "Hill Giant") shouldBe true
                 legal(game, "Leonin Scimitar", "Forest") shouldBe false
                 legal(game, "Grizzly Bears", "Craw Wurm") shouldBe false
+            }
+            test("only an Aura whose enchant ability names cards in a graveyard can go to one there (CR 702.5a)") {
+                val card = game.findCardsInGraveyard(2, "Grizzly Bears").single()
+                fun toCard(attachment: String) = AttachmentMover.canAttach(
+                    game.state, services.predicateEvaluator, cardRegistry, game.findPermanent(attachment)!!, card
+                )
+                toCard("Animate Dead") shouldBe true
+                toCard("Holy Strength") shouldBe false
+                toCard("Leonin Scimitar") shouldBe false
+                withClue("and that Aura can't enchant a permanent") {
+                    legal(game, "Animate Dead", "Hill Giant") shouldBe false
+                }
             }
         }
 

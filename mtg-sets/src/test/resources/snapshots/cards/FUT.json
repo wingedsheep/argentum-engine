@@ -4103,6 +4103,134 @@
     }
 }
 
+// Spellweaver Volute
+{
+    "name": "Spellweaver Volute",
+    "manaCost": "{3}{U}{U}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant instant card in a graveyard\nWhenever you cast a sorcery spell, copy the enchanted instant card. You may cast the copy without paying its mana cost. If you do, exile the enchanted card and attach this Aura to another instant card in a graveyard.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Spellweaver Volute:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            "IsSorcery"
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "CopyCardIntoCollection",
+                            "source": "EnchantedPermanent",
+                            "storeAs": "copy0"
+                        },
+                        {
+                            "type": "ConditionalOnCollection",
+                            "collection": "copy0",
+                            "ifNotEmpty": {
+                                "type": "Gated",
+                                "gate": "Gate.MayDecide",
+                                "then": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "SelectFromCollection",
+                                            "from": "copy0",
+                                            "selection": {
+                                                "type": "ChooseSpell",
+                                                "required": true
+                                            },
+                                            "storeSelected": "selected2"
+                                        },
+                                        {
+                                            "type": "Gated",
+                                            "gate": {
+                                                "type": "Gate.DoAction",
+                                                "action": {
+                                                    "type": "CastFromCollectionWithoutPayingCost",
+                                                    "from": "selected2",
+                                                    "storeCastTo": "castCopy"
+                                                },
+                                                "successCriterion": {
+                                                    "type": "SuccessCriterion.CollectionNonEmpty",
+                                                    "name": "castCopy"
+                                                }
+                                            },
+                                            "then": {
+                                                "type": "Composite",
+                                                "effects": [
+                                                    {
+                                                        "type": "MoveToZone",
+                                                        "target": "EnchantedPermanent",
+                                                        "destination": "Exile",
+                                                        "fromZone": "Graveyard"
+                                                    },
+                                                    {
+                                                        "type": "AttachToChosenHost",
+                                                        "attachment": "Self",
+                                                        "hostFilter": {
+                                                            "cardPredicates": [
+                                                                "IsInstant"
+                                                            ]
+                                                        },
+                                                        "hostZone": "Graveyard"
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    ]
+                                },
+                                "descriptionOverride": "You may cast the copy of the enchanted card without paying its mana cost. If you do, exile the enchanted card and attach Spellweaver Volute to another instant card in a graveyard."
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Whenever you cast a sorcery spell, copy the enchanted instant card. You may cast the copy without paying its mana cost. If you do, exile the enchanted card and attach this Aura to another instant card in a graveyard."
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "instant",
+                "zone": "Graveyard"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "59",
+        "rarity": "RARE",
+        "artist": "Bud Cook",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/9/79cc73ea-3f07-4d11-9961-dc31ac598b73.jpg?1783943116",
+        "rulings": [
+            {
+                "date": "2007-05-01",
+                "text": "If the enchanted card changes zones (due to being cast with flashback, or being exiled with Cremate, for example), Spellweaver Volute \"falls off\" and is put into its owner's graveyard as a state-based action."
+            },
+            {
+                "date": "2007-05-01",
+                "text": "When you cast a sorcery spell, Spellweaver Volute's ability triggers. It will make a copy of the enchanted card. The copy will exist in the graveyard. You'll have the option to cast the copy. If you don't, the copy remains in the graveyard and ceases to exist the next time state-based actions are checked. If you do cast the copy, the copy is cast from the graveyard. After you finish casting it, the enchanted card is exiled and you must choose a new instant card in a graveyard to attach Spellweaver Volute to. If you can't, Spellweaver Volute remains on the battlefield attached to nothing and is then put into the graveyard the next time state-based actions are checked."
+            },
+            {
+                "date": "2007-05-01",
+                "text": "Say Spellweaver Volute's ability triggers, then the enchanted instant card is exiled in response. Spellweaver Volute, which is now enchanting nothing, is put into its owner's graveyard as a state-based action. When the Volute's ability resolves, it will check its last existence on the battlefield and identify the \"enchanted card\" as \"nothing,\" so no copy is created."
+            },
+            {
+                "date": "2007-05-01",
+                "text": "Say Spellweaver Volute's ability triggers, then Spellweaver Volute leaves the battlefield in response. Then the instant card that was enchanted is removed from the graveyard in response. When the Volute's ability resolves, it will check its last existence on the battlefield and identify the \"enchanted card\" as that instant card, so the card is copied and controller of the triggered ability may cast it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Spellwild Ouphe
 {
     "name": "Spellwild Ouphe",

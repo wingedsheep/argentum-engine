@@ -7713,11 +7713,16 @@ object Effects {
      * [hostFilter] that the controller chooses at resolution (not targeted), restricted to hosts it
      * can legally be attached to — "Attach target Aura attached to a creature to another creature"
      * (Autumn-Tail, Kitsune Sage; Crown of the Ages). No legal host: nothing happens (CR 701.3b).
+     * With [hostZone] the host is a card in that zone instead — "attach this Aura to another instant
+     * card in a graveyard" (Spellweaver Volute).
      */
     fun AttachToChosenHost(
         attachment: EffectTarget,
-        hostFilter: GameObjectFilter = GameObjectFilter.Creature
-    ): Effect = com.wingedsheep.sdk.scripting.effects.AttachToChosenHostEffect(attachment, hostFilter)
+        hostFilter: GameObjectFilter = GameObjectFilter.Creature,
+        hostZone: Zone = Zone.BATTLEFIELD
+    ): Effect = com.wingedsheep.sdk.scripting.effects.AttachToChosenHostEffect(
+        attachment, hostFilter, hostZone = hostZone
+    )
 
     /**
      * Move every Aura/Equipment in the pipeline collection [from] onto **one** permanent matching
