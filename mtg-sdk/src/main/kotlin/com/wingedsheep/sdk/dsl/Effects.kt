@@ -1093,7 +1093,8 @@ object Effects {
 
     /**
      * Destroy the creature with the least power among all creatures on the battlefield. On a tie
-     * for least power the controller chooses which one (CR — Drop of Honey).
+     * for least power the controller chooses which one (Drop of Honey, Porphyry Nodes). A creature
+     * with indestructible still sets the minimum but can't be the one chosen.
      */
     fun DestroyLeastPowerCreature(
         noRegenerate: Boolean = false

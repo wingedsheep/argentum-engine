@@ -487,6 +487,15 @@ data class EffectContext(
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val deferGraveyardOrdering: Boolean = false,
     /**
+     * The effect running is part of one event — what a replacement adds to a permanent's entry
+     * ([com.wingedsheep.sdk.scripting.OnEnterRun]) or to another event
+     * ([com.wingedsheep.engine.replacement.ReplacementRiders]). The states between its
+     * instructions are steps of that event, not game states, so no state trigger sees them
+     * (CR 603.8); the state after the event is polled as usual.
+     */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val withinReplacedEvent: Boolean = false,
+    /**
      * Where the effect tree now running came from — the label an
      * [com.wingedsheep.engine.core.EffectProgram] started under this context records as its
      * `origin`. A stack resolver sets [com.wingedsheep.engine.core.ProgramOrigin.Resolving] for

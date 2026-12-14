@@ -1282,7 +1282,11 @@
                                 "group": {
                                     "baseFilter": {
                                         "cardPredicates": [
-                                            "IsCreature"
+                                            "IsCreature",
+                                            {
+                                                "type": "NotKeyword",
+                                                "keyword": "INDESTRUCTIBLE"
+                                            }
                                         ],
                                         "statePredicates": [
                                             "HasLeastPowerAmongAllCreatures"

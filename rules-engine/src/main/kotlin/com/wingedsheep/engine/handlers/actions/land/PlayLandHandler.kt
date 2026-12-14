@@ -560,6 +560,7 @@ class PlayLandHandler(
                         com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter.startedBy(PlayLandHandler::class)),
                     sourceId = action.cardId,
                     controllerId = entryControllerId,
+                    withinReplacedEvent = true,
                     objectReferences = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(
                         captured = true, origin = enteredObject, source = enteredObject,
                         resolutionKey = "entry:${action.cardId}:${enteredObject?.generation}"

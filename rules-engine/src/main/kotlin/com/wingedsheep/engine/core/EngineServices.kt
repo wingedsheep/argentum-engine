@@ -116,7 +116,7 @@ class EngineServices(
     )
     val combatManager = CombatManager(zones, cardRegistry, manaAbilitySideEffectExecutor)
     val triggerDetector = TriggerDetector(cardRegistry, predicateEvaluator = predicateEvaluator, conditionEvaluator = conditionEvaluator)
-    val stateTriggerPoller = com.wingedsheep.engine.event.StateTriggerPoller(cardRegistry, conditionEvaluator = conditionEvaluator)
+    val stateTriggerPoller = effectExecutorRegistry.stateTriggerPoller
     val stackResolver = StackResolver(
         zones,
         cardRegistry = cardRegistry,

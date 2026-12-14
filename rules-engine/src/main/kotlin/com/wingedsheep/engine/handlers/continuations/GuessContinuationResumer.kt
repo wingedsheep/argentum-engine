@@ -39,9 +39,8 @@ class GuessContinuationResumer(
 ) : ContinuationResumerModule {
     private val conditionEvaluator = services.conditionEvaluator
 
-    private val effectRunner: com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter by lazy {
-        com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter(services.effectExecutorRegistry::execute)
-    }
+    private val effectRunner: com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter
+        get() = services.effectExecutorRegistry.programs
 
     override fun resumers(): List<ContinuationResumer<*>> = listOf(
         resumer(ChooseGuessKindContinuation::class, ::resumeChooseKind),

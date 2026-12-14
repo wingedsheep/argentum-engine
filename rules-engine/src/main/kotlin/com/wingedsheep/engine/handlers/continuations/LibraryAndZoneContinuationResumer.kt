@@ -36,9 +36,8 @@ class LibraryAndZoneContinuationResumer(
 ) : ContinuationResumerModule {
 
     private val castSpellHandler: CastSpellHandler get() = services.castSpellHandler
-    private val effectRunner: com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter by lazy {
-        com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter(services.effectExecutorRegistry::execute)
-    }
+    private val effectRunner: com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter
+        get() = services.effectExecutorRegistry.programs
 
     override fun resumers(): List<ContinuationResumer<*>> = listOf(
         resumer(GraveyardOrderContinuation::class, ::resumeGraveyardOrder),

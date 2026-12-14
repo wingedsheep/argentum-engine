@@ -340,6 +340,7 @@ object PermanentEntryReplacements {
                     resolutionKey = "entry:$entityId:${enteredRef?.generation}"
                 ),
                 resolutionDepth = resolutionDepth,
+                withinReplacedEvent = true,
                 xValue = xValue,
                 // A permanent's entry is a step of its own, not the resolving object's effect.
                 programOrigin = com.wingedsheep.engine.core.ProgramOrigin.BuiltBy(
