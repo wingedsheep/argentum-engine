@@ -126,4 +126,19 @@ class FaceDownGrantedTriggersTest : FunSpec({
             }
         }
     }
+
+    test("a trigger a token copy was made with is its own: silent face down, back face up") {
+        for (faceDown in listOf(true, false)) {
+            val d = driver()
+            val me = d.activePlayer!!
+            val bears = d.putCreatureOnBattlefield(me, "Grizzly Bears")
+            val before = d.state.getBattlefield().toSet()
+            d.run(Effects.CreateTokenCopyOfTarget(it0, triggeredAbilities = listOf(
+                TriggeredAbility.create(id = AbilityId("face-copy"), trigger = Triggers.self.attacks(), effect = Effects.GainLife(5)))), bears)
+            val token = (d.state.getBattlefield() - before).single().also(d::removeSummoningSickness)
+            d.replaceState(d.state.updateEntity(token) { it.with(FaceDownComponent) })
+            if (!faceDown) d.replaceState(d.state.updateEntity(token) { it.without<FaceDownComponent>() })
+            withClue("face down: $faceDown") { d.lifeFrom("attacks", token) shouldBe if (faceDown) 0 else 5 }
+        }
+    }
 })
